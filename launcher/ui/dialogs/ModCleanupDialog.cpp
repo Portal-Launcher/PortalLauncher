@@ -109,7 +109,7 @@ void ModCleanupDialog::scan()
     for (int row = 0; row < static_cast<int>(m_model->size()); row++) {
         auto& mod = static_cast<Mod&>(m_model->at(row));
         auto key = identityKey(mod);
-        groups[key].append(Entry{ row, mod.internal_id(), mod.fileinfo().fileName(), mod.version(), versionKey(mod), mod.enabled(),
+        groups[key].append(Entry{ row, mod.internalId(), mod.fileinfo().fileName(), mod.version(), versionKey(mod), mod.enabled(),
                                   mod.dateTimeChanged() });
         if (!displayNames.contains(key))
             displayNames[key] = mod.name().isEmpty() ? mod.fileinfo().fileName() : mod.name();
@@ -185,7 +185,7 @@ QModelIndexList ModCleanupDialog::checkedIndexes() const
 
     QModelIndexList indexes;
     for (int row = 0; row < static_cast<int>(m_model->size()); row++) {
-        if (ids.contains(m_model->at(row).internal_id()))
+        if (ids.contains(m_model->at(row).internalId()))
             indexes.append(m_model->index(row, 0));
     }
     return indexes;

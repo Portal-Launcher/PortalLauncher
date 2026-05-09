@@ -47,7 +47,6 @@
 #include "Mod.h"
 #include "ModGroups.h"
 #include "ResourceFolderModel.h"
-#include "minecraft/Component.h"
 #include "minecraft/mod/Resource.h"
 
 class BaseInstance;
@@ -60,7 +59,7 @@ class QFileSystemWatcher;
 class ModFolderModel : public ResourceFolderModel {
     Q_OBJECT
    public:
-    enum Columns {
+    enum Columns : std::uint8_t {
         ActiveColumn = 0,
         ImageColumn,
         NameColumn,
@@ -75,11 +74,12 @@ class ModFolderModel : public ResourceFolderModel {
         RequiresColumn,
         RequiredByColumn,
         GroupColumn,
-        NUM_COLUMNS
+        FileNameColumn,
+        NumColumns
     };
-    ModFolderModel(const QDir& dir, BaseInstance* instance, bool is_indexed, bool create_dir, QObject* parent = nullptr);
+    ModFolderModel(const QDir& dir, BaseInstance* instance, bool isIndexed, bool createDir, QObject* parent = nullptr);
 
-    virtual QString id() const override { return "mods"; }
+    QString id() const override { return "mods"; }
 
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
 
@@ -109,7 +109,7 @@ class ModFolderModel : public ResourceFolderModel {
     };
 
     [[nodiscard]] Resource* createResource(const QFileInfo& file) override { return new Mod(file); }
-    [[nodiscard]] Task* createParseTask(Resource&) override;
+    [[nodiscard]] Task* createParseTask(Resource& /*unused*/) override;
 
     bool isValid();
 
@@ -125,7 +125,7 @@ class ModFolderModel : public ResourceFolderModel {
     QStringList requiredByList(const QString& id) const;
 
    private slots:
-    void onParseSucceeded(int ticket, QString resource_id) override;
+    void onParseSucceeded(int ticket, const QString& resourceId) override;
     void onParseFinished();
 
    signals:
