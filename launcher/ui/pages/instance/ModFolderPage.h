@@ -89,7 +89,7 @@ class ModFolderPage : public ExternalResourcesPage {
 
    protected:
     ModFolderModel* m_model;
-    QPointer<ResourceDownload::ModDownloadDialog> m_downloadDialog;
+    QPointer<ResourceDownload::ResourceDownloadDialog> m_downloadDialog;
     QAction* m_groupAction = nullptr;
     QMenu* m_groupMenu = nullptr;
     QComboBox* m_groupFilter = nullptr;
