@@ -12,9 +12,6 @@
 #include "ui_ManagedPackPage.h"
 
 #include <QFileDialog>
-#include <QListView>
-#include <QProxyStyle>
-#include <QStyleFactory>
 #include <memory>
 
 #include "Application.h"
@@ -32,54 +29,6 @@
 
 #include "net/ApiDownload.h"
 
-/** This is just to override the combo box popup behavior so that the combo box doesn't take the whole screen.
- *  ... thanks Qt.
- */
-class NoBigComboBoxStyle : public QProxyStyle {
-    Q_OBJECT
-
-   public:
-    // clang-format off
-    int styleHint(QStyle::StyleHint hint, const QStyleOption* option = nullptr, const QWidget* widget = nullptr, QStyleHintReturn* returnData = nullptr) const override
-    {
-        if (hint == QStyle::SH_ComboBox_Popup)
-            return false;
-
-        return QProxyStyle::styleHint(hint, option, widget, returnData);
-    }
-    // clang-format on
-
-    /**
-     * Something about QProxyStyle and QStyle objects means they can't be free'd just
-     * because all the widgets using them are gone.
-     * They seems to be tied to the QApplicaiton lifecycle.
-     * So make singletons tied to the lifetime of the application to clean them up and ensure they aren't
-     * being remade over and over again, thus leaking memory.
-     */
-   public:
-    static NoBigComboBoxStyle* getInstance(QStyle* style)
-    {
-        static QHash<QStyle*, NoBigComboBoxStyle*> s_singleton_instances_ = {};
-        static std::mutex s_singleton_instances_mutex_;
-
-        std::lock_guard<std::mutex> lock(s_singleton_instances_mutex_);
-        auto inst_iter = s_singleton_instances_.constFind(style);
-        NoBigComboBoxStyle* inst = nullptr;
-        if (inst_iter == s_singleton_instances_.constEnd() || *inst_iter == nullptr) {
-            inst = new NoBigComboBoxStyle(style);
-            inst->setParent(APPLICATION);
-            s_singleton_instances_.insert(style, inst);
-            qDebug() << "QProxyStyle NoBigComboBox created for" << style->objectName() << style;
-        } else {
-            inst = *inst_iter;
-        }
-        return inst;
-    }
-
-   private:
-    NoBigComboBoxStyle(QStyle* style) : QProxyStyle(style) {}
-};
-
 ManagedPackPage* ManagedPackPage::createPage(BaseInstance* inst, QString type, QWidget* parent)
 {
     if (type == "modrinth")
@@ -96,13 +45,6 @@ ManagedPackPage::ManagedPackPage(BaseInstance* inst, InstanceWindow* instance_wi
     Q_ASSERT(inst);
 
     ui->setupUi(this);
-
-    // NOTE: GTK2 themes crash with the proxy style.
-    // This seems like an upstream bug, so there's not much else that can be done.
-    if (!QStyleFactory::keys().contains("gtk2")) {
-        auto comboStyle = NoBigComboBoxStyle::getInstance(ui->versionsComboBox->style());
-        ui->versionsComboBox->setStyle(comboStyle);
-    }
 
     ui->versionsComboBox->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     ui->versionsComboBox->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
@@ -578,5 +520,3 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionI
     auto did_succeed = runUpdateTask(extracted);
     onUpdateTaskCompleted(did_succeed);
 }
-
-#include "ManagedPackPage.moc"
