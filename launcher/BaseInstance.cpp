@@ -75,7 +75,7 @@ bool shouldStopOnConsoleOverflow(SettingsObject* settings)
 BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<SettingsObject> settings, const QString& rootDir) : QObject()
 {
     m_settings = std::move(settings);
-    m_global_settings = globalSettings;
+    m_globalSettings = globalSettings;
     m_rootDir = rootDir;
     // id() sits on paint and lookup hot paths (delegates, group resolution,
     // O(N) list scans); deriving it through QFileInfo every call is measurable
@@ -208,6 +208,12 @@ void BaseInstance::setManagedPack(const QString& type,
     m_settings->set("ManagedPackName", name);
     m_settings->set("ManagedPackVersionID", versionId);
     m_settings->set("ManagedPackVersionName", version);
+
+    if (APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
+        m_settings->get("OverrideJavaLocation").toBool()) {
+        m_settings->set("OverrideJavaLocation", false);
+        m_settings->set("JavaPath", "");
+    }
 }
 
 void BaseInstance::unlinkManagedPack()

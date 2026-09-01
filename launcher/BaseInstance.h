@@ -292,10 +292,10 @@ class BaseInstance : public QObject {
    protected:
     void changeStatus(Status newStatus);
 
-    SettingsObject* globalSettings() const { return m_global_settings; }
+    SettingsObject* globalSettings() const { return m_globalSettings; }
 
-    bool isSpecificSettingsLoaded() const { return m_specific_settings_loaded; }
-    void setSpecificSettingsLoaded(bool loaded) { m_specific_settings_loaded = loaded; }
+    bool isSpecificSettingsLoaded() const { return m_specificSettingsLoaded; }
+    void setSpecificSettingsLoaded(bool loaded) { m_specificSettingsLoaded = loaded; }
 
    signals:
     /*!
@@ -332,8 +332,8 @@ class BaseInstance : public QObject {
     QString m_updateAvailableVersion;
     bool m_hasBrokenVersion = false;
 
-    SettingsObject* m_global_settings;
-    bool m_specific_settings_loaded = false;
+    SettingsObject* m_globalSettings;
+    bool m_specificSettingsLoaded = false;
 };
 
 Q_DECLARE_METATYPE(shared_qobject_ptr<BaseInstance>)
