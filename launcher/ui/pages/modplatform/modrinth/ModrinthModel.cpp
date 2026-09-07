@@ -38,7 +38,6 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
-#include "Json.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "net/NetJob.h"
@@ -48,22 +47,42 @@
 
 #include <QMessageBox>
 #include <memory>
+#include <utility>
 
+namespace {
+auto sortFromIndex(int index) -> QString
+{
+    switch (index) {
+        default:
+        case 0:
+            return "relevance";
+        case 1:
+            return "downloads";
+        case 2:
+            return "follows";
+        case 3:
+            return "newest";
+        case 4:
+            return "updated";
+    }
+}
+}  // namespace
 namespace Modrinth {
 
 ModpackListModel::ModpackListModel(ModrinthPage* parent) : QAbstractListModel(parent), m_parent(parent) {}
 
-auto ModpackListModel::debugName() const -> QString
+auto ModpackListModel::debugName() -> QString
 {
-    return m_parent->debugName();
+    return ModrinthPage::debugName();
 }
 
 /******** Make data requests ********/
 
 void ModpackListModel::fetchMore(const QModelIndex& parent)
 {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return;
+    }
     if (m_nextSearchOffset == 0) {
         qWarning() << "fetchMore with 0 offset is wrong...";
         return;
@@ -90,11 +109,12 @@ auto ModpackListModel::data(const QModelIndex& index, int role) const -> QVarian
             return pack->description;
         }
         case Qt::DecorationRole: {
-            if (m_logoMap.contains(pack->logoName))
+            if (m_logoMap.contains(pack->logoName)) {
                 return m_logoMap.value(pack->logoName);
+            }
 
             QIcon icon = QIcon::fromTheme("screenshot-placeholder");
-            ((ModpackListModel*)this)->requestLogo(pack->logoName, pack->logoUrl);
+            const_cast<ModpackListModel*>(this)->requestLogo(pack->logoName, pack->logoUrl);
             return icon;
         }
         case Qt::UserRole: {
@@ -121,8 +141,9 @@ auto ModpackListModel::data(const QModelIndex& index, int role) const -> QVarian
 bool ModpackListModel::setData(const QModelIndex& index, const QVariant& value, [[maybe_unused]] int role)
 {
     int pos = index.row();
-    if (pos >= m_modpacks.size() || pos < 0 || !index.isValid())
+    if (pos >= m_modpacks.size() || pos < 0 || !index.isValid()) {
         return false;
+    }
 
     m_modpacks[pos] = value.value<ModPlatform::IndexedPack::Ptr>();
 
@@ -131,8 +152,9 @@ bool ModpackListModel::setData(const QModelIndex& index, const QVariant& value, 
 
 void ModpackListModel::performPaginatedSearch()
 {
-    if (hasActiveSearchJob())
+    if (hasActiveSearchJob()) {
         return;
+    }
     static const ModrinthAPI api;
 
     // Modrinth ids are not limited to numbers and can be any length
@@ -174,7 +196,8 @@ void ModpackListModel::performPaginatedSearch()
     };
 
     auto netJob = api.searchProjects({ ModPlatform::ResourceType::Modpack, m_nextSearchOffset, m_currentSearchTerm, sort, m_filter->loaders,
-                                       m_filter->versions, ModPlatform::SideType::NoSide, m_filter->categoryIds, m_filter->openSource },
+                                       m_filter->versions, ModPlatform::SideType::NoSide, m_filter->categoryIds, m_filter->openSource,
+                                       m_filter->excludeDisclosureTypes },
                                      std::move(callbacks));
 
     m_jobPtr = netJob;
@@ -198,61 +221,45 @@ void ModpackListModel::refresh()
     performPaginatedSearch();
 }
 
-static auto sortFromIndex(int index) -> QString
-{
-    switch (index) {
-        default:
-        case 0:
-            return "relevance";
-        case 1:
-            return "downloads";
-        case 2:
-            return "follows";
-        case 3:
-            return "newest";
-        case 4:
-            return "updated";
-    }
-}
-
 void ModpackListModel::searchWithTerm(const QString& term,
                                       const int sort,
                                       std::shared_ptr<ModFilterWidget::Filter> filter,
                                       bool filterChanged)
 {
-    if (sort > 5 || sort < 0)
+    if (sort > 5 || sort < 0) {
         return;
+    }
 
-    auto sort_str = sortFromIndex(sort);
+    auto sortStr = sortFromIndex(sort);
 
-    if (m_currentSearchTerm == term && m_currentSearchTerm.isNull() == term.isNull() && m_currentSort == sort_str && !filterChanged) {
+    if (m_currentSearchTerm == term && m_currentSearchTerm.isNull() == term.isNull() && m_currentSort == sortStr && !filterChanged) {
         return;
     }
 
     m_currentSearchTerm = term;
-    m_currentSort = sort_str;
-    m_filter = filter;
+    m_currentSort = sortStr;
+    m_filter = std::move(filter);
 
     refresh();
 }
 
-void ModpackListModel::getLogo(const QString& logo, const QString& logoUrl, LogoCallback callback)
+void ModpackListModel::getLogo(const QString& logo, const QString& logoUrl, const LogoCallback& callback)
 {
     if (m_logoMap.contains(logo)) {
-        callback(APPLICATION->metacache()->resolveEntry(m_parent->metaEntryBase(), QString("logos/%1").arg(logo))->getFullPath());
+        callback(APPLICATION->metacache()->resolveEntry(ModrinthPage::metaEntryBase(), QString("logos/%1").arg(logo))->getFullPath());
     } else {
         requestLogo(logo, logoUrl);
     }
 }
 
-void ModpackListModel::requestLogo(QString logo, QString url)
+void ModpackListModel::requestLogo(const QString& logo, const QString& url)
 {
     if (m_loadingLogos.contains(logo) || m_failedLogos.contains(logo) || url.isEmpty()) {
         return;
     }
 
-    MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry(m_parent->metaEntryBase(), QString("logos/%1").arg(logo));
-    auto job = new NetJob(QString("%1 Icon Download %2").arg(m_parent->debugName()).arg(logo), APPLICATION->network());
+    MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry(ModrinthPage::metaEntryBase(), QString("logos/%1").arg(logo));
+    auto* job = new NetJob(QString("%1 Icon Download %2").arg(ModrinthPage::debugName()).arg(logo), APPLICATION->network());
     job->setAskRetry(false);
     job->addNetAction(Net::ApiDownload::makeCached(QUrl(url), entry));
 
@@ -276,7 +283,7 @@ void ModpackListModel::requestLogo(QString logo, QString url)
 
 /******** Request callbacks ********/
 
-void ModpackListModel::logoLoaded(QString logo, QIcon out)
+void ModpackListModel::logoLoaded(const QString& logo, const QIcon& out)
 {
     m_loadingLogos.removeAll(logo);
     m_logoMap.insert(logo, out);
@@ -287,7 +294,7 @@ void ModpackListModel::logoLoaded(QString logo, QIcon out)
     }
 }
 
-void ModpackListModel::logoFailed(QString logo)
+void ModpackListModel::logoFailed(const QString& logo)
 {
     m_failedLogos.append(logo);
     m_loadingLogos.removeAll(logo);
@@ -297,18 +304,19 @@ void ModpackListModel::searchRequestFinished(QList<ModPlatform::IndexedPack::Ptr
 {
     m_jobPtr.reset();
 
-    if (newList.size() < m_modpacks_per_page) {
+    if (newList.size() < m_modpacksPerPage) {
         m_searchState = Finished;
     } else {
-        m_nextSearchOffset += m_modpacks_per_page;
+        m_nextSearchOffset += m_modpacksPerPage;
         m_searchState = CanPossiblyFetchMore;
     }
 
     // When you have a Qt build with assertions turned on, proceeding here will abort the application
-    if (newList.size() == 0)
+    if (newList.size() == 0) {
         return;
+    }
 
-    beginInsertRows(QModelIndex(), m_modpacks.size(), m_modpacks.size() + newList.size() - 1);
+    beginInsertRows(QModelIndex(), static_cast<int>(m_modpacks.size()), static_cast<int>(m_modpacks.size() + newList.size() - 1));
     m_modpacks.append(newList);
     endInsertRows();
 }
@@ -317,7 +325,7 @@ void ModpackListModel::searchRequestForOneSucceeded(ModPlatform::IndexedPack::Pt
 {
     m_jobPtr.reset();
 
-    beginInsertRows(QModelIndex(), m_modpacks.size(), m_modpacks.size() + 1);
+    beginInsertRows(QModelIndex(), static_cast<int>(m_modpacks.size()), static_cast<int>(m_modpacks.size() + 1));
     m_modpacks.append(pack);
     endInsertRows();
 }
