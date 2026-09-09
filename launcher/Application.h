@@ -97,21 +97,21 @@ class Index;
 class Application : public QApplication {
     Q_OBJECT
    public:
-    enum Status { StartingUp, Failed, Succeeded, Initialized };
+    enum Status : std::uint8_t { StartingUp, Failed, Succeeded, Initialized };
 
-    enum Capability {
-        None = 0,
+    enum Capability : std::uint8_t {
+        None = 0U,
 
-        SupportsMSA = 1 << 0,
-        SupportsFlame = 1 << 1,
-        SupportsGameMode = 1 << 2,
-        SupportsMangoHud = 1 << 3,
+        SupportsMSA = 1U << 0U,
+        SupportsFlame = 1U << 1U,
+        SupportsGameMode = 1U << 2U,
+        SupportsMangoHud = 1U << 3U,
     };
     Q_DECLARE_FLAGS(Capabilities, Capability)
 
    public:
     Application(int& argc, char** argv);
-    virtual ~Application();
+    ~Application() override;
 
     bool event(QEvent* event) override;
 
@@ -120,7 +120,7 @@ class Application : public QApplication {
 
     qint64 timeSinceStart() const { return m_startTime.msecsTo(QDateTime::currentDateTime()); }
 
-    QIcon logo();
+    static QIcon logo();
 
     ThemeManager* themeManager() { return m_themeManager.get(); }
 
@@ -142,7 +142,7 @@ class Application : public QApplication {
 
     const QMap<QString, std::shared_ptr<BaseProfilerFactory>>& profilers() const { return m_profilers; }
 
-    void updateProxySettings(QString proxyTypeStr, QString addr, int port, QString user, QString password);
+    void updateProxySettings(const QString& proxyTypeStr, const QString& addr, int port, const QString& user, const QString& password);
 
     QNetworkAccessManager* network();
 
@@ -158,7 +158,7 @@ class Application : public QApplication {
      * Finds and returns the full path to a jar file.
      * Returns a null-string if it could not be found.
      */
-    QString getJarPath(QString jarFile);
+    QString getJarPath(const QString& jarFile);
 
     QString getMSAClientID();
     QString getFlameAPIKey();
@@ -172,11 +172,11 @@ class Application : public QApplication {
     const QString& dataRoot() { return m_dataPath; }
 
     /// the java installed path the application is using
-    const QString javaPath();
+    QString javaPath();
 
-    bool isPortable() { return m_portable; }
+    bool isPortable() const { return m_portable; }
 
-    const Capabilities capabilities() { return m_capabilities; }
+    Capabilities capabilities() const { return m_capabilities; }
 
     /*!
      * Opens a json file using either a system default editor, or, if not empty, the editor
@@ -184,19 +184,19 @@ class Application : public QApplication {
      */
     bool openJsonEditor(const QString& filename);
 
-    InstanceWindow* showInstanceWindow(BaseInstance* instance, QString page = QString());
+    InstanceWindow* showInstanceWindow(BaseInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
-    bool updatesAreAllowed();
+    bool updatesAreAllowed() const;
 
-    void ShowGlobalSettings(class QWidget* parent, QString open_page = QString());
+    void ShowGlobalSettings(class QWidget* parent, QString openPage = QString());
 
     bool updaterEnabled();
-    QString updaterBinaryName();
+    static QString updaterBinaryName();
 
-    QUrl normalizeImportUrl(const QString& url);
+    static QUrl normalizeImportUrl(const QString& url);
 
    signals:
     void updateAllowedChanged(bool status);
@@ -217,7 +217,7 @@ class Application : public QApplication {
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
                 const QString& offlineName = QString());
     bool kill(BaseInstance* instance);
-    void closeCurrentWindow();
+    static void closeCurrentWindow();
 
    private slots:
     void on_windowClose();
@@ -225,7 +225,7 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
-    bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile) const;
+    static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
     bool createSetupWizard();
     void performMainStartupAction();
 
@@ -316,7 +316,7 @@ class Application : public QApplication {
     std::unique_ptr<LogModel> logModel;
 
    public:
-    void addQSavePath(QString);
-    void removeQSavePath(QString);
-    bool checkQSavePath(QString);
+    void addQSavePath(const QString&);
+    void removeQSavePath(const QString&);
+    bool checkQSavePath(const QString&);
 };
