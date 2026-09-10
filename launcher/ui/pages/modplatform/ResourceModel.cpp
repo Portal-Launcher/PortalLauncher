@@ -19,11 +19,11 @@
 #include "StringUtils.h"
 #include "settings/SettingsObject.h"
 
+#include "minecraft/mod/ResourceFolderModel.h"
+#include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
 #include "net/ApiDownload.h"
 #include "net/NetJob.h"
-
-#include "modplatform/ModIndex.h"
 
 #include "ui/widgets/ProjectItem.h"
 
@@ -31,7 +31,7 @@ namespace ResourceDownload {
 
 QHash<ResourceModel*, bool> ResourceModel::s_runningModels;
 
-ResourceModel::ResourceModel(ResourceAPI* api) : m_api(api)
+ResourceModel::ResourceModel(ResourceFolderModel* resourceList, ResourceAPI* api) : m_resourceList(resourceList), m_api(api)
 {
     s_runningModels.insert(this, true);
     if (APPLICATION_DYN) {
@@ -42,6 +42,66 @@ ResourceModel::ResourceModel(ResourceAPI* api) : m_api(api)
 ResourceModel::~ResourceModel()
 {
     s_runningModels.find(this).value() = false;
+}
+
+namespace {
+/** "Sodium Extra", "sodium-extra" and "SodiumExtra" are the same listing. */
+QString normalisedModName(const QString& name)
+{
+    QString out;
+    for (const QChar c : name) {
+        if (c.isLetterOrNumber())
+            out += c.toLower();
+    }
+    return out;
+}
+
+/** The same mod listed on Modrinth and on CurseForge has different project ids,
+ *  so an id match only works within one provider. Across providers the slug
+ *  or the name has to do: those are the same on both sites in practice, and
+ *  a mod you installed from Modrinth should not show as "not installed" when
+ *  you come across it on CurseForge. */
+bool metadataMatchesPack(const Metadata::ModStruct& meta, const ModPlatform::IndexedPack& pack)
+{
+    if (meta.provider == pack.provider)
+        return meta.project_id == pack.addonId;
+    if (!meta.slug.isEmpty() && !pack.slug.isEmpty() && meta.slug.compare(pack.slug, Qt::CaseInsensitive) == 0)
+        return true;
+    const QString ours = normalisedModName(meta.name);
+    return !ours.isEmpty() && ours == normalisedModName(pack.name);
+}
+}  // namespace
+
+bool ResourceModel::isPackInstalled(ModPlatform::IndexedPack::Ptr pack) const
+{
+    if (!m_resourceList) {
+        return false;
+    }
+
+    for (qsizetype i = 0; i < m_resourceList->size(); ++i) {
+        auto& resource = m_resourceList->at(i);
+        if (auto meta = resource.metadata(); meta && metadataMatchesPack(*meta, *pack)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+QVariant ResourceModel::getInstalledPackVersion(ModPlatform::IndexedPack::Ptr pack) const
+{
+    if (!m_resourceList) {
+        return {};
+    }
+
+    for (qsizetype i = 0; i < m_resourceList->size(); ++i) {
+        auto& resource = m_resourceList->at(i);
+        if (auto meta = resource.metadata(); meta && metadataMatchesPack(*meta, *pack)) {
+            // Version ids only line up within one provider; for a cross
+            // provider match there is no file id to mark as installed.
+            return meta->provider == pack->provider ? meta->version() : QVariant();
+        }
+    }
+    return {};
 }
 
 auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
