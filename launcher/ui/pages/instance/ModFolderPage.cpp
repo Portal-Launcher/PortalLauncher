@@ -661,6 +661,20 @@ void ModFolderPage::changeModVersion()
         return;  // this is a null instance or a legacy instance
     }
 
+    if (m_instance->isRunning()) {
+        auto response = CustomMessageBox::selectable(
+                            this, tr("Confirm Change Version"),
+                            tr("Changing version of mods while the game is running may cause mod duplication and game crashes.\n"
+                               "The old files may not be deleted as they are in use.\n"
+                               "Are you sure you want to do this?"),
+                            QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                            ->exec();
+
+        if (response != QMessageBox::Yes) {
+            return;
+        }
+    }
+
     auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
     if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
         return;
