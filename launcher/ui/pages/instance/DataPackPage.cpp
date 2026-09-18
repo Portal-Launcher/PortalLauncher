@@ -17,9 +17,10 @@
  */
 
 #include "DataPackPage.h"
-#include "minecraft/PackProfile.h"
 #include "ui_ExternalResourcesPage.h"
 
+#include "minecraft/PackProfile.h"
+#include "settings/Setting.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
