@@ -2,6 +2,7 @@
 #include "Application.h"
 #include "ChooseProviderDialog.h"
 #include "CustomMessageBox.h"
+#include "Json.h"
 #include "ProgressDialog.h"
 #include "StringUtils.h"
 #include "minecraft/mod/tasks/GetModDependenciesTask.h"
@@ -46,7 +47,8 @@ ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
                                            ResourceFolderModel* resourceModel,
                                            QList<Resource*>& searchFor,
                                            bool includeDeps,
-                                           QList<ModPlatform::ModLoaderType> loadersList)
+                                           QList<ModPlatform::ModLoaderType> loadersList,
+                                           std::vector<ModPlatform::IndexedVersionType> releaseTypes)
     : ReviewMessageBox(parent, tr("Confirm resources to update"), "")
     , m_parent(parent)
     , m_resourceModel(resourceModel)
@@ -55,8 +57,15 @@ ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
     , m_instance(instance)
     , m_includeDeps(includeDeps)
     , m_loadersList(std::move(loadersList))
+    , m_releaseTypes(std::move(releaseTypes))
 {
     ReviewMessageBox::setGeometry(0, 0, 800, 600);
+
+    if (m_releaseTypes.empty()) {
+        auto settingVal =
+            m_instance ? m_instance->settings()->get("ModUpdateReleaseTypes") : APPLICATION->settings()->get("ModUpdateReleaseTypes");
+        m_releaseTypes = ModPlatform::IndexedVersionType::fromStringList(Json::toStringList(settingVal.toString()));
+    }
 
     ui->explainLabel->setText(tr("You're about to update the following resources:"));
     ui->onlyCheckedLabel->setText(tr("Only resources with a check will be updated!"));
@@ -549,7 +558,7 @@ bool ResourceUpdateDialog::runUpdateCheck(QList<Resource*>& modrinth,
     shared_qobject_ptr<FlameCheckUpdate> flameTask;
 
     if (!modrinth.isEmpty()) {
-        modrinthTask.reset(new ModrinthCheckUpdate(modrinth, versions, m_loadersList, m_resourceModel));
+        modrinthTask.reset(new ModrinthCheckUpdate(modrinth, versions, m_loadersList, m_resourceModel, m_releaseTypes));
         connect(modrinthTask.get(), &CheckUpdateTask::checkFailed, this,
                 [&failed](Resource* resource, const QString& reason, const QUrl& recoverUrl) {
                     failed.append({ resource, reason, recoverUrl });
@@ -557,7 +566,7 @@ bool ResourceUpdateDialog::runUpdateCheck(QList<Resource*>& modrinth,
         checkTask.addTask(modrinthTask);
     }
     if (!flame.isEmpty()) {
-        flameTask.reset(new FlameCheckUpdate(flame, versions, m_loadersList, m_resourceModel));
+        flameTask.reset(new FlameCheckUpdate(flame, versions, m_loadersList, m_resourceModel, m_releaseTypes));
         connect(flameTask.get(), &CheckUpdateTask::checkFailed, this,
                 [&failed](Resource* resource, const QString& reason, const QUrl& recoverUrl) {
                     failed.append({ resource, reason, recoverUrl });

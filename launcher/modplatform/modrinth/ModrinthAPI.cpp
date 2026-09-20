@@ -39,10 +39,21 @@ std::pair<Task::Ptr, QByteArray*> ModrinthAPI::currentVersions(const QStringList
     return { netJob, response };
 }
 
+static void addVersionTypes(QJsonObject& bodyObj, const std::optional<std::vector<ModPlatform::IndexedVersionType>>& releaseTypes)
+{
+    if (releaseTypes.has_value() && !releaseTypes->empty()) {
+        const auto versionTypes = ModPlatform::IndexedVersionType::toModrinthList(releaseTypes.value());
+        if (!versionTypes.isEmpty()) {
+            Json::writeStringList(bodyObj, "version_types", versionTypes);
+        }
+    }
+}
+
 std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersion(const QString& hash,
                                                              const QString& hash_format,
                                                              std::optional<std::vector<Version>> mcVersions,
-                                                             std::optional<ModPlatform::ModLoaderTypes> loaders) const
+                                                             std::optional<ModPlatform::ModLoaderTypes> loaders,
+                                                             std::optional<std::vector<ModPlatform::IndexedVersionType>> releaseTypes) const
 {
     auto netJob = makeShared<NetJob>(QString("Modrinth::GetLatestVersion"), APPLICATION->network());
 
@@ -60,6 +71,8 @@ std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersion(const QString& hash
         Json::writeStringList(body_obj, "game_versions", game_versions);
     }
 
+    addVersionTypes(body_obj, releaseTypes);
+
     QJsonDocument body(body_obj);
     auto body_raw = body.toJson();
 
@@ -70,10 +83,12 @@ std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersion(const QString& hash
     return { netJob, response };
 }
 
-std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersions(const QStringList& hashes,
-                                                              const QString& hash_format,
-                                                              std::optional<std::vector<Version>> mcVersions,
-                                                              std::optional<ModPlatform::ModLoaderTypes> loaders) const
+std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersions(
+    const QStringList& hashes,
+    const QString& hash_format,
+    std::optional<std::vector<Version>> mcVersions,
+    std::optional<ModPlatform::ModLoaderTypes> loaders,
+    std::optional<std::vector<ModPlatform::IndexedVersionType>> releaseTypes) const
 {
     auto netJob = makeShared<NetJob>(QString("Modrinth::GetLatestVersions"), APPLICATION->network());
 
@@ -93,6 +108,8 @@ std::pair<Task::Ptr, QByteArray*> ModrinthAPI::latestVersions(const QStringList&
         }
         Json::writeStringList(body_obj, "game_versions", game_versions);
     }
+
+    addVersionTypes(body_obj, releaseTypes);
 
     QJsonDocument body(body_obj);
     auto body_raw = body.toJson();

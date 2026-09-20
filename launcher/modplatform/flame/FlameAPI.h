@@ -23,7 +23,8 @@ class FlameAPI : public ResourceAPI {
     std::optional<ModPlatform::IndexedVersion> getLatestVersion(QList<ModPlatform::IndexedVersion> versions,
                                                                 QList<ModPlatform::ModLoaderType> instanceLoaders,
                                                                 ModPlatform::ModLoaderTypes fallback,
-                                                                bool checkLoaders);
+                                                                bool checkLoaders,
+                                                                std::vector<ModPlatform::IndexedVersionType> releaseTypes = {});
 
     std::pair<Task::Ptr, QByteArray*> getProjects(QStringList addonIds) const override;
     std::pair<Task::Ptr, QByteArray*> matchFingerprints(const QList<uint>& fingerprints);

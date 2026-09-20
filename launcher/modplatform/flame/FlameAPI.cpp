@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 #include <QUrl>
 #include <memory>
+#include <algorithm>
 #include <optional>
 #include "BuildConfig.h"
 #include "FlameModIndex.h"
@@ -264,12 +265,16 @@ QList<ModPlatform::Category> FlameAPI::loadModCategories(const QByteArray& respo
 std::optional<ModPlatform::IndexedVersion> FlameAPI::getLatestVersion(QList<ModPlatform::IndexedVersion> versions,
                                                                       QList<ModPlatform::ModLoaderType> instanceLoaders,
                                                                       ModPlatform::ModLoaderTypes modLoaders,
-                                                                      bool checkLoaders)
+                                                                      bool checkLoaders,
+                                                                      std::vector<ModPlatform::IndexedVersionType> releaseTypes)
 {
     static const auto noLoader = ModPlatform::ModLoaderType(0);
     if (!checkLoaders) {
         std::optional<ModPlatform::IndexedVersion> ver;
         for (auto file_tmp : versions) {
+            if (!releaseTypes.empty() && std::ranges::find(releaseTypes, file_tmp.version_type) == releaseTypes.end()) {
+                continue;
+            }
             if (!ver.has_value() || file_tmp.date > ver->date) {
                 ver = file_tmp;
             }
@@ -288,6 +293,9 @@ std::optional<ModPlatform::IndexedVersion> FlameAPI::getLatestVersion(QList<ModP
         }
     };
     for (auto file_tmp : versions) {
+        if (!releaseTypes.empty() && std::ranges::find(releaseTypes, file_tmp.version_type) == releaseTypes.end()) {
+            continue;
+        }
         auto loaders = ModPlatform::modLoaderTypesToList(file_tmp.loaders);
         if (loaders.isEmpty()) {
             checkVersion(file_tmp, noLoader);
