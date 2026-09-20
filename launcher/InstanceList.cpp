@@ -1232,7 +1232,7 @@ bool InstanceList::commitStagedInstance(const QString& path,
     if (should_override) {
         instID = commiting.originalInstanceID();
     } else {
-        instID = FS::DirNameFromString(instanceName.modifiedName(), targetDir);
+        instID = FS::DirNameFromString(instanceName.modifiedName(), m_instDirs);
     }
 
     Q_ASSERT(!instID.isEmpty());
