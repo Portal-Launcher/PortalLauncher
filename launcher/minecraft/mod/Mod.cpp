@@ -282,7 +282,7 @@ QPixmap Mod::setIcon(QImage new_image) const
 
     // scale the image to avoid flooding the pixmapcache
     auto pixmap =
-        QPixmap::fromImage(new_image.scaled({ 64, 64 }, Qt::AspectRatioMode::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+        QPixmap::fromImage(new_image.scaled({ 64, 64 }, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
     m_packImageCacheKey.key = PixmapCache::insert(pixmap);
     m_packImageCacheKey.wasEverUsed = true;
