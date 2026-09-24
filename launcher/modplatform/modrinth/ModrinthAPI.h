@@ -10,6 +10,7 @@
 #include "modplatform/modrinth/ModrinthPackIndex.h"
 
 #include <QDebug>
+#include <QUrl>
 #include <utility>
 
 class ModrinthAPI : public ResourceAPI {
@@ -33,6 +34,8 @@ class ModrinthAPI : public ResourceAPI {
         std::optional<std::vector<ModPlatform::IndexedVersionType>> releaseTypes = std::nullopt) const;
 
     std::pair<Task::Ptr, QByteArray*> getProjects(QStringList addonIds) const override;
+
+    static QString getModpackIdFromUrl(const QUrl& url);
 
     std::pair<Task::Ptr, QByteArray*> getModCategories() override;
     static QList<ModPlatform::Category> loadCategories(const QByteArray& response, const QString& projectType);

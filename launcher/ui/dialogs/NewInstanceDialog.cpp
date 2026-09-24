@@ -139,9 +139,19 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 
     if (!url.isEmpty()) {
         QUrl actualUrl(url);
-        m_container->selectPage("import");
-        importPage->setUrl(url);
-        importPage->setExtraInfo(extra_info);
+        const auto packId = extra_info.value("pack_id");
+        if (actualUrl.scheme().compare("modrinth", Qt::CaseInsensitive) == 0 && !packId.isEmpty()) {
+            auto* page = dynamic_cast<ModrinthPage*>(m_container->getPage("modrinth"));
+            if (page) {
+                m_searchTerm = "#" + packId;
+                page->setSearchTerm(m_searchTerm);
+                m_container->selectPage(page->id());
+            }
+        } else {
+            m_container->selectPage("import");
+            importPage->setUrl(url);
+            importPage->setExtraInfo(extra_info);
+        }
     }
 
     updateDialogState();
