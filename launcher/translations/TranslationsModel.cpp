@@ -246,6 +246,9 @@ void readIndex(const QString& path, QMap<QString, Language>& languages)
         }
         auto langObjs = Json::requireObject(doc, "languages");
         for (auto iter = langObjs.begin(); iter != langObjs.end(); ++iter) {
+            if (iter.key() == g_defaultLangCode) {
+                continue;
+            }
             Language lang(iter.key());
 
             auto langObj = Json::requireObject(iter.value());
