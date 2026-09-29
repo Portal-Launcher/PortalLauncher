@@ -275,9 +275,12 @@ auto V1::getIndexForMod(const QDir& index_dir, QString slug) -> Mod
 
     toml::table table;
 #if TOML_EXCEPTIONS
+    // Catch std::exception instead of toml::parse_error to work around
+    // the latter not being caught here when compiled with libc++.
+    // See https://github.com/PrismLauncher/PrismLauncher/issues/6047.
     try {
         table = toml::parse_file(StringUtils::toStdString(index_dir.absoluteFilePath(real_fname)));
-    } catch (const toml::parse_error& err) {
+    } catch (const std::exception& err) {
         qWarning() << QString("Could not open file %1!").arg(normalized_fname);
         qWarning() << "Reason:" << QString(err.what());
         return {};
