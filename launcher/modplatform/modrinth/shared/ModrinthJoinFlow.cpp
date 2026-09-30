@@ -45,7 +45,7 @@ void runJoinFlow(QWidget* parent,
         auto* joinTask = new ModrinthSharedJoinTask(instanceId, instanceName, version);
         std::unique_ptr<Task> wrapped(APPLICATION->instances()->wrapInstanceTask(joinTask));
         ProgressDialog createDialog(guard.data());
-        createDialog.setSkipButton(true, QObject::tr("Abort"));
+        createDialog.showSkipButton();
         if (createDialog.execWithTask(wrapped.get()) != QDialog::Accepted) {
             done(false, wrapped->failReason().isEmpty() ? QObject::tr("Join canceled.") : wrapped->failReason());
             return;
@@ -63,7 +63,7 @@ void runJoinFlow(QWidget* parent,
         if (created) {
             ModrinthSharedSyncTask syncTask(created, /*softFail*/ false);
             ProgressDialog syncDialog(guard.data());
-            syncDialog.setSkipButton(true, QObject::tr("Abort"));
+            syncDialog.showSkipButton();
             if (syncDialog.execWithTask(&syncTask) != QDialog::Accepted) {
                 // The instance exists but its first download did not finish;
                 // pretending everything worked would hand the user an empty
@@ -95,7 +95,7 @@ void joinFromInviteRef(QWidget* parent, const QString& inviteRef, std::function<
     if (!isSignedIn()) {
         ModrinthSignInTask task;
         ProgressDialog signInDialog(parent);
-        signInDialog.setSkipButton(true, QObject::tr("Cancel"));
+        signInDialog.showSkipButton(QObject::tr("Cancel"));
         if (signInDialog.execWithTask(&task) != QDialog::Accepted) {
             done(false);
             return;

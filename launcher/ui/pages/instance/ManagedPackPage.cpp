@@ -201,7 +201,7 @@ bool ManagedPackPage::runUpdateTask(InstanceTask* task)
     });
 
     ProgressDialog loadDialog(this);
-    loadDialog.setSkipButton(true, tr("Abort"));
+    loadDialog.showSkipButton();
     loadDialog.execWithTask(wrapped_task.get());
 
     return wrapped_task->wasSuccessful();

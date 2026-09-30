@@ -136,7 +136,7 @@ void ResourceUpdateDialog::checkCandidates()
         hookup(tryFlame, ModPlatform::ResourceProvider::FLAME);
 
         ProgressDialog secondDialog(m_parent);
-        secondDialog.setSkipButton(true, tr("Abort"));
+        secondDialog.showSkipButton();
         secondDialog.setWindowTitle(tr("Checking the other mod provider..."));
         if (secondDialog.execWithTask(&seq) == QDialog::DialogCode::Rejected) {
             m_aborted = true;
@@ -233,7 +233,7 @@ void ResourceUpdateDialog::checkCandidates()
             });
 
             ProgressDialog progressDialogDeps(m_parent);
-            progressDialogDeps.setSkipButton(true, tr("Abort"));
+            progressDialogDeps.showSkipButton();
             progressDialogDeps.setWindowTitle(tr("Checking for dependencies..."));
             auto dret = progressDialogDeps.execWithTask(depTask.get());
 
@@ -509,7 +509,7 @@ auto ResourceUpdateDialog::ensureMetadata() -> bool
 
     // execute all the tasks
     ProgressDialog checkingDialog(m_parent);
-    checkingDialog.setSkipButton(true, tr("Abort"));
+    checkingDialog.showSkipButton();
     checkingDialog.setWindowTitle(tr("Generating metadata..."));
     auto retMetadata = checkingDialog.execWithTask(&seq);
 
@@ -583,7 +583,7 @@ bool ResourceUpdateDialog::runUpdateCheck(QList<Resource*>& modrinth,
     });
 
     ProgressDialog progressDialog(m_parent);
-    progressDialog.setSkipButton(true, tr("Abort"));
+    progressDialog.showSkipButton();
     progressDialog.setWindowTitle(tr("Checking for updates..."));
     if (progressDialog.execWithTask(&checkTask) == QDialog::DialogCode::Rejected)
         return false;

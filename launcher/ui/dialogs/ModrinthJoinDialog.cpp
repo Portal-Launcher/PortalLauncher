@@ -107,7 +107,7 @@ bool ModrinthJoinDialog::ensureSignedIn()
         return true;
     ModrinthSignInTask task;
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Cancel"));
+    dialog.showSkipButton(tr("Cancel"));
     if (dialog.execWithTask(&task) != QDialog::Accepted)
         return false;
     if (!m_loadedInvites) {

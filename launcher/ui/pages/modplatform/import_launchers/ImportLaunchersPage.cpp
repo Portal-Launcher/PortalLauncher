@@ -158,7 +158,7 @@ void ImportLaunchersPage::importAll()
 
         unique_qobject_ptr<Task> task(APPLICATION->instances()->wrapInstanceTask(import));
         ProgressDialog progress(this);
-        progress.setSkipButton(true, tr("Skip"));
+        progress.showSkipButton(tr("Skip"));
         const int result = progress.execWithTask(task.get());
         if (result != QDialog::Accepted)
             failed.append(QStringLiteral("%1 (%2)").arg(inst.name, inst.launcherName()));

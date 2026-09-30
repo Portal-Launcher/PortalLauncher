@@ -158,7 +158,7 @@ FriendsPanel::FriendsPanel(QWidget* parent) : QDockWidget(tr("Friends"), parent)
             return;
         ModrinthSignInTask task;
         ProgressDialog dialog(this);
-        dialog.setSkipButton(true, tr("Cancel"));
+        dialog.showSkipButton(tr("Cancel"));
         dialog.execWithTask(&task);
         // storeSession() notifies ModrinthFriends, which refreshes and
         // reconnects on its own; just repaint.

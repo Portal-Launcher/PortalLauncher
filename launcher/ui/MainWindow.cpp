@@ -1040,7 +1040,7 @@ void MainWindow::runModalTask(Task* task)
         }
     });
     ProgressDialog loadDialog(this);
-    loadDialog.setSkipButton(true, tr("Abort"));
+    loadDialog.showSkipButton();
     loadDialog.execWithTask(task);
 }
 
@@ -1223,7 +1223,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
                 {  // drop stack
                     ProgressDialog dlUrlDialod(this);
-                    dlUrlDialod.setSkipButton(true, tr("Abort"));
+                    dlUrlDialod.showSkipButton();
                     dlUrlDialod.execWithTask(job.get());
                 }
 
@@ -1316,7 +1316,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
             {  // drop stack
                 ProgressDialog dlUrlDialod(this);
-                dlUrlDialod.setSkipButton(true, tr("Abort"));
+                dlUrlDialod.showSkipButton();
                 dlUrlDialod.execWithTask(dl_job.get());
             }
 
@@ -1754,7 +1754,7 @@ void MainWindow::on_actionReclaimSpace_triggered()
     ContentPoolDedupTask scan(roots);
     {
         ProgressDialog dialog(this);
-        dialog.setSkipButton(true, tr("Stop"));
+        dialog.showSkipButton(tr("Stop"));
         if (dialog.execWithTask(&scan) != QDialog::Accepted)
             return;
     }
@@ -1784,7 +1784,7 @@ void MainWindow::on_actionReclaimSpace_triggered()
     ContentPoolDedupTask apply(plan);
     {
         ProgressDialog dialog(this);
-        dialog.setSkipButton(true, tr("Stop"));
+        dialog.showSkipButton(tr("Stop"));
         dialog.execWithTask(&apply);
     }
 

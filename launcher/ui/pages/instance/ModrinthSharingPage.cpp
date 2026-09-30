@@ -346,7 +346,7 @@ void ModrinthSharingPage::signInOrOut()
     }
     ModrinthSignInTask task;
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Cancel"));
+    dialog.showSkipButton(tr("Cancel"));
     dialog.execWithTask(&task);
     refresh();
 }
@@ -355,7 +355,7 @@ void ModrinthSharingPage::shareInstance()
 {
     ModrinthSharedPublishTask task(m_instance, /*force*/ true, m_shareConfigsCombo->currentData().toString());
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Abort"));
+    dialog.showSkipButton();
     if (dialog.execWithTask(&task) == QDialog::Accepted) {
         refresh();
         newInviteLink();
@@ -369,7 +369,7 @@ void ModrinthSharingPage::pushUpdate()
 {
     ModrinthSharedPublishTask task(m_instance, /*force*/ false, m_configsCombo->currentData().toString());
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Abort"));
+    dialog.showSkipButton();
     const int result = dialog.execWithTask(&task);
     refresh();
     if (result != QDialog::Accepted && !task.failReason().isEmpty()) {
@@ -486,7 +486,7 @@ void ModrinthSharingPage::syncNow()
 {
     ModrinthSharedSyncTask task(m_instance, /*softFail*/ false);
     ProgressDialog dialog(this);
-    dialog.setSkipButton(true, tr("Abort"));
+    dialog.showSkipButton();
     if (dialog.execWithTask(&task) != QDialog::Accepted && !task.failReason().isEmpty())
         QMessageBox::warning(this, tr("Update check failed"), task.failReason());
     refresh();

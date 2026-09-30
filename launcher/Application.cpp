@@ -1615,7 +1615,7 @@ bool Application::launch(BaseInstance* instance,
                 const QString instanceId = instance->id();
                 ManagedPackUpdateTask updateTask(instance, m_mainWindow);
                 ProgressDialog updateDialog(m_mainWindow);
-                updateDialog.setSkipButton(true, tr("Skip update"));
+                updateDialog.showSkipButton(tr("Skip update"));
                 updateDialog.execWithTask(&updateTask);
                 if (updateTask.wasSuccessful()) {
                     // The update rebuilds the instance object; launch the fresh
@@ -1634,7 +1634,7 @@ bool Application::launch(BaseInstance* instance,
                 if (attachment->isMember()) {
                     ModrinthSharedSyncTask syncTask(instance, /*softFail*/ true);
                     ProgressDialog syncDialog(m_mainWindow);
-                    syncDialog.setSkipButton(true, tr("Skip update"));
+                    syncDialog.showSkipButton(tr("Skip update"));
                     syncDialog.execWithTask(&syncTask);
                     if (syncTask.updated() && !syncTask.changeLog().isEmpty()) {
                         // Show what the owner changed before the game starts.
@@ -1654,7 +1654,7 @@ bool Application::launch(BaseInstance* instance,
                 } else if (attachment->isOwner() && attachment->autoPush) {
                     ModrinthSharedPublishTask pushTask(instance, /*force*/ false);
                     ProgressDialog pushDialog(m_mainWindow);
-                    pushDialog.setSkipButton(true, tr("Skip push"));
+                    pushDialog.showSkipButton(tr("Skip push"));
                     pushDialog.execWithTask(&pushTask);
                 }
             }
