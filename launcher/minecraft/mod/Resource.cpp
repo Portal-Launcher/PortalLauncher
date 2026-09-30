@@ -352,7 +352,7 @@ bool Resource::isMoreThanOneHardLink() const
 {
     if (m_hardlink_cache >= 0)
         return m_hardlink_cache != 0;
-    const bool result = FS::hardLinkCount(m_fileInfo.absoluteFilePath()) > 1;
+    const bool result = m_fileInfo.exists() && FS::hardLinkCount(m_fileInfo.absoluteFilePath()) > 1;
     m_hardlink_cache = result ? 1 : 0;
     return result;
 }
