@@ -30,6 +30,7 @@ class Store : public QObject {
         int modCount = 0;
         qint64 stamp = 0;  // mtime of the files this was read from
         QString screenshot;
+        QString shotColor;  // average colour of `screenshot`, as #rrggbb
     };
 
     explicit Store(const QString& path, QObject* parent = nullptr);

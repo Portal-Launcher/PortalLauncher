@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QColor>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -28,6 +29,7 @@ class InstanceItem : public QObject {
     Q_PROPERTY(QString group READ group NOTIFY changed)
     Q_PROPERTY(QUrl cover READ cover NOTIFY coverChanged)
     Q_PROPERTY(bool coverPixelated READ coverPixelated NOTIFY coverChanged)
+    Q_PROPERTY(QColor coverColor READ coverColor NOTIFY coverChanged)
     Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY detailsChanged)
     Q_PROPERTY(QString loader READ loader NOTIFY detailsChanged)
     Q_PROPERTY(QString loaderVersion READ loaderVersion NOTIFY detailsChanged)
@@ -58,6 +60,13 @@ class InstanceItem : public QObject {
     QString group() const;
     QUrl cover() const;
     bool coverPixelated() const;
+    // Flat colour to show until the art is ready; transparent when it is not known.
+    QColor coverColor() const;
+    // True while the cover is one of the default pictures rather than something chosen or a screenshot.
+    bool usesDefaultCover() const;
+    // Moves along the default pictures from this instance's own pick; the library
+    // view uses it to keep two neighbours from showing the same one.
+    void setCoverStep(int step);
     QString mcVersion() const { return m_details.mcVersion; }
     QString loader() const { return m_details.loader.isEmpty() ? QStringLiteral("Vanilla") : m_details.loader; }
     QString loaderVersion() const { return m_details.loaderVersion; }
@@ -85,7 +94,7 @@ class InstanceItem : public QObject {
     void bumpIcon();
     void refreshDetails(bool force = false);
     void notifyChanged() { emit changed(); }
-    void notifyCover() { emit coverChanged(); }
+    void notifyCover();
     void notifyPinned() { emit pinnedChanged(); }
 
    signals:
@@ -100,6 +109,7 @@ class InstanceItem : public QObject {
     void attachLaunchTask(LaunchTask* task);
     void setActivity(bool busy, bool gameUp);
     void applyDetails(const Store::Details& details);
+    void refreshCoverColor();
 
     QPointer<BaseInstance> m_instance;
     Library* m_library;
@@ -111,6 +121,10 @@ class InstanceItem : public QObject {
     double m_progress = 0;
     QString m_stage;
     int m_iconRevision = 0;
+    int m_coverStep = 0;
+    // Average colour of a cover the person picked from disk, worked out off the GUI thread.
+    QString m_customColorPath;
+    QColor m_customColor;
     bool m_scanning = false;
 };
 

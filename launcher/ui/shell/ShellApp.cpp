@@ -39,6 +39,11 @@ void App::toast(const QString& kind, const QString& title, const QString& detail
     emit toastRequested(kind, title, detail);
 }
 
+void App::toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel, const QString& actionKey)
+{
+    emit toastActionRequested(kind, title, detail, actionLabel, actionKey);
+}
+
 void App::openExternal(const QString& url)
 {
     emit externalRequested(url);

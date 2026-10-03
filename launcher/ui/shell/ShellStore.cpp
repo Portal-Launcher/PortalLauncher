@@ -51,6 +51,7 @@ void Store::load()
         out.modCount = d["mods"].toInt();
         out.stamp = static_cast<qint64>(d["stamp"].toDouble());
         out.screenshot = d["shot"].toString();
+        out.shotColor = d["shotColor"].toString();
         m_details.insert(it.key(), out);
     }
 
@@ -88,7 +89,8 @@ void Store::flush()
                                               { "loaderVersion", it->loaderVersion },
                                               { "mods", it->modCount },
                                               { "stamp", static_cast<double>(it->stamp) },
-                                              { "shot", it->screenshot } });
+                                              { "shot", it->screenshot },
+                                              { "shotColor", it->shotColor } });
     }
     root["details"] = details;
     root["misc"] = m_misc;

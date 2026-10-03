@@ -36,6 +36,10 @@ class App : public QObject {
     bool customChrome() const { return m_customChrome; }
 
     Q_INVOKABLE void toast(const QString& kind, const QString& title, const QString& detail = QString());
+    // A toast with one button. Pressing it emits toastActionTriggered(actionKey);
+    // whoever asked for the toast listens for its key.
+    Q_INVOKABLE void toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
+                                 const QString& actionKey);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     Q_INVOKABLE void openExternal(const QString& url);
 
@@ -43,6 +47,10 @@ class App : public QObject {
 
    signals:
     void toastRequested(const QString& kind, const QString& title, const QString& detail);
+    void toastActionRequested(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
+                              const QString& actionKey);
+    // Emitted by the toast itself when its button is pressed.
+    void toastActionTriggered(const QString& actionKey);
     void legacyRequested(const QString& what, const QString& arg);
     void externalRequested(const QString& url);
     void navigateRequested(const QString& page, const QVariantMap& args);

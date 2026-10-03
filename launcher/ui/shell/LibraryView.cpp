@@ -127,6 +127,7 @@ void LibraryView::rebuild()
 
     QVariantList rows;
     QVariantList flat;
+    QList<InstanceItem*> shown;
     auto chunk = [&](const QList<InstanceItem*>& items) {
         for (qsizetype i = 0; i < items.size(); i += m_columns) {
             QVariantList row;
@@ -136,8 +137,10 @@ void LibraryView::rebuild()
         }
     };
     auto addFlat = [&](const QList<InstanceItem*>& items) {
-        for (InstanceItem* item : items)
+        for (InstanceItem* item : items) {
             flat.append(QVariant::fromValue(static_cast<QObject*>(item)));
+            shown.append(item);
+        }
     };
 
     const QVariantList groups = s_library->groups();
@@ -162,6 +165,24 @@ void LibraryView::rebuild()
     } else {
         chunk(list);
         addFlat(list);
+    }
+
+    // Each instance picks its default cover from its name, so it stays put. Two
+    // that end up side by side with the same picture get the next one along.
+    QString previousArt;
+    for (InstanceItem* item : std::as_const(shown)) {
+        if (!item->usesDefaultCover()) {
+            previousArt.clear();
+            continue;
+        }
+        int step = 0;
+        QString art = s_library->defaultArtName(item->name(), 0);
+        if (art == previousArt) {
+            step = 1;
+            art = s_library->defaultArtName(item->name(), 1);
+        }
+        item->setCoverStep(step);
+        previousArt = art;
     }
 
     m_rows = rows;

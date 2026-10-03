@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QColor>
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <QUrl>
 #include <QVariantList>
+#include <QVariantMap>
 
 #include "ShellStore.h"
 
@@ -46,14 +49,20 @@ class Library : public QObject {
     const QList<InstanceItem*>& items() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
 
-    // Default cover art
+    // Default cover art. `step` moves along the list from the instance's own pick,
+    // which is how two neighbours are kept from showing the same picture.
     QStringList artNames() const { return m_artNames; }
     QUrl artUrl(const QString& name) const;
-    QUrl defaultArtFor(const QString& name) const;
+    QString defaultArtName(const QString& name, int step = 0) const;
+    QUrl defaultArtFor(const QString& name, int step = 0) const;
+    QColor artColor(const QString& art) const { return m_artColors.value(art); }
     bool screenshotCovers() const;
 
+    // The flat colour behind a default cover that has not loaded yet; transparent for any other url.
+    Q_INVOKABLE QColor coverColorFor(const QUrl& cover) const;
     Q_INVOKABLE QObject* byId(const QString& id) const;
-    Q_INVOKABLE void launch(QObject* instance);
+    // target: optional { server, world, offline, accountId, offlineName }
+    Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
     Q_INVOKABLE void togglePinned(QObject* instance);
     Q_INVOKABLE void remove(QObject* instance);
@@ -80,7 +89,8 @@ class Library : public QObject {
     void creatingChanged();
     void created(QObject* instance);
     void createFailed(const QString& reason);
-    void removed(const QString& name);
+    // `undoable` is true when the instance went to the recycle bin (undoRemove brings it back).
+    void removed(const QString& name, bool undoable);
 
    private:
     void rebuild();
@@ -92,6 +102,8 @@ class Library : public QObject {
     QList<InstanceItem*> m_items;
     QHash<QString, InstanceItem*> m_byId;
     QStringList m_artNames;
+    QHash<QString, QColor> m_artColors;
+    QSet<QString> m_recycled;
     int m_revision = 0;
     bool m_creating = false;
     QString m_createdId;

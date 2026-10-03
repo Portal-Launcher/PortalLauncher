@@ -2,8 +2,14 @@
 #include "ShellLibrary.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QUrlQuery>
+
+#include <algorithm>
+#include <memory>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -11,10 +17,14 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "LaunchMode.h"
 #include "ShellCatalog.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/launch/MinecraftTarget.h"
 
 namespace Portal {
 
@@ -52,6 +62,14 @@ Library::Library(Store* store, QObject* parent) : QObject(parent), m_store(store
     m_artNames = QDir(QStringLiteral(":/portal/covers")).entryList({ QStringLiteral("*.png") }, QDir::Files, QDir::Name);
     for (QString& name : m_artNames)
         name.chop(4);
+
+    // Average colour of each cover, from tools/dev/cover-colors.ps1.
+    QFile colors(QStringLiteral(":/portal/covers/colors.json"));
+    if (colors.open(QIODevice::ReadOnly)) {
+        const QJsonObject table = QJsonDocument::fromJson(colors.readAll()).object();
+        for (auto it = table.begin(); it != table.end(); ++it)
+            m_artColors.insert(it.key(), QColor(it.value().toString()));
+    }
 
     InstanceList* list = APPLICATION->instances();
     connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rebuild);
@@ -97,9 +115,12 @@ void Library::rebuild()
         }
         next.append(item);
         index.insert(instance->id(), item);
+        // Back from the recycle bin: its pin and cover are still in the store.
+        m_recycled.remove(instance->id());
     }
     for (InstanceItem* gone : old) {
-        m_store->forget(gone->instanceId());
+        if (!m_recycled.contains(gone->instanceId()))
+            m_store->forget(gone->instanceId());
         gone->deleteLater();
     }
 
@@ -181,11 +202,26 @@ QUrl Library::artUrl(const QString& name) const
     return QUrl(QStringLiteral("qrc:/portal/covers/%1.png").arg(name));
 }
 
-QUrl Library::defaultArtFor(const QString& name) const
+QString Library::defaultArtName(const QString& name, int step) const
 {
     if (m_artNames.isEmpty())
         return {};
-    return artUrl(m_artNames.at(spread(name) % static_cast<quint32>(m_artNames.size())));
+    const quint32 count = static_cast<quint32>(m_artNames.size());
+    return m_artNames.at((spread(name) + static_cast<quint32>(std::max(0, step))) % count);
+}
+
+QUrl Library::defaultArtFor(const QString& name, int step) const
+{
+    const QString art = defaultArtName(name, step);
+    return art.isEmpty() ? QUrl() : artUrl(art);
+}
+
+QColor Library::coverColorFor(const QUrl& cover) const
+{
+    if (cover.scheme() != QLatin1String("qrc") || !cover.path().startsWith(QLatin1String("/portal/covers/")))
+        return QColor(Qt::transparent);
+    const QColor color = artColor(QFileInfo(cover.path()).completeBaseName());
+    return color.isValid() ? color : QColor(Qt::transparent);
 }
 
 bool Library::screenshotCovers() const
@@ -204,13 +240,40 @@ QObject* Library::byId(const QString& id) const
     return m_byId.value(id);
 }
 
-void Library::launch(QObject* object)
+void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
     if (!item || !item->instance() || item->running() || item->launching())
         return;
+
+    // The same pieces the classic window and the command line hand to the launcher.
+    MinecraftTarget::Ptr join;
+    const QString server = target.value(QStringLiteral("server")).toString().trimmed();
+    const QString world = target.value(QStringLiteral("world")).toString();
+    if (!server.isEmpty())
+        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(server, false));
+    else if (!world.isEmpty())
+        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
+
+    MinecraftAccountPtr account;
+    const QString accountId = target.value(QStringLiteral("accountId")).toString();
+    if (!accountId.isEmpty()) {
+        AccountList* accounts = APPLICATION->accounts();
+        for (int i = 0; i < accounts->count() && !account; i++) {
+            if (accounts->at(i)->internalId() == accountId)
+                account = accounts->at(i);
+        }
+        if (!account) {
+            qWarning() << "Launch asked for an account that is not signed in:" << accountId;
+            return;
+        }
+    }
+
+    // Offline mode asks for a player name unless one comes with the request.
+    const bool offline = target.value(QStringLiteral("offline")).toBool();
     item->markLaunchRequested();
-    if (!APPLICATION->launch(item->instance()))
+    if (!APPLICATION->launch(item->instance(), offline ? LaunchMode::Offline : LaunchMode::Normal, join, account,
+                             target.value(QStringLiteral("offlineName")).toString()))
         item->markLaunchOver();
 }
 
@@ -241,9 +304,14 @@ void Library::remove(QObject* object)
     const QString id = item->instanceId();
     InstanceList* list = APPLICATION->instances();
     // The recycle bin first, so it can be undone; a plain delete only when there is none.
-    if (!list->trashInstance(id))
+    // What the store knows about the instance (pin, cover) stays, so undoing is complete.
+    m_recycled.insert(id);
+    const bool trashed = list->trashInstance(id);
+    if (!trashed) {
+        m_recycled.remove(id);
         list->deleteInstance(id);
-    emit removed(name);
+    }
+    emit removed(name, trashed);
 }
 
 void Library::undoRemove()

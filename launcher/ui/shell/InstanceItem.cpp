@@ -4,6 +4,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -42,6 +44,31 @@ qint64 stampOf(const QString& path)
     return info.exists() ? info.lastModified().toMSecsSinceEpoch() : 0;
 }
 
+// Mean colour of a picture, read small. Safe to call from a worker thread.
+QColor averageColor(const QString& path)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize full = reader.size();
+    if (full.isValid())
+        reader.setScaledSize(full.scaled(64, 36, Qt::KeepAspectRatio));
+    QImage image = reader.read();
+    if (image.isNull())
+        return QColor(Qt::transparent);
+    image = image.scaled(32, 18, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB32);
+    quint64 r = 0, g = 0, b = 0;
+    for (int y = 0; y < image.height(); y++) {
+        const QRgb* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); x++) {
+            r += qRed(line[x]);
+            g += qGreen(line[x]);
+            b += qBlue(line[x]);
+        }
+    }
+    const quint64 n = static_cast<quint64>(image.width()) * static_cast<quint64>(image.height());
+    return QColor(static_cast<int>(r / n), static_cast<int>(g / n), static_cast<int>(b / n));
+}
+
 // Runs on a worker thread: only plain files, no launcher objects.
 Store::Details scan(const QString& root, const QString& gameRoot, const Store::Details& cached, bool force)
 {
@@ -50,7 +77,9 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     const QString shotsPath = gameRoot + QStringLiteral("/screenshots");
 
     const qint64 stamp = std::max({ stampOf(packPath), stampOf(modsPath), stampOf(shotsPath) });
-    if (!force && cached.stamp == stamp && stamp != 0)
+    // A cache from before screenshots had a colour is not complete.
+    const bool complete = cached.screenshot.isEmpty() || !cached.shotColor.isEmpty();
+    if (!force && cached.stamp == stamp && stamp != 0 && complete)
         return cached;
 
     Store::Details out;
@@ -84,6 +113,14 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
         if (!newest.isEmpty())
             out.screenshot = newest.first().absoluteFilePath();
     }
+    if (!out.screenshot.isEmpty()) {
+        if (out.screenshot == cached.screenshot && !cached.shotColor.isEmpty()) {
+            out.shotColor = cached.shotColor;
+        } else {
+            const QColor color = averageColor(out.screenshot);
+            out.shotColor = color.alpha() > 0 ? color.name() : QString();
+        }
+    }
     return out;
 }
 
@@ -95,6 +132,7 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     m_details = library->store()->details(m_id);
     m_created = static_cast<double>(QFileInfo(instance->instanceRoot()).birthTime().toMSecsSinceEpoch());
     m_busy = instance->isRunning();
+    refreshCoverColor();
 
     connect(instance, &BaseInstance::propertiesChanged, this, [this] { emit changed(); });
     connect(instance, &BaseInstance::runningStatusChanged, this, [this](bool running) {
@@ -148,7 +186,75 @@ QUrl InstanceItem::cover() const
         return QUrl::fromLocalFile(chosen);
     if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers())
         return QUrl::fromLocalFile(m_details.screenshot);
-    return m_library->defaultArtFor(name());
+    return m_library->defaultArtFor(name(), m_coverStep);
+}
+
+bool InstanceItem::usesDefaultCover() const
+{
+    const QString chosen = m_library->store()->cover(m_id);
+    if (chosen.startsWith(QLatin1String("art:")))
+        return false;
+    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
+        return false;
+    return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
+}
+
+void InstanceItem::setCoverStep(int step)
+{
+    if (m_coverStep == step)
+        return;
+    m_coverStep = step;
+    if (usesDefaultCover())
+        emit coverChanged();
+}
+
+QColor InstanceItem::coverColor() const
+{
+    const QString chosen = m_library->store()->cover(m_id);
+    if (chosen.startsWith(QLatin1String("art:"))) {
+        const QColor art = m_library->artColor(chosen.mid(4));
+        return art.isValid() ? art : QColor(Qt::transparent);
+    }
+    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
+        return m_customColor.isValid() ? m_customColor : QColor(Qt::transparent);
+    if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers()) {
+        const QColor shot(m_details.shotColor);
+        return shot.isValid() ? shot : QColor(Qt::transparent);
+    }
+    const QColor art = m_library->artColor(m_library->defaultArtName(name(), m_coverStep));
+    return art.isValid() ? art : QColor(Qt::transparent);
+}
+
+void InstanceItem::notifyCover()
+{
+    refreshCoverColor();
+    emit coverChanged();
+}
+
+// A cover from a file of the person's own: read it once, off the GUI thread.
+void InstanceItem::refreshCoverColor()
+{
+    const QString chosen = m_library->store()->cover(m_id);
+    const QString path = !chosen.isEmpty() && !chosen.startsWith(QLatin1String("art:")) && QFileInfo::exists(chosen) ? chosen : QString();
+    if (path == m_customColorPath)
+        return;
+    m_customColorPath = path;
+    m_customColor = QColor(Qt::transparent);
+    if (path.isEmpty())
+        return;
+    QPointer<InstanceItem> self(this);
+    (void)QtConcurrent::run([self, path] {
+        const QColor color = averageColor(path);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, path, color] {
+                if (self && self->m_customColorPath == path) {
+                    self->m_customColor = color;
+                    emit self->coverChanged();
+                }
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 bool InstanceItem::coverPixelated() const
@@ -293,7 +399,7 @@ void InstanceItem::applyDetails(const Store::Details& details)
     m_scanning = false;
     const bool sameFacts = details.mcVersion == m_details.mcVersion && details.loader == m_details.loader &&
                            details.loaderVersion == m_details.loaderVersion && details.modCount == m_details.modCount;
-    const bool sameShot = details.screenshot == m_details.screenshot;
+    const bool sameShot = details.screenshot == m_details.screenshot && details.shotColor == m_details.shotColor;
     const bool sameStamp = details.stamp == m_details.stamp;
     m_details = details;
     if (!sameStamp || !sameFacts || !sameShot)
