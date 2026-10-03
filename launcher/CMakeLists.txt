@@ -1774,8 +1774,9 @@ endif()
 # NOTE: it seems that this absolutely has to be here, and nowhere else.
 if(WIN32 OR (UNIX AND APPLE))
     if(WIN32)
-        # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import)
-        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
+        # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import).
+        # --qmldir makes windeployqt read the interface's QML and ship only the QML modules it imports.
+        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
     endif()
 
     qt_generate_deploy_script(
