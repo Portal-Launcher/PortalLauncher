@@ -97,10 +97,11 @@ T.Popup {
     }
 
     parent: T.Overlay.overlay
+    readonly property real top: Math.max(48, Math.round(parent.height * 0.14))
     x: Math.round((parent.width - width) / 2)
-    y: Math.max(48, Math.round(parent.height * 0.14))
+    y: top
     width: Math.min(620, parent.width - 48)
-    implicitHeight: Math.min(63 + listHeight + 41, parent.height - y - 48)
+    implicitHeight: Math.min(63 + listHeight + 41, parent.height - top - 48)
     modal: true
     focus: true
     padding: 0
