@@ -128,7 +128,7 @@ void ExportToModListDialog::triggerImp()
         m_ui->finalText->setPlainText(ExportToModList::exportToModList(m_mods, m_ui->templateText->toPlainText()));
         return;
     }
-    ExportToModList::OptionalData opt = ExportToModList::None;
+    auto opt = 0;
     if (m_ui->authorsCheckBox->isChecked()) {
         opt |= ExportToModList::Authors;
     }
@@ -141,7 +141,7 @@ void ExportToModListDialog::triggerImp()
     if (m_ui->filenameCheckBox->isChecked()) {
         opt |= ExportToModList::FileName;
     }
-    auto txt = ExportToModList::exportToModList(m_mods, m_format, opt);
+    auto txt = ExportToModList::exportToModList(m_mods, m_format, static_cast<ExportToModList::OptionalData>(opt));
     m_ui->finalText->setPlainText(txt);
     switch (m_format) {
         case ExportToModList::CUSTOM:

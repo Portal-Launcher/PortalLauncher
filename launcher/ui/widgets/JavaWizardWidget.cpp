@@ -283,12 +283,12 @@ QString JavaWizardWidget::javaPath() const
 
 int JavaWizardWidget::maxHeapSize() const
 {
-    return std::max(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
+    return (std::max)(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
 }
 
 int JavaWizardWidget::minHeapSize() const
 {
-    return std::min(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
+    return (std::min)(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
 }
 
 bool JavaWizardWidget::permGenEnabled() const
