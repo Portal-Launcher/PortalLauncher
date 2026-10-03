@@ -19,6 +19,16 @@ Item {
     signal openInstance(var instance)
     signal createRequested(string how)
 
+    // Counts up each time the shown rows change, so what depends on lib.contains() asks again.
+    property int viewRevision: 0
+    // The selected instance, but only while the filter still shows it. Keys act on
+    // this, never on a selection that is out of sight.
+    readonly property var target: {
+        viewRevision
+        return selected !== null && lib.contains(selected) ? selected : null
+    }
+    readonly property bool empty: Library.count === 0
+
     readonly property int gutter: 28
     readonly property int gap: 16
     readonly property int minCard: 232
@@ -66,7 +76,8 @@ Item {
         menu.popup(item, x, y)
     }
 
-    // Straight to the recycle bin, no question asked; the toast that follows can undo it.
+    // To the recycle bin; the toast that follows can undo it. When the bin will not
+    // take it the shell asks before anything is deleted for good.
     function removeInstance(instance) {
         if (!instance)
             return
@@ -77,19 +88,15 @@ Item {
 
     // Arrow keys walk the grid in reading order.
     function moveSelection(delta) {
-        const flat = lib.flat
-        if (flat.length === 0)
+        const total = lib.matchCount
+        if (total === 0)
             return
-        let i = flat.indexOf(page.selected)
-        i = i < 0 ? 0 : Math.max(0, Math.min(flat.length - 1, i + delta))
-        page.selected = flat[i]
-        const rows = lib.rows
-        for (let r = 0; r < rows.length; r++) {
-            if (rows[r].kind === "cards" && rows[r].items.indexOf(page.selected) >= 0) {
-                list.positionViewAtIndex(r, ListView.Contain)
-                break
-            }
-        }
+        let i = lib.flatIndexOf(page.target)
+        i = i < 0 ? 0 : Math.max(0, Math.min(total - 1, i + delta))
+        page.selected = lib.flatAt(i)
+        const row = lib.rowOf(page.selected)
+        if (row >= 0)
+            list.positionViewAtIndex(row, ListView.Contain)
     }
 
     // Fits as many filter chips as there is room for. If they all fit there is no
@@ -150,13 +157,13 @@ Item {
         if (list.contentY > list.originY + 1) {
             const at = list.indexAt(1, Math.max(0, list.contentY) + 1)
             const item = at >= 0 ? list.itemAtIndex(at) : null
-            const row = item ? item.modelData : null
-            if (item && row) {
+            if (item) {
                 found.fraction = Math.max(0, (list.contentY - item.y) / Math.max(1, item.height))
-                if (row.kind === "header")
-                    found.header = row.group.name
-                else if (row.items.length > 0)
-                    found.id = row.items[0].instanceId
+                const first = item.kind === "header" ? null : lib.cardAt(at, 0)
+                if (item.kind === "header")
+                    found.header = item.group.name
+                else if (first)
+                    found.id = first.instanceId
             }
         }
         found.search = search.text
@@ -171,18 +178,7 @@ Item {
         placeExpiry.stop()
         if (!p || (p.header === "" && p.id === "") || p.search !== search.text || p.sort !== lib.sort)
             return
-        // lib.rows hands out a fresh list on every read, so it is read once.
-        const rows = lib.rows
-        let row = -1
-        for (let i = 0; i < rows.length && row < 0; i++) {
-            const r = rows[i]
-            if (p.id !== "") {
-                if (r.kind === "cards" && r.items.some(it => it.instanceId === p.id))
-                    row = i
-            } else if (r.kind === "header" && r.group.name === p.header) {
-                row = i
-            }
-        }
+        const row = p.id !== "" ? lib.rowOfId(p.id) : lib.rowOfGroup(p.header)
         if (row < 0)
             return
         list.positionViewAtIndex(row, ListView.Beginning)
@@ -196,7 +192,22 @@ Item {
         columns: page.view === "grid" ? page.gridColumns : 1
         search: search.text
         onInputsChanged: page.rememberPlace()
-        onRowsChanged: Qt.callLater(page.restorePlace)
+        onShownChanged: {
+            page.viewRevision++
+            // A selection the filter hides is let go of, so nothing acts on it later.
+            if (page.selected !== null && !lib.contains(page.selected))
+                page.selected = null
+            Qt.callLater(page.restorePlace)
+            Qt.callLater(page.glideRun)
+        }
+        // An instance is going away or coming back: the cards that stay slide to their
+        // new places, the one that goes shrinks away, the one that comes grows in.
+        onItemLeaving: item => page.glideNote(item)
+        onAboutToApply: membershipOnly => {
+            if (membershipOnly)
+                page.glideStart()
+        }
+        onItemsEntered: items => page.glideEntered(items)
     }
     // Pins, groups and names change the rows without any input of ours.
     Connections {
@@ -241,12 +252,14 @@ Item {
     // For scripted runs: where the list is scrolled to and what is in its first row.
     function probe() {
         const at = list.indexAt(1, Math.max(0, list.contentY) + 1)
-        const row = at >= 0 ? lib.rows[at] : null
+        const row = at >= 0 ? lib.rowInfo(at) : null
         return {
             contentY: Math.round(list.contentY),
             columns: gridColumns,
             view: view,
-            firstRow: row ? (row.kind === "header" ? ["group " + row.group.name] : row.items.map(i => i.name)) : []
+            rows: lib.rowTotal,
+            shown: lib.matchCount,
+            firstRow: row ? (row.kind === "header" ? ["group " + row.group] : row.names) : []
         }
     }
 
@@ -283,17 +296,17 @@ Item {
             moveSelection(step)
         } else if (event.key === Qt.Key_Up) {
             moveSelection(-step)
-        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && page.selected) {
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && page.target) {
             if (event.modifiers & Qt.ControlModifier)
-                page.openInstance(page.selected)
+                page.openInstance(page.target)
             else
-                Library.launch(page.selected)
-        } else if (event.key === Qt.Key_Space && page.selected) {
-            page.openInstance(page.selected)
-        } else if (event.key === Qt.Key_Delete && page.selected) {
-            page.removeInstance(page.selected)
-        } else if (event.key === Qt.Key_Menu && page.selected) {
-            showMenu(page.selected, list, page.gutter, 80)
+                Library.launch(page.target)
+        } else if (event.key === Qt.Key_Space && page.target) {
+            page.openInstance(page.target)
+        } else if (event.key === Qt.Key_Delete && page.target) {
+            page.removeInstance(page.target)
+        } else if (event.key === Qt.Key_Menu && page.target) {
+            showMenu(page.target, list, page.gutter, 80)
         } else {
             return
         }
@@ -304,7 +317,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: page.view === "list" && lib.rows.length > 0 ? 166 : 138
+        height: page.empty ? 92 : page.view === "list" && lib.rowTotal > 0 ? 166 : 138
         z: 2
 
         Rectangle {
@@ -324,7 +337,7 @@ Item {
         }
 
         ListHeader {
-            visible: page.view === "list" && lib.rows.length > 0
+            visible: !page.empty && page.view === "list" && lib.rowTotal > 0
             x: page.gutter - 10
             width: page.usable + 20
             anchors.bottom: parent.bottom
@@ -398,6 +411,7 @@ Item {
 
         Row {
             id: tools
+            visible: !page.empty
             x: page.gutter
             y: 86
             spacing: 8
@@ -408,7 +422,12 @@ Item {
                 width: 250
                 placeholderText: qsTr("Filter instances")
                 hint: "Ctrl F"
-                Keys.onDownPressed: {
+                // With nothing to move to the arrow stays here, so Esc still clears the text.
+                Keys.onDownPressed: event => {
+                    if (lib.matchCount === 0) {
+                        event.accepted = true
+                        return
+                    }
                     list.forceActiveFocus()
                     page.moveSelection(0)
                 }
@@ -472,6 +491,7 @@ Item {
 
         Row {
             id: rightTools
+            visible: !page.empty
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
             anchors.verticalCenter: tools.verticalCenter
@@ -547,7 +567,9 @@ Item {
         Item {
             id: headerItem
 
-            required property var modelData
+            required property string kind
+            required property var group
+            required property string token
 
             width: list.width
             height: 44
@@ -556,7 +578,7 @@ Item {
                 x: page.gutter
                 width: page.usable
                 height: 44
-                group: headerItem.modelData.group
+                group: headerItem.group
                 onEditRequested: groupDialog.edit(group)
             }
         }
@@ -568,24 +590,35 @@ Item {
         Item {
             id: cardItem
 
-            required property var modelData
+            required property int index
+            required property string kind
+            required property var group
+            required property string token
 
+            objectName: "cardRow"
             width: list.width
             height: page.cardHeight + page.gap
+
+            function cardAt(index) {
+                return cards.itemAt(index)
+            }
 
             Row {
                 x: page.gutter
                 spacing: page.gap
 
                 Repeater {
+                    id: cards
                     model: page.gridColumns
 
                     InstanceCard {
                         id: cardView
                         required property int index
                         width: page.cardWidth
-                        instance: cardItem.modelData.items[index] ?? null
+                        // The token is what says this row now holds other cards.
+                        instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
                         selected: instance !== null && page.selected === instance
+                        focusRing: list.activeFocus
                         menuOpen: menu.opened && menu.instance === instance
                         onOpened: {
                             page.selected = instance
@@ -604,23 +637,171 @@ Item {
         Item {
             id: listItem
 
-            required property var modelData
+            required property int index
+            required property string kind
+            required property var group
+            required property string token
 
+            objectName: "cardRow"
             width: list.width
             height: 52
+
+            function cardAt(index) {
+                return rowView
+            }
 
             InstanceRow {
                 id: rowView
                 x: page.gutter - 10
                 width: page.usable + 20
-                instance: listItem.modelData.items[0] ?? null
+                instance: { listItem.token; return lib.cardAt(listItem.index, 0) }
                 selected: instance !== null && page.selected === instance
+                focusRing: list.activeFocus
                 menuOpen: menu.opened && menu.instance === instance
                 onOpened: {
                     page.selected = instance
                     page.openInstance(instance)
                 }
                 onMenuRequested: (x, y) => page.showMenu(instance, rowView, x, y)
+            }
+        }
+    }
+
+    // What is on screen right now, found through the row delegates: [{ id, item }].
+    function visibleCards() {
+        const out = []
+        const children = list.contentItem.children
+        for (let i = 0; i < children.length; i++) {
+            const row = children[i]
+            if (row.objectName !== "cardRow" || !row.visible)
+                continue
+            const count = view === "grid" ? gridColumns : 1
+            for (let c = 0; c < count; c++) {
+                const card = row.cardAt(c)
+                if (card && card.instance)
+                    out.push({ id: card.instance.instanceId, item: card })
+            }
+        }
+        return out
+    }
+
+    // Moving cards: where every card on screen is before the rows change, and what
+    // the card that is going away looked like.
+    property var glide: null
+
+    function glideStart() {
+        if (glide !== null || !active || Theme.reduceMotion)
+            return
+        const spots = {}
+        for (const c of visibleCards()) {
+            const at = c.item.mapToItem(list.contentItem, 0, 0)
+            spots[c.id] = { x: at.x, y: at.y }
+        }
+        glide = { spots: spots, ghosts: [], entered: [] }
+        glideExpiry.restart()
+    }
+
+    function glideNote(item) {
+        glideStart()
+        if (glide === null)
+            return
+        const spot = glide.spots[item.instanceId]
+        if (!spot)
+            return
+        // The card is copied now, while the instance still exists. The colour is copied
+        // by value: a reference to the instance's own property dies with the instance.
+        const card = visibleCards().find(c => c.id === item.instanceId)
+        const tint = item.coverColor
+        glide.ghosts.push({
+            x: spot.x,
+            y: spot.y,
+            width: card ? card.item.width : page.cardWidth,
+            height: card ? card.item.height : page.cardHeight,
+            data: {
+                name: item.name, icon: item.icon, cover: item.cover, coverColor: Qt.rgba(tint.r, tint.g, tint.b, tint.a), mcVersion: item.mcVersion,
+                loader: item.loader, versionKnown: item.versionKnown, needsAttention: false, running: false, launching: false,
+                updateCount: 0, shareRole: "", pinned: false, lastPlayed: item.lastPlayed, stage: "", progress: 0, playtime: item.playtime
+            }
+        })
+    }
+
+    function glideEntered(items) {
+        if (glide !== null)
+            glide.entered = items.map(i => i.instanceId)
+    }
+
+    // A place that nothing came back for is forgotten.
+    Timer {
+        id: glideExpiry
+        interval: 700
+        onTriggered: page.glide = null
+    }
+
+    function glideRun() {
+        const g = glide
+        glide = null
+        glideExpiry.stop()
+        if (g === null)
+            return
+        for (const c of visibleCards()) {
+            if (g.entered.indexOf(c.id) >= 0) {
+                c.item.popIn()
+                continue
+            }
+            const before = g.spots[c.id]
+            if (!before)
+                continue
+            const now = c.item.mapToItem(list.contentItem, 0, 0)
+            const dx = before.x - now.x
+            const dy = before.y - now.y
+            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
+                c.item.slideFrom(dx, dy)
+        }
+        for (const ghost of g.ghosts)
+            ghostCard.createObject(list.contentItem, { x: ghost.x, y: ghost.y, width: ghost.width, height: ghost.height, snapshot: ghost.data })
+    }
+
+    // The card of an instance that was just removed, shrinking away where it was.
+    Component {
+        id: ghostCard
+
+        Item {
+            id: ghost
+
+            property var snapshot: null
+
+            z: 5
+            enabled: false
+            transformOrigin: Item.Center
+
+            Component.onCompleted: fade.start()
+
+            ParallelAnimation {
+                id: fade
+                onFinished: ghost.destroy()
+                NumberAnimation { target: ghost; property: "scale"; from: 1; to: 0.7; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                NumberAnimation { target: ghost; property: "opacity"; from: 1; to: 0; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+
+            Loader {
+                anchors.fill: parent
+                sourceComponent: page.view === "grid" ? ghostCardView : ghostRowView
+            }
+            Component {
+                id: ghostCardView
+
+                InstanceCard {
+                    instance: ghost.snapshot
+                    enabled: false
+                }
+            }
+            Component {
+                id: ghostRowView
+
+                InstanceRow {
+                    instance: ghost.snapshot
+                    enabled: false
+                }
             }
         }
     }
@@ -640,7 +821,11 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         focus: true
-        visible: lib.matchCount > 0 || lib.rows.length > 0
+        visible: lib.rowTotal > 0
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Instances")
+        Accessible.description: Format.count(lib.matchCount, qsTr("1 instance"), qsTr("%1 instances"))
 
         SmoothWheel {
             flickable: list
@@ -667,8 +852,8 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        visible: Library.count === 0
-        iconName: "box"
+        visible: page.empty
+        scene: Qt.resolvedUrl("scene-empty.png")
         title: qsTr("Your library is empty")
         detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds. Make one, or bring over what you already have.")
 
@@ -689,7 +874,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        visible: Library.count > 0 && lib.matchCount === 0 && lib.rows.length === 0
+        visible: Library.count > 0 && lib.matchCount === 0 && lib.rowTotal === 0
         iconName: "search-x"
         title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here yet")
         detail: search.text.length > 0 ? qsTr("Check the spelling, or search by Minecraft version, loader or group name.") : qsTr("No instance fits this filter.")

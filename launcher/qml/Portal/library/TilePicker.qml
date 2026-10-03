@@ -35,6 +35,7 @@ Grid {
             Accessible.role: Accessible.RadioButton
             Accessible.name: modelData.key
             Accessible.checked: chosen
+            Accessible.onPressAction: picker.picked(cell.modelData.url)
 
             Keys.onSpacePressed: picker.picked(modelData.url)
             Keys.onReturnPressed: picker.picked(modelData.url)

@@ -10,18 +10,61 @@ Item {
     property var instance: null
     property bool selected: false
     property bool menuOpen: false
+    property bool focusRing: false
 
     signal opened()
     signal menuRequested(real x, real y)
+
+    // Same as on a card: a row that moves slides from where it was, a new one grows in.
+    property real glide: 0
+    property real glideY: 0
+    property real born: 1
+
+    function slideFrom(dx, dy) {
+        glideY = dy
+        glideAnimation.restart()
+    }
+
+    function popIn() {
+        bornAnimation.restart()
+    }
 
     readonly property bool hot: hover.hovered || menuOpen
     readonly property bool active: instance !== null && (instance.running || instance.launching)
 
     implicitHeight: 52
     visible: instance !== null
+    opacity: born
+    transform: Translate {
+        y: row.glideY * row.glide
+    }
 
     Accessible.role: Accessible.ListItem
     Accessible.name: instance ? instance.name : ""
+    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.selected: selected
+    Accessible.onPressAction: row.opened()
+
+    NumberAnimation {
+        id: glideAnimation
+        target: row
+        property: "glide"
+        from: 1
+        to: 0
+        duration: Theme.slow
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.emphasized
+    }
+    NumberAnimation {
+        id: bornAnimation
+        target: row
+        property: "born"
+        from: 0
+        to: 1
+        duration: Theme.slow
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.emphasized
+    }
 
     HoverHandler {
         id: hover
@@ -42,7 +85,7 @@ Item {
         anchors.bottomMargin: 2
         radius: Theme.radius
         color: row.hot ? Theme.raised : "transparent"
-        border.width: row.selected ? 1 : 0
+        border.width: row.selected ? (row.focusRing ? 2 : 1) : 0
         border.color: Theme.accent
 
         Behavior on color {
@@ -108,6 +151,13 @@ Item {
             name: "users"
             size: 12
             color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Icon {
+            visible: row.instance !== null && row.instance.needsAttention
+            name: "triangle-alert"
+            size: 13
+            color: Theme.warning
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {

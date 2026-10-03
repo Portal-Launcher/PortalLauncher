@@ -114,6 +114,7 @@ Item {
             }
             MenuSeparator {}
             MenuItem {
+                objectName: "menuDelete"
                 text: qsTr("Delete")
                 iconName: "trash-2"
                 destructive: true
