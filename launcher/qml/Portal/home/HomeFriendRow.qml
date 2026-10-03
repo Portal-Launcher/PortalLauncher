@@ -1,0 +1,95 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// A friend who is online: who, what they are in, and Join when it is a pack
+// you have too.
+HomeRow {
+    id: row
+
+    property var friend: null
+
+    // Your own copy of the pack they are playing, when you have it.
+    readonly property var instance: friend && friend.presence === "playing" && friend.instanceId ? Library.byId(friend.instanceId) : null
+    readonly property bool playing: friend !== null && friend.presence === "playing"
+    readonly property bool together: instance !== null && instance.running
+
+    signal joinRequested()
+
+    function span(minutes) {
+        if (minutes < 1)
+            return qsTr("just started")
+        if (minutes < 60)
+            return qsTr("%1 min").arg(minutes)
+        const h = Math.floor(minutes / 60)
+        const m = minutes % 60
+        return m === 0 ? qsTr("%1 h").arg(h) : qsTr("%1 h %2 min").arg(h).arg(m)
+    }
+
+    implicitHeight: 52
+    inner: join
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: !friend ? "" : playing ? qsTr("%1, playing %2").arg(friend.name).arg(friend.playing) : qsTr("%1, online").arg(friend.name)
+
+    Avatar {
+        x: 10
+        anchors.verticalCenter: parent.verticalCenter
+        size: 34
+        name: row.friend ? row.friend.name : ""
+        image: row.friend && row.friend.avatar ? row.friend.avatar : ""
+        presence: "online"
+        ringColor: row.hot ? Theme.raised : Theme.window
+    }
+
+    Label {
+        x: 56
+        y: 8
+        width: Math.max(40, (join.visible ? join.x - 12 : parent.width - 12) - x)
+        text: row.friend ? row.friend.name : ""
+        role: "strong"
+    }
+
+    Row {
+        x: 56
+        y: 29
+        spacing: 6
+
+        Icon {
+            visible: row.playing
+            name: "gamepad-2"
+            size: 13
+            color: Theme.positive
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            width: Math.min(implicitWidth, Math.max(40, (join.visible ? join.x - 12 : row.width - 12) - 56 - (row.playing ? 19 : 0) - (since.visible ? since.width + 6 : 0)))
+            text: !row.friend ? "" : row.together ? qsTr("With you in %1").arg(row.friend.playing) : row.playing ? row.friend.playing : qsTr("Online")
+            role: "small"
+            color: row.playing ? Theme.textMuted : Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            id: since
+            visible: row.playing && !row.together
+            text: row.friend ? row.span(row.friend.since) : ""
+            role: "small"
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Button {
+        id: join
+        visible: row.instance !== null && !row.together
+        anchors.right: parent.right
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+        size: "sm"
+        text: qsTr("Join")
+        busy: row.instance !== null && row.instance.launching
+        focusPolicy: Qt.NoFocus
+        tip: row.friend && row.instance ? qsTr("Starts %1 and joins the server %2 is on").arg(row.instance.name).arg(row.friend.name) : ""
+        onClicked: row.joinRequested()
+    }
+}

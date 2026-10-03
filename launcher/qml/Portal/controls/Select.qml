@@ -1,0 +1,248 @@
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Templates as T
+import Portal
+
+// Dropdown. model is a list of strings, or of objects when textRole is set.
+T.ComboBox {
+    id: control
+
+    implicitHeight: Theme.controlHeight
+    implicitWidth: 200
+    leftPadding: 11
+    rightPadding: 30
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+
+    Accessible.role: Accessible.ComboBox
+    Accessible.name: displayText
+
+    // Optional. searchable puts a filter field on top of the list, for long
+    // lists such as languages. popupWidth lets the list be wider than the control.
+    property bool searchable: false
+    property string searchPlaceholder: qsTr("Search")
+    property real popupWidth: 0
+    property string filterText: ""
+    property int filterCursor: 0
+    readonly property var filtered: {
+        const out = []
+        if (!searchable)
+            return out
+        const needle = filterText.trim().toLowerCase()
+        for (let i = 0; i < count; i++) {
+            if (needle.length === 0 || textAt(i).toLowerCase().indexOf(needle) >= 0)
+                out.push(i)
+        }
+        return out
+    }
+
+    function pickFiltered(row) {
+        if (row < 0 || row >= filtered.length)
+            return
+        const picked = filtered[row]
+        currentIndex = picked
+        activated(picked)
+        popup.close()
+    }
+
+    readonly property Component filterOption: T.ItemDelegate {
+        id: hit
+
+        required property int modelData
+        required property int index
+
+        width: ListView.view.width
+        height: 32
+        hoverEnabled: true
+        highlighted: control.filterCursor === index
+        onHoveredChanged: if (hovered) control.filterCursor = index
+        onClicked: control.pickFiltered(index)
+
+        contentItem: Item {
+            Label {
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 40
+                text: control.textAt(hit.modelData)
+                font.weight: control.currentIndex === hit.modelData ? Font.DemiBold : Font.Normal
+            }
+            Icon {
+                visible: control.currentIndex === hit.modelData
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                name: "check"
+                size: 14
+                color: Theme.accentText
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radiusSm
+            color: hit.highlighted ? Theme.hover : "transparent"
+        }
+    }
+
+    readonly property Component filterHeader: Rectangle {
+        property alias field: filterField
+
+        width: ListView.view ? ListView.view.width : 0
+        height: control.filtered.length === 0 ? 74 : 40
+        z: 3
+        color: Theme.raised
+
+        SearchField {
+            id: filterField
+            objectName: "selectFilter"
+            width: parent.width
+            placeholderText: control.searchPlaceholder
+            onTextChanged: {
+                control.filterText = text
+                control.filterCursor = 0
+            }
+            Keys.onDownPressed: control.filterCursor = Math.min(control.filtered.length - 1, control.filterCursor + 1)
+            Keys.onUpPressed: control.filterCursor = Math.max(0, control.filterCursor - 1)
+            Keys.onReturnPressed: control.pickFiltered(control.filterCursor)
+            Keys.onEnterPressed: control.pickFiltered(control.filterCursor)
+        }
+        Label {
+            visible: control.filtered.length === 0
+            x: 10
+            y: 46
+            width: parent.width - 20
+            text: qsTr("Nothing matches")
+            color: Theme.textDim
+        }
+    }
+
+    delegate: T.ItemDelegate {
+        id: option
+
+        required property var model
+        required property int index
+
+        width: ListView.view.width
+        height: 32
+        hoverEnabled: true
+        highlighted: control.highlightedIndex === index
+
+        contentItem: Item {
+            Label {
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 40
+                text: control.textRole ? option.model[control.textRole] : option.model.modelData
+                font.weight: control.currentIndex === option.index ? Font.DemiBold : Font.Normal
+            }
+            Icon {
+                visible: control.currentIndex === option.index
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                name: "check"
+                size: 14
+                color: Theme.accentText
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radiusSm
+            color: option.highlighted ? Theme.hover : "transparent"
+        }
+    }
+
+    contentItem: Label {
+        verticalAlignment: Text.AlignVCenter
+        text: control.displayText
+        color: control.enabled ? Theme.text : Theme.textDisabled
+    }
+
+    indicator: Icon {
+        x: control.width - width - 10
+        anchors.verticalCenter: parent.verticalCenter
+        name: "chevrons-up-down"
+        size: 14
+        color: Theme.textDim
+    }
+
+    background: Rectangle {
+        radius: Theme.radius
+        color: control.down || control.popup.visible ? Theme.pressed : control.hovered ? Theme.hover : Theme.raised
+        border.width: 1
+        border.color: control.popup.visible ? Theme.accentLine : Theme.line
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        FocusRing {
+            visible: control.visualFocus
+        }
+    }
+
+    popup: T.Popup {
+        y: control.height + 6
+        width: Math.max(control.width, 160, control.popupWidth)
+        implicitHeight: Math.min(contentItem.implicitHeight + 10, 320)
+        padding: 5
+        focus: control.searchable
+        onAboutToShow: {
+            if (!control.searchable)
+                return
+            control.filterText = ""
+            control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
+        }
+        onOpened: {
+            if (!control.searchable || !contentItem.headerItem)
+                return
+            contentItem.headerItem.field.clear()
+            contentItem.headerItem.field.forceActiveFocus()
+            control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
+            contentItem.positionViewAtIndex(control.filterCursor, ListView.Center)
+        }
+
+        enter: Transition {
+            ParallelAnimation {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
+                NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+        }
+        exit: Transition {
+            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
+        }
+
+        contentItem: ListView {
+            clip: true
+            implicitHeight: contentHeight
+            model: control.searchable ? control.filtered : control.delegateModel
+
+            // Assigning a delegate here, even null, makes the view drop the control's own
+            // delegate model and the control loses its text. So only the filtered list gets one.
+            Component.onCompleted: {
+                if (control.searchable)
+                    delegate = control.filterOption
+            }
+            header: control.searchable ? control.filterHeader : null
+            headerPositioning: control.searchable ? ListView.OverlayHeader : ListView.InlineHeader
+            currentIndex: control.searchable ? control.filterCursor : control.highlightedIndex
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+        }
+
+        background: Item {
+            RectangularShadow {
+                anchors.fill: panel
+                offset.y: 10
+                radius: panel.radius
+                blur: 32
+                color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+            }
+            Rectangle {
+                id: panel
+                anchors.fill: parent
+                radius: Theme.radiusLg
+                color: Theme.raised
+                border.width: 1
+                border.color: Theme.lineStrong
+            }
+        }
+    }
+}

@@ -1,0 +1,172 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+SettingsSection {
+    id: pane
+
+    title: qsTr("Appearance")
+    intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
+    legacyPage: "appearance"
+
+    SettingsGroup {
+        title: qsTr("Look")
+
+        SettingRow {
+            id: themeRow
+            label: qsTr("Theme")
+            description: qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.")
+            keywords: "dark light mode night day system color scheme"
+            store: Settings
+            settingKey: "theme"
+            defaultText: qsTr("Dark")
+
+            below: Row {
+                id: tiles
+                width: parent.width
+                spacing: 14
+
+                readonly property real tileWidth: Math.floor((width - spacing * 2) / 3)
+
+                Repeater {
+                    model: [
+                        { look: "dark", label: qsTr("Dark"), detail: "" },
+                        { look: "light", label: qsTr("Light"), detail: "" },
+                        { look: "system", label: qsTr("Match system"), detail: "" }
+                    ]
+
+                    SettingsThemeTile {
+                        required property var modelData
+
+                        objectName: "theme-" + modelData.look
+                        width: tiles.tileWidth
+                        look: modelData.look
+                        text: modelData.label
+                        selected: Settings.theme === modelData.look
+                        onClicked: Settings.theme = modelData.look
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Accent color")
+            description: qsTr("The color of the main button, selection and focus. Each one is tuned to sit well on the dark surfaces.")
+            keywords: "colour tint highlight violet purple hex custom " + Settings.accentChoices.map(c => c.name).join(" ")
+            store: Settings
+            settingKey: "accent"
+            defaultText: qsTr("Portal violet")
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: accentPicker.currentName
+                color: Theme.textMuted
+            }
+
+            below: SettingsAccentPicker {
+                id: accentPicker
+            }
+        }
+
+        SettingRow {
+            id: scaleRow
+            label: qsTr("Interface size")
+            description: qsTr("Makes text and controls larger or smaller, from 90 to 125 percent.")
+            keywords: "scale zoom dpi big small font size percent"
+            store: Settings
+            settingKey: "uiScale"
+            defaultText: "100%"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40
+                horizontalAlignment: Text.AlignRight
+                text: Settings.uiScale + "%"
+                tabular: true
+            }
+            Slider {
+                id: scaleSlider
+                objectName: "scaleSlider"
+                width: 170
+                anchors.verticalCenter: parent.verticalCenter
+                from: 90
+                to: 125
+                stepSize: 5
+                snapMode: Slider.SnapAlways
+                value: Settings.uiScale
+                Accessible.name: scaleRow.label
+                onMoved: {
+                    const picked = Math.round(value)
+                    value = Qt.binding(() => Settings.uiScale)
+                    Settings.uiScale = picked
+                }
+            }
+
+            notes: SettingsNote {
+                visible: Settings.uiScale !== Settings.appliedUiScale
+                tone: "info"
+                iconName: "rotate-cw"
+                text: qsTr("The new size shows up the next time Portal starts.")
+                actionText: qsTr("Restart now")
+                onTriggered: Settings.restart()
+            }
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Reduce motion")
+            description: qsTr("Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.")
+            keywords: "animation animations transitions accessibility"
+            store: Settings
+            settingKey: "reduceMotion"
+            switchName: "reduceMotionSwitch"
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Library")
+        caption: qsTr("How the library looks when you open it. You can still switch views there at any time.")
+
+        SettingsChoiceRow {
+            label: qsTr("Show instances as")
+            description: qsTr("A grid of cards with cover art, or a compact list with more detail per row.")
+            keywords: "grid list view layout"
+            store: Settings
+            settingKey: "libraryView"
+            options: [
+                { value: "grid", label: qsTr("Grid"), icon: "layout-grid" },
+                { value: "list", label: qsTr("List"), icon: "list" }
+            ]
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Cover art")
+            description: qsTr("Each instance card shows a picture. Turn this off for plain cards that fit more on screen.")
+            keywords: "image picture banner cards"
+            store: Settings
+            settingKey: "libraryCovers"
+            dim: Settings.libraryView === "list"
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Card size")
+            description: Settings.libraryView === "list" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
+            keywords: "grid cards small medium large"
+            store: Settings
+            settingKey: "cardSize"
+            dim: Settings.libraryView === "list"
+            options: [
+                { value: "small", label: qsTr("Small") },
+                { value: "medium", label: qsTr("Medium") },
+                { value: "large", label: qsTr("Large") }
+            ]
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Start with the sidebar collapsed")
+            description: qsTr("The sidebar shows only icons until you open it. Ctrl+B toggles it at any time.")
+            keywords: "sidebar navigation compact narrow"
+            store: Settings
+            settingKey: "sidebarCollapsed"
+        }
+    }
+}

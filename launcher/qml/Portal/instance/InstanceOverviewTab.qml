@@ -1,0 +1,889 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
+
+// What matters about the instance right now: problems, updates, recent play,
+// sharing and performance, with one action each.
+Item {
+    id: tab
+
+    property var host: null
+    readonly property var inst: host.instance
+    readonly property var detail: host.detail
+    readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
+
+    readonly property int gap: 16
+    readonly property bool wide: host.usable >= 780
+    readonly property real leftWidth: wide ? Math.round((host.usable - gap) * 0.58) : host.usable
+    readonly property real rightWidth: wide ? host.usable - gap - leftWidth : host.usable
+
+    property var pendingUpdates: []
+
+    function refreshUpdates() {
+        pendingUpdates = detail.content.items.filter(it => it.updateVersion.length > 0)
+    }
+
+    function gigabytes(mb) {
+        const g = mb / 1024
+        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
+    }
+
+    Connections {
+        target: tab.detail.content
+        function onUpdateCountChanged() { tab.refreshUpdates() }
+        function onChanged() { tab.refreshUpdates() }
+    }
+    Component.onCompleted: refreshUpdates()
+
+    Flickable {
+        id: flick
+        objectName: "overviewScroll"
+        anchors.fill: parent
+        topMargin: tab.host.fullInset + 20
+        bottomMargin: 28
+        contentWidth: width
+        contentHeight: tab.wide ? Math.max(leftColumn.height, rightColumn.height) : leftColumn.height + tab.gap + rightColumn.height
+        boundsBehavior: Flickable.StopAtBounds
+
+        SmoothWheel {
+            flickable: flick
+        }
+        ScrollBar.vertical: ScrollBar {
+            topPadding: tab.host.inset + 3
+        }
+
+        Column {
+            id: leftColumn
+            x: tab.host.gutter
+            width: tab.leftWidth
+            spacing: tab.gap
+
+            // Health
+            InstancePanel {
+                id: healthPanel
+                objectName: "healthPanel"
+                width: parent.width
+                title: qsTr("Health")
+                iconName: "heart-pulse"
+                iconTone: tab.detail.health.problems.length > 0 ? Theme.danger : Theme.positive
+                note: tab.detail.health.problems.length > 0 ? Format.count(tab.detail.health.problems.length, qsTr("1 problem"), qsTr("%1 problems")) : ""
+                trailing: [
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: healthPanel.width > 380
+                        text: tab.detail.health.checking ? qsTr("Checking") : qsTr("Checked %1").arg(Format.ago(tab.detail.health.lastChecked).toLowerCase())
+                        role: "small"
+                        color: Theme.textDim
+                    },
+                    IconButton {
+                        extent: 28
+                        iconName: "refresh-cw"
+                        iconSize: 14
+                        tip: qsTr("Check again")
+                        enabled: !tab.detail.health.checking
+                        onClicked: tab.detail.health.check()
+                    }
+                ]
+
+                Repeater {
+                    model: tab.detail.health.problems
+
+                    Item {
+                        id: problem
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
+
+                        width: parent.width
+                        height: Math.max(54, words.height + 22)
+
+                        Rectangle {
+                            visible: problem.index > 0
+                            width: parent.width
+                            height: 1
+                            color: Theme.line
+                        }
+                        Icon {
+                            y: 15
+                            name: problem.modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
+                            size: 17
+                            color: problem.modelData.severity === "warning" ? Theme.warning : Theme.danger
+                        }
+                        Column {
+                            id: words
+                            x: 29
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - fixes.width - 14
+                            spacing: 2
+
+                            Label {
+                                width: parent.width
+                                text: problem.modelData.title
+                                role: "strong"
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Label {
+                                width: parent.width
+                                text: problem.modelData.detail
+                                role: "small"
+                                color: Theme.textMuted
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 3
+                                lineHeight: 1.25
+                            }
+                        }
+                        Row {
+                            id: fixes
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+
+                            IconButton {
+                                visible: problem.modelData.kind === "crash"
+                                iconName: "scroll-text"
+                                tip: qsTr("Open the log")
+                                onClicked: tab.host.openTab("logs")
+                            }
+                            Button {
+                                objectName: "fix-" + problem.modelData.problemId
+                                text: problem.modelData.fixLabel
+                                busy: problem.fixing
+                                enabled: tab.detail.health.fixing.length === 0 || problem.fixing
+                                onClicked: tab.detail.health.fix(problem.modelData.problemId)
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    visible: tab.detail.health.problems.length === 0
+                    width: parent.width
+                    height: 44
+
+                    Icon {
+                        y: 4
+                        name: "circle-check"
+                        size: 17
+                        color: Theme.positive
+                    }
+                    Column {
+                        x: 29
+                        width: parent.width - x
+                        spacing: 2
+
+                        Label {
+                            text: qsTr("No problems found")
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: tab.inst && tab.inst.lastPlayed > 0 ? qsTr("Mods, dependencies and the last launch all look fine.") : qsTr("Mods and dependencies look fine. It has not been launched yet.")
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+            }
+
+            // Updates
+            InstancePanel {
+                id: updatesPanel
+                objectName: "updatesPanel"
+                visible: tab.detail.content.loading || tab.detail.content.items.length > 0
+                width: parent.width
+                title: qsTr("Updates")
+                iconName: "circle-arrow-up"
+                iconTone: tab.pendingUpdates.length > 0 ? Theme.accentText : Theme.textDim
+                note: tab.pendingUpdates.length > 0 ? qsTr("%1 available").arg(tab.pendingUpdates.length) : ""
+                trailing: [
+                    Button {
+                        visible: tab.pendingUpdates.length > 0
+                        variant: "ghost"
+                        size: "sm"
+                        text: qsTr("Review")
+                        onClicked: {
+                            tab.host.openTab("content")
+                            Qt.callLater(() => tab.host.currentTab.showUpdates())
+                        }
+                    },
+                    Button {
+                        objectName: "updateAll"
+                        visible: tab.pendingUpdates.length > 0
+                        size: "sm"
+                        iconName: "arrow-up"
+                        text: qsTr("Update all")
+                        busy: tab.detail.content.updating
+                        onClicked: tab.detail.content.updateAll()
+                    }
+                ]
+
+                Repeater {
+                    model: tab.pendingUpdates.slice(0, 3)
+
+                    Item {
+                        id: pending
+
+                        required property var modelData
+                        required property int index
+
+                        width: parent.width
+                        height: 30
+
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - versions.width - 16
+                            text: pending.modelData.name
+                        }
+                        Row {
+                            id: versions
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Spinner {
+                                visible: pending.modelData.updating
+                                size: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: pending.modelData.version
+                                role: "meta"
+                                color: Theme.textDim
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Icon {
+                                name: "arrow-right"
+                                size: 11
+                                color: Theme.textDim
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: pending.modelData.updateVersion
+                                role: "meta"
+                                color: Theme.accentText
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: tab.pendingUpdates.length > 3
+                    topPadding: 6
+                    text: qsTr("and %1 more").arg(tab.pendingUpdates.length - 3)
+                    role: "small"
+                    color: Theme.textDim
+                }
+                Label {
+                    visible: tab.pendingUpdates.length === 0
+                    width: parent.width
+                    text: tab.detail.content.loading ? qsTr("Looking for updates") : qsTr("Everything is up to date. Changes you make can be undone from History on the Content tab.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+
+            // Recent worlds
+            InstancePanel {
+                width: parent.width
+                title: qsTr("Worlds")
+                iconName: "globe"
+                trailing: Button {
+                    visible: tab.detail.worlds.all.length > 0
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("All worlds")
+                    onClicked: tab.host.openTab("worlds")
+                }
+
+                Repeater {
+                    model: tab.detail.worlds.all.slice(0, 3)
+
+                    Item {
+                        id: worldRow
+
+                        required property var modelData
+
+                        width: parent.width
+                        height: 50
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: -8
+                            anchors.rightMargin: -8
+                            anchors.topMargin: 1
+                            anchors.bottomMargin: 1
+                            radius: Theme.radius
+                            color: worldHover.hovered ? Theme.raised : "transparent"
+                        }
+                        HoverHandler {
+                            id: worldHover
+                        }
+                        Rectangle {
+                            id: worldIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 36
+                            height: 36
+                            radius: 8
+                            color: Theme.raised
+
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: !worldArt.ready
+                                name: "globe"
+                                size: 16
+                                color: Theme.textDim
+                            }
+                            Cover {
+                                id: worldArt
+                                anchors.fill: parent
+                                radius: 8
+                                source: worldRow.modelData.icon
+                                decodeSize: Qt.size(128, 72)
+                            }
+                        }
+                        Column {
+                            x: 48
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - 44
+                            spacing: 2
+
+                            Label {
+                                width: parent.width
+                                text: worldRow.modelData.name
+                                role: "strong"
+                            }
+                            Label {
+                                width: parent.width
+                                text: InstanceWords.mode(worldRow.modelData.gameMode) + "  /  " + Format.ago(worldRow.modelData.lastPlayed)
+                                role: "small"
+                                color: Theme.textMuted
+                            }
+                        }
+                        IconButton {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconName: "play"
+                            tip: qsTr("Play this world")
+                            onClicked: tab.detail.worlds.play(worldRow.modelData)
+                        }
+                    }
+                }
+                Label {
+                    visible: tab.detail.worlds.all.length === 0
+                    width: parent.width
+                    text: qsTr("No worlds yet. They show up here after you create one in game.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            // Recent screenshots
+            InstancePanel {
+                id: shotsPanel
+                width: parent.width
+                title: qsTr("Screenshots")
+                iconName: "camera"
+                trailing: Button {
+                    visible: tab.detail.screenshots.all.length > 0
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("All %1").arg(tab.detail.screenshots.all.length)
+                    onClicked: tab.host.openTab("screenshots")
+                }
+
+                Row {
+                    id: strip
+                    readonly property int fit: Math.max(1, Math.floor((shotsPanel.width - shotsPanel.pad * 2 + 8) / 148))
+                    readonly property real thumbWidth: Math.floor((shotsPanel.width - shotsPanel.pad * 2 - (fit - 1) * 8) / fit)
+                    visible: tab.detail.screenshots.all.length > 0
+                    spacing: 8
+
+                    Repeater {
+                        model: tab.detail.screenshots.all.slice(0, strip.fit)
+
+                        T.AbstractButton {
+                            id: thumb
+
+                            required property var modelData
+                            required property int index
+
+                            width: strip.thumbWidth
+                            height: Math.round(width * 9 / 16)
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            onClicked: tab.host.showShot(index)
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Screenshot from %1").arg(Format.ago(modelData.taken))
+
+                            contentItem: Cover {
+                                radius: Theme.radius
+                                source: thumb.modelData.thumbnail
+                                decodeSize: Qt.size(384, 216)
+                                zoom: thumb.hovered ? 1.06 : 1
+                                dim: thumb.down ? 0.2 : 0
+
+                                Behavior on zoom {
+                                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                                }
+                            }
+                            background: Item {
+                                FocusRing {
+                                    visible: thumb.visualFocus
+                                }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: tab.detail.screenshots.all.length === 0
+                    width: parent.width
+                    text: qsTr("Press F2 in game to take one. It lands here.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+        }
+
+        Column {
+            id: rightColumn
+            x: tab.wide ? tab.host.gutter + tab.leftWidth + tab.gap : tab.host.gutter
+            y: tab.wide ? 0 : leftColumn.height + tab.gap
+            width: tab.rightWidth
+            spacing: tab.gap
+
+            // Playtime, last 14 days
+            InstancePanel {
+                id: playPanel
+                objectName: "playtimePanel"
+                width: parent.width
+                title: qsTr("Playtime")
+                iconName: "clock"
+                note: qsTr("Last 14 days")
+
+                readonly property var days: tab.detail.playtimeDaily
+                readonly property int total: days.reduce((sum, v) => sum + v, 0)
+                readonly property int peak: Math.max(1, days.reduce((m, v) => Math.max(m, v), 0))
+
+                Row {
+                    spacing: 10
+
+                    Label {
+                        id: totalLabel
+                        text: playPanel.total >= 60 ? Format.playtime(playPanel.total) : qsTr("Not played")
+                        role: "heading"
+                        tabular: true
+                    }
+                    Label {
+                        anchors.baseline: totalLabel.baseline
+                        text: tab.inst && tab.inst.playtime >= 60 ? qsTr("%1 in total").arg(Format.playtime(tab.inst.playtime)) : ""
+                        role: "small"
+                        color: Theme.textDim
+                    }
+                }
+                Item {
+                    width: 1
+                    height: 14
+                }
+                Row {
+                    id: chart
+                    width: parent.width
+                    height: 86
+                    spacing: 5
+
+                    Repeater {
+                        model: 14
+
+                        Item {
+                            id: day
+
+                            required property int index
+                            readonly property int seconds: playPanel.days.length > index ? playPanel.days[index] : 0
+                            readonly property var date: new Date(Date.now() - (13 - index) * 86400000)
+                            readonly property bool today: index === 13
+
+                            width: (chart.width - 13 * chart.spacing) / 14
+                            height: chart.height
+
+                            HoverHandler {
+                                id: dayHover
+                            }
+                            Rectangle {
+                                anchors.bottom: dayLabel.top
+                                anchors.bottomMargin: 6
+                                width: parent.width
+                                height: day.seconds > 0 ? Math.max(4, Math.round(64 * day.seconds / playPanel.peak)) : 3
+                                radius: Math.min(3, height / 2)
+                                color: day.seconds === 0 ? Theme.hover : day.today ? Theme.accent : dayHover.hovered ? Theme.mix(Theme.surface, Theme.accent, 0.62) : Theme.mix(Theme.surface, Theme.accent, 0.4)
+
+                                Behavior on height {
+                                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                                }
+                            }
+                            Label {
+                                id: dayLabel
+                                anchors.bottom: parent.bottom
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: Qt.locale().dayName(day.date.getDay(), Locale.NarrowFormat)
+                                role: "meta"
+                                color: day.today ? Theme.text : Theme.textDim
+                            }
+                            Tip {
+                                text: Qt.locale().toString(day.date, "ddd d MMM") + ": " + (day.seconds >= 60 ? Format.playtime(day.seconds) : qsTr("not played"))
+                                shown: dayHover.hovered
+                                delay: 120
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Sharing
+            InstancePanel {
+                id: sharePanel
+                objectName: "sharingPanel"
+                width: parent.width
+                title: qsTr("Sharing")
+                iconName: "users"
+
+                readonly property var sharing: tab.detail.sharing
+                readonly property int behind: sharing.members.filter(m => !m.upToDate).length
+
+                Column {
+                    visible: !sharePanel.sharing.shared
+                    width: parent.width
+                    spacing: 12
+
+                    Label {
+                        width: parent.width
+                        text: qsTr("Only on this PC. Share it and your friends get the same mods and settings, and every update you push.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                    }
+                    Button {
+                        iconName: "send"
+                        text: qsTr("Share with friends")
+                        onClicked: sharePanel.sharing.share()
+                    }
+                }
+
+                Column {
+                    visible: sharePanel.sharing.shared
+                    width: parent.width
+                    spacing: 12
+
+                    Row {
+                        spacing: 10
+
+                        Row {
+                            spacing: -7
+                            Repeater {
+                                model: sharePanel.sharing.members.slice(0, 5)
+                                Avatar {
+                                    required property var modelData
+                                    required property int index
+                                    z: 10 - index
+                                    size: 30
+                                    name: modelData.name
+                                    presence: modelData.upToDate ? "" : "away"
+                                }
+                            }
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            Label {
+                                text: Format.count(sharePanel.sharing.members.length, qsTr("1 person"), qsTr("%1 people")) + (sharePanel.sharing.role === "owner" ? qsTr(", you own it") : "")
+                                role: "strong"
+                            }
+                            Label {
+                                text: qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
+                                role: "small"
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    Label {
+                        width: parent.width
+                        visible: text.length > 0
+                        text: {
+                            const s = sharePanel.sharing
+                            if (s.busy)
+                                return s.role === "owner" ? qsTr("Pushing to your friends") : qsTr("Getting the update")
+                            if (s.role === "owner")
+                                return s.pendingChanges > 0 ? qsTr("%1 changes not pushed yet: %2.").arg(s.pendingChanges).arg(s.pendingDetail) : qsTr("Everyone has your latest version.")
+                            return s.updateAvailable ? qsTr("The owner pushed changes you do not have yet.") : qsTr("You have the owner's latest version.")
+                        }
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                    }
+                    ProgressBar {
+                        visible: sharePanel.sharing.busy
+                        width: parent.width
+                        value: sharePanel.sharing.progress
+                    }
+                    Row {
+                        visible: !sharePanel.sharing.busy
+                        spacing: 8
+
+                        Button {
+                            objectName: "pushUpdate"
+                            visible: sharePanel.sharing.role === "owner"
+                            iconName: "upload"
+                            text: qsTr("Push update")
+                            enabled: sharePanel.sharing.pendingChanges > 0
+                            onClicked: sharePanel.sharing.push()
+                        }
+                        Button {
+                            visible: sharePanel.sharing.role === "member"
+                            iconName: "download"
+                            text: qsTr("Get update")
+                            enabled: sharePanel.sharing.updateAvailable
+                            onClicked: sharePanel.sharing.pull()
+                        }
+                        Button {
+                            visible: sharePanel.sharing.role === "owner"
+                            variant: "ghost"
+                            iconName: "user-plus"
+                            text: qsTr("Invite")
+                            onClicked: sharePanel.sharing.invite()
+                        }
+                    }
+                }
+            }
+
+            // Performance
+            InstancePanel {
+                id: perfPanel
+                objectName: "performancePanel"
+                width: parent.width
+                title: qsTr("Performance")
+                iconName: "gauge"
+
+                readonly property var perf: tab.detail.performance
+                readonly property var prefs: tab.detail.settings
+
+                component Stat: Column {
+                    property string caption
+                    property string value
+                    property string sub
+                    spacing: 1
+
+                    Label {
+                        text: parent.caption
+                        role: "small"
+                        color: Theme.textDim
+                    }
+                    Label {
+                        text: parent.value
+                        role: "heading"
+                        tabular: true
+                    }
+                    Label {
+                        width: parent.width
+                        text: parent.sub
+                        role: "small"
+                        color: Theme.textDim
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: 40
+
+                    Column {
+                        width: parent.width - 54
+                        spacing: 2
+
+                        Label {
+                            text: qsTr("Runtime boost")
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: perfPanel.prefs.boost ? qsTr("On. Portal tunes Java for faster starts and steadier frames.") : qsTr("Off. The game runs with plain Java settings.")
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                    }
+                    Switch {
+                        objectName: "boostSwitch"
+                        anchors.right: parent.right
+                        y: 4
+                        checked: perfPanel.prefs.boost
+                        onToggled: {
+                            perfPanel.prefs.boost = checked
+                            checked = Qt.binding(() => perfPanel.prefs.boost)
+                        }
+                        Accessible.name: qsTr("Runtime boost")
+                    }
+                }
+                Item {
+                    width: 1
+                    height: 14
+                }
+                Row {
+                    width: parent.width
+
+                    Stat {
+                        width: parent.width / 3
+                        caption: qsTr("Memory")
+                        value: tab.gigabytes(perfPanel.prefs.memoryMb)
+                        sub: qsTr("of %1").arg(tab.gigabytes(perfPanel.prefs.systemMemoryMb))
+                    }
+                    Stat {
+                        width: parent.width / 3
+                        caption: qsTr("Startup")
+                        value: perfPanel.perf.startupSeconds > 0 ? qsTr("%1 s").arg(perfPanel.perf.startupSeconds) : "--"
+                        sub: perfPanel.perf.baselineStartupSeconds > 0 ? qsTr("%1 s unboosted").arg(perfPanel.perf.baselineStartupSeconds) : qsTr("not measured")
+                    }
+                    Stat {
+                        width: parent.width / 3
+                        caption: qsTr("Average FPS")
+                        value: perfPanel.perf.averageFps > 0 ? perfPanel.perf.averageFps : "--"
+                        sub: perfPanel.perf.baselineFps > 0 ? qsTr("%1 unboosted").arg(perfPanel.perf.baselineFps) : qsTr("not measured")
+                    }
+                }
+                Item {
+                    width: 1
+                    height: 14
+                }
+                Item {
+                    width: parent.width
+                    height: 34
+
+                    Button {
+                        id: benchButton
+                        objectName: "runBenchmark"
+                        visible: !perfPanel.perf.benchmarking
+                        iconName: "timer"
+                        text: qsTr("Run benchmark")
+                        onClicked: perfPanel.perf.runBenchmark()
+                    }
+                    Label {
+                        visible: !perfPanel.perf.benchmarking
+                        anchors.left: benchButton.right
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: perfPanel.perf.measuredAt > 0 ? qsTr("Measured %1").arg(Format.ago(perfPanel.perf.measuredAt).toLowerCase()) : qsTr("Takes about two minutes")
+                        role: "small"
+                        color: Theme.textDim
+                    }
+                    Column {
+                        visible: perfPanel.perf.benchmarking
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - cancelBench.width - 12
+                        spacing: 7
+
+                        Label {
+                            text: perfPanel.perf.stage
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                        ProgressBar {
+                            width: parent.width
+                            value: perfPanel.perf.progress
+                        }
+                    }
+                    Button {
+                        id: cancelBench
+                        visible: perfPanel.perf.benchmarking
+                        anchors.right: parent.right
+                        variant: "ghost"
+                        text: qsTr("Cancel")
+                        onClicked: perfPanel.perf.cancelBenchmark()
+                    }
+                }
+            }
+
+            // Notes
+            InstancePanel {
+                id: notesPanel
+                width: parent.width
+                title: qsTr("Notes")
+                iconName: "notebook-pen"
+                trailing: Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    rightPadding: 4
+                    text: qsTr("Saved")
+                    role: "small"
+                    color: Theme.textDim
+                    opacity: savedFade.running ? 1 : 0
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.slow }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: Math.max(92, notes.contentHeight + 20)
+                    radius: Theme.radius
+                    color: notes.activeFocus ? Theme.window : Theme.raised
+                    border.width: 1
+                    border.color: notes.activeFocus ? Theme.accentLine : Theme.line
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.fast }
+                    }
+
+                    TextEdit {
+                        id: notes
+                        objectName: "notesField"
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        text: tab.detail.settings.notes
+                        color: Theme.text
+                        selectionColor: Theme.alpha(Theme.accent, 0.4)
+                        selectedTextColor: Theme.text
+                        font.family: Theme.fontUi
+                        font.pixelSize: 13
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        activeFocusOnTab: true
+                        onTextChanged: {
+                            if (activeFocus && tab.detail.settings.notes !== text) {
+                                tab.detail.settings.notes = text
+                                savedFade.restart()
+                            }
+                        }
+
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: qsTr("Notes")
+                        Accessible.multiLine: true
+                    }
+                    Label {
+                        visible: notes.text.length === 0 && notes.preeditText.length === 0
+                        x: 10
+                        y: 10
+                        width: parent.width - 20
+                        text: qsTr("Server address, a to-do list, anything worth remembering about this instance.")
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Timer {
+                        id: savedFade
+                        interval: 1600
+                    }
+                }
+            }
+        }
+    }
+}

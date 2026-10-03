@@ -1,0 +1,170 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// A Modrinth username, a button, and one line that says what happened.
+Item {
+    id: form
+
+    // What the last attempt came to: "", "good", "info", "bad".
+    property string tone: ""
+    property string message: ""
+    property string acceptId: ""      // set when the person already asked you
+    property bool waiting: false
+
+    readonly property string typed: field.text.trim()
+    readonly property string problem: {
+        if (typed.length === 0)
+            return ""
+        if (!/^[A-Za-z0-9_-]*$/.test(typed))
+            return qsTr("Modrinth usernames only use letters, numbers, - and _.")
+        if (typed.length > 39)
+            return qsTr("Modrinth usernames are 39 characters or shorter.")
+        return ""
+    }
+
+    implicitHeight: column.implicitHeight
+    implicitWidth: 328
+
+    function focusField() {
+        field.forceActiveFocus()
+        field.selectAll()
+    }
+
+    function reset() {
+        field.clear()
+        tone = ""
+        message = ""
+        acceptId = ""
+    }
+
+    function submit() {
+        if (typed.length === 0 || problem.length > 0 || Friends.adding)
+            return
+        waiting = true
+        Friends.add(typed)
+    }
+
+    Connections {
+        target: Friends
+        function onAddFinished(username, outcome) {
+            if (!form.waiting)
+                return
+            form.waiting = false
+            form.acceptId = ""
+            switch (outcome) {
+            case "sent":
+                form.tone = "good"
+                form.message = qsTr("Request sent to %1. They show up in your list once they accept.").arg(username)
+                field.clear()
+                break
+            case "already":
+                form.tone = "info"
+                form.message = qsTr("You and %1 are already friends.").arg(username)
+                break
+            case "pending":
+                form.tone = "info"
+                form.message = qsTr("You already asked %1. Waiting for them to accept.").arg(username)
+                break
+            case "incoming": {
+                const req = Friends.requests.find(r => r.name.toLowerCase() === username.toLowerCase())
+                form.tone = "info"
+                form.message = qsTr("%1 already sent you a request.").arg(req ? req.name : username)
+                form.acceptId = req ? req.userId : ""
+                break
+            }
+            case "self":
+                form.tone = "info"
+                form.message = qsTr("That is your own account.")
+                break
+            case "notFound":
+                form.tone = "bad"
+                form.message = qsTr("Nobody on Modrinth is called \"%1\". Check the spelling.").arg(username)
+                break
+            default:
+                form.tone = "bad"
+                form.message = qsTr("Could not reach Modrinth. Try again in a moment.")
+            }
+            field.forceActiveFocus()
+        }
+    }
+
+    Column {
+        id: column
+        width: parent.width
+        spacing: 10
+
+        Row {
+            width: parent.width
+            spacing: 8
+
+            TextField {
+                id: field
+                objectName: "addFriendField"
+                width: parent.width - send.width - 8
+                iconName: "at-sign"
+                placeholderText: qsTr("Modrinth username")
+                invalid: form.problem.length > 0 || (form.tone === "bad" && form.message.length > 0)
+                maximumLength: 48
+                onTextEdited: {
+                    form.tone = ""
+                    form.message = ""
+                    form.acceptId = ""
+                }
+                onAccepted: form.submit()
+            }
+            Button {
+                id: send
+                objectName: "addFriendSend"
+                variant: "primary"
+                text: qsTr("Send request")
+                busy: Friends.adding && form.waiting
+                enabled: form.typed.length > 0 && form.problem.length === 0
+                onClicked: form.submit()
+            }
+        }
+
+        Row {
+            id: note
+            readonly property string text: form.problem.length > 0 ? form.problem : form.message
+            readonly property string mood: form.problem.length > 0 ? "bad" : form.tone
+            readonly property color ink: mood === "bad" ? Theme.danger : mood === "good" ? Theme.positive : Theme.textMuted
+
+            visible: text.length > 0
+            width: parent.width
+            spacing: 8
+
+            Icon {
+                y: 1
+                name: note.mood === "bad" ? "circle-alert" : note.mood === "good" ? "circle-check" : "info"
+                size: 15
+                color: note.ink
+            }
+            Label {
+                width: parent.width - 23 - (acceptButton.visible ? acceptButton.width + 8 : 0)
+                text: note.text
+                role: "small"
+                color: note.mood === "info" ? Theme.textMuted : note.ink
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.25
+
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
+            Button {
+                id: acceptButton
+                visible: form.acceptId.length > 0
+                size: "sm"
+                text: qsTr("Accept")
+                onClicked: {
+                    const id = form.acceptId
+                    form.reset()
+                    Friends.accept(id)
+                    form.tone = "good"
+                    form.message = qsTr("You are friends now.")
+                }
+            }
+        }
+    }
+}

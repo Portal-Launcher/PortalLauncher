@@ -1,0 +1,284 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+
+// The banner at the top of the instance page: cover art, identity, Play and
+// the secondary actions. `collapse` runs from 0 (tall) to 1 (slim bar).
+Item {
+    id: hero
+
+    property var instance: null
+    property var detail: null
+    property real collapse: 0
+
+    signal back()
+    signal openTab(string key)
+    signal renameRequested()
+
+    readonly property real c: Math.max(0, Math.min(1, collapse))
+    readonly property bool onArt: banner.ready
+    readonly property color ink: onArt ? "#ffffff" : Theme.text
+    readonly property color inkMuted: onArt ? Qt.rgba(1, 1, 1, 0.76) : Theme.textMuted
+    // Default covers are pixel art. A screenshot used as the cover is not.
+    readonly property bool pixelArt: instance !== null && String(instance.cover).indexOf("/art/raw/") < 0
+
+    readonly property real tileSize: mix(64, 36)
+    readonly property real tileX: mix(28, 58)
+    readonly property real tileY: height - mix(22, 14) - tileSize
+
+    function mix(a, b) {
+        return a + (b - a) * c
+    }
+
+    component HeroButton: T.Button {
+        id: hb
+
+        property string iconName
+        property string tip: ""
+        property bool onArt: true
+        readonly property color tone: onArt ? "#ffffff" : hovered || down ? Theme.text : Theme.textMuted
+
+        implicitHeight: Theme.controlHeight
+        implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        scale: down ? 0.96 : 1
+
+        Accessible.role: Accessible.Button
+        Accessible.name: text.length > 0 ? text : tip
+
+        Behavior on scale {
+            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+        }
+
+        contentItem: Item {
+            Row {
+                id: content
+                anchors.centerIn: parent
+                spacing: 7
+
+                Icon {
+                    name: hb.iconName
+                    size: 16
+                    color: hb.tone
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    visible: hb.text.length > 0
+                    text: hb.text
+                    role: "strong"
+                    color: hb.tone
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: hb.onArt ? (hb.down ? Qt.rgba(0, 0, 0, 0.72) : hb.hovered ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(0, 0, 0, 0.44))
+                            : (hb.down ? Theme.pressed : hb.hovered ? Theme.hover : Theme.surface)
+
+            Behavior on color {
+                ColorAnimation { duration: Theme.fast }
+            }
+            FocusRing {
+                visible: hb.visualFocus
+            }
+        }
+        Tip {
+            text: hb.tip
+            shown: hb.hovered && !hb.down
+        }
+    }
+
+    // Rows of the tab underneath scroll below the banner; do not let them
+    // take hover or clicks through it.
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.AllButtons
+    }
+
+    Cover {
+        id: banner
+        anchors.fill: parent
+        source: hero.instance ? hero.instance.cover : ""
+        topLeftRadius: 13
+        topRightRadius: 0
+        bottomRadius: 0
+        pixelated: hero.pixelArt
+        decodeSize: hero.pixelArt ? Qt.size(384, 216) : Qt.size(1536, 1024)
+        scrim: 0.86
+        dim: hero.mix(0.16, 0.52)
+    }
+
+    HeroButton {
+        id: backButton
+        objectName: "instanceBack"
+        x: 14
+        y: hero.mix(12, 15)
+        iconName: "arrow-left"
+        tip: qsTr("Back")
+        onArt: hero.onArt
+        onClicked: hero.back()
+    }
+
+    Rectangle {
+        id: tile
+        x: hero.tileX
+        y: hero.tileY
+        width: hero.tileSize
+        height: hero.tileSize
+        radius: hero.mix(14, 9)
+        color: Theme.sunken
+
+        Image {
+            anchors.fill: parent
+            anchors.margins: Math.round(hero.mix(9, 5))
+            source: hero.instance ? hero.instance.icon : ""
+            sourceSize: Qt.size(128, 128)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+        }
+    }
+
+    Label {
+        id: nameLabel
+        objectName: "instanceName"
+        x: tile.x + tile.width + hero.mix(16, 12)
+        y: hero.tileY + hero.mix(32, 16) - baselineOffset
+        width: Math.max(80, actions.x - x - 24)
+        text: hero.instance ? hero.instance.name : ""
+        role: "display"
+        font.pixelSize: hero.mix(32, 20)
+        color: hero.ink
+    }
+
+    Row {
+        id: meta
+        x: nameLabel.x
+        y: hero.tileY + hero.mix(43, 24)
+        spacing: 8
+
+        StatusPill {
+            visible: hero.instance !== null && hero.instance.running
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("Playing")
+            tone: Theme.positive
+            pulsing: true
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: hero.instance ? hero.instance.mcVersion : ""
+            role: "meta"
+            color: hero.ink
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: hero.instance ? (hero.instance.loader + (hero.detail && hero.detail.loaderVersion.length > 0 ? " " + hero.detail.loaderVersion : "")) : ""
+            role: "meta"
+            color: hero.instance ? (hero.onArt && !Theme.dark ? "#ffffff" : Theme.loaderColor(hero.instance.loader)) : hero.ink
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(implicitWidth, actions.x - meta.x - x - 24))
+            role: "meta"
+            color: hero.inkMuted
+            text: {
+                const inst = hero.instance
+                if (!inst)
+                    return ""
+                const parts = []
+                if (inst.loader !== "Vanilla" || inst.modCount > 0)
+                    parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+                parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
+                if (inst.lastPlayed > 0 && !inst.running)
+                    parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))
+                return "/  " + parts.join("  /  ")
+            }
+        }
+    }
+
+    Row {
+        id: actions
+        anchors.right: parent.right
+        anchors.rightMargin: 28
+        y: hero.height - hero.mix(22, 11) - height
+        height: Theme.controlHeightLg
+        spacing: 8
+
+        HeroButton {
+            objectName: "instanceShare"
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: hero.detail && hero.detail.sharing.shared ? "users" : "send"
+            text: hero.width > 820 ? (hero.detail && hero.detail.sharing.shared ? qsTr("Shared") : qsTr("Share")) : ""
+            tip: hero.detail && hero.detail.sharing.shared ? qsTr("Manage sharing") : qsTr("Share with friends")
+            onArt: hero.onArt
+            onClicked: hero.detail.sharing.share()
+        }
+        HeroButton {
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "folder-open"
+            tip: qsTr("Open folder")
+            onArt: hero.onArt
+            onClicked: App.openLegacy("folder", hero.instance.instanceId)
+        }
+        HeroButton {
+            id: moreButton
+            objectName: "instanceMore"
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "ellipsis"
+            tip: qsTr("More")
+            onArt: hero.onArt
+            onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 6)
+
+            Menu {
+                id: moreMenu
+                MenuItem {
+                    text: qsTr("Rename")
+                    iconName: "pencil"
+                    onTriggered: hero.renameRequested()
+                }
+                MenuItem {
+                    text: qsTr("Change icon and cover")
+                    iconName: "image"
+                    onTriggered: App.openLegacy("personalize", hero.instance.instanceId)
+                }
+                MenuItem {
+                    text: hero.instance && hero.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
+                    iconName: hero.instance && hero.instance.pinned ? "pin-off" : "pin"
+                    onTriggered: Library.togglePinned(hero.instance)
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("Duplicate")
+                    iconName: "copy"
+                    onTriggered: App.openLegacy("copy", hero.instance.instanceId)
+                }
+                MenuItem {
+                    text: qsTr("Export")
+                    iconName: "package"
+                    onTriggered: App.openLegacy("export", hero.instance.instanceId)
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("Delete")
+                    iconName: "trash-2"
+                    destructive: true
+                    onTriggered: App.openLegacy("delete", hero.instance.instanceId)
+                }
+            }
+        }
+        Item {
+            width: 4
+            height: 1
+        }
+        InstanceLaunchButton {
+            anchors.verticalCenter: parent.verticalCenter
+            instance: hero.instance
+            detail: hero.detail
+            onSettingsRequested: hero.openTab("settings")
+        }
+    }
+}

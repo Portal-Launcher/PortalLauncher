@@ -1,0 +1,90 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// Section header for a group of instances. Click to fold the group away.
+Item {
+    id: header
+
+    property var group: null
+
+    signal editRequested()
+
+    implicitHeight: 44
+
+    Accessible.role: Accessible.Button
+    Accessible.name: group ? qsTr("%1, %2 instances").arg(group.title).arg(group.count) : ""
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+    TapHandler {
+        onTapped: eventPoint => {
+            if (edit.visible && eventPoint.position.x >= edit.x)
+                return
+            Library.setCollapsed(header.group.name, !header.group.collapsed)
+        }
+    }
+
+    Row {
+        id: row
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 10
+        spacing: 8
+
+        Icon {
+            name: "chevron-down"
+            size: 14
+            color: hover.hovered ? Theme.text : Theme.textDim
+            rotation: header.group && header.group.collapsed ? -90 : 0
+            anchors.verticalCenter: parent.verticalCenter
+
+            Behavior on rotation {
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+        }
+        Icon {
+            name: header.group ? header.group.icon : "folder"
+            size: 15
+            color: header.group && header.group.color !== "" ? header.group.color : Theme.textMuted
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            text: header.group ? header.group.title : ""
+            role: "title"
+            color: hover.hovered ? Theme.text : Theme.text
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            text: header.group ? header.group.count : ""
+            role: "small"
+            tabular: true
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Rectangle {
+        anchors.left: row.right
+        anchors.leftMargin: 14
+        anchors.right: edit.visible ? edit.left : parent.right
+        anchors.rightMargin: edit.visible ? 8 : 0
+        anchors.verticalCenter: row.verticalCenter
+        height: 1
+        color: Theme.line
+    }
+
+    IconButton {
+        id: edit
+        visible: header.group !== null && header.group.name.length > 0 && (hover.hovered || hovered || visualFocus)
+        anchors.right: parent.right
+        anchors.verticalCenter: row.verticalCenter
+        extent: 28
+        iconName: "pencil"
+        iconSize: 14
+        tip: qsTr("Edit group")
+        onClicked: header.editRequested()
+    }
+}

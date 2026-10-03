@@ -1,0 +1,610 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+import "../Format.js" as Format
+
+// A pack you joined, from the member's side. When the owner pushed an update
+// it shows their note and exactly what changes before anything is applied,
+// lets you choose the optional mods, and asks separately about files that
+// do not come from Modrinth.
+Dialog {
+    id: dialog
+
+    property var pack: null
+    // review, confirm, working, done, leave
+    property string view: "review"
+
+    readonly property var update: pack ? pack.update : null
+    readonly property var files: update ? update.externalFiles : []
+    readonly property var instance: pack ? Library.byId(pack.instanceId) : null
+    readonly property int changeCount: update ? update.added.length + update.updated.length + update.removed.length : 0
+    readonly property real room: parent ? parent.height - 48 - 140 : 480
+    readonly property real wanted: view === "review" ? (update ? 540 : 400) : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
+
+    signal navigate(string page, var args)
+
+    function show(target) {
+        pack = target
+        view = "review"
+        if (!opened)
+            open()
+    }
+
+    function apply() {
+        view = "working"
+        Sharing.update(pack)
+    }
+
+    width: Math.min(640, parent.width - 48)
+    title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file from %1?").arg(pack.ownerName) : qsTr("Add %1 files from %2?").arg(files.length).arg(pack.ownerName))
+         : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
+         : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
+         : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
+         : Social.clip(pack.name, 48)
+    subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust %1.").arg(pack.ownerName)
+            : view === "done" ? qsTr("You are on version %1, the same as everyone else.").arg(pack.version)
+            : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
+            : view === "working" ? qsTr("Your worlds and settings are not touched.")
+            : update ? qsTr("%1 pushed version %2 %3. Nothing changes until you update.").arg(pack.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
+            : qsTr("Shared by %1. You are on version %2, pushed %3.").arg(pack.ownerName).arg(pack.version).arg(Social.ago(pack.lastPush))
+
+    onViewChanged: swap.restart()
+    onClosed: pack = null
+
+    Connections {
+        target: dialog.pack
+        ignoreUnknownSignals: true
+        function onBusyChanged() {
+            if (dialog.pack.busy === "" && dialog.view === "working")
+                dialog.view = "done"
+        }
+    }
+
+    Item {
+        id: box
+        width: parent.width
+        height: dialog.bodyHeight
+
+        Keys.onPressed: event => {
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)
+                return
+            const item = box.Window.activeFocusItem
+            if (item && typeof item.click === "function" && item.enabled) {
+                item.click()
+                event.accepted = true
+            }
+        }
+
+        NumberAnimation {
+            id: swap
+            target: stage
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.normal
+        }
+
+        Item {
+            id: stage
+            anchors.fill: parent
+
+            // Review: the note, the changes, your optional mods.
+            Item {
+                anchors.fill: parent
+                visible: dialog.view === "review"
+
+                Flickable {
+                    id: scroll
+                    objectName: "updateScroll"
+                    anchors.top: parent.top
+                    anchors.bottom: reviewFooter.top
+                    anchors.bottomMargin: 16
+                    width: parent.width
+                    clip: true
+                    contentHeight: reviewColumn.height
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    SmoothWheel {
+                        flickable: scroll
+                    }
+
+                    ScrollBar.vertical: ScrollBar {}
+
+                    Column {
+                        id: reviewColumn
+                        width: parent.width - 12
+                        spacing: 0
+
+                        // The owner's note
+                        Rectangle {
+                            width: parent.width
+                            height: noteColumn.height + 28
+                            radius: Theme.radiusLg
+                            color: Theme.raised
+                            border.width: 1
+                            border.color: Theme.line
+
+                            Column {
+                                id: noteColumn
+                                x: 14
+                                y: 14
+                                width: parent.width - 28
+                                spacing: 8
+
+                                Row {
+                                    spacing: 8
+
+                                    FriendAvatar {
+                                        size: 22
+                                        name: dialog.pack ? dialog.pack.ownerName : ""
+                                        image: dialog.pack ? String(dialog.pack.ownerAvatar) : ""
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Label {
+                                        text: dialog.pack ? dialog.pack.ownerName : ""
+                                        role: "strong"
+                                        font.weight: Font.DemiBold
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Label {
+                                        text: dialog.update ? qsTr("wrote, with version %1").arg(dialog.update.version) : dialog.pack ? qsTr("wrote, with version %1").arg(dialog.pack.version) : ""
+                                        role: "small"
+                                        color: Theme.textDim
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+                                Label {
+                                    readonly property string note: dialog.update ? dialog.update.changelog : dialog.pack ? dialog.pack.lastChangelog : ""
+                                    width: parent.width
+                                    text: note.length > 0 ? note : qsTr("No note with this version.")
+                                    color: note.length > 0 ? Theme.text : Theme.textDim
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
+                                    lineHeight: 1.4
+                                }
+                            }
+                        }
+
+                        Item { width: 1; height: 18; visible: dialog.update !== null }
+
+                        Row {
+                            visible: dialog.update !== null
+                            spacing: 8
+
+                            Label {
+                                text: qsTr("What changes")
+                                role: "title"
+                            }
+                            Label {
+                                text: dialog.changeCount
+                                role: "small"
+                                tabular: true
+                                color: Theme.textDim
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                        Item { width: 1; height: 8; visible: dialog.update !== null }
+                        Rectangle {
+                            visible: dialog.update !== null
+                            width: parent.width
+                            height: diff.height + 8
+                            radius: Theme.radiusLg
+                            color: Theme.window
+                            border.width: 1
+                            border.color: Theme.line
+
+                            ShareDiffList {
+                                id: diff
+                                y: 4
+                                width: parent.width
+                                memberSide: true
+                                changes: dialog.update
+                            }
+                        }
+
+                        Item { width: 1; height: 18; visible: optionalBlock.visible }
+
+                        Column {
+                            id: optionalBlock
+                            visible: dialog.pack !== null && dialog.pack.optionalMods.length > 0
+                            width: parent.width
+                            spacing: 0
+
+                            Label {
+                                text: qsTr("Optional mods")
+                                role: "title"
+                            }
+                            Item { width: 1; height: 3 }
+                            Label {
+                                width: parent.width
+                                text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.pack ? dialog.pack.ownerName : "")
+                                role: "small"
+                                color: Theme.textDim
+                            }
+                            Item { width: 1; height: 8 }
+
+                            Repeater {
+                                model: dialog.pack ? dialog.pack.optionalMods : []
+
+                                Item {
+                                    id: choice
+
+                                    required property var modelData
+
+                                    width: optionalBlock.width
+                                    height: 44
+
+                                    Label {
+                                        id: choiceName
+                                        y: 5
+                                        width: Math.min(implicitWidth, parent.width - 120)
+                                        text: choice.modelData.name
+                                        role: "strong"
+                                    }
+                                    Rectangle {
+                                        visible: choice.modelData.fresh
+                                        anchors.left: choiceName.right
+                                        anchors.leftMargin: 8
+                                        anchors.verticalCenter: choiceName.verticalCenter
+                                        width: freshLabel.implicitWidth + 10
+                                        height: 16
+                                        radius: 4
+                                        color: Theme.accentWash
+
+                                        Label {
+                                            id: freshLabel
+                                            anchors.centerIn: parent
+                                            text: qsTr("New choice")
+                                            role: "meta"
+                                            color: Theme.accentText
+                                        }
+                                    }
+                                    Label {
+                                        y: 24
+                                        width: parent.width - 70
+                                        text: choice.modelData.detail
+                                        role: "small"
+                                        color: Theme.textDim
+                                    }
+                                    Switch {
+                                        objectName: "optional-" + choice.modelData.modId
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 4
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        checked: choice.modelData.enabled
+                                        onToggled: Sharing.setOptional(dialog.pack, choice.modelData.modId, checked)
+                                        Accessible.name: qsTr("Use %1").arg(choice.modelData.name)
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { width: 1; height: 18 }
+
+                        Row {
+                            spacing: 10
+
+                            FriendAvatarStack {
+                                people: dialog.pack ? dialog.pack.members : []
+                                limit: 6
+                                size: 22
+                                ringColor: Theme.surface
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: dialog.pack ? Format.count(dialog.pack.members.length, qsTr("1 person in this pack"), qsTr("%1 people in this pack")) : ""
+                                role: "small"
+                                color: Theme.textMuted
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                        Item { width: 1; height: 4 }
+                    }
+                }
+
+                Item {
+                    id: reviewFooter
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: Theme.controlHeight
+
+                    Button {
+                        visible: dialog.update === null
+                        objectName: "packLeave"
+                        variant: "ghost"
+                        iconName: "log-out"
+                        text: qsTr("Leave pack")
+                        onClicked: dialog.view = "leave"
+                    }
+                    Row {
+                        visible: dialog.update !== null && dialog.files.length > 0
+                        anchors.left: parent.left
+                        anchors.right: reviewButtons.left
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+
+                        Icon {
+                            name: "triangle-alert"
+                            size: 15
+                            color: Theme.warning
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            width: parent.width - 23
+                            text: Format.count(dialog.files.length, qsTr("1 file is not from Modrinth. You are asked about it next."), qsTr("%1 files are not from Modrinth. You are asked about them next."))
+                            role: "small"
+                            color: Theme.textMuted
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    Row {
+                        id: reviewButtons
+                        anchors.right: parent.right
+                        spacing: 8
+
+                        Button {
+                            text: dialog.update ? qsTr("Not now") : qsTr("Close")
+                            onClicked: dialog.close()
+                        }
+                        Button {
+                            visible: dialog.update === null && dialog.instance !== null
+                            text: qsTr("Open instance")
+                            onClicked: {
+                                dialog.close()
+                                dialog.navigate("instance", { id: dialog.pack.instanceId })
+                            }
+                        }
+                        Button {
+                            objectName: "packUpdateNow"
+                            visible: dialog.update !== null
+                            variant: "primary"
+                            iconName: dialog.files.length > 0 ? "" : "download"
+                            trailingIconName: dialog.files.length > 0 ? "arrow-right" : ""
+                            text: dialog.files.length > 0 ? qsTr("Continue") : qsTr("Update now")
+                            onClicked: dialog.files.length > 0 ? dialog.view = "confirm" : dialog.apply()
+                        }
+                    }
+                }
+            }
+
+            // Confirm: files that are not from Modrinth.
+            Item {
+                anchors.fill: parent
+                visible: dialog.view === "confirm"
+
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.bottom: confirmFooter.top
+                    anchors.bottomMargin: 16
+                    width: parent.width
+                    radius: Theme.radiusLg
+                    color: Theme.window
+                    border.width: 1
+                    border.color: Theme.alpha(Theme.warning, 0.4)
+
+                    Column {
+                        y: 4
+                        width: parent.width
+
+                        Repeater {
+                            model: dialog.files
+
+                            Item {
+                                id: extra
+
+                                required property var modelData
+                                required property int index
+
+                                width: parent.width
+                                height: 48
+
+                                Rectangle {
+                                    visible: extra.index > 0
+                                    x: 14
+                                    width: parent.width - 28
+                                    height: 1
+                                    color: Theme.line
+                                }
+                                Rectangle {
+                                    x: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 28
+                                    height: 28
+                                    radius: 7
+                                    color: Theme.alpha(Theme.warning, 0.13)
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: "file-warning"
+                                        size: 15
+                                        color: Theme.warning
+                                    }
+                                }
+                                Label {
+                                    x: 54
+                                    y: 8
+                                    width: parent.width - 54 - 90
+                                    text: extra.modelData.name
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                }
+                                Label {
+                                    x: 54
+                                    y: 27
+                                    text: extra.modelData.kind
+                                    role: "small"
+                                    color: Theme.textDim
+                                }
+                                Label {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Social.bytes(extra.modelData.size)
+                                    role: "small"
+                                    tabular: true
+                                    color: Theme.textMuted
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    id: confirmFooter
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: Theme.controlHeight
+
+                    Button {
+                        objectName: "packConfirmBack"
+                        iconName: "arrow-left"
+                        variant: "ghost"
+                        text: qsTr("Back")
+                        onClicked: dialog.view = "review"
+                    }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 8
+
+                        Button {
+                            text: qsTr("Do not update")
+                            onClicked: dialog.close()
+                        }
+                        Button {
+                            objectName: "packConfirmAdd"
+                            variant: "primary"
+                            iconName: "shield-check"
+                            text: dialog.files.length === 1 ? qsTr("Add the file and update") : qsTr("Add the files and update")
+                            onClicked: dialog.apply()
+                        }
+                    }
+                }
+            }
+
+            // Working
+            Column {
+                visible: dialog.view === "working"
+                anchors.centerIn: parent
+                width: Math.min(parent.width, 420)
+                spacing: 12
+
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: dialog.pack ? dialog.pack.stage : ""
+                    role: "title"
+                }
+                ProgressBar {
+                    objectName: "packUpdateBar"
+                    width: parent.width
+                    height: 6
+                    value: dialog.pack ? dialog.pack.progress : 0
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: dialog.pack ? Math.round(dialog.pack.progress * 100) + "%" : ""
+                    role: "small"
+                    tabular: true
+                    color: Theme.textMuted
+                }
+            }
+
+            // Done
+            Item {
+                anchors.fill: parent
+                visible: dialog.view === "done"
+
+                Column {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 6
+                    width: Math.min(parent.width, 420)
+                    spacing: 0
+
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 56
+                        height: 56
+                        radius: 16
+                        color: Theme.alpha(Theme.positive, 0.12)
+
+                        Icon {
+                            anchors.centerIn: parent
+                            name: "check"
+                            size: 24
+                            color: Theme.positive
+                        }
+                    }
+                    Item { width: 1; height: 14 }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Ready to play with everyone again.")
+                        color: Theme.textMuted
+                    }
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    spacing: 8
+
+                    Button {
+                        text: qsTr("Close")
+                        onClicked: dialog.close()
+                    }
+                    Button {
+                        objectName: "packPlay"
+                        visible: dialog.instance !== null
+                        variant: "primary"
+                        iconName: "play"
+                        text: qsTr("Play")
+                        onClicked: {
+                            Library.launch(dialog.instance)
+                            dialog.close()
+                        }
+                    }
+                }
+            }
+
+            // Leave
+            Item {
+                anchors.fill: parent
+                visible: dialog.view === "leave"
+
+                Label {
+                    width: parent.width
+                    text: qsTr("To come back you need a new invite from %1.").arg(dialog.pack ? dialog.pack.ownerName : "")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    spacing: 8
+
+                    Button {
+                        text: qsTr("Stay")
+                        onClicked: dialog.view = "review"
+                    }
+                    Button {
+                        objectName: "packLeaveConfirm"
+                        variant: "danger"
+                        iconName: "log-out"
+                        text: qsTr("Leave pack")
+                        onClicked: {
+                            const name = dialog.pack.name
+                            const gone = dialog.pack
+                            dialog.close()
+                            Sharing.leave(gone)
+                            App.toast("info", qsTr("You left %1").arg(name), qsTr("The instance is still in your library."))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

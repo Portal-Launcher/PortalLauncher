@@ -1,0 +1,302 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
+
+// The worlds of this instance, with backups one click away.
+Item {
+    id: tab
+
+    property var host: null
+    readonly property var inst: host.instance
+    readonly property var worlds: host.detail.worlds
+    readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
+
+    readonly property int barHeight: 62
+    readonly property int gap: 16
+    readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (300 + gap)))
+    readonly property real cardWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
+    readonly property var rows: {
+        const out = []
+        const all = worlds.all
+        for (let i = 0; i < all.length; i += columns)
+            out.push(all.slice(i, i + columns))
+        return out
+    }
+
+    function showMenu(world, anchor) {
+        worldMenu.target = world
+        worldMenu.popup(anchor, 0, anchor.height + 4)
+    }
+
+    function lab(c) {
+        if (c.what === "restore" && worlds.all.length > 0) {
+            restore.world = worlds.all[0]
+            restore.open()
+        } else if (c.what === "menu" && worlds.all.length > 0) {
+            worldMenu.target = worlds.all[0]
+            worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
+        }
+    }
+
+    ListView {
+        id: list
+        objectName: "worldList"
+        anchors.fill: parent
+        visible: tab.worlds.all.length > 0
+        topMargin: tab.host.fullInset + tab.barHeight
+        bottomMargin: 28
+        model: tab.rows
+        boundsBehavior: Flickable.StopAtBounds
+        reuseItems: true
+
+        SmoothWheel {
+            flickable: list
+        }
+        ScrollBar.vertical: ScrollBar {
+            topPadding: tab.host.inset + tab.barHeight + 3
+        }
+
+        delegate: Item {
+            id: rowItem
+
+            required property var modelData
+
+            width: list.width
+            height: 132 + tab.gap
+
+            Row {
+                x: tab.host.gutter
+                spacing: tab.gap
+
+                Repeater {
+                    model: tab.columns
+
+                    InstanceWorldCard {
+                        id: cardItem
+                        required property int index
+                        width: tab.cardWidth
+                        world: rowItem.modelData[index] ?? null
+                        menuOpen: worldMenu.opened && worldMenu.target === world
+                        onPlayRequested: tab.worlds.play(world)
+                        onBackupRequested: tab.worlds.backUp(world)
+                        onMenuRequested: anchor => tab.showMenu(world, anchor)
+                    }
+                }
+            }
+        }
+    }
+
+    EmptyState {
+        anchors.fill: parent
+        anchors.topMargin: tab.host.inset
+        visible: tab.worlds.all.length === 0
+        iconName: "globe"
+        title: qsTr("No worlds yet")
+        detail: qsTr("Create one in game and it shows up here, with its backups. You can also bring in a world folder or a .zip.")
+
+        Button {
+            variant: "primary"
+            iconName: "play"
+            text: qsTr("Play")
+            onClicked: Library.launch(tab.inst)
+        }
+        Button {
+            iconName: "download"
+            text: qsTr("Import a world")
+            onClicked: tab.worlds.importWorld()
+        }
+    }
+
+    Rectangle {
+        y: tab.host.inset
+        width: parent.width
+        height: tab.barHeight
+        visible: list.visible
+        color: Theme.window
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Theme.line
+            opacity: tab.scrollY > 2 ? 1 : 0
+        }
+        Label {
+            x: tab.host.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            text: Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+                  + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
+            color: Theme.textMuted
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: tab.host.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+
+            IconButton {
+                iconName: "folder-open"
+                tip: qsTr("Open the saves folder")
+                onClicked: App.openLegacy("folder", tab.inst.instanceId + "/saves")
+            }
+            Button {
+                iconName: "download"
+                text: qsTr("Import a world")
+                onClicked: tab.worlds.importWorld()
+            }
+        }
+    }
+
+    Menu {
+        id: worldMenu
+
+        property var target: null
+
+        MenuItem {
+            text: qsTr("Play this world")
+            iconName: "play"
+            onTriggered: tab.worlds.play(worldMenu.target)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Back up now")
+            iconName: "archive"
+            onTriggered: tab.worlds.backUp(worldMenu.target)
+        }
+        MenuItem {
+            text: qsTr("Restore a backup")
+            iconName: "archive-restore"
+            onTriggered: {
+                restore.world = worldMenu.target
+                restore.open()
+            }
+        }
+        Menu {
+            title: qsTr("Copy to another instance")
+            Repeater {
+                model: Library.all.filter(i => i !== tab.inst).slice(0, 10)
+                MenuItem {
+                    required property var modelData
+                    text: modelData.name.length > 36 ? modelData.name.substring(0, 35) + "..." : modelData.name
+                    onTriggered: tab.worlds.copyTo(worldMenu.target, modelData)
+                }
+            }
+        }
+        MenuItem {
+            text: qsTr("Open folder")
+            iconName: "folder-open"
+            onTriggered: tab.worlds.openFolder(worldMenu.target)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Delete")
+            iconName: "trash-2"
+            destructive: true
+            onTriggered: {
+                const w = worldMenu.target
+                tab.host.confirm(qsTr("Delete \"%1\"?").arg(w.name),
+                                 w.backups.length > 0 ? qsTr("The world is removed from this instance. Its %1 backups are kept, so you can still bring it back.").arg(w.backups.length)
+                                                      : qsTr("The world is removed from this instance and it has no backups. This cannot be undone."),
+                                 qsTr("Delete world"), () => tab.worlds.remove(w))
+            }
+        }
+    }
+
+    Dialog {
+        id: restore
+
+        property var world: null
+
+        objectName: "restoreDialog"
+        width: Math.min(520, parent.width - 48)
+        title: world ? qsTr("Restore \"%1\"").arg(world.name) : ""
+        subtitle: qsTr("Pick a moment to go back to. The world as it is now is saved as a new backup first.")
+
+        Column {
+            width: parent.width
+
+            Repeater {
+                model: restore.world ? restore.world.backups.slice(0, 6) : []
+
+                Item {
+                    id: backup
+
+                    required property var modelData
+                    required property int index
+
+                    width: parent.width
+                    height: 50
+
+                    Rectangle {
+                        visible: backup.index > 0
+                        width: parent.width
+                        height: 1
+                        color: Theme.line
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - restoreButton.width - 12
+                        spacing: 2
+
+                        Label {
+                            width: parent.width
+                            text: InstanceWords.day(backup.modelData.when)
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: Format.ago(backup.modelData.when) + "  /  " + InstanceWords.backupReason(backup.modelData.reason) + "  /  " + InstanceWords.bytes(backup.modelData.size)
+                            role: "small"
+                            color: Theme.textDim
+                        }
+                    }
+                    Button {
+                        id: restoreButton
+                        objectName: "restore-" + backup.index
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        text: qsTr("Restore")
+                        onClicked: {
+                            tab.worlds.restore(restore.world, backup.modelData.backupId)
+                            restore.close()
+                        }
+                    }
+                }
+            }
+            Label {
+                visible: restore.world !== null && restore.world.backups.length === 0
+                width: parent.width
+                text: qsTr("This world has no backups yet. Portal makes one before each launch when World backups is on in Settings, or you can make one now.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+        }
+
+        actions: [
+            Button {
+                visible: restore.world !== null && restore.world.backups.length === 0
+                iconName: "archive"
+                text: qsTr("Back up now")
+                onClicked: {
+                    tab.worlds.backUp(restore.world)
+                    restore.close()
+                }
+            },
+            Button {
+                variant: "ghost"
+                text: qsTr("Close")
+                onClicked: restore.close()
+            }
+        ]
+    }
+}

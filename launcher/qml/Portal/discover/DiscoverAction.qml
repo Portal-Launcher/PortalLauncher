@@ -1,0 +1,123 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// The right-hand side of a result: the button, or where the install stands,
+// with one line underneath that says what else is going to happen.
+Item {
+    id: action
+
+    property DiscoverCardState card: null
+    property bool emphasized: false
+    property int buttonWidth: 150
+    property bool alignRight: true
+    property int captionLines: 2
+
+    signal installRequested(Item anchor)
+    signal openInstanceRequested(string instanceId)
+
+    readonly property string kind: card ? card.kind : "install"
+    readonly property bool hasButton: kind === "install" || kind === "pick" || kind === "update" || kind === "failed"
+    readonly property bool busy: kind === "queued" || kind === "working"
+    readonly property string captionText: card ? card.caption : ""
+
+    implicitWidth: 196
+    implicitHeight: 34 + (caption.visible ? 4 + caption.height : 0)
+
+    Button {
+        id: button
+        visible: action.hasButton
+        x: action.alignRight ? parent.width - width : 0
+        width: action.buttonWidth
+        focusPolicy: Qt.NoFocus
+        variant: action.emphasized && action.kind !== "failed" ? "primary" : "secondary"
+        iconName: action.kind === "update" ? "arrow-up" : action.kind === "failed" ? "rotate-ccw" : action.kind === "pick" ? "plus" : "download"
+        trailingIconName: action.kind === "pick" ? "chevron-down" : ""
+        text: action.card ? action.card.buttonText : ""
+        onClicked: {
+            if (action.kind === "failed")
+                Discover.retry(action.card.job)
+            else
+                action.installRequested(button)
+        }
+    }
+
+    // Installed, incompatible, queued: a plain statement instead of a button.
+    Row {
+        visible: !action.hasButton && action.kind !== "working"
+        x: action.alignRight ? parent.width - width - (cancel.active ? 30 : 0) : 0
+        height: 34
+        spacing: 7
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: action.kind === "installed" ? "circle-check" : action.kind === "queued" ? "clock" : "circle-slash"
+            size: 15
+            color: action.kind === "installed" ? Theme.positive : Theme.textDim
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, action.width - 24 - (cancel.active ? 30 : 0))
+            text: action.card ? action.card.statusText : ""
+            role: "strong"
+            color: action.kind === "installed" ? Theme.text : Theme.textMuted
+        }
+    }
+
+    Item {
+        visible: action.kind === "working"
+        width: parent.width - 30
+        height: 34
+
+        Label {
+            y: 5
+            width: parent.width - percent.width - 8
+            text: action.card ? action.card.statusText : ""
+            role: "strong"
+        }
+        Label {
+            id: percent
+            anchors.right: parent.right
+            y: 5
+            text: qsTr("%1%").arg(Math.round((action.card ? action.card.progress : 0) * 100))
+            role: "small"
+            tabular: true
+            color: Theme.textMuted
+        }
+        ProgressBar {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 3
+            width: parent.width
+            value: action.card ? action.card.progress : 0
+        }
+    }
+
+    Loader {
+        id: cancel
+        active: action.busy
+        anchors.right: parent.right
+        y: 4
+        sourceComponent: IconButton {
+            extent: 26
+            iconName: "x"
+            iconSize: 14
+            focusPolicy: Qt.NoFocus
+            tip: action.kind === "queued" ? qsTr("Remove from queue") : qsTr("Cancel")
+            onClicked: Discover.cancel(action.card.job)
+        }
+    }
+
+    Label {
+        id: caption
+        visible: text.length > 0
+        y: 38
+        width: parent.width
+        horizontalAlignment: action.alignRight ? Text.AlignRight : Text.AlignLeft
+        text: action.captionText
+        role: "caption"
+        font.weight: Font.Normal
+        wrapMode: Text.WordWrap
+        maximumLineCount: action.captionLines
+        color: action.kind === "failed" ? Theme.danger : action.kind === "pick" && action.card && (action.card.ownedCount > 0 || action.card.justAdded) ? Theme.accentText : Theme.textDim
+    }
+}

@@ -1,0 +1,109 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+
+T.Button {
+    id: control
+
+    // primary, secondary, ghost, danger
+    property string variant: "secondary"
+    // sm, md, lg
+    property string size: "md"
+    property string iconName: ""
+    property string trailingIconName: ""
+    property bool busy: false
+    property string tip: ""
+
+    readonly property bool solid: variant === "primary" || variant === "danger"
+    readonly property color fill: {
+        if (!enabled)
+            return variant === "ghost" ? "transparent" : Theme.raised
+        if (variant === "primary")
+            return down ? Theme.accentPressed : hovered ? Theme.accentHover : Theme.accent
+        if (variant === "danger")
+            return down ? Qt.darker(Theme.danger, 1.15) : hovered ? Qt.lighter(Theme.danger, 1.08) : Theme.danger
+        if (variant === "ghost")
+            return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
+        return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
+    }
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? "#1a0509" : Theme.text
+
+    implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
+    implicitWidth: Math.max(implicitHeight, row.implicitWidth + leftPadding + rightPadding)
+    leftPadding: text.length === 0 ? 0 : size === "lg" ? 18 : size === "sm" ? 10 : 13
+    rightPadding: leftPadding
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    scale: down ? 0.975 : 1
+
+    Accessible.role: Accessible.Button
+    Accessible.name: text.length > 0 ? text : tip
+
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+
+    contentItem: Item {
+        implicitWidth: row.implicitWidth
+        implicitHeight: row.implicitHeight
+
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: control.size === "lg" ? 9 : 7
+            opacity: control.busy ? 0 : 1
+
+            Icon {
+                visible: control.iconName.length > 0
+                name: control.iconName
+                size: control.size === "lg" ? 18 : control.size === "sm" ? 14 : 16
+                color: control.ink
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                visible: control.text.length > 0
+                text: control.text
+                role: control.size === "lg" ? "title" : "strong"
+                font.weight: control.solid ? Font.DemiBold : Font.Medium
+                color: control.ink
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Icon {
+                visible: control.trailingIconName.length > 0
+                name: control.trailingIconName
+                size: 14
+                color: control.ink
+                opacity: 0.8
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+
+        Spinner {
+            anchors.centerIn: parent
+            running: control.busy
+            visible: control.busy
+            size: 16
+            color: control.ink
+        }
+    }
+
+    background: Rectangle {
+        radius: Theme.radius
+        color: control.fill
+        border.width: control.variant === "secondary" && control.enabled ? 1 : 0
+        border.color: Theme.line
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        FocusRing {
+            visible: control.visualFocus
+        }
+    }
+
+    Tip {
+        text: control.tip
+        shown: control.hovered && !control.down
+    }
+}

@@ -1,0 +1,70 @@
+import QtQuick
+import Portal
+
+// An image that fills its box (cropped), with rounded corners done in the
+// shader so a grid full of these stays one draw call each.
+Item {
+    id: cover
+
+    property url source
+    property real radius: Theme.radiusLg
+    property real topRadius: radius
+    property real bottomRadius: radius
+    // For a banner that only rounds one top corner; both follow topRadius otherwise.
+    property real topLeftRadius: topRadius
+    property real topRightRadius: topRadius
+    property real zoom: 1.0
+    property real scrim: 0.0
+    property real dim: 0.0
+    property bool pixelated: false
+    property size decodeSize: Qt.size(640, 400)
+    readonly property bool ready: image.status === Image.Ready
+
+    Rectangle {
+        anchors.fill: parent
+        topLeftRadius: cover.topLeftRadius
+        topRightRadius: cover.topRightRadius
+        bottomLeftRadius: cover.bottomRadius
+        bottomRightRadius: cover.bottomRadius
+        color: Theme.raised
+        visible: effect.opacity < 1
+    }
+
+    Image {
+        id: image
+        source: cover.source
+        asynchronous: true
+        cache: true
+        visible: false
+        smooth: !cover.pixelated
+        mipmap: false
+        sourceSize: cover.decodeSize
+    }
+
+    ShaderEffect {
+        id: effect
+        anchors.fill: parent
+        visible: cover.ready
+        opacity: cover.ready ? 1 : 0
+
+        property variant source: image
+        property real zoom: cover.zoom
+        property real scrim: cover.scrim
+        property real dim: cover.dim
+        property vector2d size: Qt.vector2d(width, height)
+        property vector2d crop: {
+            if (image.implicitWidth <= 0 || image.implicitHeight <= 0 || height <= 0)
+                return Qt.vector2d(1, 1)
+            const imageAspect = image.implicitWidth / image.implicitHeight
+            const boxAspect = width / height
+            return imageAspect > boxAspect ? Qt.vector2d(boxAspect / imageAspect, 1) : Qt.vector2d(1, imageAspect / boxAspect)
+        }
+        property vector4d radii: Qt.vector4d(cover.topLeftRadius, cover.topRightRadius, cover.bottomRadius, cover.bottomRadius)
+
+        fragmentShader: "../shaders/cover.frag.qsb"
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.slow }
+        }
+    }
+}

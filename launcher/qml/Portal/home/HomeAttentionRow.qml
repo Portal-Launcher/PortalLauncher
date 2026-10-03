@@ -1,0 +1,166 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+
+// One thing that wants a decision, with the one action that settles it.
+// item.kind: crash, crashes, invite, invites, updates, disk.
+HomeRow {
+    id: row
+
+    property var item: null
+
+    signal acted()
+
+    readonly property string kind: item ? item.kind : ""
+    readonly property var invite: kind === "invite" ? item.invite : null
+    readonly property var instance: kind === "crash" ? Library.byId(item.instanceId) : null
+    readonly property bool working: kind === "updates" ? Feed.updating : invite !== null && invite.state === "installing"
+    readonly property real progress: kind === "updates" ? Feed.updateProgress : invite ? invite.progress : 0
+
+    function gigabytes(bytes) {
+        return qsTr("%1 GB").arg((bytes / 1e9).toLocaleString(Qt.locale(), "f", 1))
+    }
+
+    readonly property string iconName: {
+        switch (kind) {
+        case "crash":
+        case "crashes": return "triangle-alert"
+        case "invites": return "mail"
+        case "updates": return "arrow-up"
+        case "disk": return "hard-drive"
+        default: return "mail"
+        }
+    }
+    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" ? Theme.warning : Theme.accentText
+
+    readonly property string title: {
+        switch (kind) {
+        case "crash": return instance ? qsTr("%1 crashed last time").arg(instance.name) : ""
+        case "crashes": return qsTr("%1 instances crashed last time").arg(item.count)
+        case "invite":
+            if (invite.state === "installed")
+                return qsTr("%1 is ready").arg(invite.pack)
+            if (invite.state === "failed")
+                return qsTr("%1 could not be set up").arg(invite.pack)
+            return qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack)
+        case "invites": return qsTr("%1 pack invites waiting").arg(item.count)
+        case "updates": return item.instances === 1
+                ? Format.count(item.updates, qsTr("1 mod update"), qsTr("%1 mod updates"))
+                : qsTr("%1 in %2 instances").arg(Format.count(item.updates, qsTr("1 update"), qsTr("%1 updates"))).arg(item.instances)
+        case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
+        default: return ""
+        }
+    }
+    readonly property string detail: {
+        switch (kind) {
+        case "crash": return item.summary ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.summary) : Format.ago(item.when)
+        case "crashes": return item.names
+        case "invite":
+            if (invite.state === "installing")
+                return invite.stage
+            if (invite.state === "installed")
+                return qsTr("It is in your library now.")
+            if (invite.state === "failed")
+                return invite.error.length > 0 ? invite.error : qsTr("Something went wrong while setting it up.")
+            return qsTr("%1 %2, %3").arg(invite.loader).arg(invite.mcVersion).arg(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+        case "invites": return item.names
+        case "updates": return Feed.updating ? qsTr("Updating, %1%").arg(Math.round(Feed.updateProgress * 100)) : (item.names || "")
+        case "disk": return qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
+        default: return ""
+        }
+    }
+    readonly property string action: {
+        switch (kind) {
+        case "crash": return qsTr("See what went wrong")
+        case "crashes":
+        case "invites": return qsTr("Review")
+        case "invite": return invite.state === "installed" ? qsTr("Open") : invite.state === "failed" ? qsTr("Try again") : qsTr("Join pack")
+        case "updates": return qsTr("Update all")
+        case "disk": return qsTr("Free up space")
+        default: return ""
+        }
+    }
+
+    implicitHeight: 60
+    clickable: false
+    inner: button
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: title
+    Accessible.description: detail
+
+    Loader {
+        x: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: 36
+        height: 36
+        sourceComponent: row.invite ? face : tile
+
+        Component {
+            id: face
+            Avatar {
+                size: 36
+                name: row.invite ? row.invite.from : ""
+                image: row.invite && row.invite.fromAvatar ? row.invite.fromAvatar : ""
+            }
+        }
+        Component {
+            id: tile
+            Rectangle {
+                radius: Theme.radius
+                color: Theme.raised
+                border.width: 1
+                border.color: Theme.line
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: row.iconName
+                    size: 17
+                    color: row.tone
+                }
+            }
+        }
+    }
+
+    Label {
+        x: 58
+        y: 11
+        width: Math.max(40, button.x - 14 - x)
+        text: row.title
+        role: "strong"
+    }
+    Label {
+        x: 58
+        y: 32
+        width: Math.max(40, button.x - 14 - x)
+        text: row.detail
+        role: "small"
+        tabular: true
+        color: Theme.textMuted
+    }
+
+    ProgressBar {
+        visible: row.working
+        x: 58
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 3
+        width: Math.max(40, button.x - 14 - x)
+        height: 3
+        value: row.progress
+    }
+
+    Button {
+        id: button
+        objectName: "homeAttention-" + row.kind
+        anchors.right: parent.right
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+        size: "sm"
+        text: row.action
+        busy: row.working
+        enabled: !row.working
+        focusPolicy: Qt.NoFocus
+        onClicked: row.acted()
+    }
+}

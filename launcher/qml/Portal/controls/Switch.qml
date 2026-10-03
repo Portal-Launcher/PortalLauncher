@@ -1,0 +1,49 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+
+T.Switch {
+    id: control
+
+    implicitWidth: 38
+    implicitHeight: 22
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+
+    Accessible.role: Accessible.CheckBox
+    Accessible.checked: checked
+
+    indicator: Rectangle {
+        width: 38
+        height: 22
+        radius: 11
+        color: !control.enabled ? Theme.raised : control.checked ? Theme.accent : control.hovered ? Theme.pressed : Theme.hover
+        border.width: control.checked ? 0 : 1
+        border.color: Theme.lineStrong
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        Rectangle {
+            x: control.checked ? parent.width - width - 3 : 3
+            anchors.verticalCenter: parent.verticalCenter
+            width: control.down ? 20 : 16
+            height: 16
+            radius: 8
+            color: !control.enabled ? Theme.textDisabled : control.checked ? Theme.accentInk : Theme.textMuted
+
+            Behavior on x {
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+            Behavior on width {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+
+        FocusRing {
+            visible: control.visualFocus
+            ringRadius: 11
+        }
+    }
+}

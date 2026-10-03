@@ -1,0 +1,89 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+
+// One destination in the sidebar.
+T.AbstractButton {
+    id: item
+
+    property string iconName
+    property bool current: false
+    property bool compact: false
+    property string badge: ""
+    property color badgeTone: Theme.textDim
+    property string shortcut: ""
+
+    implicitHeight: 38
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+
+    Accessible.role: Accessible.PageTab
+    Accessible.name: text
+    Accessible.selected: current
+
+    background: Rectangle {
+        radius: Theme.radius
+        color: item.current ? "transparent" : item.down ? Theme.hover : item.hovered ? Theme.raised : "transparent"
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        FocusRing {
+            visible: item.visualFocus
+        }
+    }
+
+    contentItem: Item {
+        Icon {
+            id: glyph
+            x: item.compact ? Math.round((parent.width - width) / 2) : 12
+            anchors.verticalCenter: parent.verticalCenter
+            name: item.iconName
+            size: 18
+            color: item.current ? Theme.text : item.hovered ? Theme.text : Theme.textMuted
+
+            Behavior on color {
+                ColorAnimation { duration: Theme.fast }
+            }
+        }
+        Label {
+            visible: !item.compact
+            x: 42
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - (badgeLabel.visible ? badgeLabel.width + 20 : 10)
+            text: item.text
+            role: "strong"
+            font.weight: item.current ? Font.DemiBold : Font.Medium
+            color: item.current || item.hovered ? Theme.text : Theme.textMuted
+        }
+        Label {
+            id: badgeLabel
+            visible: !item.compact && item.badge.length > 0
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: item.badge
+            role: "small"
+            tabular: true
+            color: item.badgeTone
+        }
+        Rectangle {
+            visible: item.compact && item.badge.length > 0
+            x: glyph.x + 13
+            y: 6
+            width: 7
+            height: 7
+            radius: 3.5
+            color: item.badgeTone
+        }
+    }
+
+    Tip {
+        text: item.compact ? item.text : ""
+        shortcut: item.shortcut
+        shown: item.hovered && item.compact
+        x: item.width + 8
+        y: Math.round((item.height - height) / 2)
+    }
+}

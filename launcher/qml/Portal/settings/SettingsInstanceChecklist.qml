@@ -1,0 +1,168 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// Instances with a tick each, for choosing which ones take part in sync.
+Rectangle {
+    id: checklist
+
+    property string filter: ""
+
+    readonly property var words: filter.toLowerCase().split(/\s+/).filter(w => w.length > 0)
+    readonly property var shown: Library.all.filter(inst => {
+        const hay = (inst.name + " " + inst.mcVersion + " " + inst.loader).toLowerCase()
+        for (const word of words) {
+            if (hay.indexOf(word) < 0)
+                return false
+        }
+        return true
+    })
+    readonly property int rowHeight: 38
+
+    width: parent ? parent.width : 0
+    height: 54 + Math.max(rowHeight * 2, Math.min(shown.length, 6) * rowHeight) + 6
+    radius: Theme.radius
+    color: Theme.window
+    border.width: 1
+    border.color: Theme.line
+
+    SearchField {
+        id: field
+        objectName: "syncInstanceFilter"
+        x: 10
+        y: 10
+        width: Math.min(240, parent.width * 0.45)
+        placeholderText: qsTr("Find an instance")
+        onTextChanged: checklist.filter = text
+    }
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        anchors.verticalCenter: field.verticalCenter
+        spacing: 16
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("%1 of %2 take part").arg(SettingsSync.memberCount).arg(Library.count)
+            role: "small"
+            tabular: true
+            color: Theme.textMuted
+        }
+        SettingsLink {
+            text: qsTr("All")
+            onClicked: SettingsSync.chosen = Library.all.map(i => i.instanceId)
+        }
+        SettingsLink {
+            text: qsTr("None")
+            onClicked: SettingsSync.chosen = []
+        }
+    }
+
+    ListView {
+        id: list
+        objectName: "syncInstanceList"
+        x: 1
+        y: 54
+        width: parent.width - 2
+        height: parent.height - y - 6
+        clip: true
+        model: checklist.shown
+        reuseItems: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        SmoothWheel {
+            flickable: list
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        delegate: Item {
+            id: entry
+
+            required property var modelData
+
+            readonly property bool member: SettingsSync.chosen.indexOf(modelData.instanceId) >= 0
+
+            width: list.width
+            height: checklist.rowHeight
+
+            HoverHandler {
+                id: entryHover
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: SettingsSync.setMember(entry.modelData.instanceId, !entry.member)
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.leftMargin: 5
+                anchors.rightMargin: 5
+                anchors.topMargin: 1
+                anchors.bottomMargin: 1
+                radius: Theme.radiusSm
+                color: entryHover.hovered ? Theme.raised : "transparent"
+            }
+            CheckBox {
+                x: 13
+                anchors.verticalCenter: parent.verticalCenter
+                checked: entry.member
+                Accessible.name: entry.modelData.name
+                onClicked: {
+                    SettingsSync.setMember(entry.modelData.instanceId, checked)
+                    checked = Qt.binding(() => entry.member)
+                }
+            }
+            Rectangle {
+                x: 42
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24
+                height: 24
+                radius: 6
+                color: Theme.sunken
+
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    source: entry.modelData.icon
+                    sourceSize: Qt.size(48, 48)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+            }
+            Label {
+                id: entryName
+                x: 76
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - x - 150)
+                text: entry.modelData.name
+                color: entry.member ? Theme.text : Theme.textMuted
+            }
+            Label {
+                anchors.left: entryName.right
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: entry.modelData.mcVersion + " " + entry.modelData.loader
+                role: "meta"
+                color: Theme.loaderColor(entry.modelData.loader)
+                opacity: entry.member ? 1 : 0.6
+            }
+            Label {
+                visible: !entry.member
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Keeps its own settings")
+                role: "small"
+                color: Theme.textDim
+            }
+        }
+    }
+
+    Label {
+        anchors.centerIn: list
+        visible: checklist.shown.length === 0
+        text: Library.count === 0 ? qsTr("No instances yet") : qsTr("No instance matches \"%1\"").arg(checklist.filter.trim())
+        color: Theme.textDim
+    }
+}

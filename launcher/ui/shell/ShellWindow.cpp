@@ -25,6 +25,7 @@
 static void initResources()
 {
     Q_INIT_RESOURCE(portal);
+    Q_INIT_RESOURCE(portal_qml);
 }
 
 namespace Portal {
@@ -68,13 +69,10 @@ bool Window::load()
     const QString devDir = qEnvironmentVariable("PORTAL_QML_DIR");
     if (!devDir.isEmpty() && QDir(devDir).exists()) {
         m_engine->addImportPath(devDir);
-        // Stand-ins for the parts of the backend that are not written yet.
-        const QString standIns = qEnvironmentVariable("PORTAL_QML_STANDINS");
-        if (!standIns.isEmpty())
-            m_engine->addImportPath(standIns);
         m_engine->load(QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
     } else {
-        m_engine->loadFromModule("Portal", "AppWindow");
+        m_engine->addImportPath(QStringLiteral("qrc:/portal/qml"));
+        m_engine->load(QUrl(QStringLiteral("qrc:/portal/qml/Portal/shell/AppWindow.qml")));
     }
     if (m_engine->rootObjects().isEmpty())
         return false;

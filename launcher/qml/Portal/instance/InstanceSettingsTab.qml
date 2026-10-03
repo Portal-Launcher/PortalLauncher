@@ -1,0 +1,508 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+import "InstanceWords.js" as InstanceWords
+
+// Settings for this instance. Every control applies as you change it.
+Item {
+    id: tab
+
+    property var host: null
+    readonly property var inst: host.instance
+    readonly property var prefs: host.detail.settings
+    readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
+    readonly property real column: Math.min(host.usable, 780)
+
+    function focusName() {
+        flick.contentY = flick.originY - flick.topMargin
+        nameField.forceActiveFocus()
+        nameField.selectAll()
+    }
+
+    function gigabytes(mb) {
+        const g = mb / 1024
+        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
+    }
+
+    component Group: Column {
+        id: group
+
+        property string title
+        property string note: ""
+        default property alias rows: inner.data
+
+        width: parent.width
+        spacing: 10
+
+        Column {
+            x: 2
+            width: parent.width - 4
+            spacing: 4
+
+            Label {
+                text: group.title
+                role: "title"
+            }
+            Label {
+                visible: group.note.length > 0
+                width: parent.width
+                text: group.note
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+        }
+        Panel {
+            width: parent.width
+            height: inner.height
+
+            Column {
+                id: inner
+                width: parent.width
+            }
+        }
+    }
+
+    Flickable {
+        id: flick
+        objectName: "settingsScroll"
+        anchors.fill: parent
+        topMargin: tab.host.fullInset + 22
+        bottomMargin: 36
+        contentWidth: width
+        contentHeight: groups.height
+        boundsBehavior: Flickable.StopAtBounds
+
+        SmoothWheel {
+            flickable: flick
+        }
+        ScrollBar.vertical: ScrollBar {
+            topPadding: tab.host.inset + 3
+        }
+
+        Column {
+            id: groups
+            x: tab.host.gutter
+            width: tab.column
+            spacing: 28
+
+            Label {
+                visible: tab.inst !== null && (tab.inst.running || tab.inst.launching)
+                width: parent.width
+                text: qsTr("The game is open. Changes here take effect the next time you launch.")
+                color: Theme.warning
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+
+            Group {
+                title: qsTr("General")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Name")
+
+                    TextField {
+                        id: nameField
+                        objectName: "settingsName"
+                        width: Math.min(320, tab.column * 0.5)
+                        text: tab.inst ? tab.inst.name : ""
+                        invalid: text.trim().length === 0
+                        onTextEdited: {
+                            if (text.trim().length > 0)
+                                tab.inst.name = text
+                        }
+                        Accessible.name: qsTr("Name")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Group")
+                    detail: qsTr("Where it sits in your library.")
+
+                    Select {
+                        id: groupSelect
+                        readonly property var names: [""].concat(Library.groups.filter(g => g.name.length > 0).map(g => g.name))
+                        width: 220
+                        model: names.map(n => n.length > 0 ? n : qsTr("No group"))
+                        currentIndex: Math.max(0, names.indexOf(tab.inst ? tab.inst.group : ""))
+                        onActivated: index => Library.setGroup(tab.inst, names[index])
+                        Accessible.name: qsTr("Group")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Icon and cover")
+                    detail: qsTr("Any screenshot can be the cover: open it and choose Use as cover.")
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 40
+                        height: 40
+                        radius: 9
+                        color: Theme.sunken
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 5
+                            source: tab.inst ? tab.inst.icon : ""
+                            sourceSize: Qt.size(64, 64)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
+                    }
+                    Cover {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 71
+                        height: 40
+                        radius: 7
+                        source: tab.inst ? tab.inst.cover : ""
+                        pixelated: tab.inst !== null && String(tab.inst.cover).indexOf("/art/raw/") < 0
+                        decodeSize: Qt.size(384, 216)
+                    }
+                    Button {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Change")
+                        onClicked: App.openLegacy("personalize", tab.inst.instanceId)
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Java and memory")
+
+                InstanceSettingRow {
+                    id: memoryRow
+                    divider: false
+                    stacked: true
+                    title: qsTr("Memory")
+                    detail: qsTr("How much RAM Minecraft may use. More is not always better: past what the pack needs, Java only spends longer tidying up.")
+                    overridden: tab.prefs.memoryMb !== tab.prefs.memoryDefaultMb
+                    onResetRequested: tab.prefs.memoryMb = tab.prefs.memoryDefaultMb
+
+                    Item {
+                        width: memoryRow.slotWidth
+                        height: 62
+
+                        readonly property real recommendedX: memory.leftPadding + 8 + (tab.prefs.memoryRecommendedMb - memory.from) / (memory.to - memory.from) * (memory.availableWidth - 16)
+
+                        Slider {
+                            id: memory
+                            objectName: "memorySlider"
+                            width: parent.width - 96
+                            from: 2048
+                            to: tab.prefs.systemMemoryMb
+                            stepSize: 512
+                            snapMode: T.Slider.SnapAlways
+                            value: tab.prefs.memoryMb
+                            onMoved: {
+                                tab.prefs.memoryMb = value
+                                value = Qt.binding(() => tab.prefs.memoryMb)
+                            }
+                            Accessible.name: qsTr("Memory")
+                        }
+                        Label {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: memory.verticalCenter
+                            text: tab.gigabytes(tab.prefs.memoryMb)
+                            role: "heading"
+                            tabular: true
+                        }
+                        Rectangle {
+                            x: parent.recommendedX - 1
+                            y: 22
+                            width: 2
+                            height: 7
+                            radius: 1
+                            color: Theme.textDim
+                        }
+                        Button {
+                            objectName: "memoryRecommended"
+                            x: Math.max(0, Math.min(memory.width - width, parent.recommendedX - width / 2))
+                            y: 32
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Recommended %1").arg(tab.gigabytes(tab.prefs.memoryRecommendedMb))
+                            tip: tab.inst ? qsTr("About right for %1 mods on a PC with %2").arg(InstanceWords.count(tab.inst.modCount)).arg(tab.gigabytes(tab.prefs.systemMemoryMb)) : ""
+                            onClicked: tab.prefs.memoryMb = tab.prefs.memoryRecommendedMb
+                        }
+                        Label {
+                            visible: tab.prefs.memoryMb > tab.prefs.systemMemoryMb * 0.75
+                            anchors.right: parent.right
+                            y: 38
+                            text: qsTr("Leaves only %1 for everything else").arg(tab.gigabytes(tab.prefs.systemMemoryMb - tab.prefs.memoryMb))
+                            role: "small"
+                            color: Theme.warning
+                        }
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Java")
+                    detail: tab.prefs.javaManaged ? qsTr("%1, managed automatically. Portal picks the right Java for this version of Minecraft and keeps it up to date.").arg(tab.prefs.javaManagedVersion)
+                                                  : qsTr("Using a Java you chose. Portal will not update or replace it.")
+
+                    Select {
+                        visible: !tab.prefs.javaManaged
+                        width: 230
+                        model: tab.prefs.javaInstalls.map(j => j.label)
+                        currentIndex: Math.max(0, tab.prefs.javaInstalls.findIndex(j => j.path === tab.prefs.javaPath))
+                        onActivated: index => tab.prefs.javaPath = tab.prefs.javaInstalls[index].path
+                        Accessible.name: qsTr("Java installation")
+                    }
+                    Button {
+                        objectName: "javaOverride"
+                        variant: tab.prefs.javaManaged ? "secondary" : "ghost"
+                        text: tab.prefs.javaManaged ? qsTr("Use my own") : qsTr("Back to automatic")
+                        onClicked: {
+                            tab.prefs.javaManaged = !tab.prefs.javaManaged
+                            if (!tab.prefs.javaManaged && tab.prefs.javaPath.length === 0)
+                                tab.prefs.javaPath = tab.prefs.javaInstalls[0].path
+                        }
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Game window")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Start in fullscreen")
+
+                    Switch {
+                        checked: tab.prefs.fullscreen
+                        onToggled: {
+                            tab.prefs.fullscreen = checked
+                            checked = Qt.binding(() => tab.prefs.fullscreen)
+                        }
+                        Accessible.name: qsTr("Start in fullscreen")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Window size")
+                    detail: qsTr("Width and height in pixels when the game opens.")
+                    dimmed: tab.prefs.fullscreen
+
+                    TextField {
+                        width: 76
+                        horizontalAlignment: TextInput.AlignHCenter
+                        text: tab.prefs.windowWidth
+                        validator: IntValidator { bottom: 320; top: 7680 }
+                        onEditingFinished: tab.prefs.windowWidth = parseInt(text)
+                        Accessible.name: qsTr("Window width")
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "x"
+                        color: Theme.textDim
+                    }
+                    TextField {
+                        width: 76
+                        horizontalAlignment: TextInput.AlignHCenter
+                        text: tab.prefs.windowHeight
+                        validator: IntValidator { bottom: 240; top: 4320 }
+                        onEditingFinished: tab.prefs.windowHeight = parseInt(text)
+                        Accessible.name: qsTr("Window height")
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Performance")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Runtime boost")
+                    detail: qsTr("Portal tunes how Java runs this instance. Turn it off to rule it out when a mod misbehaves.")
+
+                    Switch {
+                        objectName: "settingsBoost"
+                        checked: tab.prefs.boost
+                        onToggled: {
+                            tab.prefs.boost = checked
+                            checked = Qt.binding(() => tab.prefs.boost)
+                        }
+                        Accessible.name: qsTr("Runtime boost")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Faster startup")
+                    detail: qsTr("Keeps a cache of loaded classes between launches.")
+                    dimmed: !tab.prefs.boost
+
+                    Switch {
+                        checked: tab.prefs.boostStartup
+                        onToggled: {
+                            tab.prefs.boostStartup = checked
+                            checked = Qt.binding(() => tab.prefs.boostStartup)
+                        }
+                        Accessible.name: qsTr("Faster startup")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Steadier frames")
+                    detail: qsTr("A garbage collector set up for short pauses instead of raw throughput.")
+                    dimmed: !tab.prefs.boost
+
+                    Switch {
+                        checked: tab.prefs.boostFrames
+                        onToggled: {
+                            tab.prefs.boostFrames = checked
+                            checked = Qt.binding(() => tab.prefs.boostFrames)
+                        }
+                        Accessible.name: qsTr("Steadier frames")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Give memory back")
+                    detail: qsTr("Hands unused memory back to Windows while you play. Helps when RAM is tight.")
+                    dimmed: !tab.prefs.boost
+
+                    Switch {
+                        checked: tab.prefs.boostMemory
+                        onToggled: {
+                            tab.prefs.boostMemory = checked
+                            checked = Qt.binding(() => tab.prefs.boostMemory)
+                        }
+                        Accessible.name: qsTr("Give memory back")
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Before and after launch")
+                note: qsTr("Commands run in the instance folder. $INST_NAME, $INST_DIR and $INST_MC_DIR are filled in for you.")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Before launch")
+
+                    TextField {
+                        width: Math.min(340, tab.column * 0.5)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        text: tab.prefs.preLaunchCommand
+                        placeholderText: qsTr("None")
+                        onTextEdited: tab.prefs.preLaunchCommand = text
+                        Accessible.name: qsTr("Command before launch")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Wrapper")
+                    detail: qsTr("A program that starts Java instead of Portal, such as a profiler.")
+
+                    TextField {
+                        width: Math.min(340, tab.column * 0.5)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        text: tab.prefs.wrapperCommand
+                        placeholderText: qsTr("None")
+                        onTextEdited: tab.prefs.wrapperCommand = text
+                        Accessible.name: qsTr("Wrapper command")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("After the game closes")
+
+                    TextField {
+                        width: Math.min(340, tab.column * 0.5)
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        text: tab.prefs.postExitCommand
+                        placeholderText: qsTr("None")
+                        onTextEdited: tab.prefs.postExitCommand = text
+                        Accessible.name: qsTr("Command after exit")
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("World backups")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Back up worlds before each launch")
+                    detail: qsTr("Only worlds that changed since the last backup are copied. Restore one from the Worlds tab.")
+
+                    Switch {
+                        objectName: "settingsBackup"
+                        checked: tab.prefs.backupOnLaunch
+                        onToggled: {
+                            tab.prefs.backupOnLaunch = checked
+                            checked = Qt.binding(() => tab.prefs.backupOnLaunch)
+                        }
+                        Accessible.name: qsTr("Back up worlds before each launch")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Backups to keep")
+                    detail: qsTr("Per world. Older ones are deleted, except those you made yourself.")
+                    dimmed: !tab.prefs.backupOnLaunch
+
+                    Select {
+                        readonly property var choices: [3, 5, 10, 20]
+                        width: 110
+                        model: choices.map(n => String(n))
+                        currentIndex: Math.max(0, choices.indexOf(tab.prefs.backupKeep))
+                        onActivated: index => tab.prefs.backupKeep = choices[index]
+                        Accessible.name: qsTr("Backups to keep")
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Sync")
+                note: qsTr("Settings this instance shares with your other instances. Change one of these in game and every instance that takes part gets it.")
+
+                Repeater {
+                    model: tab.prefs.syncCategories
+
+                    InstanceSettingRow {
+                        id: syncRow
+
+                        required property var modelData
+                        required property int index
+
+                        divider: index > 0
+                        title: modelData.label
+                        detail: modelData.detail
+
+                        Switch {
+                            checked: tab.prefs.sync[syncRow.modelData.key] === true
+                            onToggled: {
+                                tab.prefs.setSync(syncRow.modelData.key, checked)
+                                checked = Qt.binding(() => tab.prefs.sync[syncRow.modelData.key] === true)
+                            }
+                            Accessible.name: syncRow.modelData.label
+                        }
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 48
+
+                Button {
+                    id: advanced
+                    objectName: "advancedSettings"
+                    variant: "ghost"
+                    iconName: "sliders-horizontal"
+                    trailingIconName: "external-link"
+                    text: qsTr("Advanced settings")
+                    onClicked: App.openLegacy("instanceSettings", tab.inst.instanceId)
+                }
+                Label {
+                    anchors.left: advanced.right
+                    anchors.leftMargin: 12
+                    anchors.right: parent.right
+                    anchors.verticalCenter: advanced.verticalCenter
+                    text: qsTr("Custom Java arguments, environment variables and loader components, in the classic window.")
+                    role: "small"
+                    color: Theme.textDim
+                }
+            }
+        }
+    }
+}

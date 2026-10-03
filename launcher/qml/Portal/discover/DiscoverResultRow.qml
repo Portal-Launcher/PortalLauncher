@@ -1,0 +1,208 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "DiscoverUtil.js" as Util
+
+// One search result in the list: who it is, how popular, and what Install
+// would do for the place you are installing to.
+Item {
+    id: row
+
+    property var hit: null
+    property string contextId: ""
+    property bool current: false
+    property bool showLoaders: true
+
+    signal opened()
+    signal installRequested(Item anchor)
+
+    readonly property bool hot: hover.hovered
+    readonly property bool faded: card.kind === "incompatible"
+    readonly property real actionWidth: width < 620 ? 164 : 196
+    readonly property real textLeft: 88
+    readonly property real textWidth: Math.max(60, body.width - textLeft - actionWidth - 36)
+
+    implicitHeight: 100
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: hit ? hit.title : ""
+    Accessible.description: hit ? qsTr("%1 by %2. %3").arg(Discover.sourceName(hit.source)).arg(hit.author).arg(card.statusText !== "" ? card.statusText : card.buttonText) : ""
+
+    DiscoverCardState {
+        id: card
+        hit: row.hit
+        contextId: row.contextId
+    }
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    Rectangle {
+        id: body
+        width: parent.width
+        height: parent.height - 8
+        radius: Theme.radiusLg
+        color: row.hot ? Theme.raised : Theme.surface
+        border.width: 1
+        border.color: row.current ? Theme.accent : row.hot ? Theme.lineStrong : Theme.line
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+        Behavior on border.color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        FocusRing {
+            visible: row.current
+            ringRadius: Theme.radiusLg
+        }
+    }
+    MouseArea {
+        anchors.fill: body
+        onClicked: row.opened()
+    }
+
+    DiscoverIcon {
+        x: 16
+        anchors.verticalCenter: body.verticalCenter
+        size: 56
+        source: row.hit ? row.hit.icon : ""
+        name: row.hit ? row.hit.title : ""
+        opacity: row.faded ? 0.55 : 1
+    }
+
+    Label {
+        id: title
+        x: row.textLeft
+        y: 13
+        width: Math.min(implicitWidth, row.textWidth - mark.width - 14 - Math.min(author.implicitWidth, 96))
+        text: row.hit ? row.hit.title : ""
+        role: "title"
+        color: row.faded ? Theme.textMuted : Theme.text
+    }
+    Label {
+        id: author
+        anchors.left: title.right
+        anchors.leftMargin: 8
+        anchors.baseline: title.baseline
+        width: Math.max(0, Math.min(implicitWidth, row.textWidth - title.width - mark.width - 22))
+        text: row.hit ? qsTr("by %1").arg(row.hit.author) : ""
+        role: "small"
+        color: Theme.textDim
+    }
+    DiscoverSourceMark {
+        id: mark
+        anchors.left: author.right
+        anchors.leftMargin: 8
+        anchors.verticalCenter: title.verticalCenter
+        source: row.hit ? row.hit.source : ""
+        alsoOn: row.hit ? row.hit.alsoOn : ""
+    }
+
+    Label {
+        x: row.textLeft
+        y: 37
+        width: row.textWidth
+        text: row.hit ? row.hit.summary : ""
+        color: Theme.textMuted
+    }
+
+    Row {
+        id: stats
+        x: row.textLeft
+        y: 62
+        height: 16
+        spacing: 14
+
+        Row {
+            spacing: 5
+            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                name: "download"
+                size: 13
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: row.hit ? Util.shortCount(row.hit.downloads) : ""
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Row {
+            visible: row.hit !== null && row.hit.follows >= 0
+            spacing: 5
+            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                name: "heart"
+                size: 13
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: row.hit ? Util.shortCount(row.hit.follows) : ""
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Row {
+            spacing: 5
+            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                name: "history"
+                size: 13
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: row.hit ? Format.ago(row.hit.updated) : ""
+                role: "small"
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
+    // Categories, then loaders in their own colors. One text item, so a long
+    // list simply elides.
+    Label {
+        anchors.left: stats.right
+        anchors.leftMargin: 18
+        y: 62
+        width: Math.max(0, row.textLeft + row.textWidth - stats.x - stats.width - 18)
+        height: 16
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.StyledText
+        role: "meta"
+        color: Theme.textDim
+        text: {
+            if (!row.hit)
+                return ""
+            const parts = row.hit.categories.slice(0, 3).map(c => Discover.categoryLabel(c))
+            if (row.showLoaders) {
+                for (const l of row.hit.loaders)
+                    parts.push("<font color=\"" + Theme.loaderColor(l) + "\">" + Discover.loaderLabel(l) + "</font>")
+            }
+            return parts.join("&nbsp;&nbsp; ")
+        }
+    }
+
+    DiscoverAction {
+        anchors.right: body.right
+        anchors.rightMargin: 16
+        anchors.verticalCenter: body.verticalCenter
+        width: row.actionWidth
+        buttonWidth: row.actionWidth < 180 ? 142 : 150
+        card: card
+        emphasized: row.hot || row.current
+        onInstallRequested: anchor => row.installRequested(anchor)
+    }
+}

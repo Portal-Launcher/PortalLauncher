@@ -1,0 +1,710 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+import "../Format.js" as Format
+
+// Friends on the left: requests first, then who is in game, online and
+// offline. Packs on the right: invites first, then everything you share or
+// joined. Both need a Modrinth session; without one the page says so.
+Item {
+    id: page
+
+    signal navigate(string page, var args)
+
+    readonly property int gutter: 28
+    readonly property real usable: Math.max(200, width - gutter * 2)
+    readonly property real railWidth: Math.round(Math.max(288, Math.min(400, usable * 0.36)))
+    readonly property real listWidth: usable - railWidth - 28
+    readonly property bool hasFriends: Friends.count > 0
+    // True while the list is driven from the keyboard; shows the focus ring.
+    property bool keyNav: false
+
+    onVisibleChanged: ShareFlow.friendsVisible = visible
+    Component.onCompleted: ShareFlow.friendsVisible = visible
+    Component.onDestruction: ShareFlow.friendsVisible = false
+
+    function focusSearch() {
+        search.forceActiveFocus()
+        search.selectAll()
+    }
+
+    function rowAt(index) {
+        return index >= 0 && index < view.rows.count ? view.rows.get(index) : null
+    }
+
+    function showRowMenu(index, anchor, x, y) {
+        const r = rowAt(index)
+        if (!r || r.kind !== "friend")
+            return
+        rowMenu.friend = Friends.byId(r.userId)
+        rowMenu.popup(anchor, x, y)
+    }
+
+    function showInviteMenu(index, anchor) {
+        const r = rowAt(index)
+        if (!r || r.kind !== "friend")
+            return
+        inviteMenu.friend = Friends.byId(r.userId)
+        inviteMenu.popup(anchor, 0, anchor.height + 4)
+    }
+
+    function askRemove(index) {
+        const r = rowAt(index)
+        if (!r || r.kind !== "friend")
+            return
+        removeDialog.friend = Friends.byId(r.userId)
+        removeDialog.open()
+    }
+
+    function activate(index) {
+        const r = rowAt(index)
+        if (!r)
+            return
+        if (r.kind === "header") {
+            view.setFolded(r.section, !r.folded)
+            return
+        }
+        const f = Friends.byId(r.userId)
+        if (Friends.canJoin(f))
+            Friends.join(f.userId)
+        else
+            showRowMenu(index, list.itemAtIndex(index), list.width - 230, 50)
+    }
+
+    FriendsView {
+        id: view
+        search: search.text
+    }
+
+    Menu {
+        id: rowMenu
+
+        property var friend: null
+
+        Menu {
+            title: qsTr("Invite to a pack")
+
+            Repeater {
+                model: Sharing.packs.filter(p => p.role === "owner")
+
+                MenuItem {
+                    required property var modelData
+                    readonly property bool joined: rowMenu.friend !== null && modelData.members.some(m => m.userId === rowMenu.friend.userId)
+                    readonly property bool asked: rowMenu.friend !== null && modelData.pending.some(m => m.userId === rowMenu.friend.userId)
+                    text: Social.clip(modelData.name, 34)
+                    iconName: joined ? "check" : "send"
+                    shortcut: joined ? qsTr("Joined") : asked ? qsTr("Invited") : ""
+                    enabled: !joined && !asked
+                    onTriggered: page.inviteTo(modelData, rowMenu.friend)
+                }
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Share another instance")
+                iconName: "plus"
+                onTriggered: ShareFlow.share(null)
+            }
+        }
+        MenuItem {
+            text: qsTr("Open Modrinth profile")
+            iconName: "external-link"
+            onTriggered: App.openLegacy("modrinth-profile", rowMenu.friend.name)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Remove friend")
+            iconName: "user-minus"
+            destructive: true
+            shortcut: "Del"
+            onTriggered: {
+                removeDialog.friend = rowMenu.friend
+                removeDialog.open()
+            }
+        }
+    }
+
+    Menu {
+        id: inviteMenu
+
+        property var friend: null
+        readonly property var owned: Sharing.packs.filter(p => p.role === "owner")
+
+        MenuItem {
+            visible: inviteMenu.owned.length === 0
+            height: visible ? implicitHeight : 0
+            enabled: false
+            text: qsTr("You are not sharing a pack yet")
+        }
+        Repeater {
+            model: inviteMenu.owned
+
+            MenuItem {
+                required property var modelData
+                readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId)
+                readonly property bool asked: inviteMenu.friend !== null && modelData.pending.some(m => m.userId === inviteMenu.friend.userId)
+                text: Social.clip(modelData.name, 34)
+                iconName: joined ? "check" : "send"
+                shortcut: joined ? qsTr("Joined") : asked ? qsTr("Invited") : ""
+                enabled: !joined && !asked
+                onTriggered: page.inviteTo(modelData, inviteMenu.friend)
+            }
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: inviteMenu.owned.length === 0 ? qsTr("Share an instance") : qsTr("Share another instance")
+            iconName: "plus"
+            onTriggered: ShareFlow.share(null)
+        }
+    }
+
+    function inviteTo(pack, friend) {
+        if (!pack || !friend)
+            return
+        Sharing.invite(pack, [friend.userId])
+        App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name), qsTr("They get a notification on Modrinth."))
+    }
+
+    Dialog {
+        id: removeDialog
+
+        property var friend: null
+
+        title: friend ? qsTr("Remove %1 from your friends?").arg(friend.name) : ""
+        subtitle: qsTr("You stop seeing each other online. Packs you share with them stay shared, and you can add them again later.")
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                onClicked: removeDialog.close()
+            },
+            Button {
+                objectName: "removeConfirm"
+                variant: "danger"
+                iconName: "user-minus"
+                text: qsTr("Remove")
+                onClicked: {
+                    const name = removeDialog.friend.name
+                    Friends.remove(removeDialog.friend.userId)
+                    removeDialog.close()
+                    App.toast("info", qsTr("Removed %1").arg(name), "")
+                }
+            }
+        ]
+    }
+
+    // Header
+    Item {
+        id: header
+        width: parent.width
+        height: Friends.signedIn ? 138 : 84
+        z: 2
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.window
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Theme.line
+            opacity: Friends.signedIn && ((list.visible && !list.atYBeginning) || !rail.atYBeginning) ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+
+        Label {
+            id: title
+            x: page.gutter
+            y: 26
+            text: qsTr("Friends")
+            role: "display"
+        }
+        Label {
+            anchors.left: title.right
+            anchors.leftMargin: 14
+            anchors.baseline: title.baseline
+            visible: Friends.signedIn && page.hasFriends
+            text: qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
+            role: "meta"
+            color: Theme.textDim
+        }
+
+        Button {
+            id: addButton
+            objectName: "addFriendButton"
+            visible: Friends.signedIn
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            y: 28
+            variant: "primary"
+            iconName: "user-plus"
+            text: qsTr("Add friend")
+            onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
+
+            AddFriendPopup {
+                id: addPopup
+                x: addButton.width - width
+                y: addButton.height + 8
+            }
+        }
+
+        SearchField {
+            id: search
+            objectName: "friendSearch"
+            visible: Friends.signedIn
+            x: page.gutter
+            y: 86
+            width: Math.min(280, page.listWidth)
+            placeholderText: qsTr("Filter friends")
+            enabled: page.hasFriends
+            Keys.onDownPressed: {
+                list.forceActiveFocus()
+                list.currentIndex = Math.min(1, list.count - 1)
+            }
+        }
+
+        Button {
+            id: accountButton
+            objectName: "modrinthAccount"
+            visible: Friends.signedIn
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            anchors.verticalCenter: search.verticalCenter
+            variant: "ghost"
+            text: Friends.me.name
+            trailingIconName: "chevron-down"
+            tip: qsTr("Your Modrinth account")
+            onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
+
+            Menu {
+                id: accountMenu
+                MenuItem {
+                    enabled: false
+                    text: qsTr("Signed in to Modrinth")
+                }
+                MenuItem {
+                    text: qsTr("Open my Modrinth profile")
+                    iconName: "external-link"
+                    onTriggered: App.openLegacy("modrinth-profile", Friends.me.name)
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("Sign out of Modrinth")
+                    iconName: "log-out"
+                    onTriggered: Friends.signOut()
+                }
+            }
+        }
+    }
+
+    // Left column: people
+    ListView {
+        id: list
+        objectName: "friendsList"
+        visible: Friends.signedIn && page.hasFriends
+        x: page.gutter - 10
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.listWidth + 20
+        clip: true
+        topMargin: 2
+        bottomMargin: 28
+        model: view.rows
+        reuseItems: true
+        cacheBuffer: 400
+        boundsBehavior: Flickable.StopAtBounds
+        activeFocusOnTab: true
+        focus: true
+        keyNavigationEnabled: false
+        highlightFollowsCurrentItem: false
+
+        onActiveFocusChanged: if (activeFocus) page.keyNav = true
+
+        SmoothWheel {
+            flickable: list
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        header: Item {
+            width: list.width
+            height: requests.visible ? requests.height : 0
+
+            FriendRequests {
+                id: requests
+                x: 10
+                width: parent.width - 20
+            }
+        }
+
+        // Rows travel to their new place when someone's status changes.
+        move: Transition {
+            enabled: view.settled
+            NumberAnimation { properties: "y"; duration: Theme.slow * 1.4; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        moveDisplaced: Transition {
+            enabled: view.settled
+            NumberAnimation { properties: "y"; duration: Theme.slow * 1.4; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        add: Transition {
+            enabled: view.settled
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.slow }
+        }
+        addDisplaced: Transition {
+            enabled: view.settled
+            NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        remove: Transition {
+            enabled: view.settled
+            NumberAnimation { property: "opacity"; to: 0; duration: Theme.fast }
+        }
+        removeDisplaced: Transition {
+            enabled: view.settled
+            NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+
+        Keys.onPressed: event => {
+            const last = list.count - 1
+            page.keyNav = true
+            if (event.key === Qt.Key_Down) {
+                list.currentIndex = Math.min(last, list.currentIndex + 1)
+            } else if (event.key === Qt.Key_Up) {
+                if (list.currentIndex <= 0) {
+                    search.forceActiveFocus()
+                    event.accepted = true
+                    return
+                }
+                list.currentIndex = list.currentIndex - 1
+            } else if (event.key === Qt.Key_Home) {
+                list.currentIndex = 0
+            } else if (event.key === Qt.Key_End) {
+                list.currentIndex = last
+            } else if (event.key === Qt.Key_PageDown) {
+                list.currentIndex = Math.min(last, list.currentIndex + 8)
+            } else if (event.key === Qt.Key_PageUp) {
+                list.currentIndex = Math.max(0, list.currentIndex - 8)
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                page.activate(list.currentIndex)
+            } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                page.showRowMenu(list.currentIndex, list.itemAtIndex(list.currentIndex), list.width - 230, 50)
+            } else if (event.key === Qt.Key_Delete) {
+                page.askRemove(list.currentIndex)
+            } else if (event.key === Qt.Key_I) {
+                const item = list.itemAtIndex(list.currentIndex)
+                if (item)
+                    page.showInviteMenu(list.currentIndex, item)
+            } else {
+                return
+            }
+            list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+            event.accepted = true
+        }
+
+        delegate: Item {
+            id: slot
+
+            required property int index
+            required property string kind
+            required property string section
+            required property int count
+            required property bool folded
+            required property string userId
+            required property string name
+            required property string avatar
+            required property string presence
+            required property string playing
+            required property string instanceId
+            required property string inviteId
+            required property string server
+            required property int since
+            required property double lastSeen
+            required property double flashAt
+
+            readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
+
+            width: list.width
+            height: kind === "header" ? 40 : 56
+
+            ListView.onReused: opacity = 1
+
+            Loader {
+                active: slot.kind === "header"
+                width: parent.width
+                height: 40
+                sourceComponent: FriendSectionHeader {
+                    title: slot.name
+                    count: slot.count
+                    folded: slot.folded
+                    current: slot.current
+                    live: slot.section === "playing"
+                    onToggled: {
+                        list.currentIndex = slot.index
+                        view.setFolded(slot.section, !slot.folded)
+                    }
+                }
+            }
+            Loader {
+                active: slot.kind === "friend"
+                width: parent.width
+                height: 56
+                sourceComponent: FriendRow {
+                    objectName: "friend-" + slot.userId
+                    userId: slot.userId
+                    name: slot.name
+                    avatar: slot.avatar
+                    presence: slot.presence
+                    playing: slot.playing
+                    instanceId: slot.instanceId
+                    inviteId: slot.inviteId
+                    server: slot.server
+                    since: slot.since
+                    lastSeen: slot.lastSeen
+                    flashAt: slot.flashAt
+                    current: slot.current
+                    menuOpen: (rowMenu.opened && rowMenu.friend !== null && rowMenu.friend.userId === slot.userId)
+                              || (inviteMenu.opened && inviteMenu.friend !== null && inviteMenu.friend.userId === slot.userId)
+                    onPicked: {
+                        list.currentIndex = slot.index
+                        list.forceActiveFocus()
+                        page.keyNav = false
+                    }
+                    onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
+                    onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
+                }
+            }
+        }
+    }
+
+    // Signed in, friends exist, but the filter matches nobody.
+    EmptyState {
+        visible: Friends.signedIn && page.hasFriends && view.matchCount === 0
+        x: page.gutter
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.listWidth
+        iconName: "search-x"
+        title: qsTr("Nobody matches \"%1\"").arg(search.text)
+        detail: qsTr("Check the spelling, or search by the pack someone is playing.")
+
+        Button {
+            iconName: "x"
+            text: qsTr("Clear filter")
+            onClicked: search.clear()
+        }
+    }
+
+    // Signed in, no friends yet.
+    Item {
+        id: lonely
+        visible: Friends.signedIn && !page.hasFriends
+        x: page.gutter
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.listWidth
+
+        FriendRequests {
+            id: lonelyRequests
+            width: parent.width
+        }
+
+        Column {
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: lonelyRequests.visible ? lonelyRequests.height / 2 : -20
+            width: Math.min(parent.width, 400)
+            spacing: 0
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 64
+                height: 64
+                radius: 18
+                color: Theme.raised
+                border.width: 1
+                border.color: Theme.line
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "user-plus"
+                    size: 26
+                    color: Theme.accentText
+                }
+            }
+            Item { width: 1; height: 20 }
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("No friends yet")
+                role: "heading"
+            }
+            Item { width: 1; height: 8 }
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.35
+            }
+            Item { width: 1; height: 22 }
+            AddFriendForm {
+                id: lonelyForm
+                width: parent.width
+            }
+        }
+    }
+
+    // Right column: packs
+    Flickable {
+        id: rail
+        objectName: "packRail"
+        visible: Friends.signedIn
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: page.railWidth + page.gutter
+        contentHeight: railColumn.height + 28
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        SmoothWheel {
+            flickable: rail
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        Column {
+            id: railColumn
+            width: page.railWidth
+            spacing: 10
+
+            Repeater {
+                model: Friends.invites
+
+                PackInviteCard {
+                    required property var modelData
+                    width: railColumn.width
+                    invite: modelData
+                    onOpenRequested: id => page.navigate("instance", { id: id })
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 34
+
+                Row {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 5
+                    spacing: 8
+
+                    Label {
+                        text: qsTr("Shared packs")
+                        role: "title"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        visible: Sharing.packs.length > 0
+                        text: Sharing.packs.length
+                        role: "small"
+                        tabular: true
+                        color: Theme.textDim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                Button {
+                    objectName: "shareInstanceButton"
+                    visible: Sharing.packs.length > 0
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    size: "sm"
+                    variant: "ghost"
+                    iconName: "plus"
+                    text: qsTr("Share an instance")
+                    onClicked: ShareFlow.share(null)
+                }
+            }
+
+            Repeater {
+                model: Sharing.packs
+
+                SharedPackCard {
+                    required property var modelData
+                    width: railColumn.width
+                    pack: modelData
+                    onOpenRequested: id => page.navigate("instance", { id: id })
+                }
+            }
+
+            Panel {
+                visible: Sharing.packs.length === 0
+                width: parent.width
+                height: emptyColumn.height + 36
+
+                Column {
+                    id: emptyColumn
+                    x: 18
+                    y: 18
+                    width: parent.width - 36
+                    spacing: 0
+
+                    Icon {
+                        name: "send"
+                        size: 22
+                        color: Theme.accentText
+                    }
+                    Item { width: 1; height: 12 }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Nothing shared yet")
+                        role: "title"
+                    }
+                    Item { width: 1; height: 6 }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Share an instance and friends get the same mods you have. When you change something, their copy follows.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.35
+                    }
+                    Item { width: 1; height: 16 }
+                    Button {
+                        objectName: "shareFirstButton"
+                        variant: "primary"
+                        iconName: "send"
+                        text: qsTr("Share an instance")
+                        enabled: Library.count > 0
+                        onClicked: ShareFlow.share(null)
+                    }
+                }
+            }
+        }
+    }
+
+    // Signed out
+    EmptyState {
+        id: signedOut
+        visible: !Friends.signedIn
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 60
+        width: parent.width
+        iconName: "users"
+        title: qsTr("Play with friends")
+        detail: Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
+                                  : qsTr("Sign in with Modrinth to see which friends are online and join them in one click. You can also share any instance with them, even if they use the Modrinth App.")
+
+        Button {
+            objectName: "modrinthSignIn"
+            variant: Friends.signingIn ? "secondary" : "primary"
+            size: "lg"
+            iconName: Friends.signingIn ? "" : "log-in"
+            text: Friends.signingIn ? qsTr("Cancel") : qsTr("Sign in with Modrinth")
+            onClicked: Friends.signingIn ? Friends.cancelSignIn() : Friends.signIn()
+        }
+    }
+}

@@ -1387,6 +1387,54 @@ if (NOT Apple)
     set (LAUNCHER_UI ${LAUNCHER_UI} ${PRISM_UPDATE_UI})
 endif()
 
+######## The new interface (QML) ########
+# Everything under qml/Portal goes into one resource, next to a generated
+# qmldir so that `import Portal` works from qrc:/portal/qml. Both generated
+# files are only rewritten when their content changes, otherwise every
+# configure would rebuild the resource.
+set(PORTAL_QML_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/qml/Portal")
+set(PORTAL_QML_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/portal-qml")
+
+function(portal_write_if_changed path content)
+    set(existing "")
+    if(EXISTS "${path}")
+        file(READ "${path}" existing)
+    endif()
+    if(NOT existing STREQUAL content)
+        file(WRITE "${path}" "${content}")
+    endif()
+endfunction()
+
+file(GLOB_RECURSE PORTAL_QML_FILES CONFIGURE_DEPENDS RELATIVE "${PORTAL_QML_SOURCE_DIR}"
+    "${PORTAL_QML_SOURCE_DIR}/*.qml"
+    "${PORTAL_QML_SOURCE_DIR}/*.js"
+    "${PORTAL_QML_SOURCE_DIR}/*.ttf"
+    "${PORTAL_QML_SOURCE_DIR}/*.png"
+    "${PORTAL_QML_SOURCE_DIR}/*.qsb"
+)
+list(SORT PORTAL_QML_FILES)
+
+set(PORTAL_QMLDIR "module Portal\n")
+set(PORTAL_QRC "<!DOCTYPE RCC>\n<RCC version=\"1.0\">\n    <qresource prefix=\"/portal/qml/Portal\">\n")
+foreach(portal_file IN LISTS PORTAL_QML_FILES)
+    string(APPEND PORTAL_QRC "        <file alias=\"${portal_file}\">${PORTAL_QML_SOURCE_DIR}/${portal_file}</file>\n")
+    if(portal_file MATCHES "\\.qml$")
+        get_filename_component(portal_type "${portal_file}" NAME_WE)
+        # A singleton says so in the first lines of its file.
+        file(READ "${PORTAL_QML_SOURCE_DIR}/${portal_file}" portal_head LIMIT 512)
+        string(REGEX MATCH "^([^\n]*\n)?([^\n]*\n)?([^\n]*\n)?" portal_head "${portal_head}")
+        set(portal_prefix "")
+        if(portal_head MATCHES "pragma Singleton")
+            set(portal_prefix "singleton ")
+        endif()
+        string(APPEND PORTAL_QMLDIR "${portal_prefix}${portal_type} 1.0 ${portal_file}\n")
+    endif()
+endforeach()
+string(APPEND PORTAL_QRC "        <file alias=\"qmldir\">${PORTAL_QML_GENERATED_DIR}/qmldir</file>\n    </qresource>\n</RCC>\n")
+
+portal_write_if_changed("${PORTAL_QML_GENERATED_DIR}/qmldir" "${PORTAL_QMLDIR}")
+portal_write_if_changed("${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc" "${PORTAL_QRC}")
+
 qt_add_resources(LAUNCHER_RESOURCES
     resources/backgrounds/backgrounds.qrc
     resources/multimc/multimc.qrc
@@ -1403,6 +1451,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc
     resources/portal/portal.qrc
+    "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc"
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
 )
 

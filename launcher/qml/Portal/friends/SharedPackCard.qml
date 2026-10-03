@@ -1,0 +1,200 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+import "../Format.js" as Format
+
+// One pack you share or joined: your role, who is in it, when it last
+// changed, whether you are current, and the one thing to do next.
+Item {
+    id: card
+
+    property var pack: null
+
+    signal openRequested(string instanceId)
+
+    readonly property var instance: pack ? Library.byId(pack.instanceId) : null
+    readonly property bool owner: pack !== null && pack.role === "owner"
+    readonly property bool pending: pack !== null && (owner ? pack.changeCount > 0 : pack.updateAvailable)
+    readonly property bool working: pack !== null && pack.busy.length > 0
+
+    function manage() {
+        if (!pack)
+            return
+        if (owner)
+            ShareFlow.share(instance, "")
+        else
+            ShareFlow.showUpdate(pack)
+    }
+
+    implicitHeight: 104
+
+    Accessible.role: Accessible.Grouping
+    Accessible.name: pack ? pack.name : ""
+
+    HoverHandler {
+        id: hover
+    }
+    TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: card.manage()
+    }
+
+    Panel {
+        id: plate
+        anchors.fill: parent
+        interactive: true
+        hovered: hover.hovered
+    }
+
+    Cover {
+        id: art
+        x: 12
+        y: 12
+        width: 64
+        height: 36
+        radius: 6
+        pixelated: true
+        decodeSize: Qt.size(384, 216)
+        source: card.instance ? card.instance.cover : ""
+    }
+
+    Label {
+        anchors.left: art.right
+        anchors.leftMargin: 10
+        anchors.right: manageButton.left
+        anchors.rightMargin: 4
+        y: 11
+        text: card.pack ? card.pack.name : ""
+        role: "strong"
+        font.weight: Font.DemiBold
+    }
+
+    Row {
+        anchors.left: art.right
+        anchors.leftMargin: 10
+        y: 31
+        spacing: 7
+
+        Rectangle {
+            width: roleLabel.implicitWidth + 10
+            height: 16
+            radius: 4
+            color: card.owner ? Theme.accentWash : Theme.hover
+            anchors.verticalCenter: parent.verticalCenter
+
+            Label {
+                id: roleLabel
+                anchors.centerIn: parent
+                text: card.owner ? qsTr("Owner") : qsTr("Member")
+                role: "meta"
+                color: card.owner ? Theme.accentText : Theme.textMuted
+            }
+        }
+        Label {
+            width: Math.min(implicitWidth, card.width - art.width - 34 - roleLabel.implicitWidth - 24)
+            text: {
+                if (!card.pack)
+                    return ""
+                if (card.owner)
+                    return qsTr("Pushed %1").arg(Social.ago(card.pack.lastPush))
+                return card.pack.updateAvailable ? qsTr("%1 pushed %2").arg(card.pack.ownerName).arg(Social.ago(card.pack.update.pushedAt))
+                                                 : qsTr("By %1, %2").arg(card.pack.ownerName).arg(Social.ago(card.pack.lastPush))
+            }
+            role: "small"
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    IconButton {
+        id: manageButton
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        y: 8
+        extent: 30
+        iconName: card.owner ? "users" : "info"
+        tip: card.owner ? qsTr("Members and invites") : qsTr("Pack details")
+        onClicked: {
+            if (card.owner)
+                ShareFlow.share(card.instance, "members")
+            else
+                ShareFlow.showUpdate(card.pack)
+        }
+    }
+
+    FriendAvatarStack {
+        id: faces
+        x: 12
+        anchors.verticalCenter: action.verticalCenter
+        people: card.pack ? card.pack.members : []
+        limit: 4
+        size: 22
+        ringColor: plate.color
+    }
+
+    Row {
+        anchors.left: faces.right
+        anchors.leftMargin: 8
+        anchors.right: action.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: action.verticalCenter
+        spacing: 5
+        clip: true
+
+        Icon {
+            visible: !card.pending && !card.working
+            name: "check"
+            size: 13
+            color: Theme.positive
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            text: {
+                if (!card.pack)
+                    return ""
+                if (card.working)
+                    return Math.round(card.pack.progress * 100) + "%"
+                if (card.owner)
+                    return card.pack.changeCount > 0 ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("All pushed")
+                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : qsTr("Up to date")
+            }
+            role: "small"
+            tabular: true
+            color: card.working ? Theme.textMuted : card.pending ? Theme.accentText : Theme.positive
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    Button {
+        id: action
+        objectName: card.pack ? "packAction-" + card.pack.packId : ""
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
+        size: "sm"
+        variant: card.pending ? "primary" : "secondary"
+        busy: card.working
+        text: card.owner && card.pending ? qsTr("Push update") : card.pending ? qsTr("Update now") : qsTr("Open")
+        onClicked: {
+            if (card.owner && card.pending)
+                ShareFlow.share(card.instance, "update")
+            else if (card.pending)
+                ShareFlow.showUpdate(card.pack)
+            else
+                card.openRequested(card.pack.instanceId)
+        }
+    }
+
+    Rectangle {
+        visible: card.working
+        x: 12
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 4
+        height: 2
+        radius: 1
+        width: (parent.width - 24) * (card.pack ? card.pack.progress : 0)
+        color: Theme.accent
+    }
+}

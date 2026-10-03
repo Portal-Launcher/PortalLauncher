@@ -1,0 +1,112 @@
+import QtQuick
+import Portal
+
+// A small set of exclusive options with a thumb that slides between them.
+// options: [{ value, icon, label, tip }]
+Rectangle {
+    id: seg
+
+    property var options: []
+    property var value
+    signal picked(var value)
+
+    readonly property int currentIndex: {
+        for (let i = 0; i < options.length; i++) {
+            if (options[i].value === value)
+                return i
+        }
+        return 0
+    }
+
+    implicitHeight: Theme.controlHeight
+    implicitWidth: row.implicitWidth + 6
+    radius: Theme.radius
+    color: Theme.raised
+    border.width: 1
+    border.color: Theme.line
+
+    Rectangle {
+        id: thumb
+        readonly property Item target: repeater.count > 0 ? repeater.itemAt(seg.currentIndex) : null
+        x: target ? row.x + target.x : 3
+        y: 3
+        width: target ? target.width : 0
+        height: seg.height - 6
+        radius: Theme.radius - 2
+        color: Theme.pressed
+
+        Behavior on x {
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        Behavior on width {
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+    }
+
+    Row {
+        id: row
+        x: 3
+        y: 3
+        height: seg.height - 6
+
+        Repeater {
+            id: repeater
+            model: seg.options
+
+            IconButton {
+                required property var modelData
+                required property int index
+
+                extent: seg.height - 6
+                width: modelData.label ? labelText.implicitWidth + (modelData.icon ? 40 : 22) + (countText.visible ? countText.implicitWidth + 6 : 0) : extent
+                iconName: modelData.icon || ""
+                iconSize: 15
+                tip: modelData.tip || ""
+                iconColor: seg.currentIndex === index ? Theme.text : hovered ? Theme.text : Theme.textDim
+                background: Item {
+                    FocusRing {
+                        visible: parent.parent.visualFocus
+                        ringRadius: Theme.radius - 2
+                    }
+                }
+                contentItem: Item {
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Icon {
+                            visible: !!modelData.icon
+                            name: modelData.icon || ""
+                            size: 15
+                            color: seg.currentIndex === index ? Theme.text : Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            id: labelText
+                            visible: !!modelData.label
+                            text: modelData.label || ""
+                            role: "small"
+                            font.weight: Font.Medium
+                            color: seg.currentIndex === index ? Theme.text : Theme.textMuted
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        // Optional: options may carry a count, shown dimmer after the label.
+                        Label {
+                            id: countText
+                            visible: modelData.count !== undefined && modelData.count !== null
+                            text: visible ? Number(modelData.count).toLocaleString(Qt.locale(), "f", 0) : ""
+                            role: "small"
+                            tabular: true
+                            color: Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+                Accessible.name: modelData.tip || modelData.label || ""
+                onClicked: {
+                    seg.value = modelData.value
+                    seg.picked(modelData.value)
+                }
+            }
+        }
+    }
+}

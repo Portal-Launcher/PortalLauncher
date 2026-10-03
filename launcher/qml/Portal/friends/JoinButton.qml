@@ -1,0 +1,118 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+
+// Play together. One click starts the pack a friend is in and connects to
+// the same server; when you only have an invite it installs the pack first.
+// The button reports the whole way there: installing, starting, playing.
+T.Button {
+    id: button
+
+    property var instance: null         // your copy of the pack, if you have it
+    property var invite: null           // or your invite to it
+    property string friendName
+    property string packName
+    property string server
+
+    readonly property bool installing: invite !== null && invite.state === "installing"
+    readonly property bool launching: instance !== null && instance.launching
+    readonly property bool running: instance !== null && instance.running
+    readonly property bool working: installing || launching
+    readonly property real progress: installing ? invite.progress : launching ? instance.progress : 0
+
+    text: running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : instance === null ? qsTr("Install and join") : qsTr("Join")
+    implicitHeight: 30
+    implicitWidth: Math.max(64, row.implicitWidth + 24)
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    scale: down && !working && !running ? 0.975 : 1
+
+    Accessible.role: Accessible.Button
+    Accessible.name: working ? qsTr("%1, %2 percent").arg(text).arg(Math.round(progress * 100)) : qsTr("%1 %2").arg(text).arg(friendName)
+
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+    Behavior on implicitWidth {
+        NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+    }
+
+    contentItem: Item {
+        Row {
+            id: row
+            anchors.centerIn: parent
+            spacing: 6
+
+            Icon {
+                visible: !button.working && !button.running
+                name: button.instance === null ? "download" : "play"
+                size: 14
+                color: Theme.accentInk
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Rectangle {
+                visible: button.running
+                width: 6
+                height: 6
+                radius: 3
+                color: Theme.positive
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: button.text
+                role: "strong"
+                font.weight: Font.DemiBold
+                color: button.running ? Theme.positive : button.working ? Theme.text : Theme.accentInk
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                visible: button.working
+                text: Math.round(button.progress * 100) + "%"
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
+    background: Rectangle {
+        radius: Theme.radius
+        color: button.running ? Theme.alpha(Theme.positive, 0.12)
+             : button.working ? Theme.raised
+             : button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent
+        border.width: button.working ? 1 : 0
+        border.color: Theme.line
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
+
+        Rectangle {
+            visible: button.working
+            width: Math.max(parent.radius * 2, parent.width * button.progress)
+            height: parent.height
+            radius: parent.radius
+            color: Theme.alpha(Theme.accent, 0.28)
+
+            Behavior on width {
+                NumberAnimation { duration: 120 }
+            }
+        }
+
+        FocusRing {
+            visible: button.visualFocus
+        }
+    }
+
+    Tip {
+        text: button.running ? qsTr("You are in %1").arg(button.packName)
+            : button.working ? (button.installing && button.invite ? button.invite.stage : button.instance ? button.instance.stage : "")
+            : button.instance === null && button.invite ? qsTr("Installs %1 (%2), then joins %3").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)).arg(button.friendName)
+            : button.server.length > 0 ? qsTr("Starts %1 and connects to %2").arg(button.packName).arg(button.server)
+            : qsTr("Starts %1").arg(button.packName)
+        shown: button.hovered && !button.down
+    }
+}

@@ -1,0 +1,65 @@
+.pragma library
+
+// Number and list formatting used across the Discover parts.
+
+// 847 -> "847", 1234 -> "1.2K", 98400000 -> "98.4M"
+function shortCount(n) {
+    n = Math.max(0, Number(n) || 0)
+    if (n < 1000)
+        return String(Math.round(n))
+    const units = [[1e9, "B"], [1e6, "M"], [1e3, "K"]]
+    for (const u of units) {
+        if (n < u[0])
+            continue
+        const v = n / u[0]
+        if (v >= 100)
+            return Math.round(v) + u[1]
+        const r = Math.round(v * 10) / 10
+        return r.toLocaleString(Qt.locale(), "f", r % 1 === 0 ? 0 : 1) + u[1]
+    }
+    return String(n)
+}
+
+function fullCount(n) {
+    return (Number(n) || 0).toLocaleString(Qt.locale(), "f", 0)
+}
+
+function fileSize(bytes) {
+    const b = Number(bytes) || 0
+    if (b >= 1073741824)
+        return qsTr("%1 GB").arg((b / 1073741824).toLocaleString(Qt.locale(), "f", 1))
+    if (b >= 1048576)
+        return qsTr("%1 MB").arg((b / 1048576).toLocaleString(Qt.locale(), "f", b >= 104857600 ? 0 : 1))
+    return qsTr("%1 KB").arg(Math.max(1, Math.round(b / 1024)).toLocaleString(Qt.locale(), "f", 0))
+}
+
+function day(ms) {
+    return Qt.formatDate(new Date(ms), "d MMM yyyy")
+}
+
+// "Fabric API", "Fabric API and Cloth Config", "Fabric API, Cloth Config and 2 more"
+function names(list) {
+    if (!list || list.length === 0)
+        return ""
+    if (list.length === 1)
+        return list[0]
+    if (list.length === 2)
+        return qsTr("%1 and %2").arg(list[0]).arg(list[1])
+    if (list.length === 3)
+        return qsTr("%1, %2 and %3").arg(list[0]).arg(list[1]).arg(list[2])
+    return qsTr("%1, %2 and %3 more").arg(list[0]).arg(list[1]).arg(list.length - 2)
+}
+
+// Newest-first list of game versions as a short range.
+function versionRange(list) {
+    if (!list || list.length === 0)
+        return ""
+    if (list.length === 1)
+        return list[0]
+    return qsTr("%1 to %2").arg(list[list.length - 1]).arg(list[0])
+}
+
+function monogram(title) {
+    const m = /[A-Za-z0-9]/.exec(String(title || ""))
+    return m ? m[0].toUpperCase() : "?"
+}

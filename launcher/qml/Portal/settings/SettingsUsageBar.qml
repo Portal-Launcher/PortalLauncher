@@ -1,0 +1,157 @@
+import QtQuick
+import Portal
+import "SettingsText.js" as SettingsText
+
+// Where the disk space goes: one stacked bar, and a line per part underneath
+// that names it and gives its size. Hovering either side lights up the other.
+Column {
+    id: usage
+
+    // [{ key, name, detail, bytes }], in a fixed order; colors follow the position.
+    property var parts: []
+    property bool loading: false
+
+    readonly property double total: parts.reduce((sum, p) => sum + p.bytes, 0)
+    readonly property int gap: 2
+    readonly property var widths: {
+        const room = Math.max(0, width - gap * Math.max(0, parts.length - 1))
+        const raw = parts.map(p => total > 0 ? Math.max(4, p.bytes / total * room) : 0)
+        const sum = raw.reduce((a, b) => a + b, 0)
+        return raw.map(w => sum > room && sum > 0 ? w * room / sum : w)
+    }
+    property int focusIndex: -1
+
+    width: parent ? parent.width : 0
+    spacing: 14
+
+    Row {
+        id: bar
+        spacing: usage.gap
+        height: 14
+        opacity: usage.loading ? 0.35 : 1
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.normal }
+        }
+
+        Repeater {
+            model: usage.parts
+
+            Rectangle {
+                id: segment
+
+                required property var modelData
+                required property int index
+
+                width: usage.widths[index] ?? 0
+                height: bar.height
+                topLeftRadius: index === 0 ? 4 : 1
+                bottomLeftRadius: index === 0 ? 4 : 1
+                topRightRadius: index === usage.parts.length - 1 ? 4 : 1
+                bottomRightRadius: index === usage.parts.length - 1 ? 4 : 1
+                color: Theme.series[index % Theme.series.length]
+                opacity: usage.focusIndex < 0 || usage.focusIndex === index ? 1 : 0.3
+
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.fast }
+                }
+                Behavior on width {
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                }
+
+                HoverHandler {
+                    id: segmentHover
+                    margin: 6
+                    onHoveredChanged: usage.focusIndex = hovered ? segment.index : (usage.focusIndex === segment.index ? -1 : usage.focusIndex)
+                }
+                Tip {
+                    text: qsTr("%1: %2, %3% of the total").arg(segment.modelData.name).arg(SettingsText.bytes(segment.modelData.bytes)).arg(SettingsText.percent(segment.modelData.bytes, usage.total))
+                    shown: segmentHover.hovered
+                }
+            }
+        }
+    }
+
+    Column {
+        width: parent.width
+
+        Repeater {
+            model: usage.parts
+
+            Item {
+                id: entry
+
+                required property var modelData
+                required property int index
+
+                width: usage.width
+                height: 44
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("%1: %2").arg(modelData.name).arg(SettingsText.bytes(modelData.bytes))
+
+                HoverHandler {
+                    onHoveredChanged: usage.focusIndex = hovered ? entry.index : (usage.focusIndex === entry.index ? -1 : usage.focusIndex)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: -8
+                    anchors.rightMargin: -8
+                    radius: Theme.radiusSm
+                    color: usage.focusIndex === entry.index ? Theme.hover : "transparent"
+                }
+                Rectangle {
+                    y: 9
+                    width: 10
+                    height: 10
+                    radius: 3
+                    color: Theme.series[entry.index % Theme.series.length]
+                }
+                Label {
+                    x: 22
+                    y: 5
+                    width: parent.width - x - 150
+                    text: entry.modelData.name
+                    role: "strong"
+                }
+                Label {
+                    x: 22
+                    y: 23
+                    width: parent.width - x - 150
+                    text: entry.modelData.detail
+                    role: "small"
+                    color: Theme.textMuted
+                }
+                Label {
+                    visible: !usage.loading
+                    anchors.right: share.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: SettingsText.bytes(entry.modelData.bytes)
+                    role: "strong"
+                    tabular: true
+                }
+                Label {
+                    id: share
+                    visible: !usage.loading
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 38
+                    horizontalAlignment: Text.AlignRight
+                    text: SettingsText.percent(entry.modelData.bytes, usage.total) < 1 ? "<1%" : SettingsText.percent(entry.modelData.bytes, usage.total) + "%"
+                    role: "small"
+                    tabular: true
+                    color: Theme.textDim
+                }
+                Skeleton {
+                    visible: usage.loading
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 84
+                    height: 12
+                }
+            }
+        }
+    }
+}

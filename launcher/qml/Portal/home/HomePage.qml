@@ -1,0 +1,535 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+
+// Home: one click back into the game, and a glance at what changed since
+// last time. Top to bottom: the instance you played last, the ones before it,
+// worlds and servers to go straight into, who is online, what needs a
+// decision, and how much you played this week.
+FocusScope {
+    id: page
+
+    signal navigate(string page, var args)
+    signal openInstance(var instance)
+    signal createRequested(string how)
+
+    // What the page shows. These follow the backend; a scripted run can set
+    // them to try states the mock does not reach on its own.
+    property var recents: Feed.recent
+    property var entries: Feed.quickPlay
+    property var attention: Feed.attention
+    property var friends: Friends.signedIn ? Friends.online : []
+
+    readonly property bool empty: Library.count === 0
+    readonly property var heroInstance: recents.length > 0 ? recents[0] : null
+    readonly property var shelfInstances: recents.slice(1)
+
+    readonly property int gutter: 28
+    readonly property real usable: Math.max(320, width - gutter * 2)
+    readonly property bool twoColumns: usable >= 720
+    readonly property int columnGap: 44
+    // On a wide window friends and the week sit side by side next to the lists.
+    readonly property bool threeColumns: usable >= 1240
+    readonly property real leftWidth: threeColumns ? Math.round((usable - columnGap * 2) * 0.44) : twoColumns ? Math.round((usable - columnGap) * 0.58) : usable
+    readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
+    readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
+    readonly property real heroHeight: Math.round(Math.max(264, Math.min(Math.max(300, Math.min(440, usable * 0.38)), height - 150)))
+
+    // Friends in a pack you have come first, then the rest who are playing,
+    // then everyone who is just online.
+    readonly property var friendRows: {
+        const rank = f => f.presence === "playing" ? (f.instanceId && Library.byId(f.instanceId) ? 0 : 1) : 2
+        const list = []
+        for (let i = 0; i < friends.length; i++)
+            list.push({ friend: friends[i], order: rank(friends[i]) * 10000 + i })
+        list.sort((a, b) => a.order - b.order)
+        return list.slice(0, 5).map(e => e.friend)
+    }
+
+    // One row per thing. Three or more invites or crashes fold into one row.
+    readonly property var attentionRows: {
+        const invites = attention.filter(i => i.kind === "invite")
+        const crashes = attention.filter(i => i.kind === "crash")
+        const out = []
+        for (let n = 0; n < attention.length; n++) {
+            const item = attention[n]
+            if (item.kind === "invite" && invites.length > 2) {
+                if (item === invites[0])
+                    out.push({ itemId: "invites", kind: "invites", count: invites.length, names: qsTr("From %1").arg(listNames(invites.map(i => i.invite.from))) })
+            } else if (item.kind === "crash" && crashes.length > 2) {
+                if (item === crashes[0])
+                    out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
+            } else if (item.kind === "updates") {
+                const stale = Library.all.filter(i => i.updateCount > 0).sort((a, b) => b.updateCount - a.updateCount)
+                out.push({ itemId: item.itemId, kind: "updates", updates: item.updates, instances: item.instances, names: listNames(stale.map(i => i.name)) })
+            } else {
+                out.push(item)
+            }
+        }
+        return out
+    }
+
+    function nameOf(instanceId) {
+        const inst = Library.byId(instanceId)
+        return inst ? inst.name : ""
+    }
+
+    function listNames(names) {
+        if (names.length <= 1)
+            return names.length === 1 ? names[0] : ""
+        if (names.length === 2)
+            return qsTr("%1 and %2").arg(names[0]).arg(names[1])
+        return qsTr("%1, %2 and %3 more").arg(names[0]).arg(names[1]).arg(names.length - 2)
+    }
+
+    function friendsIn(instance) {
+        return instance ? friends.filter(f => f.presence === "playing" && f.instanceId === instance.instanceId) : []
+    }
+
+    function act(item) {
+        switch (item.kind) {
+        case "crash":
+            Feed.dismiss(item.itemId)
+            page.navigate("instance", { id: item.instanceId, tab: "logs" })
+            break
+        case "crashes":
+            page.navigate("library", {})
+            break
+        case "invite":
+            if (item.invite.state === "installed") {
+                const made = Library.byId(item.invite.instanceId)
+                Friends.dismissInvite(item.invite)
+                if (made)
+                    page.openInstance(made)
+            } else {
+                Friends.acceptInvite(item.invite)
+            }
+            break
+        case "invites":
+            page.navigate("friends", {})
+            break
+        case "updates":
+            Feed.updateAll()
+            break
+        case "disk":
+            page.navigate("settings", { section: "storage" })
+            break
+        }
+    }
+
+    function join(friend) {
+        const inst = Library.byId(friend.instanceId)
+        if (!inst)
+            return
+        Friends.join(friend.userId)
+        App.toast("info", qsTr("Joining %1").arg(friend.name), qsTr("%1 is starting and connects to the same server.").arg(inst.name))
+    }
+
+    function showMenu(instance, anchor, x, y) {
+        instanceMenu.instance = instance
+        instanceMenu.popup(anchor, x, y)
+    }
+
+    // Brings an item into view when the keyboard lands on it.
+    function reveal(item) {
+        const p = item.mapToItem(flick.contentItem, 0, 0)
+        const top = p.y - 20
+        const bottom = p.y + item.height + 20
+        let y = flick.contentY
+        if (top < y)
+            y = top
+        else if (bottom > y + flick.height)
+            y = bottom - flick.height
+        y = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), y))
+        if (Math.abs(y - flick.contentY) < 1)
+            return
+        glide.to = y
+        glide.restart()
+    }
+
+    function scrollBy(distance) {
+        glide.to = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), flick.contentY + distance))
+        glide.restart()
+    }
+
+    onVisibleChanged: if (visible) Feed.refresh()
+
+    Keys.onPressed: event => {
+        switch (event.key) {
+        case Qt.Key_PageDown: scrollBy(flick.height * 0.85); break
+        case Qt.Key_PageUp: scrollBy(-flick.height * 0.85); break
+        case Qt.Key_Home: scrollBy(-flick.contentHeight); break
+        case Qt.Key_End: scrollBy(flick.contentHeight); break
+        default: return
+        }
+        event.accepted = true
+    }
+
+    Connections {
+        target: page.Window.window
+        function onActiveFocusItemChanged() {
+            const item = page.Window.window.activeFocusItem
+            if (!item || !page.visible || item.focusReason === Qt.MouseFocusReason)
+                return
+            for (let p = item.parent; p; p = p.parent) {
+                if (p === flick.contentItem) {
+                    page.reveal(item)
+                    return
+                }
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: glide
+        target: flick
+        property: "contentY"
+        duration: Theme.slow
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.emphasized
+    }
+
+    InstanceMenu {
+        id: instanceMenu
+        onOpenRequested: instance => page.openInstance(instance)
+        onPersonalizeRequested: instance => {
+            if (personalize.item) {
+                personalize.item.show(instance)
+            } else {
+                personalize.target = instance
+                personalize.active = true
+            }
+        }
+        onNewGroupRequested: instance => {
+            groupMaker.target = instance
+            if (groupMaker.item)
+                groupMaker.item.create()
+            else
+                groupMaker.active = true
+        }
+    }
+
+    // The library's own dialogs, loaded the first time the menu asks for one.
+    Loader {
+        id: personalize
+        property var target: null
+        active: false
+        source: "../library/PersonalizeDialog.qml"
+        onLoaded: item.show(target)
+    }
+    Loader {
+        id: groupMaker
+        property var target: null
+        active: false
+        source: "../library/GroupDialog.qml"
+        onLoaded: item.create()
+    }
+    Connections {
+        target: groupMaker.item
+        ignoreUnknownSignals: true
+        function onCreated(name) {
+            if (groupMaker.target)
+                Library.setGroup(groupMaker.target, name)
+            groupMaker.target = null
+        }
+    }
+
+    Flickable {
+        id: flick
+        objectName: "homeScroll"
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
+
+        // Content can get shorter under a scrolled view: a list empties, the window grows.
+        function settle() {
+            const last = Math.max(0, contentHeight - height)
+            if (contentY > last)
+                contentY = last
+        }
+        onContentHeightChanged: settle()
+        onHeightChanged: settle()
+
+        Connections {
+            target: page
+            function onEmptyChanged() {
+                flick.contentY = 0
+            }
+        }
+
+        SmoothWheel {
+            flickable: flick
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        Loader {
+            id: welcome
+            y: 24
+            width: flick.width
+            active: page.empty
+            visible: active
+            focus: page.empty
+            sourceComponent: HomeWelcome {
+                gutter: page.gutter
+                room: flick.height
+                focus: true
+                onRequested: how => page.createRequested(how)
+            }
+        }
+
+        Loader {
+            id: sections
+            y: 24
+            width: flick.width
+            active: !page.empty
+            visible: active
+            focus: !page.empty
+            sourceComponent: Column {
+                spacing: 28
+
+                HomeHero {
+                    id: hero
+                    objectName: "homeHero"
+                    x: page.gutter
+                    width: page.usable
+                    height: page.heroHeight
+                    visible: page.heroInstance !== null
+                    focus: true
+                    instance: page.heroInstance
+                    targets: page.heroInstance ? Feed.quickPlayFor(page.heroInstance.instanceId) : []
+                    pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
+                    friends: page.friendsIn(page.heroInstance)
+                    onOpened: page.openInstance(page.heroInstance)
+                    onQuickPlay: entry => Feed.play(entry)
+                    onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
+                }
+
+                HomeShelf {
+                    width: parent.width
+                    visible: page.shelfInstances.length > 0
+                    gutter: page.gutter
+                    instances: page.shelfInstances
+                    friends: page.friends
+                    menuInstance: instanceMenu.opened ? instanceMenu.instance : null
+                    onOpened: instance => page.openInstance(instance)
+                    onMenuRequested: (instance, anchor, x, y) => page.showMenu(instance, anchor, x, y)
+                    onLibraryRequested: page.navigate("library", {})
+                }
+
+                Item {
+                    x: page.gutter
+                    width: page.usable
+                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 28 : 0)
+
+                    Column {
+                        id: mainColumn
+                        width: page.leftWidth
+                        spacing: 28
+
+                        Column {
+                            width: parent.width
+                            visible: page.entries.length > 0
+
+                            HomeSection {
+                                width: parent.width
+                                title: qsTr("Quick play")
+                                detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
+                            }
+                            ListView {
+                                id: quickList
+                                objectName: "homeQuick"
+                                x: -10
+                                width: parent.width + 20
+                                height: contentHeight
+                                interactive: false
+                                keyNavigationEnabled: true
+                                activeFocusOnTab: true
+                                model: page.entries
+
+                                Accessible.role: Accessible.List
+                                Accessible.name: qsTr("Quick play")
+
+                                Keys.onReturnPressed: Feed.play(page.entries[currentIndex])
+                                Keys.onEnterPressed: Feed.play(page.entries[currentIndex])
+
+                                delegate: HomeQuickRow {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "homeQuickRow" + index
+                                    width: quickList.width
+                                    entry: modelData
+                                    current: quickList.activeFocus && ListView.isCurrentItem
+                                    onActivated: Feed.play(modelData)
+                                }
+                            }
+                        }
+
+                        Column {
+                            width: parent.width
+                            visible: page.attentionRows.length > 0
+
+                            HomeSection {
+                                width: parent.width
+                                title: qsTr("Needs attention")
+                                detail: String(page.attentionRows.length)
+                            }
+                            ListView {
+                                id: attentionList
+                                objectName: "homeAttention"
+                                x: -10
+                                width: parent.width + 20
+                                height: contentHeight
+                                interactive: false
+                                keyNavigationEnabled: true
+                                activeFocusOnTab: true
+                                model: page.attentionRows
+
+                                Accessible.role: Accessible.List
+                                Accessible.name: qsTr("Needs attention")
+
+                                Keys.onReturnPressed: page.act(page.attentionRows[currentIndex])
+                                Keys.onEnterPressed: page.act(page.attentionRows[currentIndex])
+
+                                delegate: HomeAttentionRow {
+                                    required property var modelData
+                                    width: attentionList.width
+                                    item: modelData
+                                    current: attentionList.activeFocus && ListView.isCurrentItem
+                                    onActed: page.act(modelData)
+                                }
+                            }
+                        }
+
+                        // Nothing waiting: one quiet line instead of an empty section.
+                        Row {
+                            objectName: "homeCaughtUp"
+                            visible: page.attentionRows.length === 0
+                            height: 28
+                            spacing: 10
+
+                            Icon {
+                                name: "circle-check"
+                                size: 18
+                                color: Theme.positive
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                text: qsTr("All caught up")
+                                role: "title"
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Label {
+                                visible: page.leftWidth >= 400
+                                text: qsTr("No updates, invites or problems waiting.")
+                                role: "small"
+                                color: Theme.textDim
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: sideColumn
+                        x: page.twoColumns ? page.leftWidth + page.columnGap : 0
+                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 28 : 0)
+                        width: page.rightWidth
+                        height: page.threeColumns ? Math.max(friendsBlock.height, weekBlock.visible ? weekBlock.height : 0)
+                                                  : friendsBlock.height + (weekBlock.visible ? 28 + weekBlock.height : 0)
+
+                        Column {
+                            id: friendsBlock
+                            width: page.sideWidth
+
+                            HomeSection {
+                                width: parent.width
+                                title: qsTr("Friends online")
+                                detail: page.friends.length > 0 ? String(page.friends.length) : ""
+
+                                Button {
+                                    objectName: "homeFriendsLink"
+                                    size: "sm"
+                                    variant: "ghost"
+                                    text: qsTr("All friends")
+                                    trailingIconName: "chevron-right"
+                                    onClicked: page.navigate("friends", {})
+                                    Keys.onReturnPressed: clicked()
+                                    Keys.onEnterPressed: clicked()
+                                }
+                            }
+                            ListView {
+                                id: friendList
+                                objectName: "homeFriends"
+                                x: -10
+                                width: parent.width + 20
+                                height: contentHeight
+                                visible: count > 0
+                                interactive: false
+                                keyNavigationEnabled: true
+                                activeFocusOnTab: true
+                                model: page.friendRows
+
+                                Accessible.role: Accessible.List
+                                Accessible.name: qsTr("Friends online")
+
+                                function enter() {
+                                    const f = page.friendRows[currentIndex]
+                                    if (f.presence === "playing" && f.instanceId && Library.byId(f.instanceId))
+                                        page.join(f)
+                                    else
+                                        page.navigate("friends", { userId: f.userId })
+                                }
+                                Keys.onReturnPressed: enter()
+                                Keys.onEnterPressed: enter()
+
+                                delegate: HomeFriendRow {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "homeFriendRow" + index
+                                    width: friendList.width
+                                    friend: modelData
+                                    current: friendList.activeFocus && ListView.isCurrentItem
+                                    onActivated: page.navigate("friends", { userId: modelData.userId })
+                                    onJoinRequested: page.join(modelData)
+                                }
+                            }
+                            Label {
+                                visible: page.friends.length > page.friendRows.length
+                                topPadding: 6
+                                text: qsTr("and %1 more online").arg(page.friends.length - page.friendRows.length)
+                                role: "small"
+                                color: Theme.textDim
+                            }
+                            Label {
+                                visible: page.friends.length === 0
+                                width: parent.width
+                                topPadding: 2
+                                text: Friends.signedIn ? qsTr("Nobody is online right now.") : qsTr("Sign in to Modrinth on the Friends page to see who is playing.")
+                                color: Theme.textDim
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                        }
+
+                        HomeWeek {
+                            id: weekBlock
+                            x: page.threeColumns ? page.sideWidth + page.columnGap : 0
+                            y: page.threeColumns ? 0 : friendsBlock.height + 28
+                            width: page.sideWidth
+                            visible: Feed.weekTotal > 0 || Feed.lastWeekTotal > 0
+                            days: Feed.week
+                            total: Feed.weekTotal
+                            previous: Feed.lastWeekTotal
+                            favorite: Feed.weekTop
+                            onOpened: instance => page.openInstance(instance)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
