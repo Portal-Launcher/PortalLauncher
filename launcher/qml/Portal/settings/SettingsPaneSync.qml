@@ -25,17 +25,6 @@ SettingsSection {
         return best ?? (Library.count > 0 ? Library.all[0] : null)
     }
 
-    readonly property var categories: [
-        { key: "controls", icon: "gamepad-2", title: qsTr("Controls and keybinds"), detail: qsTr("Key bindings, mouse sensitivity, and how sprint and sneak behave. Keys added by a mod come along wherever that mod is installed."), words: "keys keyboard mouse bindings hotkeys" },
-        { key: "video", icon: "monitor", title: qsTr("Video settings"), detail: qsTr("Field of view, render distance, graphics quality, brightness and interface size."), words: "fov graphics render distance gui scale vsync fps" },
-        { key: "audio", icon: "volume-2", title: qsTr("Audio and music volumes"), detail: qsTr("Every volume slider, from master and music down to footsteps."), words: "sound volume music" },
-        { key: "accessibility", icon: "accessibility", title: qsTr("Accessibility and language"), detail: qsTr("Game language, subtitles, screen shake and the other comfort options."), words: "subtitles narrator language effects" },
-        { key: "chat", icon: "message-square", title: qsTr("Chat and multiplayer"), detail: qsTr("Chat size and opacity, link warnings, and whose messages you see."), words: "chat messages multiplayer" },
-        { key: "servers", icon: "server", title: qsTr("Server list"), detail: qsTr("The servers in your multiplayer menu, in the same order everywhere."), words: "servers multiplayer ip address servers.dat" },
-        { key: "resourcePacks", icon: "layers", title: qsTr("Resource pack order"), detail: qsTr("Which packs are switched on and how they stack. A pack an instance does not have is skipped there."), words: "texture packs resource packs order" },
-        { key: "shaders", icon: "sparkles", title: qsTr("Shader settings"), detail: qsTr("The chosen shader pack and its options, for instances that have a shader mod."), words: "shaders iris oculus optifine shaderpack" }
-    ]
-
     Connections {
         target: SettingsSync
         function onSynced(changes, instances) {
@@ -48,8 +37,17 @@ SettingsSection {
         }
     }
 
-    SettingsSyncReview {
+    // The review dialog is built the first time it is asked for.
+    Loader {
         id: review
+
+        function open() {
+            active = true
+            item.open()
+        }
+
+        active: false
+        source: active ? "SettingsSyncReview.qml" : ""
     }
 
     // First time, or switched off: what sync is and one button to start it.
@@ -156,11 +154,12 @@ SettingsSection {
         caption: qsTr("Portal only copies the kinds of settings switched on here. World saves, mods and anything else are never touched.")
 
         Repeater {
-            model: pane.categories
+            model: SettingsSync.categories
 
             SettingsToggleRow {
                 required property var modelData
 
+                quiet: true
                 present: pane.on
                 label: modelData.title
                 description: modelData.detail

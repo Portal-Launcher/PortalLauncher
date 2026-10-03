@@ -1,13 +1,15 @@
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Templates as T
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
 
 // Discover: find modpacks, mods, resource packs, shaders and data packs on
 // Modrinth and CurseForge and install them without leaving the window.
 // args: { instanceId, type, query, project }
+//
+// This file is only the page's state and what it does. Everything you see is
+// its own file, loaded by name one after another in the frames after the page
+// opens (compiled off the UI thread), so opening the page costs a title and a
+// placeholder, and nothing waits on the rest.
 FocusScope {
     id: page
 
@@ -28,6 +30,7 @@ FocusScope {
     property string environment: ""         // "", client, server
     property bool openSource: false
     property bool browsing: false           // results with nothing typed, after "See all"
+    property string searchText: ""
     property string appliedQuery: ""
 
     // Where things get installed, and whether results are held to what fits there
@@ -35,13 +38,16 @@ FocusScope {
     property bool compatOnly: true
     property string projectId: ""
 
+    property bool trayWanted: false
+
     readonly property var context: contextId !== "" ? Library.byId(contextId) : null
-    readonly property string typed: search.text.trim()
+    readonly property string typed: searchText.trim()
     readonly property int filterCount: versions.length + loaders.length + categories.length + (environment !== "" ? 1 : 0) + (openSource ? 1 : 0)
     readonly property bool showFront: context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
     readonly property bool busy: !showFront && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
     readonly property bool failed: !showFront && !busy && Discover.searchState === "error"
     readonly property bool empty: !showFront && !busy && Discover.searchState === "ready" && Discover.total === 0
+    readonly property bool trayVisible: Discover.queue.length > 0
 
     readonly property int gutter: 28
     readonly property bool wide: width >= 980
@@ -50,7 +56,9 @@ FocusScope {
     readonly property real areaWidth: Math.max(240, width - areaX - gutter)
     readonly property int gap: 14
     readonly property int columns: Math.max(1, Math.floor((areaWidth + gap) / (264 + gap)))
-    readonly property real bodyTop: header.height + 16
+    readonly property real headerHeight: 126 + (context !== null ? 58 : 0)
+    readonly property real bodyTop: headerHeight + 16
+    readonly property real toolbarHeight: toolbarLoader.item ? toolbarLoader.item.height : 34
 
     readonly property var tabList: Discover.types.filter(t => contextId === "" || t.key !== "modpack")
     readonly property string typeLabel: {
@@ -68,6 +76,11 @@ FocusScope {
         "updated": qsTr("Recently updated")
     })
     readonly property string sourceText: source === "all" ? qsTr("Modrinth and CurseForge") : Discover.sourceName(source)
+
+    readonly property string errorTitle: Discover.searchError === "rateLimited" ? qsTr("Searching too fast") : Discover.searchError === "server" ? qsTr("%1 is having trouble").arg(sourceText) : qsTr("Can't reach %1").arg(sourceText)
+    readonly property string errorDetail: Discover.searchError === "rateLimited" ? qsTr("%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.").arg(sourceText).arg(Discover.retryAfter)
+        : Discover.searchError === "server" ? qsTr("The service answered with an error, so this one is on their side. It usually clears up within minutes.")
+        : qsTr("Check your connection. Your search and filters are kept, and anything already in the install queue keeps its place.")
 
     // Active filters, as the chips above the results.
     readonly property var chips: {
@@ -105,9 +118,33 @@ FocusScope {
         return out.slice(0, 3)
     }
 
+    readonly property Item header: headerLoader.item
+    readonly property Item frontView: frontLoader.item
+    readonly property Item projectView: projectLoader.item
+    readonly property Item resultList: resultsLoader.item ? resultsLoader.item.list : null
+
     function focusSearch() {
-        search.forceActiveFocus()
-        search.selectAll()
+        if (!header)
+            return
+        header.search.forceActiveFocus()
+        header.search.selectAll()
+    }
+
+    // The search field is the one place the text lives; the page keeps a copy.
+    function searchChanged(text) {
+        searchText = text
+        debounce.restart()
+    }
+
+    function searchAccepted() {
+        debounce.stop()
+        appliedQuery = typed
+    }
+
+    function setSearch(text) {
+        searchText = text
+        if (header)
+            header.search.text = text
     }
 
     function toggle(list, value) {
@@ -168,7 +205,8 @@ FocusScope {
         if (key === lastKey && Discover.searchState !== "error" && Discover.searchState !== "idle")
             return
         lastKey = key
-        results.currentIndex = -1
+        if (resultList)
+            resultList.currentIndex = -1
         Discover.search(appliedQuery, filters())
     }
 
@@ -178,6 +216,12 @@ FocusScope {
             Discover.loadFront(type)
         else
             Discover.retrySearch()
+    }
+
+    function leaveContext() {
+        const next = Object.assign({}, args)
+        delete next.instanceId
+        navigate("discover", next)
     }
 
     function applyArgs() {
@@ -191,8 +235,8 @@ FocusScope {
             type = a.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
-        if (a.query !== undefined && a.query !== search.text) {
-            search.text = a.query
+        if (a.query !== undefined && a.query !== searchText) {
+            setSearch(a.query)
             appliedQuery = typed
         }
         const next = a.project || ""
@@ -200,6 +244,8 @@ FocusScope {
             projectId = next
             if (next === "")
                 Qt.callLater(restoreFocus)
+            else if (popups.filters)
+                popups.filters.close()
         }
         schedule()
     }
@@ -207,8 +253,8 @@ FocusScope {
     function restoreFocus() {
         if (projectId !== "")
             return
-        if (results.visible && results.currentIndex >= 0)
-            results.forceActiveFocus()
+        if (resultList && resultList.visible && resultList.currentIndex >= 0)
+            resultList.forceActiveFocus()
         else
             page.forceActiveFocus()
     }
@@ -219,12 +265,24 @@ FocusScope {
         page.navigate("discover", next)
     }
 
-    // Installs straight away when it is clear where to; asks otherwise.
+    function asHit(hit) {
+        return typeof hit === "string" ? Discover.hit(hit) : hit
+    }
+
+    // The main button of a result or project: installs straight away when it is
+    // clear where to, asks otherwise, and picks up an install that is waiting.
     function install(hit, anchor) {
-        if (hit.type === "modpack") {
+        hit = asHit(hit)
+        const target = hit.type === "modpack" ? "" : contextId
+        const job = Discover.jobFor(hit.id, target)
+        if (job && job.phase === "blocked") {
+            openManual(job)
+        } else if (hit.type === "modpack") {
             const made = Discover.status(hit.id, "")
             if (made.state === "installed")
                 openInstance(Library.byId(made.instanceId))
+            else if (made.state === "update")
+                openUpdate(hit)
             else
                 Discover.install(hit.id, "", "")
         } else if (contextId !== "") {
@@ -232,8 +290,68 @@ FocusScope {
             if (here.state === "available" || here.state === "update")
                 Discover.install(hit.id, contextId, "")
         } else {
-            picker.openFor(hit, anchor)
+            popupFor("picker", "DiscoverInstancePicker.qml").openFor(hit, anchor, "")
         }
+    }
+
+    // Installs one particular version of a project from its page.
+    function installVersion(hit, versionId, anchor) {
+        hit = asHit(hit)
+        if (hit.type === "modpack") {
+            const made = Discover.status(hit.id, "")
+            if (made.state === "update")
+                openUpdate(hit, versionId)
+            else if (made.state !== "installed")
+                Discover.install(hit.id, "", versionId)
+        } else if (contextId !== "") {
+            Discover.install(hit.id, contextId, versionId)
+        } else {
+            popupFor("picker", "DiscoverInstancePicker.qml").openFor(hit, anchor, versionId)
+        }
+    }
+
+    // The step for a modpack that has a newer version: what changes, what stays,
+    // the update itself, and the way back.
+    function openUpdate(hit, versionId, intent) {
+        popupFor("update", "DiscoverUpdateDialog.qml").openFor(asHit(hit), versionId || "", intent || "")
+    }
+
+    // The step for an install that is waiting for files to be downloaded by hand.
+    function openManual(job) {
+        popupFor("manual", "DiscoverBlockedDialog.qml").openFor(job)
+    }
+
+    function openManualFor(projectId) {
+        const job = Discover.jobFor(projectId, "")
+        if (job)
+            openManual(job)
+    }
+
+    function toggleFilters() {
+        const panel = popupFor("filters", "DiscoverFilterPanel.qml")
+        panel.visible ? panel.close() : panel.open()
+    }
+
+    // Popups and dialogs are made the first time they are asked for. Their files
+    // are compiled ahead of that, when the page has nothing else to do.
+    property var popups: ({})
+    property var warm: []
+
+    function popupFor(name, file) {
+        if (!popups[name]) {
+            const made = Qt.createComponent(file).createObject(page, name === "filters" ? { host: page } : {})
+            if (name === "picker")
+                made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version))
+            else if (name === "update")
+                made.openInstanceRequested.connect(id => page.openInstance(Library.byId(id)))
+            popups[name] = made
+        }
+        return popups[name]
+    }
+
+    function warmUp() {
+        const files = ["DiscoverInstancePicker.qml", "DiscoverUpdateDialog.qml", "DiscoverBlockedDialog.qml", "DiscoverFilterPanel.qml", "DiscoverQueueTray.qml", "DiscoverProject.qml"]
+        warm = files.map(f => Qt.createComponent(f, Component.Asynchronous))
     }
 
     function seeAll(section) {
@@ -246,25 +364,26 @@ FocusScope {
     }
 
     function hitAt(index) {
-        return index >= 0 && index < Discover.results.count ? Discover.results.get(index).modelData : null
+        return resultsLoader.item ? resultsLoader.item.hitAt(index) : null
     }
 
     function focusResults() {
         if (showFront) {
-            front.focusFirst()
+            if (frontView)
+                frontView.focusFirst()
             return
         }
-        if (Discover.results.count === 0)
+        if (Discover.results.count === 0 || !resultList)
             return
-        results.forceActiveFocus()
-        if (results.currentIndex < 0)
-            results.currentIndex = 0
+        resultList.forceActiveFocus()
+        if (resultList.currentIndex < 0)
+            resultList.currentIndex = 0
     }
 
     function stepBack() {
-        if (search.text.length > 0) {
-            search.clear()
-            search.forceActiveFocus()
+        if (searchText.length > 0) {
+            setSearch("")
+            focusSearch()
             return true
         }
         if (browsing) {
@@ -281,11 +400,22 @@ FocusScope {
         Discover.lab(command)
         if (command.op === "dataset")
             schedule()
+        else if (projectView && (command.op === "tab" || command.op === "lightbox"))
+            projectView.lab(command)
     }
 
     onArgsChanged: applyArgs()
     onVisibleChanged: if (visible) forceActiveFocus()
-    Component.onCompleted: schedule()
+    Component.onCompleted: {
+        headerLoader.setSource("DiscoverHeader.qml", { host: page })
+        frontLoader.setSource("DiscoverFront.qml", { host: page })
+        filtersLoader.setSource("DiscoverFilters.qml", { host: page })
+        toolbarLoader.setSource("DiscoverToolbar.qml", { host: page })
+        resultsLoader.setSource("DiscoverResults.qml", { host: page })
+        projectLoader.setSource("DiscoverProject.qml", { host: page })
+        trayLoader.setSource("DiscoverQueueTray.qml", { host: page })
+        schedule()
+    }
 
     onTypeChanged: {
         categories = []
@@ -319,10 +449,10 @@ FocusScope {
         } else if (event.key === Qt.Key_Down && plain) {
             focusResults()
             event.accepted = true
-        } else if (plain && event.text.length === 1 && event.text.charCodeAt(0) > 32 && !search.activeFocus) {
+        } else if (plain && event.text.length === 1 && event.text.charCodeAt(0) > 32 && header && !header.search.activeFocus) {
             // Typing anywhere on the page starts a search.
-            search.forceActiveFocus()
-            search.insert(search.length, event.text)
+            header.search.forceActiveFocus()
+            header.search.insert(header.search.length, event.text)
             event.accepted = true
         }
     }
@@ -333,718 +463,156 @@ FocusScope {
         onTriggered: page.appliedQuery = page.typed
     }
 
+    Connections {
+        target: Discover
+        function onManualDownloadNeeded(job) {
+            if (page.visible)
+                page.openManual(job)
+            else
+                App.toast("info", qsTr("%1 needs files from CurseForge").arg(job.title), qsTr("Open Discover to download them."))
+        }
+        function onQueueChanged() {
+            if (Discover.queue.length > 0)
+                page.trayWanted = true
+        }
+    }
+
+    Connections {
+        target: page.frontView
+        function onOpened(hit) { page.showProject(hit) }
+        function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
+        function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
+        function onSeeAll(section) { page.seeAll(section) }
+    }
+
     Item {
         id: browse
         anchors.fill: parent
         visible: page.projectId === ""
 
-        Item {
-            id: header
+        // What stands in until the header and the front page have been built.
+        Label {
+            visible: headerLoader.status !== Loader.Ready
+            x: page.gutter
+            y: 25
+            text: qsTr("Discover")
+            role: "display"
+        }
+        Skeleton {
+            visible: headerLoader.status !== Loader.Ready
+            x: 220
+            y: 22
+            width: Math.max(120, page.width - 220 - 330 - page.gutter)
+            height: 44
+            radius: 10
+        }
+        Skeleton {
+            visible: frontLoader.status !== Loader.Ready && page.showFront
+            x: page.areaX
+            y: page.bodyTop
+            width: Math.min(page.areaWidth, 480)
+            height: 22
+        }
+
+        Loader {
+            id: headerLoader
             width: parent.width
-            height: 126 + (contextBar.visible ? 58 : 0)
-
-            Label {
-                id: title
-                x: page.gutter
-                y: 25
-                text: qsTr("Discover")
-                role: "display"
-            }
-
-            DiscoverSearchField {
-                id: search
-                objectName: "discoverSearch"
-                x: title.x + title.width + 22
-                y: 22
-                width: sourceSwitch.x - x - 14
-                placeholderText: page.context !== null ? qsTr("Search %1 for %2").arg(page.typeLabel.toLowerCase()).arg(page.context.name) : qsTr("Search %1").arg(page.typeLabel.toLowerCase())
-                busy: page.busy
-                onTextChanged: debounce.restart()
-                onAccepted: {
-                    debounce.stop()
-                    page.appliedQuery = page.typed
-                }
-                Keys.onDownPressed: page.focusResults()
-            }
-
-            Segmented {
-                id: sourceSwitch
-                objectName: "discoverSource"
-                anchors.right: parent.right
-                anchors.rightMargin: page.gutter
-                y: 27
-                value: page.source
-                options: [
-                    { value: "all", label: qsTr("All"), tip: qsTr("Search Modrinth and CurseForge") },
-                    { value: "modrinth", label: "Modrinth", tip: qsTr("Only Modrinth") },
-                    { value: "curseforge", label: "CurseForge", tip: qsTr("Only CurseForge") }
-                ]
-                onPicked: v => {
-                    page.source = v
-                    value = Qt.binding(() => page.source)
-                }
-            }
-
-            Tabs {
-                id: typeTabs
-                objectName: "discoverTabs"
-                x: page.gutter
-                y: 78
-                width: page.usable
-                tabs: page.tabList
-                current: page.type
-                onPicked: key => {
-                    page.type = key
-                    current = Qt.binding(() => page.type)
-                }
-            }
-
-            Button {
-                id: filtersButton
-                objectName: "discoverFiltersButton"
-                visible: !page.wide
-                anchors.right: parent.right
-                anchors.rightMargin: page.gutter
-                y: 78
-                iconName: "sliders-horizontal"
-                text: page.filterCount > 0 ? qsTr("Filters  %1").arg(page.filterCount) : qsTr("Filters")
-                onClicked: filterPanel.visible ? filterPanel.close() : filterPanel.open()
-            }
-
-            // Says where installs go while Discover is open for one instance.
-            Rectangle {
-                id: contextBar
-                objectName: "discoverContext"
-                visible: page.context !== null
-                x: page.gutter
-                y: 130
-                width: page.usable
-                height: 46
-                radius: Theme.radiusLg
-                color: Theme.accentWash
-                border.width: 1
-                border.color: Theme.accentLine
-
-                Accessible.role: Accessible.Grouping
-                Accessible.name: page.context ? qsTr("Adding to %1, Minecraft %2, %3").arg(page.context.name).arg(page.context.mcVersion).arg(page.context.loader) : ""
-
-                Rectangle {
-                    id: contextTile
-                    x: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 28
-                    height: 28
-                    radius: 7
-                    color: Theme.sunken
-
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        source: page.context ? page.context.icon : ""
-                        sourceSize: Qt.size(48, 48)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                    }
-                }
-                Label {
-                    id: addingTo
-                    x: 48
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Adding to")
-                    color: Theme.textMuted
-                }
-                Label {
-                    id: contextName
-                    anchors.left: addingTo.right
-                    anchors.leftMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Math.max(60, contextTools.x - x - contextMeta.width - 24))
-                    text: page.context ? page.context.name : ""
-                    role: "strong"
-                    font.weight: Font.DemiBold
-                }
-                Row {
-                    id: contextMeta
-                    anchors.left: contextName.right
-                    anchors.leftMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-
-                    Label {
-                        text: page.context ? page.context.mcVersion : ""
-                        role: "meta"
-                        color: Theme.textMuted
-                    }
-                    Label {
-                        text: page.context ? page.context.loader : ""
-                        role: "meta"
-                        color: page.context ? Theme.loaderColor(page.context.loader) : Theme.textDim
-                    }
-                }
-
-                Row {
-                    id: contextTools
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
-
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: page.compatOnly ? qsTr("Only what works here") : qsTr("Showing everything")
-                        role: "small"
-                        color: Theme.textMuted
-                    }
-                    Switch {
-                        objectName: "discoverCompat"
-                        anchors.verticalCenter: parent.verticalCenter
-                        checked: page.compatOnly
-                        Accessible.name: qsTr("Only show what works with this instance")
-                        onClicked: {
-                            page.compatOnly = !page.compatOnly
-                            checked = Qt.binding(() => page.compatOnly)
-                        }
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 1
-                        height: 18
-                        color: Theme.accentLine
-                    }
-                    IconButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        extent: 30
-                        iconName: "x"
-                        iconSize: 15
-                        tip: qsTr("Stop adding to this instance")
-                        onClicked: {
-                            const next = Object.assign({}, page.args)
-                            delete next.instanceId
-                            page.navigate("discover", next)
-                        }
-                    }
-                }
-            }
+            height: page.headerHeight
+            asynchronous: true
         }
 
         // Filters, as a column on wide windows
         Loader {
-            active: page.wide
+            id: filtersLoader
+            active: page.wide && frontLoader.status === Loader.Ready
+            asynchronous: true
             x: page.gutter
             y: page.bodyTop - 4
             width: 208 + 14
             height: page.height - y
-            sourceComponent: DiscoverFilters {
-                host: page
-            }
         }
 
-        // Count, sort and view, then the active filters
-        Column {
-            id: toolbar
+        Loader {
+            id: toolbarLoader
             x: page.areaX
             y: page.bodyTop
             width: page.areaWidth
+            active: !page.showFront || (frontLoader.status === Loader.Ready && (!page.wide || filtersLoader.status === Loader.Ready))
+            asynchronous: true
             visible: !page.showFront
-            spacing: 10
+        }
 
-            Item {
-                width: parent.width
-                height: 34
+        Loader {
+            id: resultsLoader
+            x: page.areaX
+            y: page.bodyTop + page.toolbarHeight + 12
+            width: page.width - x
+            height: page.height - y
+            active: toolbarLoader.active
+            asynchronous: true
+            visible: !page.showFront
+            onLoaded: if (page.warm.length === 0) page.warmUp()
+        }
 
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - tools.width - 16
-                    text: page.busy ? qsTr("Searching %1").arg(page.sourceText) : page.failed ? "" : Format.count(Discover.total, qsTr("1 result"), qsTr("%1 results")) + (page.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(page.appliedQuery) : "")
-                    role: "strong"
-                    color: page.busy ? Theme.textDim : Theme.text
-                }
+        // Only built when something has gone wrong.
+        Loader {
+            x: page.areaX
+            y: page.showFront ? page.bodyTop : page.bodyTop + page.toolbarHeight + 12
+            width: page.areaWidth
+            height: Math.min(360, page.height - y)
+            active: page.failed || (page.showFront && Discover.frontState === "error")
+            sourceComponent: EmptyState {
+                objectName: "discoverError"
+                iconName: Discover.searchError === "rateLimited" ? "hourglass" : Discover.searchError === "server" ? "server-crash" : "wifi-off"
+                title: page.errorTitle
+                detail: page.errorDetail
 
-                Row {
-                    id: tools
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-
-                    Button {
-                        id: sortButton
-                        objectName: "discoverSort"
-                        variant: "ghost"
-                        iconName: "arrow-down-up"
-                        text: page.sortLabels[page.sort]
-                        tip: qsTr("Sort by")
-                        onClicked: sortMenu.popup(sortButton, 0, sortButton.height + 6)
-
-                        Menu {
-                            id: sortMenu
-                            Repeater {
-                                model: ["relevance", "downloads", "follows", "newest", "updated"]
-                                MenuItem {
-                                    required property string modelData
-                                    text: page.sortLabels[modelData]
-                                    checkable: true
-                                    checked: page.sort === modelData
-                                    onTriggered: page.sort = modelData
-                                }
-                            }
-                        }
-                    }
-                    Segmented {
-                        objectName: "discoverView"
-                        value: page.view
-                        options: [
-                            { value: "list", icon: "list", tip: qsTr("List") },
-                            { value: "grid", icon: "layout-grid", tip: qsTr("Grid") }
-                        ]
-                        onPicked: v => {
-                            page.view = v
-                            value = Qt.binding(() => page.view)
-                        }
-                    }
-                }
-            }
-
-            Flow {
-                visible: page.chips.length > 0
-                width: parent.width
-                spacing: 6
-
-                Repeater {
-                    model: page.chips
-
-                    DiscoverFilterChip {
-                        required property var modelData
-                        text: modelData.label
-                        onClicked: page.removeChip(modelData)
-                    }
-                }
                 Button {
-                    visible: page.chips.length > 1
-                    size: "sm"
-                    variant: "ghost"
-                    text: qsTr("Clear all")
-                    onClicked: page.clearFilters()
-                }
-            }
-
-            // One source failed, the other answered: say so instead of quietly showing less.
-            Rectangle {
-                visible: Discover.failedSource !== "" && !page.busy && !page.failed
-                width: parent.width
-                height: 40
-                radius: Theme.radius
-                color: Theme.alpha(Theme.warning, 0.1)
-                border.width: 1
-                border.color: Theme.alpha(Theme.warning, 0.35)
-
-                Icon {
-                    x: 12
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "triangle-alert"
-                    size: 15
-                    color: Theme.warning
-                }
-                Label {
-                    x: 36
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - x - partialRetry.width - 16
-                    text: Discover.failedSource !== "" ? qsTr("%1 didn't answer. These results are from %2 only.").arg(Discover.sourceName(Discover.failedSource)).arg(Discover.sourceName(Discover.failedSource === "curseforge" ? "modrinth" : "curseforge")) : ""
-                }
-                Button {
-                    id: partialRetry
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: "sm"
-                    variant: "ghost"
+                    variant: "primary"
                     iconName: "refresh-cw"
-                    text: qsTr("Retry")
+                    text: Discover.searchError === "rateLimited" ? qsTr("Try now") : qsTr("Try again")
                     onClicked: page.retry()
                 }
-            }
-        }
-
-        Rectangle {
-            x: page.areaX
-            y: results.y
-            width: page.areaWidth
-            height: 1
-            z: 1
-            color: Theme.line
-            opacity: results.visible && results.contentY > results.originY + 2 ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.fast }
-            }
-        }
-
-        GridView {
-            id: results
-            objectName: "discoverList"
-            x: page.areaX
-            y: page.bodyTop + toolbar.height + 12
-            width: page.width - x
-            height: page.height - y
-            visible: !page.showFront && !page.busy && !page.failed && !page.empty
-            clip: true
-            cellWidth: page.view === "grid" ? Math.floor((page.areaWidth + page.gap) / page.columns) : width
-            cellHeight: page.view === "grid" ? 214 + page.gap : 100
-            topMargin: 2
-            bottomMargin: tray.visible ? 92 : 24
-            model: Discover.results
-            reuseItems: true
-            cacheBuffer: 500
-            boundsBehavior: Flickable.StopAtBounds
-            activeFocusOnTab: true
-            keyNavigationEnabled: false
-            highlightFollowsCurrentItem: false
-
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("Results")
-
-            SmoothWheel {
-                flickable: results
-            }
-
-            ScrollBar.vertical: ScrollBar {}
-
-            onContentYChanged: {
-                if (Discover.hasMore && !Discover.loadingMore && contentY + height > contentHeight - 900)
-                    Discover.loadMore()
-            }
-
-            function go(to) {
-                currentIndex = Math.max(0, Math.min(count - 1, to))
-                positionViewAtIndex(currentIndex, GridView.Contain)
-            }
-
-            Keys.onPressed: event => {
-                const across = page.view === "grid" ? page.columns : 1
-                const perPage = Math.max(1, Math.floor(height / cellHeight)) * across
-                if (event.key === Qt.Key_Down) {
-                    go(currentIndex < 0 ? 0 : currentIndex + across)
-                } else if (event.key === Qt.Key_Up) {
-                    if (currentIndex < across) {
-                        currentIndex = -1
-                        page.focusSearch()
-                    } else {
-                        go(currentIndex - across)
-                    }
-                } else if (event.key === Qt.Key_Right && across > 1) {
-                    go(currentIndex + 1)
-                } else if (event.key === Qt.Key_Left && across > 1) {
-                    go(currentIndex - 1)
-                } else if (event.key === Qt.Key_PageDown) {
-                    go(currentIndex + perPage)
-                } else if (event.key === Qt.Key_PageUp) {
-                    go(currentIndex - perPage)
-                } else if (event.key === Qt.Key_Home) {
-                    go(0)
-                } else if (event.key === Qt.Key_End) {
-                    go(count - 1)
-                } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && currentIndex >= 0) {
-                    const hit = page.hitAt(currentIndex)
-                    if (event.modifiers & Qt.ControlModifier)
-                        page.install(hit, currentItem)
-                    else
-                        page.showProject(hit)
-                } else {
-                    return
-                }
-                event.accepted = true
-            }
-
-            delegate: Item {
-                id: cell
-
-                required property var modelData
-                required property int index
-
-                readonly property bool current: GridView.isCurrentItem && results.activeFocus
-
-                width: results.cellWidth
-                height: results.cellHeight
-
-                Loader {
-                    active: page.view === "list"
-                    width: page.areaWidth
-                    height: cell.height
-                    sourceComponent: DiscoverResultRow {
-                        hit: cell.modelData
-                        contextId: page.contextId
-                        current: cell.current
-                        showLoaders: page.context === null || !page.compatOnly
-                        onOpened: {
-                            results.currentIndex = cell.index
-                            page.showProject(cell.modelData)
-                        }
-                        onInstallRequested: anchor => page.install(cell.modelData, anchor)
-                    }
-                }
-                Loader {
-                    active: page.view === "grid"
-                    width: cell.width - page.gap
-                    height: 214
-                    sourceComponent: DiscoverResultTile {
-                        hit: cell.modelData
-                        contextId: page.contextId
-                        current: cell.current
-                        onOpened: {
-                            results.currentIndex = cell.index
-                            page.showProject(cell.modelData)
-                        }
-                        onInstallRequested: anchor => page.install(cell.modelData, anchor)
-                    }
-                }
-            }
-
-            footer: Item {
-                width: page.areaWidth
-                height: Discover.hasMore ? 56 : 0
-
-                Row {
-                    visible: Discover.hasMore
-                    anchors.centerIn: parent
-                    spacing: 10
-
-                    Spinner {
-                        size: 16
-                        running: parent.visible && results.visible
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: qsTr("Loading more")
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-            }
-        }
-
-        // Search in flight: placeholders in the shape of what is coming.
-        Flow {
-            x: page.areaX
-            y: results.y + 2
-            width: page.areaWidth + page.gap
-            height: page.height - y
-            visible: page.busy
-            clip: true
-            spacing: page.view === "grid" ? page.gap : 8
-
-            Repeater {
-                model: page.busy ? (page.view === "grid" ? page.columns * 3 : 7) : 0
-
-                Rectangle {
-                    id: ghost
-                    readonly property bool tile: page.view === "grid"
-                    width: tile ? Math.floor((page.areaWidth + page.gap) / page.columns) - page.gap : page.areaWidth
-                    height: tile ? 214 : 92
-                    radius: Theme.radiusLg
-                    color: Theme.surface
-                    border.width: 1
-                    border.color: Theme.line
-
-                    Skeleton {
-                        x: 16
-                        y: ghost.tile ? 16 : 18
-                        width: ghost.tile ? 48 : 56
-                        height: width
-                        radius: 12
-                    }
-                    Skeleton {
-                        x: ghost.tile ? 76 : 88
-                        y: ghost.tile ? 20 : 17
-                        width: Math.min(220, parent.width - x - 30)
-                        height: 14
-                    }
-                    Skeleton {
-                        x: ghost.tile ? 16 : 88
-                        y: ghost.tile ? 82 : 41
-                        width: ghost.tile ? parent.width - 32 : Math.max(80, parent.width - 88 - 240)
-                        height: 11
-                    }
-                    Skeleton {
-                        x: ghost.tile ? 16 : 88
-                        y: ghost.tile ? 102 : 65
-                        width: ghost.tile ? parent.width * 0.6 : 180
-                        height: 11
-                    }
-                    Skeleton {
-                        x: ghost.tile ? 16 : parent.width - 166
-                        y: ghost.tile ? 152 : 29
-                        width: ghost.tile ? parent.width - 32 : 150
-                        height: 34
-                        radius: Theme.radius
-                    }
-                }
-            }
-        }
-
-        EmptyState {
-            objectName: "discoverEmpty"
-            x: page.areaX
-            y: results.y
-            width: page.areaWidth
-            height: Math.min(360, page.height - y)
-            visible: page.empty
-            iconName: "search-x"
-            title: page.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(page.appliedQuery) : qsTr("Nothing fits these filters")
-            detail: {
-                const where = qsTr("%1 on %2").arg(page.typeLabel).arg(page.sourceText)
-                if (page.suggestions.length === 0)
-                    return qsTr("Looked through %1. Check the spelling, or try a shorter search.").arg(where)
-                return qsTr("Looked through %1. Loosening one of these usually helps.").arg(where)
-            }
-
-            Repeater {
-                model: page.suggestions
-
                 Button {
-                    required property var modelData
-                    required property int index
-                    variant: index === 0 ? "primary" : "secondary"
-                    iconName: modelData.icon
-                    text: modelData.label
-                    onClicked: modelData.run()
+                    visible: page.source === "all" && Discover.searchError !== "offline"
+                    text: qsTr("Search Modrinth only")
+                    onClicked: page.source = "modrinth"
                 }
             }
         }
-
-        EmptyState {
-            objectName: "discoverError"
-            x: page.areaX
-            y: results.y
-            width: page.areaWidth
-            height: Math.min(360, page.height - y)
-            visible: page.failed || (page.showFront && Discover.frontState === "error")
-            iconName: Discover.searchError === "rateLimited" ? "hourglass" : Discover.searchError === "server" ? "server-crash" : "wifi-off"
-            title: Discover.searchError === "rateLimited" ? qsTr("Searching too fast") : Discover.searchError === "server" ? qsTr("%1 is having trouble").arg(page.sourceText) : qsTr("Can't reach %1").arg(page.sourceText)
-            detail: Discover.searchError === "rateLimited" ? qsTr("%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.").arg(page.sourceText).arg(Discover.retryAfter)
-                : Discover.searchError === "server" ? qsTr("The service answered with an error, so this one is on their side. It usually clears up within minutes.")
-                : qsTr("Check your connection. Your search and filters are kept, and anything already in the install queue keeps its place.")
-
-            Button {
-                variant: "primary"
-                iconName: "refresh-cw"
-                text: Discover.searchError === "rateLimited" ? qsTr("Try now") : qsTr("Try again")
-                onClicked: page.retry()
-            }
-            Button {
-                visible: page.source === "all" && Discover.searchError !== "offline"
-                text: qsTr("Search Modrinth only")
-                onClicked: page.source = "modrinth"
-            }
-        }
-
-        DiscoverFront {
-            id: front
-            objectName: "discoverFront"
+        Loader {
+            id: frontLoader
             x: page.areaX
             y: page.bodyTop
             width: page.width - x
             height: page.height - y
+            active: headerLoader.status === Loader.Ready
+            asynchronous: true
             visible: page.showFront && Discover.frontState !== "error"
-            type: page.type
-            rightGutter: page.gutter
-            bottomMargin: tray.visible ? 72 : 0
-            onOpened: hit => page.showProject(hit)
-            onInstallRequested: (hit, anchor) => page.install(hit, anchor)
-            onInstanceRequested: id => page.openInstance(Library.byId(id))
-            onSeeAll: section => page.seeAll(section)
         }
     }
 
     Loader {
-        id: projectView
+        id: projectLoader
         anchors.fill: parent
         active: page.projectId !== ""
+        asynchronous: true
         visible: active
-        source: active ? "DiscoverProject.qml" : ""
-        onLoaded: {
-            item.host = page
-            item.forceActiveFocus()
-        }
+        onLoaded: item.forceActiveFocus()
     }
 
-    // Filters, as a panel on narrow windows
-    T.Popup {
-        id: filterPanel
-        x: Math.round(page.width - width - page.gutter)
-        y: 78 + 34 + 8
-        width: 268
-        implicitHeight: Math.min(540, page.height - y - 20)
-        padding: 0
-        closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
-        onVisibleChanged: if (visible && page.wide) close()
-
-        enter: Transition {
-            ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-                NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-            }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
-        }
-
-        background: Item {
-            RectangularShadow {
-                anchors.fill: sheet
-                offset.y: 14
-                radius: sheet.radius
-                blur: 40
-                color: Qt.rgba(0, 0, 0, Theme.dark ? 0.6 : 0.24)
-            }
-            Rectangle {
-                id: sheet
-                anchors.fill: parent
-                radius: Theme.radiusLg
-                color: Theme.raised
-                border.width: 1
-                border.color: Theme.lineStrong
-            }
-        }
-
-        contentItem: Item {
-            Label {
-                x: 18
-                y: 14
-                text: qsTr("Filters")
-                role: "title"
-            }
-            Button {
-                visible: page.filterCount > 0
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                y: 8
-                size: "sm"
-                variant: "ghost"
-                text: qsTr("Clear all")
-                onClicked: page.clearFilters()
-            }
-            DiscoverFilters {
-                x: 18
-                y: 46
-                width: parent.width - 22
-                height: parent.height - y - 8
-                host: page
-            }
-        }
-    }
-
-    DiscoverInstancePicker {
-        id: picker
-        onPicked: instanceId => Discover.install(picker.hit.id, instanceId, "")
-    }
-
-    DiscoverQueueTray {
-        id: tray
-        objectName: "discoverQueue"
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+    Loader {
+        id: trayLoader
+        x: Math.round((page.width - width) / 2)
+        y: page.height - height - 18
         z: 5
-        onProjectRequested: projectId => page.showProject(projectId)
-        onInstanceRequested: instanceId => page.openInstance(Library.byId(instanceId))
+        active: page.trayWanted || page.trayVisible
+        asynchronous: true
+    }
+    Connections {
+        target: trayLoader.item
+        function onProjectRequested(projectId) { page.showProject(projectId) }
+        function onInstanceRequested(instanceId) { page.openInstance(Library.byId(instanceId)) }
+        function onManualRequested(job) { page.openManual(job) }
     }
 }

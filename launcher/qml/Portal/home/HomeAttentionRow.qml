@@ -32,7 +32,7 @@ HomeRow {
         default: return "mail"
         }
     }
-    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" ? Theme.warning : Theme.accentText
+    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" ? Theme.warning : Theme.textMuted
 
     readonly property string title: {
         switch (kind) {

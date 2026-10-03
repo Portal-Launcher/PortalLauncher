@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Performance")
-    intro: qsTr("Portal can set up each launch so the game runs better on this PC. This is everything it does, in plain words. Switch off any part you do not want.")
+    intro: qsTr("What Portal changes when it starts the game, in plain words. Switch off any part you do not want, and measure what it does on this PC.")
     legacyPage: "java"
     legacyLabel: qsTr("Java arguments")
 
@@ -71,11 +71,12 @@ SettingsSection {
 
         SettingsToggleRow {
             id: modsRow
-            label: qsTr("Add proven performance mods")
-            description: qsTr("Portal loads a short list of well-known mods that make the game faster without changing how it plays. They are kept outside your mods folder, so they never clutter it, and a mod your pack already has is left alone.")
+            label: qsTr("Add performance mods")
+            description: qsTr("Portal loads a short list of well-known mods aimed at speed, without changing how the game plays. They are kept outside your mods folder, so they never clutter it, and a mod your pack already has is left alone.")
             keywords: "sodium lithium ferritecore embeddium modernfix entity culling immediatelyfast mods optimization"
             store: Runtime
             settingKey: "addMods"
+            quiet: true
             dim: pane.off
             iconName: "package-plus"
 
@@ -165,11 +166,12 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Pick the best Java and garbage collector")
-            description: qsTr("Each Minecraft version runs best on a certain Java. Portal picks it, along with the garbage collector, the part of Java that tidies memory, so cleanups cause shorter pauses.")
+            label: qsTr("Pick Java and the garbage collector for each version")
+            description: qsTr("Each Minecraft version is built for a certain Java. Portal picks it, along with the garbage collector, the part of Java that tidies memory.")
             keywords: "java gc zgc g1 garbage collector jvm arguments flags stutter"
             store: Runtime
             settingKey: "tuneJava"
+            quiet: true
             dim: pane.off
             iconName: "coffee"
 
@@ -181,11 +183,12 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Start faster with a launch cache")
-            description: qsTr("Java repeats a lot of work on every start. Portal saves that work after the first launch and reuses it, so later launches skip it.")
+            label: qsTr("Keep a launch cache")
+            description: qsTr("Java repeats a lot of work on every start. Portal saves that work after the first launch and reuses it on the later ones.")
             keywords: "startup launch cache cds class data sharing loading time"
             store: Runtime
             settingKey: "launchCache"
+            quiet: true
             dim: pane.off
             iconName: "timer"
 
@@ -197,11 +200,12 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Run the game on the fast graphics chip")
-            description: Runtime.hasTwoGpus ? qsTr("This PC has two graphics chips, and Windows sometimes starts Minecraft on the weak one. Portal asks for the fast one.")
+            description: Runtime.hasTwoGpus ? qsTr("This PC has two graphics chips, and Windows sometimes starts Minecraft on the weaker one. Portal asks Windows for the faster one.")
                                             : qsTr("This PC has one graphics chip, so there is nothing to choose. The switch does nothing here.")
             keywords: "gpu graphics card nvidia amd intel integrated dedicated discrete high performance"
             store: Runtime
             settingKey: "preferFastGpu"
+            quiet: true
             dim: pane.off || !Runtime.hasTwoGpus
             iconName: "gpu"
 
@@ -218,6 +222,7 @@ SettingsSection {
             keywords: "cpu cores priority affinity processor efficiency performance p-core e-core"
             store: Runtime
             settingKey: "prioritize"
+            quiet: true
             dim: pane.off
             iconName: "cpu"
 
@@ -278,14 +283,14 @@ SettingsSection {
                         color: Theme.textMuted
                     }
                 },
-                SettingsCompareBars {
-                    visible: !pane.measuring && pane.result !== null
-                    result: pane.result
-                },
                 SettingsNote {
                     visible: !pane.measuring && pane.result !== null
                     iconName: "ruler"
-                    text: pane.result && pane.example ? qsTr("Measured on this PC %1 with %2. Other packs and other PCs will give other numbers.").arg(Format.ago(pane.result.at).toLowerCase()).arg(pane.example.name) : ""
+                    text: pane.result && pane.example ? qsTr("Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.").arg(Format.ago(pane.result.at).toLowerCase()).arg(pane.example.name) : ""
+                },
+                SettingsCompareBars {
+                    visible: !pane.measuring && pane.result !== null
+                    result: pane.result
                 },
                 SettingsNote {
                     visible: !pane.measuring && pane.result === null && pane.example !== null

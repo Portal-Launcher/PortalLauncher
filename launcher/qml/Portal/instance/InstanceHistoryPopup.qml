@@ -11,7 +11,12 @@ T.Popup {
     id: popup
 
     property var content: null
+    // How many mods each saved working set would change, worked out when the list opens.
+    property var setChanges: []
     signal undoRequested(string changeId)
+    signal goBackRequested(var snapshot)
+
+    onAboutToShow: setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
 
     width: 360
     implicitHeight: body.implicitHeight + 12
@@ -75,7 +80,7 @@ T.Popup {
         }
 
         Repeater {
-            model: popup.content ? popup.content.history.slice(0, 8) : []
+            model: popup.content ? popup.content.history.slice(0, 6) : []
 
             Item {
                 id: entry
@@ -122,6 +127,86 @@ T.Popup {
                     iconName: "undo-2"
                     text: qsTr("Undo")
                     onClicked: popup.undoRequested(entry.modelData.changeId)
+                }
+            }
+        }
+
+        // The game's mod set at each clean exit, to go back to when a change turns out wrong.
+        Item {
+            visible: popup.content !== null && popup.content.snapshots.length > 0
+            width: parent.width
+            height: visible ? 38 : 0
+
+            Label {
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Working sets")
+                role: "title"
+            }
+            Label {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("One per clean exit")
+                role: "small"
+                color: Theme.textDim
+            }
+        }
+
+        Repeater {
+            model: popup.content ? popup.content.snapshots.slice(0, 3) : []
+
+            Item {
+                id: saved
+
+                required property var modelData
+                required property int index
+                readonly property int changes: popup.setChanges.length > index ? popup.setChanges[index] : 0
+
+                width: body.width
+                height: 50
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusSm
+                    color: savedHover.hovered ? Theme.hover : "transparent"
+                }
+                HoverHandler {
+                    id: savedHover
+                }
+                Column {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 20 - goBack.width - 8
+                    spacing: 2
+
+                    Label {
+                        width: parent.width
+                        text: Qt.locale().toString(new Date(saved.modelData.when), "dddd d MMM, HH:mm")
+                        role: "strong"
+                    }
+                    Label {
+                        width: parent.width
+                        text: saved.modelData.reason
+                        role: "small"
+                        color: Theme.textDim
+                    }
+                }
+                Button {
+                    id: goBack
+                    objectName: "goBackSet-" + saved.index
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    iconName: "history"
+                    text: saved.changes > 0 ? qsTr("Go back") : qsTr("Same as now")
+                    tip: saved.changes > 0 ? qsTr("Changes %1").arg(Format.count(saved.changes, qsTr("1 mod"), qsTr("%1 mods"))) : ""
+                    enabled: saved.changes > 0
+                    onClicked: {
+                        popup.close()
+                        popup.goBackRequested(saved.modelData)
+                    }
                 }
             }
         }

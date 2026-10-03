@@ -14,6 +14,15 @@ Item {
     readonly property var log: host.detail.log
     readonly property var health: host.detail.health
     readonly property var crash: health.crash
+    readonly property var content: host.detail.content
+    readonly property var sharing: host.detail.sharing
+    readonly property bool member: inst !== null && inst.shareRole === "member"
+    // The mod whose update the crash began after, when the history can undo it.
+    readonly property var culprit: crash !== null && crash.culprit.length > 0 ? content.find(crash.culprit) : null
+    readonly property bool canUndoUpdate: culprit !== null && !member && culprit.previousVersion.length > 0 && culprit.lastUpdated > 0 && culprit.lastUpdated < crash.when
+    // The last set that closed the game cleanly, and what going back to it would change.
+    readonly property var lastGood: crash !== null && content.items.length > 0 ? content.lastGoodBefore(crash.when) : null
+    readonly property var goodDiff: lastGood ? content.snapshotDiff(lastGood) : []
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     property bool follow: true
@@ -344,14 +353,14 @@ Item {
                     elide: Text.ElideNone
                     lineHeight: 1.3
                 }
-                Row {
+                Flow {
+                    width: parent.width
                     topPadding: 4
                     spacing: 8
 
                     Rectangle {
-                        anchors.verticalCenter: fixButton.verticalCenter
                         width: suspectLabel.implicitWidth + 16
-                        height: 24
+                        height: Theme.controlHeightSm
                         radius: 6
                         color: Theme.alpha(Theme.danger, 0.14)
 
@@ -373,6 +382,24 @@ Item {
                         onClicked: tab.health.fix("crash")
                     }
                     Button {
+                        objectName: "crashUndoUpdate"
+                        visible: tab.canUndoUpdate
+                        size: "sm"
+                        iconName: "undo-2"
+                        text: tab.culprit ? qsTr("Undo the %1 update").arg(tab.culprit.name) : ""
+                        onClicked: tab.host.undoModUpdate(tab.culprit)
+                    }
+                    Button {
+                        objectName: "crashTellOwner"
+                        visible: tab.member
+                        size: "sm"
+                        iconName: tab.sharing.ownerTold ? "check" : "send"
+                        text: tab.sharing.ownerTold ? qsTr("Told %1").arg(tab.sharing.ownerName) : qsTr("Tell the owner")
+                        enabled: !tab.sharing.ownerTold
+                        tip: qsTr("Sends %1 the crash report and your mod list").arg(tab.sharing.ownerName)
+                        onClicked: tab.sharing.tellOwner()
+                    }
+                    Button {
                         size: "sm"
                         variant: "ghost"
                         text: qsTr("Show in log")
@@ -385,6 +412,28 @@ Item {
                         text: qsTr("Not it? Find the mod by elimination")
                         visible: banner.width > 760
                         onClicked: tab.host.startHunt()
+                    }
+                }
+                Row {
+                    visible: tab.goodDiff.length > 0
+                    topPadding: 4
+                    width: parent.width
+                    spacing: 10
+
+                    Button {
+                        id: goBackButton
+                        objectName: "crashGoBack"
+                        size: "sm"
+                        iconName: "history"
+                        text: tab.lastGood ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(tab.lastGood.when)) : ""
+                        onClicked: tab.host.goBackToGood(tab.lastGood)
+                    }
+                    Label {
+                        anchors.verticalCenter: goBackButton.verticalCenter
+                        width: Math.max(0, parent.width - goBackButton.width - parent.spacing)
+                        text: InstanceWords.diffSummary(tab.goodDiff, 3)
+                        role: "small"
+                        color: Theme.textMuted
                     }
                 }
             }

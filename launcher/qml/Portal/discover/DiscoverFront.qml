@@ -5,11 +5,18 @@ import Portal.Backend
 // What Discover shows before anything is searched: featured modpacks with
 // their cover art, then shelves picked from what is popular, what just
 // updated, and what fits the instances you actually play.
-Flickable {
+//
+// The sections are list rows and the cards in them are built a couple per
+// frame once the data is in, so the page never stops to build all of it.
+ListView {
     id: front
+    objectName: "discoverFront"
 
-    property string type: "modpack"
-    property real rightGutter: 28
+    required property Item host
+
+    readonly property string type: host.type
+    readonly property real rightGutter: host.gutter
+    readonly property real extraBottom: host.trayVisible ? 72 : 0
 
     signal opened(var hit)
     signal installRequested(var hit, Item anchor)
@@ -23,7 +30,13 @@ Flickable {
     readonly property real cardWidth: Math.floor((usable - (columns - 1) * 12) / columns)
     readonly property real featureWidth: Math.round(Math.max(300, Math.min(480, (usable - 16) / 1.62)))
     readonly property real featureHeight: Math.round(featureWidth * 9 / 16)
+    readonly property real pickHeight: 106
     readonly property bool hasFeatured: type === "modpack"
+    readonly property int railCount: hasFeatured && !loading ? shelves.featured.length : 0
+
+    // How many cards have been built so far, in reading order.
+    property int built: 0
+    readonly property int total: railCount + 3 * 8
 
     function focusFirst() {
         if (rail.count > 0 && hasFeatured)
@@ -32,9 +45,30 @@ Flickable {
             nextItemInFocusChain(true).forceActiveFocus()
     }
 
-    contentHeight: column.height + 40
+    onLoadingChanged: {
+        if (loading) {
+            built = 0
+            Qt.callLater(positionViewAtBeginning)
+        }
+    }
+    onTypeChanged: {
+        built = 0
+        Qt.callLater(positionViewAtBeginning)
+    }
+
+    Timer {
+        interval: 1
+        repeat: true
+        running: !front.loading && front.built < front.total
+        onTriggered: front.built = Math.min(front.total, front.built + 2)
+    }
+
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+    spacing: 30
+    cacheBuffer: 200
+    bottomMargin: 40 + extraBottom
+    model: loading ? 2 : shelves.sections.length
 
     SmoothWheel {
         flickable: front
@@ -42,191 +76,182 @@ Flickable {
 
     ScrollBar.vertical: ScrollBar {}
 
-    Column {
-        id: column
+    // Featured modpacks
+    header: Item {
         width: front.usable
-        spacing: 30
+        height: front.hasFeatured && Discover.frontState !== "error" ? 34 + 12 + front.featureHeight + 30 : 0
+        visible: height > 0
 
-        // Featured modpacks
-        Column {
-            visible: front.hasFeatured && Discover.frontState !== "error"
+        Item {
             width: parent.width
-            spacing: 12
+            height: 34
 
-            Item {
-                width: parent.width
-                height: 34
-
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Featured modpacks")
-                    role: "heading"
-                }
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    IconButton {
-                        iconName: "chevron-left"
-                        tip: qsTr("Previous")
-                        enabled: rail.contentX > 1
-                        onClicked: rail.slide(-1)
-                    }
-                    IconButton {
-                        iconName: "chevron-right"
-                        tip: qsTr("Next")
-                        enabled: rail.contentX < rail.contentWidth - rail.width - 1
-                        onClicked: rail.slide(1)
-                    }
-                }
-            }
-
-            ListView {
-                id: rail
-                objectName: "discoverFeatured"
-                width: parent.width
-                height: front.featureHeight
-                orientation: ListView.Horizontal
-                spacing: 16
-                clip: true
-                interactive: false
-                visible: !front.loading
-                model: front.shelves.featured
-
-                function slide(by) {
-                    const step = front.featureWidth + spacing
-                    const at = Math.round(contentX / step) + by
-                    glide.to = Math.max(0, Math.min(contentWidth - width, at * step))
-                    glide.restart()
-                }
-
-                NumberAnimation {
-                    id: glide
-                    target: rail
-                    property: "contentX"
-                    duration: Theme.slow
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
-                }
-
-                delegate: DiscoverFeatureCard {
-                    required property var modelData
-                    required property int index
-                    width: front.featureWidth
-                    height: front.featureHeight
-                    hit: modelData
-                    onOpened: front.opened(modelData)
-                    onInstallRequested: anchor => front.installRequested(modelData, anchor)
-                    onInstanceRequested: id => front.instanceRequested(id)
-                    onActiveFocusChanged: if (activeFocus) rail.positionViewAtIndex(index, ListView.Contain)
-                    Keys.onRightPressed: if (index < rail.count - 1) rail.itemAtIndex(index + 1).forceActiveFocus()
-                    Keys.onLeftPressed: if (index > 0) rail.itemAtIndex(index - 1).forceActiveFocus()
-                }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Featured modpacks")
+                role: "heading"
             }
             Row {
-                visible: front.loading
-                height: front.featureHeight
-                spacing: 16
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
 
-                Repeater {
-                    model: 2
-                    Skeleton {
-                        width: front.featureWidth
-                        height: front.featureHeight
-                        radius: Theme.radiusLg
-                    }
+                IconButton {
+                    iconName: "chevron-left"
+                    tip: qsTr("Previous")
+                    enabled: rail.contentX > 1
+                    onClicked: rail.slide(-1)
+                }
+                IconButton {
+                    iconName: "chevron-right"
+                    tip: qsTr("Next")
+                    enabled: rail.contentX < rail.contentWidth - rail.width - 1
+                    onClicked: rail.slide(1)
                 }
             }
         }
 
-        // Shelves
-        Repeater {
-            model: front.loading ? [] : front.shelves.sections
+        Row {
+            y: 46
+            visible: front.loading || rail.count < front.railCount
+            spacing: 16
 
-            Column {
-                id: shelf
+            Repeater {
+                model: 2
+                Skeleton {
+                    width: front.featureWidth
+                    height: front.featureHeight
+                    radius: Theme.radiusLg
+                }
+            }
+        }
 
-                required property var modelData
+        ListView {
+            id: rail
+            objectName: "discoverFeatured"
+            y: 46
+            width: parent.width
+            height: front.featureHeight
+            orientation: ListView.Horizontal
+            spacing: 16
+            clip: true
+            interactive: false
+            cacheBuffer: 0
+            model: Math.min(front.railCount, front.built)
 
-                width: column.width
-                spacing: 12
+            function slide(by) {
+                const step = front.featureWidth + spacing
+                const at = Math.round(contentX / step) + by
+                glide.to = Math.max(0, Math.min(contentWidth - width, at * step))
+                glide.restart()
+            }
+
+            NumberAnimation {
+                id: glide
+                target: rail
+                property: "contentX"
+                duration: Theme.slow
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.emphasized
+            }
+
+            delegate: DiscoverFeatureCard {
+                required property int index
+                readonly property var item: front.shelves.featured[index]
+                width: front.featureWidth
+                height: front.featureHeight
+                hit: item
+                onOpened: front.opened(item)
+                onInstallRequested: anchor => front.installRequested(item, anchor)
+                onInstanceRequested: id => front.instanceRequested(id)
+                onActiveFocusChanged: if (activeFocus) rail.positionViewAtIndex(index, ListView.Contain)
+                Keys.onRightPressed: if (index < rail.count - 1) rail.itemAtIndex(index + 1).forceActiveFocus()
+                Keys.onLeftPressed: if (index > 0) rail.itemAtIndex(index - 1).forceActiveFocus()
+            }
+        }
+    }
+
+    delegate: Column {
+        id: shelf
+
+        required property int index
+        readonly property var section: front.loading ? null : front.shelves.sections[index]
+
+        width: front.usable
+        spacing: 12
+
+        Item {
+            width: parent.width
+            height: 34
+
+            Skeleton {
+                visible: shelf.section === null
+                anchors.verticalCenter: parent.verticalCenter
+                width: 220
+                height: 22
+            }
+            Label {
+                id: shelfTitle
+                visible: shelf.section !== null
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width - more.width - 16)
+                text: shelf.section ? shelf.section.title : ""
+                role: "heading"
+            }
+            Label {
+                anchors.left: shelfTitle.right
+                anchors.leftMargin: 12
+                anchors.baseline: shelfTitle.baseline
+                width: Math.max(0, parent.width - shelfTitle.width - more.width - 28)
+                text: shelf.section ? shelf.section.note : ""
+                role: "small"
+                color: Theme.textDim
+            }
+            Button {
+                id: more
+                visible: shelf.section !== null
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "ghost"
+                text: qsTr("See all")
+                trailingIconName: "arrow-right"
+                Accessible.name: shelf.section ? qsTr("See all: %1").arg(shelf.section.title) : ""
+                onClicked: front.seeAll(shelf.section)
+            }
+        }
+
+        Grid {
+            columns: front.columns
+            spacing: 12
+
+            Repeater {
+                model: shelf.section ? shelf.section.items.length : front.columns * 2
 
                 Item {
-                    width: parent.width
-                    height: 34
+                    id: slot
 
-                    Label {
-                        id: shelfTitle
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, parent.width - more.width - 16)
-                        text: shelf.modelData.title
-                        role: "heading"
+                    required property int index
+                    readonly property int rank: front.railCount + shelf.index * 8 + index
+
+                    width: front.cardWidth
+                    height: front.pickHeight
+
+                    Skeleton {
+                        anchors.fill: parent
+                        radius: Theme.radiusLg
+                        visible: !card.item
                     }
-                    Label {
-                        anchors.left: shelfTitle.right
-                        anchors.leftMargin: 12
-                        anchors.baseline: shelfTitle.baseline
-                        width: Math.max(0, parent.width - shelfTitle.width - more.width - 28)
-                        text: shelf.modelData.note
-                        role: "small"
-                        color: Theme.textDim
-                    }
-                    Button {
-                        id: more
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        variant: "ghost"
-                        text: qsTr("See all")
-                        trailingIconName: "arrow-right"
-                        Accessible.name: qsTr("See all: %1").arg(shelf.modelData.title)
-                        onClicked: front.seeAll(shelf.modelData)
-                    }
-                }
-
-                Grid {
-                    columns: front.columns
-                    spacing: 12
-
-                    Repeater {
-                        model: shelf.modelData.items
-
-                        DiscoverPickCard {
-                            required property var modelData
-                            width: front.cardWidth
-                            hit: modelData
-                            stat: shelf.modelData.key === "popular" ? "weekly" : shelf.modelData.key === "updated" ? "updated" : "downloads"
-                            onOpened: front.opened(modelData)
-                            onInstallRequested: anchor => front.installRequested(modelData, anchor)
+                    Loader {
+                        id: card
+                        anchors.fill: parent
+                        active: shelf.section !== null && slot.rank < front.built
+                        sourceComponent: DiscoverPickCard {
+                            readonly property var entry: shelf.section.items[slot.index]
+                            hit: entry
+                            stat: shelf.section.key === "popular" ? "weekly" : shelf.section.key === "updated" ? "updated" : "downloads"
+                            onOpened: front.opened(entry)
+                            onInstallRequested: anchor => front.installRequested(entry, anchor)
                             onInstanceRequested: id => front.instanceRequested(id)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Loading shelves
-        Repeater {
-            model: front.loading ? 2 : 0
-
-            Column {
-                width: column.width
-                spacing: 12
-
-                Skeleton {
-                    width: 220
-                    height: 22
-                }
-                Grid {
-                    columns: front.columns
-                    spacing: 12
-
-                    Repeater {
-                        model: front.columns * 2
-                        Skeleton {
-                            width: front.cardWidth
-                            height: 84
-                            radius: Theme.radiusLg
                         }
                     }
                 }

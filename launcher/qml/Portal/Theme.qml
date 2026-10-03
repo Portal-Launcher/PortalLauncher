@@ -13,12 +13,12 @@ QtObject {
     property bool reduceMotion: false
 
     // Surfaces, deepest first. Depth reads from value steps, not borders.
-    readonly property color sunken: dark ? "#07060b" : "#e7e1f0"
+    readonly property color sunken: dark ? "#07060b" : "#eae5f2"
     readonly property color window: dark ? "#0b0911" : "#f3f0f8"
     readonly property color surface: dark ? "#13101b" : "#ffffff"
     readonly property color raised: dark ? "#1b1726" : "#f8f6fc"
-    readonly property color hover: dark ? "#241e33" : "#ece7f5"
-    readonly property color pressed: dark ? "#2d2640" : "#e1d9ee"
+    readonly property color hover: dark ? "#241e33" : "#ddd4ec"
+    readonly property color pressed: dark ? "#2d2640" : "#cec3e2"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
 
     readonly property color line: dark ? Qt.rgba(0.78, 0.68, 1, 0.09) : Qt.rgba(0.16, 0.08, 0.3, 0.1)

@@ -11,8 +11,24 @@ Item {
 
     readonly property var job: Sharing.job
     readonly property bool failed: job.phase === "failed"
+    readonly property real rowHeight: 38
 
     signal cancelled()
+
+    // Scrolls so that this file is the last whole row in view. Rows stay on
+    // the grid, so the list never rests with a row cut in half.
+    function reveal(index, animate) {
+        const rows = Math.max(1, Math.floor((files.height - files.topMargin - files.bottomMargin) / rowHeight))
+        const first = Math.max(0, Math.min(files.count - rows, index - (rows - 1)))
+        const target = first * rowHeight - files.topMargin
+        scrollTo.stop()
+        if (animate && !Theme.reduceMotion) {
+            scrollTo.to = target
+            scrollTo.restart()
+        } else {
+            files.contentY = target
+        }
+    }
 
     // Overall
     Item {
@@ -130,13 +146,18 @@ Item {
         }
     }
 
-    // Files
+    // Files. The frame is as tall as a whole number of rows fits, so the last
+    // row is never cut off; the scrollbar shows when there are more.
     Rectangle {
-        anchors.top: trouble.visible ? trouble.bottom : overall.bottom
-        anchors.topMargin: 14
-        anchors.bottom: footer.top
-        anchors.bottomMargin: 16
+        id: frame
+
+        readonly property real edge: (trouble.visible ? trouble.y + trouble.height : overall.height) + 14
+        readonly property real room: footer.y - 16 - edge
+        readonly property real chrome: files.topMargin + files.bottomMargin + 2
+
+        y: edge
         width: parent.width
+        height: Math.max(step.rowHeight * 3 + chrome, Math.floor((room - chrome) / step.rowHeight) * step.rowHeight + chrome)
         radius: Theme.radiusLg
         color: Theme.window
         border.width: 1
@@ -158,14 +179,32 @@ Item {
                 flickable: files
             }
 
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
 
-            // Keep the file that is being sent in view.
+            NumberAnimation {
+                id: scrollTo
+                target: files
+                property: "contentY"
+                duration: Theme.normal
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.emphasized
+            }
+
+            // Keep the file that is being sent in view, and the one that failed.
             Connections {
                 target: step.job
                 function onFileIndexChanged() {
-                    if (!files.moving)
-                        files.positionViewAtIndex(Math.min(files.count - 1, step.job.fileIndex + 1), ListView.Contain)
+                    if (!files.moving && step.job.phase === "uploading")
+                        step.reveal(step.job.fileIndex + 1, true)
+                }
+                function onPhaseChanged() {
+                    const phase = step.job.phase
+                    if (phase === "failed")
+                        Qt.callLater(() => step.reveal(step.job.fileIndex, false))
+                    else if (phase === "uploading")
+                        Qt.callLater(() => step.reveal(step.job.fileIndex + 1, false))
                 }
             }
 
@@ -179,7 +218,7 @@ Item {
                 required property string status
 
                 width: files.width
-                height: 38
+                height: step.rowHeight
 
                 Accessible.role: Accessible.ListItem
                 Accessible.name: name

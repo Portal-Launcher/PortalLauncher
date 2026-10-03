@@ -8,21 +8,27 @@ import Portal.Backend
 // running while you browse, and you can keep adding to it.
 Item {
     id: tray
+    objectName: "discoverQueue"
 
+    required property Item host
     property bool expanded: false
 
     signal projectRequested(string projectId)
     signal instanceRequested(string instanceId)
+    signal manualRequested(var job)
 
     readonly property var jobs: Discover.queue
     readonly property var working: Discover.workingJob
     readonly property int waiting: Math.max(0, Discover.activeCount - (working ? 1 : 0))
     readonly property real listHeight: Math.min(jobs.length, 5) * 52
+    readonly property var stuck: jobs.find(j => j.phase === "blocked") || null
     readonly property string headline: {
         if (working)
-            return qsTr("Installing %1").arg(working.title)
+            return working.kind === "update" ? qsTr("Updating %1").arg(working.title) : working.kind === "rollback" ? qsTr("Rolling back %1").arg(working.title) : qsTr("Installing %1").arg(working.title)
         if (Discover.activeCount > 0)
             return qsTr("Waiting to install")
+        if (stuck)
+            return qsTr("%1 needs files").arg(stuck.title)
         if (Discover.failedCount > 0)
             return Discover.failedCount === 1 ? qsTr("1 install failed") : qsTr("%1 installs failed").arg(Discover.failedCount)
         return Discover.doneCount === 1 ? qsTr("1 install finished") : qsTr("%1 installs finished").arg(Discover.doneCount)
@@ -34,13 +40,15 @@ Item {
                 bits.push(waiting === 1 ? qsTr("1 more waiting") : qsTr("%1 more waiting").arg(waiting))
             return bits.join("  /  ")
         }
+        if (stuck && Discover.activeCount === 0)
+            return qsTr("Download them in your browser to carry on")
         if (Discover.failedCount > 0 && Discover.doneCount > 0)
             return Discover.doneCount === 1 ? qsTr("1 other finished") : qsTr("%1 others finished").arg(Discover.doneCount)
         return ""
     }
 
     visible: jobs.length > 0
-    width: Math.min(440, parent ? parent.width - 56 : 440)
+    width: Math.min(440, host.width - 56)
     height: 52 + (expanded ? listHeight + 9 : 0)
 
     onVisibleChanged: if (!visible) expanded = false
@@ -96,6 +104,7 @@ Item {
                 readonly property var job: modelData
                 readonly property bool failed: job.phase === "failed"
                 readonly property bool done: job.phase === "done"
+                readonly property bool blocked: job.phase === "blocked"
 
                 width: list.width
                 height: 52
@@ -115,7 +124,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: entry.done && entry.job.type === "modpack" ? tray.instanceRequested(entry.job.instanceId) : tray.projectRequested(entry.job.projectId)
+                    onClicked: entry.blocked ? tray.manualRequested(entry.job) : entry.done && entry.job.type === "modpack" && entry.job.kind === "install" ? tray.instanceRequested(entry.job.instanceId) : tray.projectRequested(entry.job.projectId)
                 }
 
                 DiscoverIcon {
@@ -137,12 +146,21 @@ Item {
                     y: 28
                     width: parent.width - x - side.width - 18
                     text: {
-                        const where = entry.job.type === "modpack" ? qsTr("New instance") : entry.job.instanceName
+                        const j = entry.job
+                        const where = j.type === "modpack" && j.kind === "install" ? qsTr("New instance") : j.instanceName
                         if (entry.failed)
-                            return entry.job.error
+                            return j.error
+                        if (j.kind === "update")
+                            return entry.done ? qsTr("Now on %1").arg(j.versionNumber) : qsTr("%1 to %2").arg(j.fromVersion).arg(j.versionNumber)
+                        if (j.kind === "rollback")
+                            return entry.done ? qsTr("Back on %1").arg(j.versionNumber) : qsTr("Back to %1").arg(j.versionNumber)
+                        if (entry.blocked) {
+                            const left = j.manual.filter(f => !f.optional && f.state === "needed").length
+                            return left === 1 ? qsTr("1 file to download by hand") : qsTr("%1 files to download by hand").arg(left)
+                        }
                         if (entry.done)
-                            return entry.job.type === "modpack" ? qsTr("Ready to play") : qsTr("Added to %1").arg(where)
-                        return where + (entry.job.alsoInstalls.length > 0 ? qsTr(", with %1 more").arg(entry.job.alsoInstalls.length) : "")
+                            return j.type === "modpack" ? qsTr("Ready to play") : qsTr("Added to %1").arg(where)
+                        return where + (j.alsoInstalls.length > 0 ? qsTr(", with %1 more").arg(j.alsoInstalls.length) : "")
                     }
                     role: "small"
                     color: entry.failed ? Theme.danger : Theme.textDim
@@ -177,6 +195,14 @@ Item {
                         iconName: "rotate-ccw"
                         text: qsTr("Retry")
                         onClicked: Discover.retry(entry.job)
+                    }
+                    Button {
+                        visible: entry.blocked
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        iconName: "external-link"
+                        text: qsTr("Get files")
+                        onClicked: tray.manualRequested(entry.job)
                     }
                     IconButton {
                         anchors.verticalCenter: parent.verticalCenter
@@ -253,9 +279,9 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     visible: Discover.activeCount === 0
-                    name: Discover.failedCount > 0 ? "circle-alert" : "circle-check"
+                    name: Discover.failedCount > 0 ? "circle-alert" : tray.stuck ? "external-link" : "circle-check"
                     size: 18
-                    color: Discover.failedCount > 0 ? Theme.danger : Theme.positive
+                    color: Discover.failedCount > 0 ? Theme.danger : tray.stuck ? Theme.warning : Theme.positive
                 }
             }
             Label {

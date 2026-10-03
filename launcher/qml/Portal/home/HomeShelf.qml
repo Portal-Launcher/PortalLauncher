@@ -53,29 +53,26 @@ FocusScope {
 
     HomeSection {
         id: header
+        z: 2
         x: shelf.gutter
         width: shelf.usable
         height: 46
         title: qsTr("Keep playing")
 
-        IconButton {
+        HomeArrow {
             objectName: "homeShelfBack"
             visible: shelf.overflowing
-            extent: 30
             iconName: "chevron-left"
             tip: qsTr("Previous")
             enabled: !list.atXBeginning
-            focusPolicy: Qt.NoFocus
             onClicked: shelf.pageBy(-1)
         }
-        IconButton {
+        HomeArrow {
             objectName: "homeShelfNext"
             visible: shelf.overflowing
-            extent: 30
             iconName: "chevron-right"
             tip: qsTr("Next")
             enabled: !list.atXEnd
-            focusPolicy: Qt.NoFocus
             onClicked: shelf.pageBy(1)
         }
         Item { width: 6; height: 1 }

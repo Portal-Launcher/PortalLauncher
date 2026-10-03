@@ -17,6 +17,10 @@ Item {
     property real scrim: 0.0
     property real dim: 0.0
     property bool pixelated: false
+    // Shown until the image is ready. Give it the art's main colour and a fast
+    // scroll shows colour instead of empty tiles.
+    property color placeholder: Theme.raised
+    property bool fade: false
     property size decodeSize: Qt.size(640, 400)
     readonly property bool ready: image.status === Image.Ready
 
@@ -26,7 +30,7 @@ Item {
         topRightRadius: cover.topRightRadius
         bottomLeftRadius: cover.bottomRadius
         bottomRightRadius: cover.bottomRadius
-        color: Theme.raised
+        color: cover.placeholder
         visible: effect.opacity < 1
     }
 
@@ -36,6 +40,9 @@ Item {
         asynchronous: true
         cache: true
         visible: false
+        // An image that comes straight from the cache never reports Loading, so only
+        // art that really had to be decoded fades in.
+        onStatusChanged: if (status === Image.Loading) cover.fade = true
         smooth: !cover.pixelated
         mipmap: false
         sourceSize: cover.decodeSize
@@ -63,7 +70,10 @@ Item {
 
         fragmentShader: "../shaders/cover.frag.qsb"
 
+        onOpacityChanged: if (opacity === 1) cover.fade = false
+
         Behavior on opacity {
+            enabled: cover.fade
             NumberAnimation { duration: Theme.slow }
         }
     }

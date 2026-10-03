@@ -1,8 +1,9 @@
 import QtQuick
 import Portal
+import Portal.Backend
 
 // A friend's Modrinth picture with a presence dot. People without a picture
-// get the letter avatar.
+// get the head from their Minecraft skin.
 Item {
     id: root
 
@@ -21,6 +22,7 @@ Item {
         sourceComponent: Avatar {
             name: root.name
             size: root.size
+            skin: Friends.skinFor(root.name)
         }
     }
     Loader {

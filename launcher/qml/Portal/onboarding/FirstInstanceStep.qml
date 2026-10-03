@@ -23,6 +23,7 @@ SetupStep {
     primaryShown: phase !== "idle"
     primaryEnabled: phase === "ready"
     secondaryLabel: phase === "idle" ? "" : phase === "ready" ? qsTr("Not now") : qsTr("Continue without waiting")
+    bodyNatural: phase === "idle" ? choices.height : job.height
 
     function primary() {
         if (phase === "idle") {
@@ -103,17 +104,18 @@ SetupStep {
         }
     }
 
-    // The three choices.
+    // The three choices. The packs panel decides how tall they are; the other
+    // two stretch to match it.
     Item {
         id: choices
         width: parent.width
-        height: Math.min(step.bodyHeight, 336)
+        height: packs.height
         opacity: step.phase === "idle" ? 1 : 0
         visible: opacity > 0
 
         readonly property real gap: 16
-        readonly property real firstWidth: Math.round((width - 2 * gap) * 0.29)
-        readonly property real packsWidth: Math.round((width - 2 * gap) * 0.46)
+        readonly property real firstWidth: Math.round((width - 2 * gap) * 0.28)
+        readonly property real packsWidth: Math.round((width - 2 * gap) * 0.47)
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.fast }
@@ -129,11 +131,14 @@ SetupStep {
             Keys.onRightPressed: packGrid.itemAt(0).forceActiveFocus(Qt.TabFocusReason)
             onClicked: Setup.createFirst("")
 
+            // the words under the art take what they need, the art takes the rest
+            readonly property real textHeight: vanillaText.height + 32
+
             Cover {
                 x: 1
                 y: 1
                 width: parent.width - 2
-                height: parent.height - 104
+                height: parent.height - vanilla.textHeight - 1
                 topRadius: Theme.radiusLg - 1
                 bottomRadius: 0
                 source: Setup.vanillaCover
@@ -149,7 +154,7 @@ SetupStep {
             Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 14
-                y: parent.height - 104 - height / 2
+                y: parent.height - vanilla.textHeight - height / 2
                 width: 44
                 height: 44
                 radius: 22
@@ -166,8 +171,9 @@ SetupStep {
                 }
             }
             Column {
+                id: vanillaText
                 x: 16
-                y: parent.height - 104 + 16
+                y: parent.height - vanilla.textHeight + 16
                 width: parent.width - 32
                 spacing: 4
 
@@ -175,14 +181,15 @@ SetupStep {
                     width: parent.width - 44
                     text: qsTr("Minecraft %1").arg(Setup.latestVersion)
                     role: "heading"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
                 Label {
                     width: parent.width
                     text: qsTr("The newest release with nothing added. One click, about a minute.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
-                    elide: Text.ElideRight
-                    maximumLineCount: 2
+                    elide: Text.ElideNone
                     lineHeight: 1.3
                 }
             }
@@ -192,123 +199,144 @@ SetupStep {
             id: packs
             x: choices.firstWidth + choices.gap
             width: choices.packsWidth
-            height: parent.height
+            height: gridBox.y + gridBox.height + 16
 
             readonly property real tileWidth: Math.floor((width - 32 - 20) / 3)
-            readonly property real tileHeight: Math.floor((height - 78 - 10) / 2)
 
-            Label {
+            Column {
+                id: packsHead
                 x: 16
                 y: 14
-                text: qsTr("A popular modpack")
-                role: "heading"
-            }
-            Label {
-                x: 16
-                y: 41
                 width: parent.width - 32
-                text: qsTr("Six that people play most. Mods, settings and Java all come with it.")
-                color: Theme.textMuted
+                spacing: 3
+
+                Label {
+                    width: parent.width
+                    text: qsTr("A popular modpack")
+                    role: "heading"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Label {
+                    width: parent.width
+                    text: qsTr("Six that people play most. Mods, settings and Java all come with it.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.25
+                }
             }
 
-            Grid {
+            Item {
+                id: gridBox
                 x: 16
-                y: 72
-                columns: 3
-                spacing: 10
+                y: packsHead.y + packsHead.height + 14
+                width: parent.width - 32
+                height: grid.height
 
-                Repeater {
-                    id: packGrid
-                    model: Setup.packs
+                Grid {
+                    id: grid
+                    columns: 3
+                    columnSpacing: 10
+                    rowSpacing: 12
 
-                    T.AbstractButton {
-                        id: tile
+                    Repeater {
+                        id: packGrid
+                        model: Setup.packs
 
-                        required property var modelData
-                        required property int index
+                        T.AbstractButton {
+                            id: tile
 
-                        objectName: "choosePack-" + index
-                        width: packs.tileWidth
-                        height: packs.tileHeight
-                        hoverEnabled: true
-                        focusPolicy: Qt.StrongFocus
-                        scale: down ? 0.97 : 1
-                        onClicked: Setup.createFirst(modelData.packId)
-                        Keys.onReturnPressed: clicked()
-                        Keys.onEnterPressed: clicked()
-                        Keys.onRightPressed: (index < 5 ? packGrid.itemAt(index + 1) : own).forceActiveFocus(Qt.TabFocusReason)
-                        Keys.onLeftPressed: (index > 0 ? packGrid.itemAt(index - 1) : vanilla).forceActiveFocus(Qt.TabFocusReason)
-                        Keys.onDownPressed: packGrid.itemAt(Math.min(5, index + 3)).forceActiveFocus(Qt.TabFocusReason)
-                        Keys.onUpPressed: packGrid.itemAt(Math.max(0, index - 3)).forceActiveFocus(Qt.TabFocusReason)
+                            required property var modelData
+                            required property int index
 
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("%1, Minecraft %2, %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader)
+                            objectName: "choosePack-" + index
+                            width: packs.tileWidth
+                            height: art.height + 6 + tileName.height + 3 + tileMeta.height + 2
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            scale: down ? 0.97 : 1
+                            onClicked: Setup.createFirst(modelData.packId)
+                            Keys.onReturnPressed: clicked()
+                            Keys.onEnterPressed: clicked()
+                            Keys.onRightPressed: (index < 5 ? packGrid.itemAt(index + 1) : own).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onLeftPressed: (index > 0 ? packGrid.itemAt(index - 1) : vanilla).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onDownPressed: packGrid.itemAt(Math.min(5, index + 3)).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onUpPressed: packGrid.itemAt(Math.max(0, index - 3)).forceActiveFocus(Qt.TabFocusReason)
 
-                        Behavior on scale {
-                            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-                        }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("%1, Minecraft %2, %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader)
 
-                        background: Item {
-                            FocusRing {
-                                visible: tile.visualFocus
+                            Behavior on scale {
+                                NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
                             }
-                        }
-                        contentItem: Item {
-                            Cover {
-                                id: art
-                                width: parent.width
-                                height: parent.height - 38
-                                radius: Theme.radius
-                                source: tile.modelData.cover
-                                pixelated: true
-                                decodeSize: Qt.size(384, 216)
-                                zoom: tile.hovered ? 1.08 : 1
-                                scrim: tile.hovered ? 0.5 : 0.1
 
-                                Behavior on zoom {
-                                    NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                                }
-                                Behavior on scrim {
-                                    NumberAnimation { duration: Theme.normal }
+                            background: Item {
+                                FocusRing {
+                                    visible: tile.visualFocus
                                 }
                             }
-                            Rectangle {
-                                anchors.fill: art
-                                radius: Theme.radius
-                                color: "transparent"
-                                border.width: 1
-                                border.color: tile.hovered ? Theme.accent : Theme.line
-                            }
-                            StatusPill {
-                                visible: tile.hovered
-                                anchors.right: art.right
-                                anchors.bottom: art.bottom
-                                anchors.margins: 6
-                                text: Units.bytes(tile.modelData.bytes)
-                                tone: "#ffffff"
-                                iconName: "download"
-                            }
-                            Label {
-                                y: art.height + 6
-                                width: parent.width
-                                text: tile.modelData.name
-                                role: "small"
-                                font.weight: Font.Medium
-                                color: tile.hovered ? Theme.text : Theme.textMuted
-                            }
-                            Row {
-                                y: art.height + 23
-                                spacing: 6
+                            contentItem: Item {
+                                Cover {
+                                    id: art
+                                    width: parent.width
+                                    height: Math.round(width * 9 / 16)
+                                    radius: Theme.radius
+                                    source: tile.modelData.cover
+                                    pixelated: true
+                                    decodeSize: Qt.size(384, 216)
+                                    zoom: tile.hovered ? 1.08 : 1
+                                    scrim: tile.hovered ? 0.5 : 0.1
 
-                                Label {
-                                    text: tile.modelData.mcVersion
-                                    role: "meta"
-                                    color: Theme.textDim
+                                    Behavior on zoom {
+                                        NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                                    }
+                                    Behavior on scrim {
+                                        NumberAnimation { duration: Theme.normal }
+                                    }
+                                }
+                                Rectangle {
+                                    anchors.fill: art
+                                    radius: Theme.radius
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: tile.hovered ? Theme.accent : Theme.line
+                                }
+                                StatusPill {
+                                    visible: tile.hovered
+                                    anchors.right: art.right
+                                    anchors.bottom: art.bottom
+                                    anchors.margins: 6
+                                    text: Units.bytes(tile.modelData.bytes)
+                                    tone: "#ffffff"
+                                    iconName: "download"
                                 }
                                 Label {
-                                    text: tile.modelData.loader
-                                    role: "meta"
-                                    color: Theme.loaderColor(tile.modelData.loader)
+                                    id: tileName
+                                    y: art.height + 6
+                                    width: parent.width
+                                    text: tile.modelData.name
+                                    role: "small"
+                                    font.weight: Font.Medium
+                                    color: tile.hovered ? Theme.text : Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
+                                }
+                                Row {
+                                    id: tileMeta
+                                    y: tileName.y + tileName.height + 3
+                                    spacing: 6
+
+                                    Label {
+                                        text: tile.modelData.mcVersion
+                                        role: "meta"
+                                        color: Theme.textDim
+                                    }
+                                    Label {
+                                        text: tile.modelData.loader
+                                        role: "meta"
+                                        color: Theme.loaderColor(tile.modelData.loader)
+                                    }
                                 }
                             }
                         }
@@ -327,61 +355,62 @@ SetupStep {
             Keys.onLeftPressed: packGrid.itemAt(5).forceActiveFocus(Qt.TabFocusReason)
             onClicked: step.host.next()
 
-            Rectangle {
-                x: 16
-                y: 16
-                width: 44
-                height: 44
-                radius: 12
-                color: Theme.raised
-                border.width: 1
-                border.color: Theme.line
-
-                Icon {
-                    anchors.centerIn: parent
-                    name: "sliders-horizontal"
-                    size: 19
-                    color: Theme.textMuted
-                }
-            }
+            // The quiet option: its words sit together in the middle of the card.
             Column {
                 x: 16
-                y: 76
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 32
-                spacing: 6
+                spacing: 14
 
-                Label {
-                    width: parent.width
-                    text: qsTr("I'll set this up myself")
-                    role: "heading"
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
-                Label {
-                    width: parent.width
-                    text: qsTr("Start with an empty library. Create an instance, import a file or browse whenever you like.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.3
-                }
-            }
-            Row {
-                x: 16
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 16
-                spacing: 6
+                Rectangle {
+                    width: 44
+                    height: 44
+                    radius: 12
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: Theme.line
 
-                Label {
-                    text: qsTr("Skip")
-                    role: "strong"
-                    color: own.hovered ? Theme.text : Theme.textMuted
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "sliders-horizontal"
+                        size: 19
+                        color: Theme.textMuted
+                    }
                 }
-                Icon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "arrow-right"
-                    size: 14
-                    color: own.hovered ? Theme.text : Theme.textMuted
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    Label {
+                        width: parent.width
+                        text: qsTr("I'll set this up myself")
+                        role: "heading"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Start with an empty library. Create an instance, import a file or browse whenever you like.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                    }
+                }
+                Row {
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Skip")
+                        role: "strong"
+                        color: own.hovered ? Theme.text : Theme.textMuted
+                    }
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "arrow-right"
+                        size: 14
+                        color: own.hovered ? Theme.text : Theme.textMuted
+                    }
                 }
             }
         }
@@ -391,7 +420,7 @@ SetupStep {
     Panel {
         id: job
         width: parent.width
-        height: Math.min(step.bodyHeight, step.compact ? 216 : 252)
+        height: step.compact ? 216 : 252
         radius: Theme.radiusXl
         opacity: step.phase !== "idle" ? 1 : 0
         visible: opacity > 0
@@ -425,6 +454,8 @@ SetupStep {
                 width: parent.width
                 text: step.chosen ? step.chosen.name : ""
                 role: "heading"
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
             }
             Row {
                 id: jobMeta
@@ -483,6 +514,8 @@ SetupStep {
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
             }
 
@@ -540,3 +573,4 @@ SetupStep {
         }
     }
 }
+

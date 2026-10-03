@@ -5,6 +5,10 @@ import Portal
 T.Switch {
     id: control
 
+    // In a long list of toggles the full accent on every row drowns out the page's
+    // one primary action. quiet keeps the on state readable without shouting.
+    property bool quiet: false
+
     implicitWidth: 38
     implicitHeight: 22
     hoverEnabled: true
@@ -17,7 +21,7 @@ T.Switch {
         width: 38
         height: 22
         radius: 11
-        color: !control.enabled ? Theme.raised : control.checked ? Theme.accent : control.hovered ? Theme.pressed : Theme.hover
+        color: !control.enabled ? Theme.raised : control.checked ? (control.quiet ? Theme.mix(Theme.pressed, Theme.accent, control.hovered ? 0.6 : 0.42) : Theme.accent) : control.hovered ? Theme.pressed : Theme.hover
         border.width: control.checked ? 0 : 1
         border.color: Theme.lineStrong
 
@@ -31,7 +35,7 @@ T.Switch {
             width: control.down ? 20 : 16
             height: 16
             radius: 8
-            color: !control.enabled ? Theme.textDisabled : control.checked ? Theme.accentInk : Theme.textMuted
+            color: !control.enabled ? Theme.textDisabled : control.checked ? (control.quiet ? Theme.text : Theme.accentInk) : Theme.textMuted
 
             Behavior on x {
                 NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }

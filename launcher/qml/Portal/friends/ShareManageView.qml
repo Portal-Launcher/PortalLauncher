@@ -5,7 +5,10 @@ import "Social.js" as Social
 import "../Format.js" as Format
 
 // An instance that is already shared, from the owner's side: send an update,
-// see who is in, bring more people in, or stop sharing.
+// see how every member is doing, bring more people in, or stop sharing. The
+// Members tab is a health board: which version each person is on, when they
+// last played, and whether their last launch crashed. Crash information comes
+// only from members who chose to share it (see SharedPack.members).
 Item {
     id: view
 
@@ -13,34 +16,59 @@ Item {
     property string tab: "update"   // update, members, invite
     // Set after a push so the empty Update tab can say it went out.
     property bool justPushed: false
+    // The member whose crash is open, "" for the board.
+    property string detailId: ""
 
     signal stopRequested()
     signal finished()
+    signal instanceRequested()
 
     readonly property int memberCount: pack ? pack.members.length : 0
     readonly property int otherCount: Math.max(0, memberCount - 1)
     readonly property bool pushing: pack !== null && pack.busy === "pushing"
     readonly property int newUploads: pack ? pack.changes.added.filter(a => a.source === "upload").length : 0
+    readonly property var health: pack ? pack.health : null
+    readonly property string healthTone: Social.healthTone(health)
+    readonly property color healthInk: healthTone === "crashed" ? Theme.danger : healthTone === "behind" ? Theme.warning : Theme.positive
+    readonly property var detailMember: pack && detailId.length > 0 ? (pack.members.find(m => m.userId === detailId) ?? null) : null
+    readonly property bool showDetail: detailMember !== null && detailMember.crash !== null && detailMember.crash !== undefined
     property string confirmingId: ""
 
+    // What the board says about one member's last launch.
+    function launchInfo(m) {
+        if (m.crash)
+            return { tone: "bad", title: qsTr("Crashed on version %1").arg(m.crash.version),
+                     detail: m.crash.suspect.length > 0 ? qsTr("Suspect: %1 %2").arg(m.crash.suspect).arg(m.crash.suspectVersion) : qsTr("No single mod found") }
+        if (!m.shares)
+            return { tone: "dim", title: qsTr("Crashes not shared"), detail: qsTr("They have not turned it on") }
+        if (m.version > 0 && m.version < pack.version)
+            return { tone: "dim", title: qsTr("Not on version %1 yet").arg(pack.version), detail: qsTr("Nothing to report") }
+        return { tone: "good", title: qsTr("No crash"), detail: m.lastPlayed > 0 ? qsTr("Last launch was fine") : qsTr("Has not played yet") }
+    }
+
+    // Problems first, then the rest by who played last; you are last.
     readonly property var people: {
         if (!pack)
             return []
+        const rank = m => m.role === "owner" ? 9 : m.crash ? 0 : (m.version > 0 && m.version < pack.version) ? 1 : 2
+        const sorted = pack.members.slice().sort((a, b) => rank(a) !== rank(b) ? rank(a) - rank(b) : (b.lastPlayed || 0) - (a.lastPlayed || 0))
         const out = []
-        const sorted = pack.members.slice().sort((a, b) => (a.role === "owner" ? 0 : 1) - (b.role === "owner" ? 0 : 1))
-        for (const m of sorted)
-            out.push({ kind: "member", userId: m.userId, name: m.name, avatar: String(m.avatar), role: m.role, you: m.you, via: m.via, upToDate: m.upToDate, sentAt: 0 })
+        for (const m of sorted) {
+            out.push({ kind: "member", userId: m.userId, name: m.name, avatar: String(m.avatar), role: m.role, you: m.you, via: m.via,
+                       version: m.version || 0, behind: m.version > 0 ? Math.max(0, pack.version - m.version) : 0, lastPlayed: m.lastPlayed || 0,
+                       crash: m.crash || null, launch: m.role === "owner" ? null : launchInfo(m), sentAt: 0 })
+        }
         if (pack.pending.length > 0)
-            out.push({ kind: "header", userId: "", name: qsTr("Invited, not joined yet"), avatar: "", role: "", you: false, via: "", upToDate: false, sentAt: 0 })
+            out.push({ kind: "header", userId: "", name: qsTr("Invited, not joined yet"), avatar: "", role: "", you: false, via: "", version: 0, behind: 0, lastPlayed: 0, crash: null, launch: null, sentAt: 0 })
         for (const p of pack.pending)
-            out.push({ kind: "pending", userId: p.userId, name: p.name, avatar: String(p.avatar), role: "", you: false, via: "", upToDate: false, sentAt: p.sentAt })
+            out.push({ kind: "pending", userId: p.userId, name: p.name, avatar: String(p.avatar), role: "", you: false, via: "", version: 0, behind: 0, lastPlayed: 0, crash: null, launch: null, sentAt: p.sentAt })
         return out
     }
 
-    onTabChanged: tabs.current = tab
     onPackChanged: {
         justPushed = false
         confirmingId = ""
+        detailId = ""
     }
 
     function push() {
@@ -54,7 +82,9 @@ Item {
     Tabs {
         id: tabs
         objectName: "shareTabs"
+        visible: !view.showDetail
         width: parent.width
+        current: view.tab
         tabs: [
             { key: "update", label: qsTr("Update"), icon: "arrow-up-from-line", count: view.pack && view.pack.changeCount > 0 ? view.pack.changeCount : undefined },
             { key: "members", label: qsTr("Members"), icon: "users", count: view.memberCount },
@@ -65,6 +95,7 @@ Item {
 
     Item {
         id: content
+        visible: !view.showDetail
         anchors.top: tabs.bottom
         anchors.topMargin: 16
         anchors.bottom: footer.top
@@ -94,13 +125,16 @@ Item {
                     color: Theme.textDim
                 }
 
+                // As tall as a whole number of rows fits, so no row rests cut off.
                 Rectangle {
                     id: diffFrame
+
+                    readonly property real room: (uploadNote.visible ? uploadNote.y : changelog.y) - 10 - y
+
                     anchors.top: changesTitle.bottom
                     anchors.topMargin: 10
-                    anchors.bottom: uploadNote.visible ? uploadNote.top : changelog.top
-                    anchors.bottomMargin: 10
                     width: parent.width
+                    height: Math.min(diffList.height + 10, Math.max(3 * 34 + 6, Math.floor((room - 6) / 34) * 34 + 6))
                     radius: Theme.radiusLg
                     color: Theme.window
                     border.width: 1
@@ -119,7 +153,9 @@ Item {
                             flickable: diffScroll
                         }
 
-                        ScrollBar.vertical: ScrollBar {}
+                        ScrollBar.vertical: ScrollBar {
+                            persistent: true
+                        }
 
                         ShareDiffList {
                             id: diffList
@@ -234,198 +270,333 @@ Item {
             }
         }
 
-        // Members
-        ListView {
-            id: memberList
-            objectName: "shareMembers"
+        // Members: the health board
+        Item {
+            id: board
             anchors.fill: parent
             visible: view.tab === "members"
-            clip: true
-            model: view.people
-            boundsBehavior: Flickable.StopAtBounds
 
-            SmoothWheel {
-                flickable: memberList
+            Item {
+                id: boardHead
+                width: parent.width
+                height: 36
+
+                Row {
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Icon {
+                        visible: view.health !== null && view.health.total > 0
+                        name: view.healthTone === "good" ? "circle-check" : "triangle-alert"
+                        size: 16
+                        color: view.healthInk
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        objectName: "boardSummary"
+                        text: view.health === null ? "" : view.health.total === 0 ? qsTr("Nobody has joined yet") : Social.healthLine(view.health)
+                        role: "title"
+                        color: view.healthTone === "good" ? Theme.text : view.healthInk
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Label {
+                        visible: view.health !== null && view.health.silent > 0 && view.health.total > 0
+                        text: view.health ? Format.count(view.health.silent, qsTr("1 member does not share crashes"), qsTr("%1 members do not share crashes")) : ""
+                        role: "small"
+                        color: Theme.textDim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    IconButton {
+                        extent: 26
+                        iconSize: 14
+                        iconName: "info"
+                        tip: qsTr("Crash summaries only come from members who turned them on in their update window.")
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
             }
 
-            ScrollBar.vertical: ScrollBar {}
+            ListView {
+                id: memberList
+                objectName: "shareMembers"
+                anchors.top: boardHead.bottom
+                anchors.topMargin: 6
+                anchors.bottom: parent.bottom
+                width: parent.width
+                clip: true
+                model: view.people
+                boundsBehavior: Flickable.StopAtBounds
 
-            delegate: Item {
-                id: person
-
-                required property var modelData
-                required property int index
-                readonly property bool confirming: view.confirmingId === modelData.userId && modelData.kind === "member"
-                readonly property var friend: modelData.userId.length > 0 ? Friends.byId(modelData.userId) : null
-
-                width: memberList.width
-                height: modelData.kind === "header" ? 40 : 52
-
-                Accessible.role: Accessible.ListItem
-                Accessible.name: modelData.name
-
-                Label {
-                    visible: person.modelData.kind === "header"
-                    x: 4
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
-                    text: person.modelData.name
-                    role: "title"
+                SmoothWheel {
+                    flickable: memberList
                 }
 
-                Rectangle {
-                    visible: person.modelData.kind !== "header"
-                    anchors.fill: parent
-                    anchors.topMargin: 2
-                    anchors.bottomMargin: 2
-                    anchors.rightMargin: 10
-                    radius: Theme.radius
-                    color: person.confirming ? Theme.alpha(Theme.danger, 0.08) : personHover.hovered ? Theme.raised : "transparent"
-                }
-                HoverHandler {
-                    id: personHover
+                ScrollBar.vertical: ScrollBar {
+                    persistent: true
                 }
 
-                FriendAvatar {
-                    visible: person.modelData.kind !== "header"
-                    x: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 32
-                    name: person.modelData.name
-                    image: person.modelData.avatar
-                    presence: person.modelData.you ? "online" : person.friend ? person.friend.presence : ""
-                    ringColor: Theme.surface
-                    opacity: person.modelData.kind === "pending" ? 0.6 : 1
-                }
+                delegate: Item {
+                    id: person
 
-                // Normal row
-                Item {
-                    visible: person.modelData.kind !== "header" && !person.confirming
-                    anchors.fill: parent
+                    required property var modelData
+                    required property int index
+                    readonly property bool confirming: view.confirmingId === modelData.userId && modelData.kind === "member"
+                    readonly property var friend: modelData.userId.length > 0 ? Friends.byId(modelData.userId) : null
+                    readonly property bool others: modelData.kind === "member" && modelData.role !== "owner"
+                    readonly property bool crashed: others && modelData.crash !== null
+                    readonly property var launch: modelData.launch
+                    readonly property color launchInk: !launch ? Theme.textDim : launch.tone === "bad" ? Theme.danger : launch.tone === "good" ? Theme.positive : Theme.textMuted
+
+                    width: memberList.width
+                    height: modelData.kind === "header" ? 40 : 52
+
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.name
+                    Accessible.description: launch ? launch.title : ""
 
                     Label {
-                        id: personName
-                        x: 52
-                        y: 9
-                        width: Math.min(implicitWidth, parent.width - 52 - 200)
+                        visible: person.modelData.kind === "header"
+                        x: 4
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 6
                         text: person.modelData.name
-                        role: "strong"
-                        font.weight: Font.DemiBold
-                        color: person.modelData.kind === "pending" ? Theme.textMuted : Theme.text
-                    }
-                    Label {
-                        visible: person.modelData.you
-                        anchors.left: personName.right
-                        anchors.leftMargin: 6
-                        anchors.baseline: personName.baseline
-                        text: qsTr("you")
-                        role: "small"
-                        color: Theme.textDim
-                    }
-                    Label {
-                        x: 52
-                        y: 28
-                        width: parent.width - 52 - 170
-                        text: {
-                            const m = person.modelData
-                            if (m.kind === "pending")
-                                return qsTr("Invited %1").arg(Social.ago(m.sentAt))
-                            if (m.role === "owner")
-                                return qsTr("Shares this pack")
-                            const how = m.via === "link" ? qsTr("Joined with the link") : qsTr("Joined by invite")
-                            return how + ", " + (m.upToDate ? qsTr("on version %1").arg(view.pack ? view.pack.version : 1) : qsTr("has not updated yet"))
-                        }
-                        role: "small"
-                        color: Theme.textDim
+                        role: "title"
                     }
 
                     Rectangle {
-                        visible: person.modelData.role === "owner"
-                        anchors.right: parent.right
-                        anchors.rightMargin: 22
+                        visible: person.modelData.kind !== "header"
+                        anchors.fill: parent
+                        anchors.topMargin: 1
+                        anchors.bottomMargin: 1
+                        anchors.rightMargin: 10
+                        radius: Theme.radius
+                        color: person.confirming ? Theme.alpha(Theme.danger, 0.08) : personHover.hovered ? Theme.raised : "transparent"
+                    }
+                    HoverHandler {
+                        id: personHover
+                    }
+
+                    FriendAvatar {
+                        visible: person.modelData.kind !== "header"
+                        x: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        width: ownerTag.implicitWidth + 10
-                        height: 16
-                        radius: 4
-                        color: Theme.accentWash
+                        size: 32
+                        name: person.modelData.name
+                        image: person.modelData.avatar
+                        presence: person.modelData.you ? "online" : person.friend ? person.friend.presence : ""
+                        ringColor: Theme.surface
+                        opacity: person.modelData.kind === "pending" ? 0.6 : 1
+                    }
+
+                    // Normal row
+                    Item {
+                        visible: person.modelData.kind !== "header" && !person.confirming
+                        anchors.fill: parent
 
                         Label {
-                            id: ownerTag
-                            anchors.centerIn: parent
-                            text: qsTr("Owner")
-                            role: "meta"
-                            color: Theme.accentText
+                            id: personName
+                            x: 52
+                            y: 8
+                            width: Math.min(implicitWidth, 186 - (person.modelData.you ? 30 : 0))
+                            text: person.modelData.name
+                            role: "strong"
+                            font.weight: Font.DemiBold
+                            color: person.modelData.kind === "pending" ? Theme.textMuted : Theme.text
                         }
-                    }
-                    Button {
-                        visible: person.modelData.kind === "member" && person.modelData.role !== "owner"
-                        objectName: "memberRemove-" + person.modelData.userId
-                        anchors.right: parent.right
-                        anchors.rightMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: "sm"
-                        variant: "ghost"
-                        iconName: "user-minus"
-                        text: qsTr("Remove")
-                        Accessible.name: qsTr("Remove %1").arg(person.modelData.name)
-                        onClicked: view.confirmingId = person.modelData.userId
-                    }
-                    Button {
-                        visible: person.modelData.kind === "pending"
-                        anchors.right: parent.right
-                        anchors.rightMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: "sm"
-                        variant: "ghost"
-                        text: qsTr("Cancel invite")
-                        Accessible.name: qsTr("Cancel the invite to %1").arg(person.modelData.name)
-                        onClicked: Sharing.cancelInvite(view.pack, person.modelData.userId)
-                    }
-                }
+                        Label {
+                            visible: person.modelData.you
+                            anchors.left: personName.right
+                            anchors.leftMargin: 6
+                            anchors.baseline: personName.baseline
+                            text: qsTr("you")
+                            role: "small"
+                            color: Theme.textDim
+                        }
+                        Label {
+                            x: 52
+                            y: 28
+                            width: 186
+                            text: {
+                                const m = person.modelData
+                                if (m.kind === "pending")
+                                    return qsTr("Invited %1").arg(Social.ago(m.sentAt))
+                                if (m.role === "owner")
+                                    return qsTr("Shares this pack")
+                                return m.lastPlayed > 0 ? qsTr("Played %1").arg(Social.ago(m.lastPlayed)) : qsTr("Has not played yet")
+                            }
+                            role: "small"
+                            color: Theme.textDim
+                        }
 
-                // Asking before a member is removed, in the row itself
-                Item {
-                    visible: person.confirming
-                    anchors.fill: parent
+                        // Which version, and how far behind
+                        Item {
+                            visible: person.others
+                            x: 250
+                            width: 104
+                            height: parent.height
 
-                    Label {
-                        x: 52
-                        y: 9
-                        width: parent.width - 52 - 190
-                        text: qsTr("Remove %1 from this pack?").arg(person.modelData.name)
-                        role: "strong"
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
-                        x: 52
-                        y: 28
-                        width: parent.width - 52 - 190
-                        text: qsTr("They keep their copy and worlds, but stop getting your updates.")
-                        role: "small"
-                        color: Theme.textMuted
-                    }
-                    Row {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                            Label {
+                                y: 8
+                                width: parent.width
+                                text: person.modelData.version > 0 ? qsTr("Version %1").arg(person.modelData.version) : qsTr("Version unknown")
+                                role: "strong"
+                                tabular: true
+                            }
+                            Label {
+                                y: 28
+                                width: parent.width
+                                text: person.modelData.behind > 0 ? qsTr("Behind by %1").arg(person.modelData.behind) : qsTr("Up to date")
+                                role: "small"
+                                color: person.modelData.behind > 0 ? Theme.warning : Theme.textDim
+                            }
+                        }
 
-                        Button {
-                            size: "sm"
-                            text: qsTr("Keep")
-                            onClicked: view.confirmingId = ""
+                        // Whether the last launch crashed, and the suspect
+                        Item {
+                            visible: person.others
+                            x: 362
+                            width: person.crashed ? 146 : 280
+                            height: parent.height
+
+                            Label {
+                                y: 8
+                                width: parent.width
+                                text: person.launch ? person.launch.title : ""
+                                role: "strong"
+                                color: person.launchInk
+                            }
+                            Label {
+                                y: 28
+                                width: parent.width
+                                text: person.launch ? person.launch.detail : ""
+                                role: "small"
+                                color: Theme.textDim
+                            }
+                        }
+
+                        Rectangle {
+                            visible: person.modelData.role === "owner"
+                            anchors.right: parent.right
+                            anchors.rightMargin: 22
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: ownerTag.implicitWidth + 10
+                            height: 16
+                            radius: 4
+                            color: Theme.accentWash
+
+                            Label {
+                                id: ownerTag
+                                anchors.centerIn: parent
+                                text: qsTr("Owner")
+                                role: "meta"
+                                color: Theme.accentText
+                            }
                         }
                         Button {
-                            objectName: "memberRemoveConfirm"
+                            visible: person.crashed
+                            objectName: "memberCrash-" + person.modelData.userId
+                            anchors.right: moreButton.left
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
-                            variant: "danger"
-                            text: qsTr("Remove")
+                            text: qsTr("See what went wrong")
+                            Accessible.name: qsTr("See what went wrong for %1").arg(person.modelData.name)
+                            onClicked: view.detailId = person.modelData.userId
+                        }
+                        IconButton {
+                            id: moreButton
+                            visible: person.others
+                            objectName: "memberMore-" + person.modelData.userId
+                            anchors.right: parent.right
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            extent: 30
+                            iconName: "ellipsis"
+                            tip: qsTr("More for %1").arg(person.modelData.name)
                             onClicked: {
-                                Sharing.removeMember(view.pack, person.modelData.userId)
-                                view.confirmingId = ""
+                                memberMenu.member = person.modelData
+                                memberMenu.popup(moreButton, moreButton.width - memberMenu.width, moreButton.height + 4)
+                            }
+                        }
+                        Button {
+                            visible: person.modelData.kind === "pending"
+                            anchors.right: parent.right
+                            anchors.rightMargin: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Cancel invite")
+                            Accessible.name: qsTr("Cancel the invite to %1").arg(person.modelData.name)
+                            onClicked: Sharing.cancelInvite(view.pack, person.modelData.userId)
+                        }
+                    }
+
+                    // Asking before a member is removed, in the row itself
+                    Item {
+                        visible: person.confirming
+                        anchors.fill: parent
+
+                        Label {
+                            x: 52
+                            y: 8
+                            width: parent.width - 52 - 190
+                            text: qsTr("Remove %1 from this pack?").arg(person.modelData.name)
+                            role: "strong"
+                            font.weight: Font.DemiBold
+                        }
+                        Label {
+                            x: 52
+                            y: 28
+                            width: parent.width - 52 - 190
+                            text: qsTr("They keep their copy and worlds, but stop getting your updates.")
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                        Row {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Button {
+                                size: "sm"
+                                text: qsTr("Keep")
+                                onClicked: view.confirmingId = ""
+                            }
+                            Button {
+                                objectName: "memberRemoveConfirm"
+                                size: "sm"
+                                variant: "danger"
+                                text: qsTr("Remove")
+                                onClicked: {
+                                    Sharing.removeMember(view.pack, person.modelData.userId)
+                                    view.confirmingId = ""
+                                }
                             }
                         }
                     }
+                }
+            }
+
+            Menu {
+                id: memberMenu
+
+                property var member: null
+
+                MenuItem {
+                    objectName: "memberRemove"
+                    text: qsTr("Remove from pack")
+                    iconName: "user-minus"
+                    destructive: true
+                    onTriggered: view.confirmingId = memberMenu.member.userId
                 }
             }
         }
@@ -443,6 +614,7 @@ Item {
 
     Item {
         id: footer
+        visible: !view.showDetail
         anchors.bottom: parent.bottom
         width: parent.width
         height: Theme.controlHeight
@@ -471,6 +643,249 @@ Item {
                 busy: view.pushing
                 text: Format.count(view.otherCount, qsTr("Push update to 1 member"), qsTr("Push update to %1 members"))
                 onClicked: view.push()
+            }
+        }
+    }
+
+    // What went wrong for one member, in plain words.
+    Item {
+        id: detail
+        objectName: "crashDetail"
+        anchors.fill: parent
+        visible: view.showDetail
+
+        readonly property var member: view.detailMember
+        readonly property var crash: member ? member.crash : null
+        readonly property bool known: crash !== null && crash.suspect.length > 0
+        readonly property string advice: {
+            if (!crash || !view.pack)
+                return ""
+            if (known) {
+                const fix = view.pack.changes.updated.find(u => u.name === crash.suspect)
+                if (fix)
+                    return qsTr("Your unpushed changes already move %1 from %2 to %3. Push them, then ask %4 to start the pack again.").arg(crash.suspect).arg(fix.from).arg(fix.to).arg(member.name)
+                return qsTr("Try %1 in your own instance. If it runs for you, ask %2 to send the crash report from the Logs tab of their instance.").arg(crash.suspect).arg(member.name)
+            }
+            return qsTr("Nothing points at one mod. Ask %1 to send the crash report from the Logs tab of their instance, and check how much memory their copy has.").arg(member.name)
+        }
+
+        Button {
+            id: backButton
+            objectName: "crashBack"
+            variant: "ghost"
+            size: "sm"
+            iconName: "arrow-left"
+            text: qsTr("Members")
+            onClicked: view.detailId = ""
+        }
+
+        Flickable {
+            id: detailScroll
+            anchors.top: backButton.bottom
+            anchors.topMargin: 10
+            anchors.bottom: detailFooter.top
+            anchors.bottomMargin: 16
+            width: parent.width
+            clip: true
+            contentHeight: detailColumn.height
+            boundsBehavior: Flickable.StopAtBounds
+
+            SmoothWheel {
+                flickable: detailScroll
+            }
+
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
+
+            Column {
+                id: detailColumn
+                width: parent.width - 12
+                spacing: 16
+
+                Row {
+                    spacing: 12
+
+                    FriendAvatar {
+                        size: 40
+                        name: detail.member ? detail.member.name : ""
+                        image: detail.member ? String(detail.member.avatar) : ""
+                        ringColor: Theme.surface
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Column {
+                        spacing: 2
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Label {
+                            text: detail.crash ? qsTr("%1's game crashed on version %2").arg(detail.member.name).arg(detail.crash.version) : ""
+                            role: "heading"
+                        }
+                        Label {
+                            text: detail.crash ? qsTr("%1, %2 after it started").arg(Social.ago(detail.crash.when)).arg(Social.span(detail.crash.afterSeconds)) : ""
+                            role: "small"
+                            color: Theme.textDim
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: detailCard.height + 36
+                    radius: Theme.radiusLg
+                    color: Theme.window
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Column {
+                        id: detailCard
+                        x: 20
+                        y: 18
+                        width: parent.width - 40
+                        spacing: 16
+
+                        Column {
+                            width: parent.width
+                            spacing: 6
+
+                            Label {
+                                text: qsTr("What happened")
+                                role: "title"
+                            }
+                            Label {
+                                width: parent.width
+                                text: detail.crash ? detail.crash.cause : ""
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                lineHeight: 1.35
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: Theme.line
+                        }
+
+                        Column {
+                            width: parent.width
+                            spacing: 8
+
+                            Label {
+                                text: qsTr("Likely cause")
+                                role: "title"
+                            }
+                            Row {
+                                spacing: 10
+
+                                PixelGlyph {
+                                    visible: detail.known
+                                    width: 32
+                                    height: 32
+                                    cornerRadius: 8
+                                    name: detail.known ? detail.crash.suspect : ""
+                                }
+                                Rectangle {
+                                    visible: !detail.known
+                                    width: 32
+                                    height: 32
+                                    radius: 8
+                                    color: Theme.raised
+                                    border.width: 1
+                                    border.color: Theme.line
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: "circle-help"
+                                        size: 16
+                                        color: Theme.textDim
+                                    }
+                                }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 1
+
+                                    Label {
+                                        text: detail.known ? detail.crash.suspect : qsTr("No single mod stands out")
+                                        role: "strong"
+                                    }
+                                    Label {
+                                        text: detail.known ? qsTr("Version %1 in this pack").arg(detail.crash.suspectVersion) : qsTr("The crash report does not point at one mod.")
+                                        role: "small"
+                                        color: Theme.textDim
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: Theme.line
+                        }
+
+                        Column {
+                            width: parent.width
+                            spacing: 6
+
+                            Label {
+                                text: qsTr("What you can do")
+                                role: "title"
+                            }
+                            Label {
+                                width: parent.width
+                                text: detail.advice
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                lineHeight: 1.35
+                            }
+                        }
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    Icon {
+                        name: "shield-check"
+                        size: 14
+                        color: Theme.textDim
+                        y: 1
+                    }
+                    Label {
+                        width: parent.width - 22
+                        text: detail.member ? qsTr("%1 chose to share crash summaries with you. You see the version, the time, the likely mod and this explanation. Logs and files stay on their PC.").arg(detail.member.name) : ""
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: detailFooter
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: Theme.controlHeight
+
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+
+                Button {
+                    text: qsTr("Close")
+                    onClicked: view.finished()
+                }
+                Button {
+                    objectName: "crashOpenInstance"
+                    variant: "primary"
+                    iconName: "arrow-up-right"
+                    text: qsTr("Open your instance")
+                    onClicked: view.instanceRequested()
+                }
             }
         }
     }

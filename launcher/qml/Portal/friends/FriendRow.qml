@@ -22,6 +22,8 @@ Item {
     property double flashAt: 0
     property bool current: false
     property bool menuOpen: false
+    // False for every Join but the best one on the page, which stays violet.
+    property bool primaryJoin: true
 
     signal picked()
     signal menuRequested(Item anchor, real x, real y)
@@ -180,6 +182,8 @@ Item {
             visible: active
             anchors.verticalCenter: parent.verticalCenter
             sourceComponent: JoinButton {
+                objectName: "join-" + row.userId
+                primary: row.primaryJoin
                 instance: row.instance
                 invite: row.invite
                 friendName: row.name
@@ -193,31 +197,39 @@ Item {
             height: 1
             visible: row.joinable
         }
-        Loader {
-            active: row.hot
-            visible: active
+        // The slot is always there, so Join does not slide away from the
+        // pointer when the tools appear on hover.
+        Item {
+            width: 62
+            height: 30
             anchors.verticalCenter: parent.verticalCenter
-            sourceComponent: Row {
-                spacing: 2
 
-                IconButton {
-                    id: inviteButton
-                    extent: 30
-                    iconName: "send"
-                    tip: qsTr("Invite to a pack")
-                    onClicked: {
-                        row.picked()
-                        row.inviteRequested(inviteButton)
+            Loader {
+                active: row.hot
+                visible: active
+                anchors.fill: parent
+                sourceComponent: Row {
+                    spacing: 2
+
+                    IconButton {
+                        id: inviteButton
+                        extent: 30
+                        iconName: "send"
+                        tip: qsTr("Invite to a pack")
+                        onClicked: {
+                            row.picked()
+                            row.inviteRequested(inviteButton)
+                        }
                     }
-                }
-                IconButton {
-                    id: moreButton
-                    extent: 30
-                    iconName: "ellipsis"
-                    tip: qsTr("More")
-                    onClicked: {
-                        row.picked()
-                        row.menuRequested(moreButton, 0, moreButton.height + 4)
+                    IconButton {
+                        id: moreButton
+                        extent: 30
+                        iconName: "ellipsis"
+                        tip: qsTr("More")
+                        onClicked: {
+                            row.picked()
+                            row.menuRequested(moreButton, 0, moreButton.height + 4)
+                        }
                     }
                 }
             }

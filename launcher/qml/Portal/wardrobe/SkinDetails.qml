@@ -14,6 +14,7 @@ Item {
     // idle, busy, done, failed, blocked, signedOut, loading, unsaved, none
     property string wearState: "idle"
     property bool compact: false
+    property string wearLabel: qsTr("Wear this skin")
 
     signal armStylePicked(bool slim)
     signal capePicked(string capeId)
@@ -223,7 +224,7 @@ Item {
                 variant: "primary"
                 size: "lg"
                 iconName: "shirt"
-                text: qsTr("Wear this skin")
+                text: details.wearLabel
                 tip: details.wearState === "blocked" ? qsTr("Another skin is on its way to Minecraft") : ""
                 onClicked: details.wearRequested()
             }

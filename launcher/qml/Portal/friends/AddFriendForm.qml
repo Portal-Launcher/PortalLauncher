@@ -11,6 +11,8 @@ Item {
     property string message: ""
     property string acceptId: ""      // set when the person already asked you
     property bool waiting: false
+    // Violet unless something else on the page matters more.
+    property bool primary: true
 
     readonly property string typed: field.text.trim()
     readonly property string problem: {
@@ -116,7 +118,7 @@ Item {
             Button {
                 id: send
                 objectName: "addFriendSend"
-                variant: "primary"
+                variant: form.primary ? "primary" : "secondary"
                 text: qsTr("Send request")
                 busy: Friends.adding && form.waiting
                 enabled: form.typed.length > 0 && form.problem.length === 0

@@ -180,25 +180,35 @@ Item {
             role: "meta"
             color: hero.instance ? (hero.onArt && !Theme.dark ? "#ffffff" : Theme.loaderColor(hero.instance.loader)) : hero.ink
         }
+        // Whole facts drop out, last played first, before any of them is cut off.
         Label {
+            id: tail
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, Math.min(implicitWidth, actions.x - meta.x - x - 24))
+            readonly property real room: Math.max(0, actions.x - meta.x - x - 24)
+            width: Math.max(0, Math.min(implicitWidth, room))
             role: "meta"
             color: hero.inkMuted
-            text: {
-                const inst = hero.instance
-                if (!inst)
-                    return ""
-                const parts = []
-                if (inst.loader !== "Vanilla" || inst.modCount > 0)
-                    parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
-                parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
-                if (inst.lastPlayed > 0 && !inst.running)
-                    parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))
-                return "/  " + parts.join("  /  ")
-            }
+            text: tailTwo.implicitWidth <= room ? (tailFull.implicitWidth <= room ? tailFull.text : tailTwo.text) : tailOne.text
         }
     }
+
+    readonly property var facts: {
+        const inst = instance
+        if (!inst)
+            return []
+        const parts = []
+        if (inst.loader !== "Vanilla" || inst.modCount > 0)
+            parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+        parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
+        if (inst.lastPlayed > 0 && !inst.running)
+            parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))
+        return parts
+    }
+
+    // Same type as the visible line, only there to be measured.
+    Label { id: tailFull; visible: false; role: "meta"; text: "/  " + hero.facts.join("  /  ") }
+    Label { id: tailTwo; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 2).join("  /  ") }
+    Label { id: tailOne; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 1).join("  /  ") }
 
     Row {
         id: actions
@@ -212,10 +222,10 @@ Item {
             objectName: "instanceShare"
             anchors.verticalCenter: parent.verticalCenter
             iconName: hero.detail && hero.detail.sharing.shared ? "users" : "send"
-            text: hero.width > 820 ? (hero.detail && hero.detail.sharing.shared ? qsTr("Shared") : qsTr("Share")) : ""
+            text: hero.width > 1100 ? (hero.detail && hero.detail.sharing.shared ? qsTr("Shared") : qsTr("Share")) : ""
             tip: hero.detail && hero.detail.sharing.shared ? qsTr("Manage sharing") : qsTr("Share with friends")
             onArt: hero.onArt
-            onClicked: hero.detail.sharing.share()
+            onClicked: ShareFlow.share(hero.instance, "")
         }
         HeroButton {
             anchors.verticalCenter: parent.verticalCenter

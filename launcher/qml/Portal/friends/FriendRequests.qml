@@ -7,7 +7,13 @@ import "Social.js" as Social
 Column {
     id: block
 
+    // The request whose Accept is violet, when nothing else on the page matters more.
+    property string primaryId: ""
+
     readonly property int total: Friends.requests.length + Friends.outgoing.length
+    // Known from the counts, so a list that holds this as its header does not
+    // start scrolled past it while the rows are still being laid out.
+    readonly property real wanted: total > 0 ? 48 + total * 52 : 0
 
     visible: total > 0
     spacing: 0
@@ -93,7 +99,7 @@ Column {
                         Button {
                             objectName: "requestAccept-" + incoming.modelData.userId
                             size: "sm"
-                            variant: "primary"
+                            variant: block.primaryId === incoming.modelData.userId ? "primary" : "secondary"
                             text: qsTr("Accept")
                             Accessible.name: qsTr("Accept %1").arg(incoming.modelData.name)
                             onClicked: Friends.accept(incoming.modelData.userId)

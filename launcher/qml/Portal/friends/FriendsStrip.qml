@@ -13,8 +13,13 @@ Item {
 
     signal openFriends()
 
+    // The strip shows one violet Join, for the friend worth joining first. A page
+    // that already has its own main action turns that off and gets all quiet Joins.
+    property bool primaryJoin: true
+
+    readonly property string bestId: Social.bestJoin(Friends.online, f => Library.byId(f.instanceId))
     readonly property var people: {
-        const rank = f => Friends.canJoin(f) ? 0 : f.presence === "playing" ? 1 : 2
+        const rank = f => f.userId === bestId ? 0 : Friends.canJoin(f) ? 1 : f.presence === "playing" ? 2 : 3
         return Friends.online.slice().sort((a, b) => rank(a) !== rank(b) ? rank(a) - rank(b) : a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
     }
     readonly property int waiting: Friends.requests.length + Friends.invites.filter(v => v.state === "pending").length
@@ -144,7 +149,9 @@ Item {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     sourceComponent: JoinButton {
+                        objectName: "stripJoin-" + (cell.friend ? cell.friend.userId : "")
                         height: Theme.controlHeightSm
+                        primary: strip.primaryJoin && cell.friend !== null && cell.friend.userId === strip.bestId
                         instance: cell.instance
                         invite: cell.invite
                         friendName: cell.friend ? cell.friend.name : ""

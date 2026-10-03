@@ -1,0 +1,262 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "DiscoverUtil.js" as Util
+
+// The facts about a project, in one card: what it runs on, who made it, and
+// where else to find it.
+Rectangle {
+    id: side
+
+    property var hit: null
+    property var project: null
+
+    height: column.implicitHeight + 36
+    radius: Theme.radiusLg
+    color: Theme.surface
+    border.width: 1
+    border.color: Theme.line
+
+    component Heading: Label {
+        width: parent ? parent.width : 0
+        height: 22
+        verticalAlignment: Text.AlignVCenter
+        role: "meta"
+        color: Theme.textDim
+    }
+
+    component Fact: Item {
+        id: fact
+
+        property string label
+        property string value
+        property color tone: Theme.text
+        property string iconName: ""
+
+        width: parent ? parent.width : 0
+        height: 26
+
+        Icon {
+            visible: fact.iconName !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            name: fact.iconName
+            size: 14
+            color: Theme.textDim
+        }
+        Label {
+            x: fact.iconName !== "" ? 22 : 0
+            anchors.verticalCenter: parent.verticalCenter
+            text: fact.label
+            color: Theme.textMuted
+        }
+        Label {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, parent.width * 0.62)
+            horizontalAlignment: Text.AlignRight
+            text: fact.value
+            color: fact.tone
+            role: "strong"
+        }
+    }
+
+    component Rule: Rectangle {
+        width: parent ? parent.width : 0
+        height: 1
+        color: Theme.line
+    }
+
+    function sideText(state) {
+        return state === "required" ? qsTr("Required") : state === "optional" ? qsTr("Optional") : qsTr("Not used")
+    }
+
+    Column {
+        id: column
+        x: 18
+        y: 18
+        width: parent.width - 36
+        spacing: 4
+
+        Heading { text: qsTr("Works with") }
+        Fact {
+            iconName: "box"
+            label: qsTr("Minecraft")
+            value: side.hit ? Util.versionRange(side.hit.gameVersions) : ""
+        }
+        Item {
+            width: parent.width
+            height: loaderRow.height + 6
+            visible: side.hit !== null && side.hit.loaders.length > 0
+
+            Row {
+                id: loaderRow
+                spacing: 10
+                height: 20
+
+                Repeater {
+                    model: side.hit ? side.hit.loaders : []
+
+                    Label {
+                        required property string modelData
+                        text: Discover.loaderLabel(modelData)
+                        role: "meta"
+                        color: Theme.loaderColor(modelData)
+                    }
+                }
+            }
+        }
+        Fact {
+            iconName: "monitor"
+            label: qsTr("On the client")
+            value: side.hit ? side.sideText(side.hit.clientSide) : ""
+            tone: side.hit && side.hit.clientSide === "unsupported" ? Theme.textDim : Theme.text
+        }
+        Fact {
+            iconName: "server"
+            label: qsTr("On a server")
+            value: side.hit ? side.sideText(side.hit.serverSide) : ""
+            tone: side.hit && side.hit.serverSide === "unsupported" ? Theme.textDim : Theme.text
+        }
+
+        Item { width: 1; height: 8 }
+        Rule {}
+        Item { width: 1; height: 8 }
+
+        Heading { text: qsTr("Details") }
+        Fact {
+            iconName: "scale"
+            label: qsTr("License")
+            value: side.hit ? side.hit.license : ""
+        }
+        Fact {
+            iconName: "download"
+            label: qsTr("Downloads")
+            value: side.hit ? Util.fullCount(side.hit.downloads) : ""
+        }
+        Fact {
+            visible: side.hit !== null && side.hit.follows >= 0
+            height: visible ? 26 : 0
+            iconName: "heart"
+            label: qsTr("Follows")
+            value: side.hit && side.hit.follows >= 0 ? Util.fullCount(side.hit.follows) : ""
+        }
+        Fact {
+            iconName: "calendar"
+            label: qsTr("Created")
+            value: side.hit ? Util.day(side.hit.created) : ""
+        }
+        Fact {
+            iconName: "history"
+            label: qsTr("Updated")
+            value: side.hit ? Util.day(side.hit.updated) : ""
+        }
+
+        Item { width: 1; height: 8; visible: side.project !== null }
+        Rule { visible: side.project !== null }
+        Item { width: 1; height: 8; visible: side.project !== null }
+
+        Heading {
+            visible: side.project !== null
+            text: qsTr("Made by")
+        }
+        Repeater {
+            model: side.project ? side.project.members : []
+
+            Item {
+                id: member
+
+                required property var modelData
+
+                width: column.width
+                height: 40
+
+                Avatar {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 30
+                    name: member.modelData.name
+                    image: member.modelData.avatar
+                }
+                Label {
+                    x: 40
+                    y: 3
+                    width: parent.width - x
+                    text: member.modelData.name
+                    role: "strong"
+                }
+                Label {
+                    x: 40
+                    y: 21
+                    width: parent.width - x
+                    text: member.modelData.role
+                    role: "small"
+                    color: Theme.textDim
+                }
+            }
+        }
+
+        Item { width: 1; height: 8; visible: side.project !== null }
+        Rule { visible: side.project !== null }
+        Item { width: 1; height: 8; visible: side.project !== null }
+
+        Heading {
+            visible: side.project !== null
+            text: qsTr("Links")
+        }
+        Repeater {
+            model: side.project ? side.project.links : []
+
+            Item {
+                id: link
+
+                required property var modelData
+
+                readonly property var icons: ({ "site": "globe", "source": "code", "issues": "bug", "wiki": "book-open", "discord": "message-circle" })
+
+                width: column.width
+                height: 30
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: -6
+                    anchors.rightMargin: -6
+                    radius: Theme.radius
+                    color: linkHover.hovered ? Theme.hover : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.fast }
+                    }
+                }
+                HoverHandler {
+                    id: linkHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: App.openExternal(link.modelData.url)
+                }
+                Accessible.role: Accessible.Link
+                Accessible.name: link.modelData.label
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: link.icons[link.modelData.kind] || "link"
+                    size: 15
+                    color: Theme.textMuted
+                }
+                Label {
+                    x: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 20
+                    text: link.modelData.label
+                }
+                Icon {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "external-link"
+                    size: 13
+                    color: Theme.textDim
+                }
+            }
+        }
+    }
+}

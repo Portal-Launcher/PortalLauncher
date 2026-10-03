@@ -14,7 +14,9 @@ Item {
     readonly property var content: host.detail.content
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
-    readonly property int barHeight: 104
+    readonly property int barHeight: 100
+    // Floating bars of the page sit above this one.
+    readonly property real lift: bulk.shown ? 70 : 0
     readonly property var kindWords: ({
         "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
         "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
@@ -112,8 +114,9 @@ Item {
     function removeSelected() {
         const gone = selectedItems()
         keepScroll(() => content.remove(gone))
+        const changeId = content.history.length > 0 ? content.history[0].changeId : ""
         clearSelection()
-        App.toast("info", gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), qsTr("Undo it from History."))
+        host.offerUndo(gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), () => keepScroll(() => content.undo(changeId)))
     }
 
     function showMenu(index, item, x, y) {
@@ -121,6 +124,27 @@ Item {
             selectOnly(index)
         rowMenu.target = view.rows[index]
         rowMenu.popup(item, x, y)
+    }
+
+    // A Repeater inside a Menu cannot follow a list that changes while the menu exists,
+    // so menus that list loadouts or groups are filled each time they open.
+    // make(entry) gives the properties of one item.
+    function fillMenu(menu, list, make, whenEmpty) {
+        while (menu.dynamic > 0) {
+            menu.takeItem(0).destroy()
+            menu.dynamic--
+        }
+        for (let i = 0; i < list.length; i++)
+            menu.insertItem(i, menuEntry.createObject(null, make(list[i])))
+        menu.dynamic = list.length
+        if (list.length === 0 && whenEmpty) {
+            menu.insertItem(0, menuEntry.createObject(null, whenEmpty))
+            menu.dynamic = 1
+        }
+    }
+
+    function changeVersion(item) {
+        versionDialog.show(item)
     }
 
     function showUpdates() {
@@ -150,6 +174,27 @@ Item {
             view.kind = c.name
         } else if (c.what === "history") {
             history.open()
+        } else if (c.what === "versions") {
+            const target = view.rows[c.index || 0]
+            if (target)
+                versionDialog.show(target)
+        } else if (c.what === "menu") {
+            const row = view.rows[c.index || 0]
+            if (row)
+                showMenu(c.index || 0, list, tab.host.gutter + 200, tab.host.fullInset + tab.barHeight + 20 + (c.index || 0) * 44)
+        } else if (c.what === "pin") {
+            const held = content.find(c.name)
+            if (held)
+                content.pinTo(held, content.versionsFor(held)[c.depth || 2].version)
+        }
+    }
+
+    Component {
+        id: menuEntry
+
+        MenuItem {
+            property var run: null
+            onTriggered: if (run) run()
         }
     }
 
@@ -240,24 +285,32 @@ Item {
             event.accepted = true
         }
 
-        delegate: InstanceContentRow {
-            id: rowItem
+        // A list gives its rows no x of their own, so the row sits inside a full width slot.
+        delegate: Item {
+            id: slot
 
             required property var modelData
             required property int index
 
-            x: tab.host.gutter - 10
-            width: tab.host.usable + 20
-            item: modelData
-            selected: tab.selection[modelData.fileId] === true
-            selecting: tab.selectionCount > 0
-            current: tab.cursor === index && list.activeFocus
-            menuOpen: rowMenu.opened && rowMenu.target === modelData
-            onPicked: modifiers => tab.pick(index, modifiers)
-            onToggled: tab.toggle(index)
-            onMenuRequested: (x, y) => tab.showMenu(index, rowItem, x, y)
-            onUpdateRequested: tab.content.update([modelData])
-            onSwitched: on => tab.content.setEnabled([modelData], on)
+            width: list.width
+            height: 44
+
+            InstanceContentRow {
+                id: rowItem
+                x: tab.host.gutter - 10
+                width: tab.host.usable + 20
+                height: parent.height
+                item: slot.modelData
+                selected: tab.selection[slot.modelData.fileId] === true
+                selecting: tab.selectionCount > 0
+                current: tab.cursor === slot.index && list.activeFocus
+                menuOpen: rowMenu.opened && rowMenu.target === slot.modelData
+                onPicked: modifiers => tab.pick(slot.index, modifiers)
+                onToggled: tab.toggle(slot.index)
+                onMenuRequested: (x, y) => tab.showMenu(slot.index, rowItem, x, y)
+                onUpdateRequested: tab.content.update([slot.modelData])
+                onSwitched: on => tab.content.setEnabled([slot.modelData], on)
+            }
         }
     }
 
@@ -358,28 +411,30 @@ Item {
             }
         }
 
-        Segmented {
+        Tabs {
             id: kinds
             objectName: "contentKinds"
-            x: tab.host.gutter
-            y: 14
-            value: view.kind
-            options: [
-                { value: "mod", label: qsTr("Mods"), count: tab.content.counts.mod },
-                { value: "resourcepack", label: qsTr("Resource packs"), count: tab.content.counts.resourcepack },
-                { value: "shaderpack", label: qsTr("Shaders"), count: tab.content.counts.shaderpack },
-                { value: "datapack", label: qsTr("Data packs"), count: tab.content.counts.datapack }
+            x: tab.host.gutter - 12
+            y: 6
+            width: parent.width - x - tab.host.gutter + 12
+            current: view.kind
+            tabs: [
+                { key: "mod", label: qsTr("Mods"), icon: "puzzle", count: InstanceWords.count(tab.content.counts.mod) },
+                { key: "resourcepack", label: qsTr("Resource packs"), icon: "brush", count: InstanceWords.count(tab.content.counts.resourcepack) },
+                { key: "shaderpack", label: qsTr("Shaders"), icon: "sun", count: InstanceWords.count(tab.content.counts.shaderpack) },
+                { key: "datapack", label: qsTr("Data packs"), icon: "braces", count: InstanceWords.count(tab.content.counts.datapack) }
             ]
-            onPicked: v => {
+            onPicked: key => {
                 tab.clearSelection()
-                view.kind = v
+                view.kind = key
+                current = Qt.binding(() => view.kind)
             }
         }
 
         Row {
             anchors.right: parent.right
             anchors.rightMargin: tab.host.gutter
-            y: 14
+            y: 9
             spacing: 8
 
             Button {
@@ -387,7 +442,7 @@ Item {
                 objectName: "contentHistory"
                 variant: "ghost"
                 iconName: "history"
-                text: tab.width > 940 ? qsTr("History") : ""
+                text: tab.width > 1000 ? qsTr("History") : ""
                 tip: qsTr("Changes you can undo")
                 onClicked: history.open()
 
@@ -397,6 +452,7 @@ Item {
                     y: historyButton.height + 6
                     content: tab.content
                     onUndoRequested: changeId => tab.keepScroll(() => tab.content.undo(changeId))
+                    onGoBackRequested: snapshot => tab.keepScroll(() => tab.host.goBackToGood(snapshot))
                 }
             }
             Button {
@@ -414,18 +470,15 @@ Item {
 
                 Menu {
                     id: loadoutMenu
+                    property int dynamic: 0
                     width: 280
+                    onAboutToShow: tab.fillMenu(loadoutMenu, tab.content.loadouts, l => ({
+                        text: l.name,
+                        checkable: true,
+                        checked: tab.content.activeLoadout === l.loadoutId,
+                        run: () => tab.content.applyLoadout(l.loadoutId)
+                    }))
 
-                    Repeater {
-                        model: tab.content.loadouts
-                        MenuItem {
-                            required property var modelData
-                            text: modelData.name
-                            checkable: true
-                            checked: tab.content.activeLoadout === modelData.loadoutId
-                            onTriggered: tab.content.applyLoadout(modelData.loadoutId)
-                        }
-                    }
                     MenuSeparator {
                         visible: tab.content.loadouts.length > 0
                         height: visible ? implicitHeight : 0
@@ -439,9 +492,9 @@ Item {
             }
             Button {
                 objectName: "addContent"
-                variant: "primary"
                 iconName: "plus"
-                text: qsTr("Add content")
+                text: tab.width > 900 ? qsTr("Add content") : ""
+                tip: qsTr("Browse Modrinth and CurseForge for this instance")
                 onClicked: tab.host.navigate("discover", { instanceId: tab.inst.instanceId })
             }
         }
@@ -449,7 +502,8 @@ Item {
         Row {
             id: filters
             x: tab.host.gutter
-            y: 58
+            y: 56
+            height: 34
             spacing: 8
 
             SearchField {
@@ -475,7 +529,7 @@ Item {
                     { key: "updates", label: qsTr("Updates") }
                 ]
 
-                Chip {
+                InstanceFilterChip {
                     required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
@@ -542,7 +596,7 @@ Item {
 
         readonly property bool shown: tab.selectionCount > 0 && list.visible
         readonly property var picked: shown ? tab.selectedItems() : []
-        readonly property int updatable: picked.filter(it => it.updateVersion.length > 0).length
+        readonly property int updatable: picked.filter(it => it.hasUpdate).length
 
         objectName: "bulkBar"
         anchors.horizontalCenter: parent.horizontalCenter
@@ -622,15 +676,13 @@ Item {
 
                 Menu {
                     id: groupMenu
-                    Repeater {
-                        model: tab.content.groups
-                        MenuItem {
-                            required property string modelData
-                            text: modelData
-                            iconName: "tag"
-                            onTriggered: tab.content.setGroup(tab.selectedItems(), modelData)
-                        }
-                    }
+                    property int dynamic: 0
+                    onAboutToShow: tab.fillMenu(groupMenu, tab.content.groups, g => ({
+                        text: g,
+                        iconName: "tag",
+                        run: () => tab.content.setGroup(tab.selectedItems(), g)
+                    }))
+
                     MenuSeparator {}
                     MenuItem {
                         text: qsTr("No group")
@@ -674,24 +726,36 @@ Item {
             onTriggered: tab.content.setEnabled(tab.selectedItems(), !rowMenu.target.enabled)
         }
         MenuItem {
-            visible: rowMenu.target !== null && rowMenu.target.updateVersion.length > 0
+            visible: rowMenu.target !== null && rowMenu.target.hasUpdate
             height: visible ? implicitHeight : 0
             text: rowMenu.target ? qsTr("Update to %1").arg(rowMenu.target.updateVersion) : ""
             iconName: "arrow-up"
             onTriggered: tab.content.update(tab.selectedItems())
         }
+        MenuItem {
+            objectName: "changeVersion"
+            enabled: !rowMenu.many
+            text: qsTr("Change version")
+            iconName: "git-branch"
+            onTriggered: tab.changeVersion(rowMenu.target)
+        }
+        MenuItem {
+            visible: rowMenu.target !== null && rowMenu.target.pinned
+            height: visible ? implicitHeight : 0
+            text: qsTr("Unpin")
+            iconName: "pin-off"
+            onTriggered: tab.content.unpin(tab.selectedItems())
+        }
         Menu {
+            id: rowGroupMenu
+            property int dynamic: 0
             title: qsTr("Move to group")
-            Repeater {
-                model: tab.content.groups
-                MenuItem {
-                    required property string modelData
-                    text: modelData
-                    checkable: true
-                    checked: rowMenu.target !== null && rowMenu.target.group === modelData
-                    onTriggered: tab.content.setGroup(tab.selectedItems(), modelData)
-                }
-            }
+            onAboutToShow: tab.fillMenu(rowGroupMenu, tab.content.groups, g => ({
+                text: g,
+                checkable: true,
+                checked: rowMenu.target !== null && rowMenu.target.group === g,
+                run: () => tab.content.setGroup(tab.selectedItems(), g)
+            }), { text: qsTr("No groups yet"), enabled: false })
         }
         MenuSeparator {}
         MenuItem {
@@ -714,6 +778,13 @@ Item {
             shortcut: "Del"
             onTriggered: tab.removeSelected()
         }
+    }
+
+    InstanceVersionDialog {
+        id: versionDialog
+        content: tab.content
+        onPicked: version => tab.content.pinTo(versionDialog.item, version)
+        onUnpinRequested: tab.content.unpin([versionDialog.item])
     }
 
     Dialog {

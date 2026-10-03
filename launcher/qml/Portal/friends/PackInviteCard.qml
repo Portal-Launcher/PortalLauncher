@@ -10,6 +10,8 @@ Item {
     id: card
 
     property var invite: null
+    // Accept (and Play once it is in) is violet only when this is the best thing to do on the page.
+    property bool primary: true
 
     signal openRequested(string instanceId)
 
@@ -120,7 +122,7 @@ Item {
 
             Button {
                 objectName: "inviteAccept"
-                variant: "primary"
+                variant: card.primary ? "primary" : "secondary"
                 iconName: "download"
                 text: qsTr("Accept and install")
                 onClicked: Friends.acceptInvite(card.invite)
@@ -180,7 +182,7 @@ Item {
 
                 Button {
                     objectName: "invitePlay"
-                    variant: "primary"
+                    variant: card.primary ? "primary" : "secondary"
                     iconName: "play"
                     text: card.instance && card.instance.running ? qsTr("Playing") : qsTr("Play")
                     busy: card.instance !== null && card.instance.launching

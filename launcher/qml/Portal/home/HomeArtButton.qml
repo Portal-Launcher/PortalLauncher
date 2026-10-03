@@ -103,6 +103,6 @@ T.Button {
     Tip {
         text: control.tip
         shown: control.hovered && !control.down
-        y: -height - 8
+        side: "top"
     }
 }

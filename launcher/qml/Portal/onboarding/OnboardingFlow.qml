@@ -9,6 +9,8 @@ import Portal.Backend
 FocusScope {
     id: flow
 
+    objectName: "onboardingFlow"
+
     readonly property bool returning: Setup.variant === "returning"
     readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "first", "done"]
     readonly property var sources: ({
@@ -45,6 +47,29 @@ FocusScope {
     readonly property bool compact: height < 720
     readonly property real column: Math.min(1000, width - 56)
     readonly property alias portal: vortex
+
+    // How tall the text under the portal is on the welcome and done screens,
+    // reported by those steps. The portal and its text are centered as one block.
+    property real welcomeText: 190
+    property real doneText: 300
+
+    function stackedCenter(text) {
+        const gap = compact ? 2 : 10
+        const total = vortex.frameHeight + gap + text
+        return Math.round(Math.max(0, (height - total) / 2) + vortex.frameHeight / 2)
+    }
+
+    // Where sparks must not drift: the top strip, the Back button and whatever
+    // the current step prints over the portal.
+    readonly property var keepRects: {
+        const out = [Qt.rect(0, 0, width, 52)]
+        if (index > 0)
+            out.push(Qt.rect(footer.x - 12, footer.y - 12, 150, footer.height + 24))
+        const mine = current && current.keepClear ? current.keepClear : []
+        for (let i = 0; i < mine.length && out.length < 4; i++)
+            out.push(mine[i])
+        return out
+    }
 
     onStepChanged: if (cinematic) scene = step
 
@@ -94,7 +119,6 @@ FocusScope {
         const dy = Math.max(vortex.centerY, height - vortex.centerY)
         portalOpen.reach = Math.max(46, 1.15 * Math.sqrt(dx * dx + dy * dy) / (vortex.cell * portalOpen.zoomTo))
         opening = true
-        console.log("open start", Date.now() % 100000, portalOpen.reach)
         portalOpen.start()
     }
 
@@ -202,9 +226,10 @@ FocusScope {
             : flow.scene === "returning" ? Math.max(3, Math.round(Math.min(flow.height / 150, flow.width / 250)))
             : Math.max(3, Math.round(flow.height / 215))
         centerX: flow.scene === "returning" ? Math.round(flow.width * 0.26) : Math.round(flow.width / 2)
-        centerY: flow.scene === "welcome" ? Math.round(flow.height * 0.385)
+        centerY: flow.scene === "welcome" ? flow.stackedCenter(flow.welcomeText)
             : flow.scene === "returning" ? Math.round(flow.height * 0.5)
-            : 52 + Math.round(frameHeight / 2) + (flow.compact ? 0 : 14)
+            : flow.stackedCenter(flow.doneText)
+        keepClear: flow.keepRects
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.slow }
@@ -224,17 +249,20 @@ FocusScope {
                 required property string modelData
                 required property int index
                 readonly property bool shown: flow.index === index
+                // The steps on either side are built ahead of time, a piece per
+                // frame while nothing else is moving, so a step opens at once.
+                readonly property bool near: Math.abs(flow.index - index) <= 1
 
                 anchors.fill: parent
                 opacity: 0
-                visible: status === Loader.Ready
+                visible: shown || opacity > 0
+                active: near
+                asynchronous: !shown
 
                 function show() {
                     leaveSlot.stop()
                     if (status === Loader.Ready)
                         arrive()
-                    else
-                        setSource(flow.sources[modelData], { host: flow })
                 }
 
                 function arrive() {
@@ -254,7 +282,7 @@ FocusScope {
                         leaveSlot.restart()
                     }
                 }
-                Component.onCompleted: if (shown) show()
+                Component.onCompleted: setSource(flow.sources[modelData], { host: flow })
 
                 transform: Translate { id: shift }
 
@@ -263,13 +291,10 @@ FocusScope {
                     NumberAnimation { target: slot; property: "opacity"; from: 0; to: 1; duration: Theme.normal }
                     NumberAnimation { target: shift; property: "x"; from: 32 * flow.direction; to: 0; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
-                SequentialAnimation {
+                ParallelAnimation {
                     id: leaveSlot
-                    ParallelAnimation {
-                        NumberAnimation { target: slot; property: "opacity"; to: 0; duration: Theme.fast }
-                        NumberAnimation { target: shift; property: "x"; to: -20 * flow.direction; duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.exit }
-                    }
-                    ScriptAction { script: slot.source = "" }
+                    NumberAnimation { target: slot; property: "opacity"; to: 0; duration: Theme.fast }
+                    NumberAnimation { target: shift; property: "x"; to: -20 * flow.direction; duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.exit }
                 }
             }
         }
@@ -519,7 +544,7 @@ FocusScope {
         UniformAnimator { target: vortex.effect; uniform: "rush"; from: 0; to: 1.5; duration: 700; easing.type: Easing.InQuad }
         OpacityAnimator { target: content; from: 1; to: 0; duration: 130 }
 
-        onFinished: { console.log("open finished", Date.now() % 100000); Setup.finish() }
+        onFinished: Setup.finish()
     }
 
     NumberAnimation {

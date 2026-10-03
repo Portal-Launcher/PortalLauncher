@@ -100,7 +100,6 @@ Item {
         x: 16
         y: 76
         width: parent.width - 32
-        height: 36
         text: tile.hit ? tile.hit.summary : ""
         color: Theme.textMuted
         wrapMode: Text.WordWrap

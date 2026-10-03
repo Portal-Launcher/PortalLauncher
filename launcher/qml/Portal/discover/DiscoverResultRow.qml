@@ -23,7 +23,7 @@ Item {
     readonly property real textLeft: 88
     readonly property real textWidth: Math.max(60, body.width - textLeft - actionWidth - 36)
 
-    implicitHeight: 100
+    implicitHeight: 112
 
     Accessible.role: Accessible.ListItem
     Accessible.name: hit ? hit.title : ""
@@ -78,7 +78,7 @@ Item {
     Label {
         id: title
         x: row.textLeft
-        y: 13
+        y: 14
         width: Math.min(implicitWidth, row.textWidth - mark.width - 14 - Math.min(author.implicitWidth, 96))
         text: row.hit ? row.hit.title : ""
         role: "title"
@@ -103,18 +103,22 @@ Item {
         alsoOn: row.hit ? row.hit.alsoOn : ""
     }
 
+    // Two lines: a result is described, not teased.
     Label {
         x: row.textLeft
-        y: 37
+        y: 38
         width: row.textWidth
         text: row.hit ? row.hit.summary : ""
         color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
+        lineHeight: 1.15
     }
 
     Row {
         id: stats
         x: row.textLeft
-        y: 62
+        y: 82
         height: 16
         spacing: 14
 
@@ -176,8 +180,8 @@ Item {
     Label {
         anchors.left: stats.right
         anchors.leftMargin: 18
-        y: 62
-        width: Math.max(0, row.textLeft + row.textWidth - stats.x - stats.width - 18)
+        y: 82
+        width: Math.max(0, body.width - 16 - stats.x - stats.width - 18)
         height: 16
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.StyledText
@@ -198,7 +202,7 @@ Item {
     DiscoverAction {
         anchors.right: body.right
         anchors.rightMargin: 16
-        anchors.verticalCenter: body.verticalCenter
+        y: 14
         width: row.actionWidth
         buttonWidth: row.actionWidth < 180 ? 142 : 150
         card: card

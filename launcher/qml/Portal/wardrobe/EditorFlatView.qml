@@ -12,31 +12,49 @@ Item {
     property bool showParts: false
     property rect cursor            // texels the brush would cover, empty for none
     property rect mirrorCursor
-    property string cursorShape: "brush"   // brush, pick, fill
+    property string cursorShape: "brush"   // brush, pick
 
     signal texelPressed(int x, int y, int modifiers)
     signal texelDragged(int x, int y)
     signal texelReleased()
     signal texelHovered(int x, int y)   // -1, -1 when the pointer leaves the sheet
 
-    readonly property real fit: Math.max(2, Math.floor((Math.min(width, height) - 28) / 64 * 4) / 4)
+    // The strip along the bottom is kept clear for the readout and the zoom buttons.
+    readonly property int footer: 32
+    readonly property real viewHeight: height - footer
+    readonly property real fit: Math.max(2, Math.floor((Math.min(width, viewHeight) - 24) / 64 * 4) / 4)
     readonly property real maximumZoom: 40
     property bool fitted: true
     property real zoom: fit
     property real panX: (width - 64 * zoom) / 2
-    property real panY: (height - 64 * zoom) / 2
+    property real panY: (viewHeight - 64 * zoom) / 2
     readonly property var regions: {
         if (!document)
             return []
         document.slim   // the arm faces move with the arm style
         return document.regions()
     }
+    // One entry per body part and layer: where its name goes.
+    readonly property var partBlocks: {
+        const groups = {}
+        for (const r of regions) {
+            const key = r.part + (r.overlay ? "+" : "")
+            if (!groups[key])
+                groups[key] = { name: r.name, overlay: r.overlay, left: 64, right: 0, top: 0 }
+            const g = groups[key]
+            g.left = Math.min(g.left, r.x)
+            g.right = Math.max(g.right, r.x + r.width)
+            if (r.front)
+                g.top = r.y
+        }
+        return Object.values(groups)
+    }
 
     function refit() {
         fitted = true
         zoom = Qt.binding(() => flat.fit)
         panX = Qt.binding(() => (flat.width - 64 * flat.zoom) / 2)
-        panY = Qt.binding(() => (flat.height - 64 * flat.zoom) / 2)
+        panY = Qt.binding(() => (flat.viewHeight - 64 * flat.zoom) / 2)
     }
 
     // Keeps the sheet from being dragged out of reach.
@@ -58,7 +76,7 @@ Item {
         fitted = false
         zoom = next
         panX = held(px - tx * next, width, 64 * next)
-        panY = held(py - ty * next, height, 64 * next)
+        panY = held(py - ty * next, viewHeight, 64 * next)
     }
 
     function texelAt(px, py) {
@@ -91,6 +109,7 @@ Item {
     Item {
         anchors.fill: parent
         anchors.margins: 1
+        anchors.bottomMargin: flat.footer
         clip: true
 
         Item {
@@ -135,17 +154,25 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: modelData.overlay ? Theme.alpha(Theme.info, 0.7) : Theme.alpha(Theme.accent, 0.8)
+                }
+            }
 
-                    Label {
-                        visible: parent.modelData.front && parent.width > implicitWidth + 6 && parent.height > 26
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 4
-                        text: parent.modelData.name
-                        role: "meta"
-                        color: "#ffffff"
-                        style: Text.Outline
-                        styleColor: Qt.rgba(0, 0, 0, 0.75)
-                    }
+            Repeater {
+                model: flat.showParts ? flat.partBlocks : []
+
+                Label {
+                    required property var modelData
+
+                    readonly property real span: (modelData.right - modelData.left) * flat.zoom
+
+                    visible: span > implicitWidth + 4
+                    x: Math.round(modelData.left * flat.zoom + (span - implicitWidth) / 2)
+                    y: Math.round(modelData.top * flat.zoom) + 4
+                    text: modelData.name
+                    role: "meta"
+                    color: "#ffffff"
+                    style: Text.Outline
+                    styleColor: Qt.rgba(0, 0, 0, 0.8)
                 }
             }
 
@@ -203,7 +230,7 @@ Item {
             onPositionChanged: mouse => {
                 if (panning) {
                     flat.panX = flat.held(mouse.x - grab.x, flat.width, 64 * flat.zoom)
-                    flat.panY = flat.held(mouse.y - grab.y, flat.height, 64 * flat.zoom)
+                    flat.panY = flat.held(mouse.y - grab.y, flat.viewHeight, 64 * flat.zoom)
                     return
                 }
                 const t = flat.texelAt(mouse.x, mouse.y)
@@ -237,8 +264,9 @@ Item {
 
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: 8
-        y: 8
+        anchors.rightMargin: 6
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 3
         spacing: 2
 
         IconButton {

@@ -25,7 +25,7 @@ Item {
     readonly property bool off: item !== null && !item.enabled
     readonly property bool broken: item !== null && item.issue.length > 0
     readonly property bool wide: width > 760
-    readonly property color tint: Theme.loaderColor(["fabric", "forge", "neoforge", "quilt", "vanilla"][item ? Theme.hash(item.name) % 5 : 0])
+    readonly property bool picking: row.hot || row.selected || row.selecting
 
     implicitHeight: 44
 
@@ -58,38 +58,24 @@ Item {
         border.color: Theme.accentLine
     }
 
-    Loader {
-        x: 8
-        anchors.verticalCenter: parent.verticalCenter
-        active: row.hot || row.selected || row.selecting
-        sourceComponent: CheckBox {
-            checked: row.selected
-            focusPolicy: Qt.NoFocus
-            onClicked: {
-                row.toggled()
-                checked = Qt.binding(() => row.selected)
-            }
-            Accessible.name: qsTr("Select %1").arg(row.item ? row.item.name : "")
-        }
-    }
-
+    // The picture and the checkbox share one slot, so the list keeps a single left edge.
     Rectangle {
         id: tile
-        x: 36
+        x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 28
         height: 28
         radius: 7
-        color: Theme.mix(Theme.raised, row.tint, 0.16)
-        opacity: row.off ? 0.45 : 1
+        color: Theme.raised
+        opacity: row.picking ? 0 : row.off ? 0.45 : 1
 
-        Label {
-            anchors.centerIn: parent
-            visible: !art.active
-            text: row.item && row.item.name.length > 0 ? row.item.name.charAt(0).toUpperCase() : "?"
-            role: "strong"
-            font.weight: Font.DemiBold
-            color: Theme.mix(Theme.textMuted, row.tint, 0.7)
+        Loader {
+            anchors.fill: parent
+            active: row.item !== null && String(row.item.icon).length === 0
+            sourceComponent: PixelGlyph {
+                name: row.item ? row.item.name : ""
+                cornerRadius: 7
+            }
         }
         Loader {
             id: art
@@ -102,10 +88,24 @@ Item {
             }
         }
     }
+    Loader {
+        x: tile.x + Math.round((tile.width - width) / 2)
+        anchors.verticalCenter: parent.verticalCenter
+        active: row.picking
+        sourceComponent: CheckBox {
+            checked: row.selected
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                row.toggled()
+                checked = Qt.binding(() => row.selected)
+            }
+            Accessible.name: qsTr("Select %1").arg(row.item ? row.item.name : "")
+        }
+    }
 
     Label {
         id: nameLabel
-        x: 76
+        x: 50
         y: 6
         width: Math.min(implicitWidth, row.width - x - (row.wide ? 472 : 356))
         text: row.item ? row.item.name : ""
@@ -113,7 +113,7 @@ Item {
         color: row.off ? Theme.textDim : Theme.text
     }
     Label {
-        x: 76
+        x: 50
         y: 24
         width: row.width - x - (row.wide ? 472 : 356)
         role: "small"
@@ -148,19 +148,39 @@ Item {
         }
     }
 
-    Label {
+    Row {
         x: row.width - 340
-        width: 118
         anchors.verticalCenter: parent.verticalCenter
-        text: row.item ? row.item.version : ""
-        role: "meta"
-        color: row.off ? Theme.textDisabled : Theme.textMuted
+        spacing: 6
+
+        Label {
+            width: Math.min(implicitWidth, row.item !== null && row.item.pinned ? 98 : 118)
+            anchors.verticalCenter: parent.verticalCenter
+            text: row.item ? row.item.version : ""
+            role: "meta"
+            color: row.off ? Theme.textDisabled : Theme.textMuted
+        }
+        Icon {
+            visible: row.item !== null && row.item.pinned
+            anchors.verticalCenter: parent.verticalCenter
+            name: "pin"
+            size: 12
+            color: Theme.textMuted
+
+            HoverHandler {
+                id: pinHover
+            }
+            Tip {
+                text: qsTr("Pinned. Update all skips it.")
+                shown: pinHover.hovered
+            }
+        }
     }
 
     Loader {
         x: row.width - 212
         anchors.verticalCenter: parent.verticalCenter
-        active: row.item !== null && (row.item.updateVersion.length > 0 || row.item.updating)
+        active: row.item !== null && (row.item.hasUpdate || row.item.updating)
         sourceComponent: T.AbstractButton {
             id: chip
             implicitHeight: 22
@@ -213,6 +233,7 @@ Item {
 
     Switch {
         x: row.width - 84
+        quiet: true
         anchors.verticalCenter: parent.verticalCenter
         focusPolicy: Qt.NoFocus
         checked: row.item !== null && row.item.enabled

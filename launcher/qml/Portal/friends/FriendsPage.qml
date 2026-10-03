@@ -20,6 +20,27 @@ Item {
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
 
+    // One violet action on the page, the one that matters most right now: join
+    // the friend worth joining, answer a pack invite, send or apply an update,
+    // accept a friend request, then share or add. Everything else is quiet.
+    readonly property string joinId: Social.bestJoin(Friends.all, f => Library.byId(f.instanceId))
+    readonly property string primaryKey: {
+        if (!Friends.signedIn)
+            return ""
+        if (joinId.length > 0)
+            return "join:" + joinId
+        const invite = Friends.invites.find(v => v.state !== "installing")
+        if (invite)
+            return "invite:" + invite.inviteId
+        const pack = Sharing.packs.find(p => p.role === "owner" ? p.changeCount > 0 : p.updateAvailable)
+        if (pack)
+            return "pack:" + pack.packId
+        if (Friends.requests.length > 0)
+            return "request:" + Friends.requests[0].userId
+        return hasFriends && Sharing.packs.length === 0 && Library.count > 0 ? "share" : "add"
+    }
+    readonly property string requestPrimary: primaryKey.startsWith("request:") ? primaryKey.substring(8) : ""
+
     onVisibleChanged: ShareFlow.friendsVisible = visible
     Component.onCompleted: ShareFlow.friendsVisible = visible
     Component.onDestruction: ShareFlow.friendsVisible = false
@@ -239,7 +260,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
             y: 28
-            variant: "primary"
+            variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
             iconName: "user-plus"
             text: qsTr("Add friend")
             onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
@@ -331,12 +352,13 @@ Item {
 
         header: Item {
             width: list.width
-            height: requests.visible ? requests.height : 0
+            height: requests.wanted
 
             FriendRequests {
                 id: requests
                 x: 10
                 width: parent.width - 20
+                primaryId: page.requestPrimary
             }
         }
 
@@ -452,6 +474,7 @@ Item {
                 height: 56
                 sourceComponent: FriendRow {
                     objectName: "friend-" + slot.userId
+                    primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
                     avatar: slot.avatar
@@ -508,6 +531,7 @@ Item {
         FriendRequests {
             id: lonelyRequests
             width: parent.width
+            primaryId: page.requestPrimary
         }
 
         Column {
@@ -553,6 +577,7 @@ Item {
             AddFriendForm {
                 id: lonelyForm
                 width: parent.width
+                primary: page.primaryKey === "add"
             }
         }
     }
@@ -588,6 +613,7 @@ Item {
                     required property var modelData
                     width: railColumn.width
                     invite: modelData
+                    primary: page.primaryKey === "invite:" + modelData.inviteId
                     onOpenRequested: id => page.navigate("instance", { id: id })
                 }
             }
@@ -635,6 +661,7 @@ Item {
                     required property var modelData
                     width: railColumn.width
                     pack: modelData
+                    primary: page.primaryKey === "pack:" + modelData.packId
                     onOpenRequested: id => page.navigate("instance", { id: id })
                 }
             }
@@ -674,7 +701,7 @@ Item {
                     Item { width: 1; height: 16 }
                     Button {
                         objectName: "shareFirstButton"
-                        variant: "primary"
+                        variant: page.primaryKey === "share" ? "primary" : "secondary"
                         iconName: "send"
                         text: qsTr("Share an instance")
                         enabled: Library.count > 0

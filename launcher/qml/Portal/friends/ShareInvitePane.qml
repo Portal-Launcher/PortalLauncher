@@ -127,7 +127,7 @@ Item {
                 anchors.rightMargin: 5
                 anchors.verticalCenter: parent.verticalCenter
                 width: 96
-                variant: pane.copied ? "secondary" : "primary"
+                variant: pane.copied || pane.chosenCount > 0 ? "secondary" : "primary"
                 iconName: pane.copied ? "check" : "copy"
                 text: pane.copied ? qsTr("Copied") : qsTr("Copy")
                 onClicked: pane.copy()
@@ -317,8 +317,8 @@ Item {
             objectName: "shareFriendList"
             anchors.top: friendSearch.visible ? friendSearch.bottom : friendsTitle.bottom
             anchors.topMargin: friendSearch.visible ? 6 : 8
-            anchors.bottom: sendRow.top
-            anchors.bottomMargin: 10
+            // A whole number of rows, so the list never rests with one cut off.
+            height: Math.max(42 * 2, Math.floor((sendRow.y - 10 - y) / 42) * 42)
             width: parent.width
             clip: true
             model: pane.people
@@ -331,7 +331,9 @@ Item {
                 flickable: friendList
             }
 
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
 
             Keys.onSpacePressed: {
                 if (currentIndex >= 0)

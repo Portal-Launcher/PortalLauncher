@@ -37,7 +37,7 @@ SettingsSection {
 
                 lead: Avatar {
                     name: accountRow.modelData.name
-                    skin: accountRow.modelData.skin ?? ""
+                    image: accountRow.modelData.head ?? ""
                     size: 36
                 }
 

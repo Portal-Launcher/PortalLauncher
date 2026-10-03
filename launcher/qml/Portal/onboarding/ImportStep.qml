@@ -34,6 +34,9 @@ SetupStep {
     primaryLabel: found && phase === "idle" && chosen > 0 ? Format.count(chosen, qsTr("Bring in 1 instance"), qsTr("Bring in %1 instances")) : qsTr("Continue")
     primaryIcon: found && phase === "idle" && chosen > 0 ? "download" : ""
     secondaryLabel: !found ? "" : phase === "idle" && chosen > 0 ? qsTr("Skip this") : phase === "running" ? qsTr("Stop") : ""
+    // Sized for the launchers collapsed, so opening one grows the list into the
+    // room below instead of moving the heading. The note under the list is 36.
+    bodyNatural: found ? Math.max(Setup.launchers.length * 56 + 12, summary.height) + 36 : nothing.height
 
     function primary() {
         if (found && phase === "idle" && chosen > 0)
@@ -60,12 +63,17 @@ SetupStep {
 
     // Nothing found: the lead says so; this only shows where it looked.
     Column {
+        id: nothing
         visible: !step.found
+        width: parent.width
         spacing: 14
 
         Label {
+            width: parent.width
             text: qsTr("Looked for %1.").arg(Setup.notFound.join(", "))
             color: Theme.textDim
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
         }
         Button {
             iconName: "folder-search"
@@ -78,7 +86,9 @@ SetupStep {
         id: listPanel
         visible: step.found
         width: parent.width - summary.width - 20
-        height: Math.min(step.bodyHeight - 40, list.contentHeight + 12)
+        // As tall as the summary beside it, and taller when launchers are open,
+        // down to the footer.
+        height: Math.min(step.bandBottom - step.bodyTop - 36, Math.max(summary.height, list.contentHeight + 12))
         clip: true
 
         // A few dozen rows at most, and the two row kinds share nothing, so
@@ -110,9 +120,10 @@ SetupStep {
                 readonly property var candidate: modelData.item
 
                 width: list.width
-                height: isLauncher ? 56 : 40
+                height: isLauncher ? (headLoader.item ? headLoader.item.need : 56) : (lineLoader.item ? lineLoader.item.need : 40)
 
                 Loader {
+                    id: headLoader
                     anchors.fill: parent
                     active: row.isLauncher
                     sourceComponent: Item {
@@ -120,6 +131,8 @@ SetupStep {
 
                         readonly property bool open: step.expanded[row.launcher.launcherId] === true
                         readonly property int total: row.launcher.instances.length
+                        // taller than 56 when the folder path needs a second line
+                        readonly property real need: Math.max(56, headText.height + 22)
 
                         Accessible.role: Accessible.ListItem
                         Accessible.name: qsTr("%1, %2").arg(row.launcher.name).arg(Format.count(head.total, qsTr("1 instance"), qsTr("%1 instances")))
@@ -182,6 +195,7 @@ SetupStep {
                         }
 
                         Column {
+                            id: headText
                             anchors.left: mark.right
                             anchors.leftMargin: 12
                             anchors.right: figures.left
@@ -194,13 +208,17 @@ SetupStep {
                                 text: row.launcher.name
                                 role: "strong"
                                 font.weight: Font.DemiBold
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
                             }
                             Label {
                                 width: parent.width
-                                text: row.launcher.folder
+                                // a path may break after any backslash
+                                text: row.launcher.folder.replace(/\\/g, "\\​")
                                 role: "small"
                                 color: Theme.textDim
-                                elide: Text.ElideMiddle
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideNone
                             }
                         }
 
@@ -256,12 +274,15 @@ SetupStep {
                 }
 
                 Loader {
+                    id: lineLoader
                     anchors.fill: parent
                     active: !row.isLauncher
                     sourceComponent: Item {
                         id: line
 
                         readonly property string status: row.candidate.status
+                        // taller than 40 when a long name or a failure note wraps
+                        readonly property real need: Math.max(40, lineText.height + 16)
 
                         Accessible.role: Accessible.ListItem
                         Accessible.name: row.candidate.name
@@ -303,24 +324,29 @@ SetupStep {
                             }
                         }
 
-                        Label {
-                            id: candidateName
+                        Column {
+                            id: lineText
                             x: 74
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, parent.width - x - 330)
-                            text: row.candidate.name
-                            color: row.candidate.selected || line.status !== "" ? Theme.text : Theme.textDim
-                        }
-                        Label {
-                            anchors.left: candidateName.right
-                            anchors.leftMargin: 12
-                            anchors.right: tail.left
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: line.status === "failed"
-                            text: row.candidate.error
-                            role: "small"
-                            color: Theme.warning
+                            width: Math.max(80, tail.x - x - 14)
+                            spacing: 1
+
+                            Label {
+                                width: parent.width
+                                text: row.candidate.name
+                                color: row.candidate.selected || line.status !== "" ? Theme.text : Theme.textDim
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Label {
+                                width: parent.width
+                                visible: line.status === "failed"
+                                text: row.candidate.error
+                                role: "small"
+                                color: Theme.warning
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
                         }
 
                         Row {
@@ -424,6 +450,8 @@ SetupStep {
                         : step.chosen === 0 ? qsTr("Tick a launcher or open it to pick instances.")
                         : qsTr("%1 where they are now").arg(Units.bytes(Setup.selectedBytes))
                     color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
             }
 

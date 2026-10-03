@@ -5,15 +5,17 @@ import Portal
 // Underlined tabs for switching sections inside a page.
 // tabs: [{ key, label, icon, count }]
 Item {
-    id: tabs
-
+    id: bar
     property var tabs: []
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
+    // The id of this item is also `tabs`, and an id wins over the property of the
+    // same name, so the list has to be reached as bar.tabs.
     readonly property int currentIndex: {
-        for (let i = 0; i < tabs.length; i++) {
-            if (tabs[i].key === current)
+        const list = bar.tabs
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].key === current)
                 return i
         }
         return 0
@@ -38,14 +40,14 @@ Item {
 
         Repeater {
             id: repeater
-            model: tabs.tabs
+            model: bar.tabs
 
             T.AbstractButton {
                 id: tab
 
                 required property var modelData
                 required property int index
-                readonly property bool selected: tabs.currentIndex === index
+                readonly property bool selected: bar.currentIndex === index
 
                 height: row.height
                 implicitWidth: content.implicitWidth + 24
@@ -55,10 +57,10 @@ Item {
                 // state in onPicked. Assigning here first would break that binding, so
                 // only do it when nobody reacted.
                 onClicked: {
-                    const before = tabs.current
-                    tabs.picked(modelData.key)
-                    if (tabs.current === before && before !== modelData.key)
-                        tabs.current = modelData.key
+                    const before = bar.current
+                    bar.picked(modelData.key)
+                    if (bar.current === before && before !== modelData.key)
+                        bar.current = modelData.key
                 }
 
                 Accessible.role: Accessible.PageTab
@@ -113,7 +115,7 @@ Item {
     }
 
     Rectangle {
-        readonly property Item target: repeater.count > 0 ? repeater.itemAt(tabs.currentIndex) : null
+        readonly property Item target: repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
         anchors.bottom: parent.bottom
         x: target ? target.x + 12 : 0
         width: target ? target.width - 24 : 0

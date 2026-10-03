@@ -15,8 +15,19 @@ SetupStep {
     }
 
     readonly property real underPortal: host.portal.centerY + host.portal.frameHeight / 2
+    // The flow centers the portal and this text as one block.
+    readonly property real textHeight: block.height
+    readonly property var keepClear: [Qt.rect(step.width / 2 - 200, block.y - 8, 400, block.height + 16)]
+
+    Binding {
+        target: step.host
+        property: "welcomeText"
+        value: step.textHeight
+        restoreMode: Binding.RestoreNone
+    }
 
     Column {
+        id: block
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(step.underPortal + (step.compact ? 2 : 10))
 
@@ -76,19 +87,6 @@ SetupStep {
             model: Setup.languages.map(l => l.name)
             Accessible.name: qsTr("Language: %1").arg(displayText)
             onActivated: index => Setup.language = Setup.languages[index].code
-            Component.onCompleted: console.log("select", count, currentIndex, currentText, displayText, JSON.stringify(model))
-            onCountChanged: console.log("select count", count, currentIndex, currentText, displayText)
-        }
-        Select {
-            width: 100
-            model: ["a", "b"]
-            Component.onCompleted: console.log("selectA", count, currentIndex, currentText, displayText)
-        }
-        Select {
-            width: 100
-            model: Setup.languages.map(l => l.name)
-            Component.onCompleted: console.log("selectB", count, currentIndex, currentText, displayText)
-            onCountChanged: console.log("selectB count", count, currentIndex, currentText, displayText)
 
             Binding {
                 target: language

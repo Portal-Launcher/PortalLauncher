@@ -103,7 +103,7 @@ Item {
                     }
                     Label {
                         x: 35
-                        width: parent.width - x - 34
+                        width: parent.width - x - (SettingsUi.filtering ? (item.shownCount > 0 ? 34 : 12) : (item.changedCount > 0 ? 34 : 12))
                         anchors.verticalCenter: parent.verticalCenter
                         text: item.modelData.title
                         role: "strong"
@@ -136,11 +136,15 @@ Item {
                     }
                 }
 
-                Tip {
-                    text: item.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(item.changedCount)
-                    shown: item.hovered && item.changedCount > 0 && !SettingsUi.filtering
-                    x: item.width + 6
-                    y: Math.round((item.height - height) / 2)
+                // Only built for a row that has something to say, once it is hovered.
+                Loader {
+                    active: item.changedCount > 0 && item.hovered
+                    sourceComponent: Tip {
+                        text: item.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(item.changedCount)
+                        shown: item.hovered && item.changedCount > 0 && !SettingsUi.filtering
+                        x: item.width + 6
+                        y: Math.round((item.height - height) / 2)
+                    }
                 }
             }
         }

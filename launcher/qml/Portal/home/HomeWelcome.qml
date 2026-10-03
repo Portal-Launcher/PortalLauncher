@@ -171,7 +171,7 @@ FocusScope {
                     y: welcome.narrow ? Math.round((parent.height - height) / 2) : 18
                     name: tile.modelData.icon
                     size: 20
-                    color: Theme.accentText
+                    color: Theme.textMuted
                 }
                 Label {
                     x: welcome.narrow ? 54 : 18

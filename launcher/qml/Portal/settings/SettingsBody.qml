@@ -1,0 +1,578 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+import "SettingsLayout.js" as Layout
+
+// The settings page proper: a section list on the left, every section on one
+// long page on the right. Changes apply as they are made. The search field
+// filters rows across all sections.
+//
+// Sections are built when they are needed, nearest the view first: a section
+// that is not built yet holds its place with an estimated height and a
+// skeleton. Built sections stay built. Whatever is left is built in idle time,
+// and a search builds everything it has to look through.
+FocusScope {
+    id: page
+
+    // The SettingsPage that loaded this body.
+    required property Item host
+
+    signal navigate(string page, var args)
+
+    // Set from outside to jump somewhere: a section key, or text for the search field.
+    readonly property string section: host.section
+    readonly property string query: host.query
+
+    // Scripted lab runs poke backend state through this. The launcher never sets it.
+    readonly property var labCommand: host.labCommand
+
+    readonly property int gutter: Layout.gutter
+    readonly property bool narrow: Layout.narrow(width)
+    readonly property int railWidth: Layout.railWidth(width)
+    readonly property int railGap: Layout.railGap(width)
+    readonly property real columnX: Layout.columnX(width)
+    readonly property real columnWidth: Layout.columnWidth(width)
+    readonly property int topPad: 30
+
+    // estimate is the height of the section at the widest column, used until it is built.
+    readonly property var sections: [
+        { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 859 },
+        { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 909 },
+        { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 941 },
+        { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1189 },
+        { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 1757 },
+        { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 465 },
+        { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1582 },
+        { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 735 },
+        { key: "shortcuts", title: qsTr("Shortcuts"), icon: "keyboard", source: "SettingsPaneShortcuts.qml", estimate: 1378 },
+        { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1240 }
+    ]
+
+    // One entry per section: the slot that holds it, built or not.
+    property var panes: []
+    property int current: 0
+    property int pinned: -1
+    // Set by anything that needs every section: a search, a filter, a jump.
+    property bool eager: false
+    property int builtCount: 0
+    property int slotCount: 0
+    property double lastScrollAt: 0
+    // Where the rail jump started, and how far along it is.
+    property real jumpFrom: 0
+    property real jumpT: 0
+
+    readonly property bool allLoaded: builtCount >= sections.length
+    readonly property int totalShown: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.shownCount : 0), 0)
+    readonly property int totalChanged: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.changedCount : 0), 0)
+    readonly property real lastPaneHeight: {
+        for (let i = panes.length - 1; i >= 0; i--) {
+            if (panes[i] && panes[i].visible)
+                return panes[i].height
+        }
+        return 0
+    }
+
+    function focusSearch() {
+        search.forceActiveFocus()
+        search.selectAll()
+    }
+
+    function indexOfKey(key) {
+        for (let i = 0; i < sections.length; i++) {
+            if (sections[i].key === key)
+                return i
+        }
+        return -1
+    }
+
+    // Where a section starts, worked out from the heights above it so it is right
+    // before the column has laid itself out.
+    function slotTop(index) {
+        let y = 0
+        for (let i = 0; i < index; i++) {
+            const slot = panes[i]
+            if (slot && slot.visible)
+                y += slot.height + stack.spacing
+        }
+        return y
+    }
+
+    function jumpTarget() {
+        if (!panes[pinned])
+            return scroller.contentY
+        return Math.max(0, slotTop(pinned))
+    }
+
+    function jumpTo(index, animated) {
+        const pane = panes[index]
+        if (!pane)
+            return
+        jump.stop()
+        jumpAnim.stop()
+        wheel.glide.stop()
+        for (let i = Math.max(0, index - 1); i <= Math.min(panes.length - 1, index + 1); i++) {
+            if (panes[i])
+                panes[i].load = true
+        }
+        pinned = index
+        current = index
+        const target = jumpTarget()
+        if (!animated || Theme.reduceMotion || Math.abs(target - scroller.contentY) < 2) {
+            scroller.contentY = target
+            pinned = -1
+            return
+        }
+        jumpFrom = scroller.contentY
+        jumpT = 0
+        jumpAnim.restart()
+    }
+
+    onJumpTChanged: {
+        if (pinned >= 0 && jumpAnim.running)
+            scroller.contentY = jumpFrom + (jumpTarget() - jumpFrom) * jumpT
+    }
+
+    // Builds the next section that is wanted: first the ones at or just below
+    // the view, nearest first, then, once the page has been still for a moment
+    // (or a search needs everything), the rest. One at a time, so no frame has
+    // more than a slice of a section to build.
+    function buildNext() {
+        const top = scroller.contentY
+        const h = scroller.height
+        const calm = eager || Date.now() - lastScrollAt > 250
+        let best = null
+        let bestScore = Infinity
+        for (const slot of panes) {
+            if (!slot)
+                continue
+            if (slot.loading)
+                return
+            if (slot.load)
+                continue
+            const near = slot.y < top + h * 1.25 && slot.y + slot.height > top - h * 0.25
+            if (!near && !calm)
+                continue
+            const score = Math.abs(slot.y + slot.height / 2 - (top + h / 2)) + (near ? 0 : 100000)
+            if (score < bestScore) {
+                bestScore = score
+                best = slot
+            }
+        }
+        if (best)
+            best.load = true
+    }
+
+    function cull() {
+        const top = scroller.contentY
+        const h = scroller.height
+        for (const slot of panes) {
+            if (!slot)
+                continue
+            const gap = Math.max(top - (slot.y + slot.height), slot.y - (top + h))
+            if (slot.drawn ? gap > h * 2 : gap < h * 1.25)
+                slot.drawn = !slot.drawn
+        }
+    }
+
+    function updateCurrent() {
+        if (pinned >= 0)
+            return
+        const line = scroller.contentY + 96
+        let found = -1
+        for (let i = 0; i < panes.length; i++) {
+            const pane = panes[i]
+            if (!pane || !pane.visible)
+                continue
+            if (found < 0 || pane.y <= line)
+                found = i
+        }
+        if (found >= 0)
+            current = found
+    }
+
+    // Keeps the control that has keyboard focus on screen.
+    function followFocus() {
+        const item = Window.activeFocusItem
+        if (!item || item.visualFocus !== true)
+            return
+        let target = item
+        let inside = false
+        for (let p = item; p; p = p.parent) {
+            if (p.isSettingRow)
+                target = p
+            if (p === stack) {
+                inside = true
+                break
+            }
+        }
+        if (!inside)
+            return
+        const top = target.mapToItem(stack, 0, 0).y + stack.y
+        const bottom = top + target.height
+        const limit = Math.max(0, scroller.contentHeight - scroller.height)
+        let to = scroller.contentY
+        if (top < scroller.contentY + 20)
+            to = top - 40
+        else if (bottom > scroller.contentY + scroller.height - 20)
+            to = bottom - scroller.height + 40
+        to = Math.max(0, Math.min(limit, to))
+        if (Math.abs(to - scroller.contentY) < 1)
+            return
+        jump.stop()
+        wheel.glide.stop()
+        if (Theme.reduceMotion) {
+            scroller.contentY = to
+            return
+        }
+        jump.from = scroller.contentY
+        jump.to = to
+        jump.start()
+    }
+
+    // The page may have been asked for a section or a search before this existed.
+    // The sections arrive a moment after the body, so a jump waits for all of them.
+    property string wantedSection: ""
+
+    Component.onCompleted: {
+        if (query.length > 0)
+            search.text = query
+        wantedSection = section
+    }
+
+    onSlotCountChanged: {
+        if (slotCount === sections.length && wantedSection.length > 0) {
+            const index = indexOfKey(wantedSection)
+            wantedSection = ""
+            if (index >= 0)
+                jumpTo(index, false)
+        }
+    }
+
+    onSectionChanged: {
+        wantedSection = section
+        if (slotCount === sections.length)
+            slotCountChanged()
+    }
+
+    // Text typed while the page was still being built.
+    function startSearch(text) {
+        search.forceActiveFocus()
+        search.text = text
+        search.cursorPosition = text.length
+    }
+    onQueryChanged: search.text = query
+    onLabCommandChanged: {
+        const c = labCommand
+        if (!c)
+            return
+        const targets = { settings: Settings, sync: SettingsSync, storage: Storage, runtime: Runtime, accounts: Accounts, ui: SettingsUi }
+        const target = targets[c.target]
+        if (c.call)
+            target[c.call].apply(target, c.args || [])
+        else
+            target[c.name] = c.value
+    }
+
+    Component.onDestruction: {
+        SettingsUi.query = ""
+        SettingsUi.changedOnly = false
+    }
+
+    // Ctrl+F belongs to this page while it is open; elsewhere it goes to the library.
+    Keys.onShortcutOverride: event => {
+        event.accepted = (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier))
+            || (event.matches(StandardKey.Undo) && SettingsUi.undoAction !== null)
+    }
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+            focusSearch()
+            event.accepted = true
+        } else if (event.matches(StandardKey.Undo) && SettingsUi.undoAction !== null) {
+            SettingsUi.takeUndo()
+            event.accepted = true
+        } else if (event.text.length === 1 && event.text.trim().length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            // Typing anywhere on the page starts a search.
+            search.forceActiveFocus()
+            search.insert(search.length, event.text)
+            event.accepted = true
+        }
+    }
+
+    Connections {
+        target: SettingsUi
+        function onFilteringChanged() {
+            page.cull()
+        }
+    }
+
+    Connections {
+        target: page.Window.window
+        function onActiveFocusItemChanged() {
+            Qt.callLater(page.followFocus)
+        }
+    }
+
+    Connections {
+        target: SettingsUi
+        function onOpenInstance(instanceId) {
+            page.navigate("instance", { id: instanceId })
+        }
+    }
+
+    // Left: search and sections. The page title belongs to SettingsPage.
+    SearchField {
+        id: search
+        objectName: "settingsSearch"
+        x: page.gutter
+        y: 86
+        width: page.railWidth
+        placeholderText: qsTr("Search settings")
+        hint: "Ctrl F"
+        onActiveFocusChanged: {
+            if (activeFocus)
+                page.eager = true
+        }
+        onTextChanged: {
+            page.eager = true
+            SettingsUi.query = text
+            jump.stop()
+            jumpAnim.stop()
+            scroller.contentY = 0
+            page.updateCurrent()
+        }
+        Keys.onDownPressed: rail.forceActiveFocus()
+    }
+
+    SettingsRail {
+        id: rail
+        x: page.gutter
+        y: 136
+        width: page.railWidth
+        sections: page.sections
+        panes: page.panes
+        current: page.current
+        onPicked: index => page.jumpTo(index, true)
+    }
+
+    Loader {
+        id: changedChip
+        x: page.gutter + 8
+        y: rail.y + rail.height + 14
+        active: page.totalChanged > 0 || SettingsUi.changedOnly
+        source: active ? "SettingsChangedChip.qml" : ""
+        onLoaded: {
+            item.total = Qt.binding(() => page.totalChanged)
+            item.clicked.connect(() => {
+                page.eager = true
+                scroller.contentY = 0
+                page.updateCurrent()
+            })
+        }
+    }
+
+    // Right: every section, one after another
+    Flickable {
+        id: scroller
+        objectName: "settingsScroll"
+        x: page.columnX - 16
+        width: page.width - x
+        height: page.height
+        clip: true
+        contentWidth: width
+        contentHeight: stack.y + stack.height + (SettingsUi.filtering ? 48 : Math.max(48, height - page.lastPaneHeight - page.topPad))
+        boundsBehavior: Flickable.StopAtBounds
+        onContentYChanged: {
+            page.lastScrollAt = Date.now()
+            page.updateCurrent()
+            page.cull()
+        }
+        onContentHeightChanged: page.updateCurrent()
+
+        SmoothWheel {
+            id: wheel
+            flickable: scroller
+            onGlidingChanged: {
+                if (gliding) {
+                    jump.stop()
+                    jumpAnim.stop()
+                    page.pinned = -1
+                }
+            }
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        NumberAnimation {
+            id: jump
+            target: scroller
+            property: "contentY"
+            duration: Theme.slow * 1.5
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
+            onStopped: {
+                page.pinned = -1
+                page.updateCurrent()
+            }
+        }
+
+        NumberAnimation {
+            id: jumpAnim
+            target: page
+            property: "jumpT"
+            from: 0
+            to: 1
+            duration: Theme.slow * 1.5
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
+            onFinished: {
+                if (page.pinned >= 0)
+                    scroller.contentY = page.jumpTarget()
+                page.pinned = -1
+                page.updateCurrent()
+            }
+        }
+
+        Column {
+            id: stack
+            x: 16
+            y: page.topPad
+            width: page.columnWidth
+            spacing: 44
+
+            // What the filter found, in place of a page header.
+            Loader {
+                active: SettingsUi.filtering
+                visible: active && page.totalShown > 0
+                width: parent.width
+                height: visible ? 22 : 0
+                source: active ? "SettingsFilterHeader.qml" : ""
+                onLoaded: {
+                    item.shown = Qt.binding(() => page.totalShown)
+                    item.clearRequested.connect(() => {
+                        search.clear()
+                        SettingsUi.changedOnly = false
+                    })
+                }
+            }
+
+            // A search that is still waiting for sections to be built.
+            Label {
+                visible: SettingsUi.filtering && !page.allLoaded && page.totalShown === 0
+                width: parent.width
+                text: qsTr("Looking through every section")
+                color: Theme.textMuted
+            }
+
+            Repeater {
+                id: paneRepeater
+                model: page.sections
+
+                Item {
+                    id: slot
+
+                    required property var modelData
+                    required property int index
+
+                    // Set to start building the section.
+                    property bool load: false
+                    readonly property alias item: pane.item
+                    readonly property bool built: pane.status === Loader.Ready
+                    readonly property bool loading: pane.status === Loader.Loading
+                    // Far from the view a built section draws nothing; its place is kept.
+                    property bool drawn: true
+                    property real lastHeight: -1
+                    readonly property bool near: y < scroller.contentY + scroller.height * 1.5 && y + height > scroller.contentY - scroller.height * 0.5
+
+                    width: stack.width
+                    height: built ? pane.item.height : modelData.estimate
+                    visible: built ? pane.item.wanted : !SettingsUi.filtering
+
+                    onBuiltChanged: {
+                        if (built)
+                            page.builtCount++
+                    }
+                    onYChanged: {
+                        page.updateCurrent()
+                        page.cull()
+                    }
+                    // A section above the view that changes height must not push what is in view.
+                    onHeightChanged: {
+                        const delta = lastHeight < 0 ? 0 : height - lastHeight
+                        lastHeight = height
+                        if (delta !== 0 && !jumpAnim.running && y + height - delta <= scroller.contentY)
+                            scroller.contentY += delta
+                        page.updateCurrent()
+                    }
+
+                    Rectangle {
+                        visible: slot.index > 0 && !SettingsUi.filtering
+                        y: -Math.round(stack.spacing / 2)
+                        width: parent.width
+                        height: 1
+                        color: Theme.line
+                    }
+
+                    Loader {
+                        id: pane
+                        width: parent.width
+                        active: slot.load
+                        asynchronous: true
+                        source: slot.modelData.source
+                        onLoaded: {
+                            item.visible = Qt.binding(() => slot.drawn || SettingsUi.filtering)
+                            page.cull()
+                        }
+                    }
+
+                    // Holds the place until the section is built.
+                    Loader {
+                        width: parent.width
+                        height: parent.height
+                        active: !slot.built && slot.visible && slot.near
+                        source: active ? "SettingsSkeleton.qml" : ""
+                        onLoaded: item.title = slot.modelData.title
+                    }
+                }
+
+                // The slots arrive one by one while the body is being built.
+                onItemAdded: (index, item) => {
+                    const next = page.panes.slice()
+                    next[index] = item
+                    page.panes = next
+                    page.slotCount++
+                }
+            }
+
+            Timer {
+                interval: 30
+                repeat: true
+                running: page.slotCount === page.sections.length && page.builtCount < page.sections.length
+                onTriggered: page.buildNext()
+            }
+        }
+    }
+
+    // Only built once a search or filter comes up empty.
+    Loader {
+        x: scroller.x + 16
+        width: page.columnWidth
+        height: page.height
+        active: SettingsUi.filtering && page.allLoaded && page.totalShown === 0
+        source: active ? "SettingsNoResults.qml" : ""
+        onLoaded: item.clearRequested.connect(() => {
+            search.clear()
+            SettingsUi.changedOnly = false
+        })
+    }
+
+    // Built when the first undo is offered.
+    Loader {
+        x: scroller.x + 16 + Math.round((page.columnWidth - width) / 2)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 22
+        z: 5
+        active: SettingsUi.undoSerial > 0
+        source: active ? "SettingsUndoBar.qml" : ""
+    }
+}

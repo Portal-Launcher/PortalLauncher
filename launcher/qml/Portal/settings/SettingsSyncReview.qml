@@ -12,10 +12,6 @@ Dialog {
     property var collapsed: ({})
 
     readonly property var words: filter.toLowerCase().split(/\s+/).filter(w => w.length > 0)
-    readonly property var categoryIcons: ({
-        controls: "gamepad-2", video: "monitor", audio: "volume-2", accessibility: "accessibility",
-        chat: "message-square", servers: "server", resourcePacks: "layers", shaders: "sparkles"
-    })
 
     // The list as flat rows, so a plain ListView can scroll through thousands:
     // { kind: "instance" | "change" | "note", ... }
@@ -292,7 +288,7 @@ Dialog {
                             Icon {
                                 id: kindIcon
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: review.categoryIcons[changeLine.change.category] || "settings"
+                                name: SettingsSync.category(changeLine.change.category)?.icon ?? "settings"
                                 size: 14
                                 color: Theme.textDim
                             }

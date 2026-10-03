@@ -34,7 +34,8 @@ FocusScope {
     readonly property real leftWidth: threeColumns ? Math.round((usable - columnGap * 2) * 0.44) : twoColumns ? Math.round((usable - columnGap) * 0.58) : usable
     readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
     readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
-    readonly property real heroHeight: Math.round(Math.max(264, Math.min(Math.max(300, Math.min(440, usable * 0.38)), height - 150)))
+    // Tall enough to lead the page, short enough that the lists below it start on the first screen.
+    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
 
     // Friends in a pack you have come first, then the rest who are playing,
     // then everyone who is just online.
@@ -148,6 +149,13 @@ FocusScope {
         glide.restart()
     }
 
+    // The Keep playing row, so a scripted run can page it the way the arrows do.
+    property Item shelf: null
+    function shelfPage(direction) {
+        if (shelf)
+            shelf.pageBy(direction)
+    }
+
     function scrollBy(distance) {
         glide.to = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), flick.contentY + distance))
         glide.restart()
@@ -257,6 +265,7 @@ FocusScope {
         Connections {
             target: page
             function onEmptyChanged() {
+                glide.stop()
                 flick.contentY = 0
             }
         }
@@ -310,6 +319,8 @@ FocusScope {
                 }
 
                 HomeShelf {
+                    objectName: "homeShelfRoot"
+                    Component.onCompleted: page.shelf = this
                     width: parent.width
                     visible: page.shelfInstances.length > 0
                     gutter: page.gutter
@@ -333,12 +344,42 @@ FocusScope {
 
                         Column {
                             width: parent.width
-                            visible: page.entries.length > 0
 
                             HomeSection {
                                 width: parent.width
                                 title: qsTr("Quick play")
                                 detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
+                            }
+                            // Before any world or server has been played.
+                            Row {
+                                visible: page.entries.length === 0
+                                height: 56
+                                spacing: 14
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 40
+                                    height: 40
+                                    radius: Theme.radius
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: Theme.line
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: "earth"
+                                        size: 18
+                                        color: Theme.textDim
+                                    }
+                                }
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(160, page.leftWidth - 54)
+                                    text: qsTr("Worlds and servers you play show up here, one click from the game.")
+                                    color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
+                                }
                             }
                             ListView {
                                 id: quickList

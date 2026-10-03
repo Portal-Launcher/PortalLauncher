@@ -1,9 +1,8 @@
 import QtQuick
 import Portal
-import "DiscoverUtil.js" as Util
 
-// A project's icon. Projects without one get a tinted tile with their first
-// letter, so a list never has holes in it.
+// A project's icon. Projects without one get a pixel pattern made from their
+// name, so a list never has holes in it and never reads as a column of letters.
 Item {
     id: tile
 
@@ -12,27 +11,32 @@ Item {
     property real size: 56
     property real corner: Math.round(size * 0.21)
 
-    readonly property var tones: [Theme.accent, Theme.info, Theme.positive, Theme.warning, Theme.textMuted]
-    readonly property color tone: tones[Theme.hash(name) % tones.length]
-    readonly property bool loaded: image.status === Image.Ready
+    readonly property bool hasSource: source.toString() !== ""
+    readonly property bool glyph: !hasSource || image.status === Image.Error
+    readonly property bool loaded: hasSource && image.status === Image.Ready
 
     width: size
     height: size
 
+    Accessible.role: Accessible.Graphic
+    Accessible.name: name
+
     Rectangle {
         anchors.fill: parent
+        visible: !tile.glyph
         radius: tile.corner
-        color: tile.loaded ? Theme.sunken : Theme.mix(Theme.raised, tile.tone, Theme.dark ? 0.2 : 0.16)
+        // Icons are drawn for a dark ground, in either theme.
+        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.86)
         border.width: 1
         border.color: Theme.line
     }
-    Label {
-        anchors.centerIn: parent
-        visible: !tile.loaded
-        text: Util.monogram(tile.name)
-        font.pixelSize: Math.round(tile.size * 0.42)
-        font.weight: Font.DemiBold
-        color: Theme.mix(Theme.text, tile.tone, 0.6)
+    Loader {
+        anchors.fill: parent
+        active: tile.glyph
+        sourceComponent: PixelGlyph {
+            name: tile.name
+            cornerRadius: tile.corner
+        }
     }
     Image {
         id: image

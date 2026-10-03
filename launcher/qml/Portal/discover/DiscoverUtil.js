@@ -59,7 +59,30 @@ function versionRange(list) {
     return qsTr("%1 to %2").arg(list[list.length - 1]).arg(list[0])
 }
 
-function monogram(title) {
-    const m = /[A-Za-z0-9]/.exec(String(title || ""))
-    return m ? m[0].toUpperCase() : "?"
+// A version number short enough for a button.
+function versionLabel(v) {
+    const s = String(v || "")
+    return s.length > 14 ? s.slice(0, 13) + "…" : s
+}
+
+// Splits a project description into runs of text and standalone images, so the
+// images can be sized to the column and opened in the lightbox.
+//   [{ kind: "text", html }, { kind: "image", url }]
+function blocks(html) {
+    const out = []
+    const pattern = /(?:<p>\s*)?<img[^>]*?src="([^"]+)"[^>]*?\/?>(?:\s*<\/p>)?/g
+    let from = 0
+    let m
+    const src = String(html || "")
+    while ((m = pattern.exec(src)) !== null) {
+        const text = src.slice(from, m.index).trim()
+        if (text.length > 0)
+            out.push({ kind: "text", html: text })
+        out.push({ kind: "image", url: m[1] })
+        from = m.index + m[0].length
+    }
+    const rest = src.slice(from).trim()
+    if (rest.length > 0)
+        out.push({ kind: "text", html: rest })
+    return out
 }

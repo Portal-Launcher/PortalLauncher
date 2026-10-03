@@ -94,7 +94,6 @@ Column {
     }
 
     Row {
-        x: 4
         spacing: 14
 
         Repeater {
@@ -139,7 +138,6 @@ Column {
 
     Row {
         visible: picker.customOpen || picker.custom
-        x: 4
         spacing: 12
 
         TextField {

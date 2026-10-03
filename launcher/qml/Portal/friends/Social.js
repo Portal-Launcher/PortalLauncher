@@ -79,3 +79,56 @@ function until(ms) {
 function clip(text, max) {
     return text.length > max ? text.substring(0, max - 1).trim() + "…" : text
 }
+
+// A short stretch of time in words: "40 seconds", "3 minutes".
+function span(seconds) {
+    if (seconds < 90)
+        return qsTr("%1 seconds").arg(Math.max(1, Math.round(seconds)))
+    return qsTr("%1 minutes").arg(Math.round(seconds / 60))
+}
+
+// The owner's one-line read on a pack, from SharedPack.health:
+// "2 of 6 are behind, 1 crashed on version 9". Empty when nobody else is in it.
+function healthLine(h) {
+    if (!h || h.total === 0)
+        return ""
+    const parts = []
+    if (h.behind > 0)
+        parts.push(h.behind === 1 ? qsTr("1 of %1 is behind").arg(h.total) : qsTr("%1 of %2 are behind").arg(h.behind).arg(h.total))
+    if (h.crashed > 0) {
+        if (h.behind > 0)
+            parts.push(qsTr("%1 crashed on version %2").arg(h.crashed).arg(h.latest))
+        else
+            parts.push(qsTr("%1 of %2 crashed on version %3").arg(h.crashed).arg(h.total).arg(h.latest))
+    }
+    if (parts.length === 0)
+        return h.total === 1 ? qsTr("Your member is on version %1").arg(h.latest) : qsTr("Everyone is on version %1").arg(h.latest)
+    return parts.join(", ")
+}
+
+// "crashed", "behind" or "good": which colour the line above should take.
+function healthTone(h) {
+    return !h ? "good" : h.crashed > 0 ? "crashed" : h.behind > 0 ? "behind" : "good"
+}
+
+// Which friend is the best one to join, so only that Join button is violet.
+// Friends you can start right away come before the ones that need an install;
+// among those, the pack you played most recently wins. Returns a userId or "".
+//   instanceOf(friend) gives your copy of the pack they are in, or null
+function bestJoin(friends, instanceOf) {
+    let best = null
+    let bestScore = -1
+    for (const f of friends) {
+        if (f.presence !== "playing")
+            continue
+        const inst = f.instanceId.length > 0 ? instanceOf(f) : null
+        if (inst === null && f.inviteId.length === 0)
+            continue
+        const score = inst !== null ? 1e15 + (inst.lastPlayed || 0) : 0
+        if (score > bestScore || (score === bestScore && best !== null && f.name.localeCompare(best.name) < 0)) {
+            best = f
+            bestScore = score
+        }
+    }
+    return best ? best.userId : ""
+}

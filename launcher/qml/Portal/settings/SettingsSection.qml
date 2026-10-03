@@ -32,7 +32,7 @@ Column {
     readonly property bool wanted: !SettingsUi.filtering || shownCount > 0
 
     width: parent ? parent.width : 0
-    spacing: 16
+    spacing: 22
 
     Item {
         width: parent.width

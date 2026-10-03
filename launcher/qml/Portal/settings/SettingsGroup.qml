@@ -42,7 +42,6 @@ Column {
             width: parent.width
             text: group.title
             role: "strong"
-            color: Theme.textMuted
         }
         Label {
             visible: group.caption.length > 0

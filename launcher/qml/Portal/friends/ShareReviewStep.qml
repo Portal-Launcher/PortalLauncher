@@ -110,6 +110,7 @@ Item {
 
             Switch {
                 objectName: "shrinkSwitch"
+                quiet: true
                 checked: step.manifest !== null && step.manifest.shrinkPacks
                 onToggled: step.manifest.shrinkPacks = checked
                 Accessible.name: qsTr("Shrink resource packs before upload")
@@ -194,13 +195,18 @@ Item {
         }
     }
 
+    // As tall as a whole number of rows fits, so the list never rests with a
+    // row cut off at the bottom.
     Rectangle {
         id: frame
-        anchors.top: caption.bottom
-        anchors.topMargin: 8
-        anchors.bottom: footer.top
-        anchors.bottomMargin: 16
+
+        readonly property real rowHeight: step.manifest !== null && step.manifest.filter === "left" ? 54 : 40
+        readonly property real chrome: list.topMargin + list.bottomMargin + 2
+        readonly property real room: footer.y - 16 - y
+
+        y: caption.y + caption.height + 8
         width: parent.width
+        height: Math.max(rowHeight * 3 + chrome, Math.floor((room - chrome) / rowHeight) * rowHeight + chrome)
         radius: Theme.radiusLg
         color: Theme.window
         border.width: 1
@@ -222,7 +228,9 @@ Item {
                 flickable: list
             }
 
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
 
             delegate: Item {
                 id: row
@@ -257,7 +265,18 @@ Item {
                     color: rowHover.hovered ? Theme.surface : "transparent"
                 }
 
+                // Mods have no icon here, so each gets a pixel glyph made from its name.
+                PixelGlyph {
+                    visible: row.kind === "mod" && !row.leftOut
+                    x: 12
+                    y: 7
+                    width: 26
+                    height: 26
+                    cornerRadius: 6
+                    name: row.name
+                }
                 Rectangle {
+                    visible: row.kind !== "mod" || row.leftOut
                     x: 12
                     y: row.leftOut ? 9 : 7
                     width: 26
@@ -267,18 +286,9 @@ Item {
 
                     Icon {
                         anchors.centerIn: parent
-                        visible: row.kind !== "mod" || row.leftOut
                         name: row.source === "blocked" ? "triangle-alert" : row.source === "disabled" ? "eye-off" : row.kind === "resourcepack" ? "image" : "file-cog"
                         size: 13
                         color: row.source === "blocked" ? Theme.warning : Theme.textDim
-                    }
-                    Label {
-                        anchors.centerIn: parent
-                        visible: row.kind === "mod" && !row.leftOut
-                        text: row.name.charAt(0).toUpperCase()
-                        role: "caption"
-                        font.weight: Font.DemiBold
-                        color: Theme.textMuted
                     }
                 }
 
@@ -337,6 +347,7 @@ Item {
 
                 Switch {
                     visible: row.kind === "mod" && !row.leftOut
+                    quiet: true
                     anchors.right: parent.right
                     anchors.rightMargin: 24
                     anchors.verticalCenter: parent.verticalCenter

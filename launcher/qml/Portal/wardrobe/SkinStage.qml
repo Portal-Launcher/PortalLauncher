@@ -13,7 +13,7 @@ Item {
     property string title
     property bool worn: false
     property bool busy: false          // the account's skin is still on its way
-    property bool signedOut: false
+    property bool looking: false       // the pointer is somewhere the head can follow
 
     property string pose: "idle"
     property bool turntable: false
@@ -24,8 +24,10 @@ Item {
     property bool showCape: true
     property bool showElytra: false
     property bool hinted: false        // the drag hint has done its job
+    property bool compact: false
 
     readonly property alias view: figure
+    readonly property bool awake: Window.active
     readonly property bool hasCape: capeFile.toString().length > 0
     readonly property int hiddenLayers: (showHat ? 0 : 1) + (showJacket ? 0 : 1) + (showSleeves ? 0 : 1) + (showPants ? 0 : 1)
                                         + (hasCape && !showCape && !showElytra ? 1 : 0)
@@ -61,6 +63,8 @@ Item {
         id: greeting
         interval: 1700
     }
+    // The wave belongs to the skin that was just put on, not to whatever is picked next.
+    onSkinFileChanged: greeting.stop()
 
     Rectangle {
         id: well
@@ -82,13 +86,14 @@ Item {
         objectName: "wardrobeFigure"
         anchors.fill: parent
         anchors.topMargin: 6
-        anchors.bottomMargin: 54
+        anchors.bottomMargin: stage.compact ? 54 : 72
         source: stage.skinFile
         capeSource: stage.capeFile
         slim: stage.slim
         pose: greeting.running ? "wave" : stage.pose
-        turntable: stage.turntable
-        paused: Theme.reduceMotion
+        // Nothing moves while the launcher is in the background, so a running game keeps the GPU to itself.
+        turntable: stage.turntable && stage.awake
+        paused: Theme.reduceMotion || !stage.awake
         interactive: true
         floor: true
         yaw: 28
@@ -108,6 +113,7 @@ Item {
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         placeholderColor: Theme.hover
         fadeDuration: Theme.reduceMotion ? 0 : 160
+        lookEnabled: stage.looking
         onDraggingChanged: if (dragging) stage.hinted = true
 
         HoverHandler {
@@ -165,6 +171,7 @@ Item {
     }
 
     Row {
+        id: toolRow
         anchors.right: parent.right
         anchors.rightMargin: 10
         y: 10
@@ -181,8 +188,9 @@ Item {
             StageLayers {
                 id: layers
                 owner: stage
-                x: layersButton.width - width
-                y: layersButton.height + 6
+                // Opens beside the stage, not over the figure it is changing.
+                x: toolRow.width + toolRow.anchors.rightMargin + 8
+                y: -4
             }
         }
         IconButton {
@@ -196,11 +204,11 @@ Item {
     Label {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: bar.top
-        anchors.bottomMargin: 10
+        anchors.bottomMargin: 8
         text: qsTr("Drag to turn. Scroll to zoom.")
         role: "small"
         color: Theme.textDim
-        opacity: stage.hinted || stage.busy ? 0 : 1
+        opacity: stage.hinted || stage.busy || stage.compact ? 0 : 1
         visible: opacity > 0
 
         Behavior on opacity {

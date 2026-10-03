@@ -9,11 +9,14 @@ Item {
 
     readonly property bool open: SettingsUi.undoText.length > 0
     readonly property int stay: 7000
+    // The page creates this bar when the first undo is offered, so it starts
+    // hidden and slides in once it exists.
+    property bool ready: false
 
     implicitWidth: Math.min(520, row.implicitWidth + 28)
     implicitHeight: 46
     visible: opacity > 0
-    opacity: open ? 1 : 0
+    opacity: open && ready ? 1 : 0
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: SettingsUi.undoText
@@ -23,9 +26,17 @@ Item {
     }
 
     transform: Translate {
-        y: bar.open ? 0 : 14
+        y: bar.open && bar.ready ? 0 : 14
         Behavior on y {
             NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+    }
+
+    Component.onCompleted: {
+        ready = true
+        if (open) {
+            leave.restart()
+            drain.restart()
         }
     }
 

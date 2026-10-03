@@ -11,6 +11,8 @@ T.Button {
 
     property var instance: null
     property int extent: 40
+    // True when the button sits on top of cover art rather than on a surface.
+    property bool onArt: false
 
     readonly property bool launching: instance !== null && instance.launching
     readonly property bool running: instance !== null && instance.running
@@ -39,7 +41,9 @@ T.Button {
 
     background: Rectangle {
         radius: width / 2
-        color: control.running ? (control.hovered ? Theme.danger : Qt.rgba(0.03, 0.02, 0.06, 0.82)) : control.launching ? Qt.rgba(0.03, 0.02, 0.06, 0.82) : control.hovered ? Theme.accentHover : Theme.accent
+        // On artwork the dark disc reads in both themes; on a plain light surface it would be a hole.
+        readonly property color idle: control.onArt || Theme.dark ? Qt.rgba(0.03, 0.02, 0.06, 0.82) : Theme.pressed
+        color: control.running ? (control.hovered ? Theme.danger : idle) : control.launching ? idle : control.hovered ? Theme.accentHover : Theme.accent
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -52,7 +56,7 @@ T.Button {
             anchors.horizontalCenterOffset: control.running || control.launching ? 0 : 1
             name: control.running ? "square" : control.launching ? "x" : "play"
             size: control.running || control.launching ? 14 : 17
-            color: control.running ? (control.hovered ? "#1a0509" : Theme.positive) : control.launching ? "#ffffff" : Theme.accentInk
+            color: control.running ? (control.hovered ? "#1a0509" : Theme.positive) : control.launching ? (control.onArt || Theme.dark ? "#ffffff" : Theme.text) : Theme.accentInk
         }
 
         Shape {
@@ -81,6 +85,6 @@ T.Button {
     Tip {
         text: control.running ? qsTr("Stop") : control.launching ? qsTr("Cancel launch") : qsTr("Play")
         shown: control.hovered && !control.down
-        y: -height - 8
+        side: "top"
     }
 }

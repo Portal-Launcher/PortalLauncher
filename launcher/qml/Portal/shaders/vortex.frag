@@ -24,6 +24,10 @@ layout(std140, binding = 0) uniform buf {
     vec2 pointer;    // cursor offset from the center, about -1..1
     vec4 backdrop;
     vec4 sparkColor;
+    vec4 keepA;      // rectangles (x, y, width, height in item pixels) that sparks stay out of:
+    vec4 keepB;      // text and controls drawn over the portal
+    vec4 keepC;
+    vec4 keepD;
 };
 
 const float A_OUT = 30.0;   // apothem of the frame's outer edge, in art pixels
@@ -148,6 +152,15 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t)
     return c;
 }
 
+// Distance in pixels from p to a rectangle; far away when the rectangle is empty.
+float outside(vec2 p, vec4 r)
+{
+    if (r.z <= 0.0)
+        return 1.0e4;
+    vec2 d = max(r.xy - p, p - (r.xy + r.zw));
+    return length(max(d, 0.0));
+}
+
 // One art pixel per spark. Each lane splits the circle into slots; a slot
 // owns one spark that falls from far out to the eye, curling as it nears.
 vec4 sparks(vec2 ip, float r, float ang, float t)
@@ -221,6 +234,11 @@ void main()
 
     if (!onFrame) {
         vec4 s = sparks(ip, r, ang, time + rush * 6.0);
+        if (s.a > 0.0) {
+            vec2 px = qt_TexCoord0 * size;
+            float gap = min(min(outside(px, keepA), outside(px, keepB)), min(outside(px, keepC), outside(px, keepD)));
+            s *= smoothstep(4.0, 30.0, gap);
+        }
         col = col * (1.0 - s.a) + s;
     }
 

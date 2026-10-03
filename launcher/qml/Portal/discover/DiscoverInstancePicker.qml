@@ -10,14 +10,16 @@ T.Popup {
     id: picker
 
     property var hit: null
+    property string versionId: ""
     property var rows: []
     property var shown: []
     property int firstBlocked: -1
 
-    signal picked(string instanceId)
+    signal picked(string instanceId, string version)
 
-    function openFor(target, anchor) {
+    function openFor(target, anchor, version) {
         hit = target
+        versionId = version || ""
         rows = Discover.targets(target.id)
         filter.clear()
         refresh()
@@ -49,7 +51,7 @@ T.Popup {
         if (!usable(r))
             return
         close()
-        picked(r.instance.instanceId)
+        picked(r.instance.instanceId, versionId)
     }
 
     function move(delta) {

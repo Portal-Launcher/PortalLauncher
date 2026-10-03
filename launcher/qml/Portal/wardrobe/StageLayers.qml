@@ -22,7 +22,7 @@ T.Popup {
     margins: 8
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
-    transformOrigin: T.Popup.TopRight
+    transformOrigin: T.Popup.TopLeft
 
     enter: Transition {
         ParallelAnimation {

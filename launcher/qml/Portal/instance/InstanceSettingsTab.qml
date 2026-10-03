@@ -14,10 +14,30 @@ Item {
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
     readonly property real column: Math.min(host.usable, 780)
 
+    function lab(c) {
+        if (c.what === "end")
+            flick.contentY = flick.originY + flick.contentHeight - flick.height + flick.bottomMargin
+        else if (c.what === "at")
+            flick.contentY = flick.originY - flick.topMargin + c.y
+    }
+
     function focusName() {
         flick.contentY = flick.originY - flick.topMargin
         nameField.forceActiveFocus()
         nameField.selectAll()
+    }
+
+    // Settings sync is one thing for the whole launcher; this page only says whether
+    // this instance is in it, and shows what it shares.
+    readonly property bool syncMember: SettingsSync.enabled && inst !== null && SettingsSync.isMember(inst.instanceId)
+
+    function setSyncMember(on) {
+        if (SettingsSync.scope === "all") {
+            if (on)
+                return
+            SettingsSync.setScope("chosen")
+        }
+        SettingsSync.setMember(inst.instanceId, on)
     }
 
     function gigabytes(mb) {
@@ -75,6 +95,14 @@ Item {
         contentWidth: width
         contentHeight: groups.height
         boundsBehavior: Flickable.StopAtBounds
+
+        // A flickable does not start at its top margin by itself.
+        property real lastTop: topMargin
+        onTopMarginChanged: {
+            contentY -= topMargin - lastTop
+            lastTop = topMargin
+        }
+        Component.onCompleted: contentY = originY - topMargin
 
         SmoothWheel {
             flickable: flick
@@ -191,8 +219,8 @@ Item {
                             id: memory
                             objectName: "memorySlider"
                             width: parent.width - 96
-                            from: 2048
-                            to: tab.prefs.systemMemoryMb
+                            from: tab.prefs.memoryFloorMb
+                            to: tab.prefs.memoryCeilingMb
                             stepSize: 512
                             snapMode: T.Slider.SnapAlways
                             value: tab.prefs.memoryMb
@@ -271,6 +299,8 @@ Item {
                     title: qsTr("Start in fullscreen")
 
                     Switch {
+
+                        quiet: true
                         checked: tab.prefs.fullscreen
                         onToggled: {
                             tab.prefs.fullscreen = checked
@@ -317,6 +347,8 @@ Item {
                     detail: qsTr("Portal tunes how Java runs this instance. Turn it off to rule it out when a mod misbehaves.")
 
                     Switch {
+
+                        quiet: true
                         objectName: "settingsBoost"
                         checked: tab.prefs.boost
                         onToggled: {
@@ -332,6 +364,8 @@ Item {
                     dimmed: !tab.prefs.boost
 
                     Switch {
+
+                        quiet: true
                         checked: tab.prefs.boostStartup
                         onToggled: {
                             tab.prefs.boostStartup = checked
@@ -346,6 +380,8 @@ Item {
                     dimmed: !tab.prefs.boost
 
                     Switch {
+
+                        quiet: true
                         checked: tab.prefs.boostFrames
                         onToggled: {
                             tab.prefs.boostFrames = checked
@@ -360,6 +396,8 @@ Item {
                     dimmed: !tab.prefs.boost
 
                     Switch {
+
+                        quiet: true
                         checked: tab.prefs.boostMemory
                         onToggled: {
                             tab.prefs.boostMemory = checked
@@ -426,6 +464,8 @@ Item {
                     detail: qsTr("Only worlds that changed since the last backup are copied. Restore one from the Worlds tab.")
 
                     Switch {
+
+                        quiet: true
                         objectName: "settingsBackup"
                         checked: tab.prefs.backupOnLaunch
                         onToggled: {
@@ -453,28 +493,57 @@ Item {
 
             Group {
                 title: qsTr("Sync")
-                note: qsTr("Settings this instance shares with your other instances. Change one of these in game and every instance that takes part gets it.")
+                note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings. Here you can leave this instance out of one.")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: qsTr("Take part in settings sync")
+                    detail: !SettingsSync.enabled ? qsTr("Settings sync is switched off.")
+                          : tab.syncMember ? qsTr("Changes made in the game reach the other instances, and theirs reach this one.")
+                          : qsTr("This instance keeps its own settings. The others keep syncing without it.")
+
+                    Button {
+                        objectName: "openSyncSettings"
+                        visible: !SettingsSync.enabled
+                        text: qsTr("Open Settings")
+                        onClicked: tab.host.navigate("settings", { section: "sync" })
+                    }
+                    Switch {
+                        objectName: "syncMember"
+                        quiet: true
+                        visible: SettingsSync.enabled
+                        checked: tab.syncMember
+                        onToggled: {
+                            tab.setSyncMember(checked)
+                            checked = Qt.binding(() => tab.syncMember)
+                        }
+                        Accessible.name: qsTr("Take part in settings sync")
+                    }
+                }
 
                 Repeater {
-                    model: tab.prefs.syncCategories
+                    model: SettingsSync.categories
 
                     InstanceSettingRow {
-                        id: syncRow
+                        id: kind
 
                         required property var modelData
-                        required property int index
 
-                        divider: index > 0
-                        title: modelData.label
-                        detail: modelData.detail
+                        readonly property bool shared: SettingsSync.isOn(modelData.key)
+
+                        title: modelData.title
+                        detail: shared ? modelData.detail : qsTr("Off for every instance. Turn it on in Settings to use it here.")
+                        dimmed: !tab.syncMember || !shared
 
                         Switch {
-                            checked: tab.prefs.sync[syncRow.modelData.key] === true
+                            objectName: "syncKind-" + kind.modelData.key
+                            quiet: true
+                            checked: kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true
                             onToggled: {
-                                tab.prefs.setSync(syncRow.modelData.key, checked)
-                                checked = Qt.binding(() => tab.prefs.sync[syncRow.modelData.key] === true)
+                                tab.prefs.setSyncOptOut(kind.modelData.key, !checked)
+                                checked = Qt.binding(() => kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true)
                             }
-                            Accessible.name: syncRow.modelData.label
+                            Accessible.name: kind.modelData.title
                         }
                     }
                 }

@@ -17,6 +17,9 @@ SetupStep {
     primaryIcon: phase === "done" ? "" : phase === "failed" ? "rotate-ccw" : "log-in"
     primaryShown: !busy
     secondaryLabel: phase === "done" ? "" : qsTr("I'll do this later")
+    // The card is as tall as its tallest phase needs, so it does not change
+    // size while the sign-in moves along; the note under it always has its room.
+    bodyNatural: card.height + 16 + later.height
 
     function primary() {
         if (phase === "done")
@@ -86,7 +89,7 @@ SetupStep {
     Panel {
         id: card
         width: parent.width
-        height: Math.min(step.bodyHeight, step.compact ? 236 : 272)
+        height: Math.max(left.need, right.need) + 52
         radius: Theme.radiusXl
 
         readonly property real split: Math.round(width * 0.58)
@@ -107,18 +110,29 @@ SetupStep {
             width: card.split - 56
             height: parent.height - 52
 
+            readonly property real need: Math.max(
+                idleColumn.height + 34,
+                codePlate.y + codePlate.height + 18 + waitRow.height,
+                doneGroup.height,
+                failGroup.height)
+
             Phase {
                 current: step.phase === "idle" || step.phase === "opening"
 
                 Column {
+                    id: idleColumn
                     width: parent.width
                     spacing: 16
 
                     Label {
+                        width: parent.width
                         text: step.phase === "opening" ? qsTr("Opening your browser") : qsTr("What happens when you sign in")
                         role: "heading"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                     }
                     Column {
+                        width: parent.width
                         spacing: 11
 
                         Repeater {
@@ -128,20 +142,26 @@ SetupStep {
                                 { icon: "check", text: qsTr("Portal picks up your player name and skin, and you are in.") }
                             ]
 
-                            Row {
+                            Item {
                                 id: beat
                                 required property var modelData
-                                spacing: 12
+                                width: parent.width
+                                height: beatText.height
 
                                 Icon {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    y: Math.round((beatText.font.pixelSize * 1.3 - height) / 2)
                                     name: beat.modelData.icon
                                     size: 15
                                     color: Theme.textDim
                                 }
                                 Label {
+                                    id: beatText
+                                    x: 27
+                                    width: parent.width - 27
                                     text: beat.modelData.text
                                     color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
                                 }
                             }
                         }
@@ -168,8 +188,11 @@ SetupStep {
 
                 Label {
                     id: codeTitle
+                    width: parent.width
                     text: step.phase === "checking" ? qsTr("Checking your account") : qsTr("Enter this code at %1").arg(Setup.verifyUrl)
                     role: "heading"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
 
                 Rectangle {
@@ -223,23 +246,29 @@ SetupStep {
                     onClicked: Setup.copyCode()
                 }
 
-                Row {
+                // Wraps under the label when the card is narrow.
+                Flow {
+                    id: waitRow
                     anchors.bottom: parent.bottom
+                    width: parent.width
                     spacing: 10
 
-                    Spinner {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 16
-                        running: step.busy
-                    }
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: step.phase === "checking" ? qsTr("Making sure Minecraft is on this account")
-                            : qsTr("Waiting for you in the browser. The code is good for %1.").arg(Units.clock(Setup.codeSecondsLeft))
-                        color: Theme.textMuted
+                    Row {
+                        spacing: 10
+
+                        Spinner {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 16
+                            running: step.busy && parent.visible
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: step.phase === "checking" ? qsTr("Making sure Minecraft is on this account")
+                                : qsTr("Waiting for you in the browser. The code is good for %1.").arg(Units.clock(Setup.codeSecondsLeft))
+                            color: Theme.textMuted
+                        }
                     }
                     Button {
-                        anchors.verticalCenter: parent.verticalCenter
                         visible: step.phase === "waiting"
                         variant: "ghost"
                         size: "sm"
@@ -250,111 +279,154 @@ SetupStep {
                 }
             }
 
+            // Done and failed keep their words together in the middle of the
+            // card, so there is no hole between a heading and a footnote.
             Phase {
                 current: step.phase === "done"
 
-                Avatar {
-                    id: face
-                    size: step.compact ? 64 : 76
-                    name: Setup.account ? Setup.account.name : ""
-                    image: Setup.account ? Setup.account.face : ""
-                }
                 Column {
-                    anchors.left: face.right
-                    anchors.leftMargin: 18
-                    anchors.verticalCenter: face.verticalCenter
-                    spacing: 3
+                    id: doneGroup
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    spacing: 14
 
-                    Label {
-                        text: Setup.account ? Setup.account.name : ""
-                        role: "heading"
-                    }
-                    Row {
-                        spacing: 6
+                    Item {
+                        width: parent.width
+                        height: face.height
 
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "circle-check"
-                            size: 14
-                            color: Theme.positive
+                        Avatar {
+                            id: face
+                            size: step.compact ? 64 : 76
+                            name: Setup.account ? Setup.account.name : ""
+                            image: Setup.account ? Setup.account.face : ""
                         }
-                        Label {
-                            text: qsTr("Signed in with Microsoft. Minecraft: Java Edition is on this account.")
-                            color: Theme.textMuted
+                        Column {
+                            anchors.left: face.right
+                            anchors.leftMargin: 18
+                            anchors.right: parent.right
+                            anchors.verticalCenter: face.verticalCenter
+                            spacing: 4
+
+                            Label {
+                                width: parent.width
+                                text: Setup.account ? Setup.account.name : ""
+                                role: "heading"
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Row {
+                                width: parent.width
+                                spacing: 6
+
+                                Icon {
+                                    y: 2
+                                    name: "circle-check"
+                                    size: 14
+                                    color: Theme.positive
+                                }
+                                Label {
+                                    width: parent.width - 20
+                                    text: qsTr("Signed in with Microsoft. Minecraft: Java Edition is on this account.")
+                                    color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
+                                }
+                            }
                         }
                     }
-                }
-                Button {
-                    anchors.bottom: parent.bottom
-                    variant: "ghost"
-                    size: "sm"
-                    x: -10
-                    text: qsTr("Use a different account")
-                    onClicked: Setup.signOut()
+                    Button {
+                        x: -10
+                        variant: "ghost"
+                        size: "sm"
+                        text: qsTr("Use a different account")
+                        onClicked: Setup.signOut()
+                    }
                 }
             }
 
             Phase {
                 current: step.phase === "failed"
 
-                Rectangle {
-                    id: failTile
-                    width: 44
-                    height: 44
-                    radius: 12
-                    color: Theme.alpha(Theme.danger, 0.14)
-
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "circle-alert"
-                        size: 20
-                        color: Theme.danger
-                    }
-                }
                 Column {
-                    anchors.left: failTile.right
-                    anchors.leftMargin: 16
-                    anchors.right: parent.right
-                    spacing: 5
+                    id: failGroup
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    spacing: 16
 
-                    Label {
-                        text: qsTr("Sign-in did not finish")
-                        role: "heading"
+                    Item {
+                        width: parent.width
+                        height: Math.max(failTile.height, failColumn.height)
+
+                        Rectangle {
+                            id: failTile
+                            width: 44
+                            height: 44
+                            radius: 12
+                            color: Theme.alpha(Theme.danger, 0.14)
+
+                            Icon {
+                                anchors.centerIn: parent
+                                name: "circle-alert"
+                                size: 20
+                                color: Theme.danger
+                            }
+                        }
+                        Column {
+                            id: failColumn
+                            anchors.left: failTile.right
+                            anchors.leftMargin: 16
+                            anchors.right: parent.right
+                            spacing: 5
+
+                            Label {
+                                width: parent.width
+                                text: qsTr("Sign-in did not finish")
+                                role: "heading"
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Label {
+                                width: parent.width
+                                text: Setup.signInError
+                                color: Theme.textMuted
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                lineHeight: 1.35
+                            }
+                        }
                     }
                     Label {
                         width: parent.width
-                        text: Setup.signInError
-                        color: Theme.textMuted
+                        text: qsTr("Nothing was saved. Try again gets you a fresh code.")
+                        role: "small"
+                        color: Theme.textDim
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        lineHeight: 1.35
                     }
-                }
-                Label {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    text: qsTr("Nothing was saved. Try again gets you a fresh code.")
-                    role: "small"
-                    color: Theme.textDim
                 }
             }
         }
 
         // Right: what an account is for, or the phone shortcut while waiting.
         Item {
+            id: right
             x: card.split + 28
             y: 26
             width: card.width - card.split - 56
             height: parent.height - 52
 
+            readonly property real need: Math.max(facts.height, qrPlate.height)
+
             Phase {
                 current: step.phase !== "waiting" && step.phase !== "checking"
 
                 Column {
+                    id: facts
                     width: parent.width
                     spacing: step.compact ? 10 : 14
 
                     Label {
+                        width: parent.width
                         text: step.phase === "done" ? qsTr("Ready to use") : qsTr("Needs an account")
                         role: "strong"
                         color: Theme.textMuted
@@ -447,21 +519,30 @@ SetupStep {
     }
 
     Row {
+        id: later
         anchors.top: card.bottom
         anchors.topMargin: 16
+        width: parent.width
         spacing: 8
-        visible: (step.phase === "idle" || step.phase === "failed") && step.bodyHeight - card.height > 40
+        opacity: step.phase === "idle" || step.phase === "failed" ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.fast }
+        }
 
         Icon {
-            anchors.verticalCenter: parent.verticalCenter
+            y: 1
             name: "info"
             size: 14
             color: Theme.textDim
         }
         Label {
+            width: parent.width - 22
             text: qsTr("Later is fine. Installing, mods and settings all work without an account; only the three things above wait for it.")
             role: "small"
             color: Theme.textDim
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
         }
     }
 }

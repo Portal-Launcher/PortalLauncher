@@ -14,6 +14,7 @@ SetupStep {
 
     title: qsTr("Performance")
     lead: qsTr("No questions here. Portal looked at this PC and set itself up; change anything that looks wrong.")
+    bodyNatural: specs.height + (compact ? 6 : 14) + decisionsPanel.height
 
     function primary() {
         editing = ""
@@ -34,7 +35,8 @@ SetupStep {
         readonly property bool open: step.editing === key
 
         width: parent.width
-        height: step.compact ? 66 : 78
+        // a long explanation wraps and the row grows with it
+        height: Math.max(step.compact ? 66 : 78, texts.height + 28)
 
         Rectangle {
             x: 16
@@ -48,10 +50,11 @@ SetupStep {
                 anchors.centerIn: parent
                 name: decision.iconName
                 size: 17
-                color: Theme.accentText
+                color: Theme.textMuted
             }
         }
         Column {
+            id: texts
             x: 66
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - side.width - 36
@@ -62,6 +65,8 @@ SetupStep {
                 text: decision.title
                 role: "strong"
                 font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
             }
             Label {
                 width: parent.width
@@ -69,8 +74,7 @@ SetupStep {
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
-                elide: Text.ElideRight
-                maximumLineCount: 2
+                elide: Text.ElideNone
                 lineHeight: 1.25
             }
         }
@@ -134,7 +138,7 @@ SetupStep {
 
                 // the memory tile says little, so the two long names get the room
                 width: index === 2 ? Math.round((specs.width - 24) * 0.2) : Math.round((specs.width - 24) * 0.4)
-                height: step.compact ? 50 : 58
+                height: Math.max(step.compact ? 50 : 58, specText.height + 8)
 
                 Icon {
                     y: 3
@@ -143,6 +147,7 @@ SetupStep {
                     color: Theme.textDim
                 }
                 Column {
+                    id: specText
                     x: 32
                     width: parent.width - 32
                     spacing: 2
@@ -151,12 +156,16 @@ SetupStep {
                         width: parent.width
                         text: spec.modelData.value
                         role: "title"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                     }
                     Label {
                         width: parent.width
                         text: spec.modelData.label + ", " + spec.modelData.detail
                         role: "small"
                         color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                     }
                 }
             }
@@ -165,6 +174,7 @@ SetupStep {
 
     // What was decided from it.
     Panel {
+        id: decisionsPanel
         anchors.top: specs.bottom
         anchors.topMargin: step.compact ? 6 : 14
         width: parent.width
@@ -178,7 +188,7 @@ SetupStep {
                 key: "memory"
                 iconName: "memory-stick"
                 title: qsTr("Memory for Minecraft")
-                detail: qsTr("A quarter of what this PC has. Enough for large modpacks, and Windows keeps the rest.")
+                detail: qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(step.hw.memoryMb))
                 value: Units.memory(Setup.memoryMb)
 
                 Label {

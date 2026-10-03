@@ -21,9 +21,15 @@ Item {
     readonly property real rightWidth: wide ? host.usable - gap - leftWidth : host.usable
 
     property var pendingUpdates: []
+    property int heldUpdates: 0
+
+    // After a crash: the last set that closed the game cleanly, and what going back would change.
+    readonly property var lastGood: detail.health.crash !== null && detail.content.items.length > 0 ? detail.content.lastGoodBefore(detail.health.crash.when) : null
+    readonly property var goodDiff: lastGood ? detail.content.snapshotDiff(lastGood) : []
 
     function refreshUpdates() {
-        pendingUpdates = detail.content.items.filter(it => it.updateVersion.length > 0)
+        pendingUpdates = detail.content.items.filter(it => it.hasUpdate)
+        heldUpdates = detail.content.items.filter(it => it.pinned && it.updateVersion.length > 0).length
     }
 
     function gigabytes(mb) {
@@ -47,6 +53,14 @@ Item {
         contentWidth: width
         contentHeight: tab.wide ? Math.max(leftColumn.height, rightColumn.height) : leftColumn.height + tab.gap + rightColumn.height
         boundsBehavior: Flickable.StopAtBounds
+
+        // A flickable does not start at its top margin by itself.
+        property real lastTop: topMargin
+        onTopMarginChanged: {
+            contentY -= topMargin - lastTop
+            lastTop = topMargin
+        }
+        Component.onCompleted: contentY = originY - topMargin
 
         SmoothWheel {
             flickable: flick
@@ -97,65 +111,84 @@ Item {
                         required property var modelData
                         required property int index
                         readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
+                        readonly property bool offersGoodSet: modelData.kind === "crash" && tab.goodDiff.length > 0
 
                         width: parent.width
-                        height: Math.max(54, words.height + 22)
+                        height: top.height + (offersGoodSet ? goodSet.height + 14 : 0)
 
-                        Rectangle {
-                            visible: problem.index > 0
+                        Item {
+                            id: top
                             width: parent.width
-                            height: 1
-                            color: Theme.line
+                            height: Math.max(54, words.height + 22)
+
+                            Rectangle {
+                                visible: problem.index > 0
+                                width: parent.width
+                                height: 1
+                                color: Theme.line
+                            }
+                            Icon {
+                                y: 15
+                                name: problem.modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
+                                size: 17
+                                color: problem.modelData.severity === "warning" ? Theme.warning : Theme.danger
+                            }
+                            Column {
+                                id: words
+                                x: 29
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - x - fixes.width - 14
+                                spacing: 2
+
+                                Label {
+                                    width: parent.width
+                                    text: problem.modelData.title
+                                    role: "strong"
+                                    wrapMode: Text.WordWrap
+                                    elide: Text.ElideNone
+                                }
+                                Label {
+                                    width: parent.width
+                                    text: problem.modelData.detail
+                                    role: "small"
+                                    color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 3
+                                    lineHeight: 1.25
+                                }
+                            }
+                            Row {
+                                id: fixes
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+
+                                IconButton {
+                                    visible: problem.modelData.kind === "crash"
+                                    iconName: "scroll-text"
+                                    tip: qsTr("Open the log")
+                                    onClicked: tab.host.openTab("logs")
+                                }
+                                Button {
+                                    objectName: "fix-" + problem.modelData.problemId
+                                    text: problem.modelData.fixLabel
+                                    busy: problem.fixing
+                                    enabled: tab.detail.health.fixing.length === 0 || problem.fixing
+                                    onClicked: tab.detail.health.fix(problem.modelData.problemId)
+                                }
+                            }
                         }
-                        Icon {
-                            y: 15
-                            name: problem.modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
-                            size: 17
-                            color: problem.modelData.severity === "warning" ? Theme.warning : Theme.danger
-                        }
-                        Column {
-                            id: words
+
+                        InstanceGoodSet {
+                            id: goodSet
+                            objectName: "goodSet"
+                            visible: problem.offersGoodSet
+                            y: top.height
                             x: 29
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - x - fixes.width - 14
-                            spacing: 2
-
-                            Label {
-                                width: parent.width
-                                text: problem.modelData.title
-                                role: "strong"
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideNone
-                            }
-                            Label {
-                                width: parent.width
-                                text: problem.modelData.detail
-                                role: "small"
-                                color: Theme.textMuted
-                                wrapMode: Text.WordWrap
-                                maximumLineCount: 3
-                                lineHeight: 1.25
-                            }
-                        }
-                        Row {
-                            id: fixes
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-
-                            IconButton {
-                                visible: problem.modelData.kind === "crash"
-                                iconName: "scroll-text"
-                                tip: qsTr("Open the log")
-                                onClicked: tab.host.openTab("logs")
-                            }
-                            Button {
-                                objectName: "fix-" + problem.modelData.problemId
-                                text: problem.modelData.fixLabel
-                                busy: problem.fixing
-                                enabled: tab.detail.health.fixing.length === 0 || problem.fixing
-                                onClicked: tab.detail.health.fix(problem.modelData.problemId)
-                            }
+                            width: parent.width - 29
+                            snapshot: tab.lastGood
+                            diff: tab.goodDiff
+                            onGoBack: tab.host.goBackToGood(tab.lastGood)
                         }
                     }
                 }
@@ -278,6 +311,24 @@ Item {
                     role: "small"
                     color: Theme.textDim
                 }
+                Row {
+                    visible: tab.heldUpdates > 0
+                    topPadding: 8
+                    spacing: 6
+
+                    Icon {
+                        name: "pin"
+                        size: 12
+                        color: Theme.textDim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        text: Format.count(tab.heldUpdates, qsTr("1 pinned mod has a newer version and is skipped"), qsTr("%1 pinned mods have newer versions and are skipped"))
+                        role: "small"
+                        color: Theme.textDim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
                 Label {
                     visible: tab.pendingUpdates.length === 0
                     width: parent.width
@@ -333,17 +384,19 @@ Item {
                             radius: 8
                             color: Theme.raised
 
-                            Icon {
-                                anchors.centerIn: parent
-                                visible: !worldArt.ready
-                                name: "globe"
-                                size: 16
-                                color: Theme.textDim
+                            Loader {
+                                anchors.fill: parent
+                                active: String(worldRow.modelData.icon).length === 0
+                                sourceComponent: PixelGlyph {
+                                    name: worldRow.modelData.folder
+                                    cornerRadius: 8
+                                }
                             }
                             Cover {
                                 id: worldArt
                                 anchors.fill: parent
                                 radius: 8
+                                visible: String(worldRow.modelData.icon).length > 0
                                 source: worldRow.modelData.icon
                                 decodeSize: Qt.size(128, 72)
                             }
@@ -572,9 +625,10 @@ Item {
                         lineHeight: 1.3
                     }
                     Button {
+                        objectName: "shareButton"
                         iconName: "send"
                         text: qsTr("Share with friends")
-                        onClicked: sharePanel.sharing.share()
+                        onClicked: ShareFlow.share(tab.inst, "")
                     }
                 }
 
@@ -596,6 +650,7 @@ Item {
                                     z: 10 - index
                                     size: 30
                                     name: modelData.name
+                                    image: sharePanel.sharing.faceOf(modelData.name)
                                     presence: modelData.upToDate ? "" : "away"
                                 }
                             }
@@ -659,9 +714,10 @@ Item {
                         Button {
                             visible: sharePanel.sharing.role === "owner"
                             variant: "ghost"
+                            objectName: "inviteButton"
                             iconName: "user-plus"
                             text: qsTr("Invite")
-                            onClicked: sharePanel.sharing.invite()
+                            onClicked: ShareFlow.share(tab.inst, "invite")
                         }
                     }
                 }
@@ -691,8 +747,8 @@ Item {
                     }
                     Label {
                         text: parent.value
-                        role: "heading"
-                        tabular: true
+                        role: "display"
+                        font.pixelSize: 30
                     }
                     Label {
                         width: parent.width
@@ -723,6 +779,7 @@ Item {
                     }
                     Switch {
                         objectName: "boostSwitch"
+                        quiet: true
                         anchors.right: parent.right
                         y: 4
                         checked: perfPanel.prefs.boost

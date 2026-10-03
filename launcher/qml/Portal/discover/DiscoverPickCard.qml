@@ -4,7 +4,8 @@ import Portal.Backend
 import "../Format.js" as Format
 import "DiscoverUtil.js" as Util
 
-// A compact result for the front page shelves.
+// A compact result for the front page shelves. The description gets two lines
+// across the whole card; the action sits on the bottom row.
 Item {
     id: pick
 
@@ -19,7 +20,7 @@ Item {
 
     readonly property bool hot: hover.hovered || activeFocus
 
-    implicitHeight: 84
+    implicitHeight: 106
     activeFocusOnTab: true
 
     Accessible.role: Accessible.Button
@@ -32,7 +33,7 @@ Item {
     function act() {
         if (card.kind === "failed")
             Discover.retry(card.job)
-        else if (card.actionable)
+        else if (card.primary)
             pick.installRequested(button)
     }
 
@@ -71,7 +72,7 @@ Item {
 
     DiscoverIcon {
         x: 14
-        anchors.verticalCenter: parent.verticalCenter
+        y: 14
         size: 48
         source: pick.hit ? pick.hit.icon : ""
         name: pick.hit ? pick.hit.title : ""
@@ -80,7 +81,7 @@ Item {
     Label {
         x: 74
         y: 12
-        width: parent.width - x - side.width - 26
+        width: parent.width - x - 14
         text: pick.hit ? pick.hit.title : ""
         role: "strong"
         font.weight: Font.DemiBold
@@ -88,16 +89,20 @@ Item {
     Label {
         x: 74
         y: 32
-        width: parent.width - x - side.width - 26
+        width: parent.width - x - 14
         text: pick.hit ? pick.hit.summary : ""
         role: "small"
         color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
+        lineHeight: 1.1
     }
     Row {
         x: 74
-        y: 54
+        y: 74
         height: 16
         spacing: 8
+        width: parent.width - x - side.width - 28
 
         DiscoverSourceMark {
             anchors.verticalCenter: parent.verticalCenter
@@ -131,13 +136,14 @@ Item {
         id: side
         anchors.right: parent.right
         anchors.rightMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 10
         width: button.visible ? button.width : standing.width
         height: 28
 
         Button {
             id: button
-            visible: card.actionable || card.kind === "failed"
+            visible: card.primary || card.kind === "failed"
             size: "sm"
             focusPolicy: Qt.NoFocus
             variant: pick.hot && card.kind !== "failed" ? "primary" : "secondary"

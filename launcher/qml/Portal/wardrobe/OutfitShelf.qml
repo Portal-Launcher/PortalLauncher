@@ -62,7 +62,7 @@ Item {
             required property var modelData
 
             width: list.width
-            height: 84 + shelf.gap
+            height: 92 + shelf.gap
 
             Row {
                 x: shelf.bleed
@@ -79,7 +79,7 @@ Item {
 
                         objectName: outfit ? "outfit-" + outfit.outfitId : ""
                         width: shelf.cardWidth
-                        height: 84
+                        height: 92
                         outfit: rowItem.modelData[index] ?? null
                         skin: outfit ? Wardrobe.skinById(outfit.skinId) : null
                         capeFile: cape ? cape.file : ""

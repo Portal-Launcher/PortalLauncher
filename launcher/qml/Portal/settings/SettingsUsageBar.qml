@@ -7,7 +7,8 @@ import "SettingsText.js" as SettingsText
 Column {
     id: usage
 
-    // [{ key, name, detail, bytes }], in a fixed order; colors follow the position.
+    // [{ key, name, detail, bytes, color? }], in a fixed order; colors follow the
+    // position unless a part brings its own.
     property var parts: []
     property bool loading: false
 
@@ -20,6 +21,10 @@ Column {
         return raw.map(w => sum > room && sum > 0 ? w * room / sum : w)
     }
     property int focusIndex: -1
+
+    function colorOf(part, index) {
+        return part.color !== undefined ? part.color : Theme.series[index % Theme.series.length]
+    }
 
     width: parent ? parent.width : 0
     spacing: 14
@@ -49,7 +54,7 @@ Column {
                 bottomLeftRadius: index === 0 ? 4 : 1
                 topRightRadius: index === usage.parts.length - 1 ? 4 : 1
                 bottomRightRadius: index === usage.parts.length - 1 ? 4 : 1
-                color: Theme.series[index % Theme.series.length]
+                color: usage.colorOf(segment.modelData, index)
                 opacity: usage.focusIndex < 0 || usage.focusIndex === index ? 1 : 0.3
 
                 Behavior on opacity {
@@ -106,7 +111,7 @@ Column {
                     width: 10
                     height: 10
                     radius: 3
-                    color: Theme.series[entry.index % Theme.series.length]
+                    color: usage.colorOf(entry.modelData, entry.index)
                 }
                 Label {
                     x: 22

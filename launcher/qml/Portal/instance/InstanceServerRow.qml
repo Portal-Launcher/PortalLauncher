@@ -49,20 +49,24 @@ Item {
         color: row.hot ? Theme.hover : Theme.raised
         opacity: row.status === "unreachable" ? 0.5 : 1
 
-        Icon {
-            anchors.centerIn: parent
-            visible: !art.ready
-            name: "server"
-            size: 18
-            color: Theme.textDim
-        }
-        Cover {
-            id: art
+        // A server that ships no icon gets a pattern made from its address.
+        Loader {
             anchors.fill: parent
-            radius: 9
-            source: row.server ? row.server.icon : ""
-            pixelated: true
-            decodeSize: Qt.size(384, 216)
+            active: row.server !== null && String(row.server.icon).length === 0
+            sourceComponent: PixelGlyph {
+                name: row.server ? row.server.address : ""
+                cornerRadius: 9
+            }
+        }
+        Loader {
+            anchors.fill: parent
+            active: row.server !== null && String(row.server.icon).length > 0
+            sourceComponent: Cover {
+                radius: 9
+                source: row.server ? row.server.icon : ""
+                pixelated: true
+                decodeSize: Qt.size(384, 216)
+            }
         }
     }
 

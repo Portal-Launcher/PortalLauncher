@@ -35,7 +35,19 @@ SetupStep {
         host.leave(false)
     }
 
+    // The flow centers the portal and this text as one block.
+    readonly property real textHeight: block.height
+    readonly property var keepClear: [Qt.rect(block.x - 12, block.y - 8, block.width + 24, block.height + 16)]
+
+    Binding {
+        target: step.host
+        property: "doneText"
+        value: step.textHeight
+        restoreMode: Binding.RestoreNone
+    }
+
     Column {
+        id: block
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round(step.underPortal + (step.compact ? 0 : 8))
         width: Math.min(620, parent.width - 56)
@@ -66,7 +78,7 @@ SetupStep {
         Panel {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, lesson.width + 44)
-            height: step.compact ? 76 : 88
+            height: Math.max(step.compact ? 76 : 88, lesson.height + 32)
             radius: Theme.radiusXl
 
             Row {

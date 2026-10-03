@@ -72,17 +72,94 @@ Item {
             event.accepted = true
         }
 
-        delegate: InstanceServerRow {
+        // A list gives its rows no x of their own, so the row sits inside a full width slot.
+        delegate: Item {
+            id: slot
+
             required property var modelData
             required property int index
 
-            x: tab.host.gutter - 10
-            width: tab.host.usable + 20
-            server: modelData
-            current: tab.cursor === index && list.activeFocus
-            onJoinRequested: tab.servers.join(modelData)
-            onEditRequested: tab.edit(modelData)
-            onRemoveRequested: tab.askRemove(modelData)
+            width: list.width
+            height: 68
+
+            InstanceServerRow {
+                x: tab.host.gutter - 10
+                width: tab.host.usable + 20
+                height: parent.height
+                server: slot.modelData
+                current: tab.cursor === slot.index && list.activeFocus
+                onJoinRequested: tab.servers.join(slot.modelData)
+                onEditRequested: tab.edit(slot.modelData)
+                onRemoveRequested: tab.askRemove(slot.modelData)
+            }
+        }
+
+        footer: Item {
+            width: list.width
+            height: direct.height + 28
+
+            Panel {
+                id: direct
+                objectName: "directConnect"
+                x: tab.host.gutter
+                y: 20
+                width: tab.host.usable
+                height: narrow ? 128 : 82
+
+                readonly property bool narrow: width < 720
+                readonly property bool valid: directAddress.text.trim().length > 0 && directAddress.text.trim().indexOf(" ") < 0
+
+                function join() {
+                    if (!valid)
+                        return
+                    tab.servers.joinAddress(directAddress.text.trim())
+                }
+
+                Accessible.role: Accessible.Grouping
+                Accessible.name: qsTr("Join by address")
+
+                Column {
+                    x: 18
+                    y: 16
+                    width: direct.narrow ? parent.width - 36 : parent.width - 36 - 360
+                    spacing: 3
+
+                    Label {
+                        text: qsTr("Join by address")
+                        role: "title"
+                    }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Connect to a server without saving it. The game starts and goes straight in.")
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                }
+                Row {
+                    x: direct.narrow ? 18 : parent.width - width - 18
+                    y: direct.narrow ? 78 : 24
+                    spacing: 8
+
+                    TextField {
+                        id: directAddress
+                        objectName: "directAddress"
+                        width: direct.narrow ? Math.min(260, direct.width - 36 - 100) : 250
+                        iconName: "link"
+                        placeholderText: qsTr("play.example.net")
+                        invalid: text.length > 0 && !direct.valid
+                        onAccepted: direct.join()
+                    }
+                    Button {
+                        objectName: "directJoin"
+                        iconName: "play"
+                        text: qsTr("Join")
+                        enabled: direct.valid
+                        onClicked: direct.join()
+                    }
+                }
+            }
         }
     }
 

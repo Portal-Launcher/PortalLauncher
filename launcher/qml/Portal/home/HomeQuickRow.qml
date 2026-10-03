@@ -14,6 +14,9 @@ HomeRow {
     readonly property bool busy: instance !== null && (instance.running || instance.launching)
     readonly property color pingTone: !isServer ? Theme.textDim : entry.ping < 90 ? Theme.positive : entry.ping < 180 ? Theme.warning : Theme.danger
     readonly property real rightEdge: width - 54
+    // A server row has an address, ping and player count to fit; the name of the
+    // instance it starts only shows when there is room for all of it.
+    readonly property bool showInstance: !isServer || width >= 540
     readonly property string modeLabel: {
         if (!entry || isServer)
             return ""
@@ -99,6 +102,7 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Image {
+            visible: row.showInstance
             width: 14
             height: 14
             source: row.instance ? row.instance.icon : ""
@@ -108,6 +112,7 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
+            visible: row.showInstance
             width: Math.max(20, Math.min(implicitWidth, trailing.x - 14 - sub.x - x))
             text: row.instance ? row.instance.name : ""
             role: "small"
@@ -234,14 +239,14 @@ HomeRow {
         width: 32
         height: 32
         radius: 16
-        color: Theme.accent
+        color: Theme.text
 
         Icon {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: 1
             name: "play"
             size: 14
-            color: Theme.accentInk
+            color: Theme.window
         }
     }
     Loader {

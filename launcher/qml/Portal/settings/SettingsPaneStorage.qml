@@ -15,8 +15,18 @@ SettingsSection {
         pool: { name: qsTr("Shared download pool"), detail: qsTr("Game files and mods that several instances use, stored once") },
         caches: { name: qsTr("Caches"), detail: qsTr("Things Portal can download or rebuild again") },
         java: { name: qsTr("Java"), detail: qsTr("The Java versions Portal manages for you") },
-        backups: { name: qsTr("Backups"), detail: qsTr("Copies of worlds and settings made before risky changes") }
+        backups: { name: qsTr("Backups"), detail: qsTr("Copies of worlds and settings made before risky changes") },
+        archives: { name: qsTr("Archived instances"), detail: qsTr("Instances packed into one file each, out of your library") }
     })
+    // Instance that is waiting for a second click on Delete.
+    property string confirmId: ""
+    // The accent stays for the one button that does something; the chart borrows
+    // its other colors.
+    readonly property var partColors: ({
+        instances: Theme.series[2], pool: Theme.series[1], caches: Theme.series[3], java: Theme.series[4],
+        backups: Theme.series[0], archives: Theme.textDim
+    })
+
     readonly property var cacheNames: ({
         icons: { name: qsTr("Pictures of mods and packs"), detail: qsTr("Icons and screenshots shown while you browse. They download again as you look around.") },
         metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Rebuilt the next time Portal starts.") },
@@ -47,7 +57,121 @@ SettingsSection {
 
             below: SettingsUsageBar {
                 loading: Storage.scanning
-                parts: Storage.parts.map(p => ({ key: p.key, bytes: p.bytes, name: pane.partNames[p.key].name, detail: pane.partNames[p.key].detail }))
+                parts: Storage.parts.map(p => ({ key: p.key, bytes: p.bytes, name: pane.partNames[p.key].name, detail: pane.partNames[p.key].detail, color: pane.partColors[p.key] }))
+            }
+        }
+    }
+
+    // The instance list dialog is built the first time it is asked for.
+    Loader {
+        id: instancesDialog
+
+        readonly property bool opened: item !== null && item.opened
+
+        function openOn(tab) {
+            active = true
+            item.openOn(tab)
+        }
+
+        active: false
+        source: active ? "SettingsStorageDialog.qml" : ""
+    }
+
+    Connections {
+        target: Storage
+        function onArchived(instanceId, name, freed) {
+            if (!instancesDialog.opened)
+                SettingsUi.offerUndo(qsTr("Archived %1, %2 freed").arg(name).arg(SettingsText.bytes(freed)), () => Storage.restore("ar-" + instanceId))
+        }
+        function onRestored(name) {
+            if (!instancesDialog.opened)
+                App.toast("success", qsTr("%1 is back").arg(name), qsTr("It is in your library again."))
+        }
+        function onDeletedInstance(name, freed) {
+            if (!instancesDialog.opened)
+                App.toast("success", qsTr("Deleted %1").arg(name), qsTr("%1 freed.").arg(SettingsText.bytes(freed)))
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Instances")
+        caption: qsTr("Biggest first. Archive packs an instance into one file and takes it out of your library; Restore brings it back.")
+
+        SettingRow {
+            id: largestRow
+            label: qsTr("Taking the most room")
+            description: Storage.instances.length === 0 ? qsTr("No instances yet.")
+                       : qsTr("%1 using %2 between them.").arg(Format.count(Storage.instances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.instancesBytes))
+            keywords: "instances largest biggest size archive delete remove disk space pack compress"
+            iconName: "boxes"
+
+            Button {
+                objectName: "storageSeeAll"
+                enabled: Storage.instances.length > 0
+                text: qsTr("See all %1").arg(Storage.instances.length)
+                onClicked: instancesDialog.openOn("all")
+            }
+
+            below: Column {
+                x: -(largestRow.textInset + 16)
+                width: largestRow.width
+                visible: Storage.instances.length > 0
+
+                Repeater {
+                    model: Storage.instances.slice(0, 5)
+
+                    SettingsStorageRow {
+                        id: topRow
+
+                        required property var modelData
+                        required property int index
+
+                        width: parent.width
+                        row: modelData
+                        maxBytes: Storage.instances.length > 0 ? Storage.instances[0].bytes : 1
+                        first: index === 0
+                        confirming: pane.confirmId === modelData.instanceId
+                        progress: Storage.working[modelData.instanceId] ?? -1
+                        onArchive: Storage.archive(modelData.instanceId)
+                        onRemove: pane.confirmId = modelData.instanceId
+                        onCancelRemove: pane.confirmId = ""
+                        onConfirmRemove: {
+                            pane.confirmId = ""
+                            Storage.deleteInstance(modelData.instanceId)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Not played in %1 months").arg(Storage.staleMonths)
+            description: Storage.staleInstances.length > 0
+                         ? qsTr("%1 using %2. Archiving them would free about %3.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes)).arg(SettingsText.bytes(Storage.staleFreeable))
+                         : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(Format.count(Storage.longestIdle.idleDays, qsTr("1 day"), qsTr("%1 days")))
+                         : qsTr("Nothing yet.")
+            keywords: "stale old unused idle not played months archive free space"
+            iconName: "moon"
+
+            Button {
+                objectName: "storageReviewStale"
+                enabled: Storage.staleInstances.length > 0
+                text: qsTr("Review")
+                onClicked: instancesDialog.openOn("stale")
+            }
+        }
+
+        SettingRow {
+            present: Storage.archives.length > 0
+            label: qsTr("Archived instances")
+            description: qsTr("%1 packed into %2. Restore one and it returns to your library as it was.").arg(Format.count(Storage.archives.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.archivesBytes))
+            keywords: "archive archived restore packed zip"
+            iconName: "archive"
+
+            Button {
+                objectName: "storageOpenArchives"
+                text: qsTr("Open")
+                onClicked: instancesDialog.openOn("archived")
             }
         }
     }

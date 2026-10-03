@@ -17,7 +17,7 @@ Item {
     signal openInstanceRequested(string instanceId)
 
     readonly property string kind: card ? card.kind : "install"
-    readonly property bool hasButton: kind === "install" || kind === "pick" || kind === "update" || kind === "failed"
+    readonly property bool hasButton: kind === "install" || kind === "pick" || kind === "update" || kind === "failed" || kind === "blocked"
     readonly property bool busy: kind === "queued" || kind === "working"
     readonly property string captionText: card ? card.caption : ""
 
@@ -26,12 +26,13 @@ Item {
 
     Button {
         id: button
+        objectName: "discoverAction"
         visible: action.hasButton
         x: action.alignRight ? parent.width - width : 0
-        width: action.buttonWidth
+        width: Math.min(action.width, Math.max(action.buttonWidth, implicitWidth))
         focusPolicy: Qt.NoFocus
         variant: action.emphasized && action.kind !== "failed" ? "primary" : "secondary"
-        iconName: action.kind === "update" ? "arrow-up" : action.kind === "failed" ? "rotate-ccw" : action.kind === "pick" ? "plus" : "download"
+        iconName: action.kind === "update" ? "arrow-up" : action.kind === "failed" ? "rotate-ccw" : action.kind === "pick" ? "plus" : action.kind === "blocked" ? "external-link" : "download"
         trailingIconName: action.kind === "pick" ? "chevron-down" : ""
         text: action.card ? action.card.buttonText : ""
         onClicked: {
@@ -102,8 +103,8 @@ Item {
             iconName: "x"
             iconSize: 14
             focusPolicy: Qt.NoFocus
-            tip: action.kind === "queued" ? qsTr("Remove from queue") : qsTr("Cancel")
-            onClicked: Discover.cancel(action.card.job)
+            tip: action && action.kind === "queued" ? qsTr("Remove from queue") : qsTr("Cancel")
+            onClicked: if (action && action.card) Discover.cancel(action.card.job)
         }
     }
 

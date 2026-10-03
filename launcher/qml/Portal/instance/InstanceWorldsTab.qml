@@ -25,6 +25,25 @@ Item {
         return out
     }
 
+    // Deleting sends the world to the backups, so it is one click to take back.
+    function deleteWorld(world) {
+        worlds.remove(world)
+        host.offerUndo(qsTr("Moved \"%1\" to backups").arg(world.name), () => worlds.restoreRemoved(world))
+    }
+
+    // The entries are made when the menu opens, because the list of deleted worlds changes.
+    function showDeleted(anchor) {
+        while (deletedMenu.count > 0)
+            deletedMenu.takeItem(0).destroy()
+        for (const w of worlds.removed) {
+            deletedMenu.addItem(restoreEntry.createObject(null, {
+                world: w,
+                text: qsTr("Restore %1").arg(w.name.length > 30 ? w.name.substring(0, 29) + "..." : w.name)
+            }))
+        }
+        deletedMenu.popup(anchor, anchor.width - deletedMenu.width, anchor.height + 6)
+    }
+
     function showMenu(world, anchor) {
         worldMenu.target = world
         worldMenu.popup(anchor, 0, anchor.height + 4)
@@ -34,6 +53,8 @@ Item {
         if (c.what === "restore" && worlds.all.length > 0) {
             restore.world = worlds.all[0]
             restore.open()
+        } else if (c.what === "delete" && worlds.all.length > 0) {
+            deleteWorld(worlds.all[c.index || 0])
         } else if (c.what === "menu" && worlds.all.length > 0) {
             worldMenu.target = worlds.all[0]
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
@@ -141,6 +162,21 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
+            Button {
+                id: deletedButton
+                objectName: "deletedWorlds"
+                visible: tab.worlds.removed.length > 0
+                variant: "ghost"
+                iconName: "archive-restore"
+                text: qsTr("Deleted %1").arg(tab.worlds.removed.length)
+                tip: qsTr("Worlds you deleted are kept in backups")
+                onClicked: tab.showDeleted(deletedButton)
+
+                Menu {
+                    id: deletedMenu
+                    width: 300
+                }
+            }
             IconButton {
                 iconName: "folder-open"
                 tip: qsTr("Open the saves folder")
@@ -151,6 +187,16 @@ Item {
                 text: qsTr("Import a world")
                 onClicked: tab.worlds.importWorld()
             }
+        }
+    }
+
+    Component {
+        id: restoreEntry
+
+        MenuItem {
+            property var world: null
+            iconName: "archive-restore"
+            onTriggered: tab.worlds.restoreRemoved(world)
         }
     }
 
@@ -199,13 +245,7 @@ Item {
             text: qsTr("Delete")
             iconName: "trash-2"
             destructive: true
-            onTriggered: {
-                const w = worldMenu.target
-                tab.host.confirm(qsTr("Delete \"%1\"?").arg(w.name),
-                                 w.backups.length > 0 ? qsTr("The world is removed from this instance. Its %1 backups are kept, so you can still bring it back.").arg(w.backups.length)
-                                                      : qsTr("The world is removed from this instance and it has no backups. This cannot be undone."),
-                                 qsTr("Delete world"), () => tab.worlds.remove(w))
-            }
+            onTriggered: tab.deleteWorld(worldMenu.target)
         }
     }
 

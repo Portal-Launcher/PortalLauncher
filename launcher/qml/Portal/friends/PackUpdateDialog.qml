@@ -20,7 +20,7 @@ Dialog {
     readonly property var instance: pack ? Library.byId(pack.instanceId) : null
     readonly property int changeCount: update ? update.added.length + update.updated.length + update.removed.length : 0
     readonly property real room: parent ? parent.height - 48 - 140 : 480
-    readonly property real wanted: view === "review" ? (update ? 540 : 400) : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    readonly property real wanted: view === "review" ? (update ? 620 : 480) : view === "confirm" ? 300 : view === "leave" ? 170 : 210
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
 
     signal navigate(string page, var args)
@@ -99,8 +99,8 @@ Dialog {
                     id: scroll
                     objectName: "updateScroll"
                     anchors.top: parent.top
-                    anchors.bottom: reviewFooter.top
-                    anchors.bottomMargin: 16
+                    anchors.bottom: crashShare.top
+                    anchors.bottomMargin: 12
                     width: parent.width
                     clip: true
                     contentHeight: reviewColumn.height
@@ -110,7 +110,9 @@ Dialog {
                         flickable: scroll
                     }
 
-                    ScrollBar.vertical: ScrollBar {}
+                    ScrollBar.vertical: ScrollBar {
+                        persistent: true
+                    }
 
                     Column {
                         id: reviewColumn
@@ -236,10 +238,18 @@ Dialog {
                                     width: optionalBlock.width
                                     height: 44
 
+                                    PixelGlyph {
+                                        y: 8
+                                        width: 28
+                                        height: 28
+                                        cornerRadius: 7
+                                        name: choice.modelData.name
+                                    }
                                     Label {
                                         id: choiceName
+                                        x: 40
                                         y: 5
-                                        width: Math.min(implicitWidth, parent.width - 120)
+                                        width: Math.min(implicitWidth, parent.width - 40 - 120)
                                         text: choice.modelData.name
                                         role: "strong"
                                     }
@@ -262,14 +272,16 @@ Dialog {
                                         }
                                     }
                                     Label {
+                                        x: 40
                                         y: 24
-                                        width: parent.width - 70
+                                        width: parent.width - 40 - 70
                                         text: choice.modelData.detail
                                         role: "small"
                                         color: Theme.textDim
                                     }
                                     Switch {
                                         objectName: "optional-" + choice.modelData.modId
+                                        quiet: true
                                         anchors.right: parent.right
                                         anchors.rightMargin: 4
                                         anchors.verticalCenter: parent.verticalCenter
@@ -301,6 +313,57 @@ Dialog {
                             }
                         }
                         Item { width: 1; height: 4 }
+                    }
+                }
+
+                // What the owner can see if the pack crashes on this PC. Off until you turn it on.
+                Rectangle {
+                    id: crashShare
+                    anchors.bottom: reviewFooter.top
+                    anchors.bottomMargin: 14
+                    width: parent.width
+                    height: 56
+                    radius: Theme.radiusLg
+                    color: Theme.window
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Icon {
+                        x: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "shield-check"
+                        size: 16
+                        color: crashSwitch.checked ? Theme.positive : Theme.textDim
+                    }
+                    Label {
+                        x: 46
+                        y: 10
+                        width: parent.width - 46 - 76
+                        text: dialog.pack ? qsTr("Share crash summaries with %1").arg(dialog.pack.ownerName) : ""
+                        role: "strong"
+                    }
+                    Label {
+                        x: 46
+                        y: 30
+                        width: parent.width - 46 - 76
+                        text: dialog.pack ? qsTr("%1 sees which mod likely crashed the game. Never logs or files.").arg(dialog.pack.ownerName) : ""
+                        role: "small"
+                        color: Theme.textMuted
+                    }
+                    Switch {
+                        id: crashSwitch
+                        objectName: "shareCrashes"
+                        quiet: true
+                        anchors.right: parent.right
+                        anchors.rightMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        onToggled: if (dialog.pack) Sharing.setShareCrashes(dialog.pack, checked)
+                        Accessible.name: dialog.pack ? qsTr("Share crash summaries with %1").arg(dialog.pack.ownerName) : ""
+                    }
+                    Binding {
+                        target: crashSwitch
+                        property: "checked"
+                        value: dialog.pack ? dialog.pack.shareCrashes : false
                     }
                 }
 

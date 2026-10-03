@@ -1,0 +1,486 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "DiscoverUtil.js" as Util
+
+// Updating an installed modpack: what changes, what is kept, the update with its
+// progress, and the way back. The whole thing lives in one dialog so the owner
+// can follow it from the first look to Roll back without losing their place.
+Dialog {
+    id: dialog
+
+    property var hit: null
+    property string versionId: ""
+    property var plan: null
+    property var job: null
+    property string group: "updated"
+    property bool askBack: false
+
+    signal openInstanceRequested(string instanceId)
+
+    // review, confirmBack, working, updated, rolledBack, failed
+    readonly property string mode: {
+        const j = job
+        if (!j)
+            return askBack ? "confirmBack" : "review"
+        if (j.phase === "failed")
+            return "failed"
+        if (j.phase === "done")
+            return j.kind === "rollback" ? "rolledBack" : "updated"
+        return "working"
+    }
+    readonly property var back: hit ? Discover.canRollback(hit.id) : ({ available: false, version: "" })
+    readonly property real listHeight: Math.max(96, Math.min(176, (parent ? parent.height : 640) - 440))
+    readonly property var groups: plan ? [
+        { key: "added", label: qsTr("Added"), count: plan.added.length },
+        { key: "removed", label: qsTr("Removed"), count: plan.removed.length },
+        { key: "updated", label: qsTr("Updated"), count: plan.updated.length },
+        { key: "config", label: qsTr("Config"), count: plan.configChanged }
+    ] : []
+    readonly property var rows: {
+        if (!plan)
+            return []
+        switch (group) {
+        case "added": return plan.added.map(m => ({ title: m.title, change: m.version, tone: "add" }))
+        case "removed": return plan.removed.map(m => ({ title: m.title, change: m.version, tone: "remove" }))
+        case "updated": return plan.updated.map(m => ({ title: m.title, change: qsTr("%1 to %2").arg(m.from).arg(m.to), tone: "update" }))
+        }
+        const out = [{ title: qsTr("%1 config files change").arg(plan.configChanged), change: "", tone: "file" }]
+        for (const f of plan.configKept)
+            out.push({ title: f, change: qsTr("Yours is kept"), tone: "keep" })
+        return out
+    }
+
+    function openFor(target, version, intent) {
+        hit = target
+        versionId = version
+        askBack = intent === "rollback" && Discover.canRollback(target.id).available
+        plan = Discover.updatePlan(target.id, version)
+        const active = Discover.jobFor(target.id, "")
+        job = active && (active.kind === "update" || active.kind === "rollback") && active.phase !== "done" ? active : null
+        group = plan && plan.updated.length > 0 ? "updated" : plan && plan.added.length > 0 ? "added" : "config"
+        open()
+    }
+
+    function start() {
+        job = Discover.updatePack(hit.id, versionId)
+    }
+
+    function rollBack() {
+        job = Discover.rollback(hit.id)
+    }
+
+    width: Math.min(560, parent ? parent.width - 48 : 560)
+    title: {
+        const j = job
+        switch (mode) {
+        case "review": return hit ? qsTr("Update %1").arg(hit.title) : ""
+        case "confirmBack": return hit ? qsTr("Roll back %1").arg(hit.title) : ""
+        case "working": return j && j.kind === "rollback" ? qsTr("Rolling back to %1").arg(j.versionNumber) : j ? qsTr("Updating to %1").arg(j.versionNumber) : ""
+        case "updated": return qsTr("Updated to %1").arg(j.versionNumber)
+        case "rolledBack": return qsTr("Back on %1").arg(j.versionNumber)
+        case "failed": return j.kind === "rollback" ? qsTr("The roll back stopped") : qsTr("The update stopped")
+        }
+        return ""
+    }
+    subtitle: {
+        const j = job
+        switch (mode) {
+        case "review": return plan ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : ""
+        case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
+        case "working": return hit ? hit.title : ""
+        case "updated": return qsTr("The instance is up to date. The version it had before is kept, in case something is wrong.")
+        case "rolledBack": return qsTr("The instance is as it was. Your worlds and your own mods were not touched.")
+        case "failed": return j.error
+        }
+        return ""
+    }
+
+    // Review: the two versions, what changed, and what stays.
+    Item {
+        visible: dialog.mode === "review" && dialog.plan !== null
+        width: parent.width
+        height: 56
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.radius
+            color: Theme.raised
+            border.width: 1
+            border.color: Theme.line
+        }
+        Row {
+            x: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+
+            Label {
+                text: dialog.plan ? dialog.plan.from : ""
+                role: "title"
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Icon {
+                name: "arrow-right"
+                size: 16
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: dialog.plan ? dialog.plan.to : ""
+                role: "title"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Column {
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+
+            Label {
+                anchors.right: parent.right
+                text: dialog.plan ? qsTr("%1 to download").arg(Util.fileSize(dialog.plan.size)) : ""
+                role: "small"
+                color: Theme.textMuted
+            }
+            Label {
+                anchors.right: parent.right
+                text: qsTr("About a minute")
+                role: "caption"
+                color: Theme.textDim
+            }
+        }
+    }
+
+    Tabs {
+        objectName: "packUpdateTabs"
+        visible: dialog.mode === "review" && dialog.plan !== null
+        width: parent.width
+        tabs: dialog.groups
+        current: dialog.group
+        onPicked: key => {
+            dialog.group = key
+            current = Qt.binding(() => dialog.group)
+        }
+    }
+
+    ListView {
+        id: list
+        visible: dialog.mode === "review" && dialog.plan !== null
+        width: parent.width
+        height: dialog.listHeight
+        clip: true
+        model: dialog.rows
+        boundsBehavior: Flickable.StopAtBounds
+
+        ScrollBar.vertical: ScrollBar {}
+
+        Label {
+            visible: list.count === 0
+            anchors.centerIn: parent
+            text: qsTr("Nothing here")
+            color: Theme.textDim
+        }
+
+        delegate: Item {
+            id: change
+
+            required property var modelData
+
+            width: list.width
+            height: 36
+
+            Loader {
+                x: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 22
+                height: 22
+                sourceComponent: change.modelData.tone === "file" || change.modelData.tone === "keep" ? fileMark : glyphMark
+            }
+            Component {
+                id: glyphMark
+                PixelGlyph {
+                    name: change.modelData.title
+                    cornerRadius: 5
+                }
+            }
+            Component {
+                id: fileMark
+                Icon {
+                    name: change.modelData.tone === "keep" ? "shield-check" : "file-cog"
+                    size: 18
+                    color: change.modelData.tone === "keep" ? Theme.positive : Theme.textMuted
+                }
+            }
+
+            Label {
+                x: 38
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - changeText.width - 22
+                text: change.modelData.title
+                role: "strong"
+            }
+            Label {
+                id: changeText
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, parent.width * 0.5)
+                horizontalAlignment: Text.AlignRight
+                text: change.modelData.change
+                role: "small"
+                tabular: true
+                color: change.modelData.tone === "add" ? Theme.positive : change.modelData.tone === "remove" ? Theme.danger : change.modelData.tone === "update" ? Theme.info : Theme.textMuted
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: Theme.line
+                opacity: 0.6
+            }
+        }
+    }
+
+    Column {
+        visible: (dialog.mode === "review" || dialog.mode === "confirmBack") && dialog.plan !== null
+        width: parent.width
+        spacing: 6
+
+        Label {
+            text: qsTr("What stays")
+            role: "meta"
+            color: Theme.textDim
+        }
+        Repeater {
+            model: dialog.plan ? dialog.plan.keeps : []
+
+            Item {
+                id: kept
+
+                required property var modelData
+
+                width: parent.width
+                height: 22
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "circle-check"
+                    size: 15
+                    color: Theme.positive
+                }
+                Label {
+                    id: keptLabel
+                    x: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: kept.modelData.label
+                    role: "strong"
+                }
+                Label {
+                    anchors.left: keptLabel.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: kept.modelData.detail
+                    role: "small"
+                    color: Theme.textDim
+                }
+            }
+        }
+    }
+
+    // Working: progress through the stages.
+    Column {
+        visible: dialog.mode === "working"
+        width: parent.width
+        spacing: 10
+
+        Item {
+            width: parent.width
+            height: 20
+
+            Label {
+                width: parent.width - pct.width - 10
+                text: dialog.job ? dialog.job.stage : ""
+                role: "strong"
+            }
+            Label {
+                id: pct
+                anchors.right: parent.right
+                text: dialog.job ? qsTr("%1%").arg(Math.round(dialog.job.progress * 100)) : ""
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
+            }
+        }
+        ProgressBar {
+            objectName: "packUpdateProgress"
+            width: parent.width
+            value: dialog.job ? dialog.job.progress : 0
+        }
+        Label {
+            width: parent.width
+            text: dialog.job && dialog.job.kind === "rollback" ? qsTr("Your worlds are not touched. You can close this window; it carries on in the queue.") : qsTr("Your worlds and your own mods are not touched. You can close this window; it carries on in the queue.")
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.25
+        }
+    }
+
+    // Updated or rolled back: what happened, and the way back.
+    Column {
+        visible: dialog.mode === "updated" || dialog.mode === "rolledBack"
+        width: parent.width
+        spacing: 10
+
+        Rectangle {
+            width: parent.width
+            height: doneRow.height + 24
+            radius: Theme.radius
+            color: Theme.raised
+            border.width: 1
+            border.color: Theme.line
+
+            Row {
+                id: doneRow
+                x: 14
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 28
+                spacing: 10
+
+                Icon {
+                    name: "circle-check"
+                    size: 20
+                    color: Theme.positive
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    width: parent.width - 30
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: {
+                        if (dialog.mode === "rolledBack")
+                            return qsTr("%1 is running again. Updating is still one click away.").arg(dialog.job ? dialog.job.versionNumber : "")
+                        const p = dialog.plan
+                        return p ? qsTr("%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length).arg(p.configChanged) : ""
+                    }
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+        }
+        Label {
+            visible: dialog.mode === "updated" && dialog.back.available
+            width: parent.width
+            text: qsTr("Not right? Roll back puts %1 back, with your worlds and your own mods as they are.").arg(dialog.back.version)
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.25
+        }
+    }
+
+    // Failed: nothing was changed.
+    Rectangle {
+        visible: dialog.mode === "failed"
+        width: parent.width
+        height: failRow.height + 24
+        radius: Theme.radius
+        color: Theme.alpha(Theme.danger, 0.08)
+        border.width: 1
+        border.color: Theme.alpha(Theme.danger, 0.3)
+
+        Row {
+            id: failRow
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 28
+            spacing: 10
+
+            Icon {
+                name: "circle-alert"
+                size: 20
+                color: Theme.danger
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                width: parent.width - 30
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Nothing was changed. The instance still runs %1.").arg(dialog.job ? dialog.job.fromVersion : "")
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+        }
+    }
+
+    actions: [
+        Button {
+            objectName: "packUpdateCancel"
+            visible: dialog.mode === "review" || dialog.mode === "failed" || dialog.mode === "confirmBack"
+            text: dialog.mode === "failed" ? qsTr("Close") : qsTr("Cancel")
+            onClicked: dialog.close()
+        },
+        Button {
+            objectName: "packUpdateConfirm"
+            visible: dialog.mode === "review" && dialog.plan !== null
+            variant: "primary"
+            iconName: "arrow-up"
+            text: dialog.plan ? qsTr("Update to %1").arg(Util.versionLabel(dialog.plan.to)) : ""
+            onClicked: dialog.start()
+        },
+        Button {
+            objectName: "packRollbackConfirm"
+            visible: dialog.mode === "confirmBack"
+            variant: "primary"
+            iconName: "undo-2"
+            text: qsTr("Roll back to %1").arg(Util.versionLabel(dialog.back.version))
+            onClicked: dialog.rollBack()
+        },
+        Button {
+            objectName: "packUpdateRetry"
+            visible: dialog.mode === "failed"
+            variant: "primary"
+            iconName: "rotate-ccw"
+            text: qsTr("Try again")
+            onClicked: dialog.job.kind === "rollback" ? dialog.rollBack() : dialog.start()
+        },
+        Button {
+            visible: dialog.mode === "working"
+            text: qsTr("Hide")
+            onClicked: dialog.close()
+        },
+        Button {
+            objectName: "packRollback"
+            visible: dialog.mode === "updated" && dialog.back.available
+            iconName: "undo-2"
+            text: qsTr("Roll back to %1").arg(Util.versionLabel(dialog.back.version))
+            onClicked: dialog.rollBack()
+        },
+        Button {
+            visible: dialog.mode === "updated"
+            text: qsTr("Open instance")
+            onClicked: {
+                dialog.close()
+                dialog.openInstanceRequested(dialog.plan.instanceId)
+            }
+        },
+        Button {
+            objectName: "packUpdateAgain"
+            visible: dialog.mode === "rolledBack"
+            text: qsTr("Update again")
+            onClicked: {
+                dialog.job = null
+                dialog.askBack = false
+                dialog.plan = Discover.updatePlan(dialog.hit.id, dialog.versionId)
+            }
+        },
+        Button {
+            objectName: "packUpdateDone"
+            visible: dialog.mode === "updated" || dialog.mode === "rolledBack"
+            variant: "primary"
+            text: qsTr("Done")
+            onClicked: dialog.close()
+        }
+    ]
+}

@@ -10,6 +10,8 @@ Item {
     property var skins: []            // what to show, already filtered
     property string selectedId: ""
     property string menuSkinId: ""    // the card whose menu is open
+    property bool keyNav: false       // the selection is being moved with the keyboard
+    property bool pointerFocus: false
 
     signal picked(var skin)
     signal wearRequested(var skin)
@@ -48,6 +50,14 @@ Item {
         }
     }
 
+    // Hands the keyboard to the grid without drawing the focus ring.
+    function focusQuietly() {
+        pointerFocus = true
+        list.forceActiveFocus()
+        pointerFocus = false
+        keyNav = false
+    }
+
     // Arrow keys walk the grid in reading order.
     function moveSelection(delta) {
         if (skins.length === 0)
@@ -83,7 +93,14 @@ Item {
 
         ScrollBar.vertical: ScrollBar {}
 
+        // The focus ring is for the keyboard. A click moves focus here too, quietly.
+        onActiveFocusChanged: {
+            if (activeFocus && !shelf.pointerFocus)
+                shelf.keyNav = true
+        }
+
         Keys.onPressed: event => {
+            shelf.keyNav = true
             const at = shelf.indexOfSelected()
             const here = at >= 0 ? shelf.skins[at] : null
             if (event.key === Qt.Key_Right) {
@@ -139,9 +156,9 @@ Item {
                         selected: skin !== null && shelf.selectedId === skin.skinId
                         wearing: skin !== null && !Wardrobe.loading && Wardrobe.current.skinId === skin.skinId
                         menuOpen: skin !== null && shelf.menuSkinId === skin.skinId
-                        keyboardFocus: list.activeFocus
+                        keyboardFocus: list.activeFocus && shelf.keyNav
                         onPicked: {
-                            list.forceActiveFocus()
+                            shelf.focusQuietly()
                             shelf.picked(skin)
                         }
                         onWearRequested: shelf.wearRequested(skin)

@@ -199,6 +199,11 @@ Dialog {
                         onTabChanged: dialog.tab = tab
                         onStopRequested: dialog.view = "stop"
                         onFinished: dialog.close()
+                        onInstanceRequested: {
+                            const id = dialog.instance.instanceId
+                            dialog.close()
+                            dialog.navigate("instance", { id: id })
+                        }
                     }
                 }
                 Loader {

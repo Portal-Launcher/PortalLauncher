@@ -136,7 +136,7 @@ FocusScope {
                         height: day.modelData.seconds < 60 || week.peak <= 0 ? 3 : Math.max(6, Math.round(66 * day.modelData.seconds / week.peak))
                         radius: 3
                         color: day.modelData.seconds < 60 ? Theme.lineStrong
-                             : day.today ? (day.marked ? Theme.accentHover : Theme.accent)
+                             : day.today ? Theme.text
                              : day.marked ? Theme.textDim : Theme.pressed
 
                         Behavior on color {

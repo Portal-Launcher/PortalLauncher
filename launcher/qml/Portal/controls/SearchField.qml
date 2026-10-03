@@ -10,7 +10,7 @@ T.TextField {
     implicitHeight: Theme.controlHeight
     implicitWidth: 260
     leftPadding: 34
-    rightPadding: clear.visible ? 30 : hintLabel.visible ? hintLabel.width + 16 : 12
+    rightPadding: clearButton.visible ? 30 : hintLabel.visible ? hintLabel.width + 16 : 12
     verticalAlignment: TextInput.AlignVCenter
     color: Theme.text
     selectionColor: Theme.alpha(Theme.accent, 0.4)
@@ -67,7 +67,7 @@ T.TextField {
     }
 
     IconButton {
-        id: clear
+        id: clearButton
         visible: field.text.length > 0
         anchors.right: parent.right
         anchors.rightMargin: 4
@@ -85,7 +85,7 @@ T.TextField {
 
     Keys.onEscapePressed: event => {
         if (text.length > 0) {
-            clear()
+            field.clear()
             event.accepted = true
         } else {
             event.accepted = false

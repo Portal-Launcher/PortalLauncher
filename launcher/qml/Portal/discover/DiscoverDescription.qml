@@ -1,0 +1,133 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "DiscoverUtil.js" as Util
+
+// The description tab: the author's text with its pictures sized to the column,
+// and a card of facts beside it (or under it in a narrow window).
+Flickable {
+    id: desc
+
+    property var hit: null
+    property var project: null
+    property int gutter: 28
+
+    signal imageClicked(string url)
+
+    readonly property bool sideBySide: width >= 880
+    readonly property real sideWidth: 268
+    readonly property real columnCap: width >= 1500 ? 840 : 720
+    readonly property real mainWidth: sideBySide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap, width - gutter * 2)
+    readonly property var blocks: project ? Util.blocks(project.description) : []
+    readonly property string sheet: "<style>"
+        + "a { color: " + Theme.accentText + "; }"
+        + "h2 { font-size: 18px; font-weight: 600; margin-top: 18px; margin-bottom: 4px; }"
+        + "h3 { font-size: 15px; font-weight: 600; margin-top: 12px; margin-bottom: 2px; }"
+        + "p { margin-top: 4px; margin-bottom: 8px; }"
+        + "li { margin-bottom: 4px; }"
+        + "</style>"
+
+    contentWidth: width
+    contentHeight: Math.max(textColumn.y + textColumn.height, sideBySide ? side.y + side.height : 0) + 40
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    bottomMargin: 0
+
+    Accessible.role: Accessible.Document
+    Accessible.name: qsTr("Description")
+
+    SmoothWheel {
+        flickable: desc
+    }
+
+    ScrollBar.vertical: ScrollBar {}
+
+    Column {
+        id: textColumn
+        x: desc.gutter
+        y: 4
+        width: desc.mainWidth
+        spacing: 6
+
+        // Waiting for the page to arrive.
+        Column {
+            visible: desc.project === null
+            width: parent.width
+            spacing: 12
+
+            Skeleton { width: parent.width * 0.92; height: 14 }
+            Skeleton { width: parent.width * 0.84; height: 14 }
+            Skeleton { width: parent.width * 0.9; height: 14 }
+            Skeleton { width: parent.width; height: width * 0.5; radius: Theme.radiusLg }
+            Skeleton { width: parent.width * 0.6; height: 14 }
+            Skeleton { width: parent.width * 0.78; height: 14 }
+        }
+
+        Repeater {
+            model: desc.blocks
+
+            Loader {
+                required property var modelData
+
+                width: desc.mainWidth
+                sourceComponent: modelData.kind === "image" ? picture : words
+
+                Component {
+                    id: words
+
+                    Label {
+                        width: desc.mainWidth
+                        text: desc.sheet + modelData.html
+                        textFormat: Text.RichText
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                        onLinkActivated: link => App.openExternal(link)
+                    }
+                }
+                Component {
+                    id: picture
+
+                    Item {
+                        width: desc.mainWidth
+                        height: shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
+
+                        Rectangle {
+                            visible: shot.status !== Image.Ready
+                            width: parent.width
+                            height: parent.height - 8
+                            radius: Theme.radiusLg
+                            color: Theme.raised
+                        }
+                        Image {
+                            id: shot
+                            width: parent.width
+                            height: parent.height - 8
+                            source: modelData.url
+                            sourceSize.width: 960
+                            fillMode: Image.PreserveAspectFit
+                            horizontalAlignment: Image.AlignLeft
+                            smooth: implicitWidth >= width
+                            asynchronous: true
+                        }
+                        MouseArea {
+                            width: shot.paintedWidth
+                            height: shot.paintedHeight
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: desc.imageClicked(modelData.url)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    DiscoverProjectSide {
+        id: side
+        x: desc.sideBySide ? desc.gutter + desc.mainWidth + 28 : desc.gutter
+        y: desc.sideBySide ? 4 : textColumn.y + textColumn.height + 24
+        width: desc.sideBySide ? desc.sideWidth : Math.min(desc.mainWidth, 520)
+        hit: desc.hit
+        project: desc.project
+    }
+}

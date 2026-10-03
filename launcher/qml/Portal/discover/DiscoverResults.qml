@@ -1,0 +1,310 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+
+// The results of a search as a list or a grid, plus what stands in for them
+// while the search runs, when nothing matched, and when it failed.
+Item {
+    id: area
+
+    required property Item host
+
+    property alias list: list
+    property alias shown: shownModel
+
+    readonly property int rowHeight: 112
+
+    // What the list currently shows. It follows host.view only after the old rows
+    // are gone, so a switch never builds a screenful of new rows in one frame.
+    property string shape: "list"
+    Component.onCompleted: shape = host.view
+
+    // The list is fed a few rows per frame, so a page of results landing never
+    // asks for every row at once.
+    ListModel {
+        id: shownModel
+    }
+    // Switching between list and grid builds the rows again, a few at a time.
+    Connections {
+        target: host
+        function onViewChanged() {
+            shownModel.clear()
+            area.shape = host.view
+            fill.start()
+        }
+    }
+    Connections {
+        target: Discover.results
+        function onCountChanged() {
+            if (Discover.results.count < shownModel.count || Discover.results.count === 0)
+                shownModel.clear()
+            if (shownModel.count < Discover.results.count)
+                fill.start()
+        }
+    }
+    Timer {
+        id: fill
+        interval: 1
+        repeat: true
+        onTriggered: {
+            const step = shownModel.count < 12 ? 2 : 60
+            const to = Math.min(Discover.results.count, shownModel.count + step)
+            while (shownModel.count < to)
+                shownModel.append({ modelData: Discover.results.get(shownModel.count).modelData })
+            if (shownModel.count >= Discover.results.count)
+                stop()
+        }
+    }
+
+    Rectangle {
+        width: parent.width
+        height: 1
+        z: 1
+        color: Theme.line
+        opacity: list.visible && list.contentY > list.originY + 2 ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.fast }
+        }
+    }
+
+    GridView {
+        id: list
+        objectName: "discoverList"
+        anchors.fill: parent
+        visible: !host.showFront && !host.busy && !host.failed && !host.empty
+        clip: true
+        cellWidth: area.shape === "grid" ? Math.floor((host.areaWidth + host.gap) / host.columns) : width
+        cellHeight: area.shape === "grid" ? 214 + host.gap : area.rowHeight
+        topMargin: 2
+        bottomMargin: host.trayVisible ? 92 : 24
+        model: shownModel
+        reuseItems: true
+        cacheBuffer: 500
+        boundsBehavior: Flickable.StopAtBounds
+        activeFocusOnTab: true
+        keyNavigationEnabled: false
+        highlightFollowsCurrentItem: false
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Results")
+
+        SmoothWheel {
+            flickable: list
+        }
+
+        ScrollBar.vertical: ScrollBar {}
+
+        onContentYChanged: {
+            if (Discover.hasMore && !Discover.loadingMore && contentY + height > contentHeight - 900)
+                Discover.loadMore()
+        }
+
+        function go(to) {
+            currentIndex = Math.max(0, Math.min(count - 1, to))
+            positionViewAtIndex(currentIndex, GridView.Contain)
+        }
+
+        Keys.onPressed: event => {
+            const across = area.shape === "grid" ? host.columns : 1
+            const perPage = Math.max(1, Math.floor(height / cellHeight)) * across
+            if (event.key === Qt.Key_Down) {
+                go(currentIndex < 0 ? 0 : currentIndex + across)
+            } else if (event.key === Qt.Key_Up) {
+                if (currentIndex < across) {
+                    currentIndex = -1
+                    host.focusSearch()
+                } else {
+                    go(currentIndex - across)
+                }
+            } else if (event.key === Qt.Key_Right && across > 1) {
+                go(currentIndex + 1)
+            } else if (event.key === Qt.Key_Left && across > 1) {
+                go(currentIndex - 1)
+            } else if (event.key === Qt.Key_PageDown) {
+                go(currentIndex + perPage)
+            } else if (event.key === Qt.Key_PageUp) {
+                go(currentIndex - perPage)
+            } else if (event.key === Qt.Key_Home) {
+                go(0)
+            } else if (event.key === Qt.Key_End) {
+                go(count - 1)
+            } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && currentIndex >= 0) {
+                const hit = area.hitAt(currentIndex)
+                if (event.modifiers & Qt.ControlModifier)
+                    host.install(hit, currentItem)
+                else
+                    host.showProject(hit)
+            } else {
+                return
+            }
+            event.accepted = true
+        }
+
+        delegate: Item {
+            id: cell
+
+            required property var modelData
+            required property int index
+
+            readonly property bool current: GridView.isCurrentItem && list.activeFocus
+            // Taken when the delegate is made or reused, so a pooled one is not rebuilt
+            // for the other shape until a row actually needs it.
+            property string myShape: ""
+
+            Component.onCompleted: myShape = area.shape
+            GridView.onReused: myShape = area.shape
+
+            width: list.cellWidth
+            height: list.cellHeight
+
+            Loader {
+                active: cell.myShape === "list"
+                width: host.areaWidth
+                height: cell.height
+                sourceComponent: DiscoverResultRow {
+                    hit: cell.modelData
+                    contextId: host.contextId
+                    current: cell.current
+                    showLoaders: host.context === null || !host.compatOnly
+                    onOpened: {
+                        list.currentIndex = cell.index
+                        host.showProject(cell.modelData)
+                    }
+                    onInstallRequested: anchor => host.install(cell.modelData, anchor)
+                }
+            }
+            Loader {
+                active: cell.myShape === "grid"
+                width: cell.width - host.gap
+                height: 214
+                sourceComponent: DiscoverResultTile {
+                    hit: cell.modelData
+                    contextId: host.contextId
+                    current: cell.current
+                    onOpened: {
+                        list.currentIndex = cell.index
+                        host.showProject(cell.modelData)
+                    }
+                    onInstallRequested: anchor => host.install(cell.modelData, anchor)
+                }
+            }
+        }
+
+        footer: Item {
+            width: host.areaWidth
+            height: Discover.hasMore ? 56 : 0
+
+            Row {
+                visible: Discover.hasMore
+                anchors.centerIn: parent
+                spacing: 10
+
+                Spinner {
+                    size: 16
+                    running: parent.visible && list.visible
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    text: qsTr("Loading more")
+                    color: Theme.textDim
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+    }
+
+    function hitAt(index) {
+        return index >= 0 && index < shownModel.count ? shownModel.get(index).modelData : null
+    }
+
+    // Search in flight: placeholders in the shape of what is coming.
+    Loader {
+        y: 2
+        width: host.areaWidth + host.gap
+        height: parent.height - y
+        active: host.busy
+        visible: active
+        sourceComponent: Flow {
+            clip: true
+            spacing: host.view === "grid" ? host.gap : 8
+
+            Repeater {
+                model: host.view === "grid" ? host.columns * 3 : 7
+
+                Rectangle {
+                    id: ghost
+                    readonly property bool tile: host.view === "grid"
+                    width: tile ? Math.floor((host.areaWidth + host.gap) / host.columns) - host.gap : host.areaWidth
+                    height: tile ? 214 : area.rowHeight - 8
+                    radius: Theme.radiusLg
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Skeleton {
+                        x: 16
+                        y: ghost.tile ? 16 : 20
+                        width: ghost.tile ? 48 : 56
+                        height: width
+                        radius: 12
+                    }
+                    Skeleton {
+                        x: ghost.tile ? 76 : 88
+                        y: ghost.tile ? 20 : 16
+                        width: Math.min(220, parent.width - x - 30)
+                        height: 14
+                    }
+                    Skeleton {
+                        x: ghost.tile ? 16 : 88
+                        y: ghost.tile ? 82 : 40
+                        width: ghost.tile ? parent.width - 32 : Math.max(80, parent.width - 88 - 240)
+                        height: 11
+                    }
+                    Skeleton {
+                        x: ghost.tile ? 16 : 88
+                        y: ghost.tile ? 102 : 58
+                        width: ghost.tile ? parent.width * 0.6 : Math.max(60, (parent.width - 88 - 240) * 0.6)
+                        height: 11
+                    }
+                    Skeleton {
+                        x: ghost.tile ? 16 : parent.width - 166
+                        y: ghost.tile ? 152 : 30
+                        width: ghost.tile ? parent.width - 32 : 150
+                        height: 34
+                        radius: Theme.radius
+                    }
+                }
+            }
+        }
+    }
+
+    EmptyState {
+        objectName: "discoverEmpty"
+        width: parent.width
+        height: Math.min(360, parent.height)
+        visible: host.empty
+        iconName: "search-x"
+        title: host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
+        detail: {
+            const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)
+            if (host.suggestions.length === 0)
+                return qsTr("Looked through %1. Check the spelling, or try a shorter search.").arg(where)
+            return qsTr("Looked through %1. Loosening one of these usually helps.").arg(where)
+        }
+
+        Repeater {
+            model: host.suggestions
+
+            Button {
+                required property var modelData
+                required property int index
+                variant: index === 0 ? "primary" : "secondary"
+                iconName: modelData.icon
+                text: modelData.label
+                onClicked: modelData.run()
+            }
+        }
+    }
+}

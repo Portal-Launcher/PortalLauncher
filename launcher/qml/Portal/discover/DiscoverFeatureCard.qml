@@ -32,7 +32,7 @@ Item {
             feature.instanceRequested(card.info.instanceId)
         else if (card.kind === "failed")
             Discover.retry(card.job)
-        else if (card.actionable)
+        else if (card.primary)
             feature.installRequested(button)
     }
 
@@ -166,10 +166,11 @@ Item {
         anchors.margins: 14
         visible: card.kind !== "working" && card.kind !== "queued"
         focusPolicy: Qt.NoFocus
-        variant: card.kind === "installed" || card.kind === "failed" ? "secondary" : "primary"
-        iconName: card.kind === "installed" ? "play" : card.kind === "failed" ? "rotate-ccw" : "download"
+        // Only the card under the pointer gets the violet button.
+        variant: feature.hot && card.kind !== "installed" && card.kind !== "failed" ? "primary" : "secondary"
+        iconName: card.kind === "installed" ? "play" : card.kind === "failed" ? "rotate-ccw" : card.kind === "update" ? "arrow-up" : card.kind === "blocked" ? "external-link" : "download"
         text: card.kind === "installed" ? qsTr("Open") : card.buttonText
-        tip: card.kind === "installed" ? qsTr("In your library") : card.kind === "failed" ? card.caption : qsTr("Creates a new instance")
+        tip: card.kind === "installed" ? qsTr("In your library") : card.kind === "failed" || card.kind === "update" || card.kind === "blocked" ? card.caption : qsTr("Creates a new instance")
         onClicked: feature.act()
     }
 

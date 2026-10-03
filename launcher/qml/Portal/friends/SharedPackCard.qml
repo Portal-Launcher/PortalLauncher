@@ -1,15 +1,19 @@
 import QtQuick
+import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "Social.js" as Social
 import "../Format.js" as Format
 
 // One pack you share or joined: your role, who is in it, when it last
-// changed, whether you are current, and the one thing to do next.
+// changed, whether you are current, and the one thing to do next. For a pack
+// you own, a line says how the others are doing: who is behind, who crashed.
 Item {
     id: card
 
     property var pack: null
+    // The update button is violet only when it is the best thing to do on the page.
+    property bool primary: true
 
     signal openRequested(string instanceId)
 
@@ -17,6 +21,9 @@ Item {
     readonly property bool owner: pack !== null && pack.role === "owner"
     readonly property bool pending: pack !== null && (owner ? pack.changeCount > 0 : pack.updateAvailable)
     readonly property bool working: pack !== null && pack.busy.length > 0
+    readonly property bool showHealth: owner && pack !== null && pack.health.total > 0
+    readonly property string healthTone: pack ? Social.healthTone(pack.health) : "good"
+    readonly property color healthInk: healthTone === "crashed" ? Theme.danger : healthTone === "behind" ? Theme.warning : Theme.positive
 
     function manage() {
         if (!pack)
@@ -27,7 +34,7 @@ Item {
             ShareFlow.showUpdate(pack)
     }
 
-    implicitHeight: 104
+    implicitHeight: showHealth ? 132 : 104
 
     Accessible.role: Accessible.Grouping
     Accessible.name: pack ? pack.name : ""
@@ -123,6 +130,59 @@ Item {
         }
     }
 
+    // How the others are doing. Opens the member board.
+    T.Button {
+        id: healthLine
+        objectName: card.pack ? "packHealth-" + card.pack.packId : ""
+        visible: card.showHealth
+        x: 6
+        y: 56
+        height: 26
+        width: Math.min(card.width - 12, 8 + 13 + 6 + healthText.implicitWidth + 10)
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        onClicked: ShareFlow.share(card.instance, "members")
+
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("%1. Open the member board").arg(healthText.text)
+
+        contentItem: Item {
+            Icon {
+                x: 8
+                name: card.healthTone === "good" ? "check" : "triangle-alert"
+                size: 13
+                color: card.healthInk
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                id: healthText
+                x: 27
+                width: parent.width - 27 - 10
+                text: card.pack ? Social.healthLine(card.pack.health) : ""
+                role: "small"
+                color: card.healthTone === "good" ? Theme.textMuted : card.healthInk
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: healthLine.down ? Theme.pressed : healthLine.hovered ? Theme.hover : "transparent"
+
+            Behavior on color {
+                ColorAnimation { duration: Theme.instant }
+            }
+
+            FocusRing {
+                visible: healthLine.visualFocus
+            }
+        }
+
+        Tip {
+            text: qsTr("Who is on which version, and who crashed")
+            shown: healthLine.hovered && !healthLine.down
+        }
+    }
+
     FriendAvatarStack {
         id: faces
         x: 12
@@ -174,7 +234,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12
         size: "sm"
-        variant: card.pending ? "primary" : "secondary"
+        variant: card.pending && card.primary ? "primary" : "secondary"
         busy: card.working
         text: card.owner && card.pending ? qsTr("Push update") : card.pending ? qsTr("Update now") : qsTr("Open")
         onClicked: {

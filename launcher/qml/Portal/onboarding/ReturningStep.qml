@@ -19,7 +19,10 @@ SetupStep {
 
     readonly property real textLeft: Math.round(Math.max(host.portal.centerX + host.portal.frameWidth / 2 + 48, width * 0.47))
 
+    readonly property var keepClear: [Qt.rect(block.x - 16, block.y - 12, block.width + 130, block.height + 24)]
+
     Column {
+        id: block
         x: step.textLeft
         width: Math.min(500, parent.width - x - 40)
         anchors.verticalCenter: parent.verticalCenter
@@ -58,7 +61,7 @@ SetupStep {
                     y: 2
                     name: line.modelData.icon
                     size: 16
-                    color: Theme.accentText
+                    color: Theme.textMuted
                 }
                 Label {
                     id: lineText

@@ -9,6 +9,8 @@ WheelHandler {
 
     required property Flickable flickable
     property real step: 110
+    property double lastNotch: 0
+    property real boost: 1
     property real goal: 0
     property bool gliding: false
 
@@ -22,7 +24,12 @@ WheelHandler {
         const bottom = Math.max(top, f.originY + f.contentHeight - f.height + f.bottomMargin)
         if (!gliding)
             goal = f.contentY
-        goal = Math.max(top, Math.min(bottom, goal - event.angleDelta.y / 120 * step))
+        // Spinning the wheel quickly means "take me far": each notch that follows
+        // closely on the last one travels a little further, up to three times.
+        const now = Date.now()
+        boost = now - lastNotch < 90 ? Math.min(3, boost + 0.35) : 1
+        lastNotch = now
+        goal = Math.max(top, Math.min(bottom, goal - event.angleDelta.y / 120 * step * boost))
         if (Theme.reduceMotion) {
             f.contentY = goal
             return

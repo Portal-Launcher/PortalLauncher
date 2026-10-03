@@ -98,7 +98,7 @@ Item {
         id: well
         x: 8
         y: 8
-        width: 58
+        width: 64
         height: parent.height - 16
         radius: Theme.radius
         color: Theme.sunken
@@ -125,14 +125,15 @@ Item {
 
     Column {
         anchors.left: well.right
-        anchors.leftMargin: 12
+        anchors.leftMargin: 14
         anchors.right: parent.right
-        anchors.rightMargin: 40
+        anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 3
+        spacing: 4
 
         Label {
-            width: parent.width
+            // The name stops short of the corner, where the menu button sits.
+            width: parent.width - 28
             text: card.outfit ? card.outfit.name : ""
             role: "strong"
             font.weight: Font.DemiBold
@@ -145,16 +146,18 @@ Item {
         }
         Row {
             width: parent.width
+            topPadding: 2
             spacing: 5
 
             Icon {
-                name: card.launchLine.length > 0 ? "play" : "circle-dot"
+                visible: card.launchLine.length > 0
+                name: "play"
                 size: 11
-                color: card.launchLine.length > 0 ? Theme.accentText : Theme.textDim
+                color: Theme.accentText
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
-                width: parent.width - 16
+                width: parent.width - (card.launchLine.length > 0 ? 16 : 0)
                 text: card.launchLine.length > 0 ? card.launchLine : qsTr("Not tied to an instance")
                 role: "meta"
                 color: card.launchLine.length > 0 ? Theme.textMuted : Theme.textDim

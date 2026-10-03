@@ -31,8 +31,8 @@ Rectangle {
             SequentialAnimation on opacity {
                 running: pill.pulsing && pill.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+                OpacityAnimator { from: 1; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
+                OpacityAnimator { from: 0.35; to: 1; duration: 900; easing.type: Easing.InOutSine }
             }
         }
         Icon {

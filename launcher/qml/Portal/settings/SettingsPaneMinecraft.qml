@@ -42,9 +42,9 @@ SettingsSection {
                     onMoved: mb => Settings.memoryMb = mb
                 },
                 SettingsNote {
-                    tone: Settings.memoryMb < 2048 || pane.leftover < pane.total * 0.25 ? "warning" : "plain"
+                    tone: Settings.memoryMb < Settings.memoryFloorMb || pane.leftover < pane.total * 0.25 ? "warning" : "plain"
                     iconName: tone === "warning" ? "triangle-alert" : "memory-stick"
-                    text: Settings.memoryMb < 2048 ? qsTr("Most modpacks will not start with less than 2 GB.")
+                    text: Settings.memoryMb < Settings.memoryFloorMb ? qsTr("Most modpacks will not start with less than %1.").arg(SettingsText.memory(Settings.memoryFloorMb))
                         : pane.leftover < pane.total * 0.25 ? qsTr("This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.").arg(SettingsText.memory(pane.leftover))
                         : Settings.memoryMb > Settings.recommendedMaxMb ? qsTr("More than most packs need. This PC has %1, so there is room.").arg(SettingsText.memory(pane.total))
                         : Settings.memoryMb < Settings.recommendedMinMb ? qsTr("Fine for vanilla and light packs. This PC has %1.").arg(SettingsText.memory(pane.total))

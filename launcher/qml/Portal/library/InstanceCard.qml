@@ -189,6 +189,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: 10
+                onArt: true
                 instance: card.instance
                 visible: card.hot || card.active
             }

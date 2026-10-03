@@ -6,6 +6,9 @@ SettingRow {
     id: row
 
     property bool checked: store !== null && settingKey.length > 0 ? store[settingKey] : false
+    // For a long run of switches that sits next to a main button: the on state
+    // stays readable without every row shouting in the accent color.
+    property bool quiet: false
     property alias switchName: toggleSwitch.objectName
 
     // Emitted after the store was written, for rows that need to do more.
@@ -16,6 +19,7 @@ SettingRow {
 
     Switch {
         id: toggleSwitch
+        quiet: row.quiet
         checked: row.checked
         Accessible.name: row.label
         Accessible.description: row.description

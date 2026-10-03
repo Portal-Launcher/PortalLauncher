@@ -15,6 +15,14 @@ Item {
     property bool covering: false     // also paint the backdrop, so nothing shows through outside the frame
     property real aimX: 0             // where the cursor is relative to the center, -1..1
     property real aimY: 0
+    // Up to four rectangles (x, y, width, height in this item's pixels) that
+    // sparks keep out of, so nothing drifts behind text or controls.
+    property var keepClear: []
+
+    function keepRect(i) {
+        const r = i < keepClear.length ? keepClear[i] : null
+        return r ? Qt.vector4d(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)) : Qt.vector4d(0, 0, 0, 0)
+    }
 
     // Drawn size of the frame, for laying things out around it.
     readonly property real frameHeight: 71.4 * cell
@@ -38,6 +46,10 @@ Item {
         property vector2d pointer: Qt.vector2d(portal.aimX, portal.aimY)
         property color backdrop: Theme.sunken
         property color sparkColor: Theme.dark ? Theme.magenta : Qt.darker(Theme.magenta, 1.3)
+        property vector4d keepA: portal.keepRect(0)
+        property vector4d keepB: portal.keepRect(1)
+        property vector4d keepC: portal.keepRect(2)
+        property vector4d keepD: portal.keepRect(3)
 
         fragmentShader: "../shaders/vortex.frag.qsb"
 

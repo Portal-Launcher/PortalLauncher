@@ -44,17 +44,20 @@ Item {
         radius: 10
         color: Theme.raised
 
-        Icon {
-            anchors.centerIn: parent
-            visible: !art.ready
-            name: "globe"
-            size: 22
-            color: Theme.textDim
+        // A world that has no icon gets a pattern made from its folder name.
+        Loader {
+            anchors.fill: parent
+            active: card.world !== null && String(card.world.icon).length === 0
+            sourceComponent: PixelGlyph {
+                name: card.world ? card.world.folder : ""
+                cornerRadius: 10
+            }
         }
         Cover {
             id: art
             anchors.fill: parent
             radius: 10
+            visible: card.world !== null && String(card.world.icon).length > 0
             source: card.world ? card.world.icon : ""
             pixelated: true
             decodeSize: Qt.size(384, 216)
@@ -114,7 +117,8 @@ Item {
             size: "sm"
             variant: "ghost"
             iconName: "archive"
-            text: qsTr("Back up")
+            text: card.width > 340 ? qsTr("Back up") : ""
+            tip: qsTr("Back up now")
             enabled: !card.busy
             onClicked: card.backupRequested()
         }

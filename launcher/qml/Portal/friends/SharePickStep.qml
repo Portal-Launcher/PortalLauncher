@@ -43,7 +43,8 @@ Item {
         objectName: "sharePickList"
         anchors.top: search.bottom
         anchors.topMargin: 10
-        anchors.bottom: parent.bottom
+        // A whole number of rows, so the list never rests with one cut off.
+        height: Math.max(48 * 3, Math.floor((step.height - y) / 48) * 48)
         width: parent.width
         clip: true
         model: step.candidates
@@ -56,7 +57,9 @@ Item {
             flickable: list
         }
 
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar {
+            persistent: true
+        }
 
         Keys.onReturnPressed: {
             if (currentIndex >= 0)

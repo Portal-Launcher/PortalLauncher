@@ -14,8 +14,11 @@ T.Button {
     property var invite: null           // or your invite to it
     property string friendName
     property string packName
-    property string server
+    property string server              // where they are playing, "" when single player or unknown
+    // Only the best Join on a screen is violet; the others use the quiet style.
+    property bool primary: true
 
+    readonly property color ink: primary ? Theme.accentInk : Theme.text
     readonly property bool installing: invite !== null && invite.state === "installing"
     readonly property bool launching: instance !== null && instance.launching
     readonly property bool running: instance !== null && instance.running
@@ -49,7 +52,7 @@ T.Button {
                 visible: !button.working && !button.running
                 name: button.instance === null ? "download" : "play"
                 size: 14
-                color: Theme.accentInk
+                color: button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Rectangle {
@@ -64,7 +67,7 @@ T.Button {
                 text: button.text
                 role: "strong"
                 font.weight: Font.DemiBold
-                color: button.running ? Theme.positive : button.working ? Theme.text : Theme.accentInk
+                color: button.running ? Theme.positive : button.working ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
@@ -82,8 +85,9 @@ T.Button {
         radius: Theme.radius
         color: button.running ? Theme.alpha(Theme.positive, 0.12)
              : button.working ? Theme.raised
-             : button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent
-        border.width: button.working ? 1 : 0
+             : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
+             : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
+        border.width: button.working || !button.primary ? 1 : 0
         border.color: Theme.line
 
         Behavior on color {
@@ -110,7 +114,9 @@ T.Button {
     Tip {
         text: button.running ? qsTr("You are in %1").arg(button.packName)
             : button.working ? (button.installing && button.invite ? button.invite.stage : button.instance ? button.instance.stage : "")
-            : button.instance === null && button.invite ? qsTr("Installs %1 (%2), then joins %3").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)).arg(button.friendName)
+            : button.instance === null && button.invite ? (button.server.length > 0
+                ? qsTr("Installs %1 (%2), starts it and connects to %3").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)).arg(button.server)
+                : qsTr("Installs %1 (%2), then starts it").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)))
             : button.server.length > 0 ? qsTr("Starts %1 and connects to %2").arg(button.packName).arg(button.server)
             : qsTr("Starts %1").arg(button.packName)
         shown: button.hovered && !button.down

@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
 
 // Everything about one instance. The banner on top shrinks to a slim bar as
 // the open tab scrolls, so long lists get the height.
@@ -62,6 +63,40 @@ Item {
         confirmer.ask(title, detailText, actionLabel, action)
     }
 
+    // A change that was made at once and can be taken back from a bar at the bottom.
+    function offerUndo(message, undo) {
+        undoBar.show(message, undo)
+    }
+
+    // After a crash: puts the mods back to the last set that closed the game cleanly.
+    function goBackToGood(snapshot) {
+        const content = info.content
+        if (!snapshot || content.restoreSnapshot(snapshot.snapshotId) === 0)
+            return
+        const changeId = content.history[0].changeId
+        info.health.dismissCrash()
+        offerUndo(qsTr("Went back to %1").arg(InstanceWords.workingSetName(snapshot.when)), () => content.undo(changeId))
+    }
+
+    // After a crash that began with an update: puts that one mod back.
+    function undoModUpdate(mod) {
+        const content = info.content
+        if (!mod || !content.rollback(mod))
+            return
+        const changeId = content.history[0].changeId
+        info.health.dismissCrash()
+        offerUndo(qsTr("%1 is back on %2").arg(mod.name).arg(mod.version), () => content.undo(changeId))
+    }
+
+    // Loads a tab nobody has opened yet, so it is ready by the time someone does.
+    function warm(key) {
+        if (visited[key] === true)
+            return
+        const next = Object.assign({}, visited)
+        next[key] = true
+        visited = next
+    }
+
     function rename() {
         openTab("settings")
         Qt.callLater(() => {
@@ -84,7 +119,10 @@ Item {
         if (currentTab)
             currentTab.forceActiveFocus()
     }
-    Component.onCompleted: markVisited()
+    Component.onCompleted: {
+        markVisited()
+        idle.start()
+    }
 
     // Hooks for scripted lab runs: { what: "dataset" | "flood" | "select" | "shot" | "hunt" | "restore" | "addServer", ... }
     property var labCommand: null
@@ -106,6 +144,19 @@ Item {
     InstanceDetail {
         id: info
         instance: page.instance
+    }
+
+    // Content is where people go next; build it while the overview is being read.
+    Timer {
+        id: idle
+        interval: 450
+        repeat: true
+        onTriggered: {
+            if (info.content.loading)
+                return
+            stop()
+            page.warm("content")
+        }
     }
 
     Timer {
@@ -135,6 +186,8 @@ Item {
     Item {
         id: slots
         anchors.fill: parent
+        // Long lists scroll under the banner; nothing may show above the page.
+        clip: true
 
         function itemFor(key) {
             for (let i = 0; i < repeater.count; i++) {
@@ -159,6 +212,7 @@ Item {
 
                 anchors.fill: parent
                 visible: current
+                asynchronous: true
                 onWantedChanged: {
                     if (wanted && status === Loader.Null)
                         setSource(page.tabSources[key], { host: page })
@@ -233,6 +287,11 @@ Item {
 
     InstanceConfirm {
         id: confirmer
+    }
+
+    InstanceUndoBar {
+        id: undoBar
+        lift: page.currentTab && page.currentTab.lift !== undefined ? page.currentTab.lift : 0
     }
 
     InstanceHuntDialog {
