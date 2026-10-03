@@ -3,8 +3,10 @@ import QtQuick.Templates as T
 import Portal
 
 // The section list beside the settings. It follows the page as it scrolls:
-// the marker sits on the section at the top of the view. A dot means that
-// section has a value that is not the default.
+// the marker sits on the section at the top of the view. The section in view
+// has a solid bar on the rail and a tinted fill; the one the keyboard is on has
+// an outline instead, so the two read apart. A dot means that section has a
+// value that is not the default.
 Item {
     id: rail
 
@@ -15,6 +17,13 @@ Item {
     signal picked(int index)
 
     readonly property int rowHeight: 34
+
+    // Puts the keyboard on the section list, on the section in view.
+    function focusCurrent() {
+        const button = entries.itemAt(current)
+        if (button && button.enabled)
+            button.forceActiveFocus(Qt.TabFocusReason)
+    }
 
     implicitHeight: sections.length * rowHeight
 
@@ -29,10 +38,10 @@ Item {
     }
     Rectangle {
         x: 0
-        y: rail.current * rail.rowHeight + 8
-        width: 2
-        height: rail.rowHeight - 16
-        radius: 1
+        y: rail.current * rail.rowHeight + 6
+        width: 3
+        height: rail.rowHeight - 12
+        radius: 1.5
         color: Theme.accent
 
         Behavior on y {
@@ -45,6 +54,7 @@ Item {
         width: parent.width - 8
 
         Repeater {
+            id: entries
             model: rail.sections
 
             T.AbstractButton {
@@ -71,12 +81,19 @@ Item {
                 Accessible.name: modelData.title
                 Accessible.selected: selected
 
+                // Up and Down walk the list, Enter picks, like Space does.
+                Keys.onReturnPressed: item.click()
+                Keys.onEnterPressed: item.click()
+                Keys.onDownPressed: item.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                Keys.onUpPressed: item.nextItemInFocusChain(false).forceActiveFocus(Qt.TabFocusReason)
+
                 background: Rectangle {
                     anchors.fill: parent
                     anchors.topMargin: 1
                     anchors.bottomMargin: 1
                     radius: Theme.radius
-                    color: item.down ? Theme.hover : item.hovered ? Theme.raised : "transparent"
+                    color: item.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18)
+                         : item.down ? Theme.hover : item.hovered ? Theme.raised : "transparent"
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.fast }
@@ -95,7 +112,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         name: item.modelData.icon
                         size: 15
-                        color: item.selected || item.hovered ? Theme.text : Theme.textDim
+                        color: item.selected ? Theme.accentText : item.hovered ? Theme.text : Theme.textDim
 
                         Behavior on color {
                             ColorAnimation { duration: Theme.fast }

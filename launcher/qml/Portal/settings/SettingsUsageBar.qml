@@ -7,8 +7,8 @@ import "SettingsText.js" as SettingsText
 Column {
     id: usage
 
-    // [{ key, name, detail, bytes, color? }], in a fixed order; colors follow the
-    // position unless a part brings its own.
+    // [{ key, name, detail, bytes, color? }], in a fixed order. Colors come from
+    // SettingsUi.storageColors by key unless a part brings its own.
     property var parts: []
     property bool loading: false
 
@@ -22,8 +22,8 @@ Column {
     }
     property int focusIndex: -1
 
-    function colorOf(part, index) {
-        return part.color !== undefined ? part.color : Theme.series[index % Theme.series.length]
+    function colorOf(part) {
+        return part.color !== undefined ? part.color : SettingsUi.storageColors[part.key] ?? Theme.textDim
     }
 
     width: parent ? parent.width : 0
@@ -34,6 +34,9 @@ Column {
         spacing: usage.gap
         height: 14
         opacity: usage.loading ? 0.35 : 1
+
+        // The legend below says the same in words.
+        Accessible.ignored: true
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.normal }
@@ -54,7 +57,7 @@ Column {
                 bottomLeftRadius: index === 0 ? 4 : 1
                 topRightRadius: index === usage.parts.length - 1 ? 4 : 1
                 bottomRightRadius: index === usage.parts.length - 1 ? 4 : 1
-                color: usage.colorOf(segment.modelData, index)
+                color: usage.colorOf(segment.modelData)
                 opacity: usage.focusIndex < 0 || usage.focusIndex === index ? 1 : 0.3
 
                 Behavior on opacity {
@@ -111,7 +114,7 @@ Column {
                     width: 10
                     height: 10
                     radius: 3
-                    color: usage.colorOf(entry.modelData, entry.index)
+                    color: usage.colorOf(entry.modelData)
                 }
                 Label {
                     x: 22

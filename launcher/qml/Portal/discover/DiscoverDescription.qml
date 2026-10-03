@@ -40,6 +40,10 @@ Flickable {
         flickable: desc
     }
 
+    DiscoverFocusScroll {
+        view: desc
+    }
+
     ScrollBar.vertical: ScrollBar {}
 
     Column {
@@ -89,8 +93,17 @@ Flickable {
                     id: picture
 
                     Item {
+                        id: figure
                         width: desc.mainWidth
                         height: shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
+                        activeFocusOnTab: true
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Open picture")
+                        Accessible.onPressAction: desc.imageClicked(modelData.url)
+                        Keys.onReturnPressed: desc.imageClicked(modelData.url)
+                        Keys.onEnterPressed: desc.imageClicked(modelData.url)
+                        Keys.onSpacePressed: desc.imageClicked(modelData.url)
 
                         Rectangle {
                             visible: shot.status !== Image.Ready
@@ -115,6 +128,15 @@ Flickable {
                             height: shot.paintedHeight
                             cursorShape: Qt.PointingHandCursor
                             onClicked: desc.imageClicked(modelData.url)
+                        }
+                        FocusRing {
+                            anchors.fill: undefined
+                            x: -3
+                            y: -3
+                            width: shot.paintedWidth + 6
+                            height: shot.paintedHeight + 6
+                            visible: figure.activeFocus
+                            ringRadius: 4
                         }
                     }
                 }

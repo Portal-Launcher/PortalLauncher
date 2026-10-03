@@ -6,10 +6,14 @@ import Portal.Backend
 // First run. Covers the shell until setup is finished or skipped, then opens
 // like a portal onto it. A new user walks seven short steps; someone whose
 // instances and accounts are already here gets a single screen.
+//
+// Keyboard focus stays in here: Tab and Shift+Tab cycle through this layer's
+// own controls, and focus that something behind it takes is handed back.
 FocusScope {
     id: flow
 
     objectName: "onboardingFlow"
+    focus: true
 
     readonly property bool returning: Setup.variant === "returning"
     readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "first", "done"]
@@ -41,6 +45,9 @@ FocusScope {
     property bool leaving: false            // on the way out; input only hurries it along
     property bool opening: false            // the portal transition is on screen
     property string scene: steps[0]         // which step the portal is laid out for
+    property Item lastStop: null            // the last control in here that had focus
+    property bool holding: true             // focus is in here, so Tab is ours; false while a dropdown or dialog has it
+    readonly property Item overlay: T.Overlay.overlay
 
     readonly property string step: steps[Math.min(index, steps.length - 1)]
     readonly property bool cinematic: step === "welcome" || step === "done" || step === "returning"
@@ -141,6 +148,86 @@ FocusScope {
             leave(false)
     }
 
+    // Every control Tab can land on in this layer, in reading order: the step,
+    // then the top strip, then the footer. Hidden and disabled ones are left out,
+    // so a step changing or a button going grey never breaks the cycle.
+    function tabStops() {
+        const out = []
+        const take = root => {
+            if (!root)
+                return
+            const kids = root.children
+            for (let i = 0; i < kids.length; i++) {
+                const it = kids[i]
+                if (!it.visible || !it.enabled || it.opacity === 0)
+                    continue
+                if (it.activeFocusOnTab)
+                    out.push(it)
+                take(it)
+            }
+        }
+        take(current)
+        take(chrome)
+        take(footer)
+        return out
+    }
+
+    // Tab from the last control goes to the first, Shift+Tab the other way.
+    function tab(forward) {
+        if (leaving) {
+            hurry()
+            return
+        }
+        keyboardDriven = true
+        const stops = tabStops()
+        if (stops.length === 0) {
+            forceActiveFocus()
+            return
+        }
+        const w = Window.window
+        let at = -1
+        for (let p = w ? w.activeFocusItem : null; p && at < 0; p = p.parent)
+            at = stops.indexOf(p)
+        const to = at < 0 ? (forward ? 0 : stops.length - 1) : (at + (forward ? 1 : stops.length - 1)) % stops.length
+        stops[to].forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
+
+    function owns(item) {
+        for (let p = item; p; p = p.parent) {
+            if (p === flow)
+                return true
+        }
+        return false
+    }
+
+    // A dialog or a dropdown list sits in the window's overlay, outside this layer.
+    function inOverlay(item) {
+        for (let p = item; p && overlay; p = p.parent) {
+            if (p === overlay)
+                return true
+        }
+        return false
+    }
+
+    // Focus goes back to where it was in here, or to the step.
+    function reclaim() {
+        const back = lastStop && lastStop.visible && lastStop.enabled && owns(lastStop) ? lastStop : (current || flow)
+        back.forceActiveFocus(keyboardDriven ? Qt.TabFocusReason : Qt.OtherFocusReason)
+    }
+
+    // Something behind this layer (a page finishing its load, say) asked for focus.
+    function focusMoved() {
+        const w = Window.window
+        const now = w ? w.activeFocusItem : null
+        holding = !now || owns(now)
+        if (!now)
+            return
+        if (owns(now))
+            lastStop = now
+        else if (!inOverlay(now))
+            reclaim()
+    }
+
     // Scripted runs of the lab.
     function lab(c) {
         if (c.scan !== undefined)
@@ -173,11 +260,25 @@ FocusScope {
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             flow.keyboardDriven = true
-            flow.primary()
+            // Enter presses the button that has focus; anywhere else it is the step's way forward.
+            const w = flow.Window.window
+            const f = w ? w.activeFocusItem : null
+            if (f && f.checkable === false && typeof f.clicked === "function" && flow.owns(f))
+                f.clicked()
+            else
+                flow.primary()
             event.accepted = true
         } else if (event.key === Qt.Key_Escape) {
             flow.askToSkip()
             event.accepted = true
+        }
+    }
+
+    Connections {
+        target: flow.Window.window
+
+        function onActiveFocusItemChanged() {
+            flow.focusMoved()
         }
     }
 
@@ -191,6 +292,19 @@ FocusScope {
         enabled: flow.step !== "done" && flow.step !== "returning"
     }
 
+    // Tab is taken here, before the window's own focus chain sees it, so it
+    // can only move between this layer's controls (see tabStops).
+    Shortcut {
+        sequence: "Tab"
+        enabled: flow.holding
+        onActivated: flow.tab(true)
+    }
+    Shortcut {
+        sequences: ["Shift+Tab", "Backtab"]
+        enabled: flow.holding
+        onActivated: flow.tab(false)
+    }
+
     // Nothing reaches the shell while setup is up.
     MouseArea {
         anchors.fill: parent
@@ -198,6 +312,8 @@ FocusScope {
         hoverEnabled: true
         onWheel: wheel => wheel.accepted = true
         onPressed: flow.keyboardDriven = false
+
+        Accessible.ignored: true
     }
 
     HoverHandler {
@@ -495,11 +611,14 @@ FocusScope {
     }
 
     // While the portal opens, any click hurries it along.
+    // Any key does the same, see Keys.onPressed.
     MouseArea {
         anchors.fill: parent
         visible: flow.leaving
         acceptedButtons: Qt.AllButtons
         onPressed: flow.hurry()
+
+        Accessible.ignored: true
     }
 
     Dialog {
@@ -526,7 +645,7 @@ FocusScope {
             }
         ]
         onOpened: confirmSkip.forceActiveFocus()
-        onClosed: if (flow.current) flow.current.forceActiveFocus()
+        onClosed: flow.reclaim()
     }
 
     // The way out. The portal grows toward you while its eye opens onto the

@@ -132,21 +132,45 @@ FocusScope {
         instanceMenu.popup(anchor, x, y)
     }
 
-    // Brings an item into view when the keyboard lands on it.
+    // Brings an item into view when the keyboard lands on it. A control can
+    // ask for room above itself with `revealAbove` (the week chart does, for
+    // the card that opens over it).
     function reveal(item) {
         const p = item.mapToItem(flick.contentItem, 0, 0)
-        const top = p.y - 20
+        const top = p.y - 20 - (item.revealAbove || 0)
         const bottom = p.y + item.height + 20
+        const last = Math.max(0, flick.contentHeight - flick.height)
         let y = flick.contentY
         if (top < y)
-            y = top
+            // Near the top of the page the hero belongs in view with it.
+            y = top < 240 ? 0 : top
         else if (bottom > y + flick.height)
             y = bottom - flick.height
-        y = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), y))
+        y = Math.max(0, Math.min(last, y))
         if (Math.abs(y - flick.contentY) < 1)
             return
         glide.to = y
         glide.restart()
+    }
+
+    // The row a list has the keyboard on, or the list itself.
+    function focusTarget(item) {
+        return item.currentItem && item.currentItem.visible ? item.currentItem : item
+    }
+
+    // For a scripted run: where the page is scrolled and whether what has the
+    // keyboard is on screen.
+    function probe() {
+        const win = page.Window.window
+        const item = win ? win.activeFocusItem : null
+        const out = { scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
+        if (item) {
+            const target = focusTarget(item)
+            const p = target.mapToItem(flick, 0, 0)
+            out.focus = item.objectName || ""
+            out.inView = p.y >= -1 && p.y + target.height <= flick.height + 1
+        }
+        return out
     }
 
     // The Keep playing row, so a scripted run can page it the way the arrows do.
@@ -182,7 +206,7 @@ FocusScope {
                 return
             for (let p = item.parent; p; p = p.parent) {
                 if (p === flick.contentItem) {
-                    page.reveal(item)
+                    page.reveal(page.focusTarget(item))
                     return
                 }
             }
@@ -351,35 +375,12 @@ FocusScope {
                                 detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
                             }
                             // Before any world or server has been played.
-                            Row {
+                            HomeEmpty {
+                                objectName: "homeQuickEmpty"
                                 visible: page.entries.length === 0
-                                height: 56
-                                spacing: 14
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 40
-                                    height: 40
-                                    radius: Theme.radius
-                                    color: "transparent"
-                                    border.width: 1
-                                    border.color: Theme.line
-
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        name: "earth"
-                                        size: 18
-                                        color: Theme.textDim
-                                    }
-                                }
-                                Label {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.max(160, page.leftWidth - 54)
-                                    text: qsTr("Worlds and servers you play show up here, one click from the game.")
-                                    color: Theme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideNone
-                                }
+                                width: parent.width
+                                iconName: "earth"
+                                text: qsTr("Worlds and servers you play show up here, one click from the game.")
                             }
                             ListView {
                                 id: quickList
@@ -391,12 +392,15 @@ FocusScope {
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
                                 model: page.entries
+                                visible: count > 0
 
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Quick play")
 
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
                                 Keys.onReturnPressed: Feed.play(page.entries[currentIndex])
                                 Keys.onEnterPressed: Feed.play(page.entries[currentIndex])
+                                Keys.onSpacePressed: Feed.play(page.entries[currentIndex])
 
                                 delegate: HomeQuickRow {
                                     required property var modelData
@@ -433,8 +437,10 @@ FocusScope {
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Needs attention")
 
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
                                 Keys.onReturnPressed: page.act(page.attentionRows[currentIndex])
                                 Keys.onEnterPressed: page.act(page.attentionRows[currentIndex])
+                                Keys.onSpacePressed: page.act(page.attentionRows[currentIndex])
 
                                 delegate: HomeAttentionRow {
                                     required property var modelData
@@ -500,6 +506,7 @@ FocusScope {
                                     onClicked: page.navigate("friends", {})
                                     Keys.onReturnPressed: clicked()
                                     Keys.onEnterPressed: clicked()
+                                    Accessible.onPressAction: clicked()
                                 }
                             }
                             ListView {
@@ -524,8 +531,10 @@ FocusScope {
                                     else
                                         page.navigate("friends", { userId: f.userId })
                                 }
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
                                 Keys.onReturnPressed: enter()
                                 Keys.onEnterPressed: enter()
+                                Keys.onSpacePressed: enter()
 
                                 delegate: HomeFriendRow {
                                     required property var modelData
@@ -545,14 +554,15 @@ FocusScope {
                                 role: "small"
                                 color: Theme.textDim
                             }
-                            Label {
+                            HomeEmpty {
+                                objectName: "homeFriendsEmpty"
                                 visible: page.friends.length === 0
                                 width: parent.width
-                                topPadding: 2
-                                text: Friends.signedIn ? qsTr("Nobody is online right now.") : qsTr("Sign in to Modrinth on the Friends page to see who is playing.")
-                                color: Theme.textDim
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideNone
+                                iconName: Friends.signedIn ? "users" : "log-in"
+                                text: Friends.signedIn ? qsTr("Nobody is online right now. Friends who start playing show up here.")
+                                                       : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
+                                actionText: Friends.signedIn ? "" : qsTr("Open Friends")
+                                onAction: page.navigate("friends", {})
                             }
                         }
 

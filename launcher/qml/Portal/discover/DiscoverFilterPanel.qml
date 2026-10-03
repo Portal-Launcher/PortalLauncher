@@ -13,7 +13,7 @@ T.Popup {
     x: Math.round(host.width - width - host.gutter)
     y: 78 + 34 + 8
     width: 268
-    implicitHeight: Math.min(540, host.height - y - 20)
+    implicitHeight: Math.min(540, host.bodyHeight - y - 20)
     padding: 0
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent

@@ -4,7 +4,8 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Jump back in: the instance you played last, as wide art with the way back
-// into the game on top of it.
+// into the game on top of it. Play is the one big action; one shortcut into a
+// world or server sits beside it, and the name opens the instance.
 FocusScope {
     id: hero
 
@@ -26,17 +27,14 @@ FocusScope {
     readonly property real titleWidth: Math.max(220, Math.min(width - pad * 2, width * 0.74))
     readonly property bool tight: width < 720 || fullSize.advanceWidth > titleWidth
 
-    // The newest target first, then the newest of the other kind, so a world
-    // and a server are both one click away when the instance has both.
-    readonly property var firstTarget: targets.length > 0 ? targets[0] : null
-    readonly property var secondTarget: {
-        if (targets.length < 2)
-            return null
-        for (let i = 1; i < targets.length; i++) {
-            if (targets[i].kind !== targets[0].kind)
+    // The shortcut beside Play: the newest world or server of this instance. A
+    // server that did not answer is passed over while there is anything else.
+    readonly property var chipTarget: {
+        for (let i = 0; i < targets.length; i++) {
+            if (!(targets[i].kind === "server" && targets[i].status === "unreachable"))
                 return targets[i]
         }
-        return targets[1]
+        return targets.length > 0 ? targets[0] : null
     }
 
     function megabytes(bytes) {
@@ -94,6 +92,14 @@ FocusScope {
 
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Jump back in: %1").arg(name)
+
+    // The right-click menu, for the keyboard.
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            hero.menuRequested(more, 0, more.height + 6)
+            event.accepted = true
+        }
+    }
 
     TextMetrics {
         id: fullSize
@@ -194,15 +200,79 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
-        Label {
-            width: hero.titleWidth
-            text: hero.name
-            role: "hero"
-            font.pixelSize: hero.tight ? 40 : 56
-            lineHeight: 0.9
-            color: "#ffffff"
-            wrapMode: Text.WordWrap
-            maximumLineCount: 2
+        // The name opens the instance. An arrow after the last line shows it is a link.
+        Item {
+            id: titleHit
+            objectName: "homeTitle"
+            width: Math.min(title.contentWidth + 56, hero.width - hero.pad * 2)
+            height: title.height
+            activeFocusOnTab: true
+            readonly property bool hot: titleHover.hovered || activeFocus
+
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Open %1").arg(hero.name)
+            Accessible.description: qsTr("Mods, worlds, logs and settings")
+            Accessible.onPressAction: hero.opened()
+
+            Keys.onReturnPressed: hero.opened()
+            Keys.onEnterPressed: hero.opened()
+            Keys.onSpacePressed: hero.opened()
+
+            HoverHandler {
+                id: titleHover
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                onTapped: hero.opened()
+            }
+
+            Label {
+                id: title
+                // Where the last line ends, for the arrow.
+                property real tailX: 0
+                property real tailY: 0
+                property real tailHeight: 0
+
+                width: hero.titleWidth
+                text: hero.name
+                role: "hero"
+                font.pixelSize: hero.tight ? 40 : 56
+                lineHeight: 0.9
+                color: "#ffffff"
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                onLineLaidOut: line => {
+                    tailX = line.x + line.implicitWidth
+                    tailY = line.y
+                    tailHeight = line.height
+                }
+            }
+            Icon {
+                name: "arrow-right"
+                size: hero.tight ? 28 : 36
+                color: "#ffffff"
+                x: title.tailX + (titleHit.hot ? 14 : 4)
+                y: title.tailY + Math.round((title.tailHeight - size) / 2)
+                opacity: titleHit.hot ? 1 : 0
+
+                Behavior on x {
+                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.fast }
+                }
+            }
+
+            FocusRing {
+                visible: titleHit.activeFocus
+                anchors.margins: -6
+                ringRadius: Theme.radius
+            }
+            Tip {
+                text: qsTr("Open: mods, worlds, logs and settings")
+                shown: titleHover.hovered
+                side: "top"
+            }
         }
 
         Item { width: 1; height: hero.tight ? 8 : 4 }
@@ -245,7 +315,7 @@ FocusScope {
                         Repeater {
                             model: hero.friends.slice(0, 3)
 
-                            Avatar {
+                            HomeFace {
                                 required property var modelData
                                 size: 20
                                 name: modelData.name
@@ -284,63 +354,38 @@ FocusScope {
 
         Item { width: 1; height: 18 }
 
-        Item {
-            width: parent.width
+        Row {
+            id: actions
             height: 48
+            spacing: 10
 
-            Row {
-                id: mainActions
-                spacing: 10
-
-                HomePlayButton {
-                    id: playButton
-                    objectName: "homePlay"
-                    instance: hero.instance
-                    focus: true
-                    width: hero.width < 620 ? 168 : 208
-                }
-                HomeArtButton {
-                    objectName: "homeOpen"
-                    text: qsTr("Open")
-                    iconName: "panel-right-open"
-                    tip: qsTr("Mods, worlds, logs and settings")
-                    onClicked: hero.opened()
-                }
+            HomePlayButton {
+                id: playButton
+                objectName: "homePlay"
+                instance: hero.instance
+                focus: true
+                width: hero.width < 620 ? 168 : 208
             }
+            HomeArtButton {
+                id: chip
+                objectName: "homeChip1"
+                readonly property var target: hero.chipTarget
+                readonly property bool isServer: target !== null && target.kind === "server"
+                readonly property real room: hero.width - hero.pad * 2 - playButton.width - actions.spacing
 
-            Row {
-                id: chips
-                readonly property real room: parent.width - mainActions.width - 18
-                anchors.left: mainActions.right
-                anchors.leftMargin: 18
+                visible: target !== null && room >= 150
+                width: Math.min(implicitWidth, Math.min(340, room))
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-
-                HomeArtButton {
-                    id: firstChip
-                    objectName: "homeChip1"
-                    visible: hero.firstTarget !== null && chips.room >= 150
-                    width: Math.min(implicitWidth, Math.min(340, chips.room))
-                    pill: true
-                    enabled: !hero.busy
-                    iconName: hero.firstTarget && hero.firstTarget.kind === "server" ? "server" : "earth"
-                    text: hero.chipText(hero.firstTarget)
-                    detail: hero.chipDetail(hero.firstTarget)
-                    live: hero.firstTarget !== null && hero.firstTarget.status === "online"
-                    onClicked: hero.quickPlay(hero.firstTarget)
-                }
-                HomeArtButton {
-                    objectName: "homeChip2"
-                    visible: hero.secondTarget !== null && firstChip.visible && firstChip.width + 8 + Math.min(implicitWidth, 200) <= chips.room
-                    width: Math.min(implicitWidth, Math.min(340, chips.room - firstChip.width - 8))
-                    pill: true
-                    enabled: !hero.busy
-                    iconName: hero.secondTarget && hero.secondTarget.kind === "server" ? "server" : "earth"
-                    text: hero.chipText(hero.secondTarget)
-                    detail: hero.chipDetail(hero.secondTarget)
-                    live: hero.secondTarget !== null && hero.secondTarget.status === "online"
-                    onClicked: hero.quickPlay(hero.secondTarget)
-                }
+                pill: true
+                enabled: !hero.busy
+                iconName: isServer ? "server" : "earth"
+                // A world's own icon, or a server's favicon; a server without one gets its pixel pattern.
+                picture: target !== null ? target.icon : ""
+                glyph: isServer && String(target.icon).length === 0 ? target.address : ""
+                text: hero.chipText(target)
+                detail: hero.chipDetail(target)
+                live: target !== null && target.status === "online"
+                onClicked: hero.quickPlay(target)
             }
         }
     }
@@ -355,5 +400,6 @@ FocusScope {
         onImage: true
         tip: qsTr("More")
         onClicked: hero.menuRequested(more, 0, more.height + 6)
+        Accessible.onPressAction: clicked()
     }
 }

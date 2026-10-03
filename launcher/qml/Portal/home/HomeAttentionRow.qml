@@ -83,8 +83,10 @@ HomeRow {
     }
 
     implicitHeight: 60
+    // The row does not take clicks, its button does; assistive tools press the row.
     clickable: false
     inner: button
+    onActivated: row.acted()
 
     Accessible.role: Accessible.ListItem
     Accessible.name: title
@@ -99,7 +101,7 @@ HomeRow {
 
         Component {
             id: face
-            Avatar {
+            HomeFace {
                 size: 36
                 name: row.invite ? row.invite.from : ""
                 image: row.invite && row.invite.fromAvatar ? row.invite.fromAvatar : ""
@@ -162,5 +164,6 @@ HomeRow {
         enabled: !row.working
         focusPolicy: Qt.NoFocus
         onClicked: row.acted()
+        Accessible.onPressAction: clicked()
     }
 }

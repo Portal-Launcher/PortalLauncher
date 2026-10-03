@@ -114,6 +114,10 @@ Item {
             flickable: list
         }
 
+        DiscoverFocusScroll {
+            view: list
+        }
+
         ScrollBar.vertical: ScrollBar {}
 
         EmptyState {

@@ -18,6 +18,10 @@ T.AbstractButton {
     Accessible.role: Accessible.Link
     Accessible.name: text
 
+    // Space works on its own; Enter should too.
+    Keys.onReturnPressed: link.click()
+    Keys.onEnterPressed: link.click()
+
     HoverHandler {
         cursorShape: Qt.PointingHandCursor
     }

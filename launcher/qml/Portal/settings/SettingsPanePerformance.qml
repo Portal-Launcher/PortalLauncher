@@ -30,6 +30,15 @@ SettingsSection {
     readonly property bool measuring: Runtime.benchState === "running"
     readonly property bool off: !Runtime.enabled
 
+    // Names of the instances Portal is keeping in one state, for the status line.
+    function keptNames(state) {
+        return Object.keys(Runtime.readinessState)
+            .filter(id => Runtime.readinessState[id] === state)
+            .map(id => Library.byId(id)?.name ?? "")
+            .filter(name => name.length > 0)
+            .join(", ")
+    }
+
     SettingsGroup {
         SettingsToggleRow {
             label: qsTr("Runtime boost")
@@ -39,6 +48,48 @@ SettingsSection {
             settingKey: "enabled"
             switchName: "boostSwitch"
             iconName: "zap"
+        }
+    }
+
+    SettingsGroup {
+        SettingsToggleRow {
+            id: instantRow
+            label: qsTr("Keep the game ready")
+            description: qsTr("Portal keeps a copy of the game started and waiting at the title screen, so Play opens it straight away.")
+            keywords: "instant play ready waiting preload warm startup fast launch memory ram title screen"
+            store: Runtime
+            settingKey: "instantPlay"
+            switchName: "instantPlaySwitch"
+            sideText: qsTr("Uses about %1 while waiting").arg(SettingsText.memory(Runtime.instantPlayMemoryMb))
+            iconName: "rocket"
+
+            notes: [
+                SettingsNote {
+                    objectName: "instantPlayStatus"
+                    visible: Runtime.instantPlay
+                    iconName: Runtime.readyCount > 0 ? "circle-check" : "timer"
+                    tone: Runtime.readyCount > 0 && Runtime.warmingCount === 0 ? "good" : "plain"
+                    text: {
+                        if (Runtime.keptIds.length === 0)
+                            return qsTr("Nothing is waiting yet. Play a game and Portal keeps it ready for next time.")
+                        const ready = pane.keptNames("ready")
+                        const warming = pane.keptNames("warming")
+                        let line = ready.length > 0 ? qsTr("Ready now: %1.").arg(ready) : ""
+                        if (warming.length > 0)
+                            line += (line.length > 0 ? " " : "") + qsTr("Getting ready: %1.").arg(warming)
+                        return (line + " " + qsTr("Holding about %1 of memory.").arg(SettingsText.memory(Runtime.instantPlayUsedMb))).trim()
+                    }
+                },
+                SettingsNote {
+                    visible: !Runtime.instantPlay
+                    iconName: "info"
+                    text: qsTr("Off. Play starts the game from scratch each time, and no memory is held back.")
+                },
+                SettingsNote {
+                    iconName: "boxes"
+                    text: qsTr("Each instance can switch this on or off in its own settings.")
+                }
+            ]
         }
     }
 

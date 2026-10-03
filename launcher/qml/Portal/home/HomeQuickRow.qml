@@ -34,15 +34,24 @@ HomeRow {
 
     Accessible.role: Accessible.Button
     Accessible.name: !entry ? "" : isServer ? qsTr("Join %1").arg(entry.name) : qsTr("Continue in %1").arg(entry.name)
-    Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address).arg(instance.name) : qsTr("%1, in %2").arg(modeLabel).arg(instance.name)
+    Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : qsTr("%1, in %2").arg(modeLabel).arg(instance.name)
 
     Loader {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 40
         height: 40
-        sourceComponent: row.entry && String(row.entry.icon).length > 0 ? picture : placeholder
+        // A server that did not answer is dimmed, like its row's status says.
+        opacity: row.isServer && row.entry.status === "unreachable" ? 0.55 : 1
+        sourceComponent: row.isServer ? serverMark : row.entry && String(row.entry.icon).length > 0 ? picture : placeholder
 
+        Component {
+            id: serverMark
+            HomeServerMark {
+                address: row.entry.address
+                icon: row.entry.icon
+            }
+        }
         Component {
             id: picture
             Cover {
@@ -61,7 +70,7 @@ HomeRow {
 
                 Icon {
                     anchors.centerIn: parent
-                    name: row.isServer ? "server" : "earth"
+                    name: "earth"
                     size: 18
                     color: Theme.textDim
                 }
@@ -93,7 +102,7 @@ HomeRow {
         Label {
             visible: row.isServer
             width: Math.min(implicitWidth, Math.max(60, (trailing.x - 62) * 0.55))
-            text: row.isServer ? row.entry.address : ""
+            text: row.isServer ? row.entry.address.toLowerCase() : ""
             role: "caption"
             font.family: Theme.fontMono
             font.weight: Font.Normal

@@ -20,8 +20,29 @@ Dialog {
     readonly property var instance: pack ? Library.byId(pack.instanceId) : null
     readonly property int changeCount: update ? update.added.length + update.updated.length + update.removed.length : 0
     readonly property real room: parent ? parent.height - 48 - 140 : 480
-    readonly property real wanted: view === "review" ? (update ? 620 : 480) : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    // Below the scrolling part: the crash switch and the buttons, with their gaps.
+    readonly property real chrome: 12 + crashShare.height + 14 + Theme.controlHeight
+    // As tall as the content, or as tall as whole rows fit: the review never
+    // rests with a change or an optional mod cut in half.
+    readonly property real reviewViewport: guard.fit(room - chrome)
+    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : 210
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
+    // What must not be cut at the top or bottom of the scrolling part, in its own coordinates.
+    readonly property var snapRows: {
+        const out = [[noteCard.y, noteCard.y + noteCard.height]]
+        if (update) {
+            out.push([changesRow.y, changesRow.y + changesRow.height])
+            for (let i = 0; i < changeCount; i++)
+                out.push([diffFrame.y + 4 + i * 34, diffFrame.y + 38 + i * 34])
+        }
+        if (optionalBlock.visible) {
+            out.push([optionalBlock.y + optionalHead.y, optionalBlock.y + optionalHead.y + optionalHead.height])
+            for (let i = 0; i < pack.optionalMods.length; i++)
+                out.push([optionalBlock.y + optionalRows.y + i * 44, optionalBlock.y + optionalRows.y + 44 + i * 44])
+        }
+        out.push([peopleRow.y, peopleRow.y + peopleRow.height])
+        return out
+    }
 
     signal navigate(string page, var args)
 
@@ -107,7 +128,15 @@ Dialog {
                     boundsBehavior: Flickable.StopAtBounds
 
                     SmoothWheel {
+                        id: wheel
                         flickable: scroll
+                    }
+
+                    ScrollGuard {
+                        id: guard
+                        flickable: scroll
+                        rows: dialog.snapRows
+                        wheel: wheel
                     }
 
                     ScrollBar.vertical: ScrollBar {
@@ -121,6 +150,7 @@ Dialog {
 
                         // The owner's note
                         Rectangle {
+                            id: noteCard
                             width: parent.width
                             height: noteColumn.height + 28
                             radius: Theme.radiusLg
@@ -172,6 +202,7 @@ Dialog {
                         Item { width: 1; height: 18; visible: dialog.update !== null }
 
                         Row {
+                            id: changesRow
                             visible: dialog.update !== null
                             spacing: 8
 
@@ -189,6 +220,7 @@ Dialog {
                         }
                         Item { width: 1; height: 8; visible: dialog.update !== null }
                         Rectangle {
+                            id: diffFrame
                             visible: dialog.update !== null
                             width: parent.width
                             height: diff.height + 8
@@ -214,80 +246,90 @@ Dialog {
                             width: parent.width
                             spacing: 0
 
-                            Label {
-                                text: qsTr("Optional mods")
-                                role: "title"
-                            }
-                            Item { width: 1; height: 3 }
-                            Label {
+                            Column {
+                                id: optionalHead
                                 width: parent.width
-                                text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.pack ? dialog.pack.ownerName : "")
-                                role: "small"
-                                color: Theme.textDim
+
+                                Label {
+                                    text: qsTr("Optional mods")
+                                    role: "title"
+                                }
+                                Item { width: 1; height: 3 }
+                                Label {
+                                    width: parent.width
+                                    text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.pack ? dialog.pack.ownerName : "")
+                                    role: "small"
+                                    color: Theme.textDim
+                                }
                             }
                             Item { width: 1; height: 8 }
 
-                            Repeater {
-                                model: dialog.pack ? dialog.pack.optionalMods : []
+                            Column {
+                                id: optionalRows
+                                width: parent.width
 
-                                Item {
-                                    id: choice
+                                Repeater {
+                                    model: dialog.pack ? dialog.pack.optionalMods : []
 
-                                    required property var modelData
+                                    Item {
+                                        id: choice
 
-                                    width: optionalBlock.width
-                                    height: 44
+                                        required property var modelData
 
-                                    PixelGlyph {
-                                        y: 8
-                                        width: 28
-                                        height: 28
-                                        cornerRadius: 7
-                                        name: choice.modelData.name
-                                    }
-                                    Label {
-                                        id: choiceName
-                                        x: 40
-                                        y: 5
-                                        width: Math.min(implicitWidth, parent.width - 40 - 120)
-                                        text: choice.modelData.name
-                                        role: "strong"
-                                    }
-                                    Rectangle {
-                                        visible: choice.modelData.fresh
-                                        anchors.left: choiceName.right
-                                        anchors.leftMargin: 8
-                                        anchors.verticalCenter: choiceName.verticalCenter
-                                        width: freshLabel.implicitWidth + 10
-                                        height: 16
-                                        radius: 4
-                                        color: Theme.accentWash
+                                        width: optionalBlock.width
+                                        height: 44
 
-                                        Label {
-                                            id: freshLabel
-                                            anchors.centerIn: parent
-                                            text: qsTr("New choice")
-                                            role: "meta"
-                                            color: Theme.accentText
+                                        PixelGlyph {
+                                            y: 8
+                                            width: 28
+                                            height: 28
+                                            cornerRadius: 7
+                                            name: choice.modelData.name
                                         }
-                                    }
-                                    Label {
-                                        x: 40
-                                        y: 24
-                                        width: parent.width - 40 - 70
-                                        text: choice.modelData.detail
-                                        role: "small"
-                                        color: Theme.textDim
-                                    }
-                                    Switch {
-                                        objectName: "optional-" + choice.modelData.modId
-                                        quiet: true
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 4
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        checked: choice.modelData.enabled
-                                        onToggled: Sharing.setOptional(dialog.pack, choice.modelData.modId, checked)
-                                        Accessible.name: qsTr("Use %1").arg(choice.modelData.name)
+                                        Label {
+                                            id: choiceName
+                                            x: 40
+                                            y: 5
+                                            width: Math.min(implicitWidth, parent.width - 40 - 120)
+                                            text: choice.modelData.name
+                                            role: "strong"
+                                        }
+                                        Rectangle {
+                                            visible: choice.modelData.fresh
+                                            anchors.left: choiceName.right
+                                            anchors.leftMargin: 8
+                                            anchors.verticalCenter: choiceName.verticalCenter
+                                            width: freshLabel.implicitWidth + 10
+                                            height: 16
+                                            radius: 4
+                                            color: Theme.accentWash
+
+                                            Label {
+                                                id: freshLabel
+                                                anchors.centerIn: parent
+                                                text: qsTr("New choice")
+                                                role: "meta"
+                                                color: Theme.accentText
+                                            }
+                                        }
+                                        Label {
+                                            x: 40
+                                            y: 24
+                                            width: parent.width - 40 - 70
+                                            text: choice.modelData.detail
+                                            role: "small"
+                                            color: Theme.textDim
+                                        }
+                                        Switch {
+                                            objectName: "optional-" + choice.modelData.modId
+                                            quiet: true
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: 4
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            checked: choice.modelData.enabled
+                                            onToggled: Sharing.setOptional(dialog.pack, choice.modelData.modId, checked)
+                                            Accessible.name: qsTr("Use %1").arg(choice.modelData.name)
+                                        }
                                     }
                                 }
                             }
@@ -296,6 +338,7 @@ Dialog {
                         Item { width: 1; height: 18 }
 
                         Row {
+                            id: peopleRow
                             spacing: 10
 
                             FriendAvatarStack {

@@ -4,7 +4,10 @@ import Portal.Backend
 
 // Discover: find modpacks, mods, resource packs, shaders and data packs on
 // Modrinth and CurseForge and install them without leaving the window.
-// args: { instanceId, type, query, project }
+// args: { projectId, instanceId, type, query }
+//   projectId   opens that project's page (an unknown one shows a not-found page)
+//   instanceId  makes that instance the place installs go to; an unknown one is ignored
+//   project     the old name for projectId, still read
 //
 // This file is only the page's state and what it does. Everything you see is
 // its own file, loaded by name one after another in the frames after the page
@@ -39,6 +42,15 @@ FocusScope {
     property string projectId: ""
 
     property bool trayWanted: false
+
+    // Filter groups the user has folded away. Kept here so the column beside the
+    // results and the Filters panel agree, and so a group stays folded all session.
+    property var foldedGroups: ({ runs: true })
+
+    // The install queue is docked along the bottom. Everything above it lives in
+    // bodyHeight, so no list, page or button ever sits underneath it.
+    property real dockHeight: trayLoader.item && trayLoader.item.visible ? trayLoader.item.height : 0
+    readonly property real bodyHeight: height - dockHeight
 
     readonly property var context: contextId !== "" ? Library.byId(contextId) : null
     readonly property string typed: searchText.trim()
@@ -122,6 +134,24 @@ FocusScope {
     readonly property Item frontView: frontLoader.item
     readonly property Item projectView: projectLoader.item
     readonly property Item resultList: resultsLoader.item ? resultsLoader.item.list : null
+
+    function sectionOpen(key) {
+        return foldedGroups[key] !== true
+    }
+
+    function setSection(key, open) {
+        const next = Object.assign({}, foldedGroups)
+        next[key] = !open
+        foldedGroups = next
+    }
+
+    function labelOf(typeKey) {
+        for (const t of Discover.types) {
+            if (t.key === typeKey)
+                return t.label
+        }
+        return ""
+    }
 
     function focusSearch() {
         if (!header)
@@ -224,22 +254,43 @@ FocusScope {
         navigate("discover", next)
     }
 
+    // Leaves a project page for the browse view it was opened from, or for a
+    // plain one when it was opened from somewhere else (an unknown project).
+    function browseInstead() {
+        const next = Object.assign({}, args)
+        delete next.project
+        delete next.projectId
+        navigate("discover", next)
+    }
+
+    // What a scripted run can ask the page about itself.
+    function probe() {
+        return { projectId: projectId, contextId: contextId, type: type, dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront }
+    }
+
     function applyArgs() {
         const a = args || {}
-        const ctx = a.instanceId && Library.byId(a.instanceId) ? a.instanceId : ""
+        const next = a.projectId || a.project || ""
+        const known = next !== "" ? Discover.hit(next) : null
+        // An instance the library does not have falls back to browsing with no
+        // target. So does a modpack, which makes its own instance.
+        let ctx = a.instanceId && Library.byId(a.instanceId) ? a.instanceId : ""
+        if (known && known.type === "modpack")
+            ctx = ""
         if (ctx !== contextId) {
             contextId = ctx
             compatOnly = true
         }
         if (a.type && a.type !== type)
             type = a.type
+        else if (known && known.type !== type)
+            type = known.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
         if (a.query !== undefined && a.query !== searchText) {
             setSearch(a.query)
             appliedQuery = typed
         }
-        const next = a.project || ""
         if (next !== projectId) {
             projectId = next
             if (next === "")
@@ -261,7 +312,8 @@ FocusScope {
 
     function showProject(hit) {
         const next = Object.assign({}, args)
-        next.project = typeof hit === "string" ? hit : hit.id
+        delete next.project
+        next.projectId = typeof hit === "string" ? hit : hit.id
         page.navigate("discover", next)
     }
 
@@ -402,6 +454,14 @@ FocusScope {
             schedule()
         else if (projectView && (command.op === "tab" || command.op === "lightbox"))
             projectView.lab(command)
+        else if (command.op === "scrollEnd" && resultList)
+            resultList.positionViewAtEnd()
+        else if (command.op === "focusChip" && toolbarLoader.item)
+            toolbarLoader.item.focusChip(command.index || 0)
+    }
+
+    Behavior on dockHeight {
+        NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
 
     onArgsChanged: applyArgs()
@@ -529,7 +589,7 @@ FocusScope {
             x: page.gutter
             y: page.bodyTop - 4
             width: 208 + 14
-            height: page.height - y
+            height: page.bodyHeight - y
         }
 
         Loader {
@@ -547,7 +607,7 @@ FocusScope {
             x: page.areaX
             y: page.bodyTop + page.toolbarHeight + 12
             width: page.width - x
-            height: page.height - y
+            height: page.bodyHeight - y
             active: toolbarLoader.active
             asynchronous: true
             visible: !page.showFront
@@ -559,11 +619,13 @@ FocusScope {
             x: page.areaX
             y: page.showFront ? page.bodyTop : page.bodyTop + page.toolbarHeight + 12
             width: page.areaWidth
-            height: Math.min(360, page.height - y)
+            height: Math.min(380, page.bodyHeight - y)
             active: page.failed || (page.showFront && Discover.frontState === "error")
             sourceComponent: EmptyState {
                 objectName: "discoverError"
                 iconName: Discover.searchError === "rateLimited" ? "hourglass" : Discover.searchError === "server" ? "server-crash" : "wifi-off"
+                // Only a lost connection gets the picture; the other two say something about the service.
+                scene: Discover.searchError === "offline" || Discover.searchError === "" ? Qt.resolvedUrl("scene-offline.png") : ""
                 title: page.errorTitle
                 detail: page.errorDetail
 
@@ -585,7 +647,7 @@ FocusScope {
             x: page.areaX
             y: page.bodyTop
             width: page.width - x
-            height: page.height - y
+            height: page.bodyHeight - y
             active: headerLoader.status === Loader.Ready
             asynchronous: true
             visible: page.showFront && Discover.frontState !== "error"
@@ -594,20 +656,32 @@ FocusScope {
 
     Loader {
         id: projectLoader
-        anchors.fill: parent
+        width: parent.width
+        height: page.bodyHeight
         active: page.projectId !== ""
         asynchronous: true
         visible: active
         onLoaded: item.forceActiveFocus()
     }
 
-    Loader {
-        id: trayLoader
-        x: Math.round((page.width - width) / 2)
-        y: page.height - height - 18
+    // The install queue strip. It grows from the bottom edge and the page above
+    // it gives up the same height.
+    Item {
+        id: dock
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: page.dockHeight
+        clip: true
         z: 5
-        active: page.trayWanted || page.trayVisible
-        asynchronous: true
+
+        Loader {
+            id: trayLoader
+            anchors.bottom: parent.bottom
+            width: parent.width
+            active: page.trayWanted || page.trayVisible
+            asynchronous: true
+        }
     }
     Connections {
         target: trayLoader.item

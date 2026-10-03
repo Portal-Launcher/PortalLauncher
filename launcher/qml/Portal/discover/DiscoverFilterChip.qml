@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 
-// An active filter shown above the results. Clicking it removes the filter.
+// An active filter shown above the results. Click it, or press Enter, Delete
+// or Backspace while it has focus, to remove the filter.
 T.AbstractButton {
     id: chip
 
@@ -13,6 +14,14 @@ T.AbstractButton {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Remove filter %1").arg(text)
+    Accessible.onPressAction: chip.clicked()
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            chip.clicked()
+            event.accepted = true
+        }
+    }
 
     contentItem: Item {
         Row {

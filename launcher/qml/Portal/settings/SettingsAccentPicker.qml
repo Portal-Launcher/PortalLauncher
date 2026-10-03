@@ -43,6 +43,10 @@ Column {
         Accessible.name: tip
         Accessible.checked: selected
 
+        // Space works on its own; Enter should too.
+        Keys.onReturnPressed: swatch.click()
+        Keys.onEnterPressed: swatch.click()
+
         background: Item {
             // Selection ring, with a gap so it reads on any color.
             Rectangle {

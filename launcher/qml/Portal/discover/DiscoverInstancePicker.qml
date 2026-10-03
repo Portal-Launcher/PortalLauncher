@@ -26,8 +26,10 @@ T.Popup {
         const host = picker.parent
         const at = anchor.mapToItem(host, 0, 0)
         const h = implicitHeight
+        // Stays clear of the install queue docked along the bottom.
+        const floor = host.bodyHeight !== undefined ? host.bodyHeight : host.height
         x = Math.round(Math.max(12, Math.min(host.width - width - 12, at.x + anchor.width - width)))
-        y = Math.round(at.y + anchor.height + 6 + h > host.height - 12 ? Math.max(12, at.y - h - 6) : at.y + anchor.height + 6)
+        y = Math.round(at.y + anchor.height + 6 + h > floor - 12 ? Math.max(12, at.y - h - 6) : at.y + anchor.height + 6)
         open()
     }
 
@@ -181,6 +183,7 @@ T.Popup {
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.instance.name
                 Accessible.description: modelData.compatible ? (has ? qsTr("Has %1").arg(modelData.installed) : qsTr("Compatible")) : modelData.reason
+                Accessible.onPressAction: picker.choose(option.index)
 
                 Label {
                     visible: option.heads

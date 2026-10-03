@@ -20,6 +20,7 @@ Item {
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: SettingsUi.undoText
+    Accessible.description: qsTr("Press Ctrl Z to undo")
 
     Behavior on opacity {
         NumberAnimation { duration: Theme.normal }

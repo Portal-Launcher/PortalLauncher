@@ -10,20 +10,26 @@ Item {
     property bool folded: false
     property bool current: false
     property bool live: false
+    // Requests is a heading only; the friend sections fold.
+    property bool foldable: true
+    property string glyph: ""
 
     signal toggled()
 
     implicitHeight: 40
 
-    Accessible.role: Accessible.Button
+    Accessible.role: foldable ? Accessible.Button : Accessible.Heading
     Accessible.name: qsTr("%1, %2").arg(title).arg(count)
-    Accessible.description: folded ? qsTr("Collapsed") : qsTr("Expanded")
+    Accessible.description: !foldable ? "" : folded ? qsTr("Collapsed") : qsTr("Expanded")
+    Accessible.onPressAction: if (foldable) header.toggled()
 
     HoverHandler {
         id: hover
+        enabled: header.foldable
         cursorShape: Qt.PointingHandCursor
     }
     TapHandler {
+        enabled: header.foldable
         onTapped: header.toggled()
     }
 
@@ -35,10 +41,11 @@ Item {
         spacing: 8
 
         Icon {
-            name: "chevron-down"
+            visible: header.foldable || header.glyph.length > 0
+            name: header.foldable ? "chevron-down" : header.glyph
             size: 14
-            color: hover.hovered ? Theme.text : Theme.textDim
-            rotation: header.folded ? -90 : 0
+            color: hover.hovered && header.foldable ? Theme.text : Theme.textDim
+            rotation: header.foldable && header.folded ? -90 : 0
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on rotation {

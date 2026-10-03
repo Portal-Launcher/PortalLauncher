@@ -28,6 +28,11 @@ FocusScope {
             body.item.focusSearch()
     }
 
+    // For scripted runs: scroll position, keyboard focus and section heights.
+    function probe() {
+        return body.item ? body.item.probe() : { ready: false }
+    }
+
     Component.onCompleted: body.setSource("SettingsBody.qml", { host: page })
 
     // Opening the page puts the keyboard on it, so typing starts a search.

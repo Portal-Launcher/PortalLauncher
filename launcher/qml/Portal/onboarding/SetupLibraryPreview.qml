@@ -5,7 +5,8 @@ import Portal
 // A small live view of the app: the real sidebar, top bar and Library page,
 // laid out at full size off screen and shown scaled down. Because it is the
 // real thing, appearance choices show up in it as they are made. The full-size
-// copy is not visible, so it takes no input and is skipped by Tab.
+// copy is not visible and not enabled, so it takes no input, never holds
+// keyboard focus and is skipped by Tab.
 Item {
     id: preview
 
@@ -23,6 +24,7 @@ Item {
         width: preview.designWidth
         height: preview.designHeight
         visible: false
+        enabled: false
 
         Rectangle {
             anchors.fill: parent

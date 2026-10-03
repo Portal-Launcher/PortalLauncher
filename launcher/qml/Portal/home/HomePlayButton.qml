@@ -26,6 +26,7 @@ T.Button {
     Accessible.role: Accessible.Button
     Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
     Accessible.description: launching && instance ? instance.stage : ""
+    Accessible.onPressAction: clicked()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

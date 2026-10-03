@@ -6,16 +6,19 @@ import "SettingsText.js" as SettingsText
 
 // Every instance by the room it takes, the ones nobody has started for months,
 // and the archives. Archive packs an instance into one file and takes it out of
-// the library; Restore brings it back. Totals at the top follow every change.
+// the library; Restore brings it back. Removing goes to the recycle bin and can
+// be undone. Totals at the top follow every change.
 Dialog {
     id: dlg
 
     // all, stale, archived
     property string tab: "all"
     property string filter: ""
-    property string confirmId: ""
     property string note: ""
     property var noteUndo: null
+    // Set while the note offers to take something back out of the recycle bin,
+    // so closing the dialog hands the Undo over to a toast.
+    property var noteMove: null
 
     readonly property var words: filter.toLowerCase().split(/\s+/).filter(w => w.length > 0)
     readonly property var source: tab === "stale" ? Storage.staleInstances : tab === "archived" ? Storage.archives : Storage.instances
@@ -38,7 +41,13 @@ Dialog {
     function say(text, undo) {
         note = text
         noteUndo = undo ?? null
+        noteMove = null
         noteTimer.restart()
+    }
+
+    function sayMoved(id, name, bytes) {
+        say(qsTr("%1 moved to the recycle bin. Portal now uses %2 less.").arg(name).arg(SettingsText.bytes(bytes)), () => Storage.undoMove(id))
+        noteMove = { id: id, name: name, bytes: bytes }
     }
 
     function archiveAllStale() {
@@ -55,8 +64,16 @@ Dialog {
     onAboutToShow: {
         filter = ""
         filterField.clear()
-        confirmId = ""
         note = ""
+        noteMove = null
+    }
+    onClosed: {
+        // Leaving with an Undo still on offer: it moves to a toast.
+        const move = noteMove
+        note = ""
+        noteMove = null
+        if (move)
+            SettingsUi.recycleToast(move.id, move.name, move.bytes)
     }
     onRowsChanged: {
         const keep = list.contentY
@@ -66,7 +83,10 @@ Dialog {
     Timer {
         id: noteTimer
         interval: 9000
-        onTriggered: dlg.note = ""
+        onTriggered: {
+            dlg.note = ""
+            dlg.noteMove = null
+        }
     }
 
     Connections {
@@ -78,13 +98,15 @@ Dialog {
         function onRestored(name) {
             dlg.say(qsTr("%1 is back in your library.").arg(name))
         }
-        function onDeletedInstance(name, freed) {
-            dlg.say(qsTr("Deleted %1. %2 freed.").arg(name).arg(SettingsText.bytes(freed)))
+        function onMovedToRecycleBin(id, name, freed) {
+            dlg.sayMoved(id, name, freed)
         }
-        function onDeletedArchive(name, freed) {
-            dlg.say(qsTr("Deleted the archive of %1. %2 freed.").arg(name).arg(SettingsText.bytes(freed)))
+        function onMovedBack(id, name, bytes) {
+            dlg.say(qsTr("%1 is back.").arg(name))
         }
     }
+
+    SettingsFocusFollow {}
 
     Item {
         width: parent.width
@@ -101,7 +123,6 @@ Dialog {
             value: dlg.tab
             onPicked: v => {
                 dlg.tab = v
-                dlg.confirmId = ""
                 value = Qt.binding(() => dlg.tab)
             }
         }
@@ -155,25 +176,15 @@ Dialog {
             Accessible.role: Accessible.List
             Accessible.name: dlg.title
 
-            // Enter archives (or restores) the row the keyboard is on, Delete asks
-            // before removing it, and Enter then confirms.
+            // Enter archives (or restores) the row the keyboard is on, Delete
+            // moves it to the recycle bin, Ctrl+Z takes the last move back.
             function act(remove) {
                 const row = dlg.rows[currentIndex]
                 if (!row)
                     return
                 const id = row.archiveId ?? row.instanceId
-                if (dlg.confirmId === id) {
-                    if (!remove) {
-                        dlg.confirmId = ""
-                        if (row.archiveId !== undefined)
-                            Storage.deleteArchive(id)
-                        else
-                            Storage.deleteInstance(id)
-                    }
-                    return
-                }
                 if (remove)
-                    dlg.confirmId = id
+                    Storage.moveToRecycleBin(id)
                 else if (row.archiveId !== undefined)
                     Storage.restore(id)
                 else
@@ -182,7 +193,12 @@ Dialog {
             Keys.onReturnPressed: act(false)
             Keys.onEnterPressed: act(false)
             Keys.onDeletePressed: act(true)
-            onCurrentIndexChanged: dlg.confirmId = ""
+            Keys.onPressed: event => {
+                if (event.matches(StandardKey.Undo) && dlg.noteUndo !== null) {
+                    undoLink.clicked()
+                    event.accepted = true
+                }
+            }
 
             SmoothWheel {
                 flickable: list
@@ -206,19 +222,10 @@ Dialog {
                 maxBytes: dlg.biggest
                 first: index === 0
                 current: ListView.isCurrentItem && list.activeFocus
-                confirming: dlg.confirmId === key
                 progress: Storage.working[key] ?? -1
                 onArchive: Storage.archive(key)
                 onRestore: Storage.restore(key)
-                onRemove: dlg.confirmId = key
-                onCancelRemove: dlg.confirmId = ""
-                onConfirmRemove: {
-                    dlg.confirmId = ""
-                    if (isArchive)
-                        Storage.deleteArchive(key)
-                    else
-                        Storage.deleteInstance(key)
-                }
+                onRecycle: Storage.moveToRecycleBin(key)
             }
         }
 
@@ -251,6 +258,7 @@ Dialog {
         }
         SettingsLink {
             id: undoLink
+            objectName: "storageDialogUndo"
             visible: dlg.note.length > 0 && dlg.noteUndo !== null
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -259,6 +267,7 @@ Dialog {
                 const undo = dlg.noteUndo
                 dlg.note = ""
                 dlg.noteUndo = null
+                dlg.noteMove = null
                 if (undo)
                     undo()
             }

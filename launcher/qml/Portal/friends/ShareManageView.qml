@@ -134,7 +134,7 @@ Item {
                     anchors.top: changesTitle.bottom
                     anchors.topMargin: 10
                     width: parent.width
-                    height: Math.min(diffList.height + 10, Math.max(3 * 34 + 6, Math.floor((room - 6) / 34) * 34 + 6))
+                    height: Math.max(Math.min(3 * 34, diffList.height), diffGuard.fit(room - 10)) + 10
                     radius: Theme.radiusLg
                     color: Theme.window
                     border.width: 1
@@ -144,13 +144,22 @@ Item {
                         id: diffScroll
                         objectName: "shareDiff"
                         anchors.fill: parent
-                        anchors.margins: 1
+                        anchors.margins: 5
                         clip: true
-                        contentHeight: diffList.height + 8
+                        contentHeight: diffList.height
                         boundsBehavior: Flickable.StopAtBounds
 
                         SmoothWheel {
+                            id: diffWheel
                             flickable: diffScroll
+                            step: 68
+                        }
+
+                        ScrollGuard {
+                            id: diffGuard
+                            flickable: diffScroll
+                            rowHeight: 34
+                            wheel: diffWheel
                         }
 
                         ScrollBar.vertical: ScrollBar {
@@ -159,7 +168,6 @@ Item {
 
                         ShareDiffList {
                             id: diffList
-                            y: 4
                             width: parent.width
                             changes: view.pack ? view.pack.changes : null
                         }
@@ -324,19 +332,30 @@ Item {
                 }
             }
 
+            // Whole rows only: with 20 people it shows as many as fit and scrolls
+            // a row at a time, never resting with one cut off.
             ListView {
                 id: memberList
                 objectName: "shareMembers"
                 anchors.top: boardHead.bottom
                 anchors.topMargin: 6
-                anchors.bottom: parent.bottom
                 width: parent.width
+                height: memberGuard.fit(board.height - boardHead.height - 6)
                 clip: true
                 model: view.people
                 boundsBehavior: Flickable.StopAtBounds
 
                 SmoothWheel {
+                    id: memberWheel
                     flickable: memberList
+                    step: 104
+                }
+
+                ScrollGuard {
+                    id: memberGuard
+                    flickable: memberList
+                    rowHeight: 52
+                    wheel: memberWheel
                 }
 
                 ScrollBar.vertical: ScrollBar {
@@ -356,7 +375,7 @@ Item {
                     readonly property color launchInk: !launch ? Theme.textDim : launch.tone === "bad" ? Theme.danger : launch.tone === "good" ? Theme.positive : Theme.textMuted
 
                     width: memberList.width
-                    height: modelData.kind === "header" ? 40 : 52
+                    height: 52
 
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.name
@@ -366,7 +385,7 @@ Item {
                         visible: person.modelData.kind === "header"
                         x: 4
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 6
+                        anchors.bottomMargin: 10
                         text: person.modelData.name
                         role: "title"
                     }

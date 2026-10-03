@@ -26,9 +26,11 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: hit ? hit.title : ""
     Accessible.description: hit ? hit.summary : ""
+    Accessible.onPressAction: pick.opened()
 
     Keys.onReturnPressed: event => event.modifiers & Qt.ControlModifier ? pick.act() : pick.opened()
     Keys.onEnterPressed: event => event.modifiers & Qt.ControlModifier ? pick.act() : pick.opened()
+    Keys.onSpacePressed: pick.opened()
 
     function act() {
         if (card.kind === "failed")

@@ -26,6 +26,8 @@ Item {
     property bool primaryJoin: true
 
     signal picked()
+    // Enter on the row, or the press action of a screen reader: join, or open the menu.
+    signal activated()
     signal menuRequested(Item anchor, real x, real y)
     signal inviteRequested(Item anchor)
 
@@ -40,6 +42,7 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: name
     Accessible.description: statusLabel.text
+    Accessible.onPressAction: row.activated()
 
     onFlashAtChanged: {
         if (flashAt > 0 && Date.now() - flashAt < 600)
@@ -170,35 +173,16 @@ Item {
         }
     }
 
+    // Whatever sits last in the row ends at the same edge as the buttons of
+    // the requests above and the Add friend button. The tools take their place
+    // beside it on hover; the slot is always there so nothing slides.
     Row {
         id: actions
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        spacing: 6
 
-        Loader {
-            active: row.joinable
-            visible: active
-            anchors.verticalCenter: parent.verticalCenter
-            sourceComponent: JoinButton {
-                objectName: "join-" + row.userId
-                primary: row.primaryJoin
-                instance: row.instance
-                invite: row.invite
-                friendName: row.name
-                packName: row.playing
-                server: row.server
-                onClicked: Friends.join(row.userId)
-            }
-        }
-        Item {
-            width: 6
-            height: 1
-            visible: row.joinable
-        }
-        // The slot is always there, so Join does not slide away from the
-        // pointer when the tools appear on hover.
         Item {
             width: 62
             height: 30
@@ -232,6 +216,21 @@ Item {
                         }
                     }
                 }
+            }
+        }
+        Loader {
+            active: row.joinable
+            visible: active
+            anchors.verticalCenter: parent.verticalCenter
+            sourceComponent: JoinButton {
+                objectName: "join-" + row.userId
+                primary: row.primaryJoin
+                instance: row.instance
+                invite: row.invite
+                friendName: row.name
+                packName: row.playing
+                server: row.server
+                onClicked: Friends.join(row.userId)
             }
         }
     }

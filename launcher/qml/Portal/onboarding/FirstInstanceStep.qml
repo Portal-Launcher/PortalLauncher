@@ -355,47 +355,73 @@ SetupStep {
             Keys.onLeftPressed: packGrid.itemAt(5).forceActiveFocus(Qt.TabFocusReason)
             onClicked: step.host.next()
 
-            // The quiet option: its words sit together in the middle of the card.
-            Column {
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 32
-                spacing: 14
+            // The quiet option has the same build as the first card: art on top,
+            // words below, so nothing in it floats in empty space.
+            readonly property real textHeight: ownText.height + 32
 
-                Rectangle {
-                    width: 44
-                    height: 44
-                    radius: 12
-                    color: Theme.raised
-                    border.width: 1
-                    border.color: Theme.line
+            Cover {
+                x: 1
+                y: 1
+                width: parent.width - 2
+                height: parent.height - own.textHeight - 1
+                topRadius: Theme.radiusLg - 1
+                bottomRadius: 0
+                source: Setup.ownCover
+                pixelated: true
+                decodeSize: Qt.size(384, 216)
+                zoom: own.hovered ? 1.06 : 1
+                scrim: own.hovered ? 0.3 : 0.5
 
-                    Icon {
-                        anchors.centerIn: parent
-                        name: "sliders-horizontal"
-                        size: 19
-                        color: Theme.textMuted
-                    }
+                Behavior on zoom {
+                    NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
-                Column {
-                    width: parent.width
-                    spacing: 6
+                Behavior on scrim {
+                    NumberAnimation { duration: Theme.normal }
+                }
+            }
+            Rectangle {
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                y: parent.height - own.textHeight - height / 2
+                width: 44
+                height: 44
+                radius: 22
+                color: own.hovered ? Theme.hover : Theme.raised
+                border.width: 3
+                border.color: own.hovered ? Theme.raised : Theme.surface
 
-                    Label {
-                        width: parent.width
-                        text: qsTr("I'll set this up myself")
-                        role: "heading"
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                    }
-                    Label {
-                        width: parent.width
-                        text: qsTr("Start with an empty library. Create an instance, import a file or browse whenever you like.")
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.3
-                    }
+                Icon {
+                    anchors.centerIn: parent
+                    name: "sliders-horizontal"
+                    size: 18
+                    color: own.hovered ? Theme.text : Theme.textMuted
+                }
+            }
+            Column {
+                id: ownText
+                x: 16
+                y: parent.height - own.textHeight + 16
+                width: parent.width - 32
+                spacing: 4
+
+                Label {
+                    width: parent.width - 44
+                    text: qsTr("I'll set this up myself")
+                    role: "heading"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Label {
+                    width: parent.width
+                    text: qsTr("Start with an empty library. Create an instance, import a file or browse whenever you like.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+                Item {
+                    width: 1
+                    height: 4
                 }
                 Row {
                     spacing: 6

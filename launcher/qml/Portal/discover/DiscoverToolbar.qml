@@ -70,26 +70,49 @@ Column {
         }
     }
 
+    // After a chip goes, focus moves to the one that takes its place, so a run
+    // of Backspace presses clears them all.
+    function focusChip(index, reason) {
+        const n = host.chips.length
+        const next = n > 0 ? chipRepeater.itemAt(Math.min(index, n - 1)) : null
+        if (next)
+            next.forceActiveFocus(reason === undefined ? Qt.TabFocusReason : reason)
+        else
+            host.restoreFocus()
+    }
+
     Flow {
+        objectName: "discoverChips"
         visible: host.chips.length > 0
         width: parent.width
         spacing: 6
 
         Repeater {
+            id: chipRepeater
             model: host.chips
 
             DiscoverFilterChip {
                 required property var modelData
+                required property int index
+                objectName: "discoverChip" + index
                 text: modelData.label
-                onClicked: host.removeChip(modelData)
+                onClicked: {
+                    // Asked for first: removing the chip rebuilds the row, this one included.
+                    Qt.callLater(toolbar.focusChip, index, visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
+                    host.removeChip(modelData)
+                }
             }
         }
         Button {
+            objectName: "discoverClearAll"
             visible: host.chips.length > 1
             size: "sm"
             variant: "ghost"
             text: qsTr("Clear all")
-            onClicked: host.clearFilters()
+            onClicked: {
+                host.clearFilters()
+                Qt.callLater(host.restoreFocus)
+            }
         }
     }
 
