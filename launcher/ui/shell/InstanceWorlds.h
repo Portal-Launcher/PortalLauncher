@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QFileSystemWatcher>
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QTimer>
+#include <QUrl>
+#include <QVariantList>
+
+#include <functional>
+
+namespace Portal {
+
+class InstanceItem;
+
+// One world of the saves folder, with the backups that exist for it.
+class WorldEntry : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString worldId READ worldId CONSTANT)
+    Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString folder READ folder CONSTANT)
+    Q_PROPERTY(QUrl icon READ icon NOTIFY changed)
+    Q_PROPERTY(QString gameMode READ gameMode NOTIFY changed)
+    Q_PROPERTY(QString difficulty READ difficulty NOTIFY changed)
+    Q_PROPERTY(bool cheats READ cheats NOTIFY changed)
+    Q_PROPERTY(double size READ size NOTIFY changed)
+    Q_PROPERTY(double lastPlayed READ lastPlayed NOTIFY changed)
+    Q_PROPERTY(QVariantList backups READ backups NOTIFY changed)
+    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY busyChanged)
+
+   public:
+    struct Facts {
+        QString name;
+        QUrl icon;
+        QString gameMode = QStringLiteral("survival");
+        QString difficulty = QStringLiteral("normal");
+        bool cheats = false;
+        double size = 0;
+        double lastPlayed = 0;
+        QVariantList backups;
+    };
+
+    WorldEntry(const QString& folder, QObject* parent) : QObject(parent), m_folder(folder) {}
+
+    QString worldId() const { return m_folder; }
+    QString folder() const { return m_folder; }
+    QString name() const { return m_f.name; }
+    QUrl icon() const { return m_f.icon; }
+    QString gameMode() const { return m_f.gameMode; }
+    QString difficulty() const { return m_f.difficulty; }
+    bool cheats() const { return m_f.cheats; }
+    double size() const { return m_f.size; }
+    double lastPlayed() const { return m_f.lastPlayed; }
+    QVariantList backups() const { return m_f.backups; }
+    QString busy() const { return m_busy; }
+    // -1 while something runs: the launcher does not report how far a backup is.
+    double progress() const { return m_busy.isEmpty() ? 0 : -1; }
+    const Facts& facts() const { return m_f; }
+
+    void assign(const Facts& facts);
+    void setBusy(const QString& what);
+    void setBackups(const QVariantList& backups);
+
+   signals:
+    void changed();
+    void busyChanged();
+
+   private:
+    QString m_folder;
+    Facts m_f;
+    QString m_busy;
+};
+
+// The saves folder of one instance and its world backups. Reading worlds and
+// copying them happens off the GUI thread; the backups are the launcher's own
+// zips in <instance>/backups/worlds.
+class InstanceWorlds : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
+    Q_PROPERTY(QVariantList all READ all NOTIFY allChanged)
+    Q_PROPERTY(QVariantList removed READ removed NOTIFY allChanged)
+
+   public:
+    explicit InstanceWorlds(QObject* parent = nullptr);
+    ~InstanceWorlds() override;
+
+    QObject* instance() const;
+    void setInstance(QObject* instance);
+    QVariantList all() const { return m_all; }
+    QVariantList removed() const { return m_removed; }
+
+    Q_INVOKABLE void play(QObject* world);
+    Q_INVOKABLE void backUp(QObject* world);
+    Q_INVOKABLE void restore(QObject* world, const QString& backupId);
+    Q_INVOKABLE void copyTo(QObject* world, QObject* target);
+    Q_INVOKABLE void openFolder(QObject* world);
+    Q_INVOKABLE void importWorld();
+    Q_INVOKABLE void remove(QObject* world);
+    Q_INVOKABLE void restoreRemoved(QObject* world);
+
+    // Names a backup file after why it was made, and reads the reason back.
+    static QString reasonOf(const QString& fileName);
+    static QString tagged(const QString& fileName, const QString& reason);
+
+   signals:
+    void instanceChanged();
+    void allChanged();
+
+   private:
+    QString savesDir() const;
+    QString rootDir() const;
+    void reload();
+    void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
+    WorldEntry* entryFor(QObject* object) const;
+    void work(WorldEntry* world, const QString& what, std::function<QString()> job, std::function<void()> after = {});
+
+    QPointer<InstanceItem> m_item;
+    QVariantList m_all;
+    QVariantList m_removed;
+    QFileSystemWatcher m_watcher;
+    QTimer m_timer;
+    int m_generation = 0;
+    // Where a deleted world sits in the recycle bin this session.
+    QHash<QString, QString> m_inBin;
+};
+
+}  // namespace Portal

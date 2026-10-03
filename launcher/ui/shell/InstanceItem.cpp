@@ -157,6 +157,16 @@ QString InstanceItem::name() const
     return m_instance ? m_instance->name() : QString();
 }
 
+void InstanceItem::setName(const QString& name)
+{
+    const QString clean = name.trimmed();
+    if (!m_instance || clean.isEmpty() || clean == m_instance->name())
+        return;
+    m_instance->setName(clean);
+    // The default cover depends on the name.
+    notifyCover();
+}
+
 QString InstanceItem::iconKey() const
 {
     return m_instance ? m_instance->iconKey() : QString();
@@ -184,9 +194,18 @@ QUrl InstanceItem::cover() const
         return m_library->artUrl(chosen.mid(4));
     if (!chosen.isEmpty() && QFileInfo::exists(chosen))
         return QUrl::fromLocalFile(chosen);
-    if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers())
+    if (shotIsUsable())
         return QUrl::fromLocalFile(m_details.screenshot);
     return m_library->defaultArtFor(name(), m_coverStep);
+}
+
+bool InstanceItem::shotIsUsable() const
+{
+    if (m_details.screenshot.isEmpty() || !m_library->screenshotCovers())
+        return false;
+    // Its colour is read a moment after the picture is found; until then it counts.
+    const QColor mean(m_details.shotColor);
+    return !mean.isValid() || mean.valueF() > 0.05;
 }
 
 bool InstanceItem::usesDefaultCover() const
@@ -196,7 +215,7 @@ bool InstanceItem::usesDefaultCover() const
         return false;
     if (!chosen.isEmpty() && QFileInfo::exists(chosen))
         return false;
-    return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
+    return !shotIsUsable();
 }
 
 void InstanceItem::setCoverStep(int step)
@@ -217,7 +236,7 @@ QColor InstanceItem::coverColor() const
     }
     if (!chosen.isEmpty() && QFileInfo::exists(chosen))
         return m_customColor.isValid() ? m_customColor : QColor(Qt::transparent);
-    if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers()) {
+    if (shotIsUsable()) {
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
@@ -264,7 +283,7 @@ bool InstanceItem::coverPixelated() const
         return true;
     if (!chosen.isEmpty() && QFileInfo::exists(chosen))
         return false;
-    return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
+    return !shotIsUsable();
 }
 
 double InstanceItem::lastPlayed() const

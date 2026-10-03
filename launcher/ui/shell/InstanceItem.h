@@ -23,7 +23,7 @@ class Library;
 class InstanceItem : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString instanceId READ instanceId CONSTANT)
-    Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString name READ name WRITE setName NOTIFY changed)
     Q_PROPERTY(QUrl icon READ icon NOTIFY changed)
     Q_PROPERTY(QString iconKey READ iconKey NOTIFY changed)
     Q_PROPERTY(QString group READ group NOTIFY changed)
@@ -52,9 +52,11 @@ class InstanceItem : public QObject {
     InstanceItem(BaseInstance* instance, Library* library);
 
     BaseInstance* instance() const { return m_instance; }
+    Library* library() const { return m_library; }
 
     QString instanceId() const { return m_id; }
     QString name() const;
+    void setName(const QString& name);
     QUrl icon() const;
     QString iconKey() const;
     QString group() const;
@@ -86,6 +88,8 @@ class InstanceItem : public QObject {
     void setNotes(const QString& notes);
     QString folder() const;
     QString screenshotPath() const { return m_details.screenshot; }
+    // The newest screenshot is the cover unless it is black (taken while the game was loading, say).
+    bool shotIsUsable() const;
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();

@@ -11,7 +11,10 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "ContentImageProvider.h"
 #include "IconImageProvider.h"
+#include "InstanceContent.h"
+#include "InstanceDetail.h"
 #include "InstanceItem.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
@@ -67,11 +70,15 @@ bool Window::load()
     qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Catalog", new Catalog(m_library, this));
     qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Setup", new Setup(this));
     qmlRegisterType<LibraryView>("Portal.Backend", 1, 0, "LibraryView");
+    qmlRegisterType<InstanceDetail>("Portal.Backend", 1, 0, "InstanceDetail");
+    qmlRegisterType<InstanceContentView>("Portal.Backend", 1, 0, "InstanceContentView");
+    qmlRegisterUncreatableType<ContentItem>("Portal.Backend", 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>("Portal.Backend", 1, 0, "Instance", QStringLiteral("Instances come from Library"));
 
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
+    m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

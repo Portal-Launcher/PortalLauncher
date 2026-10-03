@@ -24,6 +24,10 @@ class App : public QObject {
 
    public:
     App(Library* library, QObject* parent = nullptr);
+    ~App() override;
+
+    // The one the window made, for the backend objects that need to say something.
+    static App* current() { return s_current; }
 
     void setWindow(QQuickWindow* window) { m_window = window; }
     void setCustomChrome(bool on) { m_customChrome = on; }
@@ -58,6 +62,8 @@ class App : public QObject {
    private:
     void runOnMainWindow(const char* slot, const QString& instanceId = QString());
     void adopt(QWidget* dialog);
+
+    static App* s_current;
 
     Library* m_library;
     QQuickWindow* m_window = nullptr;

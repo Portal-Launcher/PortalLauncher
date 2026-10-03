@@ -1,0 +1,420 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceLog.h"
+
+#include <QClipboard>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QRegularExpression>
+#include <QtConcurrentRun>
+
+#include "BaseInstance.h"
+#include "DesktopServices.h"
+#include "FileSystem.h"
+#include "InstanceItem.h"
+#include "ShellNotice.h"
+#include "launch/LaunchTask.h"
+#include "launch/LogModel.h"
+
+namespace Portal {
+
+namespace {
+
+constexpr int kMaxLines = 20000;
+
+// Only the end of a very long log is worth reading.
+QStringList readTail(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    constexpr qint64 window = 6 * 1024 * 1024;
+    const bool cut = file.size() > window;
+    if (cut)
+        file.seek(file.size() - window);
+    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    if (cut && !lines.isEmpty())
+        lines.removeFirst();
+    for (QString& line : lines) {
+        if (line.endsWith(QLatin1Char('\r')))
+            line.chop(1);
+    }
+    while (!lines.isEmpty() && lines.last().isEmpty())
+        lines.removeLast();
+    if (lines.size() > kMaxLines)
+        lines = lines.mid(lines.size() - kMaxLines);
+    return lines;
+}
+
+}  // namespace
+
+QVariant LogLines::data(const QModelIndex& index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_text.size())
+        return {};
+    if (role == TextRole)
+        return m_text.at(index.row());
+    if (role == LevelRole)
+        return m_level.at(index.row());
+    return {};
+}
+
+QHash<int, QByteArray> LogLines::roleNames() const
+{
+    return { { TextRole, "text" }, { LevelRole, "level" } };
+}
+
+void LogLines::append(const QStringList& lines, const QList<int>& levels)
+{
+    if (lines.isEmpty())
+        return;
+    const int first = static_cast<int>(m_text.size());
+    beginInsertRows({}, first, first + static_cast<int>(lines.size()) - 1);
+    m_text.append(lines);
+    m_level.append(levels);
+    for (const QString& line : lines)
+        m_lower.append(line.toLower());
+    endInsertRows();
+    emit countChanged();
+}
+
+void LogLines::clear()
+{
+    beginResetModel();
+    m_text.clear();
+    m_lower.clear();
+    m_level.clear();
+    endResetModel();
+    emit countChanged();
+}
+
+void LogLines::trimFront(int n)
+{
+    n = std::min(n, static_cast<int>(m_text.size()));
+    if (n <= 0)
+        return;
+    beginRemoveRows({}, 0, n - 1);
+    m_text = m_text.mid(n);
+    m_lower = m_lower.mid(n);
+    m_level = m_level.mid(n);
+    endRemoveRows();
+    emit countChanged();
+}
+
+InstanceLog::InstanceLog(QObject* parent) : QObject(parent), m_lines(new LogLines(this))
+{
+    // The game can say a lot in a moment; the list is told once every few frames.
+    m_flush.setSingleShot(true);
+    m_flush.setInterval(50);
+    connect(&m_flush, &QTimer::timeout, this, &InstanceLog::flushPending);
+}
+
+QObject* InstanceLog::instance() const
+{
+    return m_item;
+}
+
+bool InstanceLog::live() const
+{
+    return m_item && (m_item->running() || m_item->launching());
+}
+
+int InstanceLog::levelOf(const QString& line, int previous)
+{
+    static const QRegularExpression warn(QStringLiteral("/WARN(?:ING)?\\]|\\[WARN(?:ING)?\\]|\\bWARN\\b"));
+    static const QRegularExpression error(QStringLiteral("/(?:ERROR|FATAL)\\]|\\[(?:ERROR|FATAL)\\]|\\bFATAL\\b|\\bERROR\\b"));
+    static const QRegularExpression trace(QStringLiteral("^\\s+at |^\\s*\\.\\.\\. \\d+ more|^Caused by: |^\\s*Suppressed: |^[\\w$.]+(?:Exception|Error)\\b"));
+    if (error.match(line).hasMatch())
+        return 2;
+    if (warn.match(line).hasMatch())
+        return 1;
+    if (previous >= 1 && trace.match(line).hasMatch())
+        return previous;
+    return 0;
+}
+
+int InstanceLog::crashStart(const QList<int>& levels, const QStringList& lines)
+{
+    // The process exit line and a few launcher notes come after the errors.
+    int end = static_cast<int>(levels.size()) - 1;
+    int skipped = 0;
+    while (end >= 0 && levels.at(end) != 2 && skipped < 6) {
+        end--;
+        skipped++;
+    }
+    if (end < 0 || levels.at(end) != 2) {
+        for (int i = static_cast<int>(lines.size()) - 1; i >= 0; i--) {
+            if (lines.at(i).contains(QLatin1String("---- Minecraft Crash Report ----")))
+                return i;
+        }
+        return -1;
+    }
+    int start = end;
+    while (start > 0 && levels.at(start - 1) == 2)
+        start--;
+    return start;
+}
+
+void InstanceLog::setInstance(QObject* instance)
+{
+    auto* item = qobject_cast<InstanceItem*>(instance);
+    if (item == m_item)
+        return;
+    for (const auto& link : std::as_const(m_links))
+        disconnect(link);
+    m_links.clear();
+    if (m_item)
+        disconnect(m_item, nullptr, this, nullptr);
+    m_source = nullptr;
+    m_item = item;
+    ++m_generation;
+    emit instanceChanged();
+    emit liveChanged();
+    clear();
+    if (!m_item || !m_item->instance())
+        return;
+
+    BaseInstance* base = m_item->instance();
+    connect(base, &BaseInstance::launchTaskChanged, this, [this](LaunchTask* task) {
+        if (m_active)
+            follow(task);
+    });
+    connect(m_item, &InstanceItem::activityChanged, this, [this] {
+        emit liveChanged();
+        // The first moment of a launch starts a fresh console.
+        if (m_active && m_item && m_item->launching() && !m_source)
+            clear();
+    });
+    if (m_active)
+        start();
+}
+
+void InstanceLog::start()
+{
+    if (!m_item || !m_item->instance())
+        return;
+    if (LaunchTask* task = m_item->instance()->getLaunchTask())
+        follow(task);
+    else
+        loadFromDisk();
+}
+
+void InstanceLog::setActive(bool on)
+{
+    if (on == m_active)
+        return;
+    m_active = on;
+    emit activeChanged();
+    if (on) {
+        start();
+    } else {
+        // A long log is a lot of strings; nobody is looking at it.
+        for (const auto& link : std::as_const(m_links))
+            disconnect(link);
+        m_links.clear();
+        m_source = nullptr;
+        ++m_generation;
+        clear();
+    }
+}
+
+void InstanceLog::follow(LaunchTask* task)
+{
+    for (const auto& link : std::as_const(m_links))
+        disconnect(link);
+    m_links.clear();
+    m_source = nullptr;
+    if (!task)
+        return;
+    clear();
+    ++m_generation;
+    auto model = task->getLogModel();
+    if (!model)
+        return;
+    m_source = model.get();
+    // Lines the task already wrote.
+    QStringList lines;
+    QList<int> levels;
+    auto read = [this, &lines, &levels](int first, int last) {
+        for (int i = first; i <= last; i++) {
+            const QModelIndex index = m_source->index(i);
+            const QString text = m_source->data(index, Qt::DisplayRole).toString();
+            const int level = m_source->data(index, LogModel::LevelRole).toInt();
+            int mine = levelOf(text, m_previous);
+            if (level >= 9)
+                mine = 2;
+            else if (level == 8)
+                mine = std::max(mine, 1);
+            m_previous = mine;
+            lines.append(text);
+            levels.append(mine);
+        }
+    };
+    if (m_source->rowCount() > 0) {
+        read(0, m_source->rowCount() - 1);
+        push(lines, levels);
+        lines.clear();
+        levels.clear();
+    }
+    m_links << connect(m_source, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex&, int first, int last) {
+        QStringList more;
+        QList<int> moreLevels;
+        for (int i = first; i <= last; i++) {
+            const QModelIndex index = m_source->index(i);
+            const QString text = m_source->data(index, Qt::DisplayRole).toString();
+            const int level = m_source->data(index, LogModel::LevelRole).toInt();
+            int mine = levelOf(text, m_previous);
+            if (level >= 9)
+                mine = 2;
+            else if (level == 8)
+                mine = std::max(mine, 1);
+            m_previous = mine;
+            more.append(text);
+            moreLevels.append(mine);
+        }
+        m_pendingText.append(more);
+        m_pendingLevel.append(moreLevels);
+        if (!m_flush.isActive())
+            m_flush.start();
+    });
+    m_links << connect(m_source, &QAbstractItemModel::modelReset, this, [this] { clear(); });
+}
+
+void InstanceLog::flushPending()
+{
+    if (m_pendingText.isEmpty())
+        return;
+    const QStringList text = m_pendingText;
+    const QList<int> levels = m_pendingLevel;
+    m_pendingText.clear();
+    m_pendingLevel.clear();
+    push(text, levels);
+}
+
+void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
+{
+    m_lines->append(lines, levels);
+    for (int level : levels) {
+        if (level == 1)
+            m_warnings++;
+        else if (level == 2)
+            m_errors++;
+    }
+    emit countsChanged();
+    if (m_lines->count() > kMaxLines) {
+        const int cut = m_lines->count() - kMaxLines + 2000;
+        m_lines->trimFront(cut);
+        m_crashLine = m_crashLine >= cut ? m_crashLine - cut : -1;
+        emit trimmed(cut);
+        recompute();
+    }
+}
+
+void InstanceLog::recompute()
+{
+    int warnings = 0;
+    int errors = 0;
+    for (int i = 0; i < m_lines->count(); i++) {
+        if (m_lines->levelAt(i) == 1)
+            warnings++;
+        else if (m_lines->levelAt(i) == 2)
+            errors++;
+    }
+    m_warnings = warnings;
+    m_errors = errors;
+    emit countsChanged();
+}
+
+void InstanceLog::loadFromDisk()
+{
+    if (!m_item || !m_item->instance())
+        return;
+    const int generation = ++m_generation;
+    const QString path = FS::PathCombine(m_item->instance()->gameRoot(), "logs", "latest.log");
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, path, generation] {
+        const QStringList lines = readTail(path);
+        QList<int> levels;
+        levels.reserve(lines.size());
+        int previous = 0;
+        for (const QString& line : lines) {
+            previous = levelOf(line, previous);
+            levels.append(previous);
+        }
+        const int crash = crashStart(levels, lines);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, lines, levels, crash, generation] {
+                if (!self || generation != self->m_generation)
+                    return;
+                self->m_lines->append(lines, levels);
+                self->recompute();
+                self->m_previous = levels.isEmpty() ? 0 : levels.last();
+                if (crash != self->m_crashLine) {
+                    self->m_crashLine = crash;
+                    emit self->crashLineChanged();
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceLog::clear()
+{
+    m_lines->clear();
+    m_pendingText.clear();
+    m_pendingLevel.clear();
+    m_previous = 0;
+    m_warnings = 0;
+    m_errors = 0;
+    emit countsChanged();
+    if (m_crashLine != -1) {
+        m_crashLine = -1;
+        emit crashLineChanged();
+    }
+}
+
+QVariantList InstanceLog::find(const QString& query) const
+{
+    QVariantList out;
+    const QString q = query.toLower();
+    if (q.isEmpty())
+        return out;
+    for (int i = 0; i < m_lines->count(); i++) {
+        if (m_lines->lowerAt(i).contains(q))
+            out.append(i);
+    }
+    return out;
+}
+
+QVariantList InstanceLog::atLevel(int level) const
+{
+    QVariantList out;
+    for (int i = 0; i < m_lines->count(); i++) {
+        if (m_lines->levelAt(i) >= level)
+            out.append(i);
+    }
+    return out;
+}
+
+void InstanceLog::copyAll()
+{
+    QGuiApplication::clipboard()->setText(m_lines->joined());
+    say(QStringLiteral("success"), tr("Log copied"), tr("%1 lines are on your clipboard.").arg(m_lines->count()));
+}
+
+void InstanceLog::copyLine(int index)
+{
+    if (index < 0 || index >= m_lines->count())
+        return;
+    QGuiApplication::clipboard()->setText(m_lines->textAt(index));
+    say(QStringLiteral("success"), tr("Line copied"));
+}
+
+void InstanceLog::openFolder()
+{
+    if (m_item && m_item->instance())
+        DesktopServices::openPath(FS::PathCombine(m_item->instance()->gameRoot(), "logs"), true);
+}
+
+}  // namespace Portal
