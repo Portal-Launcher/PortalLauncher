@@ -77,6 +77,8 @@ Item {
         case "packUpdate":
             if (c.close)
                 updateDialog.close()
+            else if (c.focusList)
+                updateDialog.focusList()
             else
                 ShareFlow.showUpdate(Sharing.byId(c.pack))
             break

@@ -237,7 +237,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: Friends.signedIn ? 138 : 84
+        height: Friends.signedIn && page.hasFriends ? 138 : 84
         z: 2
 
         Rectangle {
@@ -331,12 +331,12 @@ Item {
         SearchField {
             id: search
             objectName: "friendSearch"
-            visible: Friends.signedIn
+            // Nobody to filter yet, so the field stays out of the empty page.
+            visible: Friends.signedIn && page.hasFriends
             x: page.gutter
             y: 86
             width: Math.min(280, page.listWidth)
             placeholderText: qsTr("Filter friends")
-            enabled: page.hasFriends
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)

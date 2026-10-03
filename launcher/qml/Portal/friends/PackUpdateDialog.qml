@@ -46,6 +46,11 @@ Dialog {
 
     signal navigate(string page, var args)
 
+    // Puts the keyboard on the list of changes, for scripted runs.
+    function focusList() {
+        scroll.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     function show(target) {
         pack = target
         view = "review"
@@ -126,6 +131,25 @@ Dialog {
                     clip: true
                     contentHeight: reviewColumn.height
                     boundsBehavior: Flickable.StopAtBounds
+                    // The changes are plain rows, so the area is a tab stop of its own.
+                    activeFocusOnTab: true
+
+                    Accessible.role: Accessible.List
+                    Accessible.name: qsTr("What changes")
+
+                    Keys.onPressed: event => guard.key(event)
+
+                    // Just outside the area, in the dialog's own padding, so it covers no row.
+                    FocusRing {
+                        parent: scroll.parent
+                        anchors.fill: undefined
+                        x: scroll.x - 4
+                        y: scroll.y - 4
+                        width: scroll.width + 8
+                        height: scroll.height + 8
+                        ringRadius: Theme.radiusLg
+                        visible: scroll.activeFocus
+                    }
 
                     SmoothWheel {
                         id: wheel

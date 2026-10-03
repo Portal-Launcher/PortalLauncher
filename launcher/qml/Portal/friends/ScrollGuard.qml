@@ -122,6 +122,51 @@ QtObject {
         move.start()
     }
 
+    // The nearest stop at least distance further on, in either direction,
+    // that cuts no row. Prefers one that is clear at the bottom edge too.
+    function stepBy(distance) {
+        const f = flickable
+        const low = lowest()
+        const max = highest()
+        const from = move.running ? move.to : f.contentY
+        const want = from + distance
+        const down = distance > 0
+        let top = down ? max : low
+        let both = NaN
+        for (const c of tops(low, max)) {
+            if (c < low - 0.5 || c > max + 0.5 || !clear(c))
+                continue
+            if (down ? c < want - 0.5 : c > want + 0.5)
+                continue
+            if (down ? c < top : c > top)
+                top = c
+            if (clear(c + f.height) && (isNaN(both) || (down ? c < both : c > both)))
+                both = c
+        }
+        go(isNaN(both) ? top : both)
+    }
+
+    // Arrows, Page Up and Down, Home and End for an area whose rows take no
+    // focus of their own. It only moves to places that cut no row.
+    function key(event) {
+        const page = Math.max(68, flickable.height - 40)
+        if (event.key === Qt.Key_Down)
+            stepBy(68)
+        else if (event.key === Qt.Key_Up)
+            stepBy(-68)
+        else if (event.key === Qt.Key_PageDown)
+            stepBy(page)
+        else if (event.key === Qt.Key_PageUp)
+            stepBy(-page)
+        else if (event.key === Qt.Key_Home)
+            go(lowest())
+        else if (event.key === Qt.Key_End)
+            go(highest())
+        else
+            return
+        event.accepted = true
+    }
+
     function rest() {
         if (!snapRest || settling || flickable.height <= 0)
             return
