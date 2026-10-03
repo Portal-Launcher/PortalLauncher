@@ -234,6 +234,9 @@ set(Launcher_QT_VERSION_MAJOR "6" CACHE STRING "Major Qt version to build agains
 
 option(Launcher_USE_PCH "Use precompiled headers where possible" ON)
 
+# Lets scripts drive the new main window without showing it (PORTAL_UI_SCRIPT, PORTAL_UI_OUT). For testing only.
+option(Launcher_UI_DRIVER "Build the scripted, invisible driver for the new interface" OFF)
+
 # Java downloader
 set(Launcher_ENABLE_JAVA_DOWNLOADER_DEFAULT ON)
 

@@ -51,6 +51,9 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "ui/shell/ShellWindow.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "ui/shell/UiDriver.h"
+#endif
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
 
@@ -330,6 +333,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
     m_startTime = QDateTime::currentDateTime();
+
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run must not put anything on the screen, wizards included.
+    if (Portal::UiDriver::requested())
+        Portal::UiDriver::guardWidgets(this);
+#endif
 
     // Don't quit on hiding the last window
     Application::setQuitOnLastWindowClosed(false);
@@ -1120,6 +1129,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, this, [this]() {
+        // The new interface has to be torn down while Qt can still deliver
+        // events. Left for the destructor, its image loading thread never
+        // stops and the process hangs after the window is gone.
+        if (m_shell) {
+            delete m_shell;
+            m_shell = nullptr;
+        }
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();

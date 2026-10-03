@@ -22,6 +22,9 @@
 #include "ShellStore.h"
 #include "WindowFrame.h"
 #include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
 
 // Resources in a static library are only registered when something asks for them,
 // and the window can be created before main() gets to its own list.
@@ -69,6 +72,14 @@ bool Window::load()
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run: nothing may open outside the window, so the older
+    // dialogs and the browser are left alone.
+    if (UiDriver::requested()) {
+        m_driver = new UiDriver(m_engine, this);
+        m_app->setHeadless(true);
+    }
+#endif
 
     // Working on the interface is much faster when it loads from the source
     // tree: point PORTAL_QML_DIR at the folder that contains "Portal".
@@ -88,8 +99,12 @@ bool Window::load()
         return false;
 
     m_app->setWindow(m_window);
+#ifdef LAUNCHER_UI_DRIVER
+    if (m_driver)
+        m_driver->attach(m_window);
+#endif
 #ifdef Q_OS_WIN
-    if (m_app->customChrome()) {
+    if (m_app->customChrome() && !m_driver) {
         m_window->create();
         m_frame = new WindowFrame(m_window, this);
     }
@@ -120,6 +135,8 @@ void Window::restoreGeometry()
 
 void Window::saveGeometry()
 {
+    if (m_driver)
+        return;
     const bool maximized = m_window->visibility() == QWindow::Maximized;
     // While maximized, geometry() is the screen; keep the last normal one.
     const QRect rect = maximized ? m_window->property("normalGeometry").toRect() : m_window->geometry();
@@ -137,6 +154,12 @@ void Window::show(bool minimized)
 {
     if (!m_window)
         return;
+#ifdef LAUNCHER_UI_DRIVER
+    if (m_driver) {
+        m_driver->show();
+        return;
+    }
+#endif
     restoreGeometry();
     if (minimized)
         m_window->showMinimized();

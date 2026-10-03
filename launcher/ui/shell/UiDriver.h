@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QElapsedTimer>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QMutex>
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+#include <vector>
+
+class QQmlEngine;
+class QQuickItem;
+class QQuickWindow;
+
+namespace Portal {
+
+// Runs the real window from a script, without anything appearing on the
+// screen: the window is parked at the bottom-right corner, nearly
+// transparent and never focused, and it takes its input from the script.
+// Only built with Launcher_UI_DRIVER, and only active when PORTAL_UI_SCRIPT
+// (a JSON list of steps) and PORTAL_UI_OUT (a folder) are set. Writes
+// screenshots and results.json there, then quits the application.
+// The steps are the ones of the lab's host; see ui-lab/GUIDE.md.
+class UiDriver : public QObject {
+    Q_OBJECT
+
+   public:
+    static bool requested();
+    // Stray widget windows (a wizard, a message box) must not reach the
+    // screen either, so they are rendered off screen while a script runs.
+    static void guardWidgets(QObject* application);
+
+    explicit UiDriver(QQmlEngine* engine, QObject* parent = nullptr);
+    ~UiDriver() override;
+
+    // Called once the scene is loaded; `show` then starts the script.
+    void attach(QQuickWindow* window);
+    void show();
+
+   private:
+    struct FrameLog {
+        QMutex mutex;
+        QElapsedTimer clock;
+        std::vector<qint64> stamps;  // nanoseconds
+        bool recording = false;
+
+        void begin();
+        QJsonObject end(double refreshHz);
+    };
+
+    void run();
+    void next();
+    void finish();
+    void shot(const QString& name);
+    void note(const QJsonObject& step, const QJsonObject& data);
+    void drag(const QJsonObject& step, const std::function<void()>& proceed);
+    void animate(const QJsonObject& step, const std::function<void()>& proceed);
+    double refresh() const;
+    qint64 sinceProcessStart() const;
+    QQuickItem* find(QQuickItem* root, const QString& name) const;
+    QPoint target(const QJsonObject& step) const;
+
+    QQuickWindow* m_window = nullptr;
+    QJsonArray m_steps;
+    QString m_out;
+    FrameLog m_frames;
+    QJsonArray m_results;
+    QStringList m_warnings;
+    int m_index = 0;
+
+    // Time since the process was created, measured when the driver started.
+    QElapsedTimer m_clock;
+    qint64 m_startedAt = 0;
+    qint64 m_loadedAt = 0;
+    qint64 m_firstFrameAt = -1;
+};
+
+}  // namespace Portal

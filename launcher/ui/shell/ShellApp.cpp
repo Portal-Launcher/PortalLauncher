@@ -42,6 +42,8 @@ void App::toast(const QString& kind, const QString& title, const QString& detail
 void App::openExternal(const QString& url)
 {
     emit externalRequested(url);
+    if (m_headless)
+        return;
     DesktopServices::openUrl(QUrl(url));
 }
 
@@ -63,6 +65,10 @@ void App::runOnMainWindow(const char* slot, const QString& instanceId)
 void App::openLegacy(const QString& what, const QString& arg)
 {
     emit legacyRequested(what, arg);
+    if (m_headless) {
+        qInfo() << "Scripted run, not opening" << what << arg;
+        return;
+    }
 
     static const QHash<QString, const char*> windowSlots = {
         { "create", "on_actionAddInstance_triggered" },

@@ -12,6 +12,7 @@ namespace Portal {
 class App;
 class Library;
 class Store;
+class UiDriver;
 class WindowFrame;
 
 // The main window of the new interface: a Qt Quick scene plus the objects
@@ -46,6 +47,7 @@ class Window : public QObject {
     Library* m_library = nullptr;
     App* m_app = nullptr;
     WindowFrame* m_frame = nullptr;
+    UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
 };
 
 }  // namespace Portal

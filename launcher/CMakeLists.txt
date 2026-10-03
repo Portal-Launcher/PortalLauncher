@@ -1293,6 +1293,14 @@ if (APPLE)
     )
 endif()
 
+if (Launcher_UI_DRIVER)
+    set(LAUNCHER_SOURCES
+        ${LAUNCHER_SOURCES}
+        ui/shell/UiDriver.cpp
+        ui/shell/UiDriver.h
+    )
+endif()
+
 if (NOT Apple)
     set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
@@ -1558,6 +1566,12 @@ target_link_libraries(Launcher_logic
 if(WIN32)
     # window frame of the main window
     target_link_libraries(Launcher_logic dwmapi)
+endif()
+if(Launcher_UI_DRIVER)
+    # The driver feeds events in through Qt's platform interface.
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)
+    target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_UI_DRIVER)
+    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::GuiPrivate)
 endif()
 if (TARGET ${Launcher_QT_DBUS})
     target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)

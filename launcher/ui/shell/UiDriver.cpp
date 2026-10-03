@@ -1,0 +1,444 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "UiDriver.h"
+
+#include <QCoreApplication>
+#include <QDebug>
+#include <QDir>
+#include <QEvent>
+#include <QFile>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QKeySequence>
+#include <QPoint>
+#include <QQmlEngine>
+#include <QQmlError>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QScreen>
+#include <QTimer>
+#include <QVariantAnimation>
+#include <QWheelEvent>
+#include <QWidget>
+#include <QtTest/qtestkeyboard.h>
+#include <QtTest/qtestmouse.h>
+#include <qpa/qwindowsysteminterface.h>
+
+#include <algorithm>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+namespace Portal {
+
+namespace {
+
+// Widgets that open during a scripted run are rendered but never put on the screen.
+class WidgetGuard : public QObject {
+   public:
+    using QObject::QObject;
+
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // Polish comes before the window is created, which is the last moment this attribute counts.
+        if (event->type() == QEvent::Polish && watched->isWidgetType()) {
+            auto* widget = static_cast<QWidget*>(watched);
+            if (widget->isWindow() && !widget->testAttribute(Qt::WA_DontShowOnScreen)) {
+                widget->setAttribute(Qt::WA_DontShowOnScreen);
+                qWarning() << "UI driver: kept a widget window off the screen:" << widget->metaObject()->className();
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
+
+// Milliseconds since the operating system created this process.
+qint64 processAgeMs()
+{
+#ifdef Q_OS_WIN
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    FILETIME now{};
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+        return 0;
+    GetSystemTimePreciseAsFileTime(&now);
+    ULARGE_INTEGER a;
+    ULARGE_INTEGER b;
+    a.LowPart = created.dwLowDateTime;
+    a.HighPart = created.dwHighDateTime;
+    b.LowPart = now.dwLowDateTime;
+    b.HighPart = now.dwHighDateTime;
+    return static_cast<qint64>((b.QuadPart - a.QuadPart) / 10000);  // 100 ns units
+#else
+    return 0;
+#endif
+}
+
+}  // namespace
+
+void UiDriver::FrameLog::begin()
+{
+    QMutexLocker lock(&mutex);
+    stamps.clear();
+    recording = true;
+}
+
+QJsonObject UiDriver::FrameLog::end(double refreshHz)
+{
+    std::vector<qint64> copy;
+    {
+        QMutexLocker lock(&mutex);
+        recording = false;
+        copy = stamps;
+    }
+    QJsonObject out;
+    if (copy.size() < 3)
+        return out;
+
+    std::vector<double> gaps;
+    gaps.reserve(copy.size() - 1);
+    for (size_t i = 1; i < copy.size(); i++)
+        gaps.push_back(static_cast<double>(copy[i] - copy[i - 1]) / 1e6);
+
+    std::vector<double> sorted = gaps;
+    std::sort(sorted.begin(), sorted.end());
+    auto pct = [&sorted](double p) { return sorted[std::min(sorted.size() - 1, static_cast<size_t>(p * static_cast<double>(sorted.size())))]; };
+    double total = 0;
+    for (double gap : gaps)
+        total += gap;
+
+    const double budget = 1000.0 / refreshHz;
+    int late = 0;
+    int over16 = 0;
+    for (double gap : gaps) {
+        if (gap > budget * 1.5)
+            late++;
+        if (gap > 16.7)
+            over16++;
+    }
+
+    out["frames"] = static_cast<int>(gaps.size());
+    out["avgMs"] = total / static_cast<double>(gaps.size());
+    out["p50Ms"] = pct(0.50);
+    out["p95Ms"] = pct(0.95);
+    out["p99Ms"] = pct(0.99);
+    out["maxMs"] = sorted.back();
+    out["fps"] = 1000.0 * static_cast<double>(gaps.size()) / total;
+    out["refreshHz"] = refreshHz;
+    out["lateFrames"] = late;
+    out["over16ms"] = over16;
+    return out;
+}
+
+bool UiDriver::requested()
+{
+    return !qEnvironmentVariable("PORTAL_UI_SCRIPT").isEmpty() && !qEnvironmentVariable("PORTAL_UI_OUT").isEmpty();
+}
+
+void UiDriver::guardWidgets(QObject* application)
+{
+    application->installEventFilter(new WidgetGuard(application));
+}
+
+UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
+{
+    m_clock.start();
+    m_startedAt = processAgeMs();
+    m_out = qEnvironmentVariable("PORTAL_UI_OUT");
+    QDir().mkpath(m_out);
+
+    // Anything QML complains about is a bug, so it goes into the results too.
+    connect(engine, &QQmlEngine::warnings, this, [this](const QList<QQmlError>& errors) {
+        for (const QQmlError& error : errors)
+            m_warnings.append(error.toString());
+    });
+
+    // A script that stalls must not leave an invisible window running.
+    bool ok = false;
+    const int seconds = qEnvironmentVariable("PORTAL_UI_TIMEOUT").toInt(&ok);
+    QTimer::singleShot((ok && seconds > 0 ? seconds : 150) * 1000, this, [this] {
+        m_warnings.append(QStringLiteral("The script did not finish in time."));
+        finish();
+    });
+
+    QFile script(qEnvironmentVariable("PORTAL_UI_SCRIPT"));
+    if (script.open(QIODevice::ReadOnly))
+        m_steps = QJsonDocument::fromJson(script.readAll()).array();
+    else
+        m_warnings.append(QStringLiteral("The script could not be read: ") + script.fileName());
+}
+
+UiDriver::~UiDriver() = default;
+
+qint64 UiDriver::sinceProcessStart() const
+{
+    return m_startedAt + m_clock.elapsed();
+}
+
+void UiDriver::attach(QQuickWindow* window)
+{
+    m_window = window;
+    m_loadedAt = sinceProcessStart();
+    m_frames.clock.start();
+    connect(
+        window, &QQuickWindow::frameSwapped, this,
+        [this] {
+            if (m_firstFrameAt < 0)
+                m_firstFrameAt = sinceProcessStart();
+            QMutexLocker lock(&m_frames.mutex);
+            if (m_frames.recording)
+                m_frames.stamps.push_back(m_frames.clock.nsecsElapsed());
+        },
+        Qt::DirectConnection);
+}
+
+void UiDriver::show()
+{
+    // Parked just inside the bottom-right corner, see-through, never focused,
+    // ignoring the real mouse: the person using this PC never sees it.
+    m_window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput);
+    m_window->setOpacity(0.02);
+    const QRect screen = QGuiApplication::primaryScreen()->geometry();
+    m_window->setPosition(screen.x() + screen.width() - 2, screen.y() + screen.height() - 2);
+    m_window->show();
+
+    // Qt is told this is the focus window without asking the system to focus it.
+    QTimer::singleShot(350, m_window, [this] {
+        QWindowSystemInterface::handleFocusWindowChanged(m_window, Qt::ActiveWindowFocusReason);
+        QCoreApplication::processEvents();
+        run();
+    });
+}
+
+void UiDriver::run()
+{
+    next();
+}
+
+QQuickItem* UiDriver::find(QQuickItem* root, const QString& name) const
+{
+    if (!root)
+        return nullptr;
+    if (root->objectName() == name && root->isVisible())
+        return root;
+    const auto children = root->childItems();
+    for (QQuickItem* child : children) {
+        if (QQuickItem* hit = find(child, name))
+            return hit;
+    }
+    return nullptr;
+}
+
+QPoint UiDriver::target(const QJsonObject& step) const
+{
+    if (step.contains("object")) {
+        QQuickItem* item = find(m_window->contentItem(), step["object"].toString());
+        if (!item)
+            return { -1, -1 };
+        const double fx = step["fx"].toDouble(0.5);
+        const double fy = step["fy"].toDouble(0.5);
+        return item->mapToScene(QPointF(item->width() * fx, item->height() * fy)).toPoint();
+    }
+    return { step["x"].toInt(), step["y"].toInt() };
+}
+
+double UiDriver::refresh() const
+{
+    const double hz = m_window->screen() ? m_window->screen()->refreshRate() : 60.0;
+    return hz > 1 ? hz : 60.0;
+}
+
+void UiDriver::next()
+{
+    if (m_index >= m_steps.size()) {
+        finish();
+        return;
+    }
+    const QJsonObject step = m_steps.at(m_index++).toObject();
+    const QString what = step["do"].toString();
+    const int settle = step["settle"].toInt(0);
+    auto proceed = [this, settle] { QTimer::singleShot(settle, m_window, [this] { next(); }); };
+
+    if (what == "wait") {
+        QTimer::singleShot(step["ms"].toInt(200), m_window, [this] { next(); });
+    } else if (what == "shot") {
+        shot(step["name"].toString("shot"));
+        proceed();
+    } else if (what == "resize") {
+        m_window->resize(step["w"].toInt(1280), step["h"].toInt(800));
+        proceed();
+    } else if (what == "call") {
+        // Calls lab(command) on the QML root; the QML side decides what a command means.
+        QVariant ret;
+        QElapsedTimer timer;
+        timer.start();
+        const bool called = QMetaObject::invokeMethod(m_window, "lab", Q_RETURN_ARG(QVariant, ret), Q_ARG(QVariant, step.toVariantMap()));
+        QJsonObject data{ { "ms", static_cast<double>(timer.nsecsElapsed()) / 1e6 } };
+        if (!called)
+            data["error"] = QStringLiteral("the window has no lab() function");
+        note(step, data);
+        proceed();
+    } else if (what == "move" || what == "click" || what == "doubleclick" || what == "rightclick") {
+        const QPoint pos = target(step);
+        if (pos.x() < 0) {
+            note(step, { { "error", "target not found" } });
+        } else if (what == "move") {
+            QTest::mouseMove(m_window, pos);
+        } else if (what == "click") {
+            QTest::mouseMove(m_window, pos);
+            QTest::mouseClick(m_window, Qt::LeftButton, {}, pos);
+        } else if (what == "doubleclick") {
+            QTest::mouseMove(m_window, pos);
+            QTest::mouseDClick(m_window, Qt::LeftButton, {}, pos);
+        } else {
+            QTest::mouseMove(m_window, pos);
+            QTest::mouseClick(m_window, Qt::RightButton, {}, pos);
+        }
+        proceed();
+    } else if (what == "press" || what == "release") {
+        const QPoint pos = target(step);
+        if (what == "press")
+            QTest::mousePress(m_window, Qt::LeftButton, {}, pos);
+        else
+            QTest::mouseRelease(m_window, Qt::LeftButton, {}, pos);
+        proceed();
+    } else if (what == "drag") {
+        drag(step, proceed);
+    } else if (what == "key") {
+        const QKeySequence sequence(step["keys"].toString());
+        if (!sequence.isEmpty())
+            QTest::keySequence(m_window, sequence);
+        proceed();
+    } else if (what == "type") {
+        const QString text = step["text"].toString();
+        for (const QChar c : text)
+            QTest::keyClick(m_window, c.toLatin1());
+        proceed();
+    } else if (what == "wheel") {
+        const QPoint pos = target(step);
+        QWheelEvent event(pos, m_window->mapToGlobal(pos), QPoint(), QPoint(0, step["dy"].toInt(-120)), Qt::NoButton, Qt::NoModifier,
+                          Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(m_window, &event);
+        proceed();
+    } else if (what == "animate") {
+        animate(step, proceed);
+    } else if (what == "frames") {
+        // Frame pacing for `ms` of whatever is already moving.
+        m_frames.begin();
+        m_window->update();
+        auto* ticker = new QTimer(m_window);
+        connect(ticker, &QTimer::timeout, m_window, [this] { m_window->update(); });
+        ticker->start(1);
+        QTimer::singleShot(step["ms"].toInt(1000), m_window, [this, step, ticker, proceed] {
+            ticker->deleteLater();
+            note(step, m_frames.end(refresh()));
+            proceed();
+        });
+    } else {
+        note(step, { { "error", "unknown step" } });
+        proceed();
+    }
+}
+
+void UiDriver::drag(const QJsonObject& step, const std::function<void()>& proceed)
+{
+    const QPoint from = target(step);
+    const QPoint to = from + QPoint(step["dx"].toInt(), step["dy"].toInt());
+    const int ms = step["ms"].toInt(400);
+    const bool release = step["release"].toBool(true);
+    QTest::mouseMove(m_window, from);
+    QTest::mousePress(m_window, Qt::LeftButton, {}, from);
+    auto* animation = new QVariantAnimation(m_window);
+    animation->setStartValue(QPointF(from));
+    animation->setEndValue(QPointF(to));
+    animation->setDuration(ms);
+    if (step["ease"].toBool(false))
+        animation->setEasingCurve(QEasingCurve::OutCubic);
+    connect(animation, &QVariantAnimation::valueChanged, m_window, [this](const QVariant& value) { QTest::mouseMove(m_window, value.toPointF().toPoint()); });
+    m_frames.begin();
+    connect(animation, &QVariantAnimation::finished, m_window, [this, step, to, release, animation, proceed] {
+        if (release)
+            QTest::mouseRelease(m_window, Qt::LeftButton, {}, to);
+        animation->deleteLater();
+        // Keep measuring through the inertia that follows the release.
+        QTimer::singleShot(step["after"].toInt(0), m_window, [this, step, proceed] {
+            note(step, m_frames.end(refresh()));
+            proceed();
+        });
+    });
+    animation->start();
+}
+
+void UiDriver::animate(const QJsonObject& step, const std::function<void()>& proceed)
+{
+    QQuickItem* item = find(m_window->contentItem(), step["object"].toString());
+    if (!item) {
+        note(step, { { "error", "target not found" } });
+        proceed();
+        return;
+    }
+    const QByteArray property = step["property"].toString("contentY").toLatin1();
+    auto* animation = new QVariantAnimation(m_window);
+    animation->setStartValue(step.contains("from") ? step["from"].toDouble() : item->property(property).toDouble());
+    animation->setEndValue(step["to"].toDouble());
+    animation->setDuration(step["ms"].toInt(2000));
+    connect(animation, &QVariantAnimation::valueChanged, item, [item, property](const QVariant& value) { item->setProperty(property, value); });
+    m_frames.begin();
+    connect(animation, &QVariantAnimation::finished, m_window, [this, step, animation, proceed] {
+        animation->deleteLater();
+        note(step, m_frames.end(refresh()));
+        proceed();
+    });
+    animation->start();
+}
+
+void UiDriver::shot(const QString& name)
+{
+    const QImage image = m_window->grabWindow();
+    const QString path = QDir(m_out).filePath(name + QStringLiteral(".png"));
+    image.save(path);
+    m_results.append(QJsonObject{ { "do", "shot" }, { "name", name }, { "file", path }, { "w", image.width() }, { "h", image.height() } });
+}
+
+void UiDriver::note(const QJsonObject& step, const QJsonObject& data)
+{
+    QJsonObject row = data;
+    row["do"] = step["do"];
+    if (step.contains("name"))
+        row["name"] = step["name"];
+    if (step.contains("cmd"))
+        row["cmd"] = step["cmd"];
+    m_results.append(row);
+}
+
+void UiDriver::finish()
+{
+    static bool finished = false;
+    if (finished)
+        return;
+    finished = true;
+
+    QFile file(QDir(m_out).filePath(QStringLiteral("results.json")));
+    if (file.open(QIODevice::WriteOnly)) {
+        QJsonObject doc;
+        doc["steps"] = m_results;
+        doc["shell"] = QStringLiteral("launcher");
+        // From the moment the system created the process.
+        doc["startupMs"] = static_cast<double>(m_loadedAt);
+        doc["firstFrameMs"] = static_cast<double>(m_firstFrameAt);
+        QJsonArray warnings;
+        for (const QString& warning : std::as_const(m_warnings))
+            warnings.append(warning);
+        doc["qmlWarnings"] = warnings;
+        file.write(QJsonDocument(doc).toJson());
+    }
+    QCoreApplication::quit();
+}
+
+}  // namespace Portal

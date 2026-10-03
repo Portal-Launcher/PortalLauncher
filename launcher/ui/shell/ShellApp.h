@@ -27,6 +27,8 @@ class App : public QObject {
 
     void setWindow(QQuickWindow* window) { m_window = window; }
     void setCustomChrome(bool on) { m_customChrome = on; }
+    // Scripted runs leave the older dialogs and the browser alone.
+    void setHeadless(bool on) { m_headless = on; }
 
     QString version() const;
     // The pages that have a working backend; the interface offers only these.
@@ -52,6 +54,7 @@ class App : public QObject {
     Library* m_library;
     QQuickWindow* m_window = nullptr;
     bool m_customChrome = false;
+    bool m_headless = false;
 };
 
 }  // namespace Portal
