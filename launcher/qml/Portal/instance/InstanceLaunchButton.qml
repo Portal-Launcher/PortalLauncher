@@ -228,10 +228,11 @@ Item {
                 onTriggered: Library.launch(launcher.instance, { offline: true })
             }
             Menu {
+                id: accountMenu
                 title: qsTr("Play as another account")
-                Repeater {
+                Instantiator {
                     model: Accounts.all
-                    MenuItem {
+                    delegate: MenuItem {
                         required property var modelData
                         text: modelData.name
                         iconName: "user"
@@ -239,32 +240,40 @@ Item {
                         checked: modelData.active
                         onTriggered: Library.launch(launcher.instance, { accountId: modelData.accountId })
                     }
+                    onObjectAdded: (index, object) => accountMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => accountMenu.removeItem(object)
                 }
             }
             Menu {
+                id: serverMenu
                 title: qsTr("Join a server on launch")
                 enabled: launcher.detail !== null && launcher.detail.servers.all.length > 0
-                Repeater {
+                Instantiator {
                     model: launcher.detail ? launcher.detail.servers.all : []
-                    MenuItem {
+                    delegate: MenuItem {
                         required property var modelData
                         text: modelData.name.length > 34 ? modelData.name.substring(0, 33) + "..." : modelData.name
                         iconName: "server"
                         onTriggered: launcher.detail.servers.join(modelData)
                     }
+                    onObjectAdded: (index, object) => serverMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => serverMenu.removeItem(object)
                 }
             }
             Menu {
+                id: worldMenu
                 title: qsTr("Open a world on launch")
                 enabled: launcher.detail !== null && launcher.detail.worlds.all.length > 0
-                Repeater {
+                Instantiator {
                     model: launcher.detail ? launcher.detail.worlds.all : []
-                    MenuItem {
+                    delegate: MenuItem {
                         required property var modelData
                         text: modelData.name.length > 34 ? modelData.name.substring(0, 33) + "..." : modelData.name
                         iconName: "globe"
                         onTriggered: launcher.detail.worlds.play(modelData)
                     }
+                    onObjectAdded: (index, object) => worldMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => worldMenu.removeItem(object)
                 }
             }
             MenuSeparator {}

@@ -104,12 +104,13 @@ Item {
         property var friend: null
 
         Menu {
+            id: packMenu
             title: qsTr("Invite to a pack")
 
-            Repeater {
+            Instantiator {
                 model: Sharing.packs.filter(p => p.role === "owner")
 
-                MenuItem {
+                delegate: MenuItem {
                     required property var modelData
                     readonly property bool joined: rowMenu.friend !== null && modelData.members.some(m => m.userId === rowMenu.friend.userId)
                     readonly property bool asked: rowMenu.friend !== null && modelData.pending.some(m => m.userId === rowMenu.friend.userId)
@@ -119,6 +120,8 @@ Item {
                     enabled: !joined && !asked
                     onTriggered: page.inviteTo(modelData, rowMenu.friend)
                 }
+                onObjectAdded: (index, object) => packMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => packMenu.removeItem(object)
             }
             MenuSeparator {}
             MenuItem {
@@ -157,10 +160,11 @@ Item {
             enabled: false
             text: qsTr("You are not sharing a pack yet")
         }
-        Repeater {
+        // One item sits above the packs, hence the + 1.
+        Instantiator {
             model: inviteMenu.owned
 
-            MenuItem {
+            delegate: MenuItem {
                 required property var modelData
                 readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId)
                 readonly property bool asked: inviteMenu.friend !== null && modelData.pending.some(m => m.userId === inviteMenu.friend.userId)
@@ -170,6 +174,8 @@ Item {
                 enabled: !joined && !asked
                 onTriggered: page.inviteTo(modelData, inviteMenu.friend)
             }
+            onObjectAdded: (index, object) => inviteMenu.insertItem(index + 1, object)
+            onObjectRemoved: (index, object) => inviteMenu.removeItem(object)
         }
         MenuSeparator {}
         MenuItem {

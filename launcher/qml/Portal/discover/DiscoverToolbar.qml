@@ -41,15 +41,17 @@ Column {
 
                 Menu {
                     id: sortMenu
-                    Repeater {
+                    Instantiator {
                         model: ["relevance", "downloads", "follows", "newest", "updated"]
-                        MenuItem {
+                        delegate: MenuItem {
                             required property string modelData
                             text: host.sortLabels[modelData]
                             checkable: true
                             checked: host.sort === modelData
                             onTriggered: host.sort = modelData
                         }
+                        onObjectAdded: (index, object) => sortMenu.insertItem(index, object)
+                        onObjectRemoved: (index, object) => sortMenu.removeItem(object)
                     }
                 }
             }

@@ -575,15 +575,17 @@ Item {
                         "size": qsTr("File size"),
                         "group": qsTr("Group")
                     })
-                    Repeater {
+                    Instantiator {
                         model: ["name", "added", "author", "size", "group"]
-                        MenuItem {
+                        delegate: MenuItem {
                             required property string modelData
                             text: sortMenu.labels[modelData]
                             checkable: true
                             checked: view.sort === modelData
                             onTriggered: view.sort = modelData
                         }
+                        onObjectAdded: (index, object) => sortMenu.insertItem(index, object)
+                        onObjectRemoved: (index, object) => sortMenu.removeItem(object)
                     }
                 }
             }

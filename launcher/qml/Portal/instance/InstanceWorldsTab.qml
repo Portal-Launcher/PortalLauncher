@@ -225,14 +225,17 @@ Item {
             }
         }
         Menu {
+            id: copyMenu
             title: qsTr("Copy to another instance")
-            Repeater {
+            Instantiator {
                 model: Library.all.filter(i => i !== tab.inst).slice(0, 10)
-                MenuItem {
+                delegate: MenuItem {
                     required property var modelData
                     text: modelData.name.length > 36 ? modelData.name.substring(0, 35) + "..." : modelData.name
                     onTriggered: tab.worlds.copyTo(worldMenu.target, modelData)
                 }
+                onObjectAdded: (index, object) => copyMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => copyMenu.removeItem(object)
             }
         }
         MenuItem {

@@ -27,16 +27,18 @@ Item {
     Menu {
         id: listMenu
 
-        Repeater {
+        Instantiator {
             model: overrides.list
 
-            MenuItem {
+            delegate: MenuItem {
                 required property var modelData
                 text: modelData.name
                 shortcut: modelData.value
                 iconName: "box"
                 onTriggered: SettingsUi.openInstance(modelData.instanceId)
             }
+            onObjectAdded: (index, object) => listMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => listMenu.removeItem(object)
         }
         MenuSeparator {}
         MenuItem {
