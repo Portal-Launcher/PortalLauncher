@@ -50,6 +50,7 @@
 #include "tools/GenericProfiler.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "ui/shell/UiDriver.h"
@@ -1136,6 +1137,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             delete m_shell;
             m_shell = nullptr;
         }
+        if (m_closingShell) {
+            delete m_closingShell;
+            m_closingShell = nullptr;
+        }
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();
@@ -1855,23 +1860,65 @@ MainWindow* Application::legacyMainWindow()
     return m_mainWindow;
 }
 
+void Application::closeInterface()
+{
+    if (m_shell && m_shell->window())
+        m_shell->window()->close();
+    closeAllWindows();
+}
+
+void Application::shellClosed()
+{
+    m_openWindows--;
+    // The game may still be running, and the window can be opened again, so it
+    // is only torn down, not remembered.
+    m_closingShell = m_shell;
+    m_shell = nullptr;
+    if (m_closingShell) {
+        connect(m_closingShell, &QObject::destroyed, this, [this] { m_closingShell = nullptr; });
+        m_closingShell->deleteLater();
+    }
+    if (shouldExitNow()) {
+        exit(0);
+    }
+}
+
+// The scene loaded but cannot draw. Whatever was learned stays, the new window is
+// dropped for the rest of the run and the classic one opens in its place.
+void Application::shellFailed(const QString& reason)
+{
+    if (!m_shell)
+        return;
+    qWarning() << "The new interface could not draw (" << reason << "), using the classic window.";
+    Portal::Window* failed = m_shell;
+    m_shell = nullptr;
+    m_openWindows--;
+    m_shellUnavailable = true;
+    failed->deleteLater();
+    showMainWindow(m_shellMinimized);
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run has nothing more to do once it is known which window opened.
+    if (Portal::UiDriver::requested())
+        Portal::UiDriver::finishAfterFallback(reason);
+#endif
+}
+
 MainWindow* Application::showMainWindow(bool minimized)
 {
     if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool()) {
+        if (m_closingShell) {
+            delete m_closingShell;
+            m_closingShell = nullptr;
+        }
         if (m_shell) {
             m_shell->raise();
             return m_mainWindow;
         }
         m_shell = new Portal::Window(this);
         if (m_shell->load()) {
-            connect(m_shell, &Portal::Window::closing, this, [this] {
-                m_openWindows--;
-                m_shell->deleteLater();
-                m_shell = nullptr;
-                if (shouldExitNow()) {
-                    exit(0);
-                }
-            });
+            m_shellMinimized = minimized;
+            connect(m_shell, &Portal::Window::closing, this, &Application::shellClosed);
+            connect(m_shell, &Portal::Window::failed, this, &Application::shellFailed);
             m_shell->show(minimized);
             m_openWindows++;
             return m_mainWindow;

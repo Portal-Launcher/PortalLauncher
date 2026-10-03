@@ -30,22 +30,6 @@ namespace Portal {
 
 namespace {
 
-// FNV-1a with a final mix, so near-identical names still land on different covers.
-quint32 spread(const QString& text)
-{
-    quint32 h = 2166136261u;
-    for (const QChar c : text) {
-        h ^= c.unicode();
-        h *= 16777619u;
-    }
-    h ^= h >> 16;
-    h *= 0x85ebca6bu;
-    h ^= h >> 13;
-    h *= 0xc2b2ae35u;
-    h ^= h >> 16;
-    return h;
-}
-
 QVariantList toVariants(const QList<InstanceItem*>& items)
 {
     QVariantList out;
@@ -57,11 +41,12 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
 
 }  // namespace
 
-Library::Library(Store* store, QObject* parent) : QObject(parent), m_store(store)
+Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(store)
 {
     m_artNames = QDir(QStringLiteral(":/portal/covers")).entryList({ QStringLiteral("*.png") }, QDir::Files, QDir::Name);
     for (QString& name : m_artNames)
         name.chop(4);
+    m_covers = CoverPicker(m_artNames);
 
     // Average colour of each cover, from tools/dev/cover-colors.ps1.
     QFile colors(QStringLiteral(":/portal/covers/colors.json"));
@@ -70,6 +55,15 @@ Library::Library(Store* store, QObject* parent) : QObject(parent), m_store(store
         for (auto it = table.begin(); it != table.end(); ++it)
             m_artColors.insert(it.key(), QColor(it.value().toString()));
     }
+
+    // A pile of instances changing in one turn (all icons reloading, details
+    // arriving) is announced once.
+    m_touchTimer.setSingleShot(true);
+    m_touchTimer.setInterval(0);
+    connect(&m_touchTimer, &QTimer::timeout, this, &Library::touch);
+    m_detailsTimer.setSingleShot(true);
+    m_detailsTimer.setInterval(150);
+    connect(&m_detailsTimer, &QTimer::timeout, this, &Library::touch);
 
     InstanceList* list = APPLICATION->instances();
     connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rebuild);
@@ -92,12 +86,18 @@ Library::Library(Store* store, QObject* parent) : QObject(parent), m_store(store
     rebuild();
 }
 
+// Follows the instance list. Items that are still there are kept, new ones are
+// made, and the ones that are gone are announced before they are deleted so the
+// view can let go of them. Nothing is forgotten here: an instance that is not
+// in the list right now (a drive that is unplugged) keeps its pin and cover.
 void Library::rebuild()
 {
     InstanceList* list = APPLICATION->instances();
     QHash<QString, InstanceItem*> old = m_byId;
     QList<InstanceItem*> next;
     QHash<QString, InstanceItem*> index;
+    QList<InstanceItem*> added;
+    QList<InstanceItem*> replaced;
     next.reserve(list->count());
 
     for (int i = 0; i < list->count(); i++) {
@@ -105,28 +105,33 @@ void Library::rebuild()
         InstanceItem* item = old.take(instance->id());
         // An update can rebuild the instance object under the same id.
         if (item && item->instance() != instance) {
-            item->deleteLater();
+            replaced.append(item);
             item = nullptr;
         }
         if (!item) {
+            // Back from the recycle bin: what the store knew about it is given back first.
+            if (const auto back = m_restoring.take(instance->id()); back.pinned || !back.cover.isEmpty() || back.hasDetails)
+                m_store->restore(instance->id(), back);
             item = new InstanceItem(instance, this);
-            connect(item, &InstanceItem::changed, this, &Library::touch);
+            connect(item, &InstanceItem::changed, this, &Library::touchSoon);
             item->refreshDetails();
+            added.append(item);
         }
         next.append(item);
         index.insert(instance->id(), item);
-        // Back from the recycle bin: its pin and cover are still in the store.
-        m_recycled.remove(instance->id());
-    }
-    for (InstanceItem* gone : old) {
-        if (!m_recycled.contains(gone->instanceId()))
-            m_store->forget(gone->instanceId());
-        gone->deleteLater();
     }
 
     m_items = next;
     m_byId = index;
-    touch();
+    const QList<InstanceItem*> gone = old.values() + replaced;
+    for (InstanceItem* item : gone) {
+        emit itemRemoving(item);
+        item->deleteLater();
+    }
+    for (InstanceItem* item : std::as_const(added))
+        emit itemAdded(item);
+    m_revision++;
+    emit changed();
     emit runningChanged();
 }
 
@@ -134,6 +139,26 @@ void Library::touch()
 {
     m_revision++;
     emit changed();
+    emit invalidated();
+}
+
+void Library::touchSoon()
+{
+    m_touchTimer.start();
+}
+
+void Library::detailsArrived()
+{
+    m_detailsTimer.start();
+}
+
+QList<Listed*> Library::items() const
+{
+    QList<Listed*> out;
+    out.reserve(m_items.size());
+    for (InstanceItem* item : m_items)
+        out.append(item);
+    return out;
 }
 
 QVariantList Library::all() const
@@ -202,18 +227,16 @@ QUrl Library::artUrl(const QString& name) const
     return QUrl(QStringLiteral("qrc:/portal/covers/%1.png").arg(name));
 }
 
-QString Library::defaultArtName(const QString& name, int step) const
+QUrl Library::defaultCoverFor(const QString& name) const
 {
-    if (m_artNames.isEmpty())
-        return {};
-    const quint32 count = static_cast<quint32>(m_artNames.size());
-    return m_artNames.at((spread(name) + static_cast<quint32>(std::max(0, step))) % count);
+    const QString art = m_covers.baseName(name);
+    return art.isEmpty() ? QUrl() : artUrl(art);
 }
 
-QUrl Library::defaultArtFor(const QString& name, int step) const
+QColor Library::defaultCoverColorFor(const QString& name) const
 {
-    const QString art = defaultArtName(name, step);
-    return art.isEmpty() ? QUrl() : artUrl(art);
+    const QColor color = artColor(m_covers.baseName(name));
+    return color.isValid() ? color : QColor(Qt::transparent);
 }
 
 QColor Library::coverColorFor(const QUrl& cover) const
@@ -302,20 +325,45 @@ void Library::remove(QObject* object)
         return;
     const QString name = item->name();
     const QString id = item->instanceId();
+    const QString group = item->group();
     InstanceList* list = APPLICATION->instances();
-    // The recycle bin first, so it can be undone; a plain delete only when there is none.
-    // What the store knows about the instance (pin, cover) stays, so undoing is complete.
-    m_recycled.insert(id);
-    const bool trashed = list->trashInstance(id);
-    if (!trashed) {
-        m_recycled.remove(id);
-        list->deleteInstance(id);
+    const Store::Entry before = m_store->entry(id);
+    if (!list->trashInstance(id)) {
+        // Nothing was deleted. The list took the instance out of its group on the
+        // way, so that is put back, and the person is asked what to do instead.
+        list->setInstanceGroup(id, group);
+        emit removeBlocked(id, name);
+        return;
     }
-    emit removed(name, trashed);
+    // The pin and cover are given back if this is undone.
+    m_trashed.append({ id, before });
+    m_store->forget(id);
+    emit removed(name, true);
+}
+
+void Library::removeForGood(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item || !item->instance() || item->running() || item->launching())
+        return;
+    const QString name = item->name();
+    const QString id = item->instanceId();
+    const QString root = item->instance()->instanceRoot();
+    APPLICATION->instances()->deleteInstance(id);
+    if (QDir(root).exists()) {
+        emit removeFailed(name);
+        return;
+    }
+    m_store->forget(id);
+    emit removed(name, false);
 }
 
 void Library::undoRemove()
 {
+    if (!m_trashed.isEmpty()) {
+        const Trashed back = m_trashed.takeLast();
+        m_restoring.insert(back.id, back.entry);
+    }
     APPLICATION->instances()->undoTrashInstance();
 }
 

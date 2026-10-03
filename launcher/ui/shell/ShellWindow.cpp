@@ -3,11 +3,13 @@
 
 #include <QDir>
 #include <QFontDatabase>
+#include <QJSEngine>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QTimer>
 
 #include "Application.h"
 #include "FileSystem.h"
@@ -36,6 +38,41 @@ static void initResources()
 
 namespace Portal {
 
+Window* Window::s_active = nullptr;
+
+namespace {
+
+// The window owns its backend objects; the engine only borrows them.
+QObject* lend(QObject* object)
+{
+    if (object)
+        QJSEngine::setObjectOwnership(object, QJSEngine::CppOwnership);
+    return object;
+}
+
+// QML keeps the first registration of a name for the life of the process, so a
+// second window that registered its own objects would still be handed the first
+// one's, which are gone by then. The names are registered once and look the
+// objects up in whichever window is current when an engine asks.
+void registerBackend()
+{
+    static bool done = false;
+    if (done)
+        return;
+    done = true;
+
+    const char* uri = "Portal.Backend";
+    qmlRegisterSingletonType<App>(uri, 1, 0, "App", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->app() : nullptr); });
+    qmlRegisterSingletonType<Library>(uri, 1, 0, "Library", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->library() : nullptr); });
+    qmlRegisterSingletonType<Accounts>(uri, 1, 0, "Accounts", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->accounts() : nullptr); });
+    qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
+    qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
+    qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
+    qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
+}
+
+}  // namespace
+
 Window::Window(QObject* parent) : QObject(parent) {}
 
 Window::~Window()
@@ -43,6 +80,10 @@ Window::~Window()
     // The engine's objects reference the backend, so it goes first.
     delete m_engine;
     m_engine = nullptr;
+    if (s_active == this) {
+        s_active = nullptr;
+        LibraryView::setSource(nullptr);
+    }
 }
 
 bool Window::load()
@@ -50,24 +91,31 @@ bool Window::load()
     if (m_window)
         return true;
 
+#ifdef LAUNCHER_UI_DRIVER
+    // For checking the fall back to the classic window without breaking anything.
+    if (UiDriver::requested() && qEnvironmentVariable("PORTAL_UI_FAIL") == QLatin1String("load"))
+        return false;
+#endif
+
     initResources();
-    QQuickStyle::setStyle(QStringLiteral("Basic"));
+    static bool styled = false;
+    if (!styled) {
+        styled = true;
+        QQuickStyle::setStyle(QStringLiteral("Basic"));
+    }
+    registerBackend();
 
     m_store = new Store(FS::PathCombine(APPLICATION->dataRoot(), "portal-library.json"), this);
     m_library = new Library(m_store, this);
     m_app = new App(m_library, this);
-    LibraryView::setLibrary(m_library);
+    m_accounts = new Accounts(m_app, this);
+    m_catalog = new Catalog(m_library, this);
+    m_setup = new Setup(this);
+    LibraryView::setSource(m_library);
+    s_active = this;
 #ifdef Q_OS_WIN
     m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());
 #endif
-
-    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "App", m_app);
-    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Library", m_library);
-    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Accounts", new Accounts(m_app, this));
-    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Catalog", new Catalog(m_library, this));
-    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Setup", new Setup(this));
-    qmlRegisterType<LibraryView>("Portal.Backend", 1, 0, "LibraryView");
-    qmlRegisterUncreatableType<InstanceItem>("Portal.Backend", 1, 0, "Instance", QStringLiteral("Instances come from Library"));
 
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
@@ -114,7 +162,49 @@ bool Window::load()
         m_store->flush();
         emit closing();
     });
+
+    // Without a handler Qt Quick ends the whole program when the graphics cannot
+    // be set up. The signal can come from the render thread, so it is passed on.
+    connect(
+        m_window, &QQuickWindow::sceneGraphError, this,
+        [this](QQuickWindow::SceneGraphError, const QString& message) { handleSceneError(message); }, Qt::QueuedConnection);
+    // The first frame is what says the interface works; having the objects is not enough.
+    connect(
+        m_window, &QQuickWindow::frameSwapped, this,
+        [this] {
+            if (m_framed.exchange(true))
+                return;
+            QMetaObject::invokeMethod(
+                this,
+                [this] {
+                    emit ready();
+                    deliverNotices();
+                },
+                Qt::QueuedConnection);
+        },
+        Qt::DirectConnection);
     return true;
+}
+
+void Window::handleSceneError(const QString& reason)
+{
+    if (m_failed)
+        return;
+    m_failed = true;
+    qWarning() << "The new interface cannot draw:" << reason;
+    emit failed(reason);
+}
+
+// Things that went wrong before the window existed (a damaged settings file) are
+// shown once it is up, and ones that happen later are shown as they come.
+void Window::deliverNotices()
+{
+    auto show = [this] {
+        for (const Store::Notice& notice : m_store->takeNotices())
+            m_app->toast(notice.kind, notice.title, notice.detail);
+    };
+    connect(m_store, &Store::noticesChanged, this, show);
+    QTimer::singleShot(900, this, show);
 }
 
 void Window::restoreGeometry()
@@ -157,6 +247,8 @@ void Window::show(bool minimized)
 #ifdef LAUNCHER_UI_DRIVER
     if (m_driver) {
         m_driver->show();
+        if (qEnvironmentVariable("PORTAL_UI_FAIL") == QLatin1String("scene"))
+            emit m_window->sceneGraphError(QQuickWindow::ContextNotAvailable, QStringLiteral("Simulated: no usable graphics"));
         return;
     }
 #endif
@@ -175,6 +267,8 @@ void Window::raise()
         return;
     if (m_window->visibility() == QWindow::Minimized)
         m_window->showNormal();
+    else if (!m_window->isVisible())
+        m_window->show();
     m_window->raise();
     m_window->requestActivate();
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellApp.h"
 
+#include <QDialog>
 #include <QEvent>
 #include <QFileDialog>
 #include <QHash>
@@ -133,10 +134,12 @@ void App::openLegacy(const QString& what, const QString& arg)
         auto* item = qobject_cast<InstanceItem*>(m_library->byId(arg));
         if (!item || !item->instance())
             return;
-        const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a screenshot"), item->instance()->gameRoot() + "/screenshots",
-                                                          tr("Images (*.png *.jpg *.jpeg)"));
+        const QString start = item->instance()->gameRoot() + "/screenshots";
+        // The dialog runs its own event loop, and the instance can be deleted
+        // meanwhile, so it is looked up again afterwards instead of kept.
+        const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a screenshot"), start, tr("Images (*.png *.jpg *.jpeg)"));
         if (!file.isEmpty())
-            m_library->setCover(item, QUrl::fromLocalFile(file));
+            m_library->setCover(m_library->byId(arg), QUrl::fromLocalFile(file));
         return;
     }
 
@@ -174,8 +177,9 @@ bool App::eventFilter(QObject* watched, QEvent* event)
 {
     if (event->type() == QEvent::Show && watched->isWidgetType()) {
         auto* widget = static_cast<QWidget*>(watched);
-        const Qt::WindowType type = widget->windowType();
-        if (widget->isWindow() && (type == Qt::Dialog || type == Qt::Window || type == Qt::Sheet) && !qobject_cast<MainWindow*>(widget))
+        // Only dialogs. A game's console or an instance window must outlive this
+        // window, and a window owned by it would be closed along with it.
+        if (widget->isWindow() && qobject_cast<QDialog*>(widget))
             adopt(widget);
     }
     return QObject::eventFilter(watched, event);

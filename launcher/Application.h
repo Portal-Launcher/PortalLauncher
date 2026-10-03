@@ -194,6 +194,9 @@ class Application : public QApplication {
     /// It still runs the dialogs and flows the new interface has not replaced.
     MainWindow* legacyMainWindow();
     bool usingShell() const { return m_shell != nullptr; }
+    /// Closes every window the launcher has, the new main window included. Used by
+    /// "close the launcher after the game starts"; what is running keeps going.
+    void closeInterface();
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
@@ -229,6 +232,8 @@ class Application : public QApplication {
 
    private slots:
     void on_windowClose();
+    void shellClosed();
+    void shellFailed(const QString& reason);
     void messageReceived(const QByteArray& message);
     void controllerFinished();
 
@@ -300,7 +305,11 @@ class Application : public QApplication {
     // main window, if any
     MainWindow* m_mainWindow = nullptr;
     Portal::Window* m_shell = nullptr;
+    // A window that was closed and is waiting to be deleted; opening the launcher
+    // again before then deletes it first so there is only ever one.
+    Portal::Window* m_closingShell = nullptr;
     bool m_shellUnavailable = false;
+    bool m_shellMinimized = false;
 
     // log window, if any
     ViewLogWindow* m_viewLogWindow = nullptr;

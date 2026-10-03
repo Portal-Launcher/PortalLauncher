@@ -14,10 +14,17 @@ namespace Portal {
 // config has no place for: pins, covers, how each group looks, and a cache
 // of per-instance facts that are slow to read (version, loader, mod count).
 // One small JSON file in the data folder, written a moment after a change.
+//
+// A file that cannot be read is set aside as a .bad copy and the interface
+// starts fresh; a save that fails is tried again. Both end up in `takeNotices`,
+// once each, so the person finds out.
 class Store : public QObject {
     Q_OBJECT
 
    public:
+    // Bumped when the file's shape changes in a way an older launcher would misread.
+    static constexpr int FormatVersion = 1;
+
     struct GroupStyle {
         QString icon;
         QString color;
@@ -31,6 +38,17 @@ class Store : public QObject {
         qint64 stamp = 0;  // mtime of the files this was read from
         QString screenshot;
         QString shotColor;  // average colour of `screenshot`, as #rrggbb
+        // The version file was missing, cut off or had no game in it.
+        bool unreadable = false;
+    };
+
+    // Everything remembered about one instance, so a removal that can be undone
+    // can give it all back.
+    struct Entry {
+        bool pinned = false;
+        QString cover;
+        bool hasDetails = false;
+        Details details;
     };
 
     explicit Store(const QString& path, QObject* parent = nullptr);
@@ -53,12 +71,39 @@ class Store : public QObject {
     QJsonValue value(const QString& key) const { return m_misc.value(key); }
     void setValue(const QString& key, const QJsonValue& value);
 
+    // Only for an instance the person deleted. An instance that merely stopped
+    // showing up (a drive that is not plugged in) keeps its pin and cover.
     void forget(const QString& id);
-    void flush();
+    Entry entry(const QString& id) const;
+    void restore(const QString& id, const Entry& entry);
+
+    // Writes now if there is anything to write. False when the write failed
+    // (it is tried again later).
+    bool flush();
+
+    QString path() const { return m_path; }
+    bool isDirty() const { return m_dirty; }
+    // Where the unreadable file went, empty when nothing was set aside.
+    QString setAsidePath() const { return m_setAside; }
+
+    // Things the person should be told, collected here until the window is up
+    // to show them. `kind` is "warning" or "error".
+    struct Notice {
+        QString kind;
+        QString title;
+        QString detail;
+    };
+    QList<Notice> takeNotices();
+
+   signals:
+    void noticesChanged();
 
    private:
     void load();
+    bool parse(const QByteArray& data);
+    QString moveAside(bool copyOnly);
     void touch();
+    void retryLater();
 
     QString m_path;
     QSet<QString> m_pinned;
@@ -68,6 +113,9 @@ class Store : public QObject {
     QJsonObject m_misc;
     QTimer m_saveTimer;
     bool m_dirty = false;
+    QString m_setAside;
+    QList<Notice> m_notices;
+    int m_failures = 0;
 };
 
 }  // namespace Portal

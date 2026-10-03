@@ -85,23 +85,30 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     Store::Details out;
     out.stamp = stamp;
 
+    // A version file that is missing, cut off, or has no game in it leaves the
+    // facts empty; that must not read as a vanilla instance.
     QFile pack(packPath);
     if (pack.open(QIODevice::ReadOnly)) {
-        const QJsonArray components = QJsonDocument::fromJson(pack.readAll()).object()["components"].toArray();
-        for (const auto& value : components) {
-            const QJsonObject component = value.toObject();
-            const QString uid = component["uid"].toString();
-            QString version = component["version"].toString();
-            if (version.isEmpty())
-                version = component["cachedVersion"].toString();
-            if (uid == QLatin1String("net.minecraft")) {
-                out.mcVersion = version;
-            } else if (const QString loader = loaderName(uid); !loader.isEmpty()) {
-                out.loader = loader;
-                out.loaderVersion = version;
+        QJsonParseError error;
+        const QJsonDocument doc = QJsonDocument::fromJson(pack.readAll(), &error);
+        if (error.error == QJsonParseError::NoError && doc.isObject()) {
+            const QJsonArray components = doc.object()["components"].toArray();
+            for (const auto& value : components) {
+                const QJsonObject component = value.toObject();
+                const QString uid = component["uid"].toString();
+                QString version = component["version"].toString();
+                if (version.isEmpty())
+                    version = component["cachedVersion"].toString();
+                if (uid == QLatin1String("net.minecraft")) {
+                    out.mcVersion = version;
+                } else if (const QString loader = loaderName(uid); !loader.isEmpty()) {
+                    out.loader = loader;
+                    out.loaderVersion = version;
+                }
             }
         }
     }
+    out.unreadable = out.mcVersion.isEmpty();
 
     const QDir mods(modsPath);
     if (mods.exists())
@@ -130,6 +137,7 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     : QObject(library), m_instance(instance), m_library(library), m_id(instance->id())
 {
     m_details = library->store()->details(m_id);
+    m_ready = library->store()->hasDetails(m_id);
     m_created = static_cast<double>(QFileInfo(instance->instanceRoot()).birthTime().toMSecsSinceEpoch());
     m_busy = instance->isRunning();
     refreshCoverColor();
@@ -177,51 +185,71 @@ QString InstanceItem::group() const
     return APPLICATION->instances()->getInstanceGroup(m_id);
 }
 
-QUrl InstanceItem::cover() const
+// The art the person chose from the built-in set. A key that no longer exists
+// (a picture that was taken out) counts as no choice at all.
+QString InstanceItem::chosenArt() const
 {
     const QString chosen = m_library->store()->cover(m_id);
-    if (chosen.startsWith(QLatin1String("art:")))
-        return m_library->artUrl(chosen.mid(4));
-    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
-        return QUrl::fromLocalFile(chosen);
+    if (!chosen.startsWith(QLatin1String("art:")))
+        return {};
+    const QString key = chosen.mid(4);
+    return m_library->covers().contains(key) ? key : QString();
+}
+
+QString InstanceItem::chosenFile() const
+{
+    const QString chosen = m_library->store()->cover(m_id);
+    if (chosen.isEmpty() || chosen.startsWith(QLatin1String("art:")))
+        return {};
+    return QFileInfo::exists(chosen) ? chosen : QString();
+}
+
+QString InstanceItem::defaultArt() const
+{
+    return m_defaultArt.isEmpty() ? m_library->covers().baseName(name()) : m_defaultArt;
+}
+
+QUrl InstanceItem::cover() const
+{
+    if (const QString art = chosenArt(); !art.isEmpty())
+        return m_library->artUrl(art);
+    if (const QString file = chosenFile(); !file.isEmpty())
+        return QUrl::fromLocalFile(file);
     if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers())
         return QUrl::fromLocalFile(m_details.screenshot);
-    return m_library->defaultArtFor(name(), m_coverStep);
+    const QString art = defaultArt();
+    return art.isEmpty() ? QUrl() : m_library->artUrl(art);
 }
 
 bool InstanceItem::usesDefaultCover() const
 {
-    const QString chosen = m_library->store()->cover(m_id);
-    if (chosen.startsWith(QLatin1String("art:")))
-        return false;
-    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
+    if (!chosenArt().isEmpty() || !chosenFile().isEmpty())
         return false;
     return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
 }
 
-void InstanceItem::setCoverStep(int step)
+void InstanceItem::setDefaultArt(const QString& art)
 {
-    if (m_coverStep == step)
+    if (m_defaultArt == art)
         return;
-    m_coverStep = step;
+    m_defaultArt = art;
     if (usesDefaultCover())
         emit coverChanged();
 }
 
 QColor InstanceItem::coverColor() const
 {
-    const QString chosen = m_library->store()->cover(m_id);
-    if (chosen.startsWith(QLatin1String("art:"))) {
-        const QColor art = m_library->artColor(chosen.mid(4));
-        return art.isValid() ? art : QColor(Qt::transparent);
+    if (const QString art = chosenArt(); !art.isEmpty()) {
+        const QColor color = m_library->artColor(art);
+        return color.isValid() ? color : QColor(Qt::transparent);
     }
-    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
+    if (!chosenFile().isEmpty())
         return m_customColor.isValid() ? m_customColor : QColor(Qt::transparent);
     if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers()) {
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
-    const QColor art = m_library->artColor(m_library->defaultArtName(name(), m_coverStep));
+    const QColor art = m_library->artColor(defaultArt());
     return art.isValid() ? art : QColor(Qt::transparent);
 }
 
@@ -234,8 +262,7 @@ void InstanceItem::notifyCover()
 // A cover from a file of the person's own: read it once, off the GUI thread.
 void InstanceItem::refreshCoverColor()
 {
-    const QString chosen = m_library->store()->cover(m_id);
-    const QString path = !chosen.isEmpty() && !chosen.startsWith(QLatin1String("art:")) && QFileInfo::exists(chosen) ? chosen : QString();
+    const QString path = chosenFile();
     if (path == m_customColorPath)
         return;
     m_customColorPath = path;
@@ -259,10 +286,9 @@ void InstanceItem::refreshCoverColor()
 
 bool InstanceItem::coverPixelated() const
 {
-    const QString chosen = m_library->store()->cover(m_id);
-    if (chosen.startsWith(QLatin1String("art:")))
+    if (!chosenArt().isEmpty())
         return true;
-    if (!chosen.isEmpty() && QFileInfo::exists(chosen))
+    if (!chosenFile().isEmpty())
         return false;
     return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
 }
@@ -297,6 +323,43 @@ QString InstanceItem::shareRole() const
 bool InstanceItem::broken() const
 {
     return m_instance && m_instance->hasVersionBroken();
+}
+
+bool InstanceItem::needsAttention() const
+{
+    return broken() || (m_ready && m_details.unreadable);
+}
+
+QString InstanceItem::attention() const
+{
+    if (m_ready && m_details.unreadable)
+        return tr("Its version file is missing or damaged, so the game version is not known.");
+    if (broken())
+        return tr("The version of the game or a loader it needs is broken.");
+    return {};
+}
+
+// "Vanilla" only when the facts were read and there is no loader. While they are
+// not known the answer is empty, which the filters treat as neither.
+QString InstanceItem::loader() const
+{
+    if (!m_ready || m_details.unreadable)
+        return {};
+    return m_details.loader.isEmpty() ? QStringLiteral("Vanilla") : m_details.loader;
+}
+
+QString InstanceItem::mcVersion() const
+{
+    if (m_ready && m_details.unreadable)
+        return tr("Unknown version");
+    return m_details.mcVersion;
+}
+
+Listed::Kind InstanceItem::kind() const
+{
+    if (!m_ready || m_details.unreadable)
+        return Kind::Unknown;
+    return m_details.loader.isEmpty() ? Kind::Vanilla : Kind::Modded;
 }
 
 QString InstanceItem::notes() const
@@ -397,15 +460,22 @@ void InstanceItem::refreshDetails(bool force)
 void InstanceItem::applyDetails(const Store::Details& details)
 {
     m_scanning = false;
+    const bool wasReady = m_ready;
     const bool sameFacts = details.mcVersion == m_details.mcVersion && details.loader == m_details.loader &&
-                           details.loaderVersion == m_details.loaderVersion && details.modCount == m_details.modCount;
+                           details.loaderVersion == m_details.loaderVersion && details.modCount == m_details.modCount &&
+                           details.unreadable == m_details.unreadable;
     const bool sameShot = details.screenshot == m_details.screenshot && details.shotColor == m_details.shotColor;
     const bool sameStamp = details.stamp == m_details.stamp;
     m_details = details;
+    m_ready = true;
     if (!sameStamp || !sameFacts || !sameShot)
         m_library->store()->setDetails(m_id, details);
-    if (!sameFacts)
+    if (!sameFacts || !wasReady) {
         emit detailsChanged();
+        // The Modded filter, the version sort and the search read these, so the
+        // library view has to hear about it.
+        m_library->detailsArrived();
+    }
     if (!sameShot)
         emit coverChanged();
 }
