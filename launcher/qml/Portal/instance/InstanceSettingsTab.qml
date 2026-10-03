@@ -192,7 +192,7 @@ Item {
                     Button {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Change")
-                        onClicked: App.openLegacy("personalize", tab.inst.instanceId)
+                        onClicked: tab.host.personalize()
                     }
                 }
             }
