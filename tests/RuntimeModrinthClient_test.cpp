@@ -1,0 +1,452 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "RuntimeTestSupport.h"
+
+#include <QElapsedTimer>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QTimer>
+
+#include "minecraft/runtime/ModrinthClient.h"
+
+using namespace Runtime;
+
+namespace {
+
+/** An answer that never touches a socket. */
+class CannedReply : public QNetworkReply {
+   public:
+    CannedReply(const QNetworkRequest& request,
+                int status,
+                const QByteArray& body,
+                const QByteArray& resetHeader,
+                bool connectionFails,
+                QObject* parent)
+        : QNetworkReply(parent), m_body(body)
+    {
+        setRequest(request);
+        setUrl(request.url());
+        setOperation(QNetworkAccessManager::GetOperation);
+        open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+        if (status != 0)
+            setAttribute(QNetworkRequest::HttpStatusCodeAttribute, status);
+        if (!resetHeader.isEmpty())
+            setRawHeader("X-Ratelimit-Reset", resetHeader);
+        if (connectionFails)
+            setError(QNetworkReply::ConnectionRefusedError, QStringLiteral("connection refused (test)"));
+        else if (status >= 400)
+            setError(QNetworkReply::UnknownContentError, QStringLiteral("HTTP %1 (test)").arg(status));
+        QTimer::singleShot(0, this, [this] {
+            setFinished(true);
+            emit readyRead();
+            emit finished();
+        });
+    }
+
+    void abort() override {}
+    qint64 bytesAvailable() const override { return m_body.size() - m_position + QIODevice::bytesAvailable(); }
+
+   protected:
+    qint64 readData(char* data, qint64 maxSize) override
+    {
+        const qint64 count = qMin<qint64>(maxSize, m_body.size() - m_position);
+        if (count <= 0)
+            return -1;
+        memcpy(data, m_body.constData() + m_position, static_cast<size_t>(count));
+        m_position += count;
+        return count;
+    }
+
+   private:
+    QByteArray m_body;
+    qint64 m_position = 0;
+};
+
+struct Canned {
+    int status = 200;
+    QByteArray body;
+    QByteArray resetHeader;
+    bool connectionFails = false;
+};
+
+class FakeNetwork : public QNetworkAccessManager {
+   public:
+    QList<Canned> script;
+    QList<QNetworkRequest> seen;
+
+   protected:
+    QNetworkReply* createRequest(Operation, const QNetworkRequest& request, QIODevice*) override
+    {
+        const qsizetype index = qMin<qsizetype>(seen.size(), script.size() - 1);
+        seen.append(request);
+        const Canned canned = script.isEmpty() ? Canned{ 404, {}, {}, false } : script.at(index);
+        return new CannedReply(request, canned.status, canned.body, canned.resetHeader, canned.connectionFails, this);
+    }
+};
+
+ModrinthClient::Config quick()
+{
+    ModrinthClient::Config config;
+    config.minIntervalMs = 0;
+    config.retryBackoffMs = 1;
+    config.maxRateLimitWaitMs = 5;
+    return config;
+}
+
+QByteArray fixture(const QString& name)
+{
+    return Testing::readFile(Testing::dataPath(QStringLiteral("modrinth/") + name));
+}
+
+}  // namespace
+
+class ModrinthClientTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void urlsAreBuiltTheWayTheApiWantsThem()
+    {
+        ModrinthClient client(quick());
+        QCOMPARE(client.projectUrl(QStringLiteral("sodium")).toString(), QStringLiteral("https://api.modrinth.com/v2/project/sodium"));
+        const QUrl url =
+            client.versionsUrl(QStringLiteral("sodium"), { QStringLiteral("fabric"), QStringLiteral("quilt") }, QStringLiteral("1.21.1"));
+        QCOMPARE(QString::fromLatin1(url.toEncoded()),
+                 QStringLiteral("https://api.modrinth.com/v2/project/sodium/"
+                                "version?loaders=%5B%22fabric%22%2C%22quilt%22%5D&game_versions=%5B%221.21.1%22%5D"));
+        // the array arrives as the JSON the API expects
+        const QUrlQuery query(url);
+        QCOMPARE(query.queryItemValue(QStringLiteral("loaders"), QUrl::FullyDecoded), QStringLiteral("[\"fabric\",\"quilt\"]"));
+        QCOMPARE(query.queryItemValue(QStringLiteral("game_versions"), QUrl::FullyDecoded), QStringLiteral("[\"1.21.1\"]"));
+    }
+
+    void oddCharactersInASlugCannotChangeThePath()
+    {
+        ModrinthClient client(quick());
+        const QString url = QString::fromLatin1(client.projectUrl(QStringLiteral("a/b?c#d e")).toEncoded());
+        QCOMPARE(url, QStringLiteral("https://api.modrinth.com/v2/project/a%2Fb%3Fc%23d%20e"));
+    }
+
+    void aBaseUrlCanBeChanged()
+    {
+        ModrinthClient::Config config = quick();
+        config.baseUrl = QStringLiteral("http://localhost:9/v2");
+        ModrinthClient client(config);
+        QCOMPARE(client.projectUrl(QStringLiteral("x")).toString(), QStringLiteral("http://localhost:9/v2/project/x"));
+    }
+
+    void everyRequestSaysWhoIsAsking()
+    {
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(1));
+        QCOMPARE(network.seen.first().header(QNetworkRequest::UserAgentHeader).toString(),
+                 QStringLiteral("PortalLauncher/dev (github.com/Portal-Launcher/PortalLauncher)"));
+        QCOMPARE(network.seen.first().rawHeader("Accept"), QByteArray("application/json"));
+        QCOMPARE(network.seen.first().transferTimeout(), 20000);
+
+        ModrinthClient::Config config = quick();
+        config.userAgent = QStringLiteral("Portal/9 (test)");
+        FakeNetwork other;
+        other.script = network.script;
+        ModrinthClient custom(config, &other);
+        custom.project(QStringLiteral("sodium"));
+        QCOMPARE(other.seen.first().header(QNetworkRequest::UserAgentHeader).toString(), QStringLiteral("Portal/9 (test)"));
+    }
+
+    void onlyGetRequestsAreEverMade()
+    {
+        // two public GETs and nothing that could change anything on the other side
+        FakeNetwork network;
+        network.script = { { 200, QByteArrayLiteral("[]"), {}, false } };
+        ModrinthClient client(quick(), &network);
+        client.versions(QStringLiteral("x"), { QStringLiteral("fabric") }, QStringLiteral("1.21.1"));
+        QCOMPARE(network.seen.size(), qsizetype(1));
+        QVERIFY(!network.seen.first().hasRawHeader("Authorization"));
+        QVERIFY(!network.seen.first().hasRawHeader("Cookie"));
+    }
+
+    void aProjectAnswerIsParsed()
+    {
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        const Lookup<ModrinthProject> result = client.project(QStringLiteral("sodium"));
+        QVERIFY(result.ok());
+        QCOMPARE(result.value.slug, QStringLiteral("sodium"));
+        QCOMPARE(result.value.id, QStringLiteral("AANobbMI"));
+        QCOMPARE(result.value.projectType, QStringLiteral("mod"));
+        QCOMPARE(result.value.clientSide, QStringLiteral("required"));
+        QCOMPARE(result.value.license, QStringLiteral("LicenseRef-Polyform-Shield-1.0.0"));
+        QVERIFY(result.value.loaders.contains(QStringLiteral("fabric")));
+        QVERIFY(result.value.gameVersions.contains(QStringLiteral("1.21.1")));
+    }
+
+    void versionAnswersAreParsedWithFilesHashesAndDependencies()
+    {
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("version/iris@fabric@1.21.1.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        const Lookup<QList<ModrinthVersion>> result =
+            client.versions(QStringLiteral("iris"), { QStringLiteral("fabric") }, QStringLiteral("1.21.1"));
+        QVERIFY(result.ok());
+        QVERIFY(!result.value.isEmpty());
+        const ModrinthVersion& first = result.value.first();
+        QVERIFY(!first.id.isEmpty());
+        QVERIFY(first.published.isValid());
+        QVERIFY(first.loaders.contains(QStringLiteral("fabric")));
+        QVERIFY(first.gameVersions.contains(QStringLiteral("1.21.1")));
+        QVERIFY(first.primaryFile() != nullptr);
+        QCOMPARE(first.primaryFile()->sha1.size(), qsizetype(40));
+        QCOMPARE(first.primaryFile()->sha512.size(), qsizetype(128));
+        QVERIFY(first.primaryFile()->url.startsWith(QLatin1String("https://cdn.modrinth.com/")));
+        QVERIFY(first.primaryFile()->size > 0);
+        bool needsSodium = false;
+        for (const ModrinthDependency& dependency : first.dependencies)
+            needsSodium = needsSodium || (dependency.type == ModrinthDependency::Type::Required && !dependency.projectId.isEmpty());
+        QVERIFY(needsSodium);
+    }
+
+    void aMissingProjectIsNotAFailure()
+    {
+        FakeNetwork network;
+        network.script = { { 404, QByteArrayLiteral("{\"error\":\"not_found\"}"), {}, false } };
+        ModrinthClient client(quick(), &network);
+        QCOMPARE(client.project(QStringLiteral("nope")).status, Lookup<ModrinthProject>::Status::NotFound);
+        QCOMPARE(client.versions(QStringLiteral("nope"), { QStringLiteral("fabric") }, QStringLiteral("1.21.1")).status,
+                 Lookup<QList<ModrinthVersion>>::Status::NotFound);
+        // a 404 is an answer, so it is not asked again
+        QCOMPARE(network.seen.size(), qsizetype(2));
+    }
+
+    void serverErrorsAreRetriedAFewTimesThenReported()
+    {
+        FakeNetwork network;
+        network.script = { { 503, QByteArrayLiteral("busy"), {}, false } };
+        ModrinthClient client(quick(), &network);
+        const Lookup<ModrinthProject> result = client.project(QStringLiteral("sodium"));
+        QCOMPARE(result.status, Lookup<ModrinthProject>::Status::Failed);
+        QVERIFY(result.error.contains(QLatin1String("503")));
+        QCOMPARE(network.seen.size(), qsizetype(3));  // the first try and two more
+    }
+
+    void aServerThatRecoversIsUsed()
+    {
+        FakeNetwork network;
+        network.script = { { 502, {}, {}, false }, { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(2));
+    }
+
+    void theRateLimitIsWaitedOutAndRetried()
+    {
+        FakeNetwork network;
+        network.script = { { 429, {}, "7", false }, { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        QElapsedTimer timer;
+        timer.start();
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(2));
+        // the server asked for 7 s, the test cap is 5 ms: the cap wins
+        QVERIFY(timer.elapsed() < 2000);
+    }
+
+    void retriesAreBounded()
+    {
+        FakeNetwork network;
+        network.script = { { 429, {}, "1", false } };
+        ModrinthClient::Config config = quick();
+        config.maxRetries = 1;
+        ModrinthClient client(config, &network);
+        QCOMPARE(client.project(QStringLiteral("sodium")).status, Lookup<ModrinthProject>::Status::Failed);
+        QCOMPARE(network.seen.size(), qsizetype(2));
+    }
+
+    void aDroppedConnectionIsAFailureNotAHang()
+    {
+        FakeNetwork network;
+        network.script = { { 0, {}, {}, true } };
+        ModrinthClient client(quick(), &network);
+        const Lookup<ModrinthProject> result = client.project(QStringLiteral("sodium"));
+        QCOMPARE(result.status, Lookup<ModrinthProject>::Status::Failed);
+        QVERIFY(result.error.contains(QLatin1String("connection refused")));
+        QCOMPARE(network.seen.size(), qsizetype(3));
+    }
+
+    void answersThatAreNotWhatTheyShouldBeAreFailures()
+    {
+        FakeNetwork network;
+        network.script = { { 200, QByteArrayLiteral("<html>captive portal</html>"), {}, false } };
+        ModrinthClient client(quick(), &network);
+        const Lookup<ModrinthProject> project = client.project(QStringLiteral("sodium"));
+        QCOMPARE(project.status, Lookup<ModrinthProject>::Status::Failed);
+        QVERIFY(project.error.contains(QLatin1String("could not be read")));
+        QCOMPARE(client.versions(QStringLiteral("sodium"), { QStringLiteral("fabric") }, QStringLiteral("1.21.1")).status,
+                 Lookup<QList<ModrinthVersion>>::Status::Failed);
+        // an object where a list should be
+        network.script = { { 200, QByteArrayLiteral("{\"id\":\"x\"}"), {}, false } };
+        network.seen.clear();
+        QCOMPARE(client.versions(QStringLiteral("sodium"), { QStringLiteral("fabric") }, QStringLiteral("1.21.1")).status,
+                 Lookup<QList<ModrinthVersion>>::Status::Failed);
+    }
+
+    void requestsAreSpacedOut()
+    {
+        FakeNetwork network;
+        network.script = { { 200, QByteArrayLiteral("[]"), {}, false } };
+        ModrinthClient::Config config = quick();
+        config.minIntervalMs = 120;
+        ModrinthClient client(config, &network);
+        QElapsedTimer timer;
+        timer.start();
+        for (int i = 0; i < 3; ++i)
+            client.versions(QStringLiteral("x%1").arg(i), { QStringLiteral("fabric") }, QStringLiteral("1.21.1"));
+        // the first goes out at once, the other two wait their turn
+        QVERIFY2(timer.elapsed() >= 200, qPrintable(QString::number(timer.elapsed())));
+        QCOMPARE(network.seen.size(), qsizetype(3));
+    }
+
+    void theCacheSavesTheNetwork()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.filePath(QStringLiteral("cache"));
+        ModrinthClient client(config, &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(1));
+        QCOMPARE(client.networkRequests(), 1);
+        // a new client with the same folder shares it
+        FakeNetwork other;
+        other.script = network.script;
+        ModrinthClient second(config, &other);
+        QVERIFY(second.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(other.seen.size(), qsizetype(0));
+        // another question is a new question
+        QVERIFY(second.project(QStringLiteral("lithium")).ok());
+        QCOMPARE(other.seen.size(), qsizetype(1));
+    }
+
+    void anOldCacheEntryIsRefreshed()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.filePath(QStringLiteral("cache"));
+        config.cacheSeconds = 3600;
+        ModrinthClient client(config, &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        // age every file in the cache by two hours
+        const QFileInfoList files = QDir(config.cacheDir).entryInfoList(QDir::Files);
+        QCOMPARE(files.size(), qsizetype(1));
+        QFile file(files.first().filePath());
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-7200), QFileDevice::FileModificationTime));
+        file.close();
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(2));
+    }
+
+    void failuresAndMissingProjectsAreNeverCached()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        FakeNetwork network;
+        network.script = { { 404, {}, {}, false },
+                           { 500, {}, {}, false },
+                           { 500, {}, {}, false },
+                           { 500, {}, {}, false },
+                           { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.filePath(QStringLiteral("cache"));
+        ModrinthClient client(config, &network);
+        QCOMPARE(client.project(QStringLiteral("sodium")).status, Lookup<ModrinthProject>::Status::NotFound);
+        QCOMPARE(client.project(QStringLiteral("sodium")).status, Lookup<ModrinthProject>::Status::Failed);
+        QVERIFY(QDir(config.cacheDir).entryList(QDir::Files).isEmpty());
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(QDir(config.cacheDir).entryList(QDir::Files).size(), 1);
+    }
+
+    void aDamagedCacheFileIsReplacedNotTrusted()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.filePath(QStringLiteral("cache"));
+        ModrinthClient client(config, &network);
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        const QFileInfoList files = QDir(config.cacheDir).entryInfoList(QDir::Files);
+        QCOMPARE(files.size(), qsizetype(1));
+        QVERIFY(Testing::writeFile(files.first().filePath(), "this is not json"));
+        // the unreadable copy is dropped and the real answer fetched again
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(2));
+        // and the cache is whole again
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(2));
+        // an empty file counts as no cache at all
+        QVERIFY(Testing::writeFile(files.first().filePath(), QByteArray()));
+        QVERIFY(client.project(QStringLiteral("sodium")).ok());
+        QCOMPARE(network.seen.size(), qsizetype(3));
+    }
+    void withoutACacheFolderEveryAskGoesOut()
+    {
+        FakeNetwork network;
+        network.script = { { 200, fixture(QStringLiteral("project/sodium.json")), {}, false } };
+        ModrinthClient client(quick(), &network);
+        client.project(QStringLiteral("sodium"));
+        client.project(QStringLiteral("sodium"));
+        QCOMPARE(network.seen.size(), qsizetype(2));
+    }
+
+    void parsersRejectWhatTheyShouldNot()
+    {
+        QVERIFY(!parseModrinthProject("garbage").has_value());
+        QVERIFY(!parseModrinthProject("[]").has_value());
+        QVERIFY(!parseModrinthProject("{\"slug\":\"x\"}").has_value());
+        QVERIFY(!parseModrinthProject("{\"id\":\"x\"}").has_value());
+        QVERIFY(!parseModrinthVersions("{}").has_value());
+        QVERIFY(!parseModrinthVersions("[{\"name\":\"no id\"}]").has_value());
+        QVERIFY(parseModrinthVersions("[]").has_value());
+        QVERIFY(parseModrinthVersions("[]")->isEmpty());
+    }
+
+    void dependencyTypesAreMapped()
+    {
+        const QByteArray json =
+            R"([{"id":"v1","project_id":"p","version_number":"1","version_type":"release","date_published":"2026-01-02T03:04:05.123456Z",
+            "loaders":["fabric"],"game_versions":["1.21.1"],"files":[],"dependencies":[
+            {"project_id":"a","dependency_type":"required"},{"project_id":"b","dependency_type":"optional"},
+            {"project_id":"c","dependency_type":"incompatible"},{"project_id":"d","dependency_type":"embedded"},{"project_id":"e","dependency_type":"mystery"}]}])";
+        const std::optional<QList<ModrinthVersion>> parsed = parseModrinthVersions(json);
+        QVERIFY(parsed.has_value());
+        const QList<ModrinthDependency> dependencies = parsed->first().dependencies;
+        QCOMPARE(dependencies.size(), qsizetype(5));
+        QCOMPARE(dependencies.at(0).type, ModrinthDependency::Type::Required);
+        QCOMPARE(dependencies.at(1).type, ModrinthDependency::Type::Optional);
+        QCOMPARE(dependencies.at(2).type, ModrinthDependency::Type::Incompatible);
+        QCOMPARE(dependencies.at(3).type, ModrinthDependency::Type::Embedded);
+        QCOMPARE(dependencies.at(4).type, ModrinthDependency::Type::Unknown);
+        QVERIFY(parsed->first().published.isValid());
+        QVERIFY(parsed->first().primaryFile() == nullptr);
+    }
+
+    void aLicenseFallsBackToItsName()
+    {
+        const std::optional<ModrinthProject> project = parseModrinthProject(
+            R"({"id":"i","slug":"s","title":"T","project_type":"mod","license":{"id":"","name":"Custom terms"},"client_side":"optional","server_side":"optional"})");
+        QVERIFY(project.has_value());
+        QCOMPARE(project->license, QStringLiteral("Custom terms"));
+    }
+};
+
+PORTAL_TEST_MAIN(ModrinthClientTest)
+#include "RuntimeModrinthClient_test.moc"

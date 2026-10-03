@@ -406,6 +406,44 @@ set(MINECRAFT_SOURCES
 
     minecraft/Agent.h)
 
+# Portal Runtime: the performance layer (JVM flags, mod layer, GPU, process tuning, launch timeline)
+set(RUNTIME_SOURCES
+    minecraft/runtime/Benchmark.cpp
+    minecraft/runtime/Benchmark.h
+    minecraft/runtime/BisectPlanner.cpp
+    minecraft/runtime/BisectPlanner.h
+    minecraft/runtime/GpuAdapters.cpp
+    minecraft/runtime/GpuAdapters.h
+    minecraft/runtime/GpuPreference.cpp
+    minecraft/runtime/GpuPreference.h
+    minecraft/runtime/JvmFlags.cpp
+    minecraft/runtime/JvmFlags.h
+    minecraft/runtime/JvmPolicy.cpp
+    minecraft/runtime/JvmPolicy.h
+    minecraft/runtime/LaunchStore.cpp
+    minecraft/runtime/LaunchStore.h
+    minecraft/runtime/LaunchTimeline.cpp
+    minecraft/runtime/LaunchTimeline.h
+    minecraft/runtime/LoaderInjection.cpp
+    minecraft/runtime/LoaderInjection.h
+    minecraft/runtime/McVersion.cpp
+    minecraft/runtime/McVersion.h
+    minecraft/runtime/ModResolver.cpp
+    minecraft/runtime/ModResolver.h
+    minecraft/runtime/ModTable.cpp
+    minecraft/runtime/ModTable.h
+    minecraft/runtime/ModrinthClient.cpp
+    minecraft/runtime/ModrinthClient.h
+    minecraft/runtime/ModrinthSource.cpp
+    minecraft/runtime/ModrinthSource.h
+    minecraft/runtime/ProcessTuning.cpp
+    minecraft/runtime/ProcessTuning.h
+    minecraft/runtime/Registry.cpp
+    minecraft/runtime/Registry.h
+    minecraft/runtime/RuntimeTypes.cpp
+    minecraft/runtime/RuntimeTypes.h
+)
+
 # the screenshots feature
 set(SCREENSHOTS_SOURCES
     screenshots/Screenshot.h
@@ -818,6 +856,7 @@ set(LOGIC_SOURCES
     ${UPDATE_SOURCES}
     ${NEWS_SOURCES}
     ${MINECRAFT_SOURCES}
+    ${RUNTIME_SOURCES}
     ${SCREENSHOTS_SOURCES}
     ${TASKS_SOURCES}
     ${SETTINGS_SOURCES}
@@ -1487,6 +1526,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc
     resources/portal/portal.qrc
+    minecraft/runtime/resources/portal_runtime.qrc
     "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc"
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
 )
@@ -1586,8 +1626,8 @@ target_link_libraries(Launcher_logic
     Launcher_rainbow
 )
 if(WIN32)
-    # window frame of the main window
-    target_link_libraries(Launcher_logic dwmapi)
+    # window frame of the main window, and the adapter list and registry of the runtime
+    target_link_libraries(Launcher_logic dwmapi dxgi advapi32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.

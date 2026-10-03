@@ -1,0 +1,240 @@
+slug | loader | game version: newest build (type) [needs]
+sodium  license=LicenseRef-Polyform-Shield-1.0.0
+    fabric 1.20.1: mc1.20.1-0.5.13-fabric (release)
+    fabric 1.21.1: mc1.21.1-0.8.13-fabric (release)
+    fabric 1.21.11: mc1.21.11-0.8.14-fabric (release)
+    fabric 26.3: mc26.3-0.9.2-fabric (release)
+    neoforge 1.21.1: mc1.21.1-0.8.13-neoforge (release)
+    neoforge 1.21.11: mc1.21.11-0.8.14-neoforge (release)
+    neoforge 26.3: mc26.3-0.9.2-neoforge (release)
+    quilt 1.20.1: mc1.20.1-0.5.13-fabric (release)
+    quilt 1.21.1: mc1.21.1-0.8.13-fabric (release)
+    quilt 1.21.11: mc1.21.11-0.8.14-fabric (release)
+    quilt 26.3: mc26.3-0.9.2-fabric (release)
+embeddium  license=LGPL-3.0-only
+    fabric 1.20.1: 0.3.25+mc1.20.1 (release)
+    forge 1.16.5: 0.3.18+mc1.16.5 (release)
+    forge 1.18.2: 0.3.18+mc1.18.2 (release)
+    forge 1.19.2: 0.3.18.1+mc1.19.2 (release)
+    forge 1.20.1: 0.3.31+mc1.20.1 (release)
+    neoforge 1.20.1: 0.3.31+mc1.20.1 (release)
+    neoforge 1.21.1: 1.0.15+mc1.21.1 (release)
+    quilt 1.20.1: 0.3.25+mc1.20.1 (release)
+rubidium  license=LGPL-3.0-only
+    forge 1.16.5: 0.2.13 (release)
+    forge 1.18.2: 0.5.6 (release)
+    forge 1.19.2: 0.6.2c (release)
+    forge 1.20.1: 0.7.1 (release)
+    neoforge 1.20.1: 0.7.1 (release)
+iris  license=LGPL-3.0-only
+    fabric 1.20.1: 1.7.6+1.20.1 (release) needs sodium
+    fabric 1.21.1: 1.8.8+1.21.1-fabric (release) needs sodium
+    fabric 1.21.11: 1.10.8+1.21.11-fabric (release) needs sodium
+    fabric 26.3: 1.11.7+26.3-fabric (release) needs sodium
+    neoforge 1.21.1: 1.8.12+1.21.1-neoforge (release) needs sodium
+    neoforge 1.21.11: 1.10.8+1.21.11-neoforge (release) needs sodium
+    neoforge 26.3: 1.11.7+26.3-neoforge (release) needs sodium
+    quilt 1.20.1: 1.7.6+1.20.1 (release) needs sodium
+    quilt 1.21.1: 1.8.8+1.21.1-fabric (release) needs sodium
+    quilt 1.21.11: 1.10.6+1.21.11-fabric (release) needs sodium
+    quilt 26.3: 1.11.7+26.3-fabric (release) needs sodium
+oculus  license=LGPL-3.0-only
+    forge 1.16.5: 1.16.5-1.4.8 (release) needs rubidium
+    forge 1.18.2: 1.18.2-1.6.4 (release) needs rubidium
+    forge 1.19.2: 1.19.2-1.6.9a (release) needs rubidium
+    forge 1.20.1: 1.20.1-1.8.0 (release) needs embeddium
+    neoforge 1.20.1: 1.20.1-1.8.0 (release) needs embeddium
+nvidium  license=LGPL-3.0-only
+    fabric 1.20.1: 0.2.6-beta (beta) needs sodium
+    fabric 1.21.1: 0.3.1 (release) needs sodium
+    fabric 1.21.11: 0.4.3-beta13-1.21.11 (beta) needs sodium
+    fabric 26.3: 0.4.4-beta7-26.3 (beta) needs sodium
+    quilt 1.20.1: 0.2.6-beta (beta) needs sodium
+    quilt 1.21.1: 0.3.1 (release) needs sodium
+    quilt 1.21.11: 0.4.3-beta13-1.21.11 (beta) needs sodium
+    quilt 26.3: 0.4.4-beta7-26.3 (beta) needs sodium
+immediatelyfast  license=LGPL-3.0-or-later
+    fabric 1.20.1: 1.5.5+1.20.4-fabric (release)
+    fabric 1.21.1: 1.6.14+1.21.1-fabric (release)
+    fabric 1.21.11: 1.14.3+1.21.11-fabric (release)
+    fabric 26.3: 1.17.1+26.3-fabric (release)
+    forge 1.19.2: 1.4.0+1.19.2-forge (release)
+    forge 1.20.1: 1.5.5+1.20.4-forge (release)
+    neoforge 1.20.1: 1.5.5+1.20.4-neoforge (release)
+    neoforge 1.21.1: 1.6.14+1.21.1-neoforge (release)
+    neoforge 1.21.11: 1.14.3+1.21.11-neoforge (release)
+    neoforge 26.3: 1.17.1+26.3-neoforge (release)
+    quilt 1.20.1: 1.5.5+1.20.4-fabric (release)
+    quilt 1.21.1: 1.6.14+1.21.1-fabric (release)
+    quilt 1.21.11: 1.14.3+1.21.11-fabric (release)
+    quilt 26.3: 1.17.1+26.3-fabric (release)
+entityculling  license=LicenseRef-tr7zw-Protective-License
+    fabric 1.20.1: 1.11.2 (release) needs fabric-api
+    fabric 1.21.1: 1.11.2 (release) needs fabric-api
+    fabric 1.21.11: 1.11.2 (release) needs fabric-api
+    fabric 26.3: 1.11.2 (release) needs fabric-api
+    forge 1.16.5: 1.5.2-forge-1.16 (release)
+    forge 1.18.2: 1.6.1-1.18.2 (release)
+    forge 1.19.2: 1.6.1 (release)
+    forge 1.20.1: 1.11.2 (release)
+    neoforge 1.20.1: 1.11.2 (release)
+    neoforge 1.21.1: 1.11.2 (release)
+    neoforge 1.21.11: 1.11.2 (release)
+    neoforge 26.3: 1.11.2 (release)
+    quilt 1.20.1: 1.11.2 (release) needs fabric-api
+    quilt 1.21.1: 1.11.2 (release) needs fabric-api
+    quilt 1.21.11: 1.11.2 (release) needs fabric-api
+    quilt 26.3: 1.11.2 (release) needs fabric-api
+moreculling  license=GPL-3.0-only
+    fabric 1.20.1: 1.20.1-0.24.6 (release)
+    fabric 1.21.1: 1.0.10 (release) needs cloth-config
+    fabric 1.21.11: 1.6.2 (release) needs cloth-config
+    fabric 26.3: 1.9.0 (release) needs cloth-config
+    neoforge 1.21.1: 1.0.10 (release) needs cloth-config
+    neoforge 1.21.11: 1.6.2 (release) needs cloth-config
+    neoforge 26.3: 1.9.0 (release) needs cloth-config
+    quilt 1.20.1: 0.24.0 (release) needs cloth-config
+    quilt 1.21.1: 1.0.10 (release) needs cloth-config
+    quilt 1.21.11: 1.6.2 (release) needs cloth-config
+    quilt 26.3: 1.9.0 (release) needs cloth-config
+badoptimizations  license=MIT
+    fabric 1.20.1: 2.4.1 (release)
+    fabric 1.21.1: 2.4.1 (release)
+    fabric 1.21.11: 2.4.1 (release)
+    fabric 26.3: 2.4.1 (release)
+    forge 1.19.2: 2.1.4 (release)
+    forge 1.20.1: 2.4.1 (release)
+    neoforge 1.20.1: 2.4.1 (release)
+    neoforge 1.21.1: 2.4.1 (release)
+    neoforge 1.21.11: 2.4.1 (release)
+    neoforge 26.3: 2.4.1 (release)
+    quilt 1.20.1: 2.4.1 (release)
+    quilt 1.21.1: 2.4.1 (release)
+    quilt 1.21.11: 2.4.1 (release)
+    quilt 26.3: 2.4.1 (release)
+lithium  license=LGPL-3.0-only
+    fabric 1.20.1: mc1.20.1-0.11.4-fabric (release)
+    fabric 1.21.1: mc1.21.1-0.15.4-fabric (release)
+    fabric 1.21.11: mc1.21.11-0.21.4-fabric (release)
+    fabric 26.3: mc26.3-0.26.2-fabric (release)
+    neoforge 1.21.1: mc1.21.1-0.15.4-neoforge (release)
+    neoforge 1.21.11: mc1.21.11-0.21.4-neoforge (release)
+    neoforge 26.3: mc26.3-0.26.2-neoforge (release)
+    quilt 1.20.1: mc1.20.1-0.11.4-fabric (release)
+    quilt 1.21.1: mc1.21.1-0.15.4-fabric (release)
+    quilt 1.21.11: mc1.21.11-0.21.4-fabric (release)
+    quilt 26.3: mc26.3-0.26.2-fabric (release)
+canary  license=LGPL-3.0-only
+    forge 1.18.2: mc1.18.2-0.3.3 (release)
+    forge 1.19.2: mc1.19.2-0.3.3 (release)
+    forge 1.20.1: mc1.20.1-0.3.3 (release)
+    neoforge 1.20.1: mc1.20.1-0.3.3 (release)
+ferrite-core  license=MIT
+    fabric 1.20.1: 6.0.1 (release)
+    fabric 1.21.1: 7.0.3-fabric (release)
+    fabric 1.21.11: 8.2.0-fabric (release)
+    fabric 26.3: 9.0.0-fabric (release)
+    forge 1.16.5: 2.1.1-forge (release)
+    forge 1.18.2: 4.2.2 (release)
+    forge 1.19.2: 5.0.3-forge (release)
+    forge 1.20.1: 6.0.1 (release)
+    neoforge 1.20.1: 6.0.1 (release)
+    neoforge 1.21.1: 7.0.3-neoforge (release)
+    neoforge 1.21.11: 8.2.0-neoforge (release)
+    neoforge 26.3: 9.0.0-neoforge (release)
+    quilt 1.20.1: 6.0.1 (release)
+    quilt 1.21.1: 7.0.3-fabric (release)
+    quilt 1.21.11: 8.2.0-fabric (release)
+    quilt 26.3: 9.0.0-fabric (release)
+memoryleakfix  license=LGPL-2.1-only
+    fabric 1.20.1: v1.1.5 (release)
+    forge 1.16.5: v1.1.5 (release)
+    forge 1.18.2: v1.1.5 (release)
+    forge 1.19.2: v1.1.5 (release)
+    forge 1.20.1: v1.1.5 (release)
+    neoforge 1.20.1: v1.1.5 (release)
+    quilt 1.20.1: v1.1.5 (release)
+modernfix  license=LGPL-3.0-only
+    fabric 1.20.1: 5.25.2+mc1.20.1 (release)
+    fabric 1.21.1: 5.25.1+mc1.21.1 (release)
+    forge 1.16.5: 5.18.0+mc1.16.5 (release)
+    forge 1.18.2: 5.18.0+mc1.18.2 (release)
+    forge 1.19.2: 5.18.1+mc1.19.2 (release)
+    forge 1.20.1: 5.27.85+mc1.20.1 (release)
+    neoforge 1.20.1: 5.27.85+mc1.20.1 (release)
+    neoforge 1.21.1: 5.27.24+mc1.21.1 (release)
+    quilt 1.20.1: 5.25.2+mc1.20.1 (release)
+    quilt 1.21.1: 5.25.1+mc1.21.1 (release)
+dashloader  license=LGPL-3.0-only
+    fabric 1.20.1: 5.0.0-beta.2+1.20.0 (beta)
+    fabric 1.21.1: 5.1.0-beta.8+1.21.1 (beta)
+    quilt 1.20.1: 5.0.0-beta.2+1.20.0 (beta)
+    quilt 1.21.1: 5.1.0-beta.8+1.21.1 (beta)
+starlight  license=LGPL-3.0-only
+    fabric 1.20.1: 1.1.2+1.20 (release)
+    quilt 1.20.1: 1.1.2+1.20 (release)
+scalablelux  license=LGPL-3.0-only
+    fabric 1.21.1: 0.1.0.1+fabric.d0d58ab (release)
+    fabric 1.21.11: 0.1.6+fabric.c25518a (release)
+    fabric 26.3: 0.3.0-alpha.0.6+26.3 (alpha)
+    neoforge 1.21.1: 0.1.0.1+neoforge.1cb1e91 (release)
+    neoforge 1.21.11: 0.1.6+neoforge.d31dbcf (release)
+    neoforge 26.3: 0.3.0-alpha.0.17+26.3 (alpha)
+    quilt 1.21.1: 0.1.0.1+fabric.d0d58ab (release)
+    quilt 1.21.11: 0.1.6+fabric.c25518a (release)
+    quilt 26.3: 0.3.0-alpha.0.6+26.3 (alpha)
+c2me-fabric  license=MIT
+    fabric 1.20.1: 0.2.0+alpha.11.18+1.20.1 (alpha)
+    fabric 1.21.1: 0.4.0-alpha.0.29+1.21.1 (alpha)
+    fabric 1.21.11: 0.4.0-alpha.0.27+1.21.11 (alpha)
+    fabric 26.3: 0.4.2-alpha.0.89+26.3 (alpha)
+    quilt 1.20.1: 0.2.0+alpha.11.18+1.20.1 (alpha)
+    quilt 1.21.1: 0.4.0-alpha.0.29+1.21.1 (alpha)
+    quilt 1.21.11: 0.4.0-alpha.0.27+1.21.11 (alpha)
+    quilt 26.3: 0.4.2-alpha.0.89+26.3 (alpha)
+krypton  license=LGPL-3.0-only
+    fabric 1.20.1: 0.2.3 (release)
+    fabric 1.21.1: 0.2.8 (release)
+    fabric 1.21.11: 0.2.10 (release)
+    fabric 26.3: 0.3.2 (release)
+    quilt 1.20.1: 0.2.3 (release)
+    quilt 1.21.1: 0.2.8 (release)
+    quilt 1.21.11: 0.2.10 (release)
+    quilt 26.3: 0.3.2 (release)
+ixeris  license=LGPL-3.0-only
+    fabric 1.20.1: 4.6.8+1.20.1-fabric (release)
+    fabric 1.21.1: 4.6.8+1.21.1-fabric (release)
+    fabric 1.21.11: 4.6.8+1.21.11-fabric (release)
+    fabric 26.3: 4.6.8+26.3-fabric (release)
+    forge 1.16.5: 4.6.8+1.16.5-forge (release)
+    forge 1.18.2: 4.6.8+1.18.2-forge (release)
+    forge 1.19.2: 4.6.8+1.19.2-forge (release)
+    forge 1.20.1: 4.6.8+1.20.1-forge (release)
+    neoforge 1.20.1: 4.6.8+1.20.1-forge (release)
+    neoforge 1.21.1: 4.6.8+1.21.1-neoforge (release)
+    neoforge 1.21.11: 4.6.8+1.21.11-neoforge (release)
+    neoforge 26.3: 4.6.8+26.3-neoforge (release)
+    quilt 1.20.1: 4.6.8+1.20.1-fabric (release)
+    quilt 1.21.1: 4.6.8+1.21.1-fabric (release)
+    quilt 1.21.11: 4.6.8+1.21.11-fabric (release)
+    quilt 26.3: 4.6.8+26.3-fabric (release)
+distanthorizons  license=LGPL-3.0-only
+    fabric 1.20.1: 3.3.3-1.20.1 (release)
+    fabric 1.21.1: 3.3.3-1.21.1 (release)
+    fabric 1.21.11: 3.3.3-1.21.11 (release)
+    fabric 26.3: 3.3.4-26.3 (release)
+    forge 1.16.5: 3.3.3-1.16.5 (release)
+    forge 1.18.2: 3.3.3-1.18.2 (release)
+    forge 1.19.2: 3.3.3-1.19.2 (release)
+    forge 1.20.1: 3.3.3-1.20.1 (release)
+    neoforge 1.20.1: 3.3.3-1.20.1 (release)
+    neoforge 1.21.1: 3.3.3-1.21.1 (release)
+    neoforge 1.21.11: 3.3.3-1.21.11 (release)
+    neoforge 26.3: 3.3.4-26.3 (release)
+    quilt 1.20.1: 3.3.3-1.20.1 (release)
+    quilt 1.21.1: 3.3.3-1.21.1 (release)
+    quilt 1.21.11: 3.3.3-1.21.11 (release)
+    quilt 26.3: 3.3.4-26.3 (release)
+voxy  license=LicenseRef-All-Rights-Reserved
+    fabric 1.21.11: 0.2.16-beta (beta) needs fabric-api,sodium
+    quilt 1.21.11: 0.2.16-beta (beta) needs fabric-api,sodium

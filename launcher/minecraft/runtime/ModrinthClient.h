@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - runtime
+ *
+ *  The live Modrinth lookup. Two public GETs only, no account, no token. It is
+ *  gentle on purpose: a pause between requests, a disk cache, a bounded retry
+ *  after 429 and 5xx, and a User-Agent that says who is asking.
+ *
+ *  Calls block (with a local event loop), so use it from a worker thread. The
+ *  network manager is created on first use in the calling thread unless one is
+ *  handed in.
+ */
+#pragma once
+
+#include <QByteArray>
+#include <QElapsedTimer>
+#include <QNetworkAccessManager>
+#include <QString>
+#include <QUrl>
+
+#include <memory>
+
+#include "minecraft/runtime/ModrinthSource.h"
+
+namespace Runtime {
+
+class ModrinthClient : public ModrinthSource {
+   public:
+    struct Config {
+        QString baseUrl = QStringLiteral("https://api.modrinth.com/v2");
+        QString userAgent = QStringLiteral("PortalLauncher/dev (github.com/Portal-Launcher/PortalLauncher)");
+        /** Least time between two requests that really go out. */
+        int minIntervalMs = 250;
+        int timeoutMs = 20000;
+        /** Extra tries after a 429, a 5xx or a dropped connection. */
+        int maxRetries = 2;
+        /** Pause before a retry after a 5xx or a dropped connection; it grows by this much with every try. */
+        int retryBackoffMs = 500;
+        /** After a 429 the client waits as long as the server asks, but never longer than this. */
+        int maxRateLimitWaitMs = 10000;
+        /** Empty turns the cache off. */
+        QString cacheDir;
+        qint64 cacheSeconds = 6 * 60 * 60;
+    };
+
+    struct Response {
+        /** HTTP status, 0 when there was no answer at all */
+        int status = 0;
+        QByteArray body;
+        QString error;
+        bool fromCache = false;
+    };
+
+    explicit ModrinthClient(const Config& config, QNetworkAccessManager* manager = nullptr);
+    ~ModrinthClient() override;
+
+    Lookup<ModrinthProject> project(const QString& idOrSlug) override;
+    Lookup<QList<ModrinthVersion>> versions(const QString& idOrSlug, const QStringList& loaders, const QString& gameVersion) override;
+
+    /** One GET with the pacing, cache and retry rules above. */
+    Response get(const QUrl& url);
+
+    QUrl projectUrl(const QString& idOrSlug) const;
+    QUrl versionsUrl(const QString& idOrSlug, const QStringList& loaders, const QString& gameVersion) const;
+
+    /** Requests that went to the network, cache hits not counted. */
+    int networkRequests() const { return m_networkRequests; }
+
+   private:
+    QNetworkAccessManager* manager();
+    void pace();
+    QString cachePath(const QUrl& url) const;
+    bool readCache(const QUrl& url, QByteArray& body) const;
+    void writeCache(const QUrl& url, const QByteArray& body) const;
+    void forgetCache(const QUrl& url) const;
+
+    Config m_config;
+    QNetworkAccessManager* m_manager = nullptr;
+    std::unique_ptr<QNetworkAccessManager> m_ownManager;
+    QElapsedTimer m_sinceLastRequest;
+    bool m_requestedBefore = false;
+    int m_networkRequests = 0;
+};
+
+}  // namespace Runtime
