@@ -126,7 +126,7 @@ class ResourceAPI {
    protected:
     inline QString debugName() const { return "External resource API"; }
 
-    QString mapMCVersionToModrinth(Version v) const;
+    static QString mapMCVersionToModrinth(Version v);
 
     QString getGameVersionsString(std::vector<Version> mcVersions) const;
 

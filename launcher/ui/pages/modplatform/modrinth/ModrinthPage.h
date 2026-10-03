@@ -37,6 +37,7 @@
 #pragma once
 
 #include "modplatform/ModIndex.h"
+#include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"

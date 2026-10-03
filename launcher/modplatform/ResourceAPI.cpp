@@ -272,7 +272,7 @@ QString ResourceAPI::getGameVersionsString(std::vector<Version> mcVersions) cons
     return s;
 }
 
-QString ResourceAPI::mapMCVersionToModrinth(Version v) const
+QString ResourceAPI::mapMCVersionToModrinth(Version v)
 {
     static const QString preString = " Pre-Release ";
     auto verStr = v.toString();
