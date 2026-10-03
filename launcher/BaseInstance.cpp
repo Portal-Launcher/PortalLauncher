@@ -334,6 +334,8 @@ void BaseInstance::setRunning(bool running)
 
 void BaseInstance::setMinecraftRunning(bool running)
 {
+    emit minecraftRunningChanged(running);
+
     if (!settings()->get("RecordGameTime").toBool()) {
         return;
     }

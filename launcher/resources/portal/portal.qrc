@@ -1,0 +1,15 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/portal">
+        <file>covers/badlands.png</file>
+        <file>covers/cherry-grove.png</file>
+        <file>covers/deep-dark.png</file>
+        <file>covers/gateway.png</file>
+        <file>covers/lush-cave.png</file>
+        <file>covers/nether.png</file>
+        <file>covers/ocean.png</file>
+        <file>covers/plains.png</file>
+        <file>covers/snowy-taiga.png</file>
+        <file>covers/the-end.png</file>
+    </qresource>
+</RCC>

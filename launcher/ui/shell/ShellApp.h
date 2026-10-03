@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QVariantMap>
+
+class QQuickWindow;
+class QWidget;
+
+namespace Portal {
+
+class Library;
+
+// Things the interface asks of the application as a whole: messages to show,
+// links to open, and the launcher's older dialogs for everything that has
+// not been rebuilt yet.
+class App : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool customChrome READ customChrome CONSTANT)
+
+   public:
+    App(Library* library, QObject* parent = nullptr);
+
+    void setWindow(QQuickWindow* window) { m_window = window; }
+    void setCustomChrome(bool on) { m_customChrome = on; }
+
+    QString version() const;
+    bool customChrome() const { return m_customChrome; }
+
+    Q_INVOKABLE void toast(const QString& kind, const QString& title, const QString& detail = QString());
+    Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
+    Q_INVOKABLE void openExternal(const QString& url);
+
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+   signals:
+    void toastRequested(const QString& kind, const QString& title, const QString& detail);
+    void legacyRequested(const QString& what, const QString& arg);
+    void externalRequested(const QString& url);
+    void navigateRequested(const QString& page, const QVariantMap& args);
+
+   private:
+    void runOnMainWindow(const char* slot, const QString& instanceId = QString());
+    void adopt(QWidget* dialog);
+
+    Library* m_library;
+    QQuickWindow* m_window = nullptr;
+    bool m_customChrome = false;
+};
+
+}  // namespace Portal

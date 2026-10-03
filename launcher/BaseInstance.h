@@ -307,6 +307,9 @@ class BaseInstance : public QObject {
 
     void runningStatusChanged(bool running);
 
+    /// the game process itself started or ended (running also covers the launch steps before it)
+    void minecraftRunningChanged(bool running);
+
     void profilerChanged();
 
     void statusChanged(Status from, Status to);

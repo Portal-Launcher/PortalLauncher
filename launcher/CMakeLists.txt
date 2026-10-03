@@ -1156,6 +1156,22 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ModrinthSharingPage.h
     ui/widgets/FriendsPanel.cpp
     ui/widgets/FriendsPanel.h
+    ui/shell/IconImageProvider.cpp
+    ui/shell/IconImageProvider.h
+    ui/shell/InstanceItem.cpp
+    ui/shell/InstanceItem.h
+    ui/shell/LibraryView.cpp
+    ui/shell/LibraryView.h
+    ui/shell/ShellApp.cpp
+    ui/shell/ShellApp.h
+    ui/shell/ShellLibrary.cpp
+    ui/shell/ShellLibrary.h
+    ui/shell/ShellStore.cpp
+    ui/shell/ShellStore.h
+    ui/shell/ShellWindow.cpp
+    ui/shell/ShellWindow.h
+    ui/shell/WindowFrame.cpp
+    ui/shell/WindowFrame.h
     ui/pagedialog/PageDialog.cpp
     ui/pagedialog/PageDialog.h
     ui/dialogs/ProgressDialog.cpp
@@ -1386,6 +1402,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/flat_white/flat_white.qrc
     resources/documents/documents.qrc
     resources/shaders/shaders.qrc
+    resources/portal/portal.qrc
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
 )
 
@@ -1472,6 +1489,9 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::NetworkAuth
     Qt${QT_VERSION_MAJOR}::OpenGL
     Qt${QT_VERSION_MAJOR}::WebSockets
+    Qt${QT_VERSION_MAJOR}::Qml
+    Qt${QT_VERSION_MAJOR}::Quick
+    Qt${QT_VERSION_MAJOR}::QuickControls2
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
 )
@@ -1480,6 +1500,10 @@ target_link_libraries(Launcher_logic
     LocalPeer
     Launcher_rainbow
 )
+if(WIN32)
+    # window frame of the main window
+    target_link_libraries(Launcher_logic dwmapi)
+endif()
 if (TARGET ${Launcher_QT_DBUS})
     target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)
 endif()

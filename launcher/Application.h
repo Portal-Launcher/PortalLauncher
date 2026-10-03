@@ -76,6 +76,10 @@ class BaseInstance;
 
 class LogModel;
 
+namespace Portal {
+class Window;
+}
+
 struct MinecraftTarget;
 class MinecraftAccount;
 
@@ -186,6 +190,10 @@ class Application : public QApplication {
 
     InstanceWindow* showInstanceWindow(BaseInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
+    /// The classic main window, created without being shown when the new interface is in use.
+    /// It still runs the dialogs and flows the new interface has not replaced.
+    MainWindow* legacyMainWindow();
+    bool usingShell() const { return m_shell != nullptr; }
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
@@ -291,6 +299,8 @@ class Application : public QApplication {
 
     // main window, if any
     MainWindow* m_mainWindow = nullptr;
+    Portal::Window* m_shell = nullptr;
+    bool m_shellUnavailable = false;
 
     // log window, if any
     ViewLogWindow* m_viewLogWindow = nullptr;

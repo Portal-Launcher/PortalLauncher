@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "ShellApp.h"
+
+#include <QEvent>
+#include <QFileDialog>
+#include <QHash>
+#include <QQuickWindow>
+#include <QScreen>
+#include <QWidget>
+#include <QWindow>
+
+#include "Application.h"
+#include "BuildConfig.h"
+#include "DesktopServices.h"
+#include "InstanceItem.h"
+#include "InstanceList.h"
+#include "ShellLibrary.h"
+#include "ui/MainWindow.h"
+
+namespace Portal {
+
+App::App(Library* library, QObject* parent) : QObject(parent), m_library(library)
+{
+    qApp->installEventFilter(this);
+}
+
+QString App::version() const
+{
+    return BuildConfig.printableVersionString();
+}
+
+void App::toast(const QString& kind, const QString& title, const QString& detail)
+{
+    emit toastRequested(kind, title, detail);
+}
+
+void App::openExternal(const QString& url)
+{
+    emit externalRequested(url);
+    DesktopServices::openUrl(QUrl(url));
+}
+
+// The old main window is never shown in this mode, but it still owns the
+// code for most multi-step flows. Selecting the instance there and firing
+// the matching action reuses all of it without copying any.
+void App::runOnMainWindow(const char* slot, const QString& instanceId)
+{
+    MainWindow* legacy = APPLICATION->legacyMainWindow();
+    if (!legacy)
+        return;
+    if (m_window)
+        legacy->setGeometry(m_window->geometry());
+    if (!instanceId.isEmpty())
+        QMetaObject::invokeMethod(legacy, "instanceSelectRequest", Qt::DirectConnection, Q_ARG(QString, instanceId));
+    QMetaObject::invokeMethod(legacy, slot, Qt::QueuedConnection);
+}
+
+void App::openLegacy(const QString& what, const QString& arg)
+{
+    emit legacyRequested(what, arg);
+
+    static const QHash<QString, const char*> windowSlots = {
+        { "create", "on_actionAddInstance_triggered" },
+        { "import", "on_actionAddInstance_triggered" },
+        { "launchers", "on_actionAddInstance_triggered" },
+        { "browse", "on_actionAddInstance_triggered" },
+        { "join", "on_actionJoinSharedPack_triggered" },
+        { "share", "on_actionShareInstance_triggered" },
+        { "invite", "on_actionInviteFriend_triggered" },
+        { "copyShareLink", "on_actionCopyShareLink_triggered" },
+        { "updatePack", "on_actionUpdatePack_triggered" },
+        { "copy", "on_actionCopyInstance_triggered" },
+        { "export", "on_actionExportInstanceZip_triggered" },
+        { "exportMrpack", "on_actionExportInstanceMrPack_triggered" },
+        { "exportCurseForge", "on_actionExportInstanceFlamePack_triggered" },
+        { "shortcut", "on_actionCreateInstanceShortcut_triggered" },
+        { "changeIcon", "on_actionChangeInstIcon_triggered" },
+        { "accounts", "on_actionManageAccounts_triggered" },
+        { "skins", "on_actionManageSkins_triggered" },
+        { "update", "checkForUpdates" },
+        { "about", "on_actionAbout_triggered" },
+        { "reclaim", "on_actionReclaimSpace_triggered" },
+        { "instancesFolder", "on_actionViewInstanceFolder_triggered" },
+        { "logsFolder", "on_actionViewLogsFolder_triggered" },
+        { "reportBug", "on_actionReportBug_triggered" },
+    };
+
+    if (what == QLatin1String("settings")) {
+        APPLICATION->ShowGlobalSettings(nullptr, arg);
+        return;
+    }
+    if (what == QLatin1String("instanceSettings") || what == QLatin1String("edit")) {
+        // arg is "<instance id>" or "<instance id>|<page>"
+        const QStringList parts = arg.split(QLatin1Char('|'));
+        if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(parts.value(0)))
+            APPLICATION->showInstanceWindow(instance, parts.value(1));
+        return;
+    }
+    if (what == QLatin1String("folder")) {
+        m_library->openFolder(m_library->byId(arg));
+        return;
+    }
+    if (what == QLatin1String("pickIcon") || what == QLatin1String("pickCover")) {
+        const QString file = QFileDialog::getOpenFileName(nullptr, what == QLatin1String("pickIcon") ? tr("Choose an icon") : tr("Choose a cover"),
+                                                          QString(), tr("Images (*.png *.jpg *.jpeg *.webp *.gif *.svg)"));
+        if (file.isEmpty())
+            return;
+        QObject* instance = m_library->byId(arg);
+        if (what == QLatin1String("pickIcon"))
+            m_library->setIcon(instance, QUrl::fromLocalFile(file));
+        else
+            m_library->setCover(instance, QUrl::fromLocalFile(file));
+        return;
+    }
+    if (what == QLatin1String("pickScreenshot")) {
+        auto* item = qobject_cast<InstanceItem*>(m_library->byId(arg));
+        if (!item || !item->instance())
+            return;
+        const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a screenshot"), item->instance()->gameRoot() + "/screenshots",
+                                                          tr("Images (*.png *.jpg *.jpeg)"));
+        if (!file.isEmpty())
+            m_library->setCover(item, QUrl::fromLocalFile(file));
+        return;
+    }
+
+    if (const char* slot = windowSlots.value(what, nullptr)) {
+        runOnMainWindow(slot, arg);
+        return;
+    }
+    qWarning() << "No handler for interface request" << what;
+}
+
+// Dialogs created by the older code have no visible parent in this mode.
+// Tie them to our window, so they stay above it, share its taskbar entry
+// and open centred on it instead of in a corner of the screen.
+void App::adopt(QWidget* dialog)
+{
+    if (!m_window || !dialog->windowHandle())
+        return;
+    QWindow* handle = dialog->windowHandle();
+    QWindow* owner = handle->transientParent();
+    if (owner && owner->isVisible())
+        return;
+    handle->setTransientParent(m_window);
+    const QRect frame = m_window->frameGeometry();
+    const QSize size = dialog->size();
+    QPoint topLeft(frame.center().x() - size.width() / 2, frame.center().y() - size.height() / 2);
+    if (const QScreen* screen = m_window->screen()) {
+        const QRect area = screen->availableGeometry();
+        topLeft.setX(std::clamp(topLeft.x(), area.left(), std::max(area.left(), area.right() - size.width())));
+        topLeft.setY(std::clamp(topLeft.y(), area.top(), std::max(area.top(), area.bottom() - size.height())));
+    }
+    dialog->move(topLeft);
+}
+
+bool App::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Show && watched->isWidgetType()) {
+        auto* widget = static_cast<QWidget*>(watched);
+        const Qt::WindowType type = widget->windowType();
+        if (widget->isWindow() && (type == Qt::Dialog || type == Qt::Window || type == Qt::Sheet) && !qobject_cast<MainWindow*>(widget))
+            adopt(widget);
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+}  // namespace Portal

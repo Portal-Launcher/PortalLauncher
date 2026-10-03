@@ -50,6 +50,7 @@
 #include "tools/GenericProfiler.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#include "ui/shell/ShellWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
 
@@ -351,6 +352,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { { "o", "offline" }, "Launch offline, with given player name (only valid in combination with --launch)", "offline" },
           { "alive", "Write a small '" + g_liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
+          { "classic", "Use the classic main window for this run" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -373,6 +375,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     m_instanceIdToShowWindowOf = parser.value("show");
     m_showMainWindow = parser.isSet("show-window");
+    m_shellUnavailable = parser.isSet("classic");
 
     for (const auto& url : parser.values("import")) {
         m_urlsToImport.append(normalizeImportUrl(url));
@@ -865,6 +868,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Window state and geometry
         m_settings->registerSetting("MainWindowState", "");
+    // The new interface: where its window was, whether it draws its own title bar, and the way back to the old window
+    m_settings->registerSetting("ShellWindowGeometry", "");
+    m_settings->registerSetting("ShellCustomTitleBar", true);
+    m_settings->registerSetting("ClassicInterface", false);
         m_settings->registerSetting("MainWindowGeometry", "");
 
         m_settings->registerSetting("ConsoleWindowState", "");
@@ -1388,7 +1395,7 @@ bool Application::event(QEvent* event)
             showMainWindow(false);
         }
         auto* ev = static_cast<QFileOpenEvent*>(event);
-        m_mainWindow->processURLs({ ev->url() });
+        legacyMainWindow()->processURLs({ ev->url() });
     }
 
     return QApplication::event(event);
@@ -1436,7 +1443,7 @@ void Application::performMainStartupAction()
             return;
         }
     }
-    if (!m_mainWindow) {
+    if (!m_mainWindow && !m_shell) {
         // normal main window
         showMainWindow(false);
         qDebug() << "<> Main window shown.";
@@ -1471,7 +1478,7 @@ void Application::performMainStartupAction()
 
     if (!m_urlsToImport.isEmpty()) {
         qDebug() << "<> Importing from url:" << m_urlsToImport;
-        m_mainWindow->processURLs(m_urlsToImport);
+        legacyMainWindow()->processURLs(m_urlsToImport);
     }
 }
 
@@ -1518,7 +1525,7 @@ void Application::messageReceived(const QByteArray& message)
         if (!m_mainWindow) {
             showMainWindow(false);
         }
-        m_mainWindow->processURLs({ normalizeImportUrl(url) });
+        legacyMainWindow()->processURLs({ normalizeImportUrl(url) });
     } else if (command == "launch") {
         QString id = received.args["id"];
         QString server = received.args["server"];
@@ -1822,8 +1829,53 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     }
 }
 
+MainWindow* Application::legacyMainWindow()
+{
+    if (!m_mainWindow) {
+        m_mainWindow = new MainWindow();
+        connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
+        connect(m_mainWindow, &MainWindow::isClosing, this, &Application::on_windowClose);
+    }
+    return m_mainWindow;
+}
+
 MainWindow* Application::showMainWindow(bool minimized)
 {
+    if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool()) {
+        if (m_shell) {
+            m_shell->raise();
+            return m_mainWindow;
+        }
+        m_shell = new Portal::Window(this);
+        if (m_shell->load()) {
+            connect(m_shell, &Portal::Window::closing, this, [this] {
+                m_openWindows--;
+                m_shell->deleteLater();
+                m_shell = nullptr;
+                if (shouldExitNow()) {
+                    exit(0);
+                }
+            });
+            m_shell->show(minimized);
+            m_openWindows++;
+            return m_mainWindow;
+        }
+        // The scene could not start (no usable graphics, missing files). Fall back for good.
+        qWarning() << "The new interface failed to load, using the classic window.";
+        delete m_shell;
+        m_shell = nullptr;
+        m_shellUnavailable = true;
+    }
+
+    if (m_mainWindow && !m_mainWindow->isVisible()) {
+        // It was created hidden for the new interface; from here on it is the real main window.
+        m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
+        m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
+        m_mainWindow->show();
+        m_mainWindow->checkInstancePathForProblems();
+        m_openWindows++;
+        return m_mainWindow;
+    }
     if (m_mainWindow) {
         m_mainWindow->setWindowState(m_mainWindow->windowState() & ~Qt::WindowMinimized);
         m_mainWindow->raise();

@@ -312,6 +312,9 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Network
             NetworkAuth
             OpenGL
+            Qml
+            Quick
+            QuickControls2
             Test
             WebSockets
             Widgets
