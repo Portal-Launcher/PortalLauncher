@@ -124,7 +124,9 @@ if ($Count -gt 0) {
         $icon = $icons[$random.Next($icons.Count)]
         $played = if ($random.Next(5) -eq 0) { 0 } else { $now - [long]$random.Next(1, 300) * 86400000 - $random.Next(86400000) }
         $seconds = if ($played -eq 0) { 0 } else { $random.Next(60, 400000) }
-        Write-Text (Join-Path $instancesOut "$id\instance.cfg") ("[General]`nConfigVersion=1.3`nInstanceType=OneSix`nname=$name`niconKey=$icon`nlastLaunchTime=$played`ntotalTimePlayed=$seconds`n")
+        # The ini reader splits an unquoted value at commas into a list, so names go in quotes.
+        $quoted = '"' + $name + '"'
+        Write-Text (Join-Path $instancesOut "$id\instance.cfg") ("[General]`nConfigVersion=1.3`nInstanceType=OneSix`nname=$quoted`niconKey=$icon`nlastLaunchTime=$played`ntotalTimePlayed=$seconds`n")
         $components = @([ordered]@{ cachedName = 'Minecraft'; cachedVersion = $mc; important = $true; uid = 'net.minecraft'; version = $mc })
         if ($loader.uid) {
             $components += [ordered]@{ cachedName = $loader.name; cachedVersion = $loader.version; uid = $loader.uid; version = $loader.version }
