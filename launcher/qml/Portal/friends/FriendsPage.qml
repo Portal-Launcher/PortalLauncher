@@ -43,7 +43,13 @@ Item {
 
     onVisibleChanged: ShareFlow.friendsVisible = visible
     Component.onCompleted: ShareFlow.friendsVisible = visible
-    Component.onDestruction: ShareFlow.friendsVisible = false
+    // At shutdown the singleton can already be gone.
+    Component.onDestruction: {
+        try {
+            ShareFlow.friendsVisible = false
+        } catch (e) {
+        }
+    }
 
     function focusSearch() {
         search.forceActiveFocus()
