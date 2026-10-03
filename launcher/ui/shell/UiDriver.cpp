@@ -24,6 +24,7 @@
 #include <qpa/qwindowsysteminterface.h>
 
 #include <algorithm>
+#include <cmath>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -89,6 +90,13 @@ void UiDriver::FrameLog::begin()
     recording = true;
 }
 
+int UiDriver::FrameLog::count()
+{
+    QMutexLocker lock(&mutex);
+    recording = false;
+    return static_cast<int>(stamps.size());
+}
+
 QJsonObject UiDriver::FrameLog::end(double refreshHz)
 {
     std::vector<qint64> copy;
@@ -116,11 +124,18 @@ QJsonObject UiDriver::FrameLog::end(double refreshHz)
     const double budget = 1000.0 / refreshHz;
     int late = 0;
     int over16 = 0;
+    // The first few long frames and when they happened, so a stall can be matched to what was going on.
+    QJsonArray slow;
+    double at = 0;
     for (double gap : gaps) {
+        at += gap;
         if (gap > budget * 1.5)
             late++;
-        if (gap > 16.7)
+        if (gap > 16.7) {
             over16++;
+            if (slow.size() < 10)
+                slow.append(QJsonObject{ { "atMs", std::round(at) }, { "ms", std::round(gap * 10) / 10 } });
+        }
     }
 
     out["frames"] = static_cast<int>(gaps.size());
@@ -133,6 +148,8 @@ QJsonObject UiDriver::FrameLog::end(double refreshHz)
     out["refreshHz"] = refreshHz;
     out["lateFrames"] = late;
     out["over16ms"] = over16;
+    if (!slow.isEmpty())
+        out["slow"] = slow;
     return out;
 }
 
@@ -282,6 +299,9 @@ void UiDriver::next()
         QJsonObject data{ { "ms", static_cast<double>(timer.nsecsElapsed()) / 1e6 } };
         if (!called)
             data["error"] = QStringLiteral("the window has no lab() function");
+        // A command that answers with more than true (probe) has its answer recorded.
+        else if (ret.isValid() && ret.typeId() != QMetaType::Bool)
+            data["value"] = QJsonValue::fromVariant(ret);
         note(step, data);
         proceed();
     } else if (what == "move" || what == "click" || what == "doubleclick" || what == "rightclick") {
@@ -328,6 +348,38 @@ void UiDriver::next()
         proceed();
     } else if (what == "animate") {
         animate(step, proceed);
+    } else if (what == "tap") {
+        // A click while frames are being forced, timed from a moment before it:
+        // whatever the click makes the window do shows up as long frames.
+        // `after` is how long to keep watching.
+        m_frames.begin();
+        m_window->update();
+        auto* ticker = new QTimer(m_window);
+        connect(ticker, &QTimer::timeout, m_window, [this] { m_window->update(); });
+        ticker->start(1);
+        QTimer::singleShot(60, m_window, [this, step, ticker, proceed] {
+            const QPoint pos = target(step);
+            if (pos.x() < 0) {
+                note(step, { { "error", "target not found" } });
+            } else {
+                QTest::mouseMove(m_window, pos);
+                QTest::mouseClick(m_window, Qt::LeftButton, {}, pos);
+            }
+            QTimer::singleShot(step["after"].toInt(1000), m_window, [this, step, ticker, proceed] {
+                ticker->deleteLater();
+                note(step, m_frames.end(refresh()));
+                proceed();
+            });
+        });
+    } else if (what == "idle") {
+        // Frames the scene draws over `ms` with no repaint forced, which is how
+        // a page that keeps animating gets caught.
+        const int ms = step["ms"].toInt(1000);
+        m_frames.begin();
+        QTimer::singleShot(ms, m_window, [this, step, ms, proceed] {
+            note(step, { { "frames", m_frames.count() }, { "ms", ms } });
+            proceed();
+        });
     } else if (what == "frames") {
         // Frame pacing for `ms` of whatever is already moving.
         m_frames.begin();

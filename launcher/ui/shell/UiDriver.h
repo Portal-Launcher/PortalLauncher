@@ -49,6 +49,7 @@ class UiDriver : public QObject {
         bool recording = false;
 
         void begin();
+        int count();
         QJsonObject end(double refreshHz);
     };
 
