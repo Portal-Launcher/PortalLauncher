@@ -11,7 +11,10 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "ShellCatalog.h"
 #include "icons/IconList.h"
+#include "meta/Index.h"
+#include "minecraft/VanillaInstanceCreationTask.h"
 
 namespace Portal {
 
@@ -55,6 +58,12 @@ Library::Library(Store* store, QObject* parent) : QObject(parent), m_store(store
     connect(list, &QAbstractItemModel::rowsRemoved, this, &Library::rebuild);
     connect(list, &QAbstractItemModel::modelReset, this, &Library::rebuild);
     connect(list, &InstanceList::groupsChanged, this, &Library::touch);
+    // The list announces a freshly committed instance by id, which is how a
+    // creation finds out which of the rows is the new one.
+    connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
+        if (m_creating)
+            m_createdId = id;
+    });
     connect(APPLICATION->icons(), &IconList::iconUpdated, this, [this](const QString& key) {
         // An empty key means "everything changed".
         for (InstanceItem* item : m_items) {
@@ -290,10 +299,17 @@ void Library::setCover(QObject* object, const QUrl& cover)
     if (cover.scheme() == QLatin1String("qrc")) {
         value = QStringLiteral("art:") + QFileInfo(cover.path()).completeBaseName();
     } else if (cover.isLocalFile()) {
+        const QFileInfo source(cover.toLocalFile());
+        // The newest screenshot is what the automatic cover already shows, so
+        // choosing it again (undoing a change, say) goes back to automatic.
+        if (screenshotCovers() && source.absoluteFilePath() == item->screenshotPath()) {
+            m_store->setCover(item->instanceId(), QString());
+            item->notifyCover();
+            return;
+        }
         // Keep our own copy, so the cover survives the original being moved or deleted.
         const QString dir = FS::PathCombine(APPLICATION->dataRoot(), "covers");
         FS::ensureFolderPathExists(dir);
-        const QFileInfo source(cover.toLocalFile());
         const QString target = FS::PathCombine(dir, item->instanceId() + QLatin1Char('.') + source.suffix().toLower());
         if (source.absoluteFilePath() != QFileInfo(target).absoluteFilePath()) {
             QFile::remove(target);
@@ -339,6 +355,85 @@ void Library::openFolder(QObject* object)
     InstanceItem* item = cast(object);
     if (item && item->instance())
         DesktopServices::openPath(item->instance()->instanceRoot());
+}
+
+void Library::create(const QVariantMap& spec)
+{
+    if (m_creating)
+        return;
+
+    const QString name = spec.value("name").toString().trimmed();
+    if (name.isEmpty()) {
+        emit createFailed(tr("The instance needs a name."));
+        return;
+    }
+
+    Meta::Index* index = APPLICATION->metadataIndex();
+    const QString mcId = spec.value("mcVersion").toString();
+    const Meta::VersionList::Ptr games = index->get(QStringLiteral("net.minecraft"));
+    // getVersion() would invent an empty entry for a version nobody has heard of.
+    if (!games->hasVersion(mcId)) {
+        emit createFailed(tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId));
+        return;
+    }
+    const BaseVersion::Ptr game = games->getVersion(mcId);
+
+    InstanceTask* task = nullptr;
+    const QString loaderUid = Catalog::loaderUid(spec.value("loader").toString());
+    if (loaderUid.isEmpty()) {
+        task = new VanillaCreationTask(game);
+    } else {
+        const Meta::VersionList::Ptr loaders = index->get(loaderUid);
+        const QString loaderVersion = spec.value("loaderVersion").toString();
+        if (!loaders->hasVersion(loaderVersion)) {
+            emit createFailed(tr("%1 %2 is not in the version list. Wait for the list to load and try again.")
+                                  .arg(spec.value("loader").toString(), loaderVersion));
+            return;
+        }
+        task = new VanillaCreationTask(game, loaderUid, loaders->getVersion(loaderVersion));
+    }
+
+    // The icon arrives as image://icon/<key>, the same url the interface shows.
+    const QUrl iconUrl = spec.value("icon").toUrl();
+    QString iconKey = iconUrl.scheme() == QLatin1String("image") ? iconUrl.path().mid(1) : iconUrl.toString();
+    if (iconKey.isEmpty() || APPLICATION->icons()->getIconIndex(iconKey) < 0)
+        iconKey = QStringLiteral("default");
+
+    task->setName(name);
+    task->setIcon(iconKey);
+    task->setGroup(spec.value("group").toString());
+
+    Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
+    connect(staged, &Task::succeeded, this, [this] {
+        InstanceItem* item = m_byId.value(m_createdId);
+        finishCreating();
+        if (item)
+            emit created(item);
+        else
+            emit createFailed(tr("The instance was made but could not be found in the library."));
+    });
+    connect(staged, &Task::failed, this, [this](const QString& reason) {
+        finishCreating();
+        emit createFailed(reason);
+    });
+    connect(staged, &Task::aborted, this, [this] {
+        finishCreating();
+        emit createFailed(tr("Creating the instance was cancelled."));
+    });
+    connect(staged, &Task::finished, staged, &QObject::deleteLater);
+
+    m_creating = true;
+    m_createdId.clear();
+    emit creatingChanged();
+    staged->start();
+}
+
+void Library::finishCreating()
+{
+    if (!m_creating)
+        return;
+    m_creating = false;
+    emit creatingChanged();
 }
 
 void Library::activityChangedFor(InstanceItem*)

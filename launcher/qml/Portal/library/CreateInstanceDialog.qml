@@ -10,21 +10,30 @@ Dialog {
     property string loader: "Vanilla"
     property url icon: Catalog.icons[0].url
     property bool nameEdited: false
+    // True from pressing Create until the library answers.
+    property bool waiting: false
+    property string error: ""
 
     signal created(var instance)
 
+    readonly property bool haveVersions: Catalog.versions.length > 0
     readonly property var shownVersions: Catalog.versions.filter(v => v.kind === "release" || (snapshots.checked && v.kind !== "release"))
     readonly property string mcVersion: versionSelect.currentIndex >= 0 && shownVersions.length > 0 ? shownVersions[versionSelect.currentIndex].id : ""
-    readonly property var loaderChoices: Catalog.loadersFor(mcVersion)
+    // While the lists are still loading only Vanilla is offered. Reading
+    // Catalog.loading here also refreshes the choices once they arrive.
+    readonly property var loaderChoices: Catalog.loading ? Catalog.loadersFor(mcVersion).slice(0, 1) : Catalog.loadersFor(mcVersion)
     readonly property var chosenLoader: loaderChoices.find(l => l.loader === loader) || loaderChoices[0]
     readonly property string suggestedName: loader === "Vanilla" ? qsTr("Minecraft %1").arg(mcVersion) : qsTr("%1 %2").arg(loader).arg(mcVersion)
 
     title: qsTr("New instance")
     subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
     width: Math.min(520, parent.width - 48)
+    dismissable: !waiting
 
     onAboutToShow: {
         nameEdited = false
+        waiting = false
+        error = ""
         loader = "Vanilla"
         versionSelect.currentIndex = 0
         nameField.text = ""
@@ -39,8 +48,12 @@ Dialog {
     }
 
     function submit() {
+        if (waiting || !haveVersions || mcVersion.length === 0)
+            return
         const groups = Library.groups.filter(g => g.name.length > 0)
-        const instance = Library.create({
+        error = ""
+        waiting = true
+        Library.create({
             name: nameField.text.trim().length > 0 ? nameField.text.trim() : suggestedName,
             mcVersion: mcVersion,
             loader: loader,
@@ -48,8 +61,21 @@ Dialog {
             icon: icon,
             group: groupSelect.currentIndex > 0 ? groups[groupSelect.currentIndex - 1].name : ""
         })
-        close()
-        created(instance)
+    }
+
+    Connections {
+        target: Library
+        enabled: dialog.waiting
+
+        function onCreated(instance) {
+            dialog.waiting = false
+            dialog.close()
+            dialog.created(instance)
+        }
+        function onCreateFailed(reason) {
+            dialog.waiting = false
+            dialog.error = reason
+        }
     }
 
     Column {
@@ -87,8 +113,34 @@ Dialog {
             Select {
                 id: versionSelect
                 objectName: "createVersion"
+                visible: dialog.haveVersions
                 width: parent.width
-                model: dialog.shownVersions.map(v => v.kind === "release" ? v.id : qsTr("%1 (snapshot)").arg(v.id))
+                model: dialog.shownVersions.map(v => v.kind === "release" ? v.id : v.kind === "snapshot" ? qsTr("%1 (snapshot)").arg(v.id) : qsTr("%1 (old)").arg(v.id))
+            }
+            Row {
+                visible: !dialog.haveVersions
+                height: Theme.controlHeight
+                spacing: 8
+
+                Spinner {
+                    visible: Catalog.loading
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 16
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Catalog.loading ? qsTr("Loading versions") : qsTr("Could not load versions")
+                    color: Catalog.loading ? Theme.textMuted : Theme.danger
+                }
+                Button {
+                    visible: !Catalog.loading
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    variant: "ghost"
+                    iconName: "refresh-cw"
+                    text: qsTr("Try again")
+                    onClicked: Catalog.reload()
+                }
             }
         }
         Column {
@@ -172,9 +224,20 @@ Dialog {
         }
     }
 
+    Label {
+        visible: dialog.error.length > 0
+        width: parent.width
+        text: dialog.error
+        role: "small"
+        color: Theme.danger
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+    }
+
     actions: [
         Button {
             text: qsTr("Cancel")
+            enabled: !dialog.waiting
             onClicked: dialog.close()
         },
         Button {
@@ -182,6 +245,8 @@ Dialog {
             variant: "primary"
             iconName: "plus"
             text: qsTr("Create")
+            busy: dialog.waiting
+            enabled: dialog.haveVersions && !dialog.waiting
             onClicked: dialog.submit()
         }
     ]

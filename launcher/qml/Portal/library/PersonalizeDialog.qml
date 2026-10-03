@@ -27,7 +27,7 @@ Dialog {
             return
         Library.rename(instance, before.name)
         Library.setIcon(instance, before.icon)
-        instance.cover = before.cover
+        Library.setCover(instance, before.cover)
         Library.setGroup(instance, before.group)
     }
 

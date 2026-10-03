@@ -76,6 +76,7 @@ class InstanceItem : public QObject {
     QString notes() const;
     void setNotes(const QString& notes);
     QString folder() const;
+    QString screenshotPath() const { return m_details.screenshot; }
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();

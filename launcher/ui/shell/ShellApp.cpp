@@ -29,6 +29,11 @@ QString App::version() const
     return BuildConfig.printableVersionString();
 }
 
+QStringList App::pages() const
+{
+    return { QStringLiteral("library") };
+}
+
 void App::toast(const QString& kind, const QString& title, const QString& detail)
 {
     emit toastRequested(kind, title, detail);
@@ -70,6 +75,7 @@ void App::openLegacy(const QString& what, const QString& arg)
         { "copyShareLink", "on_actionCopyShareLink_triggered" },
         { "updatePack", "on_actionUpdatePack_triggered" },
         { "copy", "on_actionCopyInstance_triggered" },
+        { "delete", "on_actionDeleteInstance_triggered" },
         { "export", "on_actionExportInstanceZip_triggered" },
         { "exportMrpack", "on_actionExportInstanceMrPack_triggered" },
         { "exportCurseForge", "on_actionExportInstanceFlamePack_triggered" },

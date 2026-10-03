@@ -67,6 +67,9 @@ class Library : public QObject {
     Q_INVOKABLE void renameGroup(const QString& from, const QString& to);
     Q_INVOKABLE void deleteGroup(const QString& group);
     Q_INVOKABLE void openFolder(QObject* instance);
+    // spec: { name, mcVersion, loader, loaderVersion, icon, group }. Runs in
+    // the background; `creating` is true until it ends in `created` or `createFailed`.
+    Q_INVOKABLE void create(const QVariantMap& spec);
 
     // InstanceItem tells us when it starts or stops being busy.
     void activityChangedFor(InstanceItem* item);
@@ -76,11 +79,13 @@ class Library : public QObject {
     void runningChanged();
     void creatingChanged();
     void created(QObject* instance);
+    void createFailed(const QString& reason);
     void removed(const QString& name);
 
    private:
     void rebuild();
     void touch();
+    void finishCreating();
     InstanceItem* cast(QObject* object) const;
 
     Store* m_store;
@@ -89,6 +94,7 @@ class Library : public QObject {
     QStringList m_artNames;
     int m_revision = 0;
     bool m_creating = false;
+    QString m_createdId;
 };
 
 }  // namespace Portal

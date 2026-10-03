@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 
 class QQuickWindow;
@@ -19,6 +20,7 @@ class App : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool customChrome READ customChrome CONSTANT)
+    Q_PROPERTY(QStringList pages READ pages CONSTANT)
 
    public:
     App(Library* library, QObject* parent = nullptr);
@@ -27,6 +29,8 @@ class App : public QObject {
     void setCustomChrome(bool on) { m_customChrome = on; }
 
     QString version() const;
+    // The pages that have a working backend; the interface offers only these.
+    QStringList pages() const;
     bool customChrome() const { return m_customChrome; }
 
     Q_INVOKABLE void toast(const QString& kind, const QString& title, const QString& detail = QString());

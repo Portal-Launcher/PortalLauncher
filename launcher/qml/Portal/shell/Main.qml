@@ -6,7 +6,9 @@ import Portal.Backend
 Item {
     id: shell
 
-    property string page: "library"
+    // Only pages whose backend exists are offered (App.pages); the rest of the
+    // launcher is still reached through its older dialogs.
+    property string page: available("library") ? "library" : (App.pages.length > 0 ? App.pages[0] : "library")
     property var pageArgs: ({})
     property var trail: []
     property int trailIndex: -1
@@ -25,6 +27,10 @@ Item {
         "instance": "../instance/InstancePage.qml"
     })
 
+    function available(name) {
+        return App.pages.indexOf(name) >= 0
+    }
+
     function show(name, args) {
         const next = Object.assign({}, visited)
         next[name] = true
@@ -34,6 +40,11 @@ Item {
     }
 
     function go(name, args) {
+        if (!available(name)) {
+            if (name === "settings")
+                App.openLegacy("settings")
+            return
+        }
         if (trailIndex >= 0 && name === page && JSON.stringify(args || {}) === JSON.stringify(pageArgs))
             return
         const cut = trail.slice(0, trailIndex + 1)
@@ -58,17 +69,20 @@ Item {
     }
 
     function openInstance(instance) {
-        go("instance", { id: instance.instanceId })
+        if (available("instance"))
+            go("instance", { id: instance.instanceId })
+        else
+            App.openLegacy("edit", instance.instanceId)
     }
 
     Component.onCompleted: go(page, {})
 
     Shortcut { sequences: ["Ctrl+K", "Ctrl+P"]; onActivated: commander.open() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: shell.go("home") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: shell.go("library") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: shell.go("discover") }
-    Shortcut { sequence: "Ctrl+4"; onActivated: shell.go("wardrobe") }
-    Shortcut { sequence: "Ctrl+5"; onActivated: shell.go("friends") }
+    Shortcut { sequence: "Ctrl+1"; enabled: shell.available("home"); onActivated: shell.go("home") }
+    Shortcut { sequence: "Ctrl+2"; enabled: shell.available("library"); onActivated: shell.go("library") }
+    Shortcut { sequence: "Ctrl+3"; enabled: shell.available("discover"); onActivated: shell.go("discover") }
+    Shortcut { sequence: "Ctrl+4"; enabled: shell.available("wardrobe"); onActivated: shell.go("wardrobe") }
+    Shortcut { sequence: "Ctrl+5"; enabled: shell.available("friends"); onActivated: shell.go("friends") }
     Shortcut { sequence: "Ctrl+,"; onActivated: shell.go("settings") }
     Shortcut { sequence: "Ctrl+B"; onActivated: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen }
     Shortcut { sequences: ["Alt+Left", "Back"]; onActivated: shell.back() }
@@ -83,6 +97,8 @@ Item {
                 here.focusSearch()
                 return
             }
+            if (!shell.available("library"))
+                return
             shell.go("library")
             const item = pages.itemFor("library")
             if (item && item.focusSearch)
@@ -171,7 +187,7 @@ Item {
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
-                            item.createRequested.connect(how => how === "browse" ? shell.go("discover") : App.openLegacy(how))
+                            item.createRequested.connect(how => how === "browse" && shell.available("discover") ? shell.go("discover") : App.openLegacy(how))
                         if (item.navigate)
                             item.navigate.connect((name, args) => shell.go(name, args))
                         if (item.backRequested)
@@ -244,11 +260,13 @@ Item {
     }
 
     // Sharing dialogs and friend notifications, reachable from any page.
-    FriendsOverlay {
+    Loader {
         id: social
         anchors.fill: parent
         z: 49
-        onNavigate: (name, args) => shell.go(name, args)
+        active: shell.available("friends")
+        source: active ? "../friends/FriendsOverlay.qml" : ""
+        onLoaded: item.navigate.connect((name, args) => shell.go(name, args))
     }
 
     // First run. Covers everything until setup is finished or skipped.
@@ -296,7 +314,10 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate": social.lab(c); break
+        case "friends": case "sharing": case "share": case "packUpdate":
+            if (social.item)
+                social.item.lab(c)
+            break
         case "invoke": {
             // Calls a function on the open page, for states that need more than a property.
             const target = pages.itemFor(page) || instanceSlot.item

@@ -14,8 +14,11 @@
 #include "IconImageProvider.h"
 #include "InstanceItem.h"
 #include "LibraryView.h"
+#include "ShellAccounts.h"
 #include "ShellApp.h"
+#include "ShellCatalog.h"
 #include "ShellLibrary.h"
+#include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WindowFrame.h"
 #include "settings/SettingsObject.h"
@@ -57,6 +60,9 @@ bool Window::load()
 
     qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "App", m_app);
     qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Library", m_library);
+    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Accounts", new Accounts(m_app, this));
+    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Catalog", new Catalog(m_library, this));
+    qmlRegisterSingletonInstance("Portal.Backend", 1, 0, "Setup", new Setup(this));
     qmlRegisterType<LibraryView>("Portal.Backend", 1, 0, "LibraryView");
     qmlRegisterUncreatableType<InstanceItem>("Portal.Backend", 1, 0, "Instance", QStringLiteral("Instances come from Library"));
 

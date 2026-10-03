@@ -24,7 +24,8 @@ Grid {
             id: cell
 
             required property var modelData
-            readonly property bool chosen: picker.current === modelData.url
+            // An instance's icon url carries a revision query; the choices do not.
+            readonly property bool chosen: String(picker.current).split("?")[0] === String(modelData.url)
 
             width: picker.tile
             height: picker.wide ? Math.round(picker.tile * 9 / 16) : picker.tile

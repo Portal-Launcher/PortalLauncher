@@ -17,18 +17,23 @@ T.Popup {
 
     readonly property var commands: [
         { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => App.openLegacy("create") },
-        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => commander.navigate("discover") },
+        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover") : App.openLegacy("browse") },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", run: () => App.openLegacy("import") },
         { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", run: () => App.openLegacy("join") },
-        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: "Ctrl 4", run: () => commander.navigate("wardrobe") },
-        { title: qsTr("Go to Home"), hint: "", icon: "house", keys: "Ctrl 1", run: () => commander.navigate("home") },
-        { title: qsTr("Go to Library"), hint: "", icon: "library-big", keys: "Ctrl 2", run: () => commander.navigate("library") },
-        { title: qsTr("Go to Friends"), hint: "", icon: "users", keys: "Ctrl 5", run: () => commander.navigate("friends") },
+        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", run: () => available("wardrobe") ? commander.navigate("wardrobe") : App.openLegacy("skins") },
+        { title: qsTr("Go to Home"), hint: "", icon: "house", keys: "Ctrl 1", page: "home", run: () => commander.navigate("home") },
+        { title: qsTr("Go to Library"), hint: "", icon: "library-big", keys: "Ctrl 2", page: "library", run: () => commander.navigate("library") },
+        { title: qsTr("Go to Friends"), hint: "", icon: "users", keys: "Ctrl 5", page: "friends", run: () => commander.navigate("friends") },
         { title: qsTr("Settings"), hint: "", icon: "settings", keys: "Ctrl ,", run: () => commander.navigate("settings") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", run: () => Theme.dark = !Theme.dark },
         { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", run: () => App.openLegacy("instancesFolder") },
         { title: qsTr("Check for launcher updates"), hint: "", icon: "refresh-cw", keys: "", run: () => App.openLegacy("update") }
-    ]
+    ].filter(c => c.page === undefined || available(c.page))
+
+    // Pages without a backend yet (App.pages) are not offered here.
+    function available(page) {
+        return App.pages.indexOf(page) >= 0
+    }
 
     // Every word typed must appear somewhere; earlier and tighter matches rank higher.
     function score(text, words) {

@@ -13,13 +13,14 @@ Item {
     signal openInstance(var instance)
     signal accountRequested()
 
+    // Only the pages that have a backend yet (App.pages).
     readonly property var destinations: [
         { page: "home", label: qsTr("Home"), icon: "house", shortcut: "Ctrl 1" },
         { page: "library", label: qsTr("Library"), icon: "library-big", shortcut: "Ctrl 2" },
         { page: "discover", label: qsTr("Discover"), icon: "compass", shortcut: "Ctrl 3" },
         { page: "wardrobe", label: qsTr("Wardrobe"), icon: "shirt", shortcut: "Ctrl 4" },
         { page: "friends", label: qsTr("Friends"), icon: "users", shortcut: "Ctrl 5" }
-    ]
+    ].filter(d => App.pages.indexOf(d.page) >= 0)
     readonly property int currentIndex: {
         for (let i = 0; i < destinations.length; i++) {
             if (destinations[i].page === current)

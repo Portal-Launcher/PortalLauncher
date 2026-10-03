@@ -1162,10 +1162,16 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceItem.h
     ui/shell/LibraryView.cpp
     ui/shell/LibraryView.h
+    ui/shell/ShellAccounts.cpp
+    ui/shell/ShellAccounts.h
     ui/shell/ShellApp.cpp
     ui/shell/ShellApp.h
+    ui/shell/ShellCatalog.cpp
+    ui/shell/ShellCatalog.h
     ui/shell/ShellLibrary.cpp
     ui/shell/ShellLibrary.h
+    ui/shell/ShellSetup.cpp
+    ui/shell/ShellSetup.h
     ui/shell/ShellStore.cpp
     ui/shell/ShellStore.h
     ui/shell/ShellWindow.cpp

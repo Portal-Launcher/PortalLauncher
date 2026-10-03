@@ -31,7 +31,14 @@ Window {
     onWidthChanged: remember()
     onHeightChanged: remember()
 
+    // The scripted runs of the launcher (Launcher_UI_DRIVER) call this; see
+    // lab() in Main for the commands.
+    function lab(command) {
+        return main.lab(command)
+    }
+
     Main {
+        id: main
         anchors.fill: parent
     }
 }
