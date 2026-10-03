@@ -2,8 +2,10 @@
 #include "LibraryView.h"
 
 #include <QCollator>
+#include <QHash>
 
 #include <algorithm>
+#include <optional>
 
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
@@ -110,20 +112,41 @@ void LibraryView::rebuild()
             list.append(item);
     }
 
+    // The keys are read once per instance and then compared. Asking each instance
+    // for its settings on every comparison costs tens of milliseconds at a thousand.
+    struct Keyed {
+        InstanceItem* item;
+        double number;
+        std::optional<QCollatorSortKey> text;
+    };
+    const bool byName = m_sort == QLatin1String("name");
+    const bool byVersion = m_sort == QLatin1String("version");
     QCollator natural;
     natural.setNumericMode(true);
     natural.setCaseSensitivity(Qt::CaseInsensitive);
-    std::stable_sort(list.begin(), list.end(), [&](InstanceItem* a, InstanceItem* b) {
-        if (m_sort == QLatin1String("name"))
-            return natural.compare(a->name(), b->name()) < 0;
-        if (m_sort == QLatin1String("playtime"))
-            return a->playtime() > b->playtime();
-        if (m_sort == QLatin1String("created"))
-            return a->created() > b->created();
-        if (m_sort == QLatin1String("version"))
-            return natural.compare(a->mcVersion(), b->mcVersion()) > 0;
-        return a->lastPlayed() > b->lastPlayed();
+    QList<Keyed> keyed;
+    keyed.reserve(list.size());
+    for (InstanceItem* item : std::as_const(list)) {
+        if (byName)
+            keyed.append({ item, 0, natural.sortKey(item->name()) });
+        else if (byVersion)
+            keyed.append({ item, 0, natural.sortKey(item->mcVersion()) });
+        else if (m_sort == QLatin1String("playtime"))
+            keyed.append({ item, static_cast<double>(item->playtime()), std::nullopt });
+        else if (m_sort == QLatin1String("created"))
+            keyed.append({ item, item->created(), std::nullopt });
+        else
+            keyed.append({ item, item->lastPlayed(), std::nullopt });
+    }
+    std::stable_sort(keyed.begin(), keyed.end(), [&](const Keyed& a, const Keyed& b) {
+        if (byName)
+            return a.text->compare(*b.text) < 0;
+        if (byVersion)
+            return a.text->compare(*b.text) > 0;
+        return a.number > b.number;
     });
+    for (qsizetype i = 0; i < keyed.size(); i++)
+        list[i] = keyed.at(i).item;
 
     QVariantList rows;
     QVariantList flat;
@@ -144,15 +167,14 @@ void LibraryView::rebuild()
     };
 
     const QVariantList groups = s_library->groups();
+    QHash<QString, QList<InstanceItem*>> byGroup;
     if (m_grouped && groups.size() > 1) {
+        for (InstanceItem* item : std::as_const(list))
+            byGroup[item->group()].append(item);
         for (const QVariant& value : groups) {
             QVariantMap group = value.toMap();
             const QString name = group.value("name").toString();
-            QList<InstanceItem*> members;
-            for (InstanceItem* item : list) {
-                if (item->group() == name)
-                    members.append(item);
-            }
+            const QList<InstanceItem*> members = byGroup.value(name);
             if (members.isEmpty())
                 continue;
             group["count"] = members.size();
