@@ -59,7 +59,7 @@ Item {
                         visible: column.current
                         name: "arrow-down"
                         size: 10
-                        color: Theme.accentText
+                        color: Theme.text
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

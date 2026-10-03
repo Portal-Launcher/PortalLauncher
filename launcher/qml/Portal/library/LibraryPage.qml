@@ -1,4 +1,5 @@
 import QtQuick
+import QtQml.Models
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
@@ -8,6 +9,12 @@ Item {
 
     property string view: "grid"   // grid, list
     property var selected: null
+    // Set by the shell: false while another page is open, or while a game is
+    // running and the launcher is in the background.
+    property bool active: true
+    // Set by the shell while the sidebar slides: the grid keeps its column count
+    // until that ends, then lays out once.
+    property bool holdLayout: false
 
     signal openInstance(var instance)
     signal createRequested(string how)
@@ -16,10 +23,32 @@ Item {
     readonly property int gap: 16
     readonly property int minCard: 232
     readonly property real usable: Math.max(200, width - gutter * 2)
-    readonly property int gridColumns: Math.max(1, Math.floor((usable + gap) / (minCard + gap)))
+    readonly property int wantedColumns: Math.max(1, Math.floor((usable + gap) / (minCard + gap)))
+    property int gridColumns: 4
     readonly property real cardWidth: Math.floor((usable - (gridColumns - 1) * gap) / gridColumns)
     readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
     readonly property bool filtering: lib.search.length > 0 || lib.filter !== "all"
+
+    readonly property var filterChoices: [
+        { key: "all", label: qsTr("All"), icon: "" },
+        { key: "pinned", label: qsTr("Pinned"), icon: "pin" },
+        { key: "modded", label: qsTr("Modded"), icon: "" },
+        { key: "vanilla", label: qsTr("Vanilla"), icon: "" },
+        { key: "shared", label: qsTr("Shared"), icon: "users" },
+        { key: "updates", label: qsTr("Updates"), icon: "arrow-up" }
+    ]
+    // The chips that fit beside the search field; the rest wait in the Filters menu.
+    property int chipsShown: filterChoices.length
+    readonly property var hiddenChoices: filterChoices.slice(chipsShown)
+    readonly property int hiddenActive: lib.filter !== "all" && hiddenChoices.some(c => c.key === lib.filter) ? 1 : 0
+    readonly property var sortLabels: ({
+        "lastPlayed": qsTr("Last played"),
+        "name": qsTr("Name"),
+        "playtime": qsTr("Most played"),
+        "created": qsTr("Newest"),
+        "version": qsTr("Minecraft version")
+    })
+    readonly property real chipRoom: width - gutter * 2 - search.width - 12 - rightTools.width - 16
 
     function focusSearch() {
         search.forceActiveFocus()
@@ -37,6 +66,15 @@ Item {
         menu.popup(item, x, y)
     }
 
+    // Straight to the recycle bin, no question asked; the toast that follows can undo it.
+    function removeInstance(instance) {
+        if (!instance)
+            return
+        if (page.selected === instance && !instance.running && !instance.launching)
+            page.selected = null
+        menu.remove(instance)
+    }
+
     // Arrow keys walk the grid in reading order.
     function moveSelection(delta) {
         const flat = lib.flat
@@ -45,18 +83,118 @@ Item {
         let i = flat.indexOf(page.selected)
         i = i < 0 ? 0 : Math.max(0, Math.min(flat.length - 1, i + delta))
         page.selected = flat[i]
-        for (let r = 0; r < lib.rows.length; r++) {
-            if (lib.rows[r].kind === "cards" && lib.rows[r].items.indexOf(page.selected) >= 0) {
+        const rows = lib.rows
+        for (let r = 0; r < rows.length; r++) {
+            if (rows[r].kind === "cards" && rows[r].items.indexOf(page.selected) >= 0) {
                 list.positionViewAtIndex(r, ListView.Contain)
                 break
             }
         }
     }
 
+    // Fits as many filter chips as there is room for. If they all fit there is no
+    // menu; otherwise the menu button takes its share and the rest go inside it.
+    function fitChips() {
+        let all = 0
+        let widths = []
+        for (let i = 0; i < chipRepeater.count; i++) {
+            const chip = chipRepeater.itemAt(i)
+            if (!chip)
+                return
+            widths.push(chip.implicitWidth)
+            all += chip.implicitWidth + (i > 0 ? 8 : 0)
+        }
+        if (all <= chipRoom) {
+            chipsShown = widths.length
+            return
+        }
+        let used = filterButton.implicitWidth + 8
+        let n = 0
+        for (let i = 0; i < widths.length; i++) {
+            used += widths[i] + (i > 0 ? 8 : 0)
+            if (used > chipRoom)
+                break
+            n++
+        }
+        chipsShown = Math.max(1, n)
+    }
+    onChipRoomChanged: Qt.callLater(fitChips)
+
+    // The column count follows the width, except while the sidebar slides: then it
+    // waits, and everything is laid out once when the slide ends.
+    onWantedColumnsChanged: {
+        if (!holdLayout)
+            gridColumns = wantedColumns
+    }
+    onHoldLayoutChanged: {
+        if (!holdLayout)
+            gridColumns = wantedColumns
+    }
+    Component.onCompleted: gridColumns = wantedColumns
+
+    // Rebuilding the rows would send the list back to the top. The row that was
+    // first in view is written down just before, and put back at the top after.
+    property var place: null
+
+    function rememberPlace() {
+        if (place !== null)
+            return
+        let found = { header: "", id: "", fraction: 0 }
+        if (list.contentY > list.originY + 1) {
+            const at = list.indexAt(1, Math.max(0, list.contentY) + 1)
+            const item = at >= 0 ? list.itemAtIndex(at) : null
+            const row = at >= 0 ? lib.rows[at] : null
+            if (item && row) {
+                found.fraction = Math.max(0, (list.contentY - item.y) / Math.max(1, item.height))
+                if (row.kind === "header")
+                    found.header = row.group.name
+                else if (row.items.length > 0)
+                    found.id = row.items[0].instanceId
+            }
+        }
+        found.search = search.text
+        found.sort = lib.sort
+        place = found
+    }
+
+    function restorePlace() {
+        const p = place
+        place = null
+        if (!p || (p.header === "" && p.id === "") || p.search !== search.text || p.sort !== lib.sort)
+            return
+        // lib.rows hands out a fresh list on every read, so it is read once.
+        const rows = lib.rows
+        let row = -1
+        for (let i = 0; i < rows.length && row < 0; i++) {
+            const r = rows[i]
+            if (p.id !== "") {
+                if (r.kind === "cards" && r.items.some(it => it.instanceId === p.id))
+                    row = i
+            } else if (r.kind === "header" && r.group.name === p.header) {
+                row = i
+            }
+        }
+        if (row < 0)
+            return
+        list.positionViewAtIndex(row, ListView.Beginning)
+        const item = list.itemAtIndex(row)
+        if (item)
+            list.contentY += p.fraction * item.height
+    }
+
     LibraryView {
         id: lib
         columns: page.view === "grid" ? page.gridColumns : 1
         search: search.text
+        onInputsChanged: page.rememberPlace()
+        onRowsChanged: Qt.callLater(page.restorePlace)
+    }
+    // Pins, groups and names change the rows without any input of ours.
+    Connections {
+        target: Library
+        function onChanged() {
+            page.rememberPlace()
+        }
     }
 
     InstanceMenu {
@@ -91,6 +229,26 @@ Item {
         }
     }
 
+    // For scripted runs: where the list is scrolled to and what is in its first row.
+    function probe() {
+        const at = list.indexAt(1, Math.max(0, list.contentY) + 1)
+        const row = at >= 0 ? lib.rows[at] : null
+        return {
+            contentY: Math.round(list.contentY),
+            columns: gridColumns,
+            view: view,
+            firstRow: row ? (row.kind === "header" ? ["group " + row.group.name] : row.items.map(i => i.name)) : []
+        }
+    }
+
+    function labFilter(key) {
+        lib.filter = key
+    }
+
+    function labRemove(index) {
+        removeInstance(Library.all[index])
+    }
+
     function labPersonalize(index) {
         personalize.show(Library.all[index])
     }
@@ -123,6 +281,8 @@ Item {
                 Library.launch(page.selected)
         } else if (event.key === Qt.Key_Space && page.selected) {
             page.openInstance(page.selected)
+        } else if (event.key === Qt.Key_Delete && page.selected) {
+            page.removeInstance(page.selected)
         } else if (event.key === Qt.Key_Menu && page.selected) {
             showMenu(page.selected, list, page.gutter, 80)
         } else {
@@ -181,45 +341,48 @@ Item {
             color: Theme.textDim
         }
 
+        // The one violet action on this page, unless the empty state offers the same thing.
         Button {
             id: createButton
             objectName: "newInstanceButton"
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
             y: 28
-            variant: "primary"
+            variant: Library.count === 0 ? "secondary" : "primary"
             iconName: "plus"
             text: qsTr("New instance")
             onClicked: createMenu.popup(createButton, 0, createButton.height + 6)
 
-            Menu {
+            LazyMenu {
                 id: createMenu
-                MenuItem {
-                    text: qsTr("Create from scratch")
-                    iconName: "box"
-                    shortcut: "Ctrl+N"
-                    onTriggered: page.create("create")
-                }
-                MenuItem {
-                    text: qsTr("Browse modpacks")
-                    iconName: "compass"
-                    onTriggered: page.createRequested("browse")
-                }
-                MenuSeparator {}
-                MenuItem {
-                    text: qsTr("Import a file or link")
-                    iconName: "download"
-                    onTriggered: page.createRequested("import")
-                }
-                MenuItem {
-                    text: qsTr("Bring in from another launcher")
-                    iconName: "arrow-right-left"
-                    onTriggered: page.createRequested("launchers")
-                }
-                MenuItem {
-                    text: qsTr("Join a friend's shared pack")
-                    iconName: "users"
-                    onTriggered: page.createRequested("join")
+                menu: Menu {
+                    MenuItem {
+                        text: qsTr("Create from scratch")
+                        iconName: "box"
+                        shortcut: "Ctrl+N"
+                        onTriggered: page.create("create")
+                    }
+                    MenuItem {
+                        text: qsTr("Browse modpacks")
+                        iconName: "compass"
+                        onTriggered: page.createRequested("browse")
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: qsTr("Import a file or link")
+                        iconName: "download"
+                        onTriggered: page.createRequested("import")
+                    }
+                    MenuItem {
+                        text: qsTr("Bring in from another launcher")
+                        iconName: "arrow-right-left"
+                        onTriggered: page.createRequested("launchers")
+                    }
+                    MenuItem {
+                        text: qsTr("Join a friend's shared pack")
+                        iconName: "users"
+                        onTriggered: page.createRequested("join")
+                    }
                 }
             }
         }
@@ -245,28 +408,61 @@ Item {
             Item { width: 4; height: 1 }
 
             Repeater {
-                model: [
-                    { key: "all", label: qsTr("All"), icon: "" },
-                    { key: "pinned", label: qsTr("Pinned"), icon: "pin" },
-                    { key: "modded", label: qsTr("Modded"), icon: "" },
-                    { key: "vanilla", label: qsTr("Vanilla"), icon: "" },
-                    { key: "shared", label: qsTr("Shared"), icon: "users" },
-                    { key: "updates", label: qsTr("Updates"), icon: "arrow-up" }
-                ]
+                id: chipRepeater
+                model: page.filterChoices
+                onItemAdded: Qt.callLater(page.fitChips)
 
                 Chip {
                     required property var modelData
-                    visible: page.width > 980 || modelData.key === "all" || modelData.key === "pinned"
+                    required property int index
+                    visible: index < page.chipsShown
                     anchors.verticalCenter: parent.verticalCenter
+                    quiet: true
                     text: modelData.label
                     iconName: modelData.icon
                     checked: lib.filter === modelData.key
                     onClicked: lib.filter = modelData.key
+                    onImplicitWidthChanged: Qt.callLater(page.fitChips)
+                }
+            }
+
+            // Whatever did not fit.
+            Button {
+                id: filterButton
+                objectName: "filterMenuButton"
+                visible: page.hiddenChoices.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                iconName: "list-filter"
+                text: page.hiddenActive > 0 ? qsTr("Filters %1").arg(page.hiddenActive) : qsTr("Filters")
+                onClicked: filterMenu.popup(filterButton, 0, filterButton.height + 6)
+
+                // The chips that did not fit; the list follows the window.
+                LazyMenu {
+                    id: filterMenu
+                    menu: Menu {
+                        id: filterMenuBody
+
+                        Instantiator {
+                            model: page.hiddenChoices
+                            delegate: MenuItem {
+                                required property var modelData
+                                text: modelData.label
+                                iconName: modelData.icon
+                                checkable: true
+                                checked: lib.filter === modelData.key
+                                onTriggered: lib.filter = modelData.key
+                            }
+                            onObjectAdded: (index, object) => filterMenuBody.insertItem(index, object)
+                            onObjectRemoved: (index, object) => filterMenuBody.removeItem(object)
+                        }
+                    }
                 }
             }
         }
 
         Row {
+            id: rightTools
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
             anchors.verticalCenter: tools.verticalCenter
@@ -276,27 +472,42 @@ Item {
                 id: sortButton
                 variant: "ghost"
                 iconName: "arrow-down-up"
-                text: sortMenu.labels[lib.sort]
+                text: page.sortLabels[lib.sort]
                 tip: qsTr("Sort by")
                 onClicked: sortMenu.popup(sortButton, 0, sortButton.height + 6)
 
-                Menu {
+                LazyMenu {
                     id: sortMenu
-                    readonly property var labels: ({
-                        "lastPlayed": qsTr("Last played"),
-                        "name": qsTr("Name"),
-                        "playtime": qsTr("Most played"),
-                        "created": qsTr("Newest"),
-                        "version": qsTr("Minecraft version")
-                    })
-                    Repeater {
-                        model: ["lastPlayed", "name", "playtime", "created", "version"]
+                    menu: Menu {
                         MenuItem {
-                            required property string modelData
-                            text: sortMenu.labels[modelData]
+                            text: page.sortLabels.lastPlayed
                             checkable: true
-                            checked: lib.sort === modelData
-                            onTriggered: lib.sort = modelData
+                            checked: lib.sort === "lastPlayed"
+                            onTriggered: lib.sort = "lastPlayed"
+                        }
+                        MenuItem {
+                            text: page.sortLabels.name
+                            checkable: true
+                            checked: lib.sort === "name"
+                            onTriggered: lib.sort = "name"
+                        }
+                        MenuItem {
+                            text: page.sortLabels.playtime
+                            checkable: true
+                            checked: lib.sort === "playtime"
+                            onTriggered: lib.sort = "playtime"
+                        }
+                        MenuItem {
+                            text: page.sortLabels.created
+                            checkable: true
+                            checked: lib.sort === "created"
+                            onTriggered: lib.sort = "created"
+                        }
+                        MenuItem {
+                            text: page.sortLabels.version
+                            checkable: true
+                            checked: lib.sort === "version"
+                            onTriggered: lib.sort = "version"
                         }
                     }
                 }
@@ -304,6 +515,7 @@ Item {
             IconButton {
                 iconName: "folders"
                 active: lib.grouped
+                quiet: true
                 tip: lib.grouped ? qsTr("Stop grouping") : qsTr("Group instances")
                 onClicked: lib.grouped = !lib.grouped
             }
@@ -315,6 +527,91 @@ Item {
                     { value: "list", icon: "list", tip: qsTr("List") }
                 ]
                 onPicked: v => page.view = v
+            }
+        }
+    }
+
+    // One delegate per kind of row, so a recycled row is always the same kind.
+    Component {
+        id: headerRow
+
+        Item {
+            id: headerItem
+
+            required property var modelData
+
+            width: list.width
+            height: 44
+
+            GroupHeader {
+                x: page.gutter
+                width: page.usable
+                height: 44
+                group: headerItem.modelData.group
+                onEditRequested: groupDialog.edit(group)
+            }
+        }
+    }
+
+    Component {
+        id: cardRow
+
+        Item {
+            id: cardItem
+
+            required property var modelData
+
+            width: list.width
+            height: page.cardHeight + page.gap
+
+            Row {
+                x: page.gutter
+                spacing: page.gap
+
+                Repeater {
+                    model: page.gridColumns
+
+                    InstanceCard {
+                        id: cardView
+                        required property int index
+                        width: page.cardWidth
+                        instance: cardItem.modelData.items[index] ?? null
+                        selected: instance !== null && page.selected === instance
+                        menuOpen: menu.opened && menu.instance === instance
+                        onOpened: {
+                            page.selected = instance
+                            page.openInstance(instance)
+                        }
+                        onMenuRequested: (x, y) => page.showMenu(instance, cardView, x, y)
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: listRow
+
+        Item {
+            id: listItem
+
+            required property var modelData
+
+            width: list.width
+            height: 52
+
+            InstanceRow {
+                id: rowView
+                x: page.gutter - 10
+                width: page.usable + 20
+                instance: listItem.modelData.items[0] ?? null
+                selected: instance !== null && page.selected === instance
+                menuOpen: menu.opened && menu.instance === instance
+                onOpened: {
+                    page.selected = instance
+                    page.openInstance(instance)
+                }
+                onMenuRequested: (x, y) => page.showMenu(instance, rowView, x, y)
             }
         }
     }
@@ -338,73 +635,21 @@ Item {
 
         SmoothWheel {
             flickable: list
+            enabled: page.active
         }
 
         ScrollBar.vertical: ScrollBar {}
 
-        delegate: Item {
-            id: rowItem
+        delegate: DelegateChooser {
+            role: "kind"
 
-            required property var modelData
-            required property int index
-
-            readonly property bool isHeader: modelData.kind === "header"
-
-            width: list.width
-            height: isHeader ? 44 : page.view === "grid" ? page.cardHeight + page.gap : 52
-
-            Loader {
-                active: rowItem.isHeader
-                x: page.gutter
-                width: page.usable
-                height: 44
-                sourceComponent: GroupHeader {
-                    group: rowItem.modelData.group
-                    onEditRequested: groupDialog.edit(group)
-                }
+            DelegateChoice {
+                roleValue: "header"
+                delegate: headerRow
             }
-
-            Loader {
-                active: !rowItem.isHeader && page.view === "grid"
-                x: page.gutter
-                sourceComponent: Row {
-                    spacing: page.gap
-
-                    Repeater {
-                        model: page.gridColumns
-
-                        InstanceCard {
-                            id: cardItem
-                            required property int index
-                            width: page.cardWidth
-                            instance: rowItem.modelData.items[index] ?? null
-                            selected: instance !== null && page.selected === instance
-                            menuOpen: menu.opened && menu.instance === instance
-                            onOpened: {
-                                page.selected = instance
-                                page.openInstance(instance)
-                            }
-                            onMenuRequested: (x, y) => page.showMenu(instance, cardItem, x, y)
-                        }
-                    }
-                }
-            }
-
-            Loader {
-                active: !rowItem.isHeader && page.view === "list"
-                x: page.gutter - 10
-                width: page.usable + 20
-                sourceComponent: InstanceRow {
-                    id: listRow
-                    instance: rowItem.modelData.items[0] ?? null
-                    selected: instance !== null && page.selected === instance
-                    menuOpen: menu.opened && menu.instance === instance
-                    onOpened: {
-                        page.selected = instance
-                        page.openInstance(instance)
-                    }
-                    onMenuRequested: (x, y) => page.showMenu(instance, listRow, x, y)
-                }
+            DelegateChoice {
+                roleValue: "cards"
+                delegate: page.view === "grid" ? cardRow : listRow
             }
         }
     }

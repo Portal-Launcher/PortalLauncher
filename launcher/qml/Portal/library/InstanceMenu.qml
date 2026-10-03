@@ -2,92 +2,124 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// Right-click menu for an instance. One menu is shared by the whole page.
-Menu {
+// Right-click menu for an instance. One is shared by a whole page: set
+// `instance`, then popup(). The menu is built on first use or when the window
+// is quiet (see LazyMenu), not with the page.
+Item {
     id: actions
 
     property var instance: null
     readonly property bool busy: instance !== null && (instance.running || instance.launching)
+    readonly property bool opened: lazy.opened
 
     signal openRequested(var instance)
     signal personalizeRequested(var instance)
     signal newGroupRequested(var instance)
 
-    MenuItem {
-        text: actions.busy ? qsTr("Stop") : qsTr("Play")
-        iconName: actions.busy ? "square" : "play"
-        shortcut: "Enter"
-        onTriggered: actions.busy ? Library.stop(actions.instance) : Library.launch(actions.instance)
+    width: 0
+    height: 0
+
+    function popup(anchor, x, y) {
+        lazy.popup(anchor, x, y)
     }
-    MenuItem {
-        text: qsTr("Open")
-        iconName: "panel-right-open"
-        onTriggered: actions.openRequested(actions.instance)
+
+    // Straight to the recycle bin; the toast the shell shows afterwards can undo it.
+    function remove(target) {
+        if (!target)
+            return
+        if (target.running || target.launching) {
+            App.toast("warning", qsTr("%1 is running").arg(target.name), qsTr("Stop it before deleting it."))
+            return
+        }
+        Library.remove(target)
     }
-    MenuSeparator {}
-    MenuItem {
-        text: actions.instance && actions.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
-        iconName: actions.instance && actions.instance.pinned ? "pin-off" : "pin"
-        onTriggered: Library.togglePinned(actions.instance)
-    }
-    Menu {
-        title: qsTr("Move to group")
-        Repeater {
-            model: Library.groups
+
+    LazyMenu {
+        id: lazy
+
+        menu: Menu {
             MenuItem {
-                required property var modelData
-                text: modelData.title
-                iconName: modelData.icon
-                checkable: true
-                checked: actions.instance !== null && actions.instance.group === modelData.name
-                onTriggered: Library.setGroup(actions.instance, modelData.name)
+                text: actions.busy ? qsTr("Stop") : qsTr("Play")
+                iconName: actions.busy ? "square" : "play"
+                shortcut: "Enter"
+                onTriggered: actions.busy ? Library.stop(actions.instance) : Library.launch(actions.instance)
+            }
+            MenuItem {
+                text: qsTr("Open")
+                iconName: "panel-right-open"
+                onTriggered: actions.openRequested(actions.instance)
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: actions.instance && actions.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
+                iconName: actions.instance && actions.instance.pinned ? "pin-off" : "pin"
+                onTriggered: Library.togglePinned(actions.instance)
+            }
+            Menu {
+                id: groupMenu
+                title: qsTr("Move to group")
+
+                // Items made by an Instantiator, so the list follows the groups.
+                Instantiator {
+                    model: Library.groups
+                    delegate: MenuItem {
+                        required property var modelData
+                        text: modelData.title
+                        iconName: modelData.icon
+                        checkable: true
+                        checked: actions.instance !== null && actions.instance.group === modelData.name
+                        onTriggered: Library.setGroup(actions.instance, modelData.name)
+                    }
+                    onObjectAdded: (index, object) => groupMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => groupMenu.removeItem(object)
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("New group")
+                    iconName: "folder-plus"
+                    onTriggered: actions.newGroupRequested(actions.instance)
+                }
+            }
+            MenuItem {
+                text: qsTr("Change icon and cover")
+                iconName: "image"
+                onTriggered: actions.personalizeRequested(actions.instance)
+            }
+            MenuItem {
+                text: qsTr("Rename")
+                iconName: "pencil"
+                shortcut: "F2"
+                onTriggered: actions.personalizeRequested(actions.instance)
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Share with friends")
+                iconName: "send"
+                onTriggered: ShareFlow.share(actions.instance)
+            }
+            MenuItem {
+                text: qsTr("Open folder")
+                iconName: "folder-open"
+                onTriggered: App.openLegacy("folder", actions.instance.instanceId)
+            }
+            MenuItem {
+                text: qsTr("Duplicate")
+                iconName: "copy"
+                onTriggered: App.openLegacy("copy", actions.instance.instanceId)
+            }
+            MenuItem {
+                text: qsTr("Export")
+                iconName: "package"
+                onTriggered: App.openLegacy("export", actions.instance.instanceId)
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Delete")
+                iconName: "trash-2"
+                destructive: true
+                shortcut: "Del"
+                onTriggered: actions.remove(actions.instance)
             }
         }
-        MenuSeparator {}
-        MenuItem {
-            text: qsTr("New group")
-            iconName: "folder-plus"
-            onTriggered: actions.newGroupRequested(actions.instance)
-        }
-    }
-    MenuItem {
-        text: qsTr("Change icon and cover")
-        iconName: "image"
-        onTriggered: actions.personalizeRequested(actions.instance)
-    }
-    MenuItem {
-        text: qsTr("Rename")
-        iconName: "pencil"
-        shortcut: "F2"
-        onTriggered: actions.personalizeRequested(actions.instance)
-    }
-    MenuSeparator {}
-    MenuItem {
-        text: qsTr("Share with friends")
-        iconName: "send"
-        onTriggered: ShareFlow.share(actions.instance)
-    }
-    MenuItem {
-        text: qsTr("Open folder")
-        iconName: "folder-open"
-        onTriggered: App.openLegacy("folder", actions.instance.instanceId)
-    }
-    MenuItem {
-        text: qsTr("Duplicate")
-        iconName: "copy"
-        onTriggered: App.openLegacy("copy", actions.instance.instanceId)
-    }
-    MenuItem {
-        text: qsTr("Export")
-        iconName: "package"
-        onTriggered: App.openLegacy("export", actions.instance.instanceId)
-    }
-    MenuSeparator {}
-    MenuItem {
-        text: qsTr("Delete")
-        iconName: "trash-2"
-        destructive: true
-        shortcut: "Del"
-        onTriggered: App.openLegacy("delete", actions.instance.instanceId)
     }
 }

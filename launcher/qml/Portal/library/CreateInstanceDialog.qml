@@ -183,6 +183,7 @@ Dialog {
                 Chip {
                     required property var modelData
                     objectName: "loader-" + modelData.loader
+                    quiet: true
                     text: modelData.loader
                     enabled: modelData.available
                     opacity: modelData.available ? 1 : 0.4

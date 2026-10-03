@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 
 // A grid of small picture tiles where one is chosen: icons, covers, swatches.
 // items: [{ key, url }]; `wide` switches to 16:9 tiles for covers.
@@ -71,6 +72,7 @@ Grid {
                 anchors.margins: 2
                 radius: Theme.radius - 2
                 source: picker.wide ? cell.modelData.url : ""
+                placeholder: Library.coverColorFor(cell.modelData.url).a > 0 ? Library.coverColorFor(cell.modelData.url) : Theme.raised
                 pixelated: picker.pixelated
                 decodeSize: Qt.size(192, 108)
             }

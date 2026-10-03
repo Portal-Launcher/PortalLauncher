@@ -169,7 +169,7 @@ FocusScope {
             // Who is in this pack right now.
             Row {
                 visible: card.here.length > 0
-                x: 10
+                x: card.stampEnd + 8
                 y: card.coverHeight - height - 10
                 spacing: -7
 

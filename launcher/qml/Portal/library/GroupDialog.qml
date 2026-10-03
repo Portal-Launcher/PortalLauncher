@@ -103,7 +103,8 @@ Dialog {
                     iconName: modelData
                     iconSize: 16
                     active: dialog.icon === modelData
-                    iconColor: dialog.icon === modelData ? (dialog.color !== "" ? dialog.color : Theme.accentText) : hovered ? Theme.text : Theme.textMuted
+                    quiet: true
+                    iconColor: dialog.icon === modelData ? (dialog.color !== "" ? dialog.color : Theme.text) : hovered ? Theme.text : Theme.textMuted
                     tip: modelData.replace(/-/g, " ")
                     onClicked: dialog.icon = modelData
                 }

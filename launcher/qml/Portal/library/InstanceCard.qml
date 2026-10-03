@@ -5,6 +5,8 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // One instance in the library grid: cover art on top, identity underneath.
+// A resting card is as few items as possible; the shadow, the status pills,
+// the focus ring and the hover controls are only built when they are needed.
 Item {
     id: card
 
@@ -18,6 +20,20 @@ Item {
     readonly property bool hot: hover.hovered || menuOpen
     readonly property real coverHeight: Math.round(width * 9 / 16)
     readonly property bool active: instance !== null && (instance.running || instance.launching)
+    readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned)
+    // Fixed place on every card, lower left of the cover: when it was last played,
+    // or what the launch is doing while one is under way.
+    readonly property string stampText: {
+        if (instance === null)
+            return ""
+        if (instance.launching && instance.stage.length > 0)
+            return instance.stage
+        return instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("New")
+    }
+    // Where the stamp ends, for a page that puts something else beside it.
+    readonly property real stampEnd: stamp.x + stamp.width
+    // 1 while hot, easing back to 0; the shadow exists only while it is above 0.
+    property real lift: hot ? 1 : 0
 
     implicitHeight: coverHeight + 64
     visible: instance !== null
@@ -29,6 +45,9 @@ Item {
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+    Behavior on lift {
+        NumberAnimation { duration: Theme.normal }
     }
 
     HoverHandler {
@@ -52,17 +71,15 @@ Item {
         }
     }
 
-    RectangularShadow {
+    Loader {
+        active: card.lift > 0
         anchors.fill: body
-        offset.y: 12
-        radius: body.radius
-        blur: 30
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.18)
-        opacity: card.hot ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.normal }
+        sourceComponent: RectangularShadow {
+            offset.y: 12
+            radius: Theme.radiusLg
+            blur: 30
+            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.18)
+            opacity: card.lift
         }
     }
 
@@ -91,6 +108,7 @@ Item {
         topRadius: Theme.radiusLg - 1
         bottomRadius: 0
         source: card.instance ? card.instance.cover : ""
+        placeholder: card.instance && card.instance.coverColor.a > 0 ? card.instance.coverColor : Theme.raised
         pixelated: true
         decodeSize: Qt.size(384, 216)
         zoom: card.hot ? 1.06 : 1.0
@@ -105,47 +123,75 @@ Item {
     }
 
     // Status, top left of the cover
-    Row {
+    Loader {
+        active: card.hasStatus
         x: 10
         y: 10
-        spacing: 6
+        sourceComponent: Row {
+            spacing: 6
 
-        StatusPill {
-            visible: card.instance !== null && card.instance.running
-            text: qsTr("Playing")
-            tone: Theme.positive
-            pulsing: true
-        }
-        StatusPill {
-            visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
-            text: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
-            tone: "#ffffff"
-            iconName: "arrow-up"
-        }
-        StatusPill {
-            visible: card.instance !== null && card.instance.shareRole !== ""
-            text: ""
-            tone: "#ffffff"
-            iconName: "users"
-        }
-        StatusPill {
-            visible: card.instance !== null && card.instance.pinned
-            text: ""
-            tone: "#ffffff"
-            iconName: "pin"
+            StatusPill {
+                visible: card.instance !== null && card.instance.running
+                text: qsTr("Playing")
+                tone: Theme.positive
+                pulsing: true
+            }
+            StatusPill {
+                visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
+                text: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+                tone: "#ffffff"
+                iconName: "arrow-up"
+            }
+            StatusPill {
+                visible: card.instance !== null && card.instance.shareRole !== ""
+                text: ""
+                tone: "#ffffff"
+                iconName: "users"
+            }
+            StatusPill {
+                visible: card.instance !== null && card.instance.pinned
+                text: ""
+                tone: "#ffffff"
+                iconName: "pin"
+            }
         }
     }
+
     // Launch progress along the bottom edge of the cover
-    Rectangle {
-        visible: card.instance !== null && card.instance.launching
+    Loader {
+        active: card.instance !== null && card.instance.launching
         x: 1
         y: card.coverHeight - 2
-        height: 3
-        width: (parent.width - 2) * (card.instance ? card.instance.progress : 0)
-        color: Theme.accent
+        sourceComponent: Rectangle {
+            height: 3
+            width: (card.width - 2) * (card.instance ? card.instance.progress : 0)
+            color: Theme.accent
 
-        Behavior on width {
-            NumberAnimation { duration: 120 }
+            Behavior on width {
+                NumberAnimation { duration: 120 }
+            }
+        }
+    }
+
+    // Last played, or the launch stage, on the art
+    Rectangle {
+        id: stamp
+        x: 10
+        y: card.coverHeight - height - 10
+        width: Math.min(stampLabel.implicitWidth + 16, card.width - 70)
+        height: 22
+        radius: 6
+        color: Qt.rgba(0.03, 0.02, 0.06, 0.78)
+        visible: card.instance !== null
+
+        Label {
+            id: stampLabel
+            x: 8
+            width: parent.width - 16
+            anchors.verticalCenter: parent.verticalCenter
+            text: card.stampText
+            role: "meta"
+            color: "#ffffff"
         }
     }
 
@@ -172,17 +218,6 @@ Item {
                 onImage: true
                 tip: qsTr("More")
                 onClicked: card.menuRequested(x, y + height + 4)
-            }
-
-            Label {
-                visible: card.instance !== null && card.instance.launching
-                anchors.left: parent.left
-                anchors.leftMargin: 64
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 10
-                text: card.instance ? card.instance.stage : ""
-                role: "caption"
-                color: "#ffffff"
             }
 
             PlayButton {
@@ -227,7 +262,6 @@ Item {
     }
 
     Row {
-        id: meta
         x: 62
         y: card.coverHeight + 36
         spacing: 8
@@ -244,19 +278,12 @@ Item {
         }
     }
 
-    Label {
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        y: card.coverHeight + 36
-        visible: meta.x + meta.width + width + 20 < card.width
-        text: card.instance ? (card.instance.lastPlayed > 0 ? Format.ago(card.instance.lastPlayed) : qsTr("New")) : ""
-        role: "meta"
-        color: Theme.textDim
-    }
-
-    FocusRing {
+    Loader {
+        active: card.activeFocus && card.selected
         anchors.fill: body
-        visible: card.activeFocus && card.selected
-        ringRadius: Theme.radiusLg
+        sourceComponent: FocusRing {
+            ringRadius: Theme.radiusLg
+            visible: true
+        }
     }
 }

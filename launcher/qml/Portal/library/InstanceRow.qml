@@ -114,7 +114,7 @@ Item {
             visible: row.instance !== null && row.instance.updateCount > 0
             text: row.instance ? Format.count(row.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
             role: "meta"
-            color: Theme.accentText
+            color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
