@@ -25,6 +25,11 @@ Item {
     readonly property bool windowActive: !forceBackground && Window.active
     readonly property bool gameRunning: Library.running.some(i => i.running)
     readonly property bool asleep: gameRunning && !windowActive
+    // The instance page was asked for an instance that does not exist (any more).
+    readonly property bool instanceGone: {
+        Library.revision
+        return page === "instance" && available("instance") && pageArgs.id !== undefined && Library.byId(pageArgs.id) === null
+    }
 
     readonly property bool compactSidebar: !sidebarPinnedOpen || width < 1040
     readonly property var pageNames: ["home", "library", "discover", "wardrobe", "friends", "settings", "instance"]
@@ -57,6 +62,26 @@ Item {
         // flashes what it showed last time.
         pages.deliver(name)
         page = name
+        // The page that comes in takes the keyboard; the ones that are out of sight cannot get it.
+        // A turn later, so what decides it (is the instance there?) has settled.
+        Qt.callLater(giveFocus)
+    }
+
+    function giveFocus() {
+        if (instanceGone)
+            missing.takeFocus()
+        else
+            pages.focusPage(page)
+    }
+
+    // Ctrl+N and the palette: the same dialog as the Library's own button.
+    function newInstance() {
+        if (!available("library")) {
+            App.openLegacy("create")
+            return
+        }
+        go("library")
+        pages.whenReady("library", item => item.create("create"))
     }
 
     function go(name, args) {
@@ -121,7 +146,13 @@ Item {
     Shortcut { sequence: "Ctrl+B"; onActivated: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen }
     Shortcut { sequences: ["Alt+Left", "Back"]; onActivated: shell.back() }
     Shortcut { sequences: ["Alt+Right", "Forward"]; onActivated: shell.forward() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: App.openLegacy("create") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: shell.newInstance() }
+    // The message that offers Undo cannot take keyboard focus, so this does it.
+    Shortcut {
+        sequences: [StandardKey.Undo]
+        enabled: toasts.hasAction && toasts.current.actionKey === "library.undoRemove"
+        onActivated: toasts.runAction()
+    }
     Shortcut {
         sequence: "Ctrl+F"
         onActivated: {
@@ -150,6 +181,16 @@ Item {
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
     }
+    // The recycle bin would not take it: nothing is deleted until the person says so.
+    Connections {
+        target: Library
+        function onRemoveBlocked(instanceId, name) {
+            forGood.ask(instanceId, name)
+        }
+        function onRemoveFailed(name) {
+            App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
+        }
+    }
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
@@ -165,6 +206,7 @@ Item {
 
     Sidebar {
         id: sidebar
+        z: 5
         height: parent.height
         current: shell.page === "instance" ? "library" : shell.page
         compact: shell.compactSidebar
@@ -173,10 +215,14 @@ Item {
         onAccountRequested: App.openLegacy("accounts")
     }
 
+    // The top bar and the page are placed for the width the sidebar is going to
+    // have, so toggling it lays them out once; only the sidebar itself slides.
     TopBar {
         id: topBar
-        anchors.left: sidebar.right
+        anchors.left: parent.left
+        anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
+        toasting: toasts.showing
         canGoBack: shell.trailIndex > 0
         canGoForward: shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
@@ -190,7 +236,8 @@ Item {
     // The page sits on a panel with one rounded corner, tucked under the chrome.
     Item {
         id: stage
-        anchors.left: sidebar.right
+        anchors.left: parent.left
+        anchors.leftMargin: sidebar.targetWidth
         anchors.top: topBar.bottom
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -238,6 +285,12 @@ Item {
                     slot.deliver()
             }
 
+            function focusPage(name) {
+                const it = itemFor(name)
+                if (it)
+                    it.forceActiveFocus()
+            }
+
             function whenReady(name, action) {
                 const item = itemFor(name)
                 if (item) {
@@ -270,12 +323,62 @@ Item {
                     readonly property bool current: shell.page === name
                     readonly property bool ready: status === Loader.Ready
                     readonly property bool shown: current && ready
+                    // When this page was asked for and was not there yet, so one that
+                    // arrives at once does not fade in, and one that takes long shows its skeleton.
+                    property double askedAt: 0
+                    property bool late: false
 
-                    anchors.fill: parent
+                    // A page that is not on screen keeps the size it had, so the window being
+                    // resized does not lay out every page that was built ahead. It takes the
+                    // current size when it is shown (and while it is still being built).
+                    Binding {
+                        target: slot
+                        property: "width"
+                        value: pages.width
+                        when: slot.current || !slot.ready
+                        restoreMode: Binding.RestoreNone
+                    }
+                    Binding {
+                        target: slot
+                        property: "height"
+                        value: pages.height
+                        when: slot.current || !slot.ready
+                        restoreMode: Binding.RestoreNone
+                    }
+
+                    enabled: current
                     asynchronous: true
                     visible: current
                     source: shell.visited[name] === true ? shell.sources[name] : ""
-                    onShownChanged: if (shown) enter.restart()
+                    Component.onCompleted: if (current && !ready) askedAt = Date.now()
+                    onCurrentChanged: {
+                        late = false
+                        if (current && !ready) {
+                            askedAt = Date.now()
+                            lateTimer.restart()
+                        } else {
+                            lateTimer.stop()
+                        }
+                    }
+                    onShownChanged: {
+                        if (!shown)
+                            return
+                        if (askedAt > 0 && Date.now() - askedAt > 100) {
+                            enter.restart()
+                        } else {
+                            // It was ready as soon as it was asked for: no fade.
+                            enter.stop()
+                            opacity = 1
+                            rise.y = 0
+                        }
+                        askedAt = 0
+                    }
+
+                    Timer {
+                        id: lateTimer
+                        interval: 100
+                        onTriggered: slot.late = true
+                    }
 
                     // What the page needs to know about where it is now: who it is
                     // showing (the instance page) or where to jump to (settings).
@@ -314,12 +417,9 @@ Item {
                         // A page that declares `active` is told when it may draw and tick.
                         if (item.active !== undefined)
                             item.active = Qt.binding(() => slot.current && !shell.asleep)
-                        // A page with a layout that is costly to redo waits for the sidebar to stop.
-                        if (item.holdLayout !== undefined)
-                            item.holdLayout = Qt.binding(() => sidebar.animating)
                         if (current) {
                             deliver()
-                            item.forceActiveFocus()
+                            shell.giveFocus()
                         }
                         const queued = pages.waiting[name]
                         if (queued) {
@@ -333,7 +433,8 @@ Item {
 
                     PageSkeleton {
                         anchors.fill: parent
-                        visible: slot.current && !slot.ready
+                        page: slot.name
+                        visible: slot.current && !slot.ready && slot.late
                     }
 
                     ParallelAnimation {
@@ -345,6 +446,20 @@ Item {
                 }
             }
         }
+    }
+
+    // Over the page, when the instance it was asked for is not there.
+    MissingInstance {
+        id: missing
+        anchors.left: parent.left
+        anchors.leftMargin: sidebar.targetWidth
+        anchors.top: topBar.bottom
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        shown: shell.instanceGone
+        canGoBack: shell.trailIndex > 0
+        onLibraryRequested: shell.go("library")
+        onBackRequested: shell.back()
     }
 
     // Pages nobody has opened yet are built one at a time while nothing else is
@@ -383,16 +498,21 @@ Item {
     }
 
     Toasts {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 20
-        z: 50
+        id: toasts
+        laneX: topBar.x + topBar.laneX
+        laneY: topBar.y + 4
+        laneWidth: topBar.laneWidth
+    }
+
+    DeleteForGoodDialog {
+        id: forGood
     }
 
     CommandPalette {
         id: commander
         onNavigate: (name, args) => shell.go(name, args)
         onOpenInstance: instance => shell.openInstance(instance)
+        onNewInstanceRequested: shell.newInstance()
     }
 
     // Sharing dialogs and friend notifications, reachable from any page.
@@ -423,6 +543,33 @@ Item {
         }
     }
 
+    // Where the keyboard is: the item, whether it is inside the page that is open, and whether it is on screen.
+    function describeFocus() {
+        const item = Window.window ? Window.window.activeFocusItem : null
+        if (!item)
+            return { item: "none", page: page }
+        const current = pages.slotFor(page)
+        let inPage = false
+        let sidebarOrBar = false
+        for (let p = item; p; p = p.parent) {
+            if (p === current)
+                inPage = true
+            if (p === sidebar || p === topBar)
+                sidebarOrBar = true
+        }
+        const at = item.mapToItem(null, 0, 0)
+        const onScreen = item.visible && at.x + item.width > 0 && at.y + item.height > 0 && at.x < shell.width && at.y < shell.height
+        return {
+            item: item.objectName || String(item).split("(")[0],
+            page: page,
+            inCurrentPage: inPage,
+            inChrome: sidebarOrBar,
+            onScreen: onScreen,
+            x: Math.round(at.x),
+            y: Math.round(at.y)
+        }
+    }
+
     // Hooks for scripted runs of the lab host. The launcher never calls this.
     function lab(c) {
         switch (c.cmd) {
@@ -444,9 +591,12 @@ Item {
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
         case "launch": Library.launch(Library.all[c.index], c.target); break
-        case "running": Library.all[c.index].running = c.on; break
+        case "running": Library.setRunning(Library.all[c.index], c.on); break
         case "remove": Library.remove(Library.all[c.index]); break
         case "background": forceBackground = c.on; break
+        case "trash": Library.trashWorks = c.on; break
+        case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
+        case "focus": return JSON.stringify(describeFocus())
         case "warm": warmPages = c.on; break
         case "prop": {
             const name = page

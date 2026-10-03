@@ -11,8 +11,9 @@ WheelHandler {
     property real step: 110
     property double lastNotch: 0
     property real boost: 1
+    // Where the glide is heading.
     property real goal: 0
-    property bool gliding: false
+    readonly property bool gliding: glide.running
 
     target: null
     acceptedDevices: PointerDevice.Mouse
@@ -23,7 +24,9 @@ WheelHandler {
         const f = flickable
         const top = f.originY - f.topMargin
         const bottom = Math.max(top, f.originY + f.contentHeight - f.height + f.bottomMargin)
-        if (!gliding)
+        // A glide that is still going keeps its goal, so the next notch adds to what
+        // is left of it; a list at rest starts from where it is.
+        if (!glide.running)
             goal = f.contentY
         // Spinning the wheel quickly means "take me far": each notch that follows
         // closely on the last one travels a little further, up to three times.
@@ -35,7 +38,6 @@ WheelHandler {
             f.contentY = goal
             return
         }
-        gliding = true
         glide.to = goal
         glide.restart()
     }
@@ -46,6 +48,13 @@ WheelHandler {
         velocity: -1
         duration: 240
         easing.type: Easing.OutCubic
-        onStopped: wheel.gliding = false
+    }
+
+    // Anything that is scrolling tells the window, so background work keeps out of the way.
+    readonly property Connections watch: Connections {
+        target: wheel.flickable
+        function onContentYChanged() {
+            Pace.motion()
+        }
     }
 }

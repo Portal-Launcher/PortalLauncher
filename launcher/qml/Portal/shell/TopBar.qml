@@ -11,6 +11,15 @@ Item {
     property bool canGoBack: false
     property bool canGoForward: false
     property bool sidebarCompact: false
+    // A message is showing in the dock (see Toasts).
+    property bool toasting: false
+
+    // The dock is the strip between the search button and the activity buttons. When
+    // there is not much of it the search button folds to its icon while a message shows.
+    readonly property real searchFull: Math.max(220, Math.min(460, bar.width - 122 - controls.width - 24))
+    readonly property real searchWidth: toasting && bar.width - 122 - searchFull - controls.width - 24 < 380 ? Theme.controlHeight : searchFull
+    readonly property real laneX: 122 + searchWidth + 12
+    readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
     // Instances with a pack update waiting; the bell and its list come from this.
     readonly property var pending: Library.all.filter(i => i.updateCount > 0)
@@ -73,11 +82,15 @@ Item {
         objectName: "commandField"
         x: 122
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(220, Math.min(460, bar.width - 122 - controls.width - 24))
+        width: bar.searchWidth
         height: Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: bar.paletteRequested()
+
+        Behavior on width {
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Search or run a command")
@@ -97,6 +110,8 @@ Item {
             }
         }
         contentItem: Item {
+            clip: true
+
             Icon {
                 x: 11
                 anchors.verticalCenter: parent.verticalCenter
@@ -105,6 +120,7 @@ Item {
                 color: Theme.textDim
             }
             Label {
+                visible: command.width > 150
                 x: 34
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 100
@@ -112,6 +128,7 @@ Item {
                 color: Theme.textDim
             }
             Rectangle {
+                visible: command.width > 150
                 anchors.right: parent.right
                 anchors.rightMargin: 7
                 anchors.verticalCenter: parent.verticalCenter
