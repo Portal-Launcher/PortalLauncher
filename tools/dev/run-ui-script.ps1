@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Runs the launcher's new window from a script, invisibly, against a throwaway
+# data folder made by make-fixture.ps1. The window is parked off the corner of
+# the screen and never takes focus; screenshots and results.json go to -Out.
+#
+#   tools\dev\run-ui-script.ps1 -Fixture C:\temp\fixture -Script ui-lab\scripts\app-library.json -Out ui-lab\shots\app
+#
+# The steps are the ones of the UI lab (see ui-lab\GUIDE.md). It refuses any
+# folder that make-fixture.ps1 did not make, and it never starts the game: leave
+# launch steps out of the script.
+#   -FromSource  load the QML from launcher\qml instead of the copy built in
+param(
+    [Parameter(Mandatory = $true)][string]$Fixture,
+    [Parameter(Mandatory = $true)][string]$Script,
+    [Parameter(Mandatory = $true)][string]$Out,
+    [int]$TimeoutSec = 150,
+    [switch]$FromSource
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Fixture = [IO.Path]::GetFullPath($Fixture)
+if (-not (Test-Path (Join-Path $Fixture '.portal-fixture'))) {
+    throw "$Fixture was not made by make-fixture.ps1. Refusing to run against it."
+}
+$Out = [IO.Path]::GetFullPath($Out)
+New-Item -ItemType Directory -Force $Out | Out-Null
+Remove-Item (Join-Path $Out 'results.json') -ErrorAction SilentlyContinue
+
+$qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64'
+$qtFile = Join-Path $repo 'qt-dir.txt'
+if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
+$exe = Join-Path $repo 'build\Release\prismlauncher.exe'
+$errFile = Join-Path $Out 'stderr.txt'
+
+$env:PATH = "$qt\bin;" + $env:PATH
+$env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
+$env:PORTAL_UI_OUT = $Out
+$env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
+if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
+
+$p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
+if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
+    $p.Kill()
+    'TIMEOUT'
+}
+
+$results = Join-Path $Out 'results.json'
+if (-not (Test-Path $results)) { 'NO RESULTS'; return }
+$r = Get-Content $results -Raw | ConvertFrom-Json
+'start to first frame {0:N0} ms (window up {1:N0} ms)' -f $r.firstFrameMs, $r.startupMs
+'qml warnings: {0}' -f @($r.qmlWarnings).Count
+foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }
+$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver' } | Select-Object -First 6
+foreach ($l in $other) { '  stderr: ' + $l }
