@@ -222,7 +222,11 @@ void UiDriver::finishAfterFallback(const QString& reason)
                                   { "shell", QStringLiteral("classic") },
                                   { "fellBack", reason },
                                   { "qmlWarnings", QJsonArray() } });
-    QCoreApplication::exit(3);
+    // From inside the event loop, so it also works when the fall back happens before the loop has started.
+    // The classic window can be holding a dialog nobody will answer, which a plain exit does not get
+    // out of, so a script that is over leaves for good a moment later.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(3); });
+    QTimer::singleShot(1500, qApp, [] { std::_Exit(3); });
 }
 
 UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)

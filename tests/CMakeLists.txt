@@ -102,3 +102,24 @@ ecm_add_test(ShellCovers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 
 ecm_add_test(ShellLibraryView_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ShellLibraryView)
+
+# Starts the built launcher hidden against a data folder with damaged instances. Only where the
+# scripted-run driver is built in, and only on Windows (the script is PowerShell).
+if(Launcher_UI_DRIVER AND WIN32)
+    find_program(POWERSHELL_EXECUTABLE NAMES powershell pwsh)
+    if(POWERSHELL_EXECUTABLE)
+        foreach(case IN ITEMS none scene load)
+            set(test_name ShellSmoke)
+            if(case STREQUAL "scene")
+                set(test_name ShellFallbackScene)
+            elseif(case STREQUAL "load")
+                set(test_name ShellFallbackLoad)
+            endif()
+            add_test(NAME ${test_name}
+                COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                    -File ${CMAKE_CURRENT_SOURCE_DIR}/shell_smoke.ps1
+                    -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR} -Fail ${case})
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 240 LABELS "shell")
+        endforeach()
+    endif()
+endif()

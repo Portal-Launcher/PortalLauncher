@@ -1895,12 +1895,13 @@ void Application::shellFailed(const QString& reason)
     m_openWindows--;
     m_shellUnavailable = true;
     failed->deleteLater();
-    showMainWindow(m_shellMinimized);
 #ifdef LAUNCHER_UI_DRIVER
-    // A scripted run has nothing more to do once it is known which window opened.
+    // A scripted run has nothing more to do once it is known which window opens. This is
+    // said first: the classic window can stop to ask something before it is up.
     if (Portal::UiDriver::requested())
         Portal::UiDriver::finishAfterFallback(reason);
 #endif
+    showMainWindow(m_shellMinimized);
 }
 
 MainWindow* Application::showMainWindow(bool minimized)
@@ -1928,6 +1929,10 @@ MainWindow* Application::showMainWindow(bool minimized)
         delete m_shell;
         m_shell = nullptr;
         m_shellUnavailable = true;
+#ifdef LAUNCHER_UI_DRIVER
+        if (Portal::UiDriver::requested())
+            Portal::UiDriver::finishAfterFallback(QStringLiteral("the scene could not load"));
+#endif
     }
 
     if (m_mainWindow && !m_mainWindow->isVisible()) {
