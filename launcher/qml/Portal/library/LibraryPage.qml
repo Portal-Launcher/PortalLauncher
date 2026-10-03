@@ -136,6 +136,13 @@ Item {
     // first in view is written down just before, and put back at the top after.
     property var place: null
 
+    // A place that nothing came back for (no rows were rebuilt) is forgotten.
+    Timer {
+        id: placeExpiry
+        interval: 600
+        onTriggered: page.place = null
+    }
+
     function rememberPlace() {
         if (place !== null)
             return
@@ -143,7 +150,7 @@ Item {
         if (list.contentY > list.originY + 1) {
             const at = list.indexAt(1, Math.max(0, list.contentY) + 1)
             const item = at >= 0 ? list.itemAtIndex(at) : null
-            const row = at >= 0 ? lib.rows[at] : null
+            const row = item ? item.modelData : null
             if (item && row) {
                 found.fraction = Math.max(0, (list.contentY - item.y) / Math.max(1, item.height))
                 if (row.kind === "header")
@@ -155,11 +162,13 @@ Item {
         found.search = search.text
         found.sort = lib.sort
         place = found
+        placeExpiry.restart()
     }
 
     function restorePlace() {
         const p = place
         place = null
+        placeExpiry.stop()
         if (!p || (p.header === "" && p.id === "") || p.search !== search.text || p.sort !== lib.sort)
             return
         // lib.rows hands out a fresh list on every read, so it is read once.
