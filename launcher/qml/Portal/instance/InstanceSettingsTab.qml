@@ -29,7 +29,7 @@ Item {
 
     // Settings sync is one thing for the whole launcher; this page only says whether
     // this instance is in it, and shows what it shares.
-    readonly property bool syncMember: SettingsSync.enabled && inst !== null && SettingsSync.isMember(inst.instanceId)
+    readonly property bool syncMember: host.detail.has("sync") && SettingsSync.enabled && inst !== null && SettingsSync.isMember(inst.instanceId)
 
     function setSyncMember(on) {
         if (SettingsSync.scope === "all") {
@@ -284,7 +284,7 @@ Item {
                         text: tab.prefs.javaManaged ? qsTr("Use my own") : qsTr("Back to automatic")
                         onClicked: {
                             tab.prefs.javaManaged = !tab.prefs.javaManaged
-                            if (!tab.prefs.javaManaged && tab.prefs.javaPath.length === 0)
+                            if (!tab.prefs.javaManaged && tab.prefs.javaPath.length === 0 && tab.prefs.javaInstalls.length > 0)
                                 tab.prefs.javaPath = tab.prefs.javaInstalls[0].path
                         }
                     }
@@ -296,7 +296,8 @@ Item {
 
                 InstanceSettingRow {
                     divider: false
-                    title: qsTr("Start in fullscreen")
+                    title: tab.host.detail.has("maximized") ? qsTr("Open the game maximized") : qsTr("Start in fullscreen")
+                    detail: tab.host.detail.has("maximized") ? qsTr("The window fills the screen. Minecraft's own fullscreen is set in the game.") : ""
 
                     Switch {
 
@@ -315,6 +316,7 @@ Item {
                     dimmed: tab.prefs.fullscreen
 
                     TextField {
+                        objectName: "settingsWidth"
                         width: 76
                         horizontalAlignment: TextInput.AlignHCenter
                         text: tab.prefs.windowWidth
@@ -339,9 +341,12 @@ Item {
             }
 
             Group {
+                visible: tab.host.detail.has("gc") || tab.host.detail.has("boost")
                 title: qsTr("Performance")
 
                 InstanceSettingRow {
+                    visible: tab.host.detail.has("boost")
+                    height: visible ? implicitHeight : 0
                     divider: false
                     title: qsTr("Runtime boost")
                     detail: qsTr("Portal tunes how Java runs this instance. Turn it off to rule it out when a mod misbehaves.")
@@ -359,6 +364,8 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    visible: tab.host.detail.has("boost")
+                    height: visible ? implicitHeight : 0
                     title: qsTr("Faster startup")
                     detail: qsTr("Keeps a cache of loaded classes between launches.")
                     dimmed: !tab.prefs.boost
@@ -375,9 +382,12 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    visible: tab.host.detail.has("gc")
+                    height: visible ? implicitHeight : 0
+                    divider: tab.host.detail.has("boost")
                     title: qsTr("Steadier frames")
                     detail: qsTr("A garbage collector set up for short pauses instead of raw throughput.")
-                    dimmed: !tab.prefs.boost
+                    dimmed: tab.host.detail.has("boost") && !tab.prefs.boost
 
                     Switch {
 
@@ -391,6 +401,8 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    visible: tab.host.detail.has("boost")
+                    height: visible ? implicitHeight : 0
                     title: qsTr("Give memory back")
                     detail: qsTr("Hands unused memory back to Windows while you play. Helps when RAM is tight.")
                     dimmed: !tab.prefs.boost
@@ -491,59 +503,69 @@ Item {
                 }
             }
 
-            Group {
-                title: qsTr("Sync")
-                note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings. Here you can leave this instance out of one.")
+            Loader {
+                width: parent.width
+                active: tab.host.detail.has("sync")
+                sourceComponent: syncGroup
+            }
 
-                InstanceSettingRow {
-                    divider: false
-                    title: qsTr("Take part in settings sync")
-                    detail: !SettingsSync.enabled ? qsTr("Settings sync is switched off.")
-                          : tab.syncMember ? qsTr("Changes made in the game reach the other instances, and theirs reach this one.")
-                          : qsTr("This instance keeps its own settings. The others keep syncing without it.")
+            Component {
+                id: syncGroup
 
-                    Button {
-                        objectName: "openSyncSettings"
-                        visible: !SettingsSync.enabled
-                        text: qsTr("Open Settings")
-                        onClicked: tab.host.navigate("settings", { section: "sync" })
-                    }
-                    Switch {
-                        objectName: "syncMember"
-                        quiet: true
-                        visible: SettingsSync.enabled
-                        checked: tab.syncMember
-                        onToggled: {
-                            tab.setSyncMember(checked)
-                            checked = Qt.binding(() => tab.syncMember)
-                        }
-                        Accessible.name: qsTr("Take part in settings sync")
-                    }
-                }
-
-                Repeater {
-                    model: SettingsSync.categories
+                Group {
+                    title: qsTr("Sync")
+                    note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings. Here you can leave this instance out of one.")
 
                     InstanceSettingRow {
-                        id: kind
+                        divider: false
+                        title: qsTr("Take part in settings sync")
+                        detail: !SettingsSync.enabled ? qsTr("Settings sync is switched off.")
+                              : tab.syncMember ? qsTr("Changes made in the game reach the other instances, and theirs reach this one.")
+                              : qsTr("This instance keeps its own settings. The others keep syncing without it.")
 
-                        required property var modelData
-
-                        readonly property bool shared: SettingsSync.isOn(modelData.key)
-
-                        title: modelData.title
-                        detail: shared ? modelData.detail : qsTr("Off for every instance. Turn it on in Settings to use it here.")
-                        dimmed: !tab.syncMember || !shared
-
+                        Button {
+                            objectName: "openSyncSettings"
+                            visible: !SettingsSync.enabled
+                            text: qsTr("Open Settings")
+                            onClicked: tab.host.navigate("settings", { section: "sync" })
+                        }
                         Switch {
-                            objectName: "syncKind-" + kind.modelData.key
+                            objectName: "syncMember"
                             quiet: true
-                            checked: kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true
+                            visible: SettingsSync.enabled
+                            checked: tab.syncMember
                             onToggled: {
-                                tab.prefs.setSyncOptOut(kind.modelData.key, !checked)
-                                checked = Qt.binding(() => kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true)
+                                tab.setSyncMember(checked)
+                                checked = Qt.binding(() => tab.syncMember)
                             }
-                            Accessible.name: kind.modelData.title
+                            Accessible.name: qsTr("Take part in settings sync")
+                        }
+                    }
+
+                    Repeater {
+                        model: SettingsSync.categories
+
+                        InstanceSettingRow {
+                            id: kind
+
+                            required property var modelData
+
+                            readonly property bool shared: SettingsSync.isOn(modelData.key)
+
+                            title: modelData.title
+                            detail: shared ? modelData.detail : qsTr("Off for every instance. Turn it on in Settings to use it here.")
+                            dimmed: !tab.syncMember || !shared
+
+                            Switch {
+                                objectName: "syncKind-" + kind.modelData.key
+                                quiet: true
+                                checked: kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true
+                                onToggled: {
+                                    tab.prefs.setSyncOptOut(kind.modelData.key, !checked)
+                                    checked = Qt.binding(() => kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true)
+                                }
+                                Accessible.name: kind.modelData.title
+                            }
                         }
                     }
                 }

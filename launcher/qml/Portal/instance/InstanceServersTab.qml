@@ -15,6 +15,10 @@ Item {
     readonly property int barHeight: 62
     property int cursor: -1
 
+    // The servers are only asked while this tab exists.
+    Component.onCompleted: servers.active = true
+    Component.onDestruction: servers.active = false
+
     function edit(server) {
         editor.server = server
         editor.open()
