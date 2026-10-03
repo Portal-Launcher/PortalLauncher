@@ -179,7 +179,8 @@ Item {
     // Columns, right aligned so they line up down the list
     Label {
         x: row.width - 520
-        width: 70
+        // An unknown version has no loader beside it, so it may use that column too.
+        width: row.instance && !row.instance.versionKnown ? 150 : 70
         anchors.verticalCenter: parent.verticalCenter
         visible: row.width > 760
         text: row.instance ? row.instance.mcVersion : ""

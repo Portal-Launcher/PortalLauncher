@@ -15,7 +15,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Repo,
     [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('portal-smoke-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))),
     [ValidateSet('none', 'scene', 'load')][string]$Fail = 'none',
-    [int]$TimeoutSec = 60
+    [int]$TimeoutSec = 60,
+    # Leaves the folder (fixture, log and screenshots) behind to look at.
+    [switch]$Keep
 )
 
 $ErrorActionPreference = 'Stop'
@@ -175,6 +177,6 @@ if ($problems.Count -gt 0) {
     Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QML|qrc:|TypeError|ReferenceError|Cannot|rror|ailed|UI driver' } | Select-Object -First 15 | ForEach-Object { '  stderr: ' + ($_ -replace '\x1b\[[0-9;]*m', '') }
     exit 1
 }
-Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue
+if (-not $Keep) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 'ok'
 exit 0

@@ -90,14 +90,30 @@ T.Popup {
         if (words.length === 0)
             return index.slice(0, limit)
         const best = []
+        const count = words.length
+        const first = words[0]
         for (let i = 0; i < index.length; i++) {
-            const s = score(index[i].hay, words)
+            const entry = index[i]
+            const hay = entry.hay
+            // The first word is the one that turns most entries away, so it is looked at first.
+            let at = hay.indexOf(first)
+            if (at < 0)
+                continue
+            let s = at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
+            for (let k = 1; k < count; k++) {
+                at = hay.indexOf(words[k])
+                if (at < 0) {
+                    s = -1
+                    break
+                }
+                s += at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
+            }
             if (s < 0 || (best.length === limit && s <= best[best.length - 1].s))
                 continue
-            let at = best.length
-            while (at > 0 && best[at - 1].s < s)
-                at--
-            best.splice(at, 0, { s: s, e: index[i] })
+            let place = best.length
+            while (place > 0 && best[place - 1].s < s)
+                place--
+            best.splice(place, 0, { s: s, e: entry })
             if (best.length > limit)
                 best.pop()
         }
