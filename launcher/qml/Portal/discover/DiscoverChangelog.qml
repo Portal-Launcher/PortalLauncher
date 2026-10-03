@@ -21,14 +21,33 @@ ListView {
     spacing: 0
     cacheBuffer: 600
 
+    // A tab stop of its own: the entries are plain text, so this is how the
+    // keyboard reads down the list.
+    activeFocusOnTab: true
+
     Accessible.role: Accessible.List
     Accessible.name: qsTr("Changelog")
+
+    Keys.onPressed: event => scroller.key(event)
 
     SmoothWheel {
         flickable: log
     }
 
+    DiscoverFocusScroll {
+        id: scroller
+        view: log
+    }
+
     ScrollBar.vertical: ScrollBar {}
+
+    // Parented to the view itself, since anything declared here scrolls with the list.
+    FocusRing {
+        parent: log
+        anchors.margins: 2
+        ringRadius: Theme.radiusLg
+        visible: log.activeFocus
+    }
 
     // Waiting for the page to arrive.
     Column {

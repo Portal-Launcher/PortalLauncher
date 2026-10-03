@@ -452,7 +452,7 @@ FocusScope {
         Discover.lab(command)
         if (command.op === "dataset")
             schedule()
-        else if (projectView && (command.op === "tab" || command.op === "lightbox"))
+        else if (projectView && (command.op === "tab" || command.op === "lightbox" || command.op === "focusBody"))
             projectView.lab(command)
         else if (command.op === "scrollEnd" && resultList)
             resultList.positionViewAtEnd()

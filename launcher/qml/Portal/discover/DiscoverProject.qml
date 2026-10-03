@@ -68,6 +68,8 @@ FocusScope {
             tab = c.name
         else if (c.op === "lightbox" && project)
             lightbox.show(project.gallery, c.index || 0)
+        else if (c.op === "focusBody" && body.item)
+            body.item.forceActiveFocus(Qt.TabFocusReason)
     }
 
     DiscoverCardState {

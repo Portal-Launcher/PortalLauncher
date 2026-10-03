@@ -33,18 +33,33 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     bottomMargin: 0
 
+    // A tab stop of its own, so the text can be read with the arrow keys even
+    // when it holds nothing else to focus.
+    activeFocusOnTab: true
+
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
+
+    Keys.onPressed: event => scroller.key(event)
 
     SmoothWheel {
         flickable: desc
     }
 
     DiscoverFocusScroll {
+        id: scroller
         view: desc
     }
 
     ScrollBar.vertical: ScrollBar {}
+
+    // Parented to the view itself, since anything declared here scrolls with the text.
+    FocusRing {
+        parent: desc
+        anchors.margins: 2
+        ringRadius: Theme.radiusLg
+        visible: desc.activeFocus
+    }
 
     Column {
         id: textColumn
