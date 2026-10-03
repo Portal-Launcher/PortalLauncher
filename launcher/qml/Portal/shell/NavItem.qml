@@ -83,7 +83,6 @@ T.AbstractButton {
         text: item.compact ? item.text : ""
         shortcut: item.shortcut
         shown: item.hovered && item.compact
-        x: item.width + 8
-        y: Math.round((item.height - height) / 2)
+        side: "right"
     }
 }

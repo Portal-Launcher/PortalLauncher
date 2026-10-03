@@ -3,15 +3,16 @@ import QtQuick.Effects
 import Portal
 import Portal.Backend
 
-// Short-lived messages in the bottom right. Newest at the bottom.
+// Short-lived messages in the bottom right. Newest at the bottom. A toast can
+// carry one button (App.toastAction); pressing it tells the app which toast it was.
 Item {
     id: host
 
-    width: 360
+    width: 384
     height: stack.height
 
-    function show(kind, title, detail) {
-        toasts.append({ kind: kind, title: title, detail: detail || "" })
+    function show(kind, title, detail, actionLabel, actionKey) {
+        toasts.append({ kind: kind, title: title, detail: detail || "", actionLabel: actionLabel || "", actionKey: actionKey || "" })
         if (toasts.count > 4)
             toasts.remove(0)
     }
@@ -24,6 +25,9 @@ Item {
         target: App
         function onToastRequested(kind, title, detail) {
             host.show(kind, title, detail)
+        }
+        function onToastActionRequested(kind, title, detail, actionLabel, actionKey) {
+            host.show(kind, title, detail, actionLabel, actionKey)
         }
     }
 
@@ -46,11 +50,14 @@ Item {
                 required property string kind
                 required property string title
                 required property string detail
+                required property string actionLabel
+                required property string actionKey
 
-                readonly property color tone: kind === "error" ? Theme.danger : kind === "success" ? Theme.positive : kind === "warning" ? Theme.warning : Theme.accentText
+                readonly property bool hasAction: actionLabel.length > 0
+                readonly property color tone: kind === "error" ? Theme.danger : kind === "success" ? Theme.positive : kind === "warning" ? Theme.warning : Theme.info
 
                 width: stack.width
-                height: body.implicitHeight + 24
+                height: Math.max(body.implicitHeight + 24, hasAction ? 52 : 0)
                 opacity: 0
                 Component.onCompleted: {
                     opacity = 1
@@ -72,8 +79,9 @@ Item {
                     }
                 }
 
+                // A toast with a button stays a little longer; hovering holds it.
                 Timer {
-                    interval: toast.kind === "error" ? 8000 : 4200
+                    interval: toast.kind === "error" ? 8000 : toast.hasAction ? 7000 : 4200
                     running: !toastHover.hovered
                     onTriggered: toasts.remove(toast.index)
                 }
@@ -106,8 +114,8 @@ Item {
                 Column {
                     id: body
                     x: 42
-                    y: 12
-                    width: parent.width - x - 40
+                    y: toast.hasAction && implicitHeight + 24 < toast.height ? Math.round((toast.height - implicitHeight) / 2) : 12
+                    width: parent.width - x - 40 - (toast.hasAction ? act.width + 8 : 0)
                     spacing: 2
 
                     Label {
@@ -125,6 +133,22 @@ Item {
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
+                    }
+                }
+                Button {
+                    id: act
+                    objectName: "toastAction"
+                    visible: toast.hasAction
+                    anchors.right: parent.right
+                    anchors.rightMargin: 40
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    text: toast.actionLabel
+                    onClicked: {
+                        // Taken out first, so the button cannot be pressed twice.
+                        const key = toast.actionKey
+                        toasts.remove(toast.index)
+                        App.toastActionTriggered(key)
                     }
                 }
                 IconButton {

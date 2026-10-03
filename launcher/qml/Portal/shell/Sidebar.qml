@@ -29,10 +29,19 @@ Item {
         return -1
     }
 
+    // True while the column slides between its two widths; the page next to it
+    // keeps its layout until this ends.
+    readonly property bool animating: widthAnimation.running
+
     width: compact ? 68 : 236
 
     Behavior on width {
-        NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        NumberAnimation {
+            id: widthAnimation
+            duration: Theme.slow
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
+        }
     }
 
     // Brand
@@ -189,7 +198,8 @@ Item {
                 width: 28
                 height: 28
                 radius: 7
-                color: Theme.surface
+                // A hint of the cover behind the icon, so a pinned instance reads like its card.
+                color: pin.modelData.coverColor.a > 0 ? Theme.mix(Theme.surface, pin.modelData.coverColor, 0.3) : Theme.surface
 
                 Image {
                     anchors.fill: parent
@@ -235,8 +245,7 @@ Item {
             Tip {
                 text: sidebar.compact ? pin.modelData.name : ""
                 shown: pinHover.hovered && sidebar.compact
-                x: pin.width + 8
-                y: Math.round((pin.height - height) / 2)
+                side: "right"
             }
         }
     }
@@ -305,13 +314,13 @@ Item {
                 width: 34
                 height: 34
                 radius: 8
-                color: Theme.accentWash
+                color: Theme.hover
 
                 Label {
                     anchors.centerIn: parent
                     text: Accounts.active ? Accounts.active.name.charAt(0) : "?"
                     role: "title"
-                    color: Theme.accentText
+                    color: Theme.text
                 }
                 Rectangle {
                     anchors.right: parent.right

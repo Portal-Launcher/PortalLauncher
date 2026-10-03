@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Strip above the page: history, the command field, and the window buttons.
 Item {
@@ -11,10 +12,14 @@ Item {
     property bool canGoForward: false
     property bool sidebarCompact: false
 
+    // Instances with a pack update waiting; the bell and its list come from this.
+    readonly property var pending: Library.all.filter(i => i.updateCount > 0)
+
     signal back()
     signal forward()
     signal paletteRequested()
     signal sidebarToggled()
+    signal openInstance(var instance)
 
     height: 52
 
@@ -142,18 +147,45 @@ Item {
                 spacing: 2
 
                 IconButton {
+                    id: activityButton
                     objectName: "activityButton"
                     iconName: Library.running.length > 0 ? "activity" : "download"
                     tip: qsTr("Activity")
-                    active: Library.running.length > 0
-                    onClicked: App.openLegacy("activity")
+                    showTip: !activityPopover.visible
+                    Accessible.description: Library.running.length > 0 ? qsTr("Something is running") : qsTr("Nothing running")
+                    onClicked: activityPopover.opened ? activityPopover.close() : activityPopover.open()
+
+                    // Green means running, here as everywhere else.
+                    Rectangle {
+                        visible: Library.running.length > 0
+                        x: 21
+                        y: 8
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        color: Theme.positive
+                        border.width: 1.5
+                        border.color: Theme.sunken
+                    }
+
+                    ActivityPopover {
+                        id: activityPopover
+                        objectName: "activityPopover"
+                        onOpenInstance: instance => bar.openInstance(instance)
+                    }
                 }
                 IconButton {
+                    id: notificationsButton
+                    objectName: "notificationsButton"
                     iconName: "bell"
                     tip: qsTr("Notifications")
-                    onClicked: App.openLegacy("notifications")
+                    showTip: !notificationsPopover.visible
+                    Accessible.description: bar.pending.length > 0 ? Format.count(bar.pending.length, qsTr("1 update waiting"), qsTr("%1 updates waiting")) : qsTr("You're all caught up")
+                    onClicked: notificationsPopover.opened ? notificationsPopover.close() : notificationsPopover.open()
 
+                    // Only there when something is waiting.
                     Rectangle {
+                        visible: bar.pending.length > 0
                         x: 20
                         y: 7
                         width: 7
@@ -162,6 +194,13 @@ Item {
                         color: Theme.magenta
                         border.width: 1.5
                         border.color: Theme.sunken
+                    }
+
+                    NotificationsPopover {
+                        id: notificationsPopover
+                        objectName: "notificationsPopover"
+                        updates: bar.pending
+                        onOpenInstance: instance => bar.openInstance(instance)
                     }
                 }
             }

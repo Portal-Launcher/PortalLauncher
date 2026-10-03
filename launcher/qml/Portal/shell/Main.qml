@@ -13,10 +13,21 @@ Item {
     property var trail: []
     property int trailIndex: -1
     property bool sidebarPinnedOpen: true
+    // Pages somebody has asked for. Each is built the first time, off the click
+    // and behind a skeleton, and then kept.
     property var visited: ({})
 
+    // A game is running and the launcher is not the window in front: nothing in
+    // here should be drawing. Pages hear it through their `active` property.
+    property bool forceBackground: false   // scripted runs only
+    // Scripted runs turn this off to see what a click costs when nothing was built ahead.
+    property bool warmPages: true
+    readonly property bool windowActive: !forceBackground && Window.active
+    readonly property bool gameRunning: Library.running.some(i => i.running)
+    readonly property bool asleep: gameRunning && !windowActive
+
     readonly property bool compactSidebar: !sidebarPinnedOpen || width < 1040
-    readonly property var topPages: ["home", "library", "discover", "wardrobe", "friends", "settings"]
+    readonly property var pageNames: ["home", "library", "discover", "wardrobe", "friends", "settings", "instance"]
     readonly property var sources: ({
         "home": "../home/HomePage.qml",
         "library": "../library/LibraryPage.qml",
@@ -31,11 +42,20 @@ Item {
         return App.pages.indexOf(name) >= 0
     }
 
-    function show(name, args) {
+    function ask(name) {
+        if (visited[name] === true)
+            return
         const next = Object.assign({}, visited)
         next[name] = true
         visited = next
+    }
+
+    function show(name, args) {
+        ask(name)
         pageArgs = args || {}
+        // The page gets its arguments before it is shown, so a kept page never
+        // flashes what it showed last time.
+        pages.deliver(name)
         page = name
     }
 
@@ -77,7 +97,21 @@ Item {
 
     Component.onCompleted: go(page, {})
 
-    Shortcut { sequences: ["Ctrl+K", "Ctrl+P"]; onActivated: commander.open() }
+    Binding {
+        target: Pace
+        property: "asleep"
+        value: shell.asleep
+    }
+    // Background work waits for a moment when nobody is using the window.
+    HoverHandler {
+        onPointChanged: Pace.touch()
+    }
+    Keys.onPressed: event => {
+        Pace.touch()
+        event.accepted = false
+    }
+
+    Shortcut { sequences: ["Ctrl+K", "Ctrl+P"]; onActivated: commander.summon() }
     Shortcut { sequence: "Ctrl+1"; enabled: shell.available("home"); onActivated: shell.go("home") }
     Shortcut { sequence: "Ctrl+2"; enabled: shell.available("library"); onActivated: shell.go("library") }
     Shortcut { sequence: "Ctrl+3"; enabled: shell.available("discover"); onActivated: shell.go("discover") }
@@ -106,6 +140,24 @@ Item {
         }
     }
 
+    // Removing an instance sends it to the recycle bin; the toast takes it back.
+    Connections {
+        target: Library
+        function onRemoved(name, undoable) {
+            if (undoable)
+                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove")
+            else
+                App.toast("info", qsTr("%1 was deleted").arg(name))
+        }
+    }
+    Connections {
+        target: App
+        function onToastActionTriggered(actionKey) {
+            if (actionKey === "library.undoRemove")
+                Library.undoRemove()
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         color: Theme.sunken
@@ -130,8 +182,9 @@ Item {
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
         onForward: shell.forward()
-        onPaletteRequested: commander.open()
+        onPaletteRequested: commander.summon()
         onSidebarToggled: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen
+        onOpenInstance: instance => shell.openInstance(instance)
     }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.
@@ -158,6 +211,9 @@ Item {
             anchors.leftMargin: 1
             anchors.topMargin: 1
 
+            // Commands for a scripted run that arrive before the page exists wait here.
+            property var waiting: ({})
+
             function itemFor(name) {
                 for (let i = 0; i < repeater.count; i++) {
                     const loader = repeater.itemAt(i)
@@ -167,9 +223,44 @@ Item {
                 return null
             }
 
+            function slotFor(name) {
+                for (let i = 0; i < repeater.count; i++) {
+                    const loader = repeater.itemAt(i)
+                    if (loader && loader.name === name)
+                        return loader
+                }
+                return null
+            }
+
+            function deliver(name) {
+                const slot = slotFor(name)
+                if (slot)
+                    slot.deliver()
+            }
+
+            function whenReady(name, action) {
+                const item = itemFor(name)
+                if (item) {
+                    action(item)
+                    return
+                }
+                const next = Object.assign({}, waiting)
+                next[name] = (next[name] || []).concat([action])
+                waiting = next
+            }
+
+            function loading() {
+                for (let i = 0; i < repeater.count; i++) {
+                    const loader = repeater.itemAt(i)
+                    if (loader && loader.status === Loader.Loading)
+                        return true
+                }
+                return false
+            }
+
             Repeater {
                 id: repeater
-                model: shell.topPages
+                model: shell.pageNames
 
                 Loader {
                     id: slot
@@ -177,12 +268,40 @@ Item {
                     required property string modelData
                     readonly property string name: modelData
                     readonly property bool current: shell.page === name
+                    readonly property bool ready: status === Loader.Ready
+                    readonly property bool shown: current && ready
 
                     anchors.fill: parent
-                    active: shell.visited[name] === true
+                    asynchronous: true
                     visible: current
-                    source: active ? shell.sources[name] : ""
-                    onCurrentChanged: if (current) enter.restart()
+                    source: shell.visited[name] === true ? shell.sources[name] : ""
+                    onShownChanged: if (shown) enter.restart()
+
+                    // What the page needs to know about where it is now: who it is
+                    // showing (the instance page) or where to jump to (settings).
+                    function deliver() {
+                        const it = item
+                        if (!it)
+                            return
+                        const args = shell.pageArgs
+                        if (name === "instance") {
+                            const inst = args.id !== undefined ? Library.byId(args.id) : null
+                            if (it.instance !== inst) {
+                                if (it.tab !== undefined)
+                                    it.tab = "overview"
+                                it.instance = inst
+                            }
+                        } else if (it.args !== undefined) {
+                            it.args = args
+                        } else if (name === "settings") {
+                            if (args.section !== undefined || args.query !== undefined) {
+                                it.section = ""
+                                it.query = args.query || ""
+                                it.section = args.section || ""
+                            }
+                        }
+                    }
+
                     onLoaded: {
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
@@ -192,21 +311,29 @@ Item {
                             item.navigate.connect((name, args) => shell.go(name, args))
                         if (item.backRequested)
                             item.backRequested.connect(shell.back)
-                        if (current)
+                        // A page that declares `active` is told when it may draw and tick.
+                        if (item.active !== undefined)
+                            item.active = Qt.binding(() => slot.current && !shell.asleep)
+                        // A page with a layout that is costly to redo waits for the sidebar to stop.
+                        if (item.holdLayout !== undefined)
+                            item.holdLayout = Qt.binding(() => sidebar.animating)
+                        if (current) {
+                            deliver()
                             item.forceActiveFocus()
-                        passArgs()
+                        }
+                        const queued = pages.waiting[name]
+                        if (queued) {
+                            const next = Object.assign({}, pages.waiting)
+                            delete next[name]
+                            pages.waiting = next
+                            for (const action of queued)
+                                action(item)
+                        }
                     }
 
-                    // A top-level page that declares `property var args` receives the
-                    // navigation arguments. Deferred so page and args arrive together.
-                    function passArgs() {
-                        if (current && item && item.args !== undefined)
-                            item.args = shell.pageArgs
-                    }
-                    Connections {
-                        target: shell
-                        function onPageArgsChanged() { Qt.callLater(slot.passArgs) }
-                        function onPageChanged() { Qt.callLater(slot.passArgs) }
+                    PageSkeleton {
+                        anchors.fill: parent
+                        visible: slot.current && !slot.ready
                     }
 
                     ParallelAnimation {
@@ -217,32 +344,41 @@ Item {
                     transform: Translate { id: rise }
                 }
             }
+        }
+    }
 
-            Loader {
-                id: instanceSlot
-                anchors.fill: parent
-                active: shell.page === "instance"
-                visible: active
-                source: active ? shell.sources["instance"] : ""
-                onLoaded: {
-                    item.instance = Library.byId(shell.pageArgs.id)
-                    if (item.navigate)
-                        item.navigate.connect((name, args) => shell.go(name, args))
-                    if (item.backRequested)
-                        item.backRequested.connect(shell.back)
-                    instanceEnter.restart()
-                    item.forceActiveFocus()
-                }
-
-                NumberAnimation {
-                    id: instanceEnter
-                    target: instanceSlot
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: Theme.normal
+    // Pages nobody has opened yet are built one at a time while nothing else is
+    // going on, so the first click on one finds it ready.
+    Timer {
+        id: warmer
+        interval: 900
+        repeat: true
+        running: shell.warmPages && !shell.asleep
+        onTriggered: {
+            const slot = pages.slotFor(shell.page)
+            if (!slot || !slot.ready || pages.loading() || !Pace.quiet(800))
+                return
+            for (const name of ["home", "discover", "settings", "friends", "wardrobe", "instance"]) {
+                if (shell.available(name) && shell.visited[name] !== true) {
+                    shell.ask(name)
+                    return
                 }
             }
+            stop()
+        }
+    }
+
+    // The palette is built once the first page is up and the window is quiet, so
+    // Ctrl+K never has to build it.
+    Timer {
+        interval: 1800
+        repeat: true
+        running: !commander.warmed
+        onTriggered: {
+            const slot = pages.slotFor(shell.page)
+            if (shell.asleep || !slot || !slot.ready || pages.loading() || commander.visible || !Pace.quiet(800))
+                return
+            commander.warm()
         }
     }
 
@@ -255,7 +391,7 @@ Item {
 
     CommandPalette {
         id: commander
-        onNavigate: name => shell.go(name)
+        onNavigate: (name, args) => shell.go(name, args)
         onOpenInstance: instance => shell.openInstance(instance)
     }
 
@@ -282,7 +418,8 @@ Item {
         target: commander
         enabled: onboarding.item !== null
         function onOpened() {
-            onboarding.item.paletteOpened()
+            if (!commander.warming)
+                onboarding.item.paletteOpened()
         }
     }
 
@@ -303,14 +440,17 @@ Item {
         case "dataset": Library.dataset = c.name; break
         case "covers": Library.coversReady = c.on; break
         case "sidebar": sidebarPinnedOpen = c.open; break
-        case "palette": c.open ? commander.open() : commander.close(); break
+        case "palette": c.open ? commander.summon() : commander.close(); break
         case "toast": App.toast(c.kind, c.title, c.detail); break
-        case "launch": Library.launch(Library.all[c.index]); break
+        case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
+        case "launch": Library.launch(Library.all[c.index], c.target); break
         case "running": Library.all[c.index].running = c.on; break
+        case "remove": Library.remove(Library.all[c.index]); break
+        case "background": forceBackground = c.on; break
+        case "warm": warmPages = c.on; break
         case "prop": {
-            const item = pages.itemFor(page) || instanceSlot.item
-            if (item)
-                item[c.name] = c.value
+            const name = page
+            pages.whenReady(name, item => { item[c.name] = c.value })
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
@@ -318,11 +458,17 @@ Item {
             if (social.item)
                 social.item.lab(c)
             break
+        case "probe": {
+            // What the open page says about itself, for a script that checks it.
+            const item = pages.itemFor(page)
+            return JSON.stringify(item && item.probe ? item.probe() : {})
+        }
         case "invoke": {
             // Calls a function on the open page, for states that need more than a property.
-            const target = pages.itemFor(page) || instanceSlot.item
-            if (target && typeof target[c.name] === "function")
-                target[c.name].apply(target, c.args || [])
+            pages.whenReady(page, target => {
+                if (typeof target[c.name] === "function")
+                    target[c.name].apply(target, c.args || [])
+            })
             break
         }
         }
