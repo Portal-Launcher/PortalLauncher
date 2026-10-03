@@ -4,31 +4,48 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "PaletteData.js" as PaletteData
 
-// Ctrl+K: type to find an instance, a page or an action, Enter to run it.
+// Ctrl+K: type to find an instance, a page, a setting, a friend or an action,
+// Enter to run it. Call summon() to open it; warm() builds it ahead of time.
 T.Popup {
     id: commander
 
-    signal navigate(string page)
+    signal navigate(string page, var args)
     signal openInstance(var instance)
 
     property var results: []
     property real listHeight: 0
 
+    // The library, read once per opening: lower-cased text to match against and
+    // the order of the last time each was played. Typing only filters it.
+    property var index: []
+    property int indexRevision: -1
+
+    // True while it is being shown once, off screen, to get everything built.
+    property bool warming: false
+    property bool warmed: false
+
     readonly property var commands: [
         { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => App.openLegacy("create") },
-        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover") : App.openLegacy("browse") },
+        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover", {}) : App.openLegacy("browse") },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", run: () => App.openLegacy("import") },
         { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", run: () => App.openLegacy("join") },
-        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", run: () => available("wardrobe") ? commander.navigate("wardrobe") : App.openLegacy("skins") },
-        { title: qsTr("Go to Home"), hint: "", icon: "house", keys: "Ctrl 1", page: "home", run: () => commander.navigate("home") },
-        { title: qsTr("Go to Library"), hint: "", icon: "library-big", keys: "Ctrl 2", page: "library", run: () => commander.navigate("library") },
-        { title: qsTr("Go to Friends"), hint: "", icon: "users", keys: "Ctrl 5", page: "friends", run: () => commander.navigate("friends") },
-        { title: qsTr("Settings"), hint: "", icon: "settings", keys: "Ctrl ,", run: () => commander.navigate("settings") },
+        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", run: () => Theme.dark = !Theme.dark },
         { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", run: () => App.openLegacy("instancesFolder") },
         { title: qsTr("Check for launcher updates"), hint: "", icon: "refresh-cw", keys: "", run: () => App.openLegacy("update") }
-    ].filter(c => c.page === undefined || available(c.page))
+    ]
+
+    readonly property var pageEntries: [
+        { page: "home", title: qsTr("Home"), icon: "house", keys: "Ctrl 1" },
+        { page: "library", title: qsTr("Library"), icon: "library-big", keys: "Ctrl 2" },
+        { page: "discover", title: qsTr("Discover"), icon: "compass", keys: "Ctrl 3" },
+        { page: "wardrobe", title: qsTr("Wardrobe"), icon: "shirt", keys: "Ctrl 4" },
+        { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
+        { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
+    ]
+    readonly property var settingsList: PaletteData.settingsEntries()
 
     // Pages without a backend yet (App.pages) are not offered here.
     function available(page) {
@@ -48,22 +65,50 @@ T.Popup {
         return total
     }
 
+    // Reads the library once and puts it in the order it was last played.
+    function buildIndex() {
+        if (indexRevision === Library.revision && index.length === Library.count)
+            return
+        const all = Library.all
+        const entries = []
+        for (let i = 0; i < all.length; i++) {
+            const inst = all[i]
+            entries.push({ inst: inst, hay: (inst.name + " " + inst.mcVersion + " " + inst.loader).toLowerCase(), last: inst.lastPlayed })
+        }
+        entries.sort((a, b) => b.last - a.last)
+        index = entries
+        indexRevision = Library.revision
+    }
+
+    // The best few matches in the index. It is already in recency order, so a
+    // tie goes to whatever was played last.
+    function topInstances(words, limit) {
+        if (words.length === 0)
+            return index.slice(0, limit)
+        const best = []
+        for (let i = 0; i < index.length; i++) {
+            const s = score(index[i].hay, words)
+            if (s < 0 || (best.length === limit && s <= best[best.length - 1].s))
+                continue
+            let at = best.length
+            while (at > 0 && best[at - 1].s < s)
+                at--
+            best.splice(at, 0, { s: s, e: index[i] })
+            if (best.length > limit)
+                best.pop()
+        }
+        return best.map(b => b.e)
+    }
+
     function refresh() {
         const words = input.text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
+        const typed = words.length > 0
         const out = []
-        const instances = Library.all.slice().sort((a, b) => b.lastPlayed - a.lastPlayed)
-        const found = []
-        for (const inst of instances) {
-            const s = words.length === 0 ? 0 : score(inst.name + " " + inst.mcVersion + " " + inst.loader, words)
-            if (s >= 0)
-                found.push({ s: s, inst: inst })
-        }
-        found.sort((a, b) => b.s - a.s)
-        const limit = words.length === 0 ? 4 : 7
-        for (let i = 0; i < Math.min(limit, found.length); i++) {
-            const inst = found[i].inst
+
+        for (const e of topInstances(words, typed ? 6 : 4)) {
+            const inst = e.inst
             out.push({
-                section: words.length === 0 ? qsTr("Jump back in") : qsTr("Instances"),
+                section: typed ? qsTr("Instances") : qsTr("Jump back in"),
                 title: inst.name,
                 hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed),
                 icon: "",
@@ -73,16 +118,64 @@ T.Popup {
                 alt: () => commander.openInstance(inst)
             })
         }
-        for (const c of commands) {
-            if (words.length === 0 || score(c.title + " " + c.hint, words) >= 0)
-                out.push({ section: qsTr("Actions"), title: c.title, hint: c.hint, icon: c.icon, image: "", keys: c.keys, run: c.run, alt: null })
+
+        let count = 0
+        for (const p of pageEntries) {
+            // Settings can always be asked for: until it is rebuilt the shell opens the older dialog.
+            if ((!available(p.page) && p.page !== "settings") || (typed && score(p.title, words) < 0))
+                continue
+            if (++count > (typed ? 4 : 6))
+                break
+            out.push({ section: qsTr("Pages"), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, run: () => commander.navigate(p.page, {}), alt: null })
         }
+
+        count = 0
+        for (const c of commands) {
+            if (typed && score(c.title + " " + c.hint, words) < 0)
+                continue
+            if (++count > (typed ? 5 : 5))
+                break
+            out.push({ section: qsTr("Actions"), title: c.title, hint: c.hint, icon: c.icon, image: "", keys: c.keys, run: c.run, alt: null })
+        }
+
+        if (typed && available("settings")) {
+            count = 0
+            for (const s of settingsList) {
+                if (score(s.text, words) < 0)
+                    continue
+                if (++count > 5)
+                    break
+                out.push({ section: qsTr("Settings"), title: s.title, hint: s.hint, icon: "settings", image: "", keys: "", run: () => commander.navigate("settings", { section: s.section }), alt: null })
+            }
+        }
+
+        if (typed && available("friends")) {
+            count = 0
+            for (const f of Friends.all) {
+                if (score(f.name, words) < 0)
+                    continue
+                if (++count > 4)
+                    break
+                out.push({
+                    section: qsTr("Friends"),
+                    title: f.name,
+                    hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
+                    icon: "user-round",
+                    image: f.avatar,
+                    keys: "",
+                    run: () => commander.navigate("friends", {}),
+                    alt: null
+                })
+            }
+        }
+
         let h = 12
         for (let i = 0; i < out.length; i++)
             h += i === 0 || out[i - 1].section !== out[i].section ? 70 : 44
         listHeight = out.length > 0 ? h : 220
         results = out
         list.currentIndex = 0
+        list.positionViewAtBeginning()
     }
 
     function runCurrent(alternate) {
@@ -96,19 +189,59 @@ T.Popup {
             r.run()
     }
 
+    // Opens it. A warm-up in progress is cut short first.
+    function summon() {
+        if (warming) {
+            warming = false
+            close()
+            Qt.callLater(open)
+            return
+        }
+        open()
+    }
+
+    // Shows it once where nobody can see it, so the first real opening finds the
+    // items built and the shadow drawn. Meant for a quiet moment after start.
+    function warm() {
+        if (warmed || visible)
+            return
+        warmed = true
+        buildIndex()
+        input.clear()
+        refresh()
+        warming = true
+        open()
+        warmDone.restart()
+    }
+
+    Timer {
+        id: warmDone
+        interval: 140
+        onTriggered: {
+            if (!commander.warming)
+                return
+            commander.close()
+            commander.warming = false
+        }
+    }
+
     parent: T.Overlay.overlay
     readonly property real top: Math.max(48, Math.round(parent.height * 0.14))
-    x: Math.round((parent.width - width) / 2)
+    x: warming ? -width - 100 : Math.round((parent.width - width) / 2)
     y: top
     width: Math.min(620, parent.width - 48)
-    implicitHeight: Math.min(63 + listHeight + 41, parent.height - top - 48)
-    modal: true
-    focus: true
+    // Never taller than the room under it, however many results there are.
+    implicitHeight: Math.max(160, Math.min(63 + listHeight + 41, parent.height - top - 24))
+    modal: !warming
+    focus: !warming
     padding: 0
-    closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+    closePolicy: warming ? T.Popup.NoAutoClose : T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
     onAboutToShow: {
+        if (warming)
+            return
         input.clear()
+        buildIndex()
         refresh()
         input.forceActiveFocus()
     }
@@ -184,7 +317,7 @@ T.Popup {
             Label {
                 visible: input.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Search instances, pages and actions")
+                text: qsTr("Search instances, pages, settings and actions")
                 font.pixelSize: 16
                 color: Theme.textDim
             }
@@ -297,9 +430,9 @@ T.Popup {
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.current && row.modelData.image !== "" ? qsTr("Enter to play") : row.modelData.keys
+                        text: row.current && row.modelData.keys === qsTr("Play") ? qsTr("Enter to play") : row.modelData.keys
                         role: "meta"
-                        color: row.current ? Theme.accentText : Theme.textDim
+                        color: row.current ? Theme.textMuted : Theme.textDim
                     }
                 }
             }
