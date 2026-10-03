@@ -139,6 +139,7 @@ Item {
             App.toast("error", qsTr("%1 could not be opened").arg(target.name), editor.document.error)
             return
         }
+        Wardrobe.holdEdit(target.skinId, editor.document)
         mode = "edit"
         editor.forceActiveFocus()
     }
@@ -161,6 +162,7 @@ Item {
             unsavedDialog.open()
             return
         }
+        Wardrobe.releaseEdit()
         mode = "browse"
         shelf.focusQuietly()
     }
@@ -177,13 +179,32 @@ Item {
         problems = []
     }
 
+    // What a scripted run can ask the page about itself.
+    function probe() {
+        return {
+            mode: mode,
+            tab: tab,
+            selected: selectedId,
+            skins: Wardrobe.skins.length,
+            hasUnsavedEdits: Wardrobe.hasUnsavedEdits,
+            unsavedSkinName: Wardrobe.unsavedSkinName,
+            focusItem: String(Window.window ? Window.window.activeFocusItem : ""),
+            pageFocus: activeFocus,
+            stageResting: stage.view.resting,
+            stageDrawing: stage.view.animating
+        }
+    }
+
     // Scripted runs reach the page and the fake backend through this.
     function lab(c) {
         switch (c.op) {
+        case "focusStage": stage.forceActiveFocus(); break
+        case "saveUnsaved": Wardrobe.saveUnsavedEdits(); break
+        case "discardUnsaved": Wardrobe.discardUnsavedEdits(); break
         case "select": select(c.skinId); break
         case "tab": tab = c.name; break
         case "edit": edit(Wardrobe.skinById(c.skinId || selectedId)); break
-        case "browse": mode = "browse"; break
+        case "browse": leaveEditor(true); break
         case "drop": addFile(String(c.file).indexOf(":") > 0 ? c.file : Wardrobe.skinDir + c.file); break
         case "dropPreview": dropPreview = c.on !== false; break
         case "pose": stage.pose = c.name; break
@@ -273,6 +294,17 @@ Item {
         function onLoadingChanged() {
             if (!Wardrobe.loading && page.selectedId === "")
                 page.selectDefault()
+        }
+        // The shell resolved unsaved edits before the app quits.
+        function onEditSaved(skin) {
+            if (page.mode !== "edit")
+                return
+            editor.skin = skin
+            page.lookSlim = skin.slim
+        }
+        function onEditsDiscarded() {
+            if (page.mode === "edit")
+                page.leaveEditor(true)
         }
     }
 
@@ -547,13 +579,12 @@ Item {
                 onDeleteRequested: skin => deleteDialog.show(skin)
             }
 
-            EmptyState {
+            EmptyWardrobe {
                 objectName: "noSkins"
                 y: problemBar.visible ? problemBar.y + problemBar.height : 0
                 width: parent.width
                 height: parent.height - y - 28
                 visible: page.tab === "skins" && Wardrobe.skins.length === 0
-                iconName: "shirt"
                 title: qsTr("No saved skins yet")
                 detail: qsTr("Keep the skins you like here and switch between them in one click. Add a PNG, look up a player, or drop a skin file anywhere on this page.")
 

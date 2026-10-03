@@ -111,7 +111,7 @@ Item {
                 shelf.moveSelection(shelf.columns)
             } else if (event.key === Qt.Key_Up) {
                 shelf.moveSelection(-shelf.columns)
-            } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && here) {
+            } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && here) {
                 shelf.wearRequested(here)
             } else if (event.key === Qt.Key_F2 && here) {
                 shelf.renameRequested(here)

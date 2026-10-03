@@ -1,7 +1,6 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import Portal.Skin
 
 // Fetches the skin a player wears right now and saves a copy of it.
 Dialog {
@@ -109,21 +108,14 @@ Dialog {
             anchors.fill: parent
             visible: dialog.phase === "found"
 
-            SkinView {
+            StillFigure {
                 id: preview
                 x: 14
                 y: 8
                 width: 86
-                height: parent.height - 14
-                source: dialog.phase === "found" ? Wardrobe.lookup.file : ""
+                height: Math.round(parent.height - 14)
+                file: dialog.phase === "found" ? Wardrobe.lookup.file : ""
                 slim: Wardrobe.lookup.slim
-                pose: "stand"
-                paused: true
-                yaw: 24
-                pitch: 7
-                fadeDuration: Theme.reduceMotion ? 0 : 140
-                holdPrevious: false
-                shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.3)
             }
             Column {
                 anchors.left: preview.right
