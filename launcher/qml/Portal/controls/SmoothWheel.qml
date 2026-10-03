@@ -19,6 +19,7 @@ WheelHandler {
     orientation: Qt.Vertical
 
     onWheel: event => {
+        Pace.touch()
         const f = flickable
         const top = f.originY - f.topMargin
         const bottom = Math.max(top, f.originY + f.contentHeight - f.height + f.bottomMargin)

@@ -12,6 +12,8 @@ T.MenuItem {
     readonly property color ink: !enabled ? Theme.textDisabled : destructive ? Theme.danger : Theme.text
 
     implicitHeight: 32
+    // A hidden item takes no room in the list.
+    height: visible ? implicitHeight : 0
     implicitWidth: row.implicitWidth + shortcutLabel.implicitWidth + 44
     leftPadding: 10
     rightPadding: 10

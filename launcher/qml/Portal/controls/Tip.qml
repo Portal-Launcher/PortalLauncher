@@ -12,12 +12,14 @@ Item {
     property bool shown: false
     // Where it appears relative to the owner: bottom, top or right
     property string side: "bottom"
+    // Milliseconds before it shows; -1 keeps the usual wait.
+    property int delay: -1
 
     function sync() {
         if (!parent)
             return
         if (shown && text.length > 0)
-            TipHost.request(parent, text, shortcut, side)
+            TipHost.request(parent, text, shortcut, side, delay)
         else
             TipHost.release(parent)
     }

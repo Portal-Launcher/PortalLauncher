@@ -29,7 +29,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
 
             SequentialAnimation on opacity {
-                running: pill.pulsing && pill.visible && !Theme.reduceMotion
+                running: pill.pulsing && pill.visible && !Theme.reduceMotion && !Pace.asleep
                 loops: Animation.Infinite
                 OpacityAnimator { from: 1; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
                 OpacityAnimator { from: 0.35; to: 1; duration: 900; easing.type: Easing.InOutSine }

@@ -74,7 +74,11 @@ T.Popup {
             topPadding: 22
             bottomPadding: 18
 
+            // The room the body has once the title and the buttons are in place.
+            readonly property real bodyRoom: Math.max(120, dialog.parent.height - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - actionGap.height - actionRow.height)
+
             Item {
+                id: titleBlock
                 width: parent.width
                 height: titleColumn.height
 
@@ -112,16 +116,41 @@ T.Popup {
                 }
             }
 
-            Item { width: 1; height: bodyColumn.children.length > 0 ? 18 : 0 }
-
-            Column {
-                id: bodyColumn
-                x: 24
-                width: parent.width - 48
-                spacing: 12
+            Item {
+                id: bodyGap
+                width: 1
+                height: bodyColumn.children.length > 0 ? 18 : 0
             }
 
-            Item { width: 1; height: actionRow.children.length > 0 ? 22 : 0 }
+            // A body taller than the window scrolls; the title and the buttons stay put.
+            Flickable {
+                id: bodyFlick
+                width: parent.width
+                height: Math.min(bodyColumn.height, layout.bodyRoom)
+                contentWidth: width
+                contentHeight: bodyColumn.height
+                clip: height < bodyColumn.height
+                interactive: bodyColumn.height > height
+                boundsBehavior: Flickable.StopAtBounds
+
+                ScrollBar.vertical: ScrollBar {}
+                SmoothWheel {
+                    flickable: bodyFlick
+                }
+
+                Column {
+                    id: bodyColumn
+                    x: 24
+                    width: bodyFlick.width - 48
+                    spacing: 12
+                }
+            }
+
+            Item {
+                id: actionGap
+                width: 1
+                height: actionRow.children.length > 0 ? 22 : 0
+            }
 
             Row {
                 id: actionRow

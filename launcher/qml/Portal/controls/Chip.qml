@@ -8,6 +8,12 @@ T.AbstractButton {
 
     property string iconName: ""
     property int count: -1
+    // A chip that filters or switches something should not compete with the
+    // page's one violet action. Quiet marks its on-state with a step of value
+    // and a border instead of the accent.
+    property bool quiet: false
+
+    readonly property color onInk: quiet ? Theme.text : Theme.accentInk
 
     checkable: true
     implicitHeight: Theme.controlHeightSm
@@ -29,14 +35,14 @@ T.AbstractButton {
                 visible: chip.iconName.length > 0
                 name: chip.iconName
                 size: 13
-                color: chip.checked ? Theme.accentInk : Theme.textMuted
+                color: chip.checked ? chip.onInk : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 text: chip.text
                 role: "small"
                 font.weight: Font.Medium
-                color: chip.checked ? Theme.accentInk : chip.hovered ? Theme.text : Theme.textMuted
+                color: chip.checked ? chip.onInk : chip.hovered ? Theme.text : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
@@ -44,7 +50,7 @@ T.AbstractButton {
                 text: chip.count
                 role: "small"
                 tabular: true
-                color: chip.checked ? Theme.alpha(Theme.accentInk, 0.65) : Theme.textDim
+                color: chip.checked ? Theme.alpha(chip.onInk, 0.65) : Theme.textDim
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -52,9 +58,9 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: height / 2
-        color: chip.checked ? Theme.accent : chip.down ? Theme.pressed : chip.hovered ? Theme.hover : Theme.raised
-        border.width: chip.checked ? 0 : 1
-        border.color: Theme.line
+        color: chip.checked ? (chip.quiet ? Theme.pressed : Theme.accent) : chip.down ? Theme.pressed : chip.hovered ? Theme.hover : Theme.raised
+        border.width: chip.checked && !chip.quiet ? 0 : 1
+        border.color: chip.checked ? Theme.lineStrong : Theme.line
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }

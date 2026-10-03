@@ -16,7 +16,7 @@ QtObject {
     // Moving from one control straight to the next should not wait again.
     property double lastShown: 0
 
-    function request(item, text, shortcut, side) {
+    function request(item, text, shortcut, side, delay) {
         owner = item
         host.text = text
         host.shortcut = shortcut
@@ -25,7 +25,7 @@ QtObject {
             popup.parent = item
             return
         }
-        wait.interval = Date.now() - lastShown < 400 ? 0 : 450
+        wait.interval = delay >= 0 ? delay : Date.now() - lastShown < 400 ? 0 : 450
         wait.restart()
     }
 

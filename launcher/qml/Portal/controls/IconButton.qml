@@ -13,7 +13,11 @@ T.Button {
     property real iconSize: 16
     property int extent: Theme.controlHeight
     property bool active: false
-    property color iconColor: active ? Theme.accentText : hovered || down ? Theme.text : Theme.textMuted
+    // Marks the on-state with a step of value instead of the accent.
+    property bool quiet: false
+    // Off while something the button opened is covering the place the tip would go.
+    property bool showTip: true
+    property color iconColor: active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
     property bool onImage: false
 
     implicitWidth: extent
@@ -48,7 +52,7 @@ T.Button {
             if (control.onImage)
                 return control.down ? Qt.rgba(0, 0, 0, 0.7) : control.hovered ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(0, 0, 0, 0.42)
             if (control.active)
-                return Theme.accentWash
+                return control.quiet ? Theme.pressed : Theme.accentWash
             return control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"
         }
 
@@ -64,6 +68,6 @@ T.Button {
     Tip {
         text: control.tip
         shortcut: control.shortcut
-        shown: control.hovered && !control.down
+        shown: control.hovered && !control.down && control.showTip
     }
 }
