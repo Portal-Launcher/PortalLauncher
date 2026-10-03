@@ -1,0 +1,364 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceSettings.h"
+
+#include <QFileInfo>
+#include <QSet>
+#include <algorithm>
+#include <cmath>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "HardwareInfo.h"
+#include "InstanceItem.h"
+#include "java/JavaInstall.h"
+#include "java/JavaInstallList.h"
+#include "settings/SettingsObject.h"
+
+namespace Portal {
+
+namespace {
+
+int snap(double value, int step)
+{
+    return static_cast<int>(std::round(value / step)) * step;
+}
+
+// Turns a group of settings into the instance's own, starting from what the
+// instance was using a moment ago, so switching one value on does not quietly
+// reset its neighbours to blank.
+void takeOver(SettingsObject* settings, const QString& gate, const QStringList& keys)
+{
+    if (settings->get(gate).toBool())
+        return;
+    QVariantList current;
+    for (const QString& key : keys)
+        current.append(settings->get(key));
+    settings->set(gate, true);
+    for (int i = 0; i < keys.size(); i++)
+        settings->set(keys.at(i), current.at(i));
+}
+
+const QStringList kMemoryKeys = { QStringLiteral("MinMemAlloc"), QStringLiteral("MaxMemAlloc"), QStringLiteral("PermGen"), QStringLiteral("LowMemWarning") };
+const QStringList kWindowKeys = { QStringLiteral("LaunchMaximized"), QStringLiteral("MinecraftWinWidth"), QStringLiteral("MinecraftWinHeight") };
+const QStringList kCommandKeys = { QStringLiteral("PreLoadCommand"), QStringLiteral("PreLaunchCommand"), QStringLiteral("WrapperCommand"),
+                                   QStringLiteral("PostExitCommand") };
+const QStringList kJavaArgKeys = { QStringLiteral("JvmArgs"), QStringLiteral("OptimizedGcArgs"), QStringLiteral("OptimizedGcPreset") };
+
+}  // namespace
+
+InstanceSettings::InstanceSettings(QObject* parent) : QObject(parent) {}
+
+QObject* InstanceSettings::instance() const
+{
+    return m_item;
+}
+
+void InstanceSettings::setInstance(QObject* instance)
+{
+    auto* item = qobject_cast<InstanceItem*>(instance);
+    if (item == m_item)
+        return;
+    m_item = item;
+    emit instanceChanged();
+    emit changed();
+}
+
+BaseInstance* InstanceSettings::base() const
+{
+    return m_item ? m_item->instance() : nullptr;
+}
+
+void InstanceSettings::put(const QString& key, const QVariant& value)
+{
+    if (BaseInstance* inst = base()) {
+        inst->settings()->set(key, value);
+        emit changed();
+    }
+}
+
+bool InstanceSettings::has(const QString& name) const
+{
+    // Everything else the page can ask about has no setting behind it here.
+    static const QSet<QString> real = { "notes", "memory", "java", "window", "gc", "commands", "worldBackups" };
+    return real.contains(name);
+}
+
+QString InstanceSettings::notes() const
+{
+    return base() ? base()->notes() : QString();
+}
+
+void InstanceSettings::setNotes(const QString& notes)
+{
+    if (base() && base()->notes() != notes) {
+        base()->setNotes(notes);
+        emit changed();
+    }
+}
+
+int InstanceSettings::systemMemoryMb() const
+{
+    const int ram = static_cast<int>(HardwareInfo::totalRamMiB());
+    return ram > 0 ? ram : 16384;
+}
+
+int InstanceSettings::ceilingFor(int systemMb)
+{
+    // A quarter of the RAM stays with the system.
+    return std::max(2048, snap(systemMb * 0.75, 512));
+}
+
+int InstanceSettings::memoryCeilingMb() const
+{
+    return ceilingFor(systemMemoryMb());
+}
+
+int InstanceSettings::recommendedFor(int modCount, int systemMb)
+{
+    if (modCount < 0)
+        return 4096;
+    const int wanted = modCount > 600 ? 10240 : modCount > 150 ? 8192 : modCount > 0 ? 4096 : 2048;
+    // Kept under half of the RAM so the PC stays usable while the game runs.
+    return std::max(2048, std::min(wanted, snap(systemMb / 2.0, 512)));
+}
+
+int InstanceSettings::memoryRecommendedMb() const
+{
+    return recommendedFor(m_item ? m_item->modCount() : -1, systemMemoryMb());
+}
+
+int InstanceSettings::memoryDefaultMb() const
+{
+    return APPLICATION->settings()->get("MaxMemAlloc").toInt();
+}
+
+int InstanceSettings::memoryMb() const
+{
+    return base() ? base()->settings()->get("MaxMemAlloc").toInt() : memoryDefaultMb();
+}
+
+void InstanceSettings::setMemoryMb(int mb)
+{
+    BaseInstance* inst = base();
+    if (!inst || mb == memoryMb())
+        return;
+    SettingsObject* settings = inst->settings();
+    if (mb == memoryDefaultMb()) {
+        settings->set(QStringLiteral("OverrideMemory"), false);
+    } else {
+        takeOver(settings, QStringLiteral("OverrideMemory"), kMemoryKeys);
+        settings->set(QStringLiteral("MaxMemAlloc"), mb);
+        // The game refuses to start with a minimum above the maximum.
+        if (settings->get(QStringLiteral("MinMemAlloc")).toInt() > mb)
+            settings->set(QStringLiteral("MinMemAlloc"), mb);
+    }
+    emit changed();
+}
+
+bool InstanceSettings::javaManaged() const
+{
+    BaseInstance* inst = base();
+    if (!inst)
+        return true;
+    SettingsObject* settings = inst->settings();
+    return !settings->get(QStringLiteral("OverrideJavaLocation")).toBool() || settings->get(QStringLiteral("AutomaticJava")).toBool();
+}
+
+void InstanceSettings::setJavaManaged(bool on)
+{
+    BaseInstance* inst = base();
+    if (!inst)
+        return;
+    SettingsObject* settings = inst->settings();
+    if (on) {
+        settings->set(QStringLiteral("AutomaticJava"), true);
+        settings->set(QStringLiteral("OverrideJavaLocation"), false);
+    } else {
+        const QString path = javaPath();
+        settings->set(QStringLiteral("AutomaticJava"), false);
+        settings->set(QStringLiteral("OverrideJavaLocation"), true);
+        settings->set(QStringLiteral("JavaPath"), path);
+    }
+    emit changed();
+}
+
+QString InstanceSettings::javaManagedVersion() const
+{
+    BaseInstance* inst = base();
+    const QString version = inst ? inst->settings()->get(QStringLiteral("JavaVersion")).toString() : QString();
+    return version.isEmpty() ? tr("The right Java") : tr("Java %1").arg(version);
+}
+
+QString InstanceSettings::javaPath() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("JavaPath")).toString() : QString();
+}
+
+void InstanceSettings::setJavaPath(const QString& path)
+{
+    BaseInstance* inst = base();
+    if (!inst)
+        return;
+    SettingsObject* settings = inst->settings();
+    settings->set(QStringLiteral("AutomaticJava"), false);
+    settings->set(QStringLiteral("OverrideJavaLocation"), true);
+    settings->set(QStringLiteral("JavaPath"), path);
+    emit changed();
+}
+
+QVariantList InstanceSettings::javaInstalls()
+{
+    JavaInstallList* list = APPLICATION->javalist();
+    auto read = [this, list] {
+        QVariantList out;
+        for (int i = 0; i < list->count(); i++) {
+            const auto java = std::dynamic_pointer_cast<JavaInstall>(list->at(i));
+            if (!java || java->path.isEmpty())
+                continue;
+            out.append(QVariantMap{ { "path", java->path }, { "label", tr("Java %1 (%2)").arg(java->id.toString(), java->arch) } });
+        }
+        if (out != m_javaInstalls) {
+            m_javaInstalls = out;
+            emit javaInstallsChanged();
+        }
+    };
+    if (list->isLoaded()) {
+        read();
+    } else if (!m_javaAsked) {
+        // The scan starts java to ask its version, so it only happens when the list is wanted.
+        m_javaAsked = true;
+        Task::Ptr task = list->getLoadTask();
+        connect(task.get(), &Task::finished, this, read);
+        task->start();
+    }
+    return m_javaInstalls;
+}
+
+bool InstanceSettings::fullscreen() const
+{
+    return base() && base()->settings()->get(QStringLiteral("LaunchMaximized")).toBool();
+}
+
+void InstanceSettings::setFullscreen(bool on)
+{
+    BaseInstance* inst = base();
+    if (!inst || on == fullscreen())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideWindow"), kWindowKeys);
+    inst->settings()->set(QStringLiteral("LaunchMaximized"), on);
+    emit changed();
+}
+
+int InstanceSettings::windowWidth() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("MinecraftWinWidth")).toInt() : 854;
+}
+
+void InstanceSettings::setWindowWidth(int width)
+{
+    BaseInstance* inst = base();
+    if (!inst || width == windowWidth())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideWindow"), kWindowKeys);
+    inst->settings()->set(QStringLiteral("MinecraftWinWidth"), width);
+    emit changed();
+}
+
+int InstanceSettings::windowHeight() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("MinecraftWinHeight")).toInt() : 480;
+}
+
+void InstanceSettings::setWindowHeight(int height)
+{
+    BaseInstance* inst = base();
+    if (!inst || height == windowHeight())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideWindow"), kWindowKeys);
+    inst->settings()->set(QStringLiteral("MinecraftWinHeight"), height);
+    emit changed();
+}
+
+bool InstanceSettings::boostFrames() const
+{
+    return base() && base()->settings()->get(QStringLiteral("OptimizedGcArgs")).toBool();
+}
+
+void InstanceSettings::setBoostFrames(bool on)
+{
+    BaseInstance* inst = base();
+    if (!inst || on == boostFrames())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideJavaArgs"), kJavaArgKeys);
+    inst->settings()->set(QStringLiteral("OptimizedGcArgs"), on);
+    emit changed();
+}
+
+QString InstanceSettings::preLaunchCommand() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("PreLaunchCommand")).toString() : QString();
+}
+
+void InstanceSettings::setPreLaunchCommand(const QString& command)
+{
+    BaseInstance* inst = base();
+    if (!inst || command == preLaunchCommand())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideCommands"), kCommandKeys);
+    inst->settings()->set(QStringLiteral("PreLaunchCommand"), command);
+    emit changed();
+}
+
+QString InstanceSettings::wrapperCommand() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("WrapperCommand")).toString() : QString();
+}
+
+void InstanceSettings::setWrapperCommand(const QString& command)
+{
+    BaseInstance* inst = base();
+    if (!inst || command == wrapperCommand())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideCommands"), kCommandKeys);
+    inst->settings()->set(QStringLiteral("WrapperCommand"), command);
+    emit changed();
+}
+
+QString InstanceSettings::postExitCommand() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("PostExitCommand")).toString() : QString();
+}
+
+void InstanceSettings::setPostExitCommand(const QString& command)
+{
+    BaseInstance* inst = base();
+    if (!inst || command == postExitCommand())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideCommands"), kCommandKeys);
+    inst->settings()->set(QStringLiteral("PostExitCommand"), command);
+    emit changed();
+}
+
+bool InstanceSettings::backupOnLaunch() const
+{
+    return base() && base()->settings()->get(QStringLiteral("BackupWorldsOnLaunch")).toBool();
+}
+
+void InstanceSettings::setBackupOnLaunch(bool on)
+{
+    if (base() && on != backupOnLaunch())
+        put(QStringLiteral("BackupWorldsOnLaunch"), on);
+}
+
+int InstanceSettings::backupKeep() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("WorldBackupKeep")).toInt() : 3;
+}
+
+void InstanceSettings::setBackupKeep(int keep)
+{
+    if (base() && keep != backupKeep())
+        put(QStringLiteral("WorldBackupKeep"), keep);
+}
+
+}  // namespace Portal

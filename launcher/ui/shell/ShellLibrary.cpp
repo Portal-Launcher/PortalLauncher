@@ -418,7 +418,7 @@ void Library::setCover(QObject* object, const QUrl& cover)
         const QFileInfo source(cover.toLocalFile());
         // The newest screenshot is what the automatic cover already shows, so
         // choosing it again (undoing a change, say) goes back to automatic.
-        if (screenshotCovers() && source.absoluteFilePath() == item->screenshotPath()) {
+        if (item->shotIsUsable() && source.absoluteFilePath() == item->screenshotPath()) {
             m_store->setCover(item->instanceId(), QString());
             item->notifyCover();
             return;

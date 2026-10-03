@@ -23,6 +23,18 @@ Item {
     // The last set that closed the game cleanly, and what going back to it would change.
     readonly property var lastGood: crash !== null && content.items.length > 0 ? content.lastGoodBefore(crash.when) : null
     readonly property var goodDiff: lastGood ? content.snapshotDiff(lastGood) : []
+    // The one action most likely to help: undo the update the crash began after, else turn the suspect off, else look at the log.
+    readonly property var recommended: {
+        if (canUndoUpdate)
+            return { key: "undo", icon: "undo-2", label: qsTr("Undo the %1 update").arg(culprit.name), run: () => tab.host.undoModUpdate(tab.culprit) }
+        if (crash !== null && crash.fixLabel.length > 0)
+            return { key: "fix", icon: "wrench", label: crash.fixLabel, run: () => tab.health.fix("crash") }
+        return { key: "log", icon: "scroll-text", label: qsTr("Show in the log"), run: () => tab.showCrash() }
+    }
+    readonly property int otherWays: (recommended.key === "undo" && crash !== null && crash.fixLabel.length > 0 ? 1 : 0)
+                                     + (recommended.key !== "log" && log.crashLine >= 0 ? 1 : 0)
+                                     + (member && host.detail.has("tellOwner") ? 1 : 0)
+                                     + (host.detail.has("hunt") ? 1 : 0)
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     property bool follow: true
@@ -107,7 +119,12 @@ Item {
         search.selectAll()
     }
 
-    Component.onCompleted: toEnd()
+    // The log is only read while this tab exists.
+    Component.onCompleted: {
+        log.active = true
+        toEnd()
+    }
+    Component.onDestruction: log.active = false
     onWrapChanged: if (follow) Qt.callLater(toEnd)
     onBarHeightChanged: if (follow) Qt.callLater(toEnd)
 
@@ -342,7 +359,8 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: tab.crash ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.ago(tab.crash.when).toLowerCase()).arg(tab.crash.afterSeconds) : ""
+                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.ago(tab.crash.when).toLowerCase()).arg(tab.crash.afterSeconds)
+                                                                    : qsTr("Crashed %1").arg(Format.ago(tab.crash.when).toLowerCase())) : ""
                     role: "title"
                 }
                 Label {
@@ -359,6 +377,7 @@ Item {
                     spacing: 8
 
                     Rectangle {
+                        visible: tab.crash !== null && tab.crash.suspect.length > 0
                         width: suspectLabel.implicitWidth + 16
                         height: Theme.controlHeightSm
                         radius: 6
@@ -372,46 +391,62 @@ Item {
                             color: Theme.danger
                         }
                     }
+                    // The one thing most likely to help, as the main action.
                     Button {
-                        id: fixButton
                         objectName: "crashFix"
                         size: "sm"
-                        iconName: "wrench"
-                        text: tab.crash ? tab.crash.fixLabel : ""
+                        variant: "primary"
+                        iconName: tab.recommended.icon
+                        text: tab.recommended.label
                         busy: tab.health.fixing === "crash"
-                        onClicked: tab.health.fix("crash")
+                        onClicked: tab.recommended.run()
                     }
                     Button {
-                        objectName: "crashUndoUpdate"
-                        visible: tab.canUndoUpdate
-                        size: "sm"
-                        iconName: "undo-2"
-                        text: tab.culprit ? qsTr("Undo the %1 update").arg(tab.culprit.name) : ""
-                        onClicked: tab.host.undoModUpdate(tab.culprit)
-                    }
-                    Button {
-                        objectName: "crashTellOwner"
-                        visible: tab.member
-                        size: "sm"
-                        iconName: tab.sharing.ownerTold ? "check" : "send"
-                        text: tab.sharing.ownerTold ? qsTr("Told %1").arg(tab.sharing.ownerName) : qsTr("Tell the owner")
-                        enabled: !tab.sharing.ownerTold
-                        tip: qsTr("Sends %1 the crash report and your mod list").arg(tab.sharing.ownerName)
-                        onClicked: tab.sharing.tellOwner()
-                    }
-                    Button {
+                        id: otherButton
+                        objectName: "crashOther"
+                        visible: tab.otherWays > 0
                         size: "sm"
                         variant: "ghost"
-                        text: qsTr("Show in log")
-                        onClicked: tab.showCrash()
-                    }
-                    Button {
-                        objectName: "startHunt"
-                        size: "sm"
-                        variant: "ghost"
-                        text: qsTr("Not it? Find the mod by elimination")
-                        visible: banner.width > 760
-                        onClicked: tab.host.startHunt()
+                        text: qsTr("Other ways")
+                        trailingIconName: "chevron-down"
+                        onClicked: otherMenu.popup(otherButton, 0, otherButton.height + 6)
+
+                        Menu {
+                            id: otherMenu
+                            width: 280
+                            MenuItem {
+                                objectName: "crashTurnOff"
+                                visible: tab.recommended.key === "undo" && tab.crash !== null && tab.crash.fixLabel.length > 0
+                                height: visible ? implicitHeight : 0
+                                text: tab.crash ? tab.crash.fixLabel : ""
+                                iconName: "wrench"
+                                onTriggered: tab.health.fix("crash")
+                            }
+                            MenuItem {
+                                visible: tab.recommended.key !== "log" && tab.log.crashLine >= 0
+                                height: visible ? implicitHeight : 0
+                                text: qsTr("Show it in the log")
+                                iconName: "scroll-text"
+                                onTriggered: tab.showCrash()
+                            }
+                            MenuItem {
+                                objectName: "crashTellOwner"
+                                visible: tab.member && tab.host.detail.has("tellOwner")
+                                height: visible ? implicitHeight : 0
+                                enabled: !tab.sharing.ownerTold
+                                text: tab.sharing.ownerTold ? qsTr("Told %1").arg(tab.sharing.ownerName) : qsTr("Tell the owner")
+                                iconName: tab.sharing.ownerTold ? "check" : "send"
+                                onTriggered: tab.sharing.tellOwner()
+                            }
+                            MenuItem {
+                                objectName: "startHunt"
+                                visible: tab.host.detail.has("hunt")
+                                height: visible ? implicitHeight : 0
+                                text: qsTr("Find the mod by elimination")
+                                iconName: "search"
+                                onTriggered: tab.host.startHunt()
+                            }
+                        }
                     }
                 }
                 Row {
@@ -566,6 +601,7 @@ Item {
                 }
                 Button {
                     objectName: "logUpload"
+                    visible: tab.host.detail.has("logUpload")
                     variant: "ghost"
                     iconName: "upload"
                     text: tab.width > 880 ? qsTr("Upload") : ""

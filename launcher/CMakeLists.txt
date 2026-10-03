@@ -1156,10 +1156,32 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ModrinthSharingPage.h
     ui/widgets/FriendsPanel.cpp
     ui/widgets/FriendsPanel.h
+    ui/shell/ContentImageProvider.cpp
+    ui/shell/ContentImageProvider.h
     ui/shell/IconImageProvider.cpp
     ui/shell/IconImageProvider.h
+    ui/shell/InstanceContent.cpp
+    ui/shell/InstanceContent.h
+    ui/shell/InstanceDetail.cpp
+    ui/shell/InstanceDetail.h
+    ui/shell/InstanceHealth.cpp
+    ui/shell/InstanceHealth.h
     ui/shell/InstanceItem.cpp
     ui/shell/InstanceItem.h
+    ui/shell/InstanceLog.cpp
+    ui/shell/InstanceLog.h
+    ui/shell/InstanceScreenshots.cpp
+    ui/shell/InstanceScreenshots.h
+    ui/shell/InstanceServers.cpp
+    ui/shell/InstanceServers.h
+    ui/shell/InstanceSettings.cpp
+    ui/shell/InstanceSettings.h
+    ui/shell/InstanceSharing.cpp
+    ui/shell/InstanceSharing.h
+    ui/shell/InstanceWorlds.cpp
+    ui/shell/InstanceWorlds.h
+    ui/shell/ShellNotice.h
+    ui/shell/ShellNull.h
     ui/shell/LibraryView.cpp
     ui/shell/LibraryView.h
     ui/shell/ShellCovers.cpp

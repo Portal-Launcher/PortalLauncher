@@ -11,6 +11,8 @@ Item {
 
     property var instance: null
     property var detail: null
+    // The page's accent: launch progress fills with it.
+    property color tint: Theme.accent
 
     signal settingsRequested()
 
@@ -78,7 +80,7 @@ Item {
                 bottomLeftRadius: Theme.radius
                 topRightRadius: width > parent.width - 4 ? Theme.radius : 0
                 bottomRightRadius: topRightRadius
-                color: Theme.alpha(Theme.accent, 0.38)
+                color: Theme.alpha(launcher.tint, 0.5)
 
                 Behavior on width {
                     NumberAnimation { duration: 120 }

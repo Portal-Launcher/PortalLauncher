@@ -13,7 +13,10 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "ContentImageProvider.h"
 #include "IconImageProvider.h"
+#include "InstanceContent.h"
+#include "InstanceDetail.h"
 #include "InstanceItem.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
@@ -68,6 +71,9 @@ void registerBackend()
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
+    qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
+    qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
+    qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
 }
 
@@ -120,6 +126,7 @@ bool Window::load()
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
+    m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

@@ -112,6 +112,8 @@ Item {
                         required property int index
                         readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
                         readonly property bool offersGoodSet: modelData.kind === "crash" && tab.goodDiff.length > 0
+                        // A long fix label would squeeze the words into a narrow column; it goes underneath instead.
+                        readonly property bool stackedFix: fixes.implicitWidth > width * 0.38
 
                         width: parent.width
                         height: top.height + (offersGoodSet ? goodSet.height + 14 : 0)
@@ -119,7 +121,7 @@ Item {
                         Item {
                             id: top
                             width: parent.width
-                            height: Math.max(54, words.height + 22)
+                            height: Math.max(54, words.height + 22 + (problem.stackedFix ? fixes.height + 10 : 0))
 
                             Rectangle {
                                 visible: problem.index > 0
@@ -136,8 +138,8 @@ Item {
                             Column {
                                 id: words
                                 x: 29
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - x - fixes.width - 14
+                                y: problem.stackedFix ? 12 : Math.round((parent.height - height) / 2)
+                                width: problem.stackedFix ? parent.width - x : parent.width - x - fixes.width - 14
                                 spacing: 2
 
                                 Label {
@@ -159,8 +161,8 @@ Item {
                             }
                             Row {
                                 id: fixes
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
+                                x: problem.stackedFix ? 29 : parent.width - width
+                                y: problem.stackedFix ? words.y + words.height + 10 : Math.round((parent.height - height) / 2)
                                 spacing: 4
 
                                 IconButton {
@@ -171,6 +173,7 @@ Item {
                                 }
                                 Button {
                                     objectName: "fix-" + problem.modelData.problemId
+                                    visible: problem.modelData.fixLabel.length > 0
                                     text: problem.modelData.fixLabel
                                     busy: problem.fixing
                                     enabled: tab.detail.health.fixing.length === 0 || problem.fixing
@@ -234,6 +237,16 @@ Item {
                 iconTone: tab.pendingUpdates.length > 0 ? Theme.accentText : Theme.textDim
                 note: tab.pendingUpdates.length > 0 ? qsTr("%1 available").arg(tab.pendingUpdates.length) : ""
                 trailing: [
+                    Button {
+                        objectName: "checkUpdates"
+                        visible: tab.pendingUpdates.length === 0 && tab.detail.has("updates")
+                        variant: "ghost"
+                        size: "sm"
+                        iconName: "refresh-cw"
+                        text: qsTr("Check for updates")
+                        busy: tab.detail.content.checking
+                        onClicked: tab.detail.content.check()
+                    },
                     Button {
                         visible: tab.pendingUpdates.length > 0
                         variant: "ghost"
@@ -332,7 +345,10 @@ Item {
                 Label {
                     visible: tab.pendingUpdates.length === 0
                     width: parent.width
-                    text: tab.detail.content.loading ? qsTr("Looking for updates") : qsTr("Everything is up to date. Changes you make can be undone from History on the Content tab.")
+                    text: tab.detail.content.loading ? qsTr("Looking for updates")
+                        : tab.detail.content.checking ? qsTr("Asking Modrinth and CurseForge")
+                        : tab.detail.content.checkedAt === 0 ? qsTr("Newer versions are looked for when you ask. Changes you make can be undone from History on the Content tab.")
+                        : qsTr("Everything is up to date. Changes you make can be undone from History on the Content tab.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -521,7 +537,7 @@ Item {
                 width: parent.width
                 title: qsTr("Playtime")
                 iconName: "clock"
-                note: qsTr("Last 14 days")
+                note: tab.detail.has("playtimeDaily") ? qsTr("Last 14 days") : ""
 
                 readonly property var days: tab.detail.playtimeDaily
                 readonly property int total: days.reduce((sum, v) => sum + v, 0)
@@ -532,13 +548,14 @@ Item {
 
                     Label {
                         id: totalLabel
-                        text: playPanel.total >= 60 ? Format.playtime(playPanel.total) : qsTr("Not played")
+                        text: tab.detail.has("playtimeDaily") ? (playPanel.total >= 60 ? Format.playtime(playPanel.total) : qsTr("Not played"))
+                                                              : (tab.inst && tab.inst.playtime >= 60 ? Format.playtime(tab.inst.playtime) : qsTr("Not played"))
                         role: "heading"
                         tabular: true
                     }
                     Label {
                         anchors.baseline: totalLabel.baseline
-                        text: tab.inst && tab.inst.playtime >= 60 ? qsTr("%1 in total").arg(Format.playtime(tab.inst.playtime)) : ""
+                        text: tab.detail.has("playtimeDaily") && tab.inst && tab.inst.playtime >= 60 ? qsTr("%1 in total").arg(Format.playtime(tab.inst.playtime)) : ""
                         role: "small"
                         color: Theme.textDim
                     }
@@ -549,8 +566,9 @@ Item {
                 }
                 Row {
                     id: chart
+                    visible: tab.detail.has("playtimeDaily")
                     width: parent.width
-                    height: 86
+                    height: tab.detail.has("playtimeDaily") ? 86 : 0
                     spacing: 5
 
                     Repeater {
@@ -609,6 +627,7 @@ Item {
                 iconName: "users"
 
                 readonly property var sharing: tab.detail.sharing
+                readonly property bool hasMembers: tab.detail.has("sharingMembers")
                 readonly property int behind: sharing.members.filter(m => !m.upToDate).length
 
                 Column {
@@ -628,7 +647,7 @@ Item {
                         objectName: "shareButton"
                         iconName: "send"
                         text: qsTr("Share with friends")
-                        onClicked: ShareFlow.share(tab.inst, "")
+                        onClicked: tab.host.share("")
                     }
                 }
 
@@ -640,7 +659,14 @@ Item {
                     Row {
                         spacing: 10
 
+                        Avatar {
+                            visible: !sharePanel.hasMembers
+                            size: 30
+                            name: sharePanel.sharing.ownName
+                            image: sharePanel.sharing.ownFace
+                        }
                         Row {
+                            visible: sharePanel.hasMembers
                             spacing: -7
                             Repeater {
                                 model: sharePanel.sharing.members.slice(0, 5)
@@ -660,11 +686,13 @@ Item {
                             spacing: 1
 
                             Label {
-                                text: Format.count(sharePanel.sharing.members.length, qsTr("1 person"), qsTr("%1 people")) + (sharePanel.sharing.role === "owner" ? qsTr(", you own it") : "")
+                                text: sharePanel.hasMembers ? Format.count(sharePanel.sharing.members.length, qsTr("1 person"), qsTr("%1 people")) + (sharePanel.sharing.role === "owner" ? qsTr(", you own it") : "")
+                                                            : (sharePanel.sharing.role === "owner" ? qsTr("You own this shared pack") : qsTr("You joined this shared pack"))
                                 role: "strong"
                             }
                             Label {
-                                text: qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
+                                text: sharePanel.hasMembers ? qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
+                                                            : (sharePanel.sharing.appliedVersion >= 0 ? qsTr("Version %1").arg(sharePanel.sharing.appliedVersion) : qsTr("Not pushed yet"))
                                 role: "small"
                                 color: Theme.textMuted
                             }
@@ -678,8 +706,13 @@ Item {
                             const s = sharePanel.sharing
                             if (s.busy)
                                 return s.role === "owner" ? qsTr("Pushing to your friends") : qsTr("Getting the update")
-                            if (s.role === "owner")
+                            if (s.role === "owner") {
+                                if (!sharePanel.hasMembers)
+                                    return s.pendingChanges > 0 ? qsTr("%1. Push to give your friends the changes.").arg(s.pendingDetail) : qsTr("Nothing new since the last push.")
                                 return s.pendingChanges > 0 ? qsTr("%1 changes not pushed yet: %2.").arg(s.pendingChanges).arg(s.pendingDetail) : qsTr("Everyone has your latest version.")
+                            }
+                            if (!sharePanel.hasMembers)
+                                return s.lastChange.length > 0 ? qsTr("The last update changed: %1.").arg(s.lastChange.slice(0, 3).join(", ")) : ""
                             return s.updateAvailable ? qsTr("The owner pushed changes you do not have yet.") : qsTr("You have the owner's latest version.")
                         }
                         color: Theme.textMuted
@@ -689,6 +722,7 @@ Item {
                     }
                     ProgressBar {
                         visible: sharePanel.sharing.busy
+                        tone: tab.host.tint
                         width: parent.width
                         value: sharePanel.sharing.progress
                     }
@@ -707,8 +741,8 @@ Item {
                         Button {
                             visible: sharePanel.sharing.role === "member"
                             iconName: "download"
-                            text: qsTr("Get update")
-                            enabled: sharePanel.sharing.updateAvailable
+                            text: sharePanel.hasMembers ? qsTr("Get update") : qsTr("Check for update")
+                            enabled: !sharePanel.hasMembers || sharePanel.sharing.updateAvailable
                             onClicked: sharePanel.sharing.pull()
                         }
                         Button {
@@ -717,7 +751,7 @@ Item {
                             objectName: "inviteButton"
                             iconName: "user-plus"
                             text: qsTr("Invite")
-                            onClicked: ShareFlow.share(tab.inst, "invite")
+                            onClicked: tab.host.share("invite")
                         }
                     }
                 }
@@ -727,6 +761,7 @@ Item {
             InstancePanel {
                 id: perfPanel
                 objectName: "performancePanel"
+                visible: tab.detail.has("performance")
                 width: parent.width
                 title: qsTr("Performance")
                 iconName: "gauge"
@@ -760,9 +795,10 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 40
+                    height: Math.max(40, boostWords.implicitHeight + 4)
 
                     Column {
+                        id: boostWords
                         width: parent.width - 54
                         spacing: 2
 
@@ -770,11 +806,14 @@ Item {
                             text: qsTr("Runtime boost")
                             role: "strong"
                         }
+                        // Long enough to wrap in a narrow card; it is never cut off.
                         Label {
                             width: parent.width
                             text: perfPanel.prefs.boost ? qsTr("On. Portal tunes Java for faster starts and steadier frames.") : qsTr("Off. The game runs with plain Java settings.")
                             role: "small"
                             color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
                         }
                     }
                     Switch {
@@ -914,6 +953,9 @@ Item {
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         activeFocusOnTab: true
+                        // Tab moves on to the next control instead of typing a tab.
+                        Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                        Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                         onTextChanged: {
                             if (activeFocus && tab.detail.settings.notes !== text) {
                                 tab.detail.settings.notes = text
