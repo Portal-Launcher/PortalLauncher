@@ -1,4 +1,5 @@
 #include <QDir>
+#include <QFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -40,38 +41,51 @@ class LinkTask : public Task {
    private:
     void executeTask() override
     {
+        // No privileged fallback here: a unit test must never ask for elevation.
+        // Tests that need real symlinks check symlinksAllowed() first and skip.
         if (!(*m_lnk)()) {
-#if defined Q_OS_WIN32
-            if (!m_useHard) {
-                qDebug() << "EXPECTED: Link failure, Windows requires permissions for symlinks";
-
-                qDebug() << "atempting to run with privelage";
-                connect(m_lnk, &FS::create_link::finishedPrivileged, this, [this](bool gotResults) {
-                    if (gotResults) {
-                        emitSucceeded();
-                    } else {
-                        qDebug() << "Privileged run exited without results!";
-                        emitFailed();
-                    }
-                });
-                m_lnk->runPrivileged();
-            } else {
-                qDebug() << "Link Failed!" << m_lnk->getOSError().value() << m_lnk->getOSError().message().c_str();
-            }
-#else
             qDebug() << "Link Failed!" << m_lnk->getOSError().value() << m_lnk->getOSError().message().c_str();
-#endif
-        } else {
-            emitSucceeded();
+            emitFailed(QString::fromStdString(m_lnk->getOSError().message()));
+            return;
         }
+        emitSucceeded();
     }
 
     FS::create_link* m_lnk;
-#if defined Q_OS_WIN32
-    bool m_useHard = false;
-#endif
     bool m_linkRecursive = true;
 };
+
+// Windows only lets a process create symlinks when Developer Mode is on or the
+// process is elevated. Probe once with a throwaway link instead of guessing.
+static bool symlinksAllowed()
+{
+#if defined Q_OS_WIN32
+    static const bool s_allowed = [] {
+        QTemporaryDir tempDir;
+        if (!tempDir.isValid())
+            return false;
+
+        const QString target = tempDir.filePath("target.txt");
+        QFile targetFile(target);
+        if (!targetFile.open(QIODevice::WriteOnly))
+            return false;
+        targetFile.write("symlink probe");
+        targetFile.close();
+
+        const QString link = tempDir.filePath("link.txt");
+        std::error_code err;
+        fs::create_symlink(fs::path(StringUtils::toStdString(target)), fs::path(StringUtils::toStdString(link)), err);
+        if (err)
+            return false;
+
+        fs::remove(fs::path(StringUtils::toStdString(link)), err);
+        return true;
+    }();
+    return s_allowed;
+#else
+    return true;
+#endif
+}
 
 class FileSystemTest : public QObject {
     Q_OBJECT
@@ -308,6 +322,9 @@ class FileSystemTest : public QObject {
 
     void test_link()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
@@ -402,6 +419,9 @@ class FileSystemTest : public QObject {
 
     void test_link_with_blacklist()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
@@ -448,6 +468,9 @@ class FileSystemTest : public QObject {
 
     void test_link_with_whitelist()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
@@ -495,6 +518,9 @@ class FileSystemTest : public QObject {
 
     void test_link_with_dot_hidden()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
@@ -542,6 +568,9 @@ class FileSystemTest : public QObject {
 
     void test_link_single_file()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QTemporaryDir tempDir;
         tempDir.setAutoRemove(true);
 
@@ -577,6 +606,9 @@ class FileSystemTest : public QObject {
 
     void test_link_with_max_depth()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
@@ -627,6 +659,9 @@ class FileSystemTest : public QObject {
 
     void test_link_with_no_max_depth()
     {
+        if (!symlinksAllowed())
+            QSKIP("Creating symlinks needs Developer Mode or elevation on Windows");
+
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
         auto f = [&folder]() {
             QTemporaryDir tempDir;
