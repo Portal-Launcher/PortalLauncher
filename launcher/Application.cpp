@@ -834,6 +834,16 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("UseDiscreteGpu", false);
         m_settings->registerSetting("UseZink", false);
 
+        // Portal Runtime, the performance layer. Nothing changes until the master switch is on.
+        m_settings->registerSetting("RuntimeBoost", false);
+        m_settings->registerSetting("RuntimeTunedJava", true);
+        m_settings->registerSetting("RuntimeLaunchTiming", true);
+        m_settings->registerSetting("RuntimeHighPerformanceGpu", true);
+        m_settings->registerSetting("RuntimeProcessTuning", true);
+        m_settings->registerSetting("RuntimeManagedMods", true);
+        m_settings->registerSetting("RuntimeModTier", "safe");
+        m_settings->registerSetting("RuntimeKeepReady", false);
+
         // Game time
         m_settings->registerSetting("ShowGameTime", true);
         m_settings->registerSetting("ShowGlobalGameTime", true);

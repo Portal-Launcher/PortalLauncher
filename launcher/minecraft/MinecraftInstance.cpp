@@ -237,6 +237,13 @@ void MinecraftInstance::loadSpecificSettings()
         m_settings->registerOverride(global_settings->getSetting("UseDiscreteGpu"), performanceOverride);
         m_settings->registerOverride(global_settings->getSetting("UseZink"), performanceOverride);
 
+        // Portal Runtime
+        auto runtimeOverride = m_settings->registerSetting("OverrideRuntime", false);
+        for (const char* key : { "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming", "RuntimeHighPerformanceGpu", "RuntimeProcessTuning",
+                                 "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady" }) {
+            m_settings->registerOverride(global_settings->getSetting(QString::fromLatin1(key)), runtimeOverride);
+        }
+
         // Miscellaneous
         auto miscellaneousOverride = m_settings->registerSetting("OverrideMiscellaneous", false);
         m_settings->registerOverride(global_settings->getSetting("CloseAfterLaunch"), miscellaneousOverride);
@@ -253,6 +260,9 @@ void MinecraftInstance::loadSpecificSettings()
             m_settings->set("InstanceType", "OneSix");
         }
     }
+
+    // Portal Runtime: where the frame meter writes (benchmarks), per instance only
+    m_settings->registerSetting("RuntimeFramesFile", "");
 
     // Join server on launch, this does not have a global override
     m_settings->registerSetting("JoinServerOnLaunch", false);
