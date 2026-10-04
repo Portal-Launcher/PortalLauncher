@@ -125,6 +125,8 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
 
 Discover::~Discover()
 {
+    if (Discovery::Prompts::active() == this)
+        Discovery::Prompts::setActive(nullptr);
     if (s_active == this)
         s_active = nullptr;
 }

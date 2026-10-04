@@ -660,8 +660,9 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     job->setProgress(0.15);
     run->files.reset(new Discovery::FilesTask(steps, run->target.mcVersion, run->target.loader));
     Discovery::FilesTask* task = run->files.get();
-    connect(task, &Task::progress, this, [job](qint64 current, qint64 total) {
-        if (total > 0)
+    connect(task, &Task::progress, this, [run, job](qint64 current, qint64 total) {
+        // A cancelled job is gone; its task may still say a last word.
+        if (!run->cancelled && total > 0)
             job->setProgress(0.15 + 0.75 * static_cast<double>(current) / static_cast<double>(total));
     });
     connect(task, &Task::succeeded, this, [run, job, done, this] {
@@ -990,11 +991,13 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
     m_createdId.clear();
     Discovery::Prompts::setActive(this);
 
-    connect(staged, &Task::progress, this, [job](qint64 current, qint64 total) {
-        if (total > 0)
+    connect(staged, &Task::progress, this, [run, job](qint64 current, qint64 total) {
+        if (!run->cancelled && total > 0)
             job->setProgress(0.08 + 0.88 * static_cast<double>(current) / static_cast<double>(total));
     });
-    connect(staged, &Task::status, this, [job](QString text) {
+    connect(staged, &Task::status, this, [run, job](QString text) {
+        if (run->cancelled)
+            return;
         // The task's own words for what it is doing, without the trailing dots.
         while (text.endsWith(QLatin1Char('.')))
             text.chop(1);
@@ -1002,6 +1005,11 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
             job->setStage(text);
     });
     connect(staged, &Task::succeeded, this, [this, run, job, update] {
+        // Cancelled too late to stop it: the instance is there, the job is not.
+        if (run->cancelled) {
+            bump();
+            return;
+        }
         const QString id = update ? run->instanceId : m_createdId;
         const InstanceItem* item = m_library->itemFor(id);
         BaseInstance* made = APPLICATION->instances()->getInstanceById(id);
