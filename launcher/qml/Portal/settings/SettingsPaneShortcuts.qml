@@ -8,14 +8,19 @@ SettingsSection {
     title: qsTr("Shortcuts")
     intro: qsTr("Everything in Portal can be reached from the keyboard. These are the keys worth knowing.")
 
+    // A page that this build does not offer has no key either.
+    function offered(row) {
+        return row.page === undefined || App.pages.indexOf(row.page) >= 0
+    }
+
     readonly property var areas: [
         { title: qsTr("Getting around"), rows: [
             { text: qsTr("Search or jump to anything"), keys: ["Ctrl+K", "Ctrl+P"] },
-            { text: qsTr("Home"), keys: ["Ctrl+1"] },
-            { text: qsTr("Library"), keys: ["Ctrl+2"] },
-            { text: qsTr("Discover"), keys: ["Ctrl+3"] },
-            { text: qsTr("Wardrobe"), keys: ["Ctrl+4"] },
-            { text: qsTr("Friends"), keys: ["Ctrl+5"] },
+            { text: qsTr("Home"), keys: ["Ctrl+1"], page: "home" },
+            { text: qsTr("Library"), keys: ["Ctrl+2"], page: "library" },
+            { text: qsTr("Discover"), keys: ["Ctrl+3"], page: "discover" },
+            { text: qsTr("Wardrobe"), keys: ["Ctrl+4"], page: "wardrobe" },
+            { text: qsTr("Friends"), keys: ["Ctrl+5"], page: "friends" },
             { text: qsTr("Settings"), keys: ["Ctrl+,"] },
             { text: qsTr("Back to the previous page"), keys: ["Alt+Left"] },
             { text: qsTr("Forward again"), keys: ["Alt+Right"] },
@@ -53,7 +58,7 @@ SettingsSection {
             title: modelData.title
 
             Repeater {
-                model: area.modelData.rows
+                model: area.modelData.rows.filter(row => pane.offered(row))
 
                 SettingRow {
                     required property var modelData

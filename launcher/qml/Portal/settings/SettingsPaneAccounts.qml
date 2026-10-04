@@ -11,6 +11,11 @@ SettingsSection {
     legacyLabel: qsTr("Offline and other accounts")
 
     readonly property bool waiting: Accounts.signInState === "waiting"
+    readonly property bool failed: Accounts.signInState === "failed"
+    // Microsoft has answered: there is a code to enter.
+    readonly property bool hasCode: waiting && Accounts.signInCode.length > 0
+    // "microsoft.com/link", for saying where the code goes.
+    readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
 
     SettingsGroup {
         title: qsTr("Minecraft")
@@ -29,7 +34,7 @@ SettingsSection {
                 readonly property bool renewing: pane.waiting && Accounts.signInAccount === modelData.accountId
 
                 label: modelData.name
-                description: renewing ? qsTr("Waiting for you to finish signing in in your browser.")
+                description: renewing ? qsTr("Signing in again. The code is just below.")
                            : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")
                            : qsTr("%1 account").arg(modelData.kind)
                 keywords: "account microsoft minecraft sign in out default " + modelData.kind
@@ -59,6 +64,7 @@ SettingsSection {
                 Button {
                     visible: accountRow.expired
                     size: "sm"
+                    enabled: !pane.waiting
                     busy: accountRow.renewing
                     text: qsTr("Sign in again")
                     onClicked: Accounts.beginSignIn(accountRow.modelData.accountId)
@@ -89,37 +95,106 @@ SettingsSection {
 
         SettingRow {
             label: Accounts.count === 0 ? qsTr("Add your Minecraft account") : qsTr("Add another account")
-            description: qsTr("Portal opens Microsoft's sign-in page in your browser. Your password goes to Microsoft and never passes through Portal.")
-            keywords: "account microsoft add sign in login new"
+            description: qsTr("Microsoft gives Portal a short code, and you enter it on Microsoft's own page in your browser. Your password goes to Microsoft and never passes through Portal.")
+            keywords: "account microsoft add sign in login new code"
             iconName: "user-round-plus"
 
             Button {
                 objectName: "addAccountButton"
-                visible: !(pane.waiting && Accounts.signInAccount.length === 0)
                 variant: Accounts.count === 0 ? "primary" : "secondary"
                 enabled: !pane.waiting
                 iconName: "plus"
                 text: qsTr("Add account")
                 onClicked: Accounts.beginSignIn("")
             }
+
+            notes: SettingsNote {
+                visible: Accounts.count === 0 && Accounts.signInState === "idle"
+                tone: "warning"
+                text: qsTr("You need an account that owns Minecraft before you can play.")
+            }
+        }
+
+        // The sign-in itself, while one is going on: first the wait for Microsoft's
+        // code, then the code and where it goes, or what went wrong.
+        SettingRow {
+            id: signInRow
+            objectName: "signInRow"
+            present: pane.waiting || pane.failed
+            label: pane.failed ? qsTr("Signing in did not work")
+                 : pane.hasCode ? qsTr("Enter this code on Microsoft's page")
+                 : qsTr("Asking Microsoft for a sign-in code")
+            description: pane.failed ? Accounts.signInError
+                       : pane.hasCode ? qsTr("Your browser opened %1 with the code filled in. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
+                       : qsTr("This only takes a moment.")
+            keywords: "account microsoft sign in code device login"
+            iconName: pane.failed ? "circle-alert" : "key-round"
+
             Button {
-                visible: pane.waiting && Accounts.signInAccount.length === 0
-                text: qsTr("Cancel")
+                visible: pane.failed
+                objectName: "signInRetry"
+                text: qsTr("Try again")
+                onClicked: Accounts.beginSignIn(Accounts.signInAccount)
+            }
+            Button {
+                objectName: "signInCancel"
+                variant: "ghost"
+                text: pane.failed ? qsTr("Close") : qsTr("Cancel")
                 onClicked: Accounts.cancelSignIn()
             }
 
-            notes: [
-                SettingsNote {
-                    visible: pane.waiting && Accounts.signInAccount.length === 0
-                    busy: true
-                    text: qsTr("Waiting for you to finish signing in in your browser. This page updates by itself.")
-                },
-                SettingsNote {
-                    visible: Accounts.count === 0 && !pane.waiting
-                    tone: "warning"
-                    text: qsTr("You need an account that owns Minecraft before you can play.")
+            notes: SettingsNote {
+                visible: pane.waiting
+                busy: true
+                text: pane.hasCode ? qsTr("Waiting for you to finish in your browser.") : qsTr("Waiting for Microsoft.")
+            }
+
+            below: Row {
+                visible: pane.hasCode
+                spacing: 10
+
+                Rectangle {
+                    width: codeText.implicitWidth + 36
+                    height: 46
+                    radius: Theme.radius
+                    color: Theme.window
+                    border.width: 1
+                    border.color: Theme.lineStrong
+
+                    Text {
+                        id: codeText
+                        objectName: "signInCode"
+                        anchors.centerIn: parent
+                        text: Accounts.signInCode
+                        color: Theme.text
+                        font.family: Theme.fontMono
+                        font.pixelSize: 22
+                        font.weight: Font.Medium
+                        font.letterSpacing: 3
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("Sign-in code %1").arg(Accounts.signInCode.split("").join(" "))
+                    }
                 }
-            ]
+                Button {
+                    objectName: "signInCopy"
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconName: "copy"
+                    text: qsTr("Copy code")
+                    onClicked: {
+                        Accounts.copySignInCode()
+                        App.toast("success", qsTr("Code copied"), "")
+                    }
+                }
+                Button {
+                    objectName: "signInOpen"
+                    anchors.verticalCenter: parent.verticalCenter
+                    variant: "ghost"
+                    text: qsTr("Open the page again")
+                    trailingIconName: "arrow-up-right"
+                    tip: Accounts.signInLink
+                    onClicked: Accounts.openSignInPage()
+                }
+            }
         }
     }
 
@@ -129,23 +204,29 @@ SettingsSection {
 
         SettingRow {
             id: modrinthRow
-            label: Friends.signedIn ? Friends.me.name : qsTr("Not signed in")
-            description: Friends.signedIn ? qsTr("Friends see you under this name.") : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
+            label: Accounts.modrinthSignedIn ? Accounts.modrinthName : qsTr("Not signed in")
+            description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
+                       : Accounts.modrinthSignedIn ? qsTr("Friends see you under this name.")
+                       : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
             keywords: "modrinth friends sharing account sign in out"
 
             lead: Avatar {
-                name: Friends.signedIn ? Friends.me.name : "?"
-                image: Friends.signedIn ? Friends.me.avatar : ""
+                name: Accounts.modrinthSignedIn ? Accounts.modrinthName : "?"
                 size: 36
             }
 
             Button {
                 objectName: "modrinthButton"
-                variant: Friends.signedIn ? "ghost" : "secondary"
-                size: Friends.signedIn ? "sm" : "md"
-                busy: Friends.signingIn
-                text: Friends.signedIn ? qsTr("Sign out") : qsTr("Sign in with Modrinth")
-                onClicked: Friends.signedIn ? Friends.signOut() : Friends.signIn()
+                visible: !Accounts.modrinthSigningIn
+                variant: Accounts.modrinthSignedIn ? "ghost" : "secondary"
+                size: Accounts.modrinthSignedIn ? "sm" : "md"
+                text: Accounts.modrinthSignedIn ? qsTr("Sign out") : qsTr("Sign in with Modrinth")
+                onClicked: Accounts.modrinthSignedIn ? Accounts.modrinthSignOut() : Accounts.modrinthSignIn()
+            }
+            Button {
+                visible: Accounts.modrinthSigningIn
+                text: qsTr("Cancel")
+                onClicked: Accounts.modrinthCancelSignIn()
             }
         }
     }

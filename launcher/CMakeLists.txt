@@ -1352,6 +1352,26 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/AppearanceValues.cpp
+    portalsettings/AppearanceValues.h
+    portalsettings/CreditsParser.cpp
+    portalsettings/CreditsParser.h
+    portalsettings/DiskScan.cpp
+    portalsettings/DiskScan.h
+    portalsettings/InstanceArchive.cpp
+    portalsettings/InstanceArchive.h
+    portalsettings/MemoryAdvice.cpp
+    portalsettings/MemoryAdvice.h
+    portalsettings/StorageMath.cpp
+    portalsettings/StorageMath.h
+    portalsettings/UpdateProbe.cpp
+    portalsettings/UpdateProbe.h
+    ui/shell/SettingsBackend.cpp
+    ui/shell/SettingsBackend.h
+    ui/shell/SettingsRuntime.h
+    ui/shell/SettingsStorage.cpp
+    ui/shell/SettingsStorage.h
 )
 
 if (APPLE)

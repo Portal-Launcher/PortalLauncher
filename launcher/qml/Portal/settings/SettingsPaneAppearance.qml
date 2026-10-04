@@ -7,7 +7,7 @@ SettingsSection {
 
     title: qsTr("Appearance")
     intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
-    legacyPage: "appearance"
+    legacyPage: "appearance-settings"
 
     SettingsGroup {
         title: qsTr("Look")
@@ -73,6 +73,7 @@ SettingsSection {
             label: qsTr("Interface size")
             description: qsTr("Makes text and controls larger or smaller, from 90 to 125 percent.")
             keywords: "scale zoom dpi big small font size percent"
+            present: Settings.has.uiScale === true
             store: Settings
             settingKey: "uiScale"
             defaultText: "100%"
@@ -123,13 +124,14 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Library")
-        caption: qsTr("How the library looks when you open it. You can still switch views there at any time.")
+        title: Settings.has.libraryView === true ? qsTr("Library") : qsTr("Sidebar")
+        caption: Settings.has.libraryView === true ? qsTr("How the library looks when you open it. You can still switch views there at any time.") : ""
 
         SettingsChoiceRow {
             label: qsTr("Show instances as")
             description: qsTr("A grid of cards with cover art, or a compact list with more detail per row.")
             keywords: "grid list view layout"
+            present: Settings.has.libraryView === true
             store: Settings
             settingKey: "libraryView"
             options: [
@@ -142,6 +144,7 @@ SettingsSection {
             label: qsTr("Cover art")
             description: qsTr("Each instance card shows a picture. Turn this off for plain cards that fit more on screen.")
             keywords: "image picture banner cards"
+            present: Settings.has.libraryCovers === true
             store: Settings
             settingKey: "libraryCovers"
             dim: Settings.libraryView === "list"
@@ -151,6 +154,7 @@ SettingsSection {
             label: qsTr("Card size")
             description: Settings.libraryView === "list" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
             keywords: "grid cards small medium large"
+            present: Settings.has.cardSize === true
             store: Settings
             settingKey: "cardSize"
             dim: Settings.libraryView === "list"

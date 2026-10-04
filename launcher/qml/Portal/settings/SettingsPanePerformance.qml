@@ -9,7 +9,7 @@ SettingsSection {
 
     title: qsTr("Performance")
     intro: qsTr("What Portal changes when it starts the game, in plain words. Switch off any part you do not want, and measure what it does on this PC.")
-    legacyPage: "java"
+    legacyPage: "java-settings"
     legacyLabel: qsTr("Java arguments")
 
     // The instance the details and the measurement are about.
