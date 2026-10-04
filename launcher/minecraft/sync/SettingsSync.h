@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - settings sync
+ *
+ *  What the launcher talks to. Two calls matter at run time:
+ *
+ *      beforeLaunch(instance)  just before the game starts
+ *      afterExit(instance)     after the game has exited and written its files
+ *
+ *  Both are synchronous and quick: the work is a few small files per
+ *  instance. The rest is for a settings page and for tests.
+ */
+#pragma once
+
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
+#include <functional>
+
+#include "minecraft/sync/SyncEngine.h"
+#include "minecraft/sync/SyncStore.h"
+#include "minecraft/sync/SyncTypes.h"
+
+namespace Sync {
+
+class SettingsSync {
+   public:
+    /**
+     * `storeDir` holds the shared values, the history and one baseline per
+     * instance. `backupRoot` is where every apply puts its timestamped backup.
+     * Both are created on first write.
+     */
+    SettingsSync(const QString& storeDir, const QString& backupRoot);
+    // the engine points into this object, so it must stay where it was made
+    SettingsSync(const SettingsSync&) = delete;
+    SettingsSync& operator=(const SettingsSync&) = delete;
+
+    // ---- what the launcher hands over ------------------------------------
+    void setConfig(const Config& config) { m_config = config; }
+    const Config& config() const { return m_config; }
+    /** Not owned. Without it the server list is left alone, everything else works. */
+    void setMergeHook(WholeFileMerger* merger) { m_env.merger = merger; }
+    /** A backup folder per instance, for a launcher that keeps them inside the instance. Replaces the one given to the constructor. */
+    void setBackupRootFor(std::function<QString(const Participant&)> backupRootFor) { m_env.backupRootFor = std::move(backupRootFor); }
+    /** For tests: the engine reads time from here instead of the system clock. */
+    void setClock(std::function<QDateTime()> clock) { m_env.clock = std::move(clock); }
+
+    // ---- the two calls ---------------------------------------------------
+    /**
+     * Catches up on changes the game made that nobody harvested (a crash, a
+     * killed launcher), then plans and applies the shared values for this
+     * instance. Never throws and never asks anything; look at the outcomes.
+     */
+    LaunchStepResult beforeLaunch(const Participant& instance);
+
+    /** Takes the instance's own changes into the shared values. */
+    HarvestResult afterExit(const Participant& instance);
+
+    /**
+     * The same, for changes made earlier: `playedAt` is when the instance was last
+     * played, which decides who wins when two instances changed the same value.
+     * For a settings page that looks at instances whose session nobody harvested.
+     */
+    HarvestResult harvest(const Participant& instance, const QDateTime& playedAt);
+
+    // ---- for a settings page ---------------------------------------------
+    /** What beforeLaunch would change now, without changing anything. */
+    Plan plan(const Participant& instance) const;
+    QList<Plan> planAll(const QList<Participant>& instances) const;
+    ApplyResult apply(const Plan& plan);
+
+    /** Newest first. Undone entries stay listed until they are pruned. */
+    QList<HistoryEntry> history() const;
+    UndoResult undo(const QString& historyId, bool force = false);
+
+    // ---- the store -------------------------------------------------------
+    SyncStore::LoadState storeState() const { return m_store.loadState(); }
+    const SyncStore& store() const { return m_store; }
+    /** Reads the store file again, for when something else may have written it. */
+    void reloadStore();
+
+   private:
+    SyncStore m_store;
+    Config m_config;
+    Environment m_env;
+    SyncEngine m_engine;
+};
+
+}  // namespace Sync

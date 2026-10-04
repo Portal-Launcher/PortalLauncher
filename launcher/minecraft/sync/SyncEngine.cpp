@@ -1,0 +1,989 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "minecraft/sync/SyncEngine.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QObject>
+#include <QSaveFile>
+
+#include <algorithm>
+#include <map>
+
+#include "minecraft/sync/OptionsDocument.h"
+#include "minecraft/sync/SyncRules.h"
+#include "minecraft/sync/SyncValues.h"
+
+namespace Sync {
+
+namespace {
+
+#ifdef Q_OS_WIN
+constexpr Qt::CaseSensitivity PathCase = Qt::CaseInsensitive;
+#else
+constexpr Qt::CaseSensitivity PathCase = Qt::CaseSensitive;
+#endif
+
+QByteArray hashOf(const QByteArray& bytes)
+{
+    return QCryptographicHash::hash(bytes, QCryptographicHash::Sha1);
+}
+
+QString hashText(const QByteArray& hash)
+{
+    return QString::fromLatin1(hash.toHex());
+}
+
+// QSaveFile writes next to the target and renames on commit, so a failure at
+// any point leaves the old file exactly as it was.
+bool writeAtomic(const QString& path, const QByteArray& bytes, QString* error)
+{
+    QString problem;
+    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
+        problem = QObject::tr("could not create the folder");
+    } else {
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+            problem = file.errorString();
+    }
+    if (problem.isEmpty())
+        return true;
+    if (error)
+        *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), problem);
+    return false;
+}
+
+struct LoadedFile {
+    bool exists = false;
+    QByteArray bytes;
+    OptionsDocument doc;
+
+    /** SHA-1 of the bytes, empty when there is no file. Worked out when first asked: most files are only read. */
+    const QByteArray& hash() const
+    {
+        if (!m_hashed) {
+            m_hash = exists ? hashOf(bytes) : QByteArray();
+            m_hashed = true;
+        }
+        return m_hash;
+    }
+
+   private:
+    mutable QByteArray m_hash;
+    mutable bool m_hashed = false;
+};
+
+/** One instance's files, each read at most once, and the first read error kept. */
+class InstanceView {
+   public:
+    explicit InstanceView(const QString& gameDir) : m_dir(gameDir) {}
+
+    QString pathOf(const QString& file) const { return QDir(m_dir).filePath(file); }
+    bool failed() const { return !m_error.isEmpty(); }
+    const QString& error() const { return m_error; }
+
+    const LoadedFile& file(const QString& path)
+    {
+        auto it = m_files.find(path);
+        if (it == m_files.end())
+            it = m_files.emplace(path, read(path)).first;
+        return it->second;
+    }
+
+    /** Names in one of the instance's folders, "resourcepacks" for instance. */
+    const QSet<QString>& namesIn(const QString& folder)
+    {
+        auto it = m_folders.find(folder);
+        if (it == m_folders.end()) {
+            const QStringList names = QDir(pathOf(folder)).entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+            it = m_folders.emplace(folder, QSet<QString>(names.cbegin(), names.cend())).first;
+        }
+        return it->second;
+    }
+
+    /** Whether any key bind carries a modifier: only then do we know the loader reads them. */
+    bool writesKeyModifiers()
+    {
+        if (m_modifiers < 0) {
+            m_modifiers = 0;
+            const OptionsDocument& doc = file(Files::Options).doc;
+            for (const QString& key : doc.keys()) {
+                if (!isKeyBind(key))
+                    continue;
+                const ValueShape shape = shapeOf(key, doc.value(key));
+                if (shape == ValueShape::KeyNameWithModifier || shape == ValueShape::KeyCodeWithModifier) {
+                    m_modifiers = 1;
+                    break;
+                }
+            }
+        }
+        return m_modifiers == 1;
+    }
+
+   private:
+    LoadedFile read(const QString& path)
+    {
+        LoadedFile loaded;
+        const QString full = pathOf(path);
+        QFile file(full);
+        if (!file.open(QIODevice::ReadOnly)) {
+            // not being there is normal (no such mod), being there and not opening is a lock or a permission
+            if (file.exists())
+                fail(full, file.errorString());
+            return loaded;
+        }
+        loaded.bytes = file.readAll();
+        if (file.error() != QFileDevice::NoError) {
+            fail(full, file.errorString());
+            loaded.bytes.clear();
+            return loaded;
+        }
+        loaded.exists = true;
+        const SyncFile* spec = findSyncFile(path);
+        if (spec && !spec->wholeFile)
+            loaded.doc = OptionsDocument::parse(loaded.bytes, spec->syntax);
+        return loaded;
+    }
+
+    void fail(const QString& path, const QString& why)
+    {
+        // a file we cannot read is usually one the game still holds open
+        if (m_error.isEmpty())
+            m_error = QObject::tr("%1 could not be read: %2").arg(QDir::toNativeSeparators(path), why);
+    }
+
+    QString m_dir;
+    QString m_error;
+    std::map<QString, LoadedFile> m_files;
+    std::map<QString, QSet<QString>> m_folders;
+    int m_modifiers = -1;
+};
+
+bool isStarted(const LoadedFile& options)
+{
+    return options.exists && !options.doc.isBlank();
+}
+
+/** Every synced value an instance has right now, which is what "applied" means for the next harvest. */
+Snapshot snapshotOf(InstanceView& view)
+{
+    Snapshot out;
+    for (const SyncFile& spec : syncFiles()) {
+        const LoadedFile& file = view.file(spec.path);
+        if (!file.exists)
+            continue;
+        if (spec.wholeFile) {
+            out[spec.path].insert(WholeFileKey, hashText(file.hash()));
+            continue;
+        }
+        if (!file.doc.isValid())
+            continue;
+        QHash<QString, QString>& keys = out[spec.path];
+        for (const QString& key : file.doc.keys()) {
+            if (categoryFor(spec.path, key) != Category::None)
+                keys.insert(key, file.doc.value(key));
+        }
+    }
+    return out;
+}
+
+enum class Role {
+    Receives,  // plan and apply
+    Gives,     // harvest
+};
+
+Outcome gate(const Config& config, const Participant& instance, Role role)
+{
+    if (config.optedOut.contains(instance.id))
+        return Outcome::OptedOut;
+    if (config.policy == ConflictPolicy::FixedSource) {
+        const bool isSource = !config.fixedSourceId.isEmpty() && instance.id == config.fixedSourceId;
+        if (role == Role::Receives && isSource)
+            return Outcome::FixedSourceOnly;
+        if (role == Role::Gives && !isSource)
+            return Outcome::FixedSourceOnly;
+    }
+    return Outcome::Ok;
+}
+
+Skip makeSkip(const QString& file,
+              const QString& key,
+              Category category,
+              SkipReason reason,
+              const QString& storeValue,
+              const QString& currentValue,
+              const QString& detail)
+{
+    Skip skip;
+    skip.file = file;
+    skip.key = key;
+    skip.category = category;
+    skip.reason = reason;
+    skip.storeValue = storeValue;
+    skip.currentValue = currentValue;
+    skip.detail = detail;
+    return skip;
+}
+
+bool isShaderPackKey(const QString& file, const QString& key)
+{
+    return (file == Files::Iris || file == Files::OptiFineShaders) && key == QLatin1String("shaderPack");
+}
+
+class Planner {
+   public:
+    Planner(const SyncStore& store,
+            const Config& config,
+            const Environment& env,
+            const Participant& instance,
+            InstanceView& view,
+            Plan& plan)
+        : m_store(store), m_config(config), m_env(env), m_instance(instance), m_view(view), m_plan(plan)
+    {}
+
+    void run()
+    {
+        const Categories categories = m_config.categoriesFor(m_instance.id);
+        if (categories.toInt() == 0)
+            return;
+        for (const SyncFile& spec : syncFiles()) {
+            if (spec.wholeFile)
+                planWholeFile(spec, categories);
+            else
+                planKeyed(spec, categories);
+        }
+        for (const Change& change : std::as_const(m_plan.changes))
+            m_plan.fileHashes.insert(change.file, m_view.file(change.file).hash());
+    }
+
+   private:
+    // Under a fixed source only that instance's values count, whatever other
+    // instances left in the store while the policy was something else.
+    bool allowedSource(const StoredValue& shared) const
+    {
+        if (m_config.policy != ConflictPolicy::FixedSource)
+            return true;
+        return !m_config.fixedSourceId.isEmpty() && shared.sourceId == m_config.fixedSourceId;
+    }
+
+    void skipFile(const QString& path, const QHash<QString, Category>& wanted, SkipReason reason, const QString& detail)
+    {
+        Categories seen;
+        for (const Category category : wanted)
+            seen |= category;
+        for (const Category category : categoryOrder()) {
+            if (seen.testFlag(category))
+                m_plan.skipped.append(makeSkip(path, QString(), category, reason, QString(), QString(), detail));
+        }
+    }
+
+    // The category a shared value would be applied under, or None when it must not be touched here.
+    Category categoryOf(const QString& file, const QString& key, const StoredValue& shared, Categories categories) const
+    {
+        const Category category = categoryFor(file, key);
+        if (category == Category::None || !categories.testFlag(category) || !allowedSource(shared))
+            return Category::None;
+        return category;
+    }
+
+    void planKeyed(const SyncFile& spec, Categories categories)
+    {
+        const QHash<QString, StoredValue>& stored = m_store.valuesFor(spec.path);
+        // nothing shared for this file, or nothing in it that is switched on: do not even open it
+        if (stored.isEmpty() || (categories & categoriesOfFile(spec.path)).toInt() == 0)
+            return;
+
+        const LoadedFile& file = m_view.file(spec.path);
+        if (!file.exists || !file.doc.isValid()) {
+            QHash<QString, Category> wanted;
+            for (auto it = stored.constBegin(); it != stored.constEnd(); ++it) {
+                const Category category = categoryOf(spec.path, it.key(), it.value(), categories);
+                if (category != Category::None)
+                    wanted.insert(it.key(), category);
+            }
+            if (wanted.isEmpty())
+                return;
+            if (!file.exists) {
+                skipFile(spec.path, wanted, SkipReason::FileNotInTarget,
+                         QObject::tr("This instance has no %1, so there is nothing to change there.").arg(spec.path));
+            } else {
+                skipFile(spec.path, wanted, SkipReason::FileUnparseable,
+                         QObject::tr("%1 could not be read as a settings file, so it was left alone.").arg(spec.path));
+            }
+            return;
+        }
+
+        // the target's own order, so the plan reads like its file
+        for (const QString& key : file.doc.keys()) {
+            const auto shared = stored.constFind(key);
+            // most values already match, and then there is nothing to decide, whatever the category
+            if (shared == stored.constEnd() || file.doc.hasValue(key, shared->value))
+                continue;
+            const Category category = categoryOf(spec.path, key, *shared, categories);
+            if (category != Category::None)
+                consider(spec.path, key, category, *shared, file.doc.value(key));
+        }
+
+        QStringList missing;
+        for (auto it = stored.constBegin(); it != stored.constEnd(); ++it) {
+            if (!file.doc.contains(it.key()) && categoryOf(spec.path, it.key(), it.value(), categories) != Category::None)
+                missing.append(it.key());
+        }
+        missing.sort();
+        for (const QString& key : missing) {
+            m_plan.skipped.append(makeSkip(spec.path, key, categoryFor(spec.path, key), SkipReason::KeyNotInTarget, stored.value(key).value,
+                                           QString(), QObject::tr("This instance does not have this setting, and none is added.")));
+        }
+    }
+
+    void consider(const QString& file, const QString& key, Category category, const StoredValue& shared, const QString& current)
+    {
+        if (shared.value == current)
+            return;
+
+        const ValueShape sharedShape = shapeOf(key, shared.value);
+        const ValueShape currentShape = shapeOf(key, current);
+        // only look through the whole file for modifier support when it decides the answer
+        const bool needsProof = sharedShape == ValueShape::KeyNameWithModifier || sharedShape == ValueShape::KeyCodeWithModifier;
+        if (!shapesCompatible(sharedShape, currentShape, needsProof && m_view.writesKeyModifiers())) {
+            m_plan.skipped.append(makeSkip(file, key, category, SkipReason::ShapeMismatch, shared.value, current,
+                                           QObject::tr("This instance writes it as %1, the shared value is %2.")
+                                               .arg(shapeText(currentShape), shapeText(sharedShape))));
+            return;
+        }
+
+        QString wanted = shared.value;
+        if (file == Files::Options && key == QLatin1String("resourcePacks")) {
+            if (!mergePacks(file, key, category, shared, current, wanted))
+                return;
+        } else if (isShaderPackKey(file, key)) {
+            const QString name = unescapeProperty(shared.value).trimmed();
+            // "(internal)" and "OFF" are OptiFine's words for no pack at all
+            const bool none = name.isEmpty() || name == QLatin1String("(internal)") || name == QLatin1String("OFF");
+            if (!none && !m_view.namesIn(QStringLiteral("shaderpacks")).contains(name)) {
+                m_plan.skipped.append(makeSkip(file, key, category, SkipReason::ShaderPackNotInstalled, shared.value, current,
+                                               QObject::tr("The shader pack %1 is not in this instance's shaderpacks folder.").arg(name)));
+                return;
+            }
+        }
+
+        if (wanted == current)
+            return;
+        Change change;
+        change.file = file;
+        change.key = key;
+        change.category = category;
+        change.from = current;
+        change.to = wanted;
+        m_plan.changes.append(change);
+    }
+
+    bool mergePacks(const QString& file,
+                    const QString& key,
+                    Category category,
+                    const StoredValue& shared,
+                    const QString& current,
+                    QString& wanted)
+    {
+        // up to 1.12 the list holds bare file names, later ones "file/name": not the same thing
+        if (!shared.sourceVersion.isEmpty() && isLegacyVersion(shared.sourceVersion) != isLegacyVersion(m_instance.minecraftVersion)) {
+            m_plan.skipped.append(
+                makeSkip(file, key, category, SkipReason::ShapeMismatch, shared.value, current,
+                         QObject::tr("Resource pack lists from Minecraft 1.12 and older are written differently from newer ones.")));
+            return false;
+        }
+        const PackList::Merged merged = PackList::merge(shared.value, current, m_view.namesIn(QStringLiteral("resourcepacks")));
+        if (!merged.ok) {
+            m_plan.skipped.append(makeSkip(file, key, category, SkipReason::ShapeMismatch, shared.value, current,
+                                           QObject::tr("One of the two resource pack lists could not be read.")));
+            return false;
+        }
+        QSet<QString> reported;
+        for (const QString& pack : merged.dropped) {
+            if (reported.contains(pack))
+                continue;
+            reported.insert(pack);
+            m_plan.skipped.append(makeSkip(file, key, category, SkipReason::PackNotInstalled, pack, QString(),
+                                           QObject::tr("The pack %1 is not in this instance's resourcepacks folder.").arg(pack)));
+        }
+        wanted = merged.value;
+        return true;
+    }
+
+    void planWholeFile(const SyncFile& spec, Categories categories)
+    {
+        if (!categories.testFlag(Category::ServerList))
+            return;
+        const StoredValue* shared = m_store.find(spec.path, WholeFileKey);
+        if (!shared || !allowedSource(*shared))
+            return;
+        const QString blob = m_store.blobPath(spec.path);
+        // the instance that gave us the list has nothing to learn from it
+        if (shared->sourceId == m_instance.id || !QFile::exists(blob))
+            return;
+
+        if (!m_env.merger) {
+            m_plan.skipped.append(
+                makeSkip(spec.path, QString(), Category::ServerList, SkipReason::NoMergeHook, shared->value, QString(),
+                         QObject::tr("The launcher gave no way to merge server lists, so this instance's list was left alone.")));
+            return;
+        }
+        const LoadedFile& target = m_view.file(spec.path);
+        const int missing = m_env.merger->missingCount(blob, m_view.pathOf(spec.path));
+        if (missing < 0) {
+            m_plan.skipped.append(makeSkip(spec.path, QString(), Category::ServerList, SkipReason::FileUnparseable, shared->value,
+                                           QString(), QObject::tr("The saved server list could not be read.")));
+            return;
+        }
+        if (missing == 0)
+            return;
+        Change change;
+        change.file = spec.path;
+        change.category = Category::ServerList;
+        change.from = hashText(target.hash());
+        change.to = shared->value;
+        change.additions = missing;
+        m_plan.changes.append(change);
+    }
+
+    const SyncStore& m_store;
+    const Config& m_config;
+    const Environment& m_env;
+    const Participant& m_instance;
+    InstanceView& m_view;
+    Plan& m_plan;
+};
+
+// Backup folders are named after the time and the instance, so a person
+// looking at them can tell which is which.
+QString backupFolderName(const QDateTime& when, const QString& instanceId, const QDir& root)
+{
+    QString safe = instanceId;
+    for (QChar& c : safe) {
+        if (!(c.isLetterOrNumber() || c == QLatin1Char('-') || c == QLatin1Char('_') || c == QLatin1Char('.') || c == QLatin1Char(' ')))
+            c = QLatin1Char('_');
+    }
+    safe = safe.left(60);
+    while (safe.endsWith(QLatin1Char('.')) || safe.endsWith(QLatin1Char(' ')))
+        safe.chop(1);
+
+    const QString base = when.toLocalTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss-zzz")) + QLatin1Char('_') + safe;
+    QString name = base;
+    for (int n = 2; root.exists(name); ++n)
+        name = base + QLatin1Char('-') + QString::number(n);
+    return name;
+}
+
+void patchSnapshot(Snapshot& snapshot, const Change& change, const QString& value)
+{
+    snapshot[change.file].insert(change.key.isEmpty() ? WholeFileKey : change.key, value);
+}
+
+}  // namespace
+
+SyncEngine::SyncEngine(SyncStore& store, const Config& config, const Environment& environment)
+    : m_store(store), m_config(config), m_env(environment)
+{}
+
+Plan SyncEngine::plan(const Participant& instance) const
+{
+    Plan plan;
+    plan.instance = instance;
+
+    if (const Outcome blocked = gate(m_config, instance, Role::Receives); blocked != Outcome::Ok) {
+        plan.outcome = blocked;
+        return plan;
+    }
+    if (instance.gameDir.isEmpty()) {
+        plan.outcome = Outcome::Failed;
+        plan.error = QObject::tr("This instance has no game folder.");
+        return plan;
+    }
+
+    InstanceView view(instance.gameDir);
+    const bool started = isStarted(view.file(Files::Options));
+    if (!view.failed() && !started) {
+        // the game has never run here: it will write its own file, and we have nothing to edit yet
+        plan.outcome = Outcome::NotStartedYet;
+        return plan;
+    }
+    if (!view.failed())
+        Planner(m_store, m_config, m_env, instance, view, plan).run();
+    if (view.failed()) {
+        plan = Plan();
+        plan.instance = instance;
+        plan.outcome = Outcome::Failed;
+        plan.error = view.error();
+    }
+    return plan;
+}
+
+HarvestResult SyncEngine::harvest(const Participant& instance, const QDateTime& playedAt)
+{
+    HarvestResult result;
+    const auto fail = [&result](const QString& error) {
+        result.outcome = Outcome::Failed;
+        result.error = error;
+        result.stored.clear();
+        result.notStored.clear();
+        return result;
+    };
+
+    if (const Outcome blocked = gate(m_config, instance, Role::Gives); blocked != Outcome::Ok) {
+        // What a player does while an instance sits out is not a change when it rejoins, so it starts over then.
+        m_store.removeSnapshot(instance.id);
+        result.outcome = blocked;
+        return result;
+    }
+    if (instance.gameDir.isEmpty())
+        return fail(QObject::tr("This instance has no game folder."));
+
+    // read everything first: a file we cannot read must not leave a half done harvest
+    InstanceView view(instance.gameDir);
+    for (const SyncFile& spec : syncFiles())
+        view.file(spec.path);
+    if (view.failed())
+        return fail(view.error());
+    if (!isStarted(view.file(Files::Options))) {
+        result.outcome = Outcome::NotStartedYet;
+        return result;
+    }
+
+    const QDateTime now = m_env.now().toUTC();
+    // a stamp from the future would make every later session look older than this one
+    const QDateTime played = playedAt.isValid() ? std::min(playedAt.toUTC(), now) : now;
+    const Categories categories = m_config.categoriesFor(instance.id);
+    const bool isSource = m_config.policy == ConflictPolicy::FixedSource;  // the gate let only the source through
+    const Snapshot before = m_store.loadSnapshot(instance.id);
+    const Snapshot after = snapshotOf(view);
+
+    if (before.isEmpty() && !isSource) {
+        // First time we see this instance. What it has now is where we start from, none of it is a change.
+        for (const SyncFile& spec : syncFiles()) {
+            if (view.file(spec.path).exists) {
+                result.notStored.append(
+                    makeSkip(spec.path, QString(), Category::None, SkipReason::NoBaseline, QString(), QString(),
+                             QObject::tr("First time this instance is seen: its current values are the starting point.")));
+            }
+        }
+        QString error;
+        if (!m_store.saveSnapshot(instance.id, after, &error))
+            return fail(error);
+        return result;
+    }
+
+    const auto baselineOf = [&before](const QString& file, const QString& key, QString* value) {
+        const auto files = before.constFind(file);
+        if (files == before.constEnd())
+            return false;
+        const auto hit = files->constFind(key);
+        if (hit == files->constEnd())
+            return false;
+        *value = *hit;
+        return true;
+    };
+
+    bool touched = false;
+    QString blobError;
+    // `blob` is the file itself for a whole-file item, which the store keeps a copy of
+    const auto consider = [&](const QString& file, const QString& key, Category category, const QString& current, const QByteArray* blob) {
+        const StoredValue* shared = m_store.find(file, key);
+        bool changed = false;
+        if (isSource) {
+            // the chosen instance is the truth, whatever the store says
+            changed = !shared || shared->value != current;
+        } else {
+            QString baseline;
+            changed = baselineOf(file, key, &baseline) && baseline != current;
+        }
+        if (!changed || (shared && shared->value == current))
+            return true;
+
+        // someone else set the shared value after this session: theirs is the newer word
+        if (!isSource && shared && shared->sourceId != instance.id && shared->updatedAt > played) {
+            result.notStored.append(makeSkip(file, key, category, SkipReason::StoreNewer, shared->value, current,
+                                             QObject::tr("The shared value was set by %1 after this instance was played.")
+                                                 .arg(shared->sourceName.isEmpty() ? shared->sourceId : shared->sourceName)));
+            return true;
+        }
+
+        if (blob && !writeAtomic(m_store.blobPath(file), *blob, &blobError))
+            return false;
+        StoredValue value;
+        value.value = current;
+        value.sourceId = instance.id;
+        value.sourceName = instance.name;
+        value.sourceVersion = instance.minecraftVersion;
+        value.updatedAt = played;
+        Change change;
+        change.file = file;
+        change.key = key == WholeFileKey ? QString() : key;
+        change.category = category;
+        change.from = shared ? shared->value : QString();
+        change.to = current;
+        m_store.put(file, key, value);
+        result.stored.append(change);
+        touched = true;
+        return true;
+    };
+
+    for (const SyncFile& spec : syncFiles()) {
+        const LoadedFile& file = view.file(spec.path);
+        if (!file.exists)
+            continue;
+        if (spec.wholeFile) {
+            if (categories.testFlag(Category::ServerList) &&
+                !consider(spec.path, WholeFileKey, Category::ServerList, hashText(file.hash()), &file.bytes))
+                return fail(blobError);
+            continue;
+        }
+        if (!file.doc.isValid())
+            continue;
+        for (const QString& key : file.doc.keys()) {
+            const Category category = categoryFor(spec.path, key);
+            if (category != Category::None && categories.testFlag(category))
+                consider(spec.path, key, category, file.doc.value(key), nullptr);
+        }
+    }
+
+    QString error;
+    if (touched && !m_store.save(&error))
+        return fail(error);
+    // saved after the store: if this fails the next harvest simply sees the same changes again
+    if (after != before && !m_store.saveSnapshot(instance.id, after, &error))
+        return fail(error);
+    return result;
+}
+
+ApplyResult SyncEngine::apply(const Plan& plan)
+{
+    ApplyResult result;
+    result.skipped = plan.skipped;
+    const auto fail = [&result](Outcome outcome, const QString& error) {
+        result.outcome = outcome;
+        result.error = error;
+        result.historyId.clear();
+        result.backupDir.clear();
+        result.applied.clear();
+        return result;
+    };
+
+    if (plan.outcome != Outcome::Ok)
+        return fail(plan.outcome, plan.error);
+    const Participant& instance = plan.instance;
+    if (const Outcome blocked = gate(m_config, instance, Role::Receives); blocked != Outcome::Ok)
+        return fail(blocked, QString());
+    if (instance.gameDir.isEmpty())
+        return fail(Outcome::Failed, QObject::tr("This instance has no game folder."));
+
+    InstanceView view(instance.gameDir);
+
+    if (plan.changes.isEmpty()) {
+        // Nothing to write, but a first contact still has to leave a baseline, or
+        // whatever the player changes in this session would not count as a change.
+        if (m_store.loadSnapshot(instance.id).isEmpty() && isStarted(view.file(Files::Options))) {
+            const Snapshot baseline = snapshotOf(view);
+            QString error;
+            if (!view.failed() && !m_store.saveSnapshot(instance.id, baseline, &error))
+                return fail(Outcome::Failed, error);
+        }
+        return result;
+    }
+
+    const QString backupRoot = m_env.backupRootOf(instance);
+    if (backupRoot.isEmpty())
+        return fail(Outcome::Failed, QObject::tr("No backup folder was given, so nothing was changed."));
+
+    QStringList files;
+    for (const Change& change : plan.changes) {
+        if (!files.contains(change.file))
+            files.append(change.file);
+    }
+
+    // 1. nothing may have moved since the plan was made, and every edit is worked out in memory first
+    std::map<QString, QByteArray> newBytes;
+    for (const QString& path : std::as_const(files)) {
+        const SyncFile* spec = findSyncFile(path);
+        const LoadedFile& file = view.file(path);
+        if (view.failed())
+            return fail(Outcome::Failed, view.error());
+        if (!spec)
+            return fail(Outcome::Failed, QObject::tr("%1 is not a file this feature manages.").arg(path));
+        if (file.hash() != plan.fileHashes.value(path)) {
+            return fail(Outcome::Conflict, QObject::tr("%1 changed after the plan was made. Nothing was written; plan again.").arg(path));
+        }
+        if (spec->wholeFile) {
+            if (!m_env.merger)
+                return fail(Outcome::Failed, QObject::tr("The launcher gave no way to merge server lists."));
+            continue;
+        }
+        OptionsDocument doc = file.doc;
+        for (const Change& change : plan.changes) {
+            if (change.file != path)
+                continue;
+            if (!doc.contains(change.key) || doc.value(change.key) != change.from) {
+                return fail(
+                    Outcome::Conflict,
+                    QObject::tr("%1 no longer has the value this change started from. Nothing was written; plan again.").arg(change.key));
+            }
+            if (!doc.setValue(change.key, change.to))
+                return fail(Outcome::Failed, QObject::tr("%1 could not be given the new value.").arg(change.key));
+        }
+        newBytes.emplace(path, doc.toBytes());
+    }
+
+    // 2. back up every file we are about to touch, before touching any
+    const QDateTime now = m_env.now().toUTC();
+    const QDir root(backupRoot);
+    const QString folder = backupFolderName(now, instance.id, root);
+    const QString backupDir = root.filePath(folder);
+    QList<BackedUpFile> backedUp;
+    // made even when every file here is new, so the history never points at a folder that is not there
+    if (!QDir().mkpath(backupDir))
+        return fail(Outcome::Failed, QObject::tr("Could not back up %1, so nothing was changed. %2")
+                                         .arg(files.join(QStringLiteral(", ")), QDir::toNativeSeparators(backupDir)));
+    for (const QString& path : std::as_const(files)) {
+        const LoadedFile& file = view.file(path);
+        BackedUpFile entry;
+        entry.file = path;
+        entry.existedBefore = file.exists;
+        if (file.exists) {
+            QString error;
+            if (!writeAtomic(QDir(backupDir).filePath(path), file.bytes, &error)) {
+                QDir(backupDir).removeRecursively();
+                return fail(Outcome::Failed, QObject::tr("Could not back up %1, so nothing was changed. %2").arg(path, error));
+            }
+        }
+        backedUp.append(entry);
+    }
+
+    // 3. write; any failure puts back what was already written
+    QStringList written;
+    const auto rollback = [&]() {
+        bool complete = true;
+        for (auto it = written.crbegin(); it != written.crend(); ++it) {
+            const LoadedFile& original = view.file(*it);
+            const QString path = view.pathOf(*it);
+            QString ignored;
+            const bool ok = original.exists ? writeAtomic(path, original.bytes, &ignored) : (!QFile::exists(path) || QFile::remove(path));
+            if (!ok)
+                complete = false;
+        }
+        return complete;
+    };
+    const auto writeFailed = [&](const QString& error) {
+        const bool restored = rollback();
+        QString text = QObject::tr("Writing failed, %1").arg(error);
+        if (restored) {
+            // nothing changed, so the backup is only clutter
+            QDir(backupDir).removeRecursively();
+            text += QObject::tr(" The files were left as they were.");
+        } else {
+            text += QObject::tr(" Some files could not be put back. The originals are in %1.").arg(QDir::toNativeSeparators(backupDir));
+        }
+        return fail(Outcome::Failed, text);
+    };
+
+    for (const QString& path : std::as_const(files)) {
+        const SyncFile* spec = findSyncFile(path);
+        QString error;
+        written.append(path);
+        if (spec->wholeFile) {
+            if (!m_env.merger->merge(m_store.blobPath(path), view.pathOf(path), &error))
+                return writeFailed(error.isEmpty() ? QObject::tr("the server list could not be merged.") : error);
+        } else if (!writeAtomic(view.pathOf(path), newBytes.at(path), &error)) {
+            return writeFailed(error);
+        }
+    }
+
+    // 4. remember it: history first, then the baseline the next harvest compares against
+    InstanceView after(instance.gameDir);
+    for (BackedUpFile& entry : backedUp)
+        entry.hashAfter = after.file(entry.file).hash();
+    if (after.failed()) {
+        rollback();
+        return fail(Outcome::Failed, after.error());
+    }
+
+    HistoryEntry entry;
+    entry.id = folder;
+    entry.when = now;
+    entry.instance = instance;
+    entry.backupDir = backupDir;
+    entry.changes = plan.changes;
+    entry.files = backedUp;
+
+    const QList<HistoryEntry> historyBefore = m_store.history();
+    m_store.history().append(entry);
+    const QList<HistoryEntry> dropped = trimHistory();
+    QString error;
+    if (!m_store.save(&error)) {
+        m_store.history() = historyBefore;
+        return writeFailed(error);
+    }
+
+    Snapshot snapshot = m_store.loadSnapshot(instance.id);
+    if (snapshot.isEmpty()) {
+        snapshot = snapshotOf(after);
+    } else {
+        for (const Change& change : std::as_const(plan.changes)) {
+            const QString value = change.key.isEmpty() ? hashText(after.file(change.file).hash()) : change.to;
+            patchSnapshot(snapshot, change, value);
+        }
+    }
+    if (!m_store.saveSnapshot(instance.id, snapshot, &error)) {
+        m_store.history() = historyBefore;
+        QString ignored;
+        m_store.save(&ignored);
+        return writeFailed(error);
+    }
+
+    deleteBackups(dropped);
+    result.historyId = entry.id;
+    result.backupDir = backupDir;
+    result.applied = plan.changes;
+    return result;
+}
+
+UndoResult SyncEngine::undo(const QString& historyId, bool force)
+{
+    UndoResult result;
+    const auto fail = [&result](Outcome outcome, const QString& error) {
+        result.outcome = outcome;
+        result.error = error;
+        result.restoredFiles.clear();
+        return result;
+    };
+
+    QList<HistoryEntry>& history = m_store.history();
+    qsizetype index = -1;
+    for (qsizetype i = 0; i < history.size(); ++i) {
+        if (history.at(i).id == historyId)
+            index = i;
+    }
+    if (index < 0)
+        return fail(Outcome::Failed, QObject::tr("There is no sync in the history with that id."));
+    const HistoryEntry entry = history.at(index);
+    if (entry.undone)
+        return fail(Outcome::Failed, QObject::tr("That sync was already undone."));
+    if (entry.instance.gameDir.isEmpty())
+        return fail(Outcome::Failed, QObject::tr("This instance has no game folder."));
+
+    // the backups have to be there before we touch anything
+    std::map<QString, QByteArray> originals;
+    for (const BackedUpFile& file : entry.files) {
+        if (!file.existedBefore)
+            continue;
+        QFile backup(QDir(entry.backupDir).filePath(file.file));
+        if (!backup.open(QIODevice::ReadOnly)) {
+            return fail(Outcome::Failed,
+                        QObject::tr("The backup of %1 is gone: %2").arg(QDir::toNativeSeparators(backup.fileName()), backup.errorString()));
+        }
+        originals.emplace(file.file, backup.readAll());
+    }
+
+    InstanceView view(entry.instance.gameDir);
+    QStringList touched;
+    for (const BackedUpFile& file : entry.files) {
+        if (view.file(file.file).hash() != file.hashAfter)
+            touched.append(file.file);
+    }
+    if (view.failed())
+        return fail(Outcome::Failed, view.error());
+    if (!touched.isEmpty() && !force) {
+        return fail(Outcome::Conflict,
+                    QObject::tr("%1 changed after this sync, most likely because the game saved it. Undoing would lose those changes.")
+                        .arg(touched.join(QStringLiteral(", "))));
+    }
+
+    QStringList restored;
+    const auto putBack = [&]() {
+        for (auto it = restored.crbegin(); it != restored.crend(); ++it) {
+            const LoadedFile& current = view.file(*it);
+            QString ignored;
+            if (current.exists)
+                writeAtomic(view.pathOf(*it), current.bytes, &ignored);
+            else
+                QFile::remove(view.pathOf(*it));
+        }
+    };
+    for (const BackedUpFile& file : entry.files) {
+        const QString path = view.pathOf(file.file);
+        QString error;
+        restored.append(file.file);
+        if (file.existedBefore) {
+            if (!writeAtomic(path, originals.at(file.file), &error)) {
+                putBack();
+                return fail(Outcome::Failed, error);
+            }
+        } else if (QFile::exists(path) && !QFile::remove(path)) {
+            putBack();
+            return fail(Outcome::Failed, QObject::tr("%1 could not be removed.").arg(QDir::toNativeSeparators(path)));
+        }
+    }
+
+    // What the undo wrote must not look like the player's own edit at the next harvest.
+    Snapshot snapshot = m_store.loadSnapshot(entry.instance.id);
+    if (!snapshot.isEmpty()) {
+        // `from` is the value, or for a whole file its hash, that the restored bytes have again
+        for (const Change& change : entry.changes)
+            patchSnapshot(snapshot, change, change.from);
+        QString ignored;
+        m_store.saveSnapshot(entry.instance.id, snapshot, &ignored);
+    }
+
+    history[index].undone = true;
+    QString error;
+    if (!m_store.save(&error)) {
+        history[index].undone = false;
+        return fail(Outcome::Failed, QObject::tr("The files were restored, but the history could not be saved: %1").arg(error));
+    }
+    result.restoredFiles = restored;
+    return result;
+}
+
+void SyncEngine::pruneHistory()
+{
+    const QList<HistoryEntry> before = m_store.history();
+    const QList<HistoryEntry> dropped = trimHistory();
+    if (dropped.isEmpty())
+        return;
+    if (!m_store.save()) {
+        m_store.history() = before;
+        return;
+    }
+    deleteBackups(dropped);
+}
+
+QList<HistoryEntry> SyncEngine::trimHistory()
+{
+    QList<HistoryEntry>& history = m_store.history();
+    std::stable_sort(history.begin(), history.end(), [](const HistoryEntry& a, const HistoryEntry& b) { return a.when < b.when; });
+    const qsizetype keep = std::max(1, m_config.historyLimit);
+    QList<HistoryEntry> dropped;
+    while (history.size() > keep)
+        dropped.append(history.takeFirst());
+    return dropped;
+}
+
+bool SyncEngine::insideBackupRoot(const HistoryEntry& entry) const
+{
+    const QString rootDir = m_env.backupRootOf(entry.instance);
+    if (rootDir.isEmpty() || entry.backupDir.isEmpty())
+        return false;
+    const QString root = QDir::cleanPath(QFileInfo(rootDir).absoluteFilePath());
+    const QString path = QDir::cleanPath(QFileInfo(entry.backupDir).absoluteFilePath());
+    return path.size() > root.size() && path.startsWith(root + QLatin1Char('/'), PathCase);
+}
+
+void SyncEngine::deleteBackups(const QList<HistoryEntry>& entries) const
+{
+    for (const HistoryEntry& entry : entries) {
+        // the history file is only as trustworthy as the disk: never delete outside the backup root
+        if (insideBackupRoot(entry))
+            QDir(entry.backupDir).removeRecursively();
+    }
+}
+
+}  // namespace Sync
