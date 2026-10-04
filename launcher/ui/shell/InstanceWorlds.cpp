@@ -493,6 +493,8 @@ void InstanceWorlds::importFrom(const QVariantList& files)
         QStringList refused;
         for (const QString& path : paths) {
             World world{ QFileInfo(path) };
+            // The name and where the world sits inside a zip are only known once it has been read.
+            world.loadMetadata();
             if (world.isValid() && world.install(saves))
                 done.append(world.name());
             else
