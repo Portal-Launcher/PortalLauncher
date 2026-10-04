@@ -1057,7 +1057,8 @@ bool WardrobeBackend::wearForLaunch(const QString& instanceId)
 
 void WardrobeBackend::signIn()
 {
-    m_app->openLegacy(QStringLiteral("accounts"));
+    // The accounts section of the settings page signs in without a dialog.
+    emit m_app->navigateRequested(QStringLiteral("settings"), QVariantMap{ { QStringLiteral("section"), QStringLiteral("accounts") } });
 }
 
 void WardrobeBackend::wear(const QString& skinId, bool slim, const QString& capeId)

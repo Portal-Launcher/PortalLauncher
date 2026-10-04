@@ -33,6 +33,9 @@
 #include "WindowFrame.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
+#include "SettingsBackend.h"
+#include "SettingsRuntime.h"
+#include "SettingsStorage.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -86,6 +89,15 @@ void registerBackend()
     qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });
     // The skin viewer, the editor document and the stills the wardrobe page draws with (import Portal.Skin).
     SkinKit::registerTypes();
+    qmlRegisterSingletonType<Settings>(uri, 1, 0, "Settings", [](QQmlEngine* engine, QJSEngine*) -> QObject* {
+        Settings* settings = Window::active() ? Window::active()->settings() : nullptr;
+        // A new language has to reach the text in this engine.
+        if (settings)
+            settings->setEngine(engine);
+        return lend(settings);
+    });
+    qmlRegisterSingletonType<Storage>(uri, 1, 0, "Storage", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->storage() : nullptr); });
+    qmlRegisterSingletonType<Runtime>(uri, 1, 0, "Runtime", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->runtime() : nullptr); });
     // Discover is made the first time something asks for it, and lives as long as its window.
     qmlRegisterSingletonType<Discover>(uri, 1, 0, "Discover", [](QQmlEngine*, QJSEngine*) -> QObject* {
         Window* window = Window::active();
@@ -138,6 +150,11 @@ bool Window::load()
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
     m_feed = new Feed(m_library, m_app, this);
+    m_settings = new Settings(m_app, m_library, this);
+    m_storage = new Storage(m_app, m_library, this);
+    m_runtime = new Runtime(this);
+    m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
+    connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN
