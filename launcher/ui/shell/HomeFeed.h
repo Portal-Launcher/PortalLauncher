@@ -118,6 +118,10 @@ class Feed : public QObject {
     void ensurePings(bool stale);
     void ping(const QString& address);
     void answered(const QString& key, int attempt, const Ping& result);
+#ifdef LAUNCHER_UI_DRIVER
+    void applyTestStates();
+    qint64 m_diskOverride = -1;
+#endif
 
     Library* m_library;
     App* m_app;

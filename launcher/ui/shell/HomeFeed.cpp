@@ -76,9 +76,52 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
     runningChanged();
     rebuildWeek();
     armMidnight();
+#ifdef LAUNCHER_UI_DRIVER
+    QTimer::singleShot(0, this, &Feed::applyTestStates);
+#endif
 }
 
 Feed::~Feed() = default;
+
+#ifdef LAUNCHER_UI_DRIVER
+// Scripted runs only: the states a hidden run cannot reach by itself, because they
+// need the game to crash, a pack to publish an update, the drive to fill up or a
+// session to be played. PORTAL_HOME_TEST is a list separated by semicolons:
+//   crash=<instance id>             the instance's own crash flag
+//   update=<instance id>:<version>  the instance's own update flag
+//   disk=<bytes free>               what the drive holding the instances reports
+//   session=<instance id>           the game coming up and going down again a moment
+//                                   later, through the instance's own start and stop
+// The game itself is never started.
+void Feed::applyTestStates()
+{
+    const QStringList states = qEnvironmentVariable("PORTAL_HOME_TEST").split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString& state : states) {
+        const QString kind = state.section(QLatin1Char('='), 0, 0);
+        const QString value = state.section(QLatin1Char('='), 1);
+        if (kind == QLatin1String("disk")) {
+            m_diskOverride = value.toLongLong();
+            continue;
+        }
+        const QString id = value.section(QLatin1Char(':'), 0, 0);
+        const InstanceItem* item = m_library->itemFor(id);
+        if (!item || !item->instance())
+            continue;
+        BaseInstance* instance = item->instance();
+        if (kind == QLatin1String("crash")) {
+            instance->setCrashed(true);
+        } else if (kind == QLatin1String("update")) {
+            instance->setUpdateAvailableVersion(value.section(QLatin1Char(':'), 1));
+            instance->setUpdateAvailable(true);
+        } else if (kind == QLatin1String("session")) {
+            instance->setMinecraftRunning(true);
+            QTimer::singleShot(1500, instance, [instance] { instance->setMinecraftRunning(false); });
+        }
+    }
+    m_diskWanted = true;
+    m_scanTimer.start();
+}
+#endif
 
 // ---- instances played lately
 
@@ -257,6 +300,10 @@ void Feed::scanFinished(const ScanResult& result)
     }
     if (result.disk.known)
         m_disk = result.disk;
+#ifdef LAUNCHER_UI_DRIVER
+    if (m_diskOverride >= 0 && m_disk.known)
+        m_disk.free = m_diskOverride;
+#endif
 
     rebuildJumps();
     publish();
@@ -585,7 +632,9 @@ void Feed::rebuildWeek()
                                  { "top", day.top },
                                  { "played", played } });
     }
-    const QVariant top = week.topId.isEmpty() ? QVariant::fromValue(nullptr)
+    // A null for the page (not undefined). Built from the type directly: fromValue(nullptr)
+    // makes the compiler warn about unreachable code inside Qt, and warnings are errors here.
+    const QVariant top = week.topId.isEmpty() ? QVariant::fromMetaType(QMetaType::fromType<std::nullptr_t>())
                                               : QVariant(QVariantMap{ { "instanceId", week.topId }, { "seconds", static_cast<double>(week.topSeconds) } });
     const int total = static_cast<int>(week.total);
     const int previous = static_cast<int>(week.previous);

@@ -103,6 +103,12 @@ ecm_add_test(ShellCovers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 ecm_add_test(ShellLibraryView_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ShellLibraryView)
 
+ecm_add_test(HomeSessions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HomeSessions)
+
+ecm_add_test(HomeScan_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HomeScan)
+
 # Starts the built launcher hidden against a data folder with damaged instances. Only where the
 # scripted-run driver is built in, and only on Windows (the script is PowerShell).
 if(Launcher_UI_DRIVER AND WIN32)
