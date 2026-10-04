@@ -1281,9 +1281,18 @@ QVariant WardrobeBackend::lab(const QVariantMap& command)
         return m_lastWear;
     } else if (op == QLatin1String("lookup")) {
         lookupPlayer(command.value("name").toString());
+    } else if (op == QLatin1String("assignOutfit")) {
+        // The page does not offer this yet; a script ties an outfit to an instance to try the lookup the launch path will use.
+        assignOutfit(command.value("outfitId").toString(), command.value("instanceIds").toStringList());
+    } else if (op == QLatin1String("wearForLaunch")) {
+        const QString instance = command.value("instanceId").toString();
+        m_lastLaunch = QVariantMap{ { "instanceId", instance },
+                                    { "outfit", outfitForInstance(instance).toMap().value("outfitId").toString() },
+                                    { "started", wearForLaunch(instance) } };
     } else if (op == QLatin1String("state")) {
         // What the backend holds, for a script to check.
         return QVariantMap{ { "skins", m_skins.size() },
+                            { "lastLaunch", m_lastLaunch },
                             { "capes", m_capes.size() },
                             { "outfits", m_outfits.size() },
                             { "signedIn", signedIn() },

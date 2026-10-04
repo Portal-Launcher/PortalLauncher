@@ -138,7 +138,7 @@ class WardrobeBackend : public QObject {
 
 #ifdef LAUNCHER_UI_DRIVER
     // Scripted runs reach the test doubles through this: signedIn, loading, failNext,
-    // slowUpload, nextFile, exportTo, addFile, wear, lastWear and lookup.
+    // slowUpload, nextFile, exportTo, addFile, wear, wearOutfit, lastWear, assignOutfit, wearForLaunch, state and lookup.
     Q_INVOKABLE QVariant lab(const QVariantMap& command);
 #endif
 
@@ -261,6 +261,7 @@ class WardrobeBackend : public QObject {
     bool m_failNext = false;
     Wardrobe::RecordingWear* m_double = nullptr;
     QVariantMap m_lastWear;
+    QVariantMap m_lastLaunch;
 #endif
 };
 
