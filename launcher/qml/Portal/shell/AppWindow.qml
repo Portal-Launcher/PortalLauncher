@@ -37,8 +37,31 @@ Window {
         return main.lab(command)
     }
 
+    // The saved appearance reaches Theme before the first frame and follows the settings
+    // after that. A look picked somewhere else (the command palette) is written back,
+    // so it is still there after a restart.
+    Binding { target: Theme; property: "dark"; value: Settings.dark }
+    Binding { target: Theme; property: "accent"; value: Settings.accent }
+    Binding { target: Theme; property: "reduceMotion"; value: Settings.reduceMotion }
+    Connections {
+        target: Theme
+        function onDarkChanged() {
+            if (Theme.dark !== Settings.dark)
+                Settings.theme = Theme.dark ? "dark" : "light"
+        }
+    }
+    // A backend object can ask for a page: the wardrobe's sign-in button opens the accounts section.
+    Connections {
+        target: App
+        function onNavigateRequested(page, args) {
+            main.go(page, args)
+        }
+    }
+
     Main {
         id: main
         anchors.fill: parent
+        // How the sidebar starts; Ctrl+B and its button take over from there.
+        sidebarPinnedOpen: !Settings.sidebarCollapsed
     }
 }

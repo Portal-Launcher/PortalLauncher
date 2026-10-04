@@ -32,6 +32,8 @@ FocusScope {
     readonly property bool compact: width < 600
     readonly property real actionsWidth: Math.max(compact ? 64 : 124, actionsLoader.width)
     readonly property bool working: progress >= 0
+    // Its size has not been measured yet.
+    readonly property bool pending: !archived && row !== null && row.pending === true
     readonly property bool idleForLong: !archived && row !== null && row.stale === true
     readonly property string when: archived ? qsTr("Archived %1").arg(Format.ago(row.archivedAt).toLowerCase())
                                             : Format.ago(row.lastPlayed)
@@ -45,7 +47,7 @@ FocusScope {
     implicitHeight: 58
     Accessible.role: Accessible.ListItem
     Accessible.name: row ? row.name : ""
-    Accessible.description: row ? qsTr("%1, %2").arg(SettingsText.bytes(row.bytes)).arg(when) : ""
+    Accessible.description: row ? qsTr("%1, %2").arg(pending ? qsTr("size not measured yet") : SettingsText.bytes(row.bytes)).arg(when) : ""
     Accessible.selected: current
 
     HoverHandler {
@@ -109,7 +111,7 @@ FocusScope {
                 iconName: line.archived ? "archive-restore" : "archive"
                 text: line.compact ? "" : line.archived ? qsTr("Restore") : qsTr("Archive")
                 tip: line.archived ? qsTr("Unpack it back into your library")
-                                   : qsTr("Pack it into one file and take it out of your library. Frees about %1.").arg(SettingsText.bytes(line.row ? line.row.bytes - line.row.archiveBytes : 0))
+                                   : qsTr("Pack it into one file and take it out of your library")
                 onClicked: line.archived ? line.restore() : line.archive()
             }
             IconButton {
@@ -134,12 +136,13 @@ FocusScope {
             id: sizeText
             anchors.right: parent.right
             y: line.working ? 20 : 15
-            text: SettingsText.bytes(line.row ? line.row.bytes : 0)
-            role: "strong"
+            text: line.pending ? qsTr("Measuring") : SettingsText.bytes(line.row ? line.row.bytes : 0)
+            role: line.pending ? "small" : "strong"
+            color: line.pending ? Theme.textDim : Theme.text
             tabular: true
         }
         Rectangle {
-            visible: !line.working
+            visible: !line.working && !line.pending
             anchors.right: parent.right
             y: 36
             width: 56

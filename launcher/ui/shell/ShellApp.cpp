@@ -45,7 +45,7 @@ QString App::version() const
 
 QStringList App::pages() const
 {
-    return { QStringLiteral("home"), QStringLiteral("library"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("friends") };
+    return { QStringLiteral("home"), QStringLiteral("library"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("settings"), QStringLiteral("friends") };
 }
 
 void App::toast(const QString& kind, const QString& title, const QString& detail)
