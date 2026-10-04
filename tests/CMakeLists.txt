@@ -118,6 +118,30 @@ ecm_add_test(Wardrobe_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
 ecm_add_test(SettingsBackend_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SettingsBackend)
 
+ecm_add_test(OptionsDocument_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME OptionsDocument)
+
+ecm_add_test(SyncRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncRules)
+
+ecm_add_test(SyncValues_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncValues)
+
+ecm_add_test(SyncStore_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncStore)
+
+ecm_add_test(SyncEngine_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncEngine)
+
+ecm_add_test(SyncDisplay_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncDisplay)
+
+ecm_add_test(SettingsSync_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SettingsSync)
+
+ecm_add_test(SyncLaunch_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SyncLaunch)
+
 # Starts the built launcher hidden against a data folder with damaged instances. Only where the
 # scripted-run driver is built in, and only on Windows (the script is PowerShell).
 if(Launcher_UI_DRIVER AND WIN32)

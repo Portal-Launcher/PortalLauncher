@@ -811,6 +811,33 @@ endif()
 
 ################################ COMPILE ################################
 
+# settings sync: the engine (minecraft/sync, the files up to SyncValues) and the launcher's side of it
+set(SYNC_SOURCES
+    minecraft/sync/OptionsDocument.cpp
+    minecraft/sync/OptionsDocument.h
+    minecraft/sync/SettingsSync.cpp
+    minecraft/sync/SettingsSync.h
+    minecraft/sync/SyncDisplay.cpp
+    minecraft/sync/SyncDisplay.h
+    minecraft/sync/SyncEngine.cpp
+    minecraft/sync/SyncEngine.h
+    minecraft/sync/SyncRules.cpp
+    minecraft/sync/SyncRules.h
+    minecraft/sync/SyncStore.cpp
+    minecraft/sync/SyncStore.h
+    minecraft/sync/SyncTypes.h
+    minecraft/sync/SyncValues.cpp
+    minecraft/sync/SyncValues.h
+    minecraft/sync/SyncLaunchStep.cpp
+    minecraft/sync/SyncLaunchStep.h
+    minecraft/sync/SyncServerList.cpp
+    minecraft/sync/SyncServerList.h
+    minecraft/sync/SyncService.cpp
+    minecraft/sync/SyncService.h
+    ui/shell/SyncBackend.cpp
+    ui/shell/SyncBackend.h
+)
+
 set(LOGIC_SOURCES
     ${CORE_SOURCES}
     ${NET_SOURCES}
@@ -833,6 +860,7 @@ set(LOGIC_SOURCES
     ${PACKWIZ_SOURCES}
     ${TECHNIC_SOURCES}
     ${ATLAUNCHER_SOURCES}
+    ${SYNC_SOURCES}
 )
 
 if(APPLE AND Launcher_ENABLE_UPDATER)
