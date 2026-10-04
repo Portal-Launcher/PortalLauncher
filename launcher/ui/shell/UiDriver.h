@@ -53,8 +53,12 @@ class UiDriver : public QObject {
         QElapsedTimer clock;
         std::vector<qint64> stamps;  // nanoseconds
         bool recording = false;
+        // When the recording began; with `edges` it and the moment it ends count as frames,
+        // so a stall that is still going on when the step ends is seen too.
+        qint64 began = 0;
+        bool edges = false;
 
-        void begin();
+        void begin(bool withEdges = false);
         int count();
         QJsonObject end(double refreshHz);
     };
