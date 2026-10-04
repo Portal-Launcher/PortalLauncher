@@ -7,6 +7,8 @@ import Portal
 Item {
     id: bar
     property var tabs: []
+    // The underline; a page can tint it (the instance page takes it from the cover).
+    property color accent: Theme.accent
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
@@ -121,7 +123,7 @@ Item {
         width: target ? target.width - 24 : 0
         height: 2
         radius: 1
-        color: Theme.accent
+        color: bar.accent
 
         Behavior on x {
             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }

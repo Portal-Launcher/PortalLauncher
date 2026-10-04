@@ -144,7 +144,7 @@ Item {
                     color: "#ffffff"
 
                     RotationAnimator on rotation {
-                        running: launcher.launching && !main.hovered && launcher.visible
+                        running: launcher.launching && !main.hovered && launcher.visible && !Pace.asleep
                         from: 0
                         to: 360
                         duration: 900

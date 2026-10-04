@@ -1,0 +1,237 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# One command that says whether this tree is fit to hand over.
+#
+#   tools\dev\check.ps1              build, unit tests, then a hidden walk of every page
+#   tools\dev\check.ps1 -NoBuild     the tests and the walk only
+#   tools\dev\check.ps1 -Out D:\x    where the fixture, screenshots and logs go
+#
+# The walk starts the launcher unseen (run-ui-script.ps1) against a throwaway
+# data folder (make-fixture.ps1), opens every page the new window offers and
+# fails on any of these: a QML warning, a page that did not open, a frame over
+# budget while a page opens, a page that keeps drawing once it has settled.
+# It ends with one table and a sheet of screenshots, and exits 1 on a failure.
+param(
+    [switch]$NoBuild,
+    [switch]$NoTests,
+    # Load the QML from launcher\qml instead of the copy built into the exe.
+    [switch]$FromSource,
+    [string]$Out = (Join-Path $env:TEMP 'portal-check'),
+    [int]$Jobs = 8,
+    # Pages that have to be there. Empty means whatever this build offers.
+    [string[]]$Expect = @(),
+    # The worst frame allowed while a page opens, in milliseconds.
+    [double]$OpenBudgetMs = 100,
+    # Frames a settled page may still draw in two seconds.
+    [int]$IdleFrames = 6,
+    [int]$StartBudgetMs = 1500
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$Out = [IO.Path]::GetFullPath($Out)
+New-Item -ItemType Directory -Force $Out | Out-Null
+$utf8 = New-Object Text.UTF8Encoding $false
+$rows = New-Object Collections.Generic.List[object]
+$failed = 0
+
+function Add-Row([string]$what, [bool]$ok, [string]$detail) {
+    $rows.Add([pscustomobject]@{ Check = $what; Result = $(if ($ok) { 'ok' } else { 'FAIL' }); Detail = $detail })
+    if (-not $ok) { $script:failed++ }
+}
+
+function Show-AndLeave {
+    ''
+    ($rows | Format-Table -AutoSize -Wrap | Out-String -Width 160).Trim()
+    ''
+    if ($failed -gt 0) { "$failed failed. Logs and screenshots: $Out"; exit 1 }
+    "All good. Screenshots: $Out"
+    exit 0
+}
+
+$qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64'
+$qtFile = Join-Path $repo 'qt-dir.txt'
+if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
+
+# Build
+if (-not $NoBuild) {
+    $started = Get-Date
+    $log = Join-Path $Out 'build.log'
+    $local = Join-Path $repo 'build-fork.cmd'
+    if (Test-Path $local) {
+        cmd /c "`"$local`" -- -j $Jobs > `"$log`" 2>&1"
+    } else {
+        cmd /c "cmake --build `"$(Join-Path $repo 'build')`" --config Release -j $Jobs > `"$log`" 2>&1"
+    }
+    $ok = ($LASTEXITCODE -eq 0)
+    $detail = '{0:N0} s' -f ((Get-Date) - $started).TotalSeconds
+    if (-not $ok) {
+        $first = Select-String -LiteralPath $log -Pattern '(: error |: fatal error |FAILED:)' | Select-Object -First 1
+        if ($first) { $detail = $first.Line.Trim() }
+    }
+    Add-Row 'build' $ok $detail
+    if (-not $ok) { Show-AndLeave }
+}
+
+$exe = Join-Path $repo 'build\Release\prismlauncher.exe'
+if (-not (Test-Path $exe)) {
+    Add-Row 'launcher' $false "nothing built at $exe"
+    Show-AndLeave
+}
+
+# Unit tests
+if (-not $NoTests) {
+    $log = Join-Path $Out 'tests.log'
+    $oldPath = $env:PATH
+    $env:PATH = "$qt\bin;" + $env:PATH
+    Push-Location (Join-Path $repo 'build')
+    try {
+        cmd /c "ctest -C Release --output-on-failure > `"$log`" 2>&1"
+        $code = $LASTEXITCODE
+    } finally {
+        Pop-Location
+        $env:PATH = $oldPath
+    }
+    $summary = Select-String -LiteralPath $log -Pattern 'tests passed' | Select-Object -Last 1
+    $detail = if ($summary) { $summary.Line.Trim() } else { 'no summary, see tests.log' }
+    if ($code -ne 0) {
+        $names = @(Select-String -LiteralPath $log -Pattern '^\s*\d+ - (\S+) \(' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+        if ($names.Count) { $detail += ' (' + ($names -join ', ') + ')' }
+    }
+    Add-Row 'unit tests' ($code -eq 0) $detail
+}
+
+# A fresh fixture every time, so a run never inherits what the last one did.
+$fixture = Join-Path $Out 'fixture'
+& (Join-Path $PSScriptRoot 'make-fixture.ps1') -Out $fixture -Count 20 -Content | Out-File (Join-Path $Out 'fixture.log') -Encoding utf8
+
+# The instance page is opened on the fullest instance the fixture has.
+$fullest = Get-ChildItem -LiteralPath (Join-Path $fixture 'instances') -Directory |
+    Sort-Object { (Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum } -Descending |
+    Select-Object -First 1
+
+function Invoke-Walk([string]$name, $steps) {
+    $dir = Join-Path $Out $name
+    if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $script = Join-Path $dir 'steps.json'
+    [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $steps -Depth 6), $utf8)
+    $runner = Join-Path $PSScriptRoot 'run-ui-script.ps1'
+    if ($FromSource) {
+        & $runner -Fixture $fixture -Script $script -Out $dir -FromSource | Out-File (Join-Path $dir 'run.log') -Encoding utf8
+    } else {
+        & $runner -Fixture $fixture -Script $script -Out $dir | Out-File (Join-Path $dir 'run.log') -Encoding utf8
+    }
+    $file = Join-Path $dir 'results.json'
+    if (-not (Test-Path $file)) { return $null }
+    return (Get-Content $file -Raw | ConvertFrom-Json)
+}
+
+# What a "where" step answered: the open page and the pages on offer.
+function Read-Where($result, [string]$name) {
+    $step = $result.steps | Where-Object { $_.do -eq 'call' -and $_.name -eq $name } | Select-Object -First 1
+    if (-not $step -or $step.value -isnot [string]) { return $null }
+    try { return ($step.value | ConvertFrom-Json) } catch { return $null }
+}
+
+# First a short run that only asks which pages there are. Going to a page that
+# is not offered can open one of the old dialogs, and nothing may show on screen.
+$first = Invoke-Walk 'probe' @(@{ do = 'wait'; ms = 1500 }, @{ do = 'call'; cmd = 'where'; name = 'start' })
+if (-not $first) {
+    Add-Row 'start' $false 'the launcher wrote no results (see probe\stderr.txt)'
+    Show-AndLeave
+}
+$start = Read-Where $first 'start'
+if (-not $start) {
+    Add-Row 'start' $false 'this build does not answer the "where" step'
+    Show-AndLeave
+}
+Add-Row 'start' ($first.firstFrameMs -le $StartBudgetMs) ('first frame after {0:N0} ms (budget {1})' -f $first.firstFrameMs, $StartBudgetMs)
+
+$offered = @($start.pages)
+$missing = @($Expect | Where-Object { $offered -notcontains $_ })
+$detail = $offered -join ', '
+if ($missing.Count) { $detail = 'missing ' + ($missing -join ', ') + '; has ' + $detail }
+Add-Row 'pages' ($missing.Count -eq 0) $detail
+
+$order = @('home', 'library', 'discover', 'wardrobe', 'friends', 'settings', 'instance' | Where-Object { $offered -contains $_ })
+$steps = New-Object Collections.Generic.List[object]
+$steps.Add(@{ do = 'wait'; ms = 2500 })
+foreach ($page in $order) {
+    $go = @{ do = 'call'; cmd = 'go'; page = $page }
+    if ($page -eq 'instance') {
+        if (-not $fullest) { continue }
+        $go['args'] = @{ id = $fullest.Name }
+    }
+    $steps.Add($go)
+    $steps.Add(@{ do = 'frames'; name = "open-$page"; ms = 900 })
+    $steps.Add(@{ do = 'wait'; ms = 900 })
+    $steps.Add(@{ do = 'call'; cmd = 'where'; name = "at-$page" })
+    $steps.Add(@{ do = 'shot'; name = $page })
+    # A page may still be busy right after it opens (a server being asked, a figure
+    # finishing its turn), so it is looked at twice and only the later look counts.
+    $steps.Add(@{ do = 'idle'; name = "early-$page"; ms = 2000 })
+    $steps.Add(@{ do = 'wait'; ms = 4000 })
+    $steps.Add(@{ do = 'idle'; name = "idle-$page"; ms = 2000 })
+}
+
+$walk = Invoke-Walk 'walk' $steps.ToArray()
+if (-not $walk) {
+    Add-Row 'walk' $false 'the launcher wrote no results (see walk\stderr.txt)'
+    Show-AndLeave
+}
+if ($walk.timedOut) { Add-Row 'walk' $false 'timed out before the last step' }
+
+$warnings = @($walk.qmlWarnings | Where-Object { $_ })
+$detail = "$($warnings.Count)"
+if ($warnings.Count) { $detail += ': ' + (($warnings | Select-Object -First 3) -join ' | ') }
+Add-Row 'qml warnings' ($warnings.Count -eq 0) $detail
+
+foreach ($page in $order) {
+    $at = Read-Where $walk "at-$page"
+    $open = $walk.steps | Where-Object { $_.do -eq 'frames' -and $_.name -eq "open-$page" } | Select-Object -First 1
+    $idle = $walk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq "idle-$page" } | Select-Object -First 1
+    $early = $walk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq "early-$page" } | Select-Object -First 1
+    if (-not $at -or $at.page -ne $page) {
+        Add-Row $page $false 'did not open'
+        continue
+    }
+    $notes = @()
+    $ok = $true
+    if ($open) {
+        $notes += 'worst frame {0:N1} ms' -f $open.maxMs
+        if ($open.maxMs -gt $OpenBudgetMs) { $ok = $false; $notes[-1] += " (budget $OpenBudgetMs)" }
+    }
+    if ($idle) {
+        $notes += "$($idle.frames) frames at rest"
+        if ($idle.frames -gt $IdleFrames) { $ok = $false; $notes[-1] += " (allowed $IdleFrames)" }
+        elseif ($early -and $early.frames -gt $IdleFrames) { $notes[-1] += " ($($early.frames) in the first seconds)" }
+    }
+    Add-Row $page $ok ($notes -join ', ')
+}
+
+# Every page on one sheet, for a quick look.
+$shots = @($order | ForEach-Object { Join-Path (Join-Path $Out 'walk') "$_.png" } | Where-Object { Test-Path $_ })
+if ($shots.Count) {
+    Add-Type -AssemblyName System.Drawing
+    $cols = [Math]::Min(3, $shots.Count)
+    $lines = [int][Math]::Ceiling($shots.Count / $cols)
+    $w = 640; $h = 400; $pad = 12; $label = 26
+    $sheet = New-Object Drawing.Bitmap (($w + $pad) * $cols + $pad), (($h + $label + $pad) * $lines + $pad)
+    $g = [Drawing.Graphics]::FromImage($sheet)
+    $g.Clear([Drawing.Color]::FromArgb(255, 18, 18, 22))
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $font = New-Object Drawing.Font 'Segoe UI', 11
+    for ($i = 0; $i -lt $shots.Count; $i++) {
+        $x = $pad + ($i % $cols) * ($w + $pad)
+        $y = $pad + [int][Math]::Floor($i / $cols) * ($h + $label + $pad)
+        $img = [Drawing.Image]::FromFile($shots[$i])
+        $g.DrawString([IO.Path]::GetFileNameWithoutExtension($shots[$i]), $font, [Drawing.Brushes]::Gainsboro, $x, $y)
+        $g.DrawImage($img, $x, $y + $label, $w, $h)
+        $img.Dispose()
+    }
+    $font.Dispose(); $g.Dispose()
+    $sheet.Save((Join-Path $Out 'sheet.png'), [Drawing.Imaging.ImageFormat]::Png)
+    $sheet.Dispose()
+}
+
+Show-AndLeave

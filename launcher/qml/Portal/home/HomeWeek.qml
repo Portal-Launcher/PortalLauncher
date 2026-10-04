@@ -72,7 +72,7 @@ FocusScope {
 
     readonly property string comparison: {
         if (previous <= 0)
-            return qsTr("Played over the last seven days")
+            return total < 60 ? qsTr("Playtime adds up here as you play") : qsTr("Played over the last seven days")
         if (!notable)
             return qsTr("About the same as the week before")
         return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
@@ -341,7 +341,8 @@ FocusScope {
         HomeRow {
             id: most
             objectName: "homeWeekTop"
-            visible: week.topInstance !== null
+            // A session of a few seconds is not what you played most.
+        visible: week.topInstance !== null && week.favorite.seconds >= 60
             x: -10
             width: parent.width + 20
             height: 56

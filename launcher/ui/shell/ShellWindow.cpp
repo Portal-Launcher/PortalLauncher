@@ -25,8 +25,11 @@
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
+#include "WardrobeBackend.h"
 #include "SyncBackend.h"
 #include "WindowFrame.h"
+#include "HomeFeed.h"
+#include "skin/SkinTypes.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -71,12 +74,16 @@ void registerBackend()
     qmlRegisterSingletonType<Accounts>(uri, 1, 0, "Accounts", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->accounts() : nullptr); });
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
+    qmlRegisterSingletonType<WardrobeBackend>(uri, 1, 0, "Wardrobe", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wardrobe() : nullptr); });
     qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
+    qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });
+    // The skin viewer, the editor document and the stills the wardrobe page draws with (import Portal.Skin).
+    SkinKit::registerTypes();
 }
 
 }  // namespace
@@ -119,6 +126,7 @@ bool Window::load()
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
+    m_feed = new Feed(m_library, m_app, this);
     m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
     LibraryView::setSource(m_library);
     s_active = this;
@@ -130,6 +138,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
+    SkinKit::registerProviders(m_engine);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.
@@ -194,6 +203,13 @@ bool Window::load()
         },
         Qt::DirectConnection);
     return true;
+}
+
+WardrobeBackend* Window::wardrobe()
+{
+    if (!m_wardrobe && m_app)
+        m_wardrobe = new WardrobeBackend(m_app, this);
+    return m_wardrobe;
 }
 
 void Window::handleSceneError(const QString& reason)

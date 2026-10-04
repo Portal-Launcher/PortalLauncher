@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QNetworkReply>
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QTimer>
+#include <QUrl>
+#include <QVariant>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+
+#include "minecraft/auth/MinecraftAccount.h"
+#include "wardrobe/OutfitStore.h"
+#include "wardrobe/WearTransport.h"
+
+class SkinDocument;
+class SkinList;
+class SkinModel;
+
+namespace Portal {
+
+class App;
+
+// The skins page: the skins saved on this PC, the capes the default account
+// owns, what that account is wearing, and outfits. Wraps SkinList (the skins
+// folder and its index) and the account's profile; outfits and where each skin
+// came from live in a small file of their own (Wardrobe::OutfitStore).
+//
+// A skin's id is its name, the file name in the skins folder, so it is the same
+// in every run. Putting a skin on the account goes through a WearTransport:
+// scripted runs only ever get the recording one.
+class WardrobeBackend : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool signedIn READ signedIn NOTIFY accountChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(QVariantList skins READ skins NOTIFY skinsChanged)
+    Q_PROPERTY(QVariantList capes READ capes NOTIFY capesChanged)
+    Q_PROPERTY(QVariantList outfits READ outfits NOTIFY outfitsChanged)
+    Q_PROPERTY(QVariantMap current READ current NOTIFY currentChanged)
+    Q_PROPERTY(QVariant editing READ editing NOTIFY editingChanged)
+    Q_PROPERTY(QString currentOutfitId READ currentOutfitId NOTIFY currentChanged)
+    Q_PROPERTY(bool applying READ applying NOTIFY applyingChanged)
+    Q_PROPERTY(QString applyingSkinId READ applyingSkinId NOTIFY applyingChanged)
+    Q_PROPERTY(double applyProgress READ applyProgress NOTIFY applyProgressChanged)
+    Q_PROPERTY(QString applyStage READ applyStage NOTIFY applyProgressChanged)
+    Q_PROPERTY(QString applyError READ applyError NOTIFY applyingChanged)
+    Q_PROPERTY(QVariantMap lookup READ lookup NOTIFY lookupChanged)
+    Q_PROPERTY(bool fetching READ fetching NOTIFY fetchingChanged)
+    Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY editingChanged)
+    Q_PROPERTY(QString unsavedSkinName READ unsavedSkinName NOTIFY editingChanged)
+    // Tying an outfit to instances is stored and looked up, but nothing calls it at launch yet,
+    // so the page does not offer it.
+    Q_PROPERTY(bool canTieOutfits READ canTieOutfits CONSTANT)
+    // The skin the account wears is always among the saved ones (the skins list brings it back
+    // if it is removed), so the page does not offer to delete it.
+    Q_PROPERTY(bool accountSkinStays READ accountSkinStays CONSTANT)
+
+   public:
+    explicit WardrobeBackend(App* app, QObject* parent = nullptr);
+    ~WardrobeBackend() override;
+
+    bool signedIn() const;
+    bool loading() const;
+    QVariantList skins() const { return m_skins; }
+    QVariantList capes() const { return m_capes; }
+    QVariantList outfits() const { return m_outfits; }
+    QVariantMap current() const { return m_current; }
+    QVariant editing() const;
+    QString currentOutfitId() const { return m_currentOutfitId; }
+    bool applying() const { return m_applying; }
+    QString applyingSkinId() const { return m_applyingSkin; }
+    double applyProgress() const { return m_applyProgress; }
+    QString applyStage() const { return m_applyStage; }
+    QString applyError() const { return m_applyError; }
+    QVariantMap lookup() const { return m_lookup; }
+    bool fetching() const { return m_fetching; }
+    bool hasUnsavedEdits() const;
+    QString unsavedSkinName() const { return m_editName; }
+    bool canTieOutfits() const { return false; }
+    bool accountSkinStays() const { return true; }
+
+    // Lookups the page uses.
+    Q_INVOKABLE QVariant skinById(const QString& id) const;
+    Q_INVOKABLE QVariant capeById(const QString& id) const;
+    Q_INVOKABLE QVariant outfitById(const QString& id) const;
+    Q_INVOKABLE QVariant outfitForInstance(const QString& instanceId) const;
+
+    // Unsaved edits. While a skin is open in the editor, the editor hands its document over,
+    // so the shell can ask what to do with the changes before the app quits.
+    Q_INVOKABLE void holdEdit(const QString& skinId, QObject* document);
+    Q_INVOKABLE void releaseEdit();
+    // Writes the open edit over its skin. True when it was saved or there was nothing to save.
+    Q_INVOKABLE bool saveUnsavedEdits();
+    // Drops the changes (the document goes back to what is on disk) and says so.
+    Q_INVOKABLE void discardUnsavedEdits();
+    Q_INVOKABLE bool saveEdited(const QString& skinId, QObject* document);
+    Q_INVOKABLE QVariant saveAsNew(QObject* document, const QString& name);
+
+    // Putting things on the account. Progress is in applying, applyProgress and applyStage.
+    Q_INVOKABLE void wear(const QString& skinId, bool slim, const QString& capeId);
+    Q_INVOKABLE void wearOutfit(const QString& outfitId);
+
+    // Adding skins. Each ends in skinAdded, or addFailed with a reason to show.
+    Q_INVOKABLE void chooseFile(const QString& purpose);
+    Q_INVOKABLE QVariant addFromFile(const QUrl& file, const QString& name = QString());
+    Q_INVOKABLE void lookupPlayer(const QString& name);
+    Q_INVOKABLE void clearLookup();
+    Q_INVOKABLE QVariant addFromLookup();
+    Q_INVOKABLE void addFromUrl(const QString& link);
+    Q_INVOKABLE QVariant addCurrent();
+
+    // Keeping them.
+    Q_INVOKABLE QVariant rename(const QString& skinId, const QString& name);
+    Q_INVOKABLE void setArmStyle(const QString& skinId, bool slim);
+    Q_INVOKABLE void setCape(const QString& skinId, const QString& capeId);
+    Q_INVOKABLE QVariant duplicate(const QString& skinId);
+    Q_INVOKABLE void remove(const QString& skinId);
+    Q_INVOKABLE void exportSkin(const QString& skinId);
+
+    Q_INVOKABLE QVariant saveOutfit(const QString& name, const QString& skinId, bool slim, const QString& capeId);
+    Q_INVOKABLE void renameOutfit(const QString& outfitId, const QString& name);
+    Q_INVOKABLE void removeOutfit(const QString& outfitId);
+    Q_INVOKABLE void assignOutfit(const QString& outfitId, const QStringList& instanceIds);
+
+    Q_INVOKABLE void signIn();
+
+    // For the launch path: puts on the outfit that `instanceId` is tied to, if there is one.
+    // True when a request was started. Nothing calls this yet. Calling it at launch changes
+    // the account's skin, which wants the owner's say first.
+    bool wearForLaunch(const QString& instanceId);
+
+#ifdef LAUNCHER_UI_DRIVER
+    // Scripted runs reach the test doubles through this: signedIn, loading, failNext,
+    // slowUpload, nextFile, exportTo, addFile, wear, wearOutfit, lastWear, assignOutfit, wearForLaunch, state and lookup.
+    Q_INVOKABLE QVariant lab(const QVariantMap& command);
+#endif
+
+   signals:
+    void accountChanged();
+    void loadingChanged();
+    void skinsChanged();
+    void capesChanged();
+    void outfitsChanged();
+    void currentChanged();
+    void editingChanged();
+    void applyingChanged();
+    void applyProgressChanged();
+    void lookupChanged();
+    void fetchingChanged();
+
+    void wearSucceeded(const QVariant& skin);
+    void wearFailed(const QVariant& skin, const QString& reason);
+    void skinAdded(const QVariant& skin);
+    void addFailed(const QString& what, const QString& reason);
+    void fileChosen(const QString& purpose, const QUrl& file);
+    void exported(const QVariant& skin, const QString& path);
+    void editSaved(const QVariant& skin);
+    void editsDiscarded();
+
+   private:
+    struct WearJob {
+        QString skinId;
+        bool slim = false;
+        QString capeId;
+        QString outfitId;
+        Wardrobe::WearPlan plan;
+    };
+
+    void bindAccount();
+    void accountTouched();
+    void scheduleRefresh();
+    void refreshAll();
+    void refreshSkins();
+    void refreshCapes();
+    void refreshCurrent();
+    void refreshOutfits();
+    void refreshLoading();
+    void importAccountSkin();
+    void fetchCape(const QString& id, const QUrl& url);
+
+    QString skinsDir() const;
+    QString capesDir() const;
+    QVariantMap skinMap(const SkinModel& model) const;
+    QVariantMap outfitMap(const Wardrobe::Outfit& outfit) const;
+    QString accountSkinUrl() const;
+    bool capeOwned(const QString& capeId) const;
+
+    // Puts a new skin in the folder. `write` fills the file at the path it is given.
+    QVariant keep(const QString& wantedName, const std::function<bool(const QString&)>& write, bool slim, const QString& capeId, const QString& url,
+                  const QString& origin, QString* problem);
+    QString freeName(const QString& wanted) const;
+    void fail(const QString& what, const QString& reason);
+    void note(const QString& kind, const QString& title, const QString& detail = QString());
+
+    void startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId);
+    void wearEnded(const WearJob& job, bool ok, const QString& reason);
+    void setApplying(bool on);
+    Wardrobe::WearTransport* makeTransport();
+    void setLookup(const QString& state, const QString& name, const QUrl& file = QUrl(), bool slim = false, const QString& message = QString());
+    void setFetching(bool on);
+    QString pathOf(const QString& skinId) const;
+    bool saveInto(const QString& skinId, SkinDocument* document, QString* problem);
+    QNetworkReply* download(const QUrl& url, qint64 limit);
+    bool scripted() const;
+
+    App* m_app;
+    Wardrobe::OutfitStore* m_store;
+    MinecraftAccountPtr m_account;
+    MinecraftAccountPtr m_blank;  // stands in for an account while there is none, so the skins still show
+    bool m_hasAccount = false;
+    SkinList* m_list = nullptr;
+    QString m_skinsDir;
+
+    QVariantList m_skins;
+    QHash<QString, int> m_skinAt;
+    QString m_accountSkin;  // the saved skin the account wears, by its address; empty when there is none
+    QVariantList m_capes;
+    QVariantList m_outfits;
+    QVariantMap m_current;
+    QString m_currentOutfitId;
+    QSet<QString> m_capeFetches;
+    QTimer m_refreshTimer;
+    bool m_pendingAccountUpdate = false;
+
+    QPointer<SkinDocument> m_editDocument;
+    QMetaObject::Connection m_editConnection;
+    QString m_editSkin;
+    QString m_editName;
+
+    bool m_applying = false;
+    QString m_applyingSkin;
+    double m_applyProgress = 0;
+    QString m_applyStage;
+    QString m_applyError;
+    // What a recording transport pretends the account now wears. Empty when the account is real.
+    QVariantMap m_pretendWorn;
+
+    QVariantMap m_lookup;
+    QUrl m_lookupSkinUrl;
+    QString m_lookupFile;
+    int m_lookupSerial = 0;
+    QPointer<QNetworkReply> m_lookupReply;
+    QString m_tempDir;
+    bool m_fetching = false;
+    QPointer<QNetworkReply> m_fetchReply;
+
+    bool m_loadingNow = false;
+#ifdef LAUNCHER_UI_DRIVER
+    int m_forceSignedIn = -1;  // -1 as it is, 0 signed out, 1 signed in
+    int m_forceLoading = -1;
+    QUrl m_nextFile;
+    QString m_exportTo;
+    int m_stepInterval = 90;
+    bool m_failNext = false;
+    Wardrobe::RecordingWear* m_double = nullptr;
+    QVariantMap m_lastWear;
+    QVariantMap m_lastLaunch;
+#endif
+};
+
+}  // namespace Portal

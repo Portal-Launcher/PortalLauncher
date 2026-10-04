@@ -8,7 +8,7 @@ Item {
 
     // Only pages whose backend exists are offered (App.pages); the rest of the
     // launcher is still reached through its older dialogs.
-    property string page: available("library") ? "library" : (App.pages.length > 0 ? App.pages[0] : "library")
+    property string page: available("home") ? "home" : available("library") ? "library" : (App.pages.length > 0 ? App.pages[0] : "library")
     property var pageArgs: ({})
     property var trail: []
     property int trailIndex: -1
@@ -150,7 +150,7 @@ Item {
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: toasts.hasAction && toasts.current.actionKey === "library.undoRemove"
+        enabled: toasts.hasAction && (toasts.current.actionKey === "library.undoRemove" || toasts.current.actionKey.startsWith("instance.undo:"))
         onActivated: toasts.runAction()
     }
     Shortcut {
@@ -394,6 +394,9 @@ Item {
                                     it.tab = "overview"
                                 it.instance = inst
                             }
+                            // A caller can ask for a tab, as Home does when it opens the logs after a crash.
+                            if (args.tab !== undefined && it.tab !== undefined)
+                                it.tab = args.tab
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
@@ -597,6 +600,7 @@ Item {
         case "trash": Library.trashWorks = c.on; break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
+        case "where": return JSON.stringify({ page: page, pages: App.pages })
         case "warm": warmPages = c.on; break
         case "prop": {
             const name = page
@@ -609,8 +613,8 @@ Item {
                 social.item.lab(c)
             break
         case "probe": {
-            // What the open page says about itself, for a script that checks it.
-            const item = pages.itemFor(page)
+            // What a page says about itself (the open one unless a name is given), for a script that checks it.
+            const item = pages.itemFor(c.page || page)
             return JSON.stringify(item && item.probe ? item.probe() : {})
         }
         case "invoke": {

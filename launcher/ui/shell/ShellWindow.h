@@ -14,11 +14,13 @@ namespace Portal {
 class Accounts;
 class App;
 class Catalog;
+class Feed;
 class Library;
 class Setup;
 class SettingsSyncBackend;
 class Store;
 class UiDriver;
+class WardrobeBackend;
 class WindowFrame;
 
 // The main window of the new interface: a Qt Quick scene plus the objects
@@ -47,6 +49,9 @@ class Window : public QObject {
     Accounts* accounts() const { return m_accounts; }
     Catalog* catalog() const { return m_catalog; }
     Setup* setup() const { return m_setup; }
+    Feed* feed() const { return m_feed; }
+    // Made the first time something asks, so a launcher that never opens the wardrobe never reads the skins folder.
+    WardrobeBackend* wardrobe();
     SettingsSyncBackend* sync() const { return m_sync; }
 
     // The window the backend objects belong to right now.
@@ -75,6 +80,8 @@ class Window : public QObject {
     Accounts* m_accounts = nullptr;
     Catalog* m_catalog = nullptr;
     Setup* m_setup = nullptr;
+    Feed* m_feed = nullptr;
+    WardrobeBackend* m_wardrobe = nullptr;
     SettingsSyncBackend* m_sync = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER

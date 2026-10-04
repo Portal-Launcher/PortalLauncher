@@ -1,0 +1,667 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "HomeFeed.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QPointer>
+#include <QStorageInfo>
+#include <QTimeZone>
+#include <QUrl>
+#include <QtConcurrentRun>
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "FileSystem.h"
+#include "InstanceItem.h"
+#include "InstanceList.h"
+#include "ShellApp.h"
+#include "ShellLibrary.h"
+#include "home/HomeRecorder.h"
+#include "home/HomeSessions.h"
+#include "minecraft/launch/MinecraftTarget.h"
+#include "ui/pages/instance/ServerPingTask.h"
+
+namespace Portal {
+
+namespace {
+
+// Under this much room left on the drive the instances are on, Home says so.
+constexpr qint64 lowDisk = 10'000'000'000;
+// Instances read per round on the worker thread; the most recently played go first.
+constexpr int scanChunk = 24;
+// Without a full look this often, Home reads every instance again when it opens.
+constexpr qint64 rescanEvery = 60'000;
+constexpr qint64 pingEvery = 20'000;
+// A server that has not answered by then is shown as offline (a late answer still wins).
+constexpr int pingGiveUp = 5'000;
+// Latency differences below this are not worth redrawing a row for.
+constexpr int pingJitter = 10;
+
+qint64 nowMs()
+{
+    return QDateTime::currentMSecsSinceEpoch();
+}
+
+}  // namespace
+
+Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app)
+{
+    // Ping answers arrive one by one; a short wait lets them land in one redraw.
+    m_publishTimer.setSingleShot(true);
+    m_publishTimer.setInterval(120);
+    connect(&m_publishTimer, &QTimer::timeout, this, &Feed::publish);
+
+    m_scanTimer.setSingleShot(true);
+    m_scanTimer.setInterval(0);
+    connect(&m_scanTimer, &QTimer::timeout, this, &Feed::startScan);
+
+    m_midnight.setSingleShot(true);
+    connect(&m_midnight, &QTimer::timeout, this, [this] {
+        rebuildWeek();
+        armMidnight();
+    });
+
+    m_recorder = Home::SessionRecorder::ensure(FS::PathCombine(APPLICATION->dataRoot(), "portal-sessions.json"));
+    connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::rebuildWeek);
+
+    connect(m_library, &Library::changed, this, &Feed::libraryChanged);
+    connect(m_library, &Library::runningChanged, this, &Feed::runningChanged);
+
+    m_lastFullScan = nowMs();
+    libraryChanged();
+    runningChanged();
+    rebuildWeek();
+    armMidnight();
+#ifdef LAUNCHER_UI_DRIVER
+    QTimer::singleShot(0, this, &Feed::applyTestStates);
+#endif
+}
+
+Feed::~Feed() = default;
+
+#ifdef LAUNCHER_UI_DRIVER
+// Scripted runs only: the states a hidden run cannot reach by itself, because they
+// need the game to crash, a pack to publish an update, the drive to fill up or a
+// session to be played. PORTAL_HOME_TEST is a list separated by semicolons:
+//   crash=<instance id>             the instance's own crash flag
+//   update=<instance id>:<version>  the instance's own update flag
+//   disk=<bytes free>               what the drive holding the instances reports
+//   session=<instance id>           nine seconds in, the game coming up and going down
+//                                   again 1.5 seconds later, through the instance's own
+//                                   start and stop
+// The game itself is never started.
+void Feed::applyTestStates()
+{
+    const QStringList states = qEnvironmentVariable("PORTAL_HOME_TEST").split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString& state : states) {
+        const QString kind = state.section(QLatin1Char('='), 0, 0);
+        const QString value = state.section(QLatin1Char('='), 1);
+        if (kind == QLatin1String("disk")) {
+            m_diskOverride = value.toLongLong();
+            continue;
+        }
+        const QString id = value.section(QLatin1Char(':'), 0, 0);
+        const InstanceItem* item = m_library->itemFor(id);
+        if (!item || !item->instance())
+            continue;
+        BaseInstance* instance = item->instance();
+        if (kind == QLatin1String("crash")) {
+            instance->setCrashed(true);
+        } else if (kind == QLatin1String("update")) {
+            instance->setUpdateAvailableVersion(value.section(QLatin1Char(':'), 1));
+            instance->setUpdateAvailable(true);
+        } else if (kind == QLatin1String("session")) {
+            // Late enough that a script can look at the page before and after.
+            QTimer::singleShot(9000, instance, [instance] {
+                instance->setRunning(true);
+                instance->setMinecraftRunning(true);
+                QTimer::singleShot(1500, instance, [instance] {
+                    instance->setMinecraftRunning(false);
+                    instance->setRunning(false);
+                });
+            });
+        }
+    }
+    m_diskWanted = true;
+    m_scanTimer.start();
+}
+#endif
+
+// ---- instances played lately
+
+// The order only changes when the instances do or when a game ends, never while one
+// starts, so the page does not shuffle under the person's eyes.
+void Feed::rebuildRecent()
+{
+    QList<InstanceItem*> played;
+    QList<InstanceItem*> fresh;
+    for (InstanceItem* item : m_library->instances())
+        (item->lastPlayed() > 0 ? played : fresh).append(item);
+
+    std::sort(played.begin(), played.end(), [](const InstanceItem* a, const InstanceItem* b) {
+        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
+    });
+    std::sort(fresh.begin(), fresh.end(), [](const InstanceItem* a, const InstanceItem* b) {
+        return a->created() != b->created() ? a->created() > b->created() : a->instanceId() < b->instanceId();
+    });
+
+    m_recentIds.clear();
+    for (const InstanceItem* item : played + fresh) {
+        if (m_recentIds.size() >= recentLimit())
+            break;
+        m_recentIds.append(item->instanceId());
+    }
+    syncRecent();
+}
+
+// The list holds the library's own objects, so it is rebuilt from the ids each time
+// the library changes: an instance that was removed or rebuilt must not be left in it.
+void Feed::syncRecent()
+{
+    QStringList kept;
+    QList<QObject*> items;
+    for (const QString& id : std::as_const(m_recentIds)) {
+        if (InstanceItem* item = m_library->itemFor(id)) {
+            kept.append(id);
+            items.append(item);
+        }
+    }
+    m_recentIds = kept;
+    if (items == m_recentItems)
+        return;
+    m_recentItems = items;
+    m_recent.clear();
+    for (QObject* item : std::as_const(items))
+        m_recent.append(QVariant::fromValue(item));
+    emit recentChanged();
+}
+
+void Feed::libraryChanged()
+{
+    QSet<QString> present;
+    for (const InstanceItem* item : m_library->instances())
+        present.insert(item->instanceId());
+
+    bool membership = false;
+    for (const QString& id : std::as_const(present)) {
+        if (!m_known.contains(id)) {
+            membership = true;
+            queueScan(id);
+        }
+    }
+    for (const QString& id : std::as_const(m_known)) {
+        if (!present.contains(id)) {
+            membership = true;
+            m_scans.remove(id);
+            m_queue.removeAll(id);
+        }
+    }
+    m_known = present;
+
+    if (membership) {
+        rebuildRecent();
+        rebuildJumps();
+        publish();
+    } else {
+        syncRecent();
+    }
+    rebuildAttention();
+}
+
+// A game that has just ended left new worlds and a new play time behind.
+void Feed::runningChanged()
+{
+    QSet<QString> now;
+    for (const InstanceItem* item : m_library->instances()) {
+        if (item->running() || item->launching())
+            now.insert(item->instanceId());
+    }
+    bool ended = false;
+    for (const QString& id : std::as_const(m_running)) {
+        if (!now.contains(id) && m_known.contains(id)) {
+            ended = true;
+            queueScan(id);
+        }
+    }
+    m_running = now;
+    if (ended)
+        rebuildRecent();
+}
+
+// ---- worlds and servers
+
+void Feed::queueScan(const QString& id)
+{
+    if (!m_queue.contains(id))
+        m_queue.append(id);
+    if (!m_scanTimer.isActive())
+        m_scanTimer.start();
+}
+
+void Feed::startScan()
+{
+    if (m_scanBusy || (m_queue.isEmpty() && !m_diskWanted))
+        return;
+
+    struct Request {
+        QString id;
+        QString root;
+        Home::Scan cached;
+    };
+    QList<Request> requests;
+
+    // The most recently played go first: what Home leads with is read first.
+    std::stable_sort(m_queue.begin(), m_queue.end(), [this](const QString& a, const QString& b) {
+        const InstanceItem* x = m_library->itemFor(a);
+        const InstanceItem* y = m_library->itemFor(b);
+        return (x ? x->lastPlayed() : 0) > (y ? y->lastPlayed() : 0);
+    });
+    while (!m_queue.isEmpty() && requests.size() < scanChunk) {
+        const QString id = m_queue.takeFirst();
+        const InstanceItem* item = m_library->itemFor(id);
+        if (item && item->instance())
+            requests.append({ id, item->instance()->gameRoot(), m_scans.value(id) });
+    }
+
+    const QString instanceDir = APPLICATION->instances()->primaryDir();
+    const bool wantDisk = m_diskWanted;
+    m_diskWanted = false;
+    m_scanBusy = true;
+
+    QPointer<Feed> self(this);
+    (void)QtConcurrent::run([self, requests, instanceDir, wantDisk] {
+        ScanResult result;
+        for (const Request& request : requests)
+            result.scans.insert(request.id, Home::scanInstance(request.root, &request.cached));
+        if (wantDisk && !instanceDir.isEmpty()) {
+            const QStorageInfo storage(instanceDir);
+            if (storage.isValid() && storage.isReady()) {
+                result.disk.known = true;
+                result.disk.free = storage.bytesAvailable();
+                QString drive = QDir::toNativeSeparators(storage.rootPath());
+                if (drive.size() > 1 && drive.endsWith(QDir::separator()))
+                    drive.chop(1);
+                result.disk.drive = drive;
+            }
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, result] {
+                if (self)
+                    self->scanFinished(result);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Feed::scanFinished(const ScanResult& result)
+{
+    m_scanBusy = false;
+    for (auto it = result.scans.cbegin(); it != result.scans.cend(); ++it) {
+        // An instance deleted while it was being read is not brought back.
+        if (m_known.contains(it.key()))
+            m_scans.insert(it.key(), it.value());
+    }
+    if (result.disk.known)
+        m_disk = result.disk;
+#ifdef LAUNCHER_UI_DRIVER
+    if (m_diskOverride >= 0 && m_disk.known)
+        m_disk.free = m_diskOverride;
+#endif
+
+    rebuildJumps();
+    publish();
+    ensurePings(false);
+    rebuildAttention();
+
+    if (!m_queue.isEmpty() || m_diskWanted) {
+        m_scanTimer.start();
+    } else if (!m_scanned) {
+        m_scanned = true;
+        emit scannedChanged();
+    }
+}
+
+void Feed::rebuildJumps()
+{
+    QList<const InstanceItem*> all;
+    for (const InstanceItem* item : m_library->instances())
+        all.append(item);
+    std::sort(all.begin(), all.end(), [](const InstanceItem* a, const InstanceItem* b) {
+        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
+    });
+    QStringList order;
+    order.reserve(all.size());
+    for (const InstanceItem* item : std::as_const(all))
+        order.append(item->instanceId());
+    m_jumps = Home::rankJumps(order, m_scans);
+}
+
+QVariantMap Feed::entryFor(const Home::Jump& jump) const
+{
+    const auto scan = m_scans.constFind(jump.instanceId);
+    if (scan == m_scans.cend())
+        return {};
+
+    if (!jump.server) {
+        const Home::WorldEntry& world = scan->worlds.at(jump.index);
+        return { { "entryId", QStringLiteral("w:%1:%2").arg(jump.instanceId, world.folder) },
+                 { "kind", QStringLiteral("world") },
+                 { "instanceId", jump.instanceId },
+                 { "name", world.name },
+                 { "folder", world.folder },
+                 { "icon", world.icon.isEmpty() ? QString() : QUrl::fromLocalFile(world.icon).toString() },
+                 { "gameMode", world.gameMode },
+                 { "lastPlayed", static_cast<double>(world.lastPlayed) } };
+    }
+
+    const Home::ServerEntry& server = scan->servers.at(jump.index);
+    const Ping ping = m_pings.value(server.address.toLower());
+    const bool online = ping.status == QLatin1String("online");
+    return { { "entryId", QStringLiteral("s:%1:%2").arg(jump.instanceId, server.address) },
+             { "kind", QStringLiteral("server") },
+             { "instanceId", jump.instanceId },
+             { "name", server.name },
+             { "address", server.address },
+             { "icon", server.favicon.isEmpty() ? QString() : QStringLiteral("data:image/png;base64,") + QString::fromLatin1(server.favicon.toBase64()) },
+             { "status", ping.status },
+             { "players", online ? ping.players : 0 },
+             { "maxPlayers", online ? ping.max : 0 },
+             { "ping", online ? ping.shown : 0 },
+             { "lastPlayed", static_cast<double>(scan->serversChanged) } };
+}
+
+QVariantList Feed::quickPlayFor(const QString& instanceId) const
+{
+    QVariantList out;
+    for (const Home::Jump& jump : m_jumps) {
+        if (jump.instanceId == instanceId)
+            out.append(entryFor(jump));
+    }
+    return out;
+}
+
+// Redraws only when the top of the list, or what a server said, actually differs.
+void Feed::publish()
+{
+    QVariantList top;
+    for (int i = 0; i < m_jumps.size() && top.size() < quickPlayLimit(); i++)
+        top.append(entryFor(m_jumps[i]));
+
+    QString signature;
+    for (const QString& key : pingTargets()) {
+        const Ping ping = m_pings.value(key);
+        signature += QStringLiteral("%1|%2|%3|%4|%5;").arg(key, ping.status).arg(ping.players).arg(ping.max).arg(ping.shown);
+    }
+
+    const bool same = top == m_quickPlay && signature == m_signature;
+    m_quickPlay = top;
+    m_signature = signature;
+    if (!same)
+        emit quickPlayChanged();
+}
+
+void Feed::play(const QVariantMap& entry)
+{
+    InstanceItem* item = qobject_cast<InstanceItem*>(m_library->byId(entry.value(QStringLiteral("instanceId")).toString()));
+    if (!item)
+        return;
+    if (item->running() || item->launching()) {
+        m_app->toast(QStringLiteral("info"), tr("%1 is already running").arg(item->name()), tr("Switch to the game to change worlds."));
+        return;
+    }
+    const QString name = entry.value(QStringLiteral("name")).toString();
+    QVariantMap target;
+    if (entry.value(QStringLiteral("kind")).toString() == QLatin1String("server")) {
+        target.insert(QStringLiteral("server"), entry.value(QStringLiteral("address")));
+        m_library->launch(item, target);
+        m_app->toast(QStringLiteral("info"), tr("Joining %1").arg(name), tr("%1 connects as soon as the game is up.").arg(item->name()));
+    } else {
+        target.insert(QStringLiteral("world"), entry.value(QStringLiteral("folder")));
+        m_library->launch(item, target);
+        m_app->toast(QStringLiteral("info"), tr("Opening %1").arg(name), tr("%1 starts straight in this world.").arg(item->name()));
+    }
+}
+
+// ---- pings
+
+// Servers worth asking: the ones on the list, and the ones the top instance's button can offer.
+QStringList Feed::pingTargets() const
+{
+    QStringList out;
+    auto add = [this, &out](const Home::Jump& jump) {
+        if (!jump.server)
+            return;
+        const auto scan = m_scans.constFind(jump.instanceId);
+        if (scan == m_scans.cend())
+            return;
+        const QString key = scan->servers.at(jump.index).address.toLower();
+        if (!out.contains(key))
+            out.append(key);
+    };
+    for (int i = 0; i < m_jumps.size() && i < quickPlayLimit(); i++)
+        add(m_jumps[i]);
+    if (!m_recentIds.isEmpty()) {
+        for (const Home::Jump& jump : m_jumps) {
+            if (jump.instanceId == m_recentIds.first())
+                add(jump);
+        }
+    }
+    return out;
+}
+
+void Feed::ensurePings(bool stale)
+{
+    const qint64 now = nowMs();
+    for (const QString& key : pingTargets()) {
+        if (m_tasks.contains(key))
+            continue;
+        const auto known = m_pings.constFind(key);
+        if (known == m_pings.cend() || (stale && now - known->asked >= pingEvery))
+            ping(key);
+    }
+}
+
+// The same status request the old server page makes, run without any widget. A
+// row that already has an answer keeps showing it while the new one is on its way.
+void Feed::ping(const QString& key)
+{
+    Ping& state = m_pings[key];
+    state.attempt++;
+    state.answered = false;
+    state.asked = nowMs();
+    const int attempt = state.attempt;
+
+    const MinecraftTarget target = MinecraftTarget::parse(key, false);
+    auto* task = new ServerPingTask(target.address, target.port);
+    m_tasks.insert(key, Task::Ptr(task));
+
+    connect(task, &Task::succeeded, this, [this, key, attempt, task] {
+        Ping result;
+        result.status = QStringLiteral("online");
+        result.players = std::max(0, task->m_outputOnlinePlayers);
+        result.max = std::max(0, task->m_outputMaxPlayers);
+        result.ms = std::max(0, task->m_outputLatencyMs);
+        answered(key, attempt, result);
+    });
+    connect(task, &Task::failed, this, [this, key, attempt](const QString&) {
+        Ping result;
+        result.status = QStringLiteral("unreachable");
+        answered(key, attempt, result);
+    });
+    connect(task, &Task::finished, this, [this, key] { m_tasks.remove(key); });
+    QTimer::singleShot(pingGiveUp, this, [this, key, attempt] {
+        const auto it = m_pings.find(key);
+        if (it == m_pings.end() || it->attempt != attempt || it->answered)
+            return;
+        it->status = QStringLiteral("unreachable");
+        m_publishTimer.start();
+    });
+    task->start();
+}
+
+void Feed::answered(const QString& key, int attempt, const Ping& result)
+{
+    const auto it = m_pings.find(key);
+    if (it == m_pings.end() || it->attempt != attempt)
+        return;
+    const bool steady = result.status == QLatin1String("online") && it->status == QLatin1String("online") && std::abs(result.ms - it->shown) < pingJitter;
+    it->answered = true;
+    it->status = result.status;
+    it->players = result.players;
+    it->max = result.max;
+    it->ms = result.ms;
+    if (!steady)
+        it->shown = result.ms;
+    m_publishTimer.start();
+}
+
+// ---- Home opened
+
+void Feed::refresh()
+{
+    // With nothing running the order can change without anyone watching it move.
+    if (m_running.isEmpty())
+        rebuildRecent();
+    rebuildWeek();
+    armMidnight();
+
+    const qint64 now = nowMs();
+    if (now - m_lastFullScan >= rescanEvery) {
+        m_lastFullScan = now;
+        for (const InstanceItem* item : m_library->instances())
+            queueScan(item->instanceId());
+    }
+    m_diskWanted = true;
+    m_scanTimer.start();
+    ensurePings(true);
+}
+
+// ---- what needs attention
+
+void Feed::dismiss(const QString& itemId)
+{
+    m_dismissed.insert(itemId);
+    rebuildAttention();
+}
+
+void Feed::rebuildAttention()
+{
+    struct Crash {
+        QString id;
+        qint64 when;
+    };
+    QList<Crash> crashes;
+    QList<const InstanceItem*> updates;
+    QSet<QString> crashed;
+
+    for (const InstanceItem* item : m_library->instances()) {
+        const BaseInstance* instance = item->instance();
+        if (!instance)
+            continue;
+        if (instance->hasCrashed()) {
+            const QString id = item->instanceId();
+            crashed.insert(id);
+            // The flag only lives while the launcher does, so the moment it is first
+            // seen is close to when the game went down.
+            if (!m_crashSeen.contains(id))
+                m_crashSeen.insert(id, nowMs());
+            crashes.append({ id, m_crashSeen.value(id) });
+        }
+        if (item->updateCount() > 0)
+            updates.append(item);
+    }
+    // Starting the instance again clears the flag, and a new crash then shows up again.
+    for (auto it = m_crashSeen.begin(); it != m_crashSeen.end();) {
+        if (crashed.contains(it.key())) {
+            ++it;
+        } else {
+            m_dismissed.remove(QStringLiteral("crash-") + it.key());
+            it = m_crashSeen.erase(it);
+        }
+    }
+
+    std::sort(crashes.begin(), crashes.end(), [](const Crash& a, const Crash& b) { return a.when != b.when ? a.when > b.when : a.id < b.id; });
+    std::sort(updates.begin(), updates.end(), [](const InstanceItem* a, const InstanceItem* b) {
+        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
+    });
+
+    QVariantList out;
+    for (const Crash& crash : std::as_const(crashes)) {
+        // The launcher keeps no account of why the game went down, so there is no summary.
+        out.append(QVariantMap{ { "itemId", QStringLiteral("crash-") + crash.id },
+                                { "kind", QStringLiteral("crash") },
+                                { "instanceId", crash.id },
+                                { "when", static_cast<double>(crash.when) },
+                                { "summary", QString() } });
+    }
+    for (const InstanceItem* item : std::as_const(updates)) {
+        out.append(QVariantMap{ { "itemId", QStringLiteral("update-") + item->instanceId() },
+                                { "kind", QStringLiteral("update") },
+                                { "instanceId", item->instanceId() },
+                                { "version", item->instance()->updateAvailableVersion() } });
+    }
+    if (m_library->count() > 0 && m_disk.known && m_disk.free < lowDisk) {
+        out.append(QVariantMap{ { "itemId", QStringLiteral("disk") },
+                                { "kind", QStringLiteral("disk") },
+                                { "drive", m_disk.drive },
+                                { "freeBytes", static_cast<double>(m_disk.free) } });
+    }
+
+    QVariantList shown;
+    for (const QVariant& item : std::as_const(out)) {
+        if (!m_dismissed.contains(item.toMap().value(QStringLiteral("itemId")).toString()))
+            shown.append(item);
+    }
+    if (shown == m_attention)
+        return;
+    m_attention = shown;
+    emit attentionChanged();
+}
+
+// ---- your week
+
+void Feed::rebuildWeek()
+{
+    const Home::Week week = Home::summarize(m_recorder->log().sessions(), nowMs(), QTimeZone::systemTimeZone(),
+                                            [this](const QString& id) { return m_library->itemFor(id) != nullptr; });
+
+    QVariantList days;
+    for (const Home::Day& day : week.days) {
+        QVariantList played;
+        for (const Home::Played& entry : day.played)
+            played.append(QVariantMap{ { "instanceId", entry.instanceId }, { "seconds", static_cast<double>(entry.seconds) } });
+        days.append(QVariantMap{ { "day", static_cast<double>(day.day) },
+                                 { "seconds", static_cast<double>(day.seconds) },
+                                 { "top", day.top },
+                                 { "played", played } });
+    }
+    // A null for the page (not undefined). Built from the type directly: fromValue(nullptr)
+    // makes the compiler warn about unreachable code inside Qt, and warnings are errors here.
+    const QVariant top = week.topId.isEmpty() ? QVariant::fromMetaType(QMetaType::fromType<std::nullptr_t>())
+                                              : QVariant(QVariantMap{ { "instanceId", week.topId }, { "seconds", static_cast<double>(week.topSeconds) } });
+    const int total = static_cast<int>(week.total);
+    const int previous = static_cast<int>(week.previous);
+
+    if (days == m_week && total == m_weekTotal && previous == m_lastWeekTotal && top == m_weekTop)
+        return;
+    m_week = days;
+    m_weekTotal = total;
+    m_lastWeekTotal = previous;
+    m_weekTop = top;
+    emit weekChanged();
+}
+
+// The seven days move on at local midnight even when nothing else happens.
+void Feed::armMidnight()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime next = now.date().addDays(1).startOfDay();
+    m_midnight.start(static_cast<int>(std::max<qint64>(1000, now.msecsTo(next) + 1000)));
+}
+
+}  // namespace Portal

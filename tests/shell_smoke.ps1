@@ -71,6 +71,8 @@ Text (Join-Path $fixture 'portal-library.json') $damagedStore
 # --- the script: look, walk with the keyboard, open the palette and the dialogs, never launch or delete
 $steps = @(
     @{ do = 'wait'; ms = 2500 }
+    # Home is the start page now; this walks the library, so it goes there first.
+    @{ do = 'call'; cmd = 'go'; page = 'library'; settle = 800 }
     @{ do = 'shot'; name = '01-start' }
     @{ do = 'call'; cmd = 'probe'; name = 'start' }
     @{ do = 'key'; keys = 'Right'; settle = 100 }
