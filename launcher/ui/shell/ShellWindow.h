@@ -19,6 +19,7 @@ class Library;
 class Setup;
 class Store;
 class UiDriver;
+class WardrobeBackend;
 class WindowFrame;
 
 // The main window of the new interface: a Qt Quick scene plus the objects
@@ -48,6 +49,8 @@ class Window : public QObject {
     Catalog* catalog() const { return m_catalog; }
     Setup* setup() const { return m_setup; }
     Feed* feed() const { return m_feed; }
+    // Made the first time something asks, so a launcher that never opens the wardrobe never reads the skins folder.
+    WardrobeBackend* wardrobe();
 
     // The window the backend objects belong to right now.
     static Window* active() { return s_active; }
@@ -76,6 +79,7 @@ class Window : public QObject {
     Catalog* m_catalog = nullptr;
     Setup* m_setup = nullptr;
     Feed* m_feed = nullptr;
+    WardrobeBackend* m_wardrobe = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
