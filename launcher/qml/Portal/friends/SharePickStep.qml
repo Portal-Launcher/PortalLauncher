@@ -10,9 +10,10 @@ Item {
     signal picked(var instance)
 
     readonly property var candidates: {
+        const shared = Sharing.packs.map(p => p.instanceId)
         const words = search.text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
         return Library.all.filter(i => {
-            if (i.shareRole !== "")
+            if (i.shareRole !== "" || shared.indexOf(i.instanceId) >= 0)
                 return false
             const hay = (i.name + " " + i.mcVersion + " " + i.loader).toLowerCase()
             return words.every(w => hay.indexOf(w) >= 0)

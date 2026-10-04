@@ -15,6 +15,9 @@ QtObject {
     // held back then, because the page already shows what happened.
     property bool friendsVisible: false
 
+    // A username a friend link named; the Friends page offers it in its add form and clears it.
+    property string pendingFriend: ""
+
     function share(instance, view) {
         shareRequested(instance || null, view || "")
     }

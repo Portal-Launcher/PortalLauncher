@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "FriendsJoin.h"
+
+#include <QJsonDocument>
+
+#include <memory>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "InstanceList.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "modplatform/modrinth/shared/ModrinthSharedJoinTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "tasks/Task.h"
+
+namespace Portal {
+
+PackJoin::PackJoin(PortalSocial::SocialApi* api, const QString& packId, const QString& name, const QString& linkId, QObject* parent)
+    : QObject(parent), m_api(api), m_packId(packId), m_name(name), m_linkId(linkId)
+{
+}
+
+void PackJoin::cancel()
+{
+    m_cancelled = true;
+    if (m_task)
+        m_task->abort();
+}
+
+void PackJoin::finish(bool ok, const QString& error, const QString& instanceId)
+{
+    if (m_done)
+        return;
+    m_done = true;
+    emit finished(ok, error, instanceId);
+}
+
+QString PackJoin::existingInstance() const
+{
+    InstanceList* list = APPLICATION->instances();
+    for (int i = 0; i < list->count(); i++) {
+        BaseInstance* instance = list->at(i);
+        const auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot());
+        if (attachment && attachment->id == m_packId)
+            return instance->id();
+    }
+    return {};
+}
+
+void PackJoin::start()
+{
+    emit progress(tr("Getting the pack"), 0.02);
+    // A pending invite is accepted before the pack can be read; one that is gone already counts as accepted.
+    const auto accepted = [this](const ModrinthShared::Response& res) {
+        if (m_cancelled)
+            return finish(false, tr("Cancelled."));
+        if (!res.ok && res.status != 404)
+            return finish(false, res.error.isEmpty() ? tr("Modrinth did not accept the invite.") : res.error);
+        emit progress(tr("Getting the pack"), 0.06);
+        m_api->latestVersion(this, m_packId, [this](const ModrinthShared::Response& version) {
+            if (m_cancelled)
+                return finish(false, tr("Cancelled."));
+            if (!version.ok || !version.json.isObject())
+                return finish(false, version.error.isEmpty() ? tr("The pack could not be read.") : version.error);
+            if (const QString joined = existingInstance(); !joined.isEmpty())
+                return finish(false, tr("You already joined this pack."), joined);
+            createInstance(version.json.object());
+        });
+    };
+    if (m_linkId.isEmpty())
+        m_api->acceptPendingInvite(this, m_packId, accepted);
+    else
+        m_api->acceptInvite(this, m_packId, m_linkId, accepted);
+}
+
+void PackJoin::createInstance(const QJsonObject& version)
+{
+    emit progress(tr("Making the instance"), 0.1);
+    auto* creation = new ModrinthSharedJoinTask(m_packId, m_name, version);
+    Task* staged = APPLICATION->instances()->wrapInstanceTask(creation);
+    m_task = staged;
+    connect(staged, &Task::status, this, [this](const QString& status) { emit progress(status, 0.1); });
+    connect(staged, &Task::succeeded, this, [this] {
+        m_task = nullptr;
+        const QString id = existingInstance();
+        if (id.isEmpty())
+            return finish(false, tr("The instance was made but could not be found in your library."));
+        download(id);
+    });
+    connect(staged, &Task::failed, this, [this](const QString& reason) {
+        m_task = nullptr;
+        finish(false, reason.isEmpty() ? tr("The instance could not be made.") : reason);
+    });
+    connect(staged, &Task::aborted, this, [this] {
+        m_task = nullptr;
+        finish(false, tr("Cancelled."));
+    });
+    connect(staged, &Task::finished, staged, &QObject::deleteLater);
+    staged->start();
+}
+
+void PackJoin::download(const QString& instanceId)
+{
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+    if (!instance)
+        return finish(false, tr("The instance is gone."));
+    // The first download has nothing to ask about: the whole pack is what was accepted.
+    Task* sync = m_api->updateTask(instance, /*confirmed*/ true);
+    sync->setParent(this);
+    m_task = sync;
+    emit progress(tr("Getting the files"), 0.15);
+    connect(sync, &Task::status, this, [this](const QString& status) {
+        if (!status.isEmpty())
+            emit progress(status, 0.15);
+    });
+    connect(sync, &Task::progress, this, [this](qint64 current, qint64 total) {
+        if (total > 0)
+            emit progress(tr("Downloading files"), 0.15 + 0.85 * static_cast<double>(current) / static_cast<double>(total));
+    });
+    connect(sync, &Task::succeeded, this, [this, instanceId] {
+        m_task = nullptr;
+        finish(true, QString(), instanceId);
+    });
+    connect(sync, &Task::failed, this, [this, instanceId](const QString& reason) {
+        m_task = nullptr;
+        // The instance is in the library; the first press of Play tries the download again.
+        finish(false, tr("The pack is in your library, but its files did not finish downloading: %1").arg(reason), instanceId);
+    });
+    connect(sync, &Task::aborted, this, [this, instanceId] {
+        m_task = nullptr;
+        finish(false, tr("The download was cancelled. The pack is in your library."), instanceId);
+    });
+    connect(sync, &Task::finished, sync, &QObject::deleteLater);
+    sync->start();
+}
+
+}  // namespace Portal

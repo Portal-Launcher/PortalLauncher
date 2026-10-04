@@ -425,7 +425,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
             if (target.source == QLatin1String("external") && !oldByRel.contains(target.rel))
                 newExternal.append(QFileInfo(target.rel).fileName());
         }
-        if (!newExternal.isEmpty()) {
+        if (!newExternal.isEmpty() && !m_externalConfirmed) {
             QString text = tr("The owner's update for \"%1\" adds files that are not verified by Modrinth:\n\n%2\n\n")
                                .arg(m_instance->name(), newExternal.join('\n'));
             if (!m_changeLog.isEmpty())

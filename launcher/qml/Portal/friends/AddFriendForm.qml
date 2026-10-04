@@ -33,6 +33,12 @@ Item {
         field.selectAll()
     }
 
+    function fill(name) {
+        reset()
+        field.text = name
+        focusField()
+    }
+
     function reset() {
         field.clear()
         tone = ""

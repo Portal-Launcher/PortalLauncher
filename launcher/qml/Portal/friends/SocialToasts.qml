@@ -159,7 +159,7 @@ Item {
                         id: titleLabel
                         width: parent.width
                         text: card.kind === "playing" ? (card.friend ? qsTr("%1 started playing").arg(card.friend.name) : "")
-                            : card.invite ? (card.installed ? qsTr("%1 is installed").arg(card.invite.pack) : qsTr("%1 invited you to a pack").arg(card.invite.from)) : ""
+                            : !card.invite ? "" : card.installed ? qsTr("%1 is installed").arg(card.invite.pack) : card.invite.from.length > 0 ? qsTr("%1 invited you to a pack").arg(card.invite.from) : qsTr("You are invited to a pack")
                         role: "strong"
                         font.weight: Font.DemiBold
                     }
@@ -168,8 +168,8 @@ Item {
                         id: detailLabel
                         width: parent.width
                         text: card.kind === "playing" ? (card.friend ? card.friend.playing + (card.friend.server.length > 0 ? qsTr(", on %1").arg(card.friend.server) : "") : "")
-                            : card.invite ? (card.installing ? card.invite.stage : card.installed ? qsTr("From %1. It is in your library.").arg(card.invite.from)
-                                : card.invite.pack + ", " + card.invite.loader + " " + card.invite.mcVersion + ", " + Social.bytes(card.invite.sizeBytes)) : ""
+                            : card.invite ? (card.installing ? card.invite.stage : card.installed ? (card.invite.from.length > 0 ? qsTr("From %1. It is in your library.").arg(card.invite.from) : qsTr("It is in your library."))
+                                : card.invite.pack) : ""
                         role: "small"
                         color: Theme.textMuted
                     }

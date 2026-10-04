@@ -1,0 +1,1056 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "FriendsBackend.h"
+
+#include <QDir>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPointer>
+#include <QTimer>
+
+#include <QJSEngine>
+#include <QQmlEngine>
+
+#include <algorithm>
+#include <memory>
+
+#include "FriendsJoin.h"
+#include "FriendsManifest.h"
+#include "FriendsPackInvite.h"
+#include "FriendsSharing.h"
+#include "FriendsView.h"
+#include "ShellNull.h"
+#include "ShellApp.h"
+#include "ShellLibrary.h"
+#include "ShellWindow.h"
+#include "modplatform/modrinth/shared/ModrinthFriends.h"
+#include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "portalsocial/SocialLink.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#include "portalsocial/SocialApiRecorded.h"
+#endif
+
+namespace Portal {
+
+namespace {
+
+using PortalSocial::PresenceFeed;
+using PortalSocial::SocialApi;
+using Response = ModrinthShared::Response;
+
+// A scripted run must not open a browser, so signing in there only shows the waiting state.
+bool scripted()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return UiDriver::requested();
+#else
+    return false;
+#endif
+}
+
+QVariant none()
+{
+    return jsNull();
+}
+
+// The window owns these; the engine only borrows them.
+QObject* lend(QObject* object)
+{
+    if (object)
+        QJSEngine::setObjectOwnership(object, QJSEngine::CppOwnership);
+    return object;
+}
+
+bool sameName(const QString& a, const QString& b)
+{
+    return a.compare(b, Qt::CaseInsensitive) == 0;
+}
+
+int byNameThen(const QVariantMap& a, const QVariantMap& b)
+{
+    return a.value(QStringLiteral("name")).toString().compare(b.value(QStringLiteral("name")).toString(), Qt::CaseInsensitive);
+}
+
+}  // namespace
+
+Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app), m_api(PortalSocial::liveApi())
+{
+    m_presence = PortalSocial::livePresence(this);
+    connect(m_presence, &PresenceFeed::changed, this, [this] { m_rebuildTimer.start(); });
+
+    // Presence arrives in bursts, one message per friend; one pass over the list is enough.
+    m_rebuildTimer.setSingleShot(true);
+    m_rebuildTimer.setInterval(150);
+    connect(&m_rebuildTimer, &QTimer::timeout, this, &Friends::rebuildPeople);
+
+    // Invites and requests also reach the socket, but a quiet poll catches whatever it missed.
+    m_pollTimer.setInterval(5 * 60 * 1000);
+    connect(&m_pollTimer, &QTimer::timeout, this, [this] {
+        if (signedIn()) {
+            refresh();
+            refreshInvites();
+        }
+    });
+
+    if (m_app) {
+        connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+            static const QString resend = QStringLiteral("friends.resend:");
+            if (key == QLatin1String("friends.undoSignOut")) {
+                if (!m_held.token.isEmpty() && !signedIn())
+                    ModrinthShared::storeSession(m_held.token, m_held.userId, m_held.username, m_held.isSession);
+                m_held = {};
+            } else if (key.startsWith(resend)) {
+                const QString userId = key.mid(resend.size());
+                m_api->addFriend(this, userId, [this](const Response&) { refresh(); });
+            }
+        });
+    }
+
+    connectLive();
+    if (signedIn())
+        startSession();
+}
+
+Friends::~Friends()
+{
+    if (m_signInTask)
+        m_signInTask->abort();
+}
+
+Friends* Friends::forWindow(Window* window)
+{
+    if (!window)
+        return nullptr;
+    if (auto* existing = window->findChild<Friends*>(QString(), Qt::FindDirectChildrenOnly))
+        return existing;
+    return new Friends(window->library(), window->app(), window);
+}
+
+void Friends::registerTypes(const char* uri)
+{
+    // Looked up in whichever window is current when an engine asks, like the rest of the backend.
+    qmlRegisterSingletonType<Friends>(uri, 1, 0, "Friends", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Friends::forWindow(Window::active())); });
+    qmlRegisterSingletonType<Sharing>(uri, 1, 0, "Sharing", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Sharing::forWindow(Window::active())); });
+    qmlRegisterType<FriendsView>(uri, 1, 0, "FriendsView");
+    qmlRegisterUncreatableType<PackInvite>(uri, 1, 0, "PackInvite", QStringLiteral("Invites come from Friends"));
+    qmlRegisterUncreatableType<SharedPack>(uri, 1, 0, "SharedPack", QStringLiteral("Packs come from Sharing"));
+    qmlRegisterUncreatableType<ShareJob>(uri, 1, 0, "ShareJob", QStringLiteral("The job comes from Sharing"));
+    qmlRegisterUncreatableType<ShareManifest>(uri, 1, 0, "ShareManifest", QStringLiteral("Manifests come from Sharing"));
+    qmlRegisterUncreatableType<ShareRows>(uri, 1, 0, "ShareRows", QStringLiteral("Rows come from Sharing"));
+}
+
+void Friends::lookupUsers(const QStringList& ids, std::function<void()> then)
+{
+    QStringList missing;
+    for (const QString& id : ids) {
+        if (!id.isEmpty() && !m_users.contains(id) && !missing.contains(id))
+            missing.append(id);
+    }
+    fetchUsers(missing, std::move(then));
+}
+
+void Friends::connectLive()
+{
+    // Whatever the session does elsewhere (the older dialogs, a token expiring) reaches this page too.
+    connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Friends::onSessionChanged);
+    // The older friends service owns the socket; when what it knows about the list changed, so does this.
+    connect(ModrinthFriends::get(), &ModrinthFriends::changed, this, [this] {
+        if (m_live && signedIn() && entriesDiffer())
+            refresh();
+    });
+    connect(ModrinthFriends::get(), &ModrinthFriends::inviteNotification, this, [this] {
+        if (m_live && signedIn())
+            refreshInvites();
+    });
+}
+
+void Friends::useStandIn(SocialApi* api, PresenceFeed* presence)
+{
+    disconnect(ModrinthShared::SessionNotifier::get(), nullptr, this, nullptr);
+    disconnect(ModrinthFriends::get(), nullptr, this, nullptr);
+    if (m_presence)
+        disconnect(m_presence, nullptr, this, nullptr);
+    m_live = false;
+    m_standIn = true;
+    m_forcedSignedOut = false;
+    m_api = api;
+    m_presence = presence;
+    connect(m_presence, &PresenceFeed::changed, this, [this] { m_rebuildTimer.start(); });
+    clearSession();
+    if (signedIn())
+        startSession();
+    emit sessionChanged();
+}
+
+bool Friends::signedIn() const
+{
+    return !m_forcedSignedOut && m_api->signedIn();
+}
+
+QVariantMap Friends::me() const
+{
+    const QString id = m_api->userId();
+    return QVariantMap{ { QStringLiteral("userId"), id },
+                        { QStringLiteral("name"), m_api->username() },
+                        { QStringLiteral("avatar"), m_users.value(id).avatar } };
+}
+
+bool Friends::presenceKnown() const
+{
+    return m_presence && m_presence->connected();
+}
+
+QVariantMap Friends::capabilities() const
+{
+    // Modrinth's presence says who is online and the name of the pack they play, and nothing more.
+    return QVariantMap{ { QStringLiteral("presenceSince"), false },
+                        { QStringLiteral("lastSeen"), false },
+                        // An invite notification names the pack, not the person who sent it.
+                        { QStringLiteral("inviteSender"), false },
+                        { QStringLiteral("inviteDetails"), false } };
+}
+
+QVariantList Friends::invites() const
+{
+    QVariantList out;
+    for (PackInvite* invite : m_invites)
+        out.append(QVariant::fromValue(static_cast<QObject*>(invite)));
+    return out;
+}
+
+QVariant Friends::byId(const QString& userId) const
+{
+    for (const QVariant& value : m_all) {
+        const QVariantMap person = value.toMap();
+        if (person.value(QStringLiteral("userId")).toString() == userId)
+            return person;
+    }
+    return none();
+}
+
+QObject* Friends::inviteById(const QString& inviteId) const
+{
+    return inviteObject(inviteId);
+}
+
+PackInvite* Friends::inviteObject(const QString& inviteId) const
+{
+    for (PackInvite* invite : m_invites) {
+        if (invite->inviteId == inviteId)
+            return invite;
+    }
+    return nullptr;
+}
+
+bool Friends::canJoin(const QVariant& person) const
+{
+    const QVariantMap map = person.toMap();
+    return map.value(QStringLiteral("presence")).toString() == QLatin1String("playing") &&
+           (!map.value(QStringLiteral("instanceId")).toString().isEmpty() || !map.value(QStringLiteral("inviteId")).toString().isEmpty());
+}
+
+bool Friends::validName(const QString& username) const
+{
+    return PortalSocial::validUsername(username);
+}
+
+QString Friends::skinFor(const QString&) const
+{
+    return {};
+}
+
+void Friends::toast(const QString& kind, const QString& title, const QString& detail)
+{
+    if (m_app)
+        m_app->toast(kind, title, detail);
+}
+
+void Friends::setPackSource(std::function<QList<PortalSocial::PackRef>()> packs, std::function<QSet<QString>()> joined)
+{
+    m_packs = std::move(packs);
+    m_joined = std::move(joined);
+}
+
+void Friends::packsChanged()
+{
+    if (signedIn())
+        m_rebuildTimer.start();
+}
+
+// ---------------------------------------------------------------------------
+// Session
+
+void Friends::onSessionChanged()
+{
+    if (!m_live)
+        return;
+    if (signedIn())
+        startSession();
+    else
+        clearSession();
+    emit sessionChanged();
+}
+
+void Friends::startSession()
+{
+    m_retriedSession = false;
+    m_listLoaded = false;
+    m_invitesLoaded = false;
+    m_loading = true;
+    m_presence->start();
+    m_pollTimer.start();
+    emit changed();
+    refresh();
+    refreshInvites();
+    if (!m_waitingInvite.isEmpty()) {
+        const QString linkId = m_waitingInvite;
+        m_waitingInvite.clear();
+        openInvite(linkId);
+    }
+}
+
+void Friends::clearSession()
+{
+    ++m_generation;
+    m_pollTimer.stop();
+    m_rebuildTimer.stop();
+    m_entries.clear();
+    m_users.clear();
+    m_all.clear();
+    m_online.clear();
+    m_requests.clear();
+    m_outgoing.clear();
+    m_playingCount = 0;
+    m_lastPresence.clear();
+    m_listLoaded = false;
+    m_invitesLoaded = false;
+    m_loading = false;
+    m_adding = false;
+    // Pages may still be showing an invite; they let go of it when they hear the list changed.
+    const QList<PackInvite*> gone = m_invites;
+    m_invites.clear();
+    emit changed();
+    for (PackInvite* invite : gone)
+        invite->deleteLater();
+}
+
+void Friends::signIn()
+{
+    if (signedIn() || m_signingIn)
+        return;
+    m_signingIn = true;
+    emit sessionChanged();
+    if (scripted())
+        return;
+
+    // The same browser flow the launcher already has: it opens Modrinth's sign-in page and
+    // waits for the page to hand a session back to a port on this PC.
+    auto* task = new ModrinthSignInTask();
+    m_signInTask = task;
+    connect(task, &Task::failed, this, [this](const QString& reason) { toast(QStringLiteral("error"), tr("Could not sign in to Modrinth"), reason); });
+    connect(task, &Task::finished, this, [this, task] {
+        m_signingIn = false;
+        m_signInTask = nullptr;
+        task->deleteLater();
+        emit sessionChanged();
+    });
+    task->start();
+}
+
+void Friends::cancelSignIn()
+{
+    if (!m_signingIn)
+        return;
+    if (m_signInTask) {
+        // The task reports its own end, which clears the waiting state.
+        m_signInTask->abort();
+        return;
+    }
+    m_signingIn = false;
+    emit sessionChanged();
+}
+
+void Friends::signOut()
+{
+    if (!signedIn())
+        return;
+    if (!m_live) {
+        m_forcedSignedOut = true;
+        clearSession();
+        emit sessionChanged();
+        return;
+    }
+    // Held for a few seconds so Undo can give it back; nothing else keeps the token.
+    m_held = { ModrinthShared::token(), ModrinthShared::userId(), ModrinthShared::username(), ModrinthShared::tokenIsSession() };
+    ModrinthShared::clearSession();  // everything that listens to the session follows
+    if (m_app)
+        m_app->toastAction(QStringLiteral("info"), tr("Signed out of Modrinth"), tr("Shared packs stop updating until you sign in again."), tr("Undo"),
+                           QStringLiteral("friends.undoSignOut"));
+}
+
+void Friends::handleUnauthorized()
+{
+    m_loading = false;
+    if (!m_live) {
+        reportFailure(tr("Modrinth refused the session"), QString());
+        return;
+    }
+    // A browser sign-in can usually be renewed; try that once before calling it over.
+    if (ModrinthShared::tokenIsSession() && !m_retriedSession) {
+        m_retriedSession = true;
+        ModrinthShared::refreshSession(this, [this](const Response& res) {
+            if (res.ok)
+                refresh();
+            else
+                handleUnauthorized();
+        });
+        return;
+    }
+    if (ModrinthShared::tokenIsSession()) {
+        toast(QStringLiteral("warning"), tr("Your Modrinth session ended"), tr("Sign in again to see your friends."));
+        ModrinthShared::clearSession();
+        return;
+    }
+    // A token somebody typed in is theirs to fix.
+    toast(QStringLiteral("error"), tr("Modrinth rejected your token"), tr("Check it under Settings, APIs."));
+    emit changed();
+}
+
+void Friends::reportFailure(const QString& what, const QString& detail)
+{
+    // Said once, while the page is being used, not on every quiet poll.
+    if (m_manualRefresh || !m_listLoaded)
+        toast(QStringLiteral("error"), what, detail);
+    m_manualRefresh = false;
+}
+
+// ---------------------------------------------------------------------------
+// The list
+
+void Friends::refresh()
+{
+    if (!signedIn())
+        return;
+    const int generation = ++m_generation;
+    m_api->friendList(this, [this, generation](const Response& res) {
+        if (generation != m_generation)
+            return;
+        if (res.status == 401) {
+            handleUnauthorized();
+            return;
+        }
+        if (!res.ok || !res.json.isArray()) {
+            m_loading = false;
+            reportFailure(tr("Could not load your friends"), tr("Showing the last list. Check your connection."));
+            emit changed();
+            return;
+        }
+        m_retriedSession = false;
+        applyFriendList(res.json);
+    });
+}
+
+bool Friends::entriesDiffer() const
+{
+    // The older service's view of who is on the list: if it differs from ours, something happened on Modrinth.
+    const auto theirs = ModrinthFriends::get()->friends();
+    if (theirs.size() != m_entries.size())
+        return m_listLoaded;
+    for (const auto& other : theirs) {
+        const auto mine = std::find_if(m_entries.begin(), m_entries.end(), [&](const PortalSocial::FriendEntry& e) { return e.userId == other.userId; });
+        if (mine == m_entries.end() || mine->accepted != other.accepted || mine->incoming != other.incoming)
+            return m_listLoaded;
+    }
+    return false;
+}
+
+void Friends::applyFriendList(const QJsonDocument& doc)
+{
+    m_entries = PortalSocial::parseFriendList(doc, m_api->userId());
+
+    QStringList missing;
+    for (const auto& entry : std::as_const(m_entries)) {
+        if (!m_users.contains(entry.userId))
+            missing.append(entry.userId);
+    }
+    if (!m_users.contains(m_api->userId()))
+        missing.append(m_api->userId());
+    const int generation = m_generation;
+    fetchUsers(missing, [this, generation] {
+        if (generation != m_generation)
+            return;
+        m_loading = false;
+        m_manualRefresh = false;
+        rebuildPeople();
+        m_listLoaded = true;
+    });
+}
+
+void Friends::fetchUsers(const QStringList& ids, std::function<void()> then)
+{
+    if (ids.isEmpty()) {
+        then();
+        return;
+    }
+    // Bulk lookups are cut into pieces so the address stays short with a long list.
+    constexpr int piece = 100;
+    auto remaining = std::make_shared<int>(static_cast<int>((ids.size() + piece - 1) / piece));
+    for (qsizetype from = 0; from < ids.size(); from += piece) {
+        m_api->users(this, ids.mid(from, piece), [this, remaining, then](const Response& res) {
+            if (res.ok) {
+                const auto found = PortalSocial::parseUsers(res.json);
+                for (auto it = found.constBegin(); it != found.constEnd(); ++it)
+                    m_users.insert(it.key(), it.value());
+            }
+            if (--*remaining == 0)
+                then();
+        });
+    }
+}
+
+void Friends::rebuildPeople()
+{
+    const QHash<QString, QString> statuses = m_presence ? m_presence->statuses() : QHash<QString, QString>();
+    const QList<PortalSocial::PackRef> packs = m_packs ? m_packs() : QList<PortalSocial::PackRef>();
+    QList<PortalSocial::InviteRef> invites;
+    for (PackInvite* invite : std::as_const(m_invites)) {
+        if (invite->state == QLatin1String("pending") || invite->state == QLatin1String("failed"))
+            invites.append({ invite->inviteId, invite->packId, invite->pack });
+    }
+
+    QList<QVariantMap> all;
+    QList<QVariantMap> requests;
+    QList<QVariantMap> outgoing;
+    QList<QVariantMap> started;
+    QHash<QString, QString> presenceNow;
+    int playing = 0;
+    for (const auto& entry : std::as_const(m_entries)) {
+        const PortalSocial::UserInfo info = m_users.value(entry.userId);
+        // A name that could not be looked up is shown as what it is, an id, until the next refresh finds it.
+        const QString name = info.username.isEmpty() ? entry.userId : info.username;
+        if (!entry.accepted) {
+            (entry.incoming ? requests : outgoing)
+                .append(QVariantMap{ { QStringLiteral("userId"), entry.userId },
+                                     { QStringLiteral("name"), name },
+                                     { QStringLiteral("avatar"), info.avatar },
+                                     { QStringLiteral("sentAt"), entry.sentAt } });
+            continue;
+        }
+        const bool isOnline = statuses.contains(entry.userId);
+        const QString doing = statuses.value(entry.userId);
+        const QString presence = !isOnline ? QStringLiteral("offline") : doing.isEmpty() ? QStringLiteral("online") : QStringLiteral("playing");
+        const auto match = PortalSocial::matchPlaying(entry.userId, doing, packs, invites);
+        QVariantMap person{ { QStringLiteral("userId"), entry.userId },
+                            { QStringLiteral("name"), name },
+                            { QStringLiteral("avatar"), info.avatar },
+                            { QStringLiteral("presence"), presence },
+                            { QStringLiteral("playing"), doing },
+                            { QStringLiteral("instanceId"), match.instanceId },
+                            { QStringLiteral("inviteId"), match.inviteId },
+                            { QStringLiteral("packId"), match.packId },
+                            { QStringLiteral("server"), match.server },
+                            // The socket does not say how long, or when they were last seen.
+                            { QStringLiteral("since"), 0 },
+                            { QStringLiteral("lastSeen"), 0 } };
+        if (presence == QLatin1String("playing"))
+            playing++;
+        presenceNow.insert(entry.userId, presence);
+        if (m_listLoaded && presence == QLatin1String("playing") && m_lastPresence.value(entry.userId) != QLatin1String("playing") && match.joinable())
+            started.append(person);
+        all.append(person);
+    }
+
+    std::sort(all.begin(), all.end(), [](const QVariantMap& a, const QVariantMap& b) { return byNameThen(a, b) < 0; });
+    // Newest first, so the one that just arrived is at the top.
+    const auto newest = [](const QVariantMap& a, const QVariantMap& b) {
+        const double ta = a.value(QStringLiteral("sentAt")).toDouble();
+        const double tb = b.value(QStringLiteral("sentAt")).toDouble();
+        return ta != tb ? ta > tb : byNameThen(a, b) < 0;
+    };
+    std::sort(requests.begin(), requests.end(), newest);
+    std::sort(outgoing.begin(), outgoing.end(), newest);
+
+    const auto toList = [](const QList<QVariantMap>& maps) {
+        QVariantList out;
+        out.reserve(maps.size());
+        for (const QVariantMap& map : maps)
+            out.append(map);
+        return out;
+    };
+    m_all = toList(all);
+    QList<QVariantMap> online;
+    for (const QVariantMap& person : all) {
+        if (person.value(QStringLiteral("presence")).toString() != QLatin1String("offline"))
+            online.append(person);
+    }
+    // In a pack first, then by name.
+    std::stable_sort(online.begin(), online.end(), [](const QVariantMap& a, const QVariantMap& b) {
+        const bool pa = a.value(QStringLiteral("presence")).toString() == QLatin1String("playing");
+        const bool pb = b.value(QStringLiteral("presence")).toString() == QLatin1String("playing");
+        return pa != pb ? pa : false;
+    });
+    m_online = toList(online);
+    m_requests = toList(requests);
+    m_outgoing = toList(outgoing);
+    m_playingCount = playing;
+    m_lastPresence = presenceNow;
+    emit changed();
+    for (const QVariantMap& person : std::as_const(started))
+        emit startedPlaying(person);
+}
+
+// ---------------------------------------------------------------------------
+// People
+
+void Friends::finishAdd(const QString& username, const QString& outcome)
+{
+    emit addFinished(username, outcome);
+}
+
+void Friends::add(const QString& typed)
+{
+    if (m_adding)
+        return;
+    const QString name = typed.trimmed();
+    // These need no trip to Modrinth. They answer on the next turn, so a caller that connects after asking still hears.
+    const auto answer = [this, name](const QString& outcome) { QTimer::singleShot(0, this, [this, name, outcome] { finishAdd(name, outcome); }); };
+    if (!validName(name)) {
+        answer(QStringLiteral("invalid"));
+        return;
+    }
+    if (sameName(name, m_api->username())) {
+        answer(QStringLiteral("self"));
+        return;
+    }
+    const auto known = [&](const QVariantList& list) {
+        return std::any_of(list.begin(), list.end(), [&](const QVariant& v) { return sameName(v.toMap().value(QStringLiteral("name")).toString(), name); });
+    };
+    if (known(m_all)) {
+        answer(QStringLiteral("already"));
+        return;
+    }
+    if (known(m_outgoing)) {
+        answer(QStringLiteral("pending"));
+        return;
+    }
+    if (known(m_requests)) {
+        answer(QStringLiteral("incoming"));
+        return;
+    }
+
+    m_adding = true;
+    emit addingChanged();
+    // Modrinth takes a username here as well as an id, and answers 404 for nobody.
+    m_api->addFriend(this, name, [this, name](const Response& res) {
+        m_adding = false;
+        emit addingChanged();
+        QString outcome = QStringLiteral("sent");
+        if (res.status == 404)
+            outcome = QStringLiteral("notFound");
+        else if (res.status == 401)
+            outcome = QStringLiteral("offline");
+        else if (!res.ok)
+            outcome = QStringLiteral("offline");
+        if (res.status == 401)
+            handleUnauthorized();
+        if (res.ok)
+            refresh();
+        emit addFinished(name, outcome);
+    });
+}
+
+void Friends::accept(const QString& userId)
+{
+    const auto at = std::find_if(m_entries.begin(), m_entries.end(), [&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.incoming; });
+    if (at == m_entries.end())
+        return;
+    const QString name = m_users.value(userId).username;
+    // At once; Modrinth confirms a moment later, and the list is read again either way.
+    at->accepted = true;
+    at->incoming = false;
+    ++m_generation;
+    rebuildPeople();
+    m_api->addFriend(this, userId, [this, name](const Response& res) {
+        if (!res.ok)
+            toast(QStringLiteral("error"), tr("Could not accept %1").arg(name.isEmpty() ? tr("the request") : name), tr("Check your connection and try again."));
+        refresh();
+    });
+}
+
+void Friends::decline(const QString& userId)
+{
+    const auto before = m_entries.size();
+    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.incoming; });
+    if (m_entries.size() == before)
+        return;
+    ++m_generation;
+    rebuildPeople();
+    m_api->removeFriend(this, userId, [this](const Response& res) {
+        if (!res.ok)
+            toast(QStringLiteral("error"), tr("Could not decline the request"), tr("It is back in your list. Try again."));
+        refresh();
+    });
+}
+
+void Friends::cancelRequest(const QString& userId)
+{
+    const QString name = m_users.value(userId).username;
+    const auto before = m_entries.size();
+    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && !e.accepted && !e.incoming; });
+    if (m_entries.size() == before)
+        return;
+    ++m_generation;
+    rebuildPeople();
+    m_api->removeFriend(this, userId, [this, userId, name](const Response& res) {
+        if (!res.ok) {
+            toast(QStringLiteral("error"), tr("Could not cancel the request"), tr("It is back in your list. Try again."));
+        } else if (m_app) {
+            // Asking again is all it takes to take it back.
+            m_app->toastAction(QStringLiteral("info"), tr("Cancelled your request to %1").arg(name.isEmpty() ? tr("them") : name), QString(), tr("Undo"),
+                               QStringLiteral("friends.resend:") + userId);
+        }
+        refresh();
+    });
+}
+
+void Friends::remove(const QString& userId)
+{
+    const auto before = m_entries.size();
+    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.accepted; });
+    if (m_entries.size() == before)
+        return;
+    ++m_generation;
+    rebuildPeople();
+    // Adding them again sends a new request that they have to accept, so there is no undo for this.
+    m_api->removeFriend(this, userId, [this](const Response& res) {
+        if (!res.ok)
+            toast(QStringLiteral("error"), tr("Could not remove the friend"), tr("They are back in your list. Try again."));
+        refresh();
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Playing together
+
+void Friends::launchInstance(const QString& instanceId, const QString& server)
+{
+    if (!m_library)
+        return;
+    QObject* instance = m_library->byId(instanceId);
+    if (!instance)
+        return;
+    QVariantMap target;
+    if (!server.isEmpty())
+        target.insert(QStringLiteral("server"), server);
+    m_library->launch(instance, target);
+}
+
+void Friends::join(const QString& userId)
+{
+    const QVariantMap person = byId(userId).toMap();
+    if (!canJoin(person))
+        return;
+    const QString instanceId = person.value(QStringLiteral("instanceId")).toString();
+    const QString server = person.value(QStringLiteral("server")).toString();
+    if (!instanceId.isEmpty()) {
+        launchInstance(instanceId, server);
+        return;
+    }
+    if (PackInvite* invite = inviteObject(person.value(QStringLiteral("inviteId")).toString())) {
+        invite->joinAfter = true;
+        invite->joinServer = server;
+        acceptInvite(invite);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Invites
+
+void Friends::refreshInvites()
+{
+    if (!signedIn())
+        return;
+    m_api->notifications(this, [this](const Response& res) {
+        if (res.status == 401) {
+            handleUnauthorized();
+            return;
+        }
+        // A blip keeps the invites that are already there instead of making them vanish.
+        if (!res.ok || !res.json.isArray())
+            return;
+        applyInvites(res.json);
+    });
+}
+
+void Friends::applyInvites(const QJsonDocument& doc)
+{
+    const QSet<QString> joined = m_joined ? m_joined() : QSet<QString>();
+    const auto notes = PortalSocial::parseInviteNotifications(doc, joined);
+
+    QList<PackInvite*> next;
+    QList<PackInvite*> fresh;
+    for (const auto& note : notes) {
+        PackInvite* invite = inviteObject(note.instanceId);
+        if (!invite) {
+            invite = new PackInvite(this);
+            QJSEngine::setObjectOwnership(invite, QJSEngine::CppOwnership);
+            invite->inviteId = note.instanceId;
+            invite->packId = note.instanceId;
+            invite->pack = note.name;
+            invite->sentAt = note.sentAt;
+            fresh.append(invite);
+        } else {
+            invite->pack = note.name;
+            emit invite->changed();
+        }
+        next.append(invite);
+    }
+    // One that is being installed, or is installed and not dismissed yet, stays in the inbox.
+    QList<PackInvite*> gone;
+    for (PackInvite* old : std::as_const(m_invites)) {
+        if (next.contains(old))
+            continue;
+        // One that came as a link is not in the notifications and stays until it is answered.
+        if (old->state == QLatin1String("pending") && old->linkId.isEmpty())
+            gone.append(old);
+        else
+            next.append(old);
+    }
+    m_invites = next;
+    emit changed();
+    for (PackInvite* invite : std::as_const(gone))
+        invite->deleteLater();
+    rebuildPeople();
+    if (m_invitesLoaded) {
+        for (PackInvite* invite : std::as_const(fresh))
+            emit inviteReceived(invite);
+    }
+    m_invitesLoaded = true;
+}
+
+void Friends::acceptInvite(QObject* object)
+{
+    auto* invite = qobject_cast<PackInvite*>(object);
+    if (!invite || (invite->state != QLatin1String("pending") && invite->state != QLatin1String("failed")))
+        return;
+    invite->state = QStringLiteral("installing");
+    invite->progress = 0;
+    invite->error.clear();
+    invite->stage = tr("Getting the pack");
+    emit invite->changed();
+
+    auto* join = new PackJoin(m_api, invite->packId, invite->pack, invite->linkId, this);
+    connect(join, &PackJoin::progress, invite, [invite](const QString& stage, double fraction) {
+        invite->stage = stage;
+        invite->progress = std::max(invite->progress, fraction);
+        emit invite->changed();
+    });
+    connect(join, &PackJoin::finished, this, [this, invite, join](bool ok, const QString& error, const QString& instanceId) {
+        join->deleteLater();
+        invite->instanceId = instanceId;
+        if (ok) {
+            invite->state = QStringLiteral("installed");
+            invite->progress = 1;
+            invite->stage.clear();
+        } else {
+            invite->state = QStringLiteral("failed");
+            invite->error = error;
+        }
+        emit invite->changed();
+        if (!instanceId.isEmpty())
+            emit packInstalled(instanceId);
+        rebuildPeople();
+        if (ok && invite->joinAfter) {
+            invite->joinAfter = false;
+            const QString server = !invite->joinServer.isEmpty() ? invite->joinServer : (m_serverOf ? m_serverOf(instanceId) : QString());
+            launchInstance(instanceId, server);
+        } else if (!ok) {
+            toast(QStringLiteral("error"), tr("Could not install %1").arg(invite->pack), error);
+        }
+    });
+    join->start();
+}
+
+void Friends::declineInvite(QObject* object)
+{
+    auto* invite = qobject_cast<PackInvite*>(object);
+    if (!invite || !m_invites.contains(invite) || invite->busy())
+        return;
+    // Gone at once; if Modrinth refuses, it comes back.
+    m_invites.removeAll(invite);
+    emit changed();
+    rebuildPeople();
+    // A link that was only looked at leaves nothing on Modrinth to decline.
+    if (!invite->linkId.isEmpty()) {
+        invite->deleteLater();
+        return;
+    }
+    m_api->declinePendingInvite(this, invite->packId, [this, invite](const Response& res) {
+        if (res.ok) {
+            invite->deleteLater();
+            return;
+        }
+        toast(QStringLiteral("error"), tr("Could not decline the invite"), tr("It is back in your list. Try again."));
+        m_invites.append(invite);
+        emit changed();
+        rebuildPeople();
+    });
+}
+
+void Friends::dismissInvite(QObject* object)
+{
+    auto* invite = qobject_cast<PackInvite*>(object);
+    if (!invite || !m_invites.contains(invite))
+        return;
+    m_invites.removeAll(invite);
+    emit changed();
+    rebuildPeople();
+    invite->deleteLater();
+}
+
+void Friends::openInvite(const QString& linkId)
+{
+    if (linkId.isEmpty())
+        return;
+    if (!signedIn()) {
+        m_waitingInvite = linkId;
+        toast(QStringLiteral("info"), tr("Sign in with Modrinth to open this invite"), tr("It opens as soon as you are signed in."));
+        return;
+    }
+    m_api->inviteInfo(this, linkId, [this, linkId](const Response& res) {
+        const QJsonObject info = res.json.object();
+        const QString packId = info.value(QStringLiteral("instance_id")).toString();
+        if (!res.ok || packId.isEmpty()) {
+            toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It ran out or was used up. Ask your friend for a new link."));
+            return;
+        }
+        // Already in the library: the link has nothing left to do.
+        if (m_joined && m_joined().contains(packId)) {
+            toast(QStringLiteral("info"), tr("You already have this pack"), tr("It is in your shared packs."));
+            return;
+        }
+        QString name = info.value(QStringLiteral("instance_name")).toString().trimmed();
+        if (name.isEmpty())
+            name = tr("Shared pack");
+        PackInvite* invite = nullptr;
+        for (PackInvite* old : std::as_const(m_invites)) {
+            if (old->packId == packId)
+                invite = old;
+        }
+        const bool fresh = invite == nullptr;
+        if (fresh) {
+            invite = new PackInvite(this);
+            QJSEngine::setObjectOwnership(invite, QJSEngine::CppOwnership);
+            invite->inviteId = packId;
+            invite->packId = packId;
+            invite->sentAt = 0;
+            m_invites.prepend(invite);
+        }
+        invite->pack = name;
+        invite->linkId = linkId;
+        emit invite->changed();
+        emit changed();
+        rebuildPeople();
+        if (fresh)
+            emit inviteReceived(invite);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Links
+
+void Friends::deliverLink(const QString& kind, const QString& id)
+{
+    m_pendingLinks.append(QVariantMap{ { QStringLiteral("kind"), kind }, { QStringLiteral("id"), id } });
+    emit linkReceived(kind, id);
+}
+
+QVariantList Friends::takeLinks()
+{
+    const QVariantList out = m_pendingLinks;
+    m_pendingLinks.clear();
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Scripted runs
+
+#ifdef LAUNCHER_UI_DRIVER
+void Friends::lab(const QVariantMap& c)
+{
+    using namespace PortalSocial;
+    const QString what = c.value(QStringLiteral("what")).toString();
+    const auto recorded = [this]() { return dynamic_cast<RecordedApi*>(m_api); };
+
+    if (what == QLatin1String("replay")) {
+        // Replies that were written down stand in for Modrinth: a folder of datasets, and which one.
+        auto* api = new RecordedApi(this);
+        api->setAvatarFolder(c.value(QStringLiteral("avatars")).toString());
+        if (c.contains(QStringLiteral("delay")))
+            api->setDelay(c.value(QStringLiteral("delay")).toInt());
+        const QString dataset = c.value(QStringLiteral("dataset"), QStringLiteral("real")).toString();
+        QString error;
+        if (dataset == QLatin1String("many"))
+            api->loadMany(c.value(QStringLiteral("count"), 200).toInt());
+        else if (!api->load(QDir(c.value(QStringLiteral("dir")).toString()).filePath(dataset), &error))
+            qWarning() << "Recorded replies:" << error;
+        auto* presence = new RecordedPresence(api, this);
+        // The first stand-in is also the one the sharing side asks.
+        if (m_standIn) {
+            if (auto* old = dynamic_cast<RecordedApi*>(m_api))
+                old->deleteLater();
+            if (m_presence && m_presence != presence)
+                m_presence->deleteLater();
+        }
+        useStandIn(api, presence);
+    } else if (what == QLatin1String("signedIn")) {
+        m_forcedSignedOut = !c.value(QStringLiteral("value")).toBool();
+        if (m_forcedSignedOut)
+            clearSession();
+        else
+            startSession();
+        emit sessionChanged();
+    } else if (what == QLatin1String("signingIn")) {
+        m_signingIn = c.value(QStringLiteral("value")).toBool();
+        emit sessionChanged();
+    } else if (what == QLatin1String("tick")) {
+        if (auto* feed = qobject_cast<RecordedPresence*>(m_presence))
+            feed->tick();
+    } else if (what == QLatin1String("socket")) {
+        // A message of the presence socket's own wording.
+        if (auto* feed = qobject_cast<RecordedPresence*>(m_presence))
+            feed->send(c.value(QStringLiteral("message")).toString());
+    } else if (what == QLatin1String("failing")) {
+        if (auto* api = recorded())
+            api->setFailing(c.value(QStringLiteral("value")).toBool());
+    } else if (what == QLatin1String("invite")) {
+        if (auto* api = recorded()) {
+            api->addInvite(c.value(QStringLiteral("pack"), QStringLiteral("p-new")).toString(), c.value(QStringLiteral("name"), QStringLiteral("Cobblemon with the crew")).toString());
+            refreshInvites();
+        }
+    } else if (what == QLatin1String("installing")) {
+        // The state of a pack that is being installed, without installing one.
+        for (PackInvite* invite : std::as_const(m_invites)) {
+            if (c.contains(QStringLiteral("index")) && m_invites.indexOf(invite) != c.value(QStringLiteral("index")).toInt())
+                continue;
+            invite->state = c.value(QStringLiteral("state"), QStringLiteral("installing")).toString();
+            invite->progress = c.value(QStringLiteral("progress"), 0.4).toDouble();
+            invite->stage = c.value(QStringLiteral("stage"), tr("Downloading files")).toString();
+            invite->error = c.value(QStringLiteral("error")).toString();
+            emit invite->changed();
+            break;
+        }
+        rebuildPeople();
+    } else if (what == QLatin1String("refresh")) {
+        m_manualRefresh = true;
+        refresh();
+        refreshInvites();
+    } else if (what == QLatin1String("link")) {
+        deliverLink(c.value(QStringLiteral("kind")).toString(), c.value(QStringLiteral("id")).toString());
+    }
+}
+#endif
+
+}  // namespace Portal
