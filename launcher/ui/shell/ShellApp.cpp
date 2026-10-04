@@ -32,7 +32,7 @@ QString App::version() const
 
 QStringList App::pages() const
 {
-    return { QStringLiteral("library") };
+    return { QStringLiteral("library"), QStringLiteral("home") };
 }
 
 void App::toast(const QString& kind, const QString& title, const QString& detail)

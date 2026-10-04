@@ -14,6 +14,7 @@ namespace Portal {
 class Accounts;
 class App;
 class Catalog;
+class Feed;
 class Library;
 class Setup;
 class Store;
@@ -46,6 +47,7 @@ class Window : public QObject {
     Accounts* accounts() const { return m_accounts; }
     Catalog* catalog() const { return m_catalog; }
     Setup* setup() const { return m_setup; }
+    Feed* feed() const { return m_feed; }
 
     // The window the backend objects belong to right now.
     static Window* active() { return s_active; }
@@ -73,6 +75,7 @@ class Window : public QObject {
     Accounts* m_accounts = nullptr;
     Catalog* m_catalog = nullptr;
     Setup* m_setup = nullptr;
+    Feed* m_feed = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
