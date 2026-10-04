@@ -7,7 +7,7 @@ SettingsSection {
 
     title: qsTr("Appearance")
     intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
-    legacyPage: "appearance"
+    legacyPage: "appearance-settings"
 
     SettingsGroup {
         title: qsTr("Look")

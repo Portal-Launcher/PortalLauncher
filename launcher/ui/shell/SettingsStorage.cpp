@@ -475,9 +475,11 @@ void Storage::finishScan()
     m_scanning = false;
     m_scannedAt = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
     emit scanningChanged();
-    m_afterReclaim = false;
-    if (m_scanAgain)
+    if (m_scanAgain) {
         rescan();
+        return;
+    }
+    m_afterReclaim = false;
 }
 
 // Measures the caches again, after something cleared them.

@@ -9,7 +9,7 @@ SettingsSection {
 
     title: qsTr("General")
     intro: qsTr("How Portal itself behaves: its language, its updates, and where it keeps your instances.")
-    legacyPage: "launcher"
+    legacyPage: "launcher-settings"
 
     function languageName(code) {
         const hit = Settings.languages.find(l => l.code === code)

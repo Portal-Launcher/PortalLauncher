@@ -326,7 +326,9 @@ void Settings::setLanguage(const QString& code)
     // The same steps as the classic language page: use what is on disk now, fetch what is
     // out of date, and remember the choice.
     model->selectLanguage(code);
-    model->updateLanguage(code);
+    // English is built in; there is nothing to fetch for it.
+    if (code != QLatin1String("en_US"))
+        model->updateLanguage(code);
     put("Language", code);
     retranslate();
 }
@@ -519,7 +521,8 @@ int Settings::memoryMb() const
 
 void Settings::setMemoryMb(int mb)
 {
-    mb = std::clamp(mb, 512, std::max(512, m_systemMemoryMb));
+    // Never more than the PC has, when the PC says how much that is.
+    mb = std::clamp(mb, 512, m_systemMemoryMb > 512 ? m_systemMemoryMb : 1 << 20);
     // The launcher refuses a start whose minimum is above its maximum, so the minimum gives way first.
     if (value("MinMemAlloc").toInt() > mb)
         put("MinMemAlloc", mb);

@@ -245,6 +245,63 @@ class SettingsBackendTest : public QObject {
         QVERIFY(odd.error.contains("7"));
     }
 
+#ifdef Q_OS_WIN
+    // The probe runs the updater program and reads its answer. A small script stands in for the program.
+    void theProbeRunsTheUpdaterAndReportsWhatItSaid()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto script = [&dir](const QString& name, const QByteArray& body) {
+            const QString path = dir.path() + "/" + name;
+            QFile file(path);
+            if (file.open(QIODevice::WriteOnly))
+                file.write(body);
+            return path;
+        };
+        const QString found = script("found.cmd",
+                                     "@echo off\r\necho Version Name: 3.2.1\r\necho Version Tag: 3.2.1\r\n"
+                                     "echo Release Timestamp: 2026-01-01T00:00:00Z\r\necho Notes here\r\nexit /b 100\r\n");
+        const QString current = script("current.cmd", "@echo off\r\nexit /b 0\r\n");
+        const QString broken = script("broken.cmd", "@echo off\r\necho no network 1>&2\r\nexit /b 1\r\n");
+        // Two seconds are plenty to outlast the wait below, and short enough that the leftover is gone at once.
+        const QString slow = script("slow.cmd", "@echo off\r\nping -n 3 127.0.0.1 >nul\r\nexit /b 0\r\n");
+
+        auto ask = [&dir](const QString& program, int timeoutMs = 20000) {
+            UpdateProbe probe;
+            UpdateAnswer answer;
+            bool done = false;
+            QObject::connect(&probe, &UpdateProbe::finished, &probe, [&](const UpdateAnswer& got) {
+                answer = got;
+                done = true;
+            });
+            probe.start(program, dir.path(), false, timeoutMs);
+            if (!QTest::qWaitFor([&] { return done; }, 30000))
+                answer.error = QStringLiteral("the probe never answered");
+            return answer;
+        };
+
+        const UpdateAnswer a = ask(found);
+        QCOMPARE(a.kind, UpdateAnswer::Kind::Available);
+        QCOMPARE(a.versionName, QString("3.2.1"));
+        QCOMPARE(a.versionTag, QString("3.2.1"));
+        QCOMPARE(a.notes, QString("Notes here"));
+
+        QCOMPARE(ask(current).kind, UpdateAnswer::Kind::Current);
+
+        const UpdateAnswer b = ask(broken);
+        QCOMPARE(b.kind, UpdateAnswer::Kind::Failed);
+        QVERIFY2(b.error.contains("no network"), qPrintable(b.error));
+
+        // A program that is not there, and one that never answers.
+        const UpdateAnswer missing = ask(dir.path() + "/not-there.exe");
+        QCOMPARE(missing.kind, UpdateAnswer::Kind::Failed);
+        QVERIFY(!missing.error.isEmpty());
+        const UpdateAnswer late = ask(slow, 400);
+        QCOMPARE(late.kind, UpdateAnswer::Kind::Failed);
+        QVERIFY(!late.error.isEmpty());
+    }
+#endif
+
     // ---- credits
 
     void creditsKeepNamesAndDropLinksAndSentences()

@@ -7,7 +7,7 @@ SettingsSection {
 
     title: qsTr("Sharing and privacy")
     intro: qsTr("What other people can see about you, and what leaves this PC.")
-    legacyPage: "proxy"
+    legacyPage: "proxy-settings"
     legacyLabel: qsTr("Proxy and network")
 
     readonly property string examplePack: Library.count > 0 ? Library.all[0].name : qsTr("your pack")

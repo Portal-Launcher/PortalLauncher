@@ -8,7 +8,7 @@ SettingsSection {
 
     title: qsTr("Minecraft")
     intro: qsTr("Defaults for every instance. An instance can set its own value on its page, and that value wins.")
-    legacyPage: "minecraft"
+    legacyPage: "minecraft-settings"
 
     readonly property int total: Settings.systemMemoryMb
     readonly property int leftover: total - Settings.memoryMb
@@ -180,6 +180,21 @@ SettingsSection {
                 text: qsTr("Browse")
                 tip: qsTr("Point to a Java that is not in the list")
                 onClicked: Settings.browseJava()
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Java arguments")
+            description: qsTr("Extra arguments handed to Java, and the checks Portal runs on the Java it finds. Rarely needed.")
+            keywords: "jvm arguments flags args garbage collector advanced"
+
+            Button {
+                variant: "ghost"
+                size: "sm"
+                text: qsTr("Open")
+                trailingIconName: "arrow-up-right"
+                tip: qsTr("In the classic settings window")
+                onClicked: App.openLegacy("settings", "java-settings")
             }
         }
     }
