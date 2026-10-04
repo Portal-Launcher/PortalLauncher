@@ -705,6 +705,7 @@ void Discover::loadFront(const QString& type)
                 emit frontChanged();
                 return;
             }
+            qDebug() << "Discover: no front page for" << type << "because of" << run->problem;
             m_searchError = run->problem == QLatin1String("offline") || run->problem == QLatin1String("rateLimited") ? run->problem : QStringLiteral("server");
             m_front = {};
             m_frontState = QStringLiteral("error");

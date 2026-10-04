@@ -104,7 +104,11 @@ class Discover : public QObject, public Discovery::Prompts {
     bool loadingMore() const { return m_loadingMore; }
 
     QString frontState() const { return m_frontState; }
-    QVariantMap front() const { return m_front; }
+    // Always with both lists: the page reads them in the same breath as the state, in either order.
+    QVariantMap front() const
+    {
+        return m_front.isEmpty() ? QVariantMap{ { QStringLiteral("featured"), QVariantList() }, { QStringLiteral("sections"), QVariantList() } } : m_front;
+    }
     bool frontSaved() const { return m_frontSaved; }
     double frontSavedAt() const { return m_frontSavedAt; }
 

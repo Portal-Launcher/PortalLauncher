@@ -170,8 +170,9 @@ DiscoverImageProvider::DiscoverImageProvider() : m_userAgent(APPLICATION->getUse
 DiscoverImageProvider::~DiscoverImageProvider()
 {
     m_thread.quit();
-    m_thread.wait();
-    delete m_fetcher;
+    // Leaving must never hang on a download; a thread that will not stop keeps its fetcher.
+    if (m_thread.wait(3000))
+        delete m_fetcher;
 }
 
 QQuickImageResponse* DiscoverImageProvider::requestImageResponse(const QString& id, const QSize& requestedSize)
