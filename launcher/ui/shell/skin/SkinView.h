@@ -1,0 +1,315 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - Minecraft Launcher
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, version 3.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include "SkinDocument.h"
+#include "SkinFrame.h"
+#include "SkinPose.h"
+
+#include <QElapsedTimer>
+#include <QPointer>
+#include <QQuickRhiItem>
+#include <QStringList>
+#include <QUrl>
+#include <QVariantMap>
+
+#include <vector>
+
+class SkinRenderer;
+class SkinTicker;
+
+// The 3D player figure. Shows a skin from a file, a URL or a document being
+// edited, poses and animates it, and lets the pointer turn it around.
+// It draws only while something is moving, and its ambient motion settles to
+// a stop when nobody has touched it for a while.
+class SkinView : public QQuickRhiItem {
+    Q_OBJECT
+    Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(SkinDocument* document READ document WRITE setDocument NOTIFY documentChanged)
+    Q_PROPERTY(QUrl capeSource READ capeSource WRITE setCapeSource NOTIFY capeSourceChanged)
+    Q_PROPERTY(bool slim READ slim WRITE setSlim NOTIFY slimChanged)
+    Q_PROPERTY(QString pose READ pose WRITE setPose NOTIFY poseChanged)
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
+    Q_PROPERTY(int restAfter READ restAfter WRITE setRestAfter NOTIFY restAfterChanged)
+    Q_PROPERTY(bool resting READ resting NOTIFY restingChanged)
+    Q_PROPERTY(QStringList poses READ poses CONSTANT)
+
+    Q_PROPERTY(qreal yaw READ yaw WRITE setYaw NOTIFY orbitChanged)
+    Q_PROPERTY(qreal pitch READ pitch WRITE setPitch NOTIFY orbitChanged)
+    Q_PROPERTY(qreal zoom READ zoom WRITE setZoom NOTIFY orbitChanged)
+    Q_PROPERTY(qreal homeYaw MEMBER m_homeYaw NOTIFY homeChanged)
+    Q_PROPERTY(qreal homePitch MEMBER m_homePitch NOTIFY homeChanged)
+    Q_PROPERTY(qreal minimumZoom MEMBER m_minimumZoom NOTIFY homeChanged)
+    Q_PROPERTY(qreal maximumZoom MEMBER m_maximumZoom NOTIFY homeChanged)
+    Q_PROPERTY(bool interactive READ interactive WRITE setInteractive NOTIFY interactiveChanged)
+    Q_PROPERTY(Qt::MouseButtons dragButtons READ dragButtons WRITE setDragButtons NOTIFY interactiveChanged)
+    Q_PROPERTY(bool turntable READ turntable WRITE setTurntable NOTIFY turntableChanged)
+    Q_PROPERTY(QPointF lookTarget READ lookTarget WRITE setLookTarget NOTIFY lookChanged)
+    Q_PROPERTY(bool lookEnabled READ lookEnabled WRITE setLookEnabled NOTIFY lookChanged)
+
+    Q_PROPERTY(bool showHat MEMBER m_showHat NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showJacket MEMBER m_showJacket NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showSleeves MEMBER m_showSleeves NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showPants MEMBER m_showPants NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showCape MEMBER m_showCape NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showElytra MEMBER m_showElytra NOTIFY appearanceChanged)
+    Q_PROPERTY(bool floor MEMBER m_floor NOTIFY appearanceChanged)
+    Q_PROPERTY(bool shadow MEMBER m_shadow NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor floorColor MEMBER m_floorColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor floorSideColor MEMBER m_floorSideColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor floorLineColor MEMBER m_floorLineColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor shadowColor MEMBER m_shadowColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor rimColor MEMBER m_rimColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor placeholderColor READ placeholderColor WRITE setPlaceholderColor NOTIFY placeholderColorChanged)
+    Q_PROPERTY(int fadeDuration MEMBER m_fadeDuration NOTIFY fadeDurationChanged)
+    Q_PROPERTY(bool holdPrevious MEMBER m_holdPrevious NOTIFY holdPreviousChanged)
+
+    Q_PROPERTY(bool grid MEMBER m_grid NOTIFY appearanceChanged)
+    Q_PROPERTY(QRectF cursorRect MEMBER m_cursorRect NOTIFY appearanceChanged)
+    Q_PROPERTY(QRectF mirrorCursorRect MEMBER m_mirrorCursorRect NOTIFY appearanceChanged)
+    Q_PROPERTY(QRectF highlightRect MEMBER m_highlightRect NOTIFY appearanceChanged)
+
+    Q_PROPERTY(Status status READ status NOTIFY statusChanged)
+    Q_PROPERTY(bool animating READ animating NOTIFY animatingChanged)
+    Q_PROPERTY(bool dragging READ dragging NOTIFY draggingChanged)
+
+   public:
+    enum Status { Empty, Loading, Ready, Failed };
+    Q_ENUM(Status)
+
+    // What a pick is allowed to land on.
+    enum PickTarget { PickVisible, PickBase, PickOverlay };
+    Q_ENUM(PickTarget)
+
+    explicit SkinView(QQuickItem* parent = nullptr);
+    ~SkinView() override;
+
+    QUrl source() const { return m_source; }
+    void setSource(const QUrl& source);
+    SkinDocument* document() const { return m_document; }
+    void setDocument(SkinDocument* document);
+    QUrl capeSource() const { return m_capeSource; }
+    void setCapeSource(const QUrl& source);
+    bool slim() const { return m_slim; }
+    void setSlim(bool slim);
+    QString pose() const { return SkinKit::poseName(m_pose); }
+    void setPose(const QString& pose);
+    bool paused() const { return m_paused; }
+    void setPaused(bool paused);
+    int restAfter() const { return m_restAfter; }
+    void setRestAfter(int milliseconds);
+    bool resting() const { return m_resting; }
+    QStringList poses() const { return SkinKit::poseNames(); }
+
+    qreal yaw() const { return m_yaw; }
+    void setYaw(qreal yaw);
+    qreal pitch() const { return m_pitch; }
+    void setPitch(qreal pitch);
+    qreal zoom() const { return m_zoom; }
+    void setZoom(qreal zoom);
+    bool interactive() const { return m_interactive; }
+    void setInteractive(bool interactive);
+    Qt::MouseButtons dragButtons() const { return m_dragButtons; }
+    void setDragButtons(Qt::MouseButtons buttons);
+    bool turntable() const { return m_turntable; }
+    void setTurntable(bool turntable);
+    QPointF lookTarget() const { return m_lookTarget; }
+    void setLookTarget(const QPointF& target);
+    bool lookEnabled() const { return m_lookEnabled; }
+    void setLookEnabled(bool enabled);
+    QColor placeholderColor() const { return m_placeholderColor; }
+    void setPlaceholderColor(const QColor& color);
+
+    Status status() const { return m_status; }
+    bool animating() const;
+    bool dragging() const { return m_dragging; }
+
+    // The skin texel under a point of the item: { hit, x, y, part, name, face, overlay }.
+    Q_INVOKABLE QVariantMap pick(qreal x, qreal y, int target = PickVisible) const;
+    // Eases back to the home angle and zoom.
+    Q_INVOKABLE void resetView();
+    Q_INVOKABLE void turnTo(qreal yaw, qreal pitch);
+    Q_INVOKABLE void turnBy(qreal yaw, qreal pitch);
+    Q_INVOKABLE void zoomBy(qreal factor);
+    // Tells the view somebody is here: ambient motion that had settled starts again.
+    Q_INVOKABLE void poke();
+
+   signals:
+    void sourceChanged();
+    void documentChanged();
+    void capeSourceChanged();
+    void slimChanged();
+    void poseChanged();
+    void pausedChanged();
+    void restAfterChanged();
+    void restingChanged();
+    void orbitChanged();
+    void homeChanged();
+    void interactiveChanged();
+    void turntableChanged();
+    void lookChanged();
+    void appearanceChanged();
+    void placeholderColorChanged();
+    void fadeDurationChanged();
+    void holdPreviousChanged();
+    void statusChanged();
+    void animatingChanged();
+    void draggingChanged();
+
+   protected:
+    QQuickRhiItemRenderer* createRenderer() override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseUngrabEvent() override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry) override;
+    void itemChange(ItemChange change, const ItemChangeData& value) override;
+
+   private:
+    friend class SkinRenderer;
+    friend class SkinTicker;
+
+    void advance(float seconds);
+    void wake();
+    void sleep();
+    void refresh();
+    void redraw();
+    void rebuild() const;
+    void takeFrame(SkinFrame& frame, SkinUploads& uploads);
+
+    void loadSkin();
+    void loadCape();
+    void showSkin(const QImage& image, bool crossFade);
+    void showCape(const QImage& image);
+    void documentEdited();
+    void setStatus(Status status);
+    void endDrag(bool fling);
+    void zoomAround(float zoom, const QPointF& anchor);
+    float unitsPerPixel(float zoom) const;
+    QPointF project(const QVector3D& point) const;
+    SkinKit::Ray rayAt(qreal x, qreal y) const;
+    QVector2D lookGoal() const;
+
+    QUrl m_source;
+    QUrl m_capeSource;
+    QPointer<SkinDocument> m_document;
+    QImage m_skinImage;
+    QImage m_capeImage;
+    SkinUploads m_pending;
+    int m_skinSerial = 0;
+    int m_capeSerial = 0;
+    Status m_status = Empty;
+    bool m_shownOnce = false;
+
+    bool m_slim = false;
+    SkinKit::Pose m_pose = SkinKit::Pose::Idle;
+    bool m_paused = false;
+    float m_time = 0;
+    SkinKit::Joints m_joints;
+    SkinKit::Joints m_blendFrom;
+    float m_blend = 1;
+    // Ambient motion runs at `m_rate` of its normal pace: it eases down to 0 once
+    // nothing has touched the view for `m_restAfter` ms, and back up on a poke.
+    int m_restAfter = 0;
+    float m_quiet = 0;
+    float m_rate = 1;
+    bool m_resting = false;
+
+    // Orbit: what is shown follows the goal with a short lag, which hides the
+    // steps in mouse input and gives every release a soft landing.
+    float m_yaw = 0;
+    float m_pitch = 0;
+    float m_zoom = 1;
+    QPointF m_pan;
+    float m_goalYaw = 0;
+    float m_goalPitch = 0;
+    float m_goalZoom = 1;
+    QPointF m_goalPan;
+    qreal m_homeYaw = 0;
+    qreal m_homePitch = 0;
+    qreal m_minimumZoom = 0.8;
+    qreal m_maximumZoom = 2.5;
+    float m_spin = 0;  // degrees per second, carried after a release
+    float m_turnRate = 0;
+
+    struct Glide {
+        bool active = false;
+        float elapsed = 0;
+        float duration = 0.45f;
+        float yaw[2]{};
+        float pitch[2]{};
+        float zoom[2]{};
+        QPointF pan[2];
+    } m_glide;
+
+    bool m_interactive = false;
+    Qt::MouseButtons m_dragButtons = Qt::LeftButton;
+    bool m_turntable = false;
+    bool m_dragging = false;
+    bool m_panning = false;
+    QPointF m_lastPosition;
+    QElapsedTimer m_dragClock;
+    struct Sample {
+        qint64 time;
+        float yaw;
+    };
+    std::vector<Sample> m_trail;
+
+    QPointF m_lookTarget;
+    bool m_lookEnabled = false;
+    QVector2D m_look;
+    QVector2D m_lookSpeed;
+
+    float m_capeLift = 6;
+    float m_capeLiftSpeed = 0;
+    float m_capeSide = 0;
+    float m_capeSideSpeed = 0;
+
+    float m_skinFade = 1;
+    float m_capeFade = 1;
+    int m_fadeDuration = 160;
+    // Off for views that get handed a different skin while recycled in a list:
+    // the old one must not linger while the new one loads.
+    bool m_holdPrevious = true;
+
+    bool m_showHat = true;
+    bool m_showJacket = true;
+    bool m_showSleeves = true;
+    bool m_showPants = true;
+    bool m_showCape = true;
+    bool m_showElytra = false;
+    bool m_floor = false;
+    bool m_shadow = true;
+    bool m_grid = false;
+    QColor m_floorColor = QColor(0x1b, 0x17, 0x26);
+    QColor m_floorSideColor = QColor(0x13, 0x10, 0x1b);
+    QColor m_floorLineColor = QColor(255, 255, 255, 24);
+    QColor m_shadowColor = QColor(0, 0, 0, 150);
+    QColor m_rimColor = QColor(210, 200, 255);
+    QColor m_placeholderColor = QColor(0, 0, 0, 0);
+    QRectF m_cursorRect;
+    QRectF m_mirrorCursorRect;
+    QRectF m_highlightRect;
+
+    SkinTicker* m_ticker = nullptr;
+    mutable bool m_stale = true;
+    mutable SkinFrame m_frame;
+    mutable float m_distance = 80;
+};
