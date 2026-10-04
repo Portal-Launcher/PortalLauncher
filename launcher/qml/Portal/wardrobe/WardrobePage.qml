@@ -191,7 +191,17 @@ Item {
             focusItem: String(Window.window ? Window.window.activeFocusItem : ""),
             pageFocus: activeFocus,
             stageResting: stage.view.resting,
-            stageDrawing: stage.view.animating
+            stageDrawing: stage.view.animating,
+            // What the real backend holds and the last request its test double was handed (null with the lab's fake).
+            backend: typeof Wardrobe.lab === "function" ? Wardrobe.lab({ op: "state" }) : null,
+            lastWear: typeof Wardrobe.lab === "function" ? Wardrobe.lab({ op: "lastWear" }) : null,
+            signedIn: Wardrobe.signedIn,
+            loading: Wardrobe.loading,
+            current: Wardrobe.current.skinId,
+            applying: Wardrobe.applying,
+            applyError: Wardrobe.applyError,
+            outfits: Wardrobe.outfits.length,
+            capes: Wardrobe.capes.length
         }
     }
 
@@ -233,10 +243,12 @@ Item {
             else if (c.name === "delete")
                 deleteDialog.show(Wardrobe.skinById(c.skinId || selectedId))
             break
-        default:
-            Wardrobe.lab(c)
+        default: {
+            const answer = Wardrobe.lab(c)
             if (c.op === "dataset" || c.op === "signedIn")
                 selectDefault()
+            return answer
+        }
         }
     }
 
@@ -637,7 +649,9 @@ Item {
                 visible: page.tab === "outfits" && Wardrobe.outfits.length === 0
                 iconName: "bookmark-plus"
                 title: qsTr("No outfits yet")
-                detail: qsTr("An outfit remembers a skin together with its arm style and cape. Wear one in a click, or tie it to an instance so it goes on when that instance launches.")
+                detail: Wardrobe.canTieOutfits !== false
+                        ? qsTr("An outfit remembers a skin together with its arm style and cape. Wear one in a click, or tie it to an instance so it goes on when that instance launches.")
+                        : qsTr("An outfit remembers a skin together with its arm style and cape, so you can put the whole look on in a click.")
 
                 Button {
                     variant: "primary"
@@ -735,6 +749,7 @@ Item {
         }
         MenuItem {
             objectName: "outfitMenuLaunch"
+            visible: Wardrobe.canTieOutfits !== false
             text: qsTr("Wear when an instance launches")
             iconName: "play"
             onTriggered: launchDialog.show(outfitMenu.outfit)
@@ -765,7 +780,10 @@ Item {
 
         onSubmitted: name => {
             if (purpose === "rename") {
-                Wardrobe.rename(subject.skinId, name)
+                const was = subject.skinId
+                const renamed = Wardrobe.rename(was, name)
+                if (renamed && page.selectedId !== renamed.skinId && (page.selectedId === was || page.selectedId === ""))
+                    page.select(renamed.skinId)
             } else if (purpose === "renameOutfit") {
                 Wardrobe.renameOutfit(subject.outfitId, name)
             } else if (purpose === "outfit") {
@@ -788,6 +806,7 @@ Item {
 
         property var skin: null
         readonly property int outfitCount: skin ? Wardrobe.outfits.filter(o => o.skinId === skin.skinId).length : 0
+        readonly property bool isWorn: skin !== null && Wardrobe.current.skinId === skin.skinId && Wardrobe.accountSkinStays === true
 
         function show(target) {
             if (!target)
@@ -799,6 +818,8 @@ Item {
         title: skin ? qsTr("Delete %1?").arg(skin.name) : ""
         subtitle: {
             const lines = []
+            if (isWorn)
+                return qsTr("This skin is on your account right now. Wear another skin first, then delete this one.")
             if (skin && Wardrobe.current.skinId === skin.skinId)
                 lines.push(qsTr("Your account keeps wearing it until you wear something else."))
             if (outfitCount > 0)
@@ -815,6 +836,7 @@ Item {
             Button {
                 objectName: "deleteConfirm"
                 variant: "danger"
+                enabled: !deleteDialog.isWorn
                 text: qsTr("Delete")
                 onClicked: {
                     Wardrobe.remove(deleteDialog.skin.skinId)
