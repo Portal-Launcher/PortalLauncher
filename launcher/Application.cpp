@@ -80,6 +80,7 @@
 #include "ui/pages/global/MinecraftPage.h"
 #include "ui/pages/global/ProxyPage.h"
 
+#include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
@@ -1074,9 +1075,21 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_instances.reset(new InstanceList(m_settings.get(), allInstDirs, this));
         connect(instDirSetting.get(), &Setting::SettingChanged, m_instances.get(), &InstanceList::on_InstFolderChanged);
         connect(additionalInstanceDirsSetting.get(), &Setting::SettingChanged, m_instances.get(), &InstanceList::on_InstFolderChanged);
-        qInfo() << "Loading Instances...";
-        m_instances->loadList();
-        qInfo() << "<> Instances loaded.";
+        // The new window comes up first and its library fills in after. Whatever needs the
+        // instances at once still gets them here: one named on the command line, something to
+        // import, the classic window, and the first run (which asks how many there are).
+        const QString firstRun = m_settings->getOrRegisterSetting(Onboarding::kSeenKey, QString())->get().toString();
+        const bool later = !m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty() &&
+                           m_instanceIdToShowWindowOf.isEmpty() && m_urlsToImport.isEmpty() && !firstRun.isEmpty() &&
+                           firstRun != QLatin1String(Onboarding::kStarted);
+        if (later) {
+            qInfo() << "Loading instances once the window is up.";
+            m_instances->loadListLater();
+        } else {
+            qInfo() << "Loading Instances...";
+            m_instances->loadList();
+            qInfo() << "<> Instances loaded.";
+        }
     }
 
     // and accounts
@@ -1527,6 +1540,10 @@ Application::~Application()
 
 void Application::messageReceived(const QByteArray& message)
 {
+    // A message can name an instance, so they are all here before it is read.
+    if (m_instances)
+        m_instances->finishLoading();
+
     ApplicationMessage received;
     received.parse(message);
 
@@ -1907,6 +1924,7 @@ void Application::shellFailed(const QString& reason)
     m_shell = nullptr;
     m_openWindows--;
     m_shellUnavailable = true;
+    m_instances->finishLoading();
     failed->deleteLater();
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run has nothing more to do once it is known which window opens. This is
@@ -1933,6 +1951,10 @@ MainWindow* Application::showMainWindow(bool minimized)
             m_shellMinimized = minimized;
             connect(m_shell, &Portal::Window::closing, this, &Application::shellClosed);
             connect(m_shell, &Portal::Window::failed, this, &Application::shellFailed);
+            // Instances that wait for the window (see loadListLater) start coming in after its first
+            // frame, or a moment later when no frame is drawn (the window started minimized).
+            connect(m_shell, &Portal::Window::ready, m_instances.get(), &InstanceList::releaseLoading);
+            QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
             m_openWindows++;
             return m_mainWindow;
@@ -1942,6 +1964,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         delete m_shell;
         m_shell = nullptr;
         m_shellUnavailable = true;
+        m_instances->finishLoading();
 #ifdef LAUNCHER_UI_DRIVER
         if (Portal::UiDriver::requested())
             Portal::UiDriver::finishAfterFallback(QStringLiteral("the scene could not load"));

@@ -57,6 +57,9 @@
 #include <QStack>
 #include <QTimer>
 #include <QUuid>
+#include <QElapsedTimer>
+#include <QPointer>
+#include <QtConcurrentRun>
 #include <algorithm>
 
 #include "Application.h"
@@ -580,11 +583,11 @@ static QMap<InstanceId, InstanceLocator> getIdMapping(const std::vector<std::uni
     return out;
 }
 
-QList<InstanceId> InstanceList::discoverInstances()
+InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, bool log)
 {
-    QList<InstanceId> out;
-    m_instanceRootDirMap.clear();
-    for (const auto& rootDir : m_instDirs) {
+    Discovery found;
+    found.dirs = dirs;
+    for (const auto& rootDir : dirs) {
         qInfo() << "Discovering instances in" << rootDir;
         QDirIterator iter(rootDir, QDir::Dirs | QDir::NoDot | QDir::NoDotDot | QDir::Readable | QDir::Hidden, QDirIterator::FollowSymlinks);
         while (iter.hasNext()) {
@@ -596,7 +599,7 @@ QList<InstanceId> InstanceList::discoverInstances()
             if (dirInfo.isSymLink()) {
                 QFileInfo targetInfo(dirInfo.symLinkTarget());
                 QString targetCanonical = targetInfo.canonicalFilePath();
-                bool pointsIntoAnyRoot = std::ranges::any_of(m_instDirs, [&targetCanonical](const QString& otherRoot) {
+                bool pointsIntoAnyRoot = std::ranges::any_of(dirs, [&targetCanonical](const QString& otherRoot) {
                     return targetCanonical.startsWith(QFileInfo(otherRoot).canonicalFilePath());
                 });
                 if (pointsIntoAnyRoot) {
@@ -605,19 +608,31 @@ QList<InstanceId> InstanceList::discoverInstances()
                 }
             }
             auto id = dirInfo.fileName();
-            if (m_instanceRootDirMap.contains(id)) {
-                qWarning() << "Duplicate instance ID" << id << "found in" << rootDir << "- already claimed by"
-                           << m_instanceRootDirMap.value(id) << ". Skipping.";
+            if (found.roots.contains(id)) {
+                qWarning() << "Duplicate instance ID" << id << "found in" << rootDir << "- already claimed by" << found.roots.value(id)
+                           << ". Skipping.";
                 continue;
             }
-            m_instanceRootDirMap[id] = rootDir;
-            out.append(id);
-            qInfo() << "Found instance ID" << id << "in" << rootDir;
+            found.roots[id] = rootDir;
+            found.ids.append(id);
+            if (log)
+                qInfo() << "Found instance ID" << id << "in" << rootDir;
         }
     }
-    instanceSet = QSet<QString>(out.begin(), out.end());
+    return found;
+}
+
+QList<InstanceId> InstanceList::adoptDiscovery(const Discovery& found)
+{
+    m_instanceRootDirMap = found.roots;
+    instanceSet = QSet<QString>(found.ids.begin(), found.ids.end());
     m_instancesProbed = true;
-    return out;
+    return found.ids;
+}
+
+QList<InstanceId> InstanceList::discoverInstances()
+{
+    return adoptDiscovery(scanInstanceDirs(m_instDirs, true));
 }
 
 QString InstanceList::rootDirOf(const InstanceId& id) const
@@ -627,14 +642,27 @@ QString InstanceList::rootDirOf(const InstanceId& id) const
 
 InstanceList::InstListError InstanceList::loadList()
 {
+    // A load in steps that is under way is overtaken: everything is here when this returns.
+    const bool wasStepping = m_stepping;
+    m_stepQueue.clear();
+    m_stepping = false;
+    const InstListError result = applyDiscovered(discoverInstances(), true);
+    if (wasStepping)
+        emit loaded();
+    return result;
+}
+
+InstanceList::InstListError InstanceList::applyDiscovered(const QList<InstanceId>& ids, bool log)
+{
     auto existingIds = getIdMapping(m_instances);
 
     std::vector<std::unique_ptr<BaseInstance>> newList;
 
-    for (auto& id : discoverInstances()) {
+    for (auto& id : ids) {
         if (existingIds.contains(id)) {
             existingIds.remove(id);
-            qInfo() << "Should keep and soft-reload" << id;
+            if (log)
+                qInfo() << "Should keep and soft-reload" << id;
         } else {
             std::unique_ptr<BaseInstance> instPtr = loadInstance(id);
             if (instPtr) {
@@ -685,6 +713,115 @@ InstanceList::InstListError InstanceList::loadList()
     m_dirty = false;
     migrateTotalPlayTime();
     return NoError;
+}
+
+// ---- loading without holding the interface up
+
+void InstanceList::loadListLater()
+{
+    m_stepping = true;
+    m_stepScanned = false;
+    m_stepQueue.clear();
+    scanLater();
+}
+
+void InstanceList::releaseLoading()
+{
+    if (m_stepReleased)
+        return;
+    m_stepReleased = true;
+    if (m_stepping && m_stepScanned)
+        loadStep();
+}
+
+void InstanceList::finishLoading()
+{
+    if (m_stepping)
+        loadList();
+}
+
+// Walks the instance folders on another thread. With a thousand instances that is a
+// thousand folders to look into, which is too long to leave the window frozen for.
+void InstanceList::scanLater()
+{
+    if (m_scanRunning) {
+        m_scanAgain = true;
+        return;
+    }
+    m_scanRunning = true;
+    QPointer<InstanceList> self(this);
+    (void)QtConcurrent::run([self, dirs = m_instDirs] {
+        const Discovery found = scanInstanceDirs(dirs, false);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, found] {
+                if (self)
+                    self->scanArrived(found);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceList::scanArrived(const Discovery& found)
+{
+    m_scanRunning = false;
+    // The folders changed again, or were swapped for others, while this one was on its way.
+    if (m_scanAgain || found.dirs != m_instDirs) {
+        m_scanAgain = false;
+        scanLater();
+        return;
+    }
+    if (m_stepping) {
+        if (m_stepScanned)
+            return;
+        m_stepScanned = true;
+        QSet<InstanceId> have;
+        for (const auto& instance : m_instances)
+            have.insert(instance->id());
+        m_stepQueue.clear();
+        for (const InstanceId& id : adoptDiscovery(found)) {
+            if (!have.contains(id))
+                m_stepQueue.append(id);
+        }
+        if (m_stepReleased)
+            loadStep();
+        return;
+    }
+    // Somebody is in the middle of changing the folders; resumeWatch() loads when they are done.
+    if (m_watchLevel != 1)
+        return;
+    applyDiscovered(adoptDiscovery(found), false);
+}
+
+// A few instances, then back to the event loop so the window keeps drawing.
+void InstanceList::loadStep()
+{
+    if (!m_stepping)
+        return;
+    QElapsedTimer spent;
+    spent.start();
+    std::vector<std::unique_ptr<BaseInstance>> batch;
+    while (!m_stepQueue.isEmpty() && spent.elapsed() < 6) {
+        const InstanceId id = m_stepQueue.takeFirst();
+        if (!QFileInfo::exists(FS::PathCombine(rootDirOf(id), id, "instance.cfg")))
+            continue;
+        if (auto instance = loadInstance(id))
+            batch.push_back(std::move(instance));
+    }
+    if (!batch.empty())
+        add(batch);
+    if (!m_stepQueue.isEmpty()) {
+        QTimer::singleShot(0, this, &InstanceList::loadStep);
+        return;
+    }
+    m_stepping = false;
+    migrateTotalPlayTime();
+    emit loaded();
+    // Whatever changed on disk while this was going on is picked up by a fresh look.
+    if (m_dirty) {
+        m_dirty = false;
+        scanLater();
+    }
 }
 
 void InstanceList::migrateTotalPlayTime()
@@ -1024,10 +1161,17 @@ void InstanceList::loadGroupList()
     }
 }
 
+// Something in an instance folder changed (an instance added, removed or renamed by
+// anyone). The folders are read again off the main thread; only what differs is then
+// loaded or dropped here.
 void InstanceList::instanceDirContentsChanged(const QString& path)
 {
     Q_UNUSED(path);
-    emit instancesChanged();
+    m_dirty = true;
+    if (m_stepping)
+        return;
+    if (m_watchLevel == 1)
+        scanLater();
 }
 
 void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting, [[maybe_unused]] QVariant value)
