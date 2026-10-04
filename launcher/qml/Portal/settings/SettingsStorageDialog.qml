@@ -98,8 +98,10 @@ Dialog {
         function onRestored(name) {
             dlg.say(qsTr("%1 is back in your library.").arg(name))
         }
+        // An instance goes the library's way, and the window already says so with its own Undo.
         function onMovedToRecycleBin(id, name, freed) {
-            dlg.sayMoved(id, name, freed)
+            if (Storage.isArchive(id))
+                dlg.sayMoved(id, name, freed)
         }
         function onMovedBack(id, name, bytes) {
             dlg.say(qsTr("%1 is back.").arg(name))

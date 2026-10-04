@@ -70,7 +70,7 @@ FocusScope {
     readonly property int totalChanged: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.changedCount : 0), 0)
     readonly property real lastPaneHeight: {
         for (let i = panes.length - 1; i >= 0; i--) {
-            if (panes[i] && panes[i].visible)
+            if (panes[i] && panes[i].wanted)
                 return panes[i].height
         }
         return 0
@@ -95,7 +95,7 @@ FocusScope {
         let y = 0
         for (let i = 0; i < index; i++) {
             const slot = panes[i]
-            if (slot && slot.visible)
+            if (slot && slot.wanted)
                 y += slot.height + stack.spacing
         }
         return y
@@ -185,7 +185,7 @@ FocusScope {
         let found = -1
         for (let i = 0; i < panes.length; i++) {
             const pane = panes[i]
-            if (!pane || !pane.visible)
+            if (!pane || !pane.wanted)
                 continue
             if (found < 0 || pane.y <= line)
                 found = i
@@ -289,6 +289,7 @@ FocusScope {
         }
         return {
             backend: probeValues(),
+            asked: { section: section, waiting: wantedSection, slots: slotCount, built: builtCount, contentHeight: Math.round(scroller.contentHeight) },
             contentY: Math.round(scroller.contentY),
             viewHeight: Math.round(scroller.height),
             current: sections[current] ? sections[current].key : "",
@@ -305,6 +306,9 @@ FocusScope {
         if (query.length > 0)
             search.text = query
         wantedSection = section
+        // The slots can all be there before this runs; then nothing else would start the jump.
+        if (slotCount === sections.length)
+            slotCountChanged()
     }
 
     onSlotCountChanged: {
@@ -554,7 +558,11 @@ FocusScope {
 
                     width: stack.width
                     height: built ? pane.item.height : modelData.estimate
-                    visible: built ? pane.item.wanted : !SettingsUi.filtering
+                    // Whether the section has a place on the page. `visible` cannot be asked that:
+                    // it is false for everything while the page itself is out of sight, and a
+                    // jump that is asked for before the page is shown would land at the top.
+                    readonly property bool wanted: built ? pane.item.wanted : !SettingsUi.filtering
+                    visible: wanted
 
                     onBuiltChanged: {
                         if (built)
@@ -597,7 +605,7 @@ FocusScope {
                     Loader {
                         width: parent.width
                         height: parent.height
-                        active: !slot.built && slot.visible && slot.near
+                        active: !slot.built && slot.wanted && slot.near
                         source: active ? "SettingsSkeleton.qml" : ""
                         onLoaded: item.title = slot.modelData.title
                     }

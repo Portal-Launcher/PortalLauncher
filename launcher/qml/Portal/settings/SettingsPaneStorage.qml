@@ -23,10 +23,18 @@ SettingsSection {
         metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.") },
         logs: { name: qsTr("Old logs and crash reports"), detail: qsTr("Portal's logs, game logs and crash reports older than 30 days. Recent ones are kept.") }
     })
-    // Nothing has been measured yet: the page asks for it the first time this section is built.
+    // Nothing has been measured yet. Measuring reads the whole library, so it waits until
+    // this section is really on screen: the page is built ahead of time, long before anyone looks.
     readonly property bool unmeasured: !Storage.scanning && Storage.scannedAt <= 0
 
-    Component.onCompleted: Storage.ensureScanned()
+    function measureIfSeen() {
+        if (visible)
+            Storage.ensureScanned()
+    }
+
+    onVisibleChanged: measureIfSeen()
+    // A turn later: the page decides whether a new section is near enough to be drawn right after it is built.
+    Component.onCompleted: Qt.callLater(measureIfSeen)
 
     SettingsGroup {
         SettingRow {
@@ -181,38 +189,42 @@ SettingsSection {
             keywords: "duplicate dedupe reclaim free space copies hard link"
             iconName: "copy-minus"
 
-            // Still looking: the first measuring is not over, or the files are being compared.
-            readonly property bool looking: phase === "planning" || ((Storage.scanning || pane.unmeasured) && phase === "idle")
+            // The numbers are known: the look for duplicates has been done.
+            readonly property bool found: phase === "planned" && Storage.duplicateBytes > 0
 
+            // Looking reads every mod and pack, so it is asked for; reclaiming is the second press.
             Button {
                 objectName: "reclaimButton"
-                visible: reclaimRow.phase !== "done"
-                variant: Storage.duplicateBytes > 0 && !reclaimRow.looking ? "primary" : "secondary"
-                enabled: Storage.duplicateBytes > 0 && reclaimRow.phase === "idle" && !reclaimRow.looking
-                busy: reclaimRow.phase === "working" || reclaimRow.looking
-                text: reclaimRow.looking ? qsTr("Looking")
-                    : Storage.duplicateBytes > 0 ? qsTr("Reclaim %1").arg(SettingsText.bytes(Storage.duplicateBytes)) : qsTr("Nothing to reclaim")
-                onClicked: Storage.reclaim()
+                variant: reclaimRow.found ? "primary" : "secondary"
+                enabled: reclaimRow.phase !== "working" && reclaimRow.phase !== "planning"
+                busy: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
+                iconName: reclaimRow.phase === "idle" ? "search" : ""
+                text: reclaimRow.phase === "planning" ? qsTr("Looking")
+                    : reclaimRow.phase === "working" ? qsTr("Reclaiming")
+                    : reclaimRow.found ? qsTr("Reclaim %1").arg(SettingsText.bytes(Storage.duplicateBytes))
+                    : reclaimRow.phase === "idle" ? qsTr("Look for duplicates")
+                    : qsTr("Look again")
+                onClicked: reclaimRow.found ? Storage.reclaim() : Storage.findDuplicates()
             }
 
             notes: [
                 SettingsNote {
-                    visible: reclaimRow.looking
+                    visible: reclaimRow.phase === "planning"
                     busy: true
                     text: qsTr("Comparing the mods and packs of every instance.")
                 },
                 SettingsNote {
-                    visible: reclaimRow.phase === "idle" && !reclaimRow.looking && Storage.duplicateBytes > 0
+                    visible: reclaimRow.found
                     iconName: "files"
-                    text: qsTr("Found %1 stored more than once.").arg(Format.count(Storage.duplicateFiles, qsTr("1 file"), qsTr("%1 files")))
+                    text: qsTr("Found %1 stored more than once. Nothing has been changed yet.").arg(Format.count(Storage.duplicateFiles, qsTr("1 file"), qsTr("%1 files")))
                 },
                 SettingsNote {
-                    visible: reclaimRow.phase === "idle" && !reclaimRow.looking && Storage.duplicateBytes <= 0
+                    visible: reclaimRow.phase === "planned" && Storage.duplicateBytes <= 0
                     tone: "good"
                     text: qsTr("No duplicate files. Every shared file is already stored once.")
                 },
                 ProgressBar {
-                    visible: reclaimRow.phase === "working"
+                    visible: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
                     width: parent.width
                     value: Storage.reclaimProgress
                 },

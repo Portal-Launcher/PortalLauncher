@@ -1056,6 +1056,7 @@ void Settings::checkForUpdates()
     // A scripted run is told what was found; the steps after that are the real ones.
     if (const QString told = scriptedUpdate(); !told.isEmpty()) {
         m_updateState = QStringLiteral("checking");
+        m_updateError.clear();
         emit updateChanged();
         QTimer::singleShot(900, this, [this, told] {
             if (told == QLatin1String("available"))

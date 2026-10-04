@@ -61,7 +61,9 @@ class Storage : public QObject {
     // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
 
-    // Duplicate files across instances. reclaimState: idle, planning, working, done
+    // Duplicate files across instances. Looking for them reads every mod and pack, so it is only
+    // done when asked. reclaimState: idle (not looked yet), planning, planned (the numbers
+    // below are known), working, done
     Q_PROPERTY(double duplicateBytes READ duplicateBytes NOTIFY reclaimChanged)
     Q_PROPERTY(int duplicateFiles READ duplicateFiles NOTIFY reclaimChanged)
     Q_PROPERTY(QString reclaimState READ reclaimState NOTIFY reclaimChanged)
@@ -123,7 +125,9 @@ class Storage : public QObject {
     Q_INVOKABLE void clearCache(const QString& key);
     Q_INVOKABLE void clearAllCaches();
 
-    // Links duplicate files through the shared pool, using the plan made after the last measuring.
+    // Looks for files that are stored more than once and says how much they take.
+    Q_INVOKABLE void findDuplicates();
+    // Links the duplicates that were found through the shared pool.
     Q_INVOKABLE void reclaim();
 
    signals:
@@ -146,6 +150,7 @@ class Storage : public QObject {
         QString name;
         double bytes = 0;
         bool archive = false;
+        QString root;  // where an instance was, to tell whether something else already brought it back
         PortalSettings::ArchiveInfo info;
         QStringList trashed;  // where the archive's files went, in the order of filesOfArchive
     };
@@ -164,7 +169,6 @@ class Storage : public QObject {
     void finishScan();
     void measureCaches();
     void clearCaches(const QStringList& keys, const QString& announce);
-    void planReclaim();
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
     void finishArchive(const QString& instanceId, PortalSettings::ArchiveInfo info, const QString& root, bool ok, qint64 total, const QString& error);
@@ -181,6 +185,8 @@ class Storage : public QObject {
     int m_pendingWorkers = 0;
     bool m_everScanned = false;
     bool m_afterReclaim = false;
+    // Something changed on disk while a measuring was under way, so it is done once more.
+    bool m_scanAgain = false;
     std::shared_ptr<std::atomic_bool> m_cancel;
 
     qint64 m_pool = 0;
@@ -208,6 +214,8 @@ class Storage : public QObject {
     double m_reclaimProgress = 0;
     qint64 m_reclaimed = 0;
     ContentPoolDedupTask::Plan m_plan;
+    // The instances the plan was made for; it is made again when they are no longer the same.
+    QStringList m_planRoots;
     QPointer<ContentPoolDedupTask> m_task;
 };
 

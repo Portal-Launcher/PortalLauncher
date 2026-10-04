@@ -71,20 +71,33 @@ Places placesFor(const InstancePairs& instances)
     return p;
 }
 
-// Everything the "old logs" cache would clear: launcher logs, and game logs and crash
-// reports, older than a month. A log the game is writing now is newer than that.
-QStringList oldLogFiles(const Places& places, const std::atomic_bool* cancel)
+PortalSettings::ScanOptions oldLogOptions(const std::atomic_bool* cancel)
 {
     PortalSettings::ScanOptions options;
     options.cancel = cancel;
     options.olderThan = QDateTime::currentDateTime().addDays(-kLogAgeDays);
-    QStringList files = PortalSettings::filesOf(places.logs, options);
-    for (const auto& instance : places.instances) {
-        for (const QString& game : kGameFolders) {
-            for (const QString& sub : { QStringLiteral("logs"), QStringLiteral("crash-reports") })
-                files += PortalSettings::filesOf(FS::PathCombine(instance.second, game, sub), options);
-        }
+    return options;
+}
+
+// The game logs and crash reports of one instance that are older than a month.
+// A log the game is writing now is newer than that.
+QStringList oldGameLogs(const QString& instanceRoot, const std::atomic_bool* cancel)
+{
+    const PortalSettings::ScanOptions options = oldLogOptions(cancel);
+    QStringList files;
+    for (const QString& game : kGameFolders) {
+        for (const QString& sub : { QStringLiteral("logs"), QStringLiteral("crash-reports") })
+            files += PortalSettings::filesOf(FS::PathCombine(instanceRoot, game, sub), options);
     }
+    return files;
+}
+
+// Everything the "old logs" cache would clear: the launcher's own old logs and those of every instance.
+QStringList oldLogFiles(const Places& places, const std::atomic_bool* cancel)
+{
+    QStringList files = PortalSettings::filesOf(places.logs, oldLogOptions(cancel));
+    for (const auto& instance : places.instances)
+        files += oldGameLogs(instance.second, cancel);
     return files;
 }
 
@@ -328,12 +341,18 @@ void Storage::ensureScanned()
 
 void Storage::rescan()
 {
-    if (m_scanning)
+    if (m_scanning) {
+        m_scanAgain = true;
         return;
+    }
+    m_scanAgain = false;
     m_everScanned = true;
     m_scanning = true;
-    if (!m_afterReclaim && m_reclaimState == QLatin1String("done"))
+    // What was found or freed belongs to the numbers that are about to be replaced.
+    if (!m_afterReclaim && (m_reclaimState == QLatin1String("done") || m_reclaimState == QLatin1String("planned"))) {
         m_reclaimState = QStringLiteral("idle");
+        m_plan = {};
+    }
     const int scanId = ++m_scanId;
     const auto cancel = m_cancel;
     emit scanningChanged();
@@ -385,7 +404,9 @@ void Storage::rescan()
         for (const auto& instance : in.instances) {
             if (cancel->load())
                 break;
-            post({ QStringLiteral("instance"), instance.first, PortalSettings::sizeOf(instance.second, options), 0 });
+            // Its old logs are counted with the caches, where they can be cleared, so not here as well.
+            const qint64 bytes = PortalSettings::sizeOf(instance.second, options) - sizeOfFiles(oldGameLogs(instance.second, cancel.get()));
+            post({ QStringLiteral("instance"), instance.first, std::max<qint64>(0, bytes), 0 });
         }
         post({ QStringLiteral("done"), QString(), 0, 0 });
     });
@@ -454,11 +475,9 @@ void Storage::finishScan()
     m_scanning = false;
     m_scannedAt = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
     emit scanningChanged();
-    if (m_afterReclaim) {
-        m_afterReclaim = false;
-        return;
-    }
-    planReclaim();
+    m_afterReclaim = false;
+    if (m_scanAgain)
+        rescan();
 }
 
 // Measures the caches again, after something cleared them.
@@ -531,20 +550,26 @@ void Storage::clearAllCaches()
 
 // ---- Duplicate files
 
-void Storage::planReclaim()
+void Storage::findDuplicates()
 {
     if (m_reclaimState == QLatin1String("working") || m_reclaimState == QLatin1String("planning"))
         return;
     m_reclaimState = QStringLiteral("planning");
+    m_reclaimProgress = 0;
     m_plan = {};
+    m_planRoots = instanceRoots();
     emit reclaimChanged();
 
     // The same two steps as the classic window: a run that only looks, and one that links.
-    auto* task = new ContentPoolDedupTask(instanceRoots(), this);
+    auto* task = new ContentPoolDedupTask(m_planRoots, this);
     m_task = task;
+    connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {
+        m_reclaimProgress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
+        emit reclaimChanged();
+    });
     auto settle = [this, task](bool ok) {
         m_plan = ok ? task->plan() : ContentPoolDedupTask::Plan{};
-        m_reclaimState = QStringLiteral("idle");
+        m_reclaimState = ok ? QStringLiteral("planned") : QStringLiteral("idle");
         emit reclaimChanged();
         task->deleteLater();
     };
@@ -556,8 +581,13 @@ void Storage::planReclaim()
 
 void Storage::reclaim()
 {
-    if (m_reclaimState != QLatin1String("idle") || m_plan.isEmpty())
+    if (m_reclaimState != QLatin1String("planned") || m_plan.isEmpty())
         return;
+    // An instance came or went since the look: the plan is for a library that is no longer there.
+    if (m_planRoots != instanceRoots()) {
+        findDuplicates();
+        return;
+    }
     if (!m_library->running().isEmpty()) {
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Files a running game has open cannot be shared."));
         return;
@@ -582,6 +612,7 @@ void Storage::reclaim()
     });
     auto stopped = [this, task](const QString& reason) {
         m_reclaimState = QStringLiteral("idle");
+        m_plan = {};
         emit reclaimChanged();
         m_app->toast(QStringLiteral("warning"), tr("Reclaiming space did not finish"), reason);
         task->deleteLater();
@@ -770,6 +801,9 @@ void Storage::restore(const QString& archiveId)
                 self->reloadArchives();
                 self->scheduleRebuild();
                 emit self->restored(info.name);
+                // The instance is back on disk and has no size yet.
+                if (self->m_everScanned)
+                    self->rescan();
             },
             Qt::QueuedConnection);
     });
@@ -820,6 +854,7 @@ void Storage::moveToRecycleBin(const QString& id)
     const auto connection = connect(
         m_library, &Library::removed, this, [&removed](const QString&, bool undoable) { removed = removed || undoable; }, Qt::DirectConnection);
     const QString name = item->name();
+    const QString root = item->instance()->instanceRoot();
     const double bytes = static_cast<double>(m_sizes.value(id, 0));
     m_removing = true;
     m_library->remove(item);
@@ -833,6 +868,7 @@ void Storage::moveToRecycleBin(const QString& id)
     entry.id = id;
     entry.name = name;
     entry.bytes = bytes;
+    entry.root = root;
     m_recycled.append(entry);
     scheduleRebuild();
     emit movedToRecycleBin(id, name, bytes);
@@ -861,7 +897,9 @@ void Storage::undoMove(const QString& id)
             return;
         }
     } else {
-        m_library->undoRemove();
+        // The window's own Undo may have brought it back already; a second undo would take back something older.
+        if (!QFileInfo::exists(entry.root))
+            m_library->undoRemove();
         scheduleRebuild();
     }
     emit movedBack(entry.id, entry.name, entry.bytes);
