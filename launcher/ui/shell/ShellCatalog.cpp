@@ -220,6 +220,45 @@ QVariantList Catalog::loadersFor(const QString& mcVersion) const
     return out;
 }
 
+QVariantList Catalog::loaderBuilds(const QString& loader, const QString& mcVersion) const
+{
+    QVariantList out;
+    const LoaderInfo* info = nullptr;
+    for (const LoaderInfo& candidate : kLoaders) {
+        if (loader == QLatin1String(candidate.name))
+            info = &candidate;
+    }
+    if (!info)
+        return out;
+    const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(QLatin1String(info->uid));
+    if (!list->isLoaded())
+        return out;
+
+    QList<Meta::Version::Ptr> fits;
+    for (const Meta::Version::Ptr& version : list->versions()) {
+        if (info->usesIntermediary || requiresGame(version, mcVersion))
+            fits.append(version);
+    }
+    // The same order the dialog's own pick comes from, so the first one is that pick.
+    std::stable_sort(fits.begin(), fits.end(), [](const Meta::Version::Ptr& a, const Meta::Version::Ptr& b) {
+        return rank(a) != rank(b) ? rank(a) > rank(b) : a->rawTime() > b->rawTime();
+    });
+    const Meta::Version::Ptr pick = fits.isEmpty() ? nullptr : fits.first();
+    std::stable_sort(fits.begin(), fits.end(), [&pick](const Meta::Version::Ptr& a, const Meta::Version::Ptr& b) {
+        if ((a == pick) != (b == pick))
+            return a == pick;
+        return a->rawTime() > b->rawTime();
+    });
+    // A loader can have hundreds of builds; the newest are the ones anybody picks by hand.
+    constexpr qsizetype most = 80;
+    for (const Meta::Version::Ptr& version : fits.mid(0, most)) {
+        out.append(QVariantMap{ { "version", version->version() },
+                                { "recommended", version->isRecommended() },
+                                { "date", version->rawTime() > 0 ? version->time().date().toString(Qt::ISODate) : QString() } });
+    }
+    return out;
+}
+
 QVariantList Catalog::icons() const
 {
     // The icons the launcher ships with that suit an instance, in the order they are offered.

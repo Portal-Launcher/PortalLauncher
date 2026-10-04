@@ -69,6 +69,7 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
     connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::rebuildWeek);
 
     connect(m_library, &Library::changed, this, &Feed::libraryChanged);
+    connect(m_library, &Library::loadedChanged, this, &Feed::libraryChanged);
     connect(m_library, &Library::runningChanged, this, &Feed::runningChanged);
 
     m_lastFullScan = nowMs();
@@ -96,6 +97,10 @@ Feed::~Feed() = default;
 // The game itself is never started.
 void Feed::applyTestStates()
 {
+    if (!m_library->loaded()) {
+        connect(m_library, &Library::loadedChanged, this, &Feed::applyTestStates, Qt::SingleShotConnection);
+        return;
+    }
     const QStringList states = qEnvironmentVariable("PORTAL_HOME_TEST").split(QLatin1Char(';'), Qt::SkipEmptyParts);
     for (const QString& state : states) {
         const QString kind = state.section(QLatin1Char('='), 0, 0);
@@ -137,23 +142,31 @@ void Feed::applyTestStates()
 // starts, so the page does not shuffle under the person's eyes.
 void Feed::rebuildRecent()
 {
-    QList<InstanceItem*> played;
-    QList<InstanceItem*> fresh;
-    for (InstanceItem* item : m_library->instances())
-        (item->lastPlayed() > 0 ? played : fresh).append(item);
-
-    std::sort(played.begin(), played.end(), [](const InstanceItem* a, const InstanceItem* b) {
-        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
-    });
-    std::sort(fresh.begin(), fresh.end(), [](const InstanceItem* a, const InstanceItem* b) {
-        return a->created() != b->created() ? a->created() > b->created() : a->instanceId() < b->instanceId();
-    });
+    // The time each was last played is read from its settings, so it is read once per
+    // instance here and not once per comparison: with a big library that was most of
+    // what a delete cost.
+    struct Entry {
+        double when;
+        QString id;
+    };
+    QList<Entry> played;
+    QList<Entry> fresh;
+    for (const InstanceItem* item : m_library->instances()) {
+        const double last = item->lastPlayed();
+        if (last > 0)
+            played.append({ last, item->instanceId() });
+        else
+            fresh.append({ item->created(), item->instanceId() });
+    }
+    const auto newest = [](const Entry& a, const Entry& b) { return a.when != b.when ? a.when > b.when : a.id < b.id; };
+    std::sort(played.begin(), played.end(), newest);
+    std::sort(fresh.begin(), fresh.end(), newest);
 
     m_recentIds.clear();
-    for (const InstanceItem* item : played + fresh) {
+    for (const Entry& entry : played + fresh) {
         if (m_recentIds.size() >= recentLimit())
             break;
-        m_recentIds.append(item->instanceId());
+        m_recentIds.append(entry.id);
     }
     syncRecent();
 }
@@ -182,6 +195,11 @@ void Feed::syncRecent()
 
 void Feed::libraryChanged()
 {
+    // While the instances are still coming in after the window opened, Home waits: what it
+    // leads with is the instance played last, and that is only known once they are all here.
+    if (!m_library->loaded())
+        return;
+
     QSet<QString> present;
     for (const InstanceItem* item : m_library->instances())
         present.insert(item->instanceId());
@@ -328,16 +346,19 @@ void Feed::scanFinished(const ScanResult& result)
 
 void Feed::rebuildJumps()
 {
-    QList<const InstanceItem*> all;
+    struct Entry {
+        double when;
+        QString id;
+    };
+    QList<Entry> all;
+    all.reserve(m_library->instances().size());
     for (const InstanceItem* item : m_library->instances())
-        all.append(item);
-    std::sort(all.begin(), all.end(), [](const InstanceItem* a, const InstanceItem* b) {
-        return a->lastPlayed() != b->lastPlayed() ? a->lastPlayed() > b->lastPlayed() : a->instanceId() < b->instanceId();
-    });
+        all.append({ item->lastPlayed(), item->instanceId() });
+    std::sort(all.begin(), all.end(), [](const Entry& a, const Entry& b) { return a.when != b.when ? a.when > b.when : a.id < b.id; });
     QStringList order;
     order.reserve(all.size());
-    for (const InstanceItem* item : std::as_const(all))
-        order.append(item->instanceId());
+    for (const Entry& entry : std::as_const(all))
+        order.append(entry.id);
     m_jumps = Home::rankJumps(order, m_scans);
 }
 

@@ -38,6 +38,8 @@
 #include "SettingsRuntime.h"
 #include "SettingsStorage.h"
 #include "FriendsBackend.h"
+#include "LibraryJobs.h"
+#include "ShellPalette.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -111,6 +113,8 @@ void registerBackend()
     });
     qmlRegisterUncreatableType<DiscoverJob>(uri, 1, 0, "DiscoverJob", QStringLiteral("Jobs come from Discover"));
     qmlRegisterUncreatableType<DiscoverList>(uri, 1, 0, "DiscoverList", QStringLiteral("The results come from Discover"));
+    qmlRegisterSingletonType<PaletteBackend>(uri, 1, 0, "Palette", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->palette() : nullptr); });
+    qmlRegisterSingletonType<LibraryJobs>(uri, 1, 0, "LibraryJobs", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->jobs() : nullptr); });
 }
 
 }  // namespace
@@ -166,6 +170,16 @@ bool Window::load()
     m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());
 #endif
 
+    qDebug() << "<> Shell: backend made.";
+    // Qt's script engine collects garbage in slices by default. Now and then a page that was
+    // built while such a collection was under way lost the properties of what is inside its
+    // dialogs: "Cannot find member data" warnings, labels reading undefined, and once a crash
+    // inside Qt6Qml. It showed in about one run in six right after the QML had changed (when
+    // pages take longest to build) and in none of as many runs with the collection done in one
+    // go, which is what this asks for. It has to be said before the engine exists; anyone who
+    // set the variable themselves is left alone.
+    if (!qEnvironmentVariableIsSet("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -193,6 +207,7 @@ bool Window::load()
     }
     if (m_engine->rootObjects().isEmpty())
         return false;
+    qDebug() << "<> Shell: scene loaded.";
 
     m_window = qobject_cast<QQuickWindow*>(m_engine->rootObjects().constFirst());
     if (!m_window)
@@ -226,6 +241,7 @@ bool Window::load()
         [this] {
             if (m_framed.exchange(true))
                 return;
+            qDebug() << "<> Shell: first frame.";
             QMetaObject::invokeMethod(
                 this,
                 [this] {
@@ -243,6 +259,20 @@ WardrobeBackend* Window::wardrobe()
     if (!m_wardrobe && m_app)
         m_wardrobe = new WardrobeBackend(m_app, this);
     return m_wardrobe;
+}
+
+PaletteBackend* Window::palette()
+{
+    if (!m_palette && m_library)
+        m_palette = new PaletteBackend(m_library, this);
+    return m_palette;
+}
+
+LibraryJobs* Window::jobs()
+{
+    if (!m_jobs && m_library)
+        m_jobs = new LibraryJobs(m_library, m_app, this);
+    return m_jobs;
 }
 
 void Window::handleSceneError(const QString& reason)

@@ -6,7 +6,9 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QUrlQuery>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 #include <memory>
@@ -15,20 +17,69 @@
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "InstanceCopyPrefs.h"
+#include "InstanceCopyTask.h"
+#include "InstanceImportTask.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
 #include "ShellCatalog.h"
+#include "discover/DiscoverPrompts.h"
+#include "ui/dialogs/BlockedModsDialog.h"
+#include "settings/SettingsObject.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
 
 namespace Portal {
 
+// What is known about an instance that is being taken away, kept until the move is over.
+struct Library::Leaving {
+    QString id;
+    QString name;
+    QString group;
+    QString root;
+    QList<ShortcutData> shortcuts;
+    Store::Entry entry;
+    bool forGood = false;
+};
+
 namespace {
+
+// The questions a pack can stop to ask while it becomes an instance, answered without a
+// window: a new instance is made, optional files stay off, and a pack that needs files
+// fetched by hand is stopped with a reason.
+class FilePrompts : public Discovery::Prompts {
+   public:
+    bool updateExisting(const QString&) override { return false; }
+    bool takeNewName(const QString&, const QString&) override { return false; }
+    bool chooseOptional(const QStringList&, QStringList* chosen) override
+    {
+        if (chosen)
+            chosen->clear();
+        return true;
+    }
+    bool blockedFiles(QList<BlockedMod>& files, const QString&) override
+    {
+        blocked = static_cast<int>(files.size());
+        return false;
+    }
+    bool carryOn(const QString&, const QString&) override { return true; }
+
+    int blocked = 0;
+};
+
+FilePrompts& filePrompts()
+{
+    static FilePrompts prompts;
+    return prompts;
+}
 
 QVariantList toVariants(const QList<InstanceItem*>& items)
 {
@@ -65,8 +116,17 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     m_detailsTimer.setInterval(150);
     connect(&m_detailsTimer, &QTimer::timeout, this, &Library::touch);
 
+    m_fillTimer.setSingleShot(true);
+    m_fillTimer.setInterval(120);
+    connect(&m_fillTimer, &QTimer::timeout, this, &Library::rebuild);
+
     InstanceList* list = APPLICATION->instances();
-    connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rebuild);
+    connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rowsArrived);
+    connect(list, &InstanceList::loaded, this, [this] {
+        m_fillTimer.stop();
+        rebuild();
+        emit loadedChanged();
+    });
     connect(list, &QAbstractItemModel::rowsRemoved, this, &Library::rebuild);
     connect(list, &QAbstractItemModel::modelReset, this, &Library::rebuild);
     connect(list, &InstanceList::groupsChanged, this, &Library::touch);
@@ -100,8 +160,13 @@ void Library::rebuild()
     QList<InstanceItem*> replaced;
     next.reserve(list->count());
 
+    QSet<QString> present;
     for (int i = 0; i < list->count(); i++) {
         BaseInstance* instance = list->at(i);
+        present.insert(instance->id());
+        // On its way out: the list still has it, the interface no longer does.
+        if (m_leaving.contains(instance->id()))
+            continue;
         InstanceItem* item = old.take(instance->id());
         // An update can rebuild the instance object under the same id.
         if (item && item->instance() != instance) {
@@ -112,6 +177,11 @@ void Library::rebuild()
             // Back from the recycle bin: what the store knew about it is given back first.
             if (const auto back = m_restoring.take(instance->id()); back.pinned || !back.cover.isEmpty() || back.hasDetails)
                 m_store->restore(instance->id(), back);
+            if (const auto group = m_regroup.constFind(instance->id()); group != m_regroup.constEnd()) {
+                const QString name = group.value();
+                m_regroup.erase(group);
+                list->setInstanceGroup(instance->id(), name);
+            }
             item = new InstanceItem(instance, this);
             connect(item, &InstanceItem::changed, this, &Library::touchSoon);
             item->refreshDetails();
@@ -121,9 +191,15 @@ void Library::rebuild()
         index.insert(instance->id(), item);
     }
 
+    // The list has let go of what was taken away, so there is nothing left to hide.
+    m_leaving.intersect(present);
+
+    const QList<InstanceItem*> gone = old.values() + replaced;
+    // The list said something changed and none of it is anything the interface shows.
+    if (added.isEmpty() && gone.isEmpty() && next == m_items)
+        return;
     m_items = next;
     m_byId = index;
-    const QList<InstanceItem*> gone = old.values() + replaced;
     for (InstanceItem* item : gone) {
         emit itemRemoving(item);
         item->deleteLater();
@@ -133,6 +209,21 @@ void Library::rebuild()
     m_revision++;
     emit changed();
     emit runningChanged();
+}
+
+// Instances that arrive while the first load is still going are shown a few times a
+// second, not once per handful, so a big library does not redo everything sixty times.
+void Library::rowsArrived()
+{
+    if (loaded())
+        rebuild();
+    else if (!m_fillTimer.isActive())
+        m_fillTimer.start();
+}
+
+bool Library::loaded() const
+{
+    return APPLICATION->instances()->isLoaded();
 }
 
 void Library::touch()
@@ -181,6 +272,16 @@ QVariantList Library::running() const
     QList<InstanceItem*> out;
     for (InstanceItem* item : m_items) {
         if (item->running() || item->launching())
+            out.append(item);
+    }
+    return toVariants(out);
+}
+
+QVariantList Library::updates() const
+{
+    QList<InstanceItem*> out;
+    for (InstanceItem* item : m_items) {
+        if (item->updateCount() > 0)
             out.append(item);
     }
     return toVariants(out);
@@ -292,6 +393,15 @@ void Library::launch(QObject* object, const QVariantMap& target)
         }
     }
 
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run never starts the game. What it would have started is kept for the script to read.
+    if (UiDriver::requested()) {
+        m_scriptedLaunch = QVariantMap{ { "instanceId", item->instanceId() }, { "server", server }, { "world", world } };
+        qInfo() << "Scripted run, not starting" << item->instanceId() << server << world;
+        return;
+    }
+#endif
+
     // Offline mode asks for a player name unless one comes with the request.
     const bool offline = target.value(QStringLiteral("offline")).toBool();
     item->markLaunchRequested();
@@ -320,51 +430,110 @@ void Library::togglePinned(QObject* object)
 
 void Library::remove(QObject* object)
 {
-    InstanceItem* item = cast(object);
-    if (!item || !item->instance() || item->running() || item->launching())
-        return;
-    const QString name = item->name();
-    const QString id = item->instanceId();
-    const QString group = item->group();
-    InstanceList* list = APPLICATION->instances();
-    const Store::Entry before = m_store->entry(id);
-    if (!list->trashInstance(id)) {
-        // Nothing was deleted. The list took the instance out of its group on the
-        // way, so that is put back, and the person is asked what to do instead.
-        list->setInstanceGroup(id, group);
-        emit removeBlocked(id, name);
-        return;
-    }
-    // The pin and cover are given back if this is undone.
-    m_trashed.append({ id, before });
-    m_store->forget(id);
-    emit removed(name, true);
+    takeAway(cast(object), false);
 }
 
 void Library::removeForGood(QObject* object)
 {
-    InstanceItem* item = cast(object);
+    takeAway(cast(object), true);
+}
+
+// The row leaves at once. Moving the folder to the recycle bin (or deleting it) can
+// take seconds, so it runs on another thread, and the instance list finds out from
+// the folder itself afterwards. Until then the instance is only hidden here.
+void Library::takeAway(InstanceItem* item, bool forGood)
+{
     if (!item || !item->instance() || item->running() || item->launching())
         return;
-    const QString name = item->name();
-    const QString id = item->instanceId();
-    const QString root = item->instance()->instanceRoot();
-    APPLICATION->instances()->deleteInstance(id);
-    if (QDir(root).exists()) {
-        emit removeFailed(name);
+    BaseInstance* instance = item->instance();
+    Leaving job;
+    job.id = item->instanceId();
+    if (m_leaving.contains(job.id))
+        return;
+    job.name = item->name();
+    job.group = item->group();
+    job.root = instance->instanceRoot();
+    job.shortcuts = instance->shortcuts();
+    job.entry = m_store->entry(job.id);
+    job.forGood = forGood;
+
+    // As the list does before it deletes: out of its group first, so a group left empty goes with it.
+    APPLICATION->instances()->setInstanceGroup(job.id, QString());
+    m_leaving.insert(job.id);
+    rebuild();
+
+    QPointer<Library> self(this);
+    (void)QtConcurrent::run([self, job] {
+        bool ok = false;
+        QString trashPath;
+        QList<QPair<QString, QString>> shortcuts;
+        if (job.forGood) {
+            FS::deletePath(job.root);
+            ok = !QDir(job.root).exists();
+        } else {
+            ok = FS::trash(job.root, &trashPath);
+        }
+        if (ok) {
+            // A shortcut to an instance that is gone is of no use; one the bin will not take is deleted.
+            for (const ShortcutData& shortcut : job.shortcuts) {
+                QString where;
+                if (!job.forGood && FS::trash(shortcut.filePath, &where))
+                    shortcuts.append({ shortcut.filePath, where });
+                else
+                    FS::deletePath(shortcut.filePath);
+            }
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, job, ok, trashPath, shortcuts] {
+                if (self)
+                    self->leavingDone(job, ok, trashPath, shortcuts);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts)
+{
+    if (!ok) {
+        // Nothing was deleted, so it comes back as it was, and the person is told.
+        m_leaving.remove(job.id);
+        APPLICATION->instances()->setInstanceGroup(job.id, job.group);
+        rebuild();
+        if (job.forGood)
+            emit removeFailed(job.name);
+        else
+            emit removeBlocked(job.id, job.name);
         return;
     }
-    m_store->forget(id);
-    emit removed(name, false);
+    m_store->forget(job.id);
+    // The pin, cover and group are given back if this is undone.
+    if (!job.forGood)
+        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry });
+    emit removed(job.name, !job.forGood);
 }
 
 void Library::undoRemove()
 {
-    if (!m_trashed.isEmpty()) {
-        const Trashed back = m_trashed.takeLast();
-        m_restoring.insert(back.id, back.entry);
+    if (m_trashed.isEmpty())
+        return;
+    const Trashed back = m_trashed.takeLast();
+    // Out of the bin and back where it was: on the same drive that is a rename.
+    if (back.trashPath.isEmpty() || QDir(back.root).exists() || !QFile::rename(back.trashPath, back.root)) {
+        qWarning() << "Moving" << back.trashPath << "back to" << back.root << "failed";
+        emit undoFailed(back.name);
+        return;
     }
-    APPLICATION->instances()->undoTrashInstance();
+    for (const auto& [where, binned] : back.shortcuts) {
+        if (!QFileInfo::exists(where))
+            QFile::rename(binned, where);
+    }
+    m_restoring.insert(back.id, back.entry);
+    if (!back.group.isEmpty())
+        m_regroup.insert(back.id, back.group);
+    // Undone before the list had noticed it was gone: it never left the list, only this view.
+    if (m_leaving.remove(back.id))
+        rebuild();
 }
 
 void Library::setGroup(QObject* object, const QString& group)
@@ -478,63 +647,119 @@ void Library::create(const QVariantMap& spec)
     if (m_creating)
         return;
 
-    const QString name = spec.value("name").toString().trimmed();
-    if (name.isEmpty()) {
+    const QString from = spec.value("from").toString();
+    QString name = spec.value("name").toString().trimmed();
+    // A pack brings its own name; everything else needs one.
+    if (name.isEmpty() && from != QLatin1String("file")) {
         emit createFailed(tr("The instance needs a name."));
         return;
     }
 
-    Meta::Index* index = APPLICATION->metadataIndex();
-    const QString mcId = spec.value("mcVersion").toString();
-    const Meta::VersionList::Ptr games = index->get(QStringLiteral("net.minecraft"));
-    // getVersion() would invent an empty entry for a version nobody has heard of.
-    if (!games->hasVersion(mcId)) {
-        emit createFailed(tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId));
-        return;
-    }
-    const BaseVersion::Ptr game = games->getVersion(mcId);
-
     InstanceTask* task = nullptr;
-    const QString loaderUid = Catalog::loaderUid(spec.value("loader").toString());
-    if (loaderUid.isEmpty()) {
-        task = new VanillaCreationTask(game);
-    } else {
-        const Meta::VersionList::Ptr loaders = index->get(loaderUid);
-        const QString loaderVersion = spec.value("loaderVersion").toString();
-        if (!loaders->hasVersion(loaderVersion)) {
-            emit createFailed(tr("%1 %2 is not in the version list. Wait for the list to load and try again.")
-                                  .arg(spec.value("loader").toString(), loaderVersion));
+    QString iconFallback = QStringLiteral("default");
+    m_createFromFile = false;
+    if (from == QLatin1String("instance")) {
+        InstanceItem* source = m_byId.value(spec.value("sourceId").toString());
+        if (!source || !source->instance()) {
+            emit createFailed(tr("The instance to copy is no longer in the library."));
             return;
         }
-        task = new VanillaCreationTask(game, loaderUid, loaders->getVersion(loaderVersion));
+        if (source->running() || source->launching()) {
+            emit createFailed(tr("%1 is running. Stop it before copying it.").arg(source->name()));
+            return;
+        }
+        InstanceCopyPrefs prefs;
+        prefs.enableCopySaves(spec.value("copyWorlds", true).toBool());
+        // A copy starts its own count of hours.
+        prefs.enableKeepPlaytime(false);
+        task = new InstanceCopyTask(source->instance(), prefs);
+        iconFallback = source->iconKey();
+    } else if (from == QLatin1String("file")) {
+        const QString file = spec.value("file").toString();
+        if (file.isEmpty() || !QFileInfo::exists(file)) {
+            emit createFailed(tr("The file could not be found."));
+            return;
+        }
+        // Only one install at a time can have its questions answered in the window.
+        if (Discovery::Prompts::active()) {
+            emit createFailed(tr("Another pack is being installed. Try again when it is done."));
+            return;
+        }
+        // Without a name of its own it is called what the file is called.
+        if (name.isEmpty())
+            name = QFileInfo(file).completeBaseName();
+        task = new InstanceImportTask(QUrl::fromLocalFile(file), false, nullptr);
+        m_createFromFile = true;
+    } else {
+        Meta::Index* index = APPLICATION->metadataIndex();
+        const QString mcId = spec.value("mcVersion").toString();
+        const Meta::VersionList::Ptr games = index->get(QStringLiteral("net.minecraft"));
+        // getVersion() would invent an empty entry for a version nobody has heard of.
+        if (!games->hasVersion(mcId)) {
+            emit createFailed(tr("Minecraft %1 is not in the version list. Wait for the list to load and try again.").arg(mcId));
+            return;
+        }
+        const BaseVersion::Ptr game = games->getVersion(mcId);
+
+        const QString loaderUid = Catalog::loaderUid(spec.value("loader").toString());
+        if (loaderUid.isEmpty()) {
+            task = new VanillaCreationTask(game);
+        } else {
+            const Meta::VersionList::Ptr loaders = index->get(loaderUid);
+            const QString loaderVersion = spec.value("loaderVersion").toString();
+            if (!loaders->hasVersion(loaderVersion)) {
+                emit createFailed(tr("%1 %2 is not in the version list. Wait for the list to load and try again.")
+                                      .arg(spec.value("loader").toString(), loaderVersion));
+                return;
+            }
+            task = new VanillaCreationTask(game, loaderUid, loaders->getVersion(loaderVersion));
+        }
     }
 
     // The icon arrives as image://icon/<key>, the same url the interface shows.
     const QUrl iconUrl = spec.value("icon").toUrl();
     QString iconKey = iconUrl.scheme() == QLatin1String("image") ? iconUrl.path().mid(1) : iconUrl.toString();
     if (iconKey.isEmpty() || APPLICATION->icons()->getIconIndex(iconKey) < 0)
-        iconKey = QStringLiteral("default");
+        iconKey = iconFallback;
 
-    task->setName(name);
+    if (!name.isEmpty())
+        task->setName(name);
     task->setIcon(iconKey);
     task->setGroup(spec.value("group").toString());
+    m_createMemoryMb = spec.value("memoryMb").toInt();
 
     Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
+    if (m_createFromFile) {
+        filePrompts().blocked = 0;
+        Discovery::Prompts::setActive(&filePrompts());
+    }
     connect(staged, &Task::succeeded, this, [this] {
         InstanceItem* item = m_byId.value(m_createdId);
         finishCreating();
-        if (item)
+        if (item) {
+            applyAfterCreate(item);
             emit created(item);
-        else
+        } else {
             emit createFailed(tr("The instance was made but could not be found in the library."));
+        }
     });
     connect(staged, &Task::failed, this, [this](const QString& reason) {
+        const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
-        emit createFailed(reason);
+        if (blocked > 0)
+            emit createFailed(tr("This pack needs %n file(s) downloaded by hand, which only the older import can walk you through "
+                                 "(New instance, Import a file or link).", nullptr, blocked));
+        else
+            emit createFailed(reason);
     });
     connect(staged, &Task::aborted, this, [this] {
+        const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
-        emit createFailed(tr("Creating the instance was cancelled."));
+        if (blocked > 0)
+            emit createFailed(tr("This pack needs %n file(s) downloaded by hand, which only the older import can walk you through "
+                                 "(New instance, Import a file or link).", nullptr, blocked));
+        else
+            emit createFailed(tr("Creating the instance was cancelled."));
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
 
@@ -544,8 +769,24 @@ void Library::create(const QVariantMap& spec)
     staged->start();
 }
 
+// What the dialog's advanced part asked for that only an instance that exists can take.
+void Library::applyAfterCreate(InstanceItem* item)
+{
+    if (m_createMemoryMb <= 0 || !item->instance())
+        return;
+    SettingsObject* settings = item->instance()->settings();
+    settings->set("OverrideMemory", true);
+    settings->set("MaxMemAlloc", m_createMemoryMb);
+    // The least it starts with never sits above the most it may take.
+    if (settings->get("MinMemAlloc").toInt() > m_createMemoryMb)
+        settings->set("MinMemAlloc", m_createMemoryMb);
+}
+
 void Library::finishCreating()
 {
+    if (m_createFromFile && Discovery::Prompts::active() == &filePrompts())
+        Discovery::Prompts::setActive(nullptr);
+    m_createFromFile = false;
     if (!m_creating)
         return;
     m_creating = false;

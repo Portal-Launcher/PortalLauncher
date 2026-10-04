@@ -16,6 +16,8 @@ class App;
 class Catalog;
 class Feed;
 class Library;
+class LibraryJobs;
+class PaletteBackend;
 class Runtime;
 class Settings;
 class Setup;
@@ -59,6 +61,9 @@ class Window : public QObject {
     Storage* storage() const { return m_storage; }
     Runtime* runtime() const { return m_runtime; }
     SettingsSyncBackend* sync() const { return m_sync; }
+    // Both made the first time something asks: the palette's index of worlds, servers and mods, and exporting.
+    PaletteBackend* palette();
+    LibraryJobs* jobs();
 
     // The window the backend objects belong to right now.
     static Window* active() { return s_active; }
@@ -92,6 +97,8 @@ class Window : public QObject {
     Storage* m_storage = nullptr;
     Runtime* m_runtime = nullptr;
     SettingsSyncBackend* m_sync = nullptr;
+    PaletteBackend* m_palette = nullptr;
+    LibraryJobs* m_jobs = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
