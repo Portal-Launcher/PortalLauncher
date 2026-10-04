@@ -1287,6 +1287,16 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+    onboarding/FirstRun.cpp
+    onboarding/FirstRun.h
+    onboarding/FirstRunDefaults.cpp
+    onboarding/FirstRunDefaults.h
+    onboarding/ImportCopy.cpp
+    onboarding/ImportCopy.h
+    onboarding/ImportSources.cpp
+    onboarding/ImportSources.h
+    onboarding/MemoryAdvice.cpp
+    onboarding/MemoryAdvice.h
 )
 
 if (APPLE)
