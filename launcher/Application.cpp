@@ -52,6 +52,7 @@
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
+#include "ui/shell/FriendsLinks.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "ui/shell/UiDriver.h"
 #endif
@@ -1497,6 +1498,8 @@ void Application::performMainStartupAction()
         }
     }
 
+    // Invite, friend and instance links belong to the new window; what it does not take goes on to the import code.
+    Portal::FriendsLinks::deliver(m_urlsToImport);
     if (!m_urlsToImport.isEmpty()) {
         qDebug() << "<> Importing from url:" << m_urlsToImport;
         legacyMainWindow()->processURLs(m_urlsToImport);
@@ -1543,10 +1546,14 @@ void Application::messageReceived(const QByteArray& message)
             qWarning() << "Received" << command << "message without a zip path/URL.";
             return;
         }
+        QList<QUrl> urls{ normalizeImportUrl(url) };
+        Portal::FriendsLinks::deliver(urls);
+        if (urls.isEmpty())
+            return;
         if (!m_mainWindow) {
             showMainWindow(false);
         }
-        legacyMainWindow()->processURLs({ normalizeImportUrl(url) });
+        legacyMainWindow()->processURLs(urls);
     } else if (command == "launch") {
         QString id = received.args["id"];
         QString server = received.args["server"];

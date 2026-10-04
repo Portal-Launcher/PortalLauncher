@@ -9,7 +9,7 @@ SettingsSection {
 
     title: qsTr("General")
     intro: qsTr("How Portal itself behaves: its language, its updates, and where it keeps your instances.")
-    legacyPage: "launcher"
+    legacyPage: "launcher-settings"
 
     function languageName(code) {
         const hit = Settings.languages.find(l => l.code === code)
@@ -22,7 +22,7 @@ SettingsSection {
         SettingsSelectRow {
             id: languageRow
             label: qsTr("Language")
-            description: qsTr("The language Portal speaks. Minecraft keeps its own language setting.")
+            description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
             keywords: "translation locale english deutsch"
             store: Settings
             settingKey: "language"
@@ -42,21 +42,13 @@ SettingsSection {
             }
 
             property string previous: Settings.language
-
-            notes: SettingsNote {
-                visible: Settings.language !== Settings.appliedLanguage
-                tone: "info"
-                iconName: "rotate-cw"
-                text: qsTr("Portal switches to %1 the next time it starts.").arg(pane.languageName(Settings.language))
-                actionText: qsTr("Restart now")
-                onTriggered: Settings.restart()
-            }
         }
 
         SettingsChoiceRow {
             label: qsTr("Update channel")
             description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
             keywords: "release preview version"
+            present: Settings.has.updates === true
             store: Settings
             settingKey: "updateChannel"
             choiceName: "updateChannel"
@@ -72,31 +64,23 @@ SettingsSection {
             readonly property string phase: Settings.updateState
 
             label: phase === "available" ? qsTr("Portal %1 is available").arg(Settings.updateVersion)
-                 : phase === "ready" ? qsTr("Portal %1 is ready to install").arg(Settings.updateVersion)
-                 : phase === "downloading" ? qsTr("Downloading Portal %1").arg(Settings.updateVersion)
                  : qsTr("Check for updates")
-            description: phase === "available" ? Settings.updateSummary
-                       : phase === "ready" ? qsTr("It installs when Portal restarts. Your instances are not touched.")
-                       : phase === "downloading" ? qsTr("You can keep using Portal while this finishes.")
+            description: phase === "available" ? (Settings.updateSummary.length > 0 ? Settings.updateSummary : qsTr("You have Portal %1.").arg(App.version))
                        : qsTr("You have Portal %1.").arg(App.version)
             keywords: "update version new release install check"
+            present: Settings.has.updates === true
 
             Button {
                 objectName: "updateButton"
-                variant: updateRow.phase === "available" || updateRow.phase === "ready" ? "primary" : "secondary"
-                enabled: updateRow.phase !== "downloading"
+                variant: updateRow.phase === "available" ? "primary" : "secondary"
                 busy: updateRow.phase === "checking"
-                iconName: updateRow.phase === "available" ? "download" : updateRow.phase === "ready" ? "rotate-cw" : ""
+                iconName: updateRow.phase === "available" ? "download" : ""
                 text: updateRow.phase === "available" ? qsTr("Install")
-                    : updateRow.phase === "ready" ? qsTr("Restart now")
                     : updateRow.phase === "failed" ? qsTr("Try again")
-                    : updateRow.phase === "downloading" ? qsTr("Downloading")
                     : qsTr("Check now")
                 onClicked: {
                     if (updateRow.phase === "available")
                         Settings.installUpdate()
-                    else if (updateRow.phase === "ready")
-                        Settings.restart()
                     else
                         Settings.checkForUpdates()
                 }
@@ -107,7 +91,7 @@ SettingsSection {
                     visible: updateRow.phase === "idle" || updateRow.phase === "checking"
                     busy: updateRow.phase === "checking"
                     iconName: "clock"
-                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.") : qsTr("Last checked %1.").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase())
+                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.") : Settings.lastUpdateCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase()) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     visible: updateRow.phase === "current"
@@ -115,22 +99,39 @@ SettingsSection {
                     text: qsTr("You are up to date. Checked just now.")
                 },
                 SettingsNote {
+                    visible: updateRow.phase === "available"
+                    iconName: "info"
+                    text: qsTr("Installing closes Portal. The updater downloads the new version, puts it in place and starts Portal again. Your instances are not touched.")
+                },
+                SettingsNote {
                     visible: updateRow.phase === "failed"
                     tone: "danger"
                     text: Settings.updateError
-                },
-                ProgressBar {
-                    visible: updateRow.phase === "downloading"
-                    width: parent.width
-                    value: Settings.updateProgress
                 }
             ]
         }
 
+        // A copy built from source updates through its own script, which still asks in the classic dialogs.
+        SettingRow {
+            label: qsTr("Check for updates")
+            description: qsTr("You have Portal %1. This copy was built from source and updates through its own script.").arg(App.version)
+            keywords: "update version new release install check"
+            present: Settings.has.updateClassic === true
+
+            Button {
+                objectName: "updateClassicButton"
+                text: qsTr("Check now")
+                trailingIconName: "arrow-up-right"
+                tip: qsTr("Opens the classic update check")
+                onClicked: App.openLegacy("update")
+            }
+        }
+
         SettingsToggleRow {
-            label: qsTr("Check when Portal starts")
-            description: qsTr("Looks for a new version once per start. Nothing is installed without asking you.")
+            label: qsTr("Check for updates by itself")
+            description: qsTr("Looks for a new version once a day while Portal is open. Nothing is installed without asking you.")
             keywords: "automatic update"
+            present: Settings.has.updateAuto === true
             store: Settings
             settingKey: "checkUpdatesOnStart"
         }
@@ -143,6 +144,7 @@ SettingsSection {
             label: qsTr("Double-clicking an instance")
             description: qsTr("Play starts the game straight away. Open shows the instance page first.")
             keywords: "double click launch"
+            present: Settings.has.doubleClick === true
             store: Settings
             settingKey: "doubleClickAction"
             choiceName: "doubleClickChoice"
@@ -182,7 +184,7 @@ SettingsSection {
 
                 label: modelData.path
                 labelWrap: false
-                description: (modelData.instanceCount === 0 ? qsTr("No instances yet") : Format.count(modelData.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + ", " + SettingsText.bytes(modelData.bytes))
+                description: (modelData.instanceCount === 0 ? qsTr("No instances yet") : Format.count(modelData.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + (modelData.bytes > 0 ? ", " + SettingsText.bytes(modelData.bytes) : ""))
                              + (modelData.primary ? ". " + qsTr("New instances go here.") : "")
                 keywords: "folder path drive disk location " + modelData.drive
                 textMinimum: 280

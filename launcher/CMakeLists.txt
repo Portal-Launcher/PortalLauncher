@@ -1380,6 +1380,26 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/AppearanceValues.cpp
+    portalsettings/AppearanceValues.h
+    portalsettings/CreditsParser.cpp
+    portalsettings/CreditsParser.h
+    portalsettings/DiskScan.cpp
+    portalsettings/DiskScan.h
+    portalsettings/InstanceArchive.cpp
+    portalsettings/InstanceArchive.h
+    portalsettings/MemoryAdvice.cpp
+    portalsettings/MemoryAdvice.h
+    portalsettings/StorageMath.cpp
+    portalsettings/StorageMath.h
+    portalsettings/UpdateProbe.cpp
+    portalsettings/UpdateProbe.h
+    ui/shell/SettingsBackend.cpp
+    ui/shell/SettingsBackend.h
+    ui/shell/SettingsRuntime.h
+    ui/shell/SettingsStorage.cpp
+    ui/shell/SettingsStorage.h
 )
 
 if (APPLE)
@@ -1394,6 +1414,45 @@ if (Launcher_UI_DRIVER)
         ${LAUNCHER_SOURCES}
         ui/shell/UiDriver.cpp
         ui/shell/UiDriver.h
+    )
+endif()
+
+# Friends and sharing for the new window: what Modrinth's replies mean, the links the launcher is
+# started with, and the page's backend on top of the shared-instance code.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsocial/ManifestScan.cpp
+    portalsocial/ManifestScan.h
+    portalsocial/PackState.cpp
+    portalsocial/PackState.h
+    portalsocial/ShareNotes.cpp
+    portalsocial/ShareNotes.h
+    portalsocial/SocialApi.h
+    portalsocial/SocialApiLive.cpp
+    portalsocial/SocialJson.cpp
+    portalsocial/SocialJson.h
+    portalsocial/SocialLink.cpp
+    portalsocial/SocialLink.h
+    ui/shell/FriendsBackend.cpp
+    ui/shell/FriendsBackend.h
+    ui/shell/FriendsJoin.cpp
+    ui/shell/FriendsJoin.h
+    ui/shell/FriendsLinks.cpp
+    ui/shell/FriendsLinks.h
+    ui/shell/FriendsManifest.cpp
+    ui/shell/FriendsManifest.h
+    ui/shell/FriendsPackInvite.h
+    ui/shell/FriendsSharing.cpp
+    ui/shell/FriendsSharing.h
+    ui/shell/FriendsView.cpp
+    ui/shell/FriendsView.h
+)
+# The stand-in for Modrinth that answers from replies that were written down. Scripted runs only.
+if (Launcher_UI_DRIVER)
+    set(LAUNCHER_SOURCES
+        ${LAUNCHER_SOURCES}
+        portalsocial/SocialApiRecorded.cpp
+        portalsocial/SocialApiRecorded.h
     )
 endif()
 

@@ -408,6 +408,12 @@ Section "@Launcher_DisplayName@"
   WriteRegStr HKCU Software\Classes\prismlauncher "URL Protocol" ""
   WriteRegStr HKCU Software\Classes\prismlauncher\shell\open\command "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "%1"'
 
+  ; Write the URL Handler into registry for portal links (portal://pack/<id>, portal://friend/<name>, portal://instance/<id>)
+  WriteRegStr HKCU Software\Classes\portal "" "URL:Portal Launcher link"
+  WriteRegStr HKCU Software\Classes\portal "URL Protocol" ""
+  WriteRegStr HKCU Software\Classes\portal\DefaultIcon "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe",0'
+  WriteRegStr HKCU Software\Classes\portal\shell\open\command "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "%1"'
+
   ; Write the uninstall keys for Windows
   ; https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key
   ${GetParameters} $R0
@@ -476,6 +482,8 @@ Section "Uninstall"
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
   DeleteRegKey HKCU SOFTWARE\@Launcher_CommonName@
+  ; The portal:// link handler written at install time
+  DeleteRegKey HKCU Software\Classes\portal
 
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@.exe
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@_filelink.exe
