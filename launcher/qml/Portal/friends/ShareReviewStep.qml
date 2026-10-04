@@ -15,6 +15,10 @@ Item {
     signal confirmed()
 
     readonly property bool hasMods: manifest !== null && manifest.modCount > 0
+    // The instance is being read, or Modrinth could not be asked: nothing to confirm yet.
+    readonly property bool reading: manifest !== null && manifest.loading
+    readonly property bool broken: manifest !== null && !manifest.loading && manifest.error.length > 0
+    readonly property bool ready: manifest !== null && !reading && !broken
     readonly property real cellWidth: Math.floor((width - 10) / 2)
 
     component Fact: Item {
@@ -82,14 +86,14 @@ Item {
         Fact {
             width: step.cellWidth
             iconName: "link"
-            title: !step.manifest ? "" : step.hasMods ? qsTr("%1 of %2 mods come from Modrinth").arg(step.manifest.modrinthCount).arg(step.manifest.modCount) : qsTr("No mods in this instance")
-            detail: !step.manifest ? "" : step.hasMods ? qsTr("Friends download those from Modrinth. They are not uploaded.") : qsTr("Friends get Minecraft %1 set up the way you have it.").arg(step.manifest.instance.mcVersion)
+            title: !step.manifest ? "" : step.reading ? qsTr("Reading the instance") : step.broken ? qsTr("Could not ask Modrinth") : step.hasMods ? qsTr("%1 of %2 mods come from Modrinth").arg(step.manifest.modrinthCount).arg(step.manifest.modCount) : qsTr("No mods in this instance")
+            detail: !step.manifest ? "" : step.reading ? qsTr("Checking every mod against Modrinth. Nothing is uploaded yet.") : step.broken ? qsTr("Without that, the launcher cannot tell which mods need uploading.") : step.hasMods ? qsTr("Friends download those from Modrinth. They are not uploaded.") : qsTr("Friends get Minecraft %1 set up the way you have it.").arg(step.manifest.instance.mcVersion)
         }
         Fact {
             width: step.cellWidth
             iconName: "upload"
             title: !step.manifest ? "" : Format.count(step.manifest.uploadCount, qsTr("1 other file is uploaded"), qsTr("%1 other files are uploaded"))
-            detail: !step.manifest ? "" : qsTr("%1 in total: files that are not on Modrinth, such as configs.").arg(Social.bytes(step.manifest.uploadBytes))
+            detail: !step.manifest ? "" : step.manifest.uploadCount === 0 ? qsTr("Everything in this instance is on Modrinth.") : qsTr("%1 in total: files that are not on Modrinth.").arg(Social.bytes(step.manifest.uploadBytes))
         }
         Fact {
             width: step.cellWidth
@@ -101,12 +105,11 @@ Item {
         }
         Fact {
             width: step.cellWidth
-            visible: step.manifest !== null && step.manifest.packCount > 0
+            visible: step.manifest !== null && step.manifest.packCount > 0 && step.manifest.canShrink
             iconName: "shrink"
             tone: step.manifest && step.manifest.shrinkPacks ? Theme.accentText : Theme.textMuted
-            title: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("Resource packs shrink by %1%").arg(step.manifest.shrinkPercent) : qsTr("Resource packs are sent as they are")
-            detail: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("%1 becomes %2. They look the same in game.").arg(Social.bytes(step.manifest.packBytes)).arg(Social.bytes(step.manifest.packShrunkBytes))
-                                                                    : qsTr("%1. Shrinking would save %2.").arg(Social.bytes(step.manifest.packBytes)).arg(Social.bytes(step.manifest.packBytes - step.manifest.packShrunkBytes))
+            title: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("Resource packs are shrunk first") : qsTr("Resource packs are sent as they are")
+            detail: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("%1 before shrinking. They look the same in game.").arg(Social.bytes(step.manifest.packBytes)) : qsTr("%1 as they are.").arg(Social.bytes(step.manifest.packBytes))
 
             Switch {
                 objectName: "shrinkSwitch"
@@ -114,6 +117,22 @@ Item {
                 checked: step.manifest !== null && step.manifest.shrinkPacks
                 onToggled: step.manifest.shrinkPacks = checked
                 Accessible.name: qsTr("Shrink resource packs before upload")
+            }
+        }
+        Fact {
+            width: step.cellWidth
+            visible: step.manifest !== null && step.manifest.configCount > 0
+            iconName: "file-cog"
+            tone: step.manifest && step.manifest.includeConfigs ? Theme.accentText : Theme.textMuted
+            title: !step.manifest ? "" : step.manifest.includeConfigs ? Format.count(step.manifest.configCount, qsTr("1 config file is shared"), qsTr("%1 config files are shared")) : qsTr("Config files stay on this PC")
+            detail: !step.manifest ? "" : step.manifest.includeConfigs ? qsTr("Friends get your mod settings, and yours replace theirs on every update.") : qsTr("Friends keep their own mod settings.")
+
+            Switch {
+                objectName: "configSwitch"
+                quiet: true
+                checked: step.manifest !== null && step.manifest.includeConfigs
+                onToggled: step.manifest.includeConfigs = checked
+                Accessible.name: qsTr("Share config files")
             }
         }
     }
@@ -366,9 +385,46 @@ Item {
 
         Label {
             anchors.centerIn: parent
-            visible: step.manifest !== null && step.manifest.matchCount === 0
+            visible: step.ready && step.manifest.matchCount === 0
             text: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here")
             color: Theme.textDim
+        }
+        Row {
+            anchors.centerIn: parent
+            visible: step.reading
+            spacing: 10
+
+            Spinner {
+                size: 16
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: qsTr("Reading mods and checking them against Modrinth")
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Column {
+            anchors.centerIn: parent
+            visible: step.broken
+            width: Math.min(parent.width - 48, 420)
+            spacing: 10
+
+            Label {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: step.manifest ? step.manifest.error : ""
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Button {
+                objectName: "shareReviewRetry"
+                anchors.horizontalCenter: parent.horizontalCenter
+                iconName: "rotate-cw"
+                text: qsTr("Try again")
+                onClicked: step.manifest.reload()
+            }
         }
     }
 
@@ -424,9 +480,10 @@ Item {
             }
             Button {
                 objectName: "shareUploadButton"
+                enabled: step.ready
                 variant: "primary"
                 iconName: "upload"
-                text: step.manifest ? qsTr("Upload %1 and share").arg(Social.bytes(step.manifest.uploadBytes)) : ""
+                text: !step.manifest ? "" : step.manifest.uploadBytes > 0 ? qsTr("Upload %1 and share").arg(Social.bytes(step.manifest.uploadBytes)) : qsTr("Share")
                 onClicked: step.confirmed()
             }
         }

@@ -132,7 +132,7 @@ T.Popup {
             }
             Label {
                 width: parent.width
-                text: box.shot ? InstanceWords.day(box.shot.taken) + "  /  " + box.shot.world + "  /  " + box.shot.width + " x " + box.shot.height : ""
+                text: box.shot ? InstanceWords.day(box.shot.taken) + (box.shot.world.length > 0 ? "  /  " + box.shot.world : "") + "  /  " + box.shot.width + " x " + box.shot.height : ""
                 role: "small"
                 color: Qt.rgba(1, 1, 1, 0.66)
             }

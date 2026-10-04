@@ -23,6 +23,7 @@
 #include "modplatform/ModIndex.h"
 #include "settings/INISettingsObject.h"
 
+#include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/UntrustedModsDialog.h"
 #include "ui/pages/modplatform/OptionalModDialog.h"
@@ -168,7 +169,8 @@ bool ModrinthCreationTask::updateInstance()
                                                        "of the files to be duplicated. Do you want to continue?"),
                                                     QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
 
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
+        auto* prompts = Discovery::Prompts::active();
+        if (prompts ? !prompts->carryOn(dialog->windowTitle(), dialog->text()) : dialog->exec() == QDialog::DialogCode::Rejected) {
             m_abort = true;
             return false;
         }
@@ -495,13 +497,20 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
                     for (const auto& file : optionalFiles) {
                         oFiles.push_back(file.path);
                     }
-                    OptionalModDialog optionalModDialog(m_parent, oFiles);
-                    if (optionalModDialog.exec() == QDialog::Rejected) {
-                        emitAborted();
-                        return false;
+                    QStringList selectedMods;
+                    if (auto* prompts = Discovery::Prompts::active()) {
+                        if (!prompts->chooseOptional(oFiles, &selectedMods)) {
+                            emitAborted();
+                            return false;
+                        }
+                    } else {
+                        OptionalModDialog optionalModDialog(m_parent, oFiles);
+                        if (optionalModDialog.exec() == QDialog::Rejected) {
+                            emitAborted();
+                            return false;
+                        }
+                        selectedMods = optionalModDialog.getResult();
                     }
-
-                    auto selectedMods = optionalModDialog.getResult();
                     for (auto file : optionalFiles) {
                         if (selectedMods.contains(file.path)) {
                             file.required = true;

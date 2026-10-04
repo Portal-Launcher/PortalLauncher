@@ -115,8 +115,8 @@ T.Button {
         text: button.running ? qsTr("You are in %1").arg(button.packName)
             : button.working ? (button.installing && button.invite ? button.invite.stage : button.instance ? button.instance.stage : "")
             : button.instance === null && button.invite ? (button.server.length > 0
-                ? qsTr("Installs %1 (%2), starts it and connects to %3").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)).arg(button.server)
-                : qsTr("Installs %1 (%2), then starts it").arg(button.packName).arg(Social.bytes(button.invite.sizeBytes)))
+                ? qsTr("Installs %1, starts it and connects to %2").arg(button.packName).arg(button.server)
+                : qsTr("Installs %1, then starts it").arg(button.packName))
             : button.server.length > 0 ? qsTr("Starts %1 and connects to %2").arg(button.packName).arg(button.server)
             : qsTr("Starts %1").arg(button.packName)
         shown: button.hovered && !button.down

@@ -1156,10 +1156,32 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ModrinthSharingPage.h
     ui/widgets/FriendsPanel.cpp
     ui/widgets/FriendsPanel.h
+    ui/shell/ContentImageProvider.cpp
+    ui/shell/ContentImageProvider.h
     ui/shell/IconImageProvider.cpp
     ui/shell/IconImageProvider.h
+    ui/shell/InstanceContent.cpp
+    ui/shell/InstanceContent.h
+    ui/shell/InstanceDetail.cpp
+    ui/shell/InstanceDetail.h
+    ui/shell/InstanceHealth.cpp
+    ui/shell/InstanceHealth.h
     ui/shell/InstanceItem.cpp
     ui/shell/InstanceItem.h
+    ui/shell/InstanceLog.cpp
+    ui/shell/InstanceLog.h
+    ui/shell/InstanceScreenshots.cpp
+    ui/shell/InstanceScreenshots.h
+    ui/shell/InstanceServers.cpp
+    ui/shell/InstanceServers.h
+    ui/shell/InstanceSettings.cpp
+    ui/shell/InstanceSettings.h
+    ui/shell/InstanceSharing.cpp
+    ui/shell/InstanceSharing.h
+    ui/shell/InstanceWorlds.cpp
+    ui/shell/InstanceWorlds.h
+    ui/shell/ShellNotice.h
+    ui/shell/ShellNull.h
     ui/shell/LibraryView.cpp
     ui/shell/LibraryView.h
     ui/shell/ShellCovers.cpp
@@ -1287,6 +1309,93 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+
+    # Home page backend
+    home/HomeRecorder.cpp
+    home/HomeRecorder.h
+    home/HomeScan.cpp
+    home/HomeScan.h
+    home/HomeSessions.cpp
+    home/HomeSessions.h
+    ui/shell/HomeFeed.cpp
+    ui/shell/HomeFeed.h
+    # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
+    ui/shell/skin/SkinCanvas.cpp
+    ui/shell/skin/SkinCanvas.h
+    ui/shell/skin/SkinDocument.cpp
+    ui/shell/skin/SkinDocument.h
+    ui/shell/skin/SkinFrame.cpp
+    ui/shell/skin/SkinFrame.h
+    ui/shell/skin/SkinGeometry.cpp
+    ui/shell/skin/SkinGeometry.h
+    ui/shell/skin/SkinGpu.cpp
+    ui/shell/skin/SkinGpu.h
+    ui/shell/skin/SkinImage.cpp
+    ui/shell/skin/SkinImage.h
+    ui/shell/skin/SkinPose.cpp
+    ui/shell/skin/SkinPose.h
+    ui/shell/skin/SkinRenderer.cpp
+    ui/shell/skin/SkinRenderer.h
+    ui/shell/skin/SkinStills.cpp
+    ui/shell/skin/SkinStills.h
+    ui/shell/skin/SkinTypes.cpp
+    ui/shell/skin/SkinTypes.h
+    ui/shell/skin/SkinView.cpp
+    ui/shell/skin/SkinView.h
+    ui/shell/WardrobeBackend.cpp
+    ui/shell/WardrobeBackend.h
+    wardrobe/OutfitStore.cpp
+    wardrobe/OutfitStore.h
+    wardrobe/SkinFiles.cpp
+    wardrobe/SkinFiles.h
+    wardrobe/WearPlan.cpp
+    wardrobe/WearPlan.h
+    wardrobe/WearTransport.cpp
+    wardrobe/WearTransport.h
+    # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/AppearanceValues.cpp
+    portalsettings/AppearanceValues.h
+    portalsettings/CreditsParser.cpp
+    portalsettings/CreditsParser.h
+    portalsettings/DiskScan.cpp
+    portalsettings/DiskScan.h
+    portalsettings/InstanceArchive.cpp
+    portalsettings/InstanceArchive.h
+    portalsettings/MemoryAdvice.cpp
+    portalsettings/MemoryAdvice.h
+    portalsettings/StorageMath.cpp
+    portalsettings/StorageMath.h
+    portalsettings/UpdateProbe.cpp
+    portalsettings/UpdateProbe.h
+    ui/shell/SettingsBackend.cpp
+    ui/shell/SettingsBackend.h
+    ui/shell/SettingsRuntime.h
+    ui/shell/SettingsStorage.cpp
+    ui/shell/SettingsStorage.h
+    # Discover: the queries, parsing and installs under the page, then its backend
+    discover/DiscoverContent.cpp
+    discover/DiscoverContent.h
+    discover/DiscoverFetch.cpp
+    discover/DiscoverFetch.h
+    discover/DiscoverInstall.cpp
+    discover/DiscoverInstall.h
+    discover/DiscoverMatch.cpp
+    discover/DiscoverMatch.h
+    discover/DiscoverParse.cpp
+    discover/DiscoverParse.h
+    discover/DiscoverPrompts.cpp
+    discover/DiscoverPrompts.h
+    discover/DiscoverQuery.cpp
+    discover/DiscoverQuery.h
+    ui/shell/DiscoverBackend.cpp
+    ui/shell/DiscoverBackend.h
+    ui/shell/DiscoverImageProvider.cpp
+    ui/shell/DiscoverImageProvider.h
+    ui/shell/DiscoverJob.h
+    ui/shell/DiscoverList.cpp
+    ui/shell/DiscoverList.h
+    ui/shell/DiscoverProjects.cpp
+    ui/shell/DiscoverQueue.cpp
     onboarding/FirstRun.cpp
     onboarding/FirstRun.h
     onboarding/FirstRunDefaults.cpp
@@ -1311,6 +1420,45 @@ if (Launcher_UI_DRIVER)
         ${LAUNCHER_SOURCES}
         ui/shell/UiDriver.cpp
         ui/shell/UiDriver.h
+    )
+endif()
+
+# Friends and sharing for the new window: what Modrinth's replies mean, the links the launcher is
+# started with, and the page's backend on top of the shared-instance code.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsocial/ManifestScan.cpp
+    portalsocial/ManifestScan.h
+    portalsocial/PackState.cpp
+    portalsocial/PackState.h
+    portalsocial/ShareNotes.cpp
+    portalsocial/ShareNotes.h
+    portalsocial/SocialApi.h
+    portalsocial/SocialApiLive.cpp
+    portalsocial/SocialJson.cpp
+    portalsocial/SocialJson.h
+    portalsocial/SocialLink.cpp
+    portalsocial/SocialLink.h
+    ui/shell/FriendsBackend.cpp
+    ui/shell/FriendsBackend.h
+    ui/shell/FriendsJoin.cpp
+    ui/shell/FriendsJoin.h
+    ui/shell/FriendsLinks.cpp
+    ui/shell/FriendsLinks.h
+    ui/shell/FriendsManifest.cpp
+    ui/shell/FriendsManifest.h
+    ui/shell/FriendsPackInvite.h
+    ui/shell/FriendsSharing.cpp
+    ui/shell/FriendsSharing.h
+    ui/shell/FriendsView.cpp
+    ui/shell/FriendsView.h
+)
+# The stand-in for Modrinth that answers from replies that were written down. Scripted runs only.
+if (Launcher_UI_DRIVER)
+    set(LAUNCHER_SOURCES
+        ${LAUNCHER_SOURCES}
+        portalsocial/SocialApiRecorded.cpp
+        portalsocial/SocialApiRecorded.h
     )
 endif()
 
@@ -1480,6 +1628,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/portal/portal.qrc
     "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc"
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
+    ui/shell/skin/skin.qrc
 )
 
 qt_wrap_ui(PRISMUPDATER_UI
@@ -1570,6 +1719,8 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::QuickControls2
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
+    # The skin renderer draws through Qt's rendering hardware interface, whose headers are private.
+    Qt${QT_VERSION_MAJOR}::GuiPrivate
 )
 target_link_libraries(Launcher_logic
     cmark::cmark

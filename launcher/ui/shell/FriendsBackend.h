@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+
+#include "portalsocial/PackState.h"
+#include "portalsocial/SocialApi.h"
+#include "portalsocial/SocialJson.h"
+
+class ModrinthSignInTask;
+
+namespace Portal {
+
+class App;
+class Library;
+class PackInvite;
+class PackJoin;
+class Window;
+
+// The Modrinth session, the friends list with who is online and what they play, the
+// requests that wait for an answer, and the pack invites. Wraps the launcher's existing
+// Modrinth client; everything it knows comes from Modrinth's replies through a SocialApi,
+// so a test or a scripted run can bring replies of its own.
+class Friends : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
+    Q_PROPERTY(bool signingIn READ signingIn NOTIFY sessionChanged)
+    Q_PROPERTY(QVariantMap me READ me NOTIFY sessionChanged)
+    Q_PROPERTY(QVariantList all READ all NOTIFY changed)
+    Q_PROPERTY(QVariantList online READ online NOTIFY changed)
+    Q_PROPERTY(int onlineCount READ onlineCount NOTIFY changed)
+    Q_PROPERTY(int playingCount READ playingCount NOTIFY changed)
+    Q_PROPERTY(int count READ count NOTIFY changed)
+    Q_PROPERTY(QVariantList requests READ requests NOTIFY changed)
+    Q_PROPERTY(QVariantList outgoing READ outgoing NOTIFY changed)
+    Q_PROPERTY(QVariantList invites READ invites NOTIFY changed)
+    Q_PROPERTY(bool adding READ adding NOTIFY addingChanged)
+    // False while the presence socket is down: nobody can then be said to be offline.
+    Q_PROPERTY(bool presenceKnown READ presenceKnown NOTIFY changed)
+    // True until the first list has arrived after signing in.
+    Q_PROPERTY(bool loading READ loading NOTIFY changed)
+    // What the service can tell, so the page shows nothing it would have to make up:
+    // { presenceSince, lastSeen, inviteSender, inviteDetails }
+    Q_PROPERTY(QVariantMap capabilities READ capabilities CONSTANT)
+
+   public:
+    Friends(Library* library, App* app, QObject* parent = nullptr);
+    ~Friends() override;
+
+    // The one for a window; made the first time it is asked for.
+    static Friends* forWindow(Window* window);
+    // Everything of this area that QML names, under the given module. Once per process.
+    static void registerTypes(const char* uri);
+
+    QString myId() const { return m_api->userId(); }
+    // What is known about a Modrinth user; empty until someone looked them up.
+    PortalSocial::UserInfo user(const QString& id) const { return m_users.value(id); }
+    // Looks up whoever of `ids` is not known yet, then calls back.
+    void lookupUsers(const QStringList& ids, std::function<void()> then);
+
+    bool signedIn() const;
+    bool signingIn() const { return m_signingIn; }
+    QVariantMap me() const;
+    QVariantList all() const { return m_all; }
+    QVariantList online() const { return m_online; }
+    int onlineCount() const { return static_cast<int>(m_online.size()); }
+    int playingCount() const { return m_playingCount; }
+    int count() const { return static_cast<int>(m_all.size()); }
+    QVariantList requests() const { return m_requests; }
+    QVariantList outgoing() const { return m_outgoing; }
+    QVariantList invites() const;
+    bool adding() const { return m_adding; }
+    bool presenceKnown() const;
+    bool loading() const { return m_loading; }
+    QVariantMap capabilities() const;
+
+    // The person's entry, or null.
+    Q_INVOKABLE QVariant byId(const QString& userId) const;
+    Q_INVOKABLE QObject* inviteById(const QString& inviteId) const;
+    Q_INVOKABLE bool canJoin(const QVariant& person) const;
+    Q_INVOKABLE bool validName(const QString& username) const;
+    // The Minecraft skin to cut a head from for someone without a picture. The service has none,
+    // so this is empty and the page shows a letter.
+    Q_INVOKABLE QString skinFor(const QString& name) const;
+
+    // Session
+    Q_INVOKABLE void signIn();
+    Q_INVOKABLE void cancelSignIn();
+    Q_INVOKABLE void signOut();
+    // Asks Modrinth again for the list and the invites.
+    Q_INVOKABLE void refresh();
+
+    // People. `add` answers through addFinished with one of: sent, already, pending, incoming,
+    // notFound, self, invalid, offline.
+    Q_INVOKABLE void add(const QString& username);
+    Q_INVOKABLE void accept(const QString& userId);
+    Q_INVOKABLE void decline(const QString& userId);
+    Q_INVOKABLE void cancelRequest(const QString& userId);
+    Q_INVOKABLE void remove(const QString& userId);
+
+    // Play together: start the pack a friend is in, on the same server when the pack shares one.
+    // With only an invite the pack is installed first and the launch follows.
+    Q_INVOKABLE void join(const QString& userId);
+
+    // Pack invites
+    Q_INVOKABLE void acceptInvite(QObject* invite);
+    Q_INVOKABLE void declineInvite(QObject* invite);
+    // Clears an installed invite from the inbox. The instance stays.
+    Q_INVOKABLE void dismissInvite(QObject* invite);
+    // An invite that came as a link: asks Modrinth what it is for and puts it with the other
+    // invites, where it can be accepted or declined. Nothing is joined by opening a link.
+    Q_INVOKABLE void openInvite(const QString& linkId);
+
+    // A link the launcher was started with, or handed by a second launcher process. The page
+    // that acts on it listens to linkReceived; one that arrives before the window is up waits
+    // in takeLinks().
+    void deliverLink(const QString& kind, const QString& id);
+    Q_INVOKABLE QVariantList takeLinks();
+
+    // Where the packs the account is in are kept, which is the sharing side's business.
+    void setPackSource(std::function<QList<PortalSocial::PackRef>()> packs, std::function<QSet<QString>()> joined);
+    // Called when the packs changed under it: who is joinable follows.
+    void packsChanged();
+    // The shared server of a pack, for a launch that follows an install.
+    void setServerSource(std::function<QString(const QString& instanceId)> server) { m_serverOf = std::move(server); }
+
+    // For tests and scripted runs: answers come from `api` and `presence` instead of Modrinth, and the
+    // account is the one the api says it is. Neither is owned.
+    void useStandIn(PortalSocial::SocialApi* api, PortalSocial::PresenceFeed* presence);
+    PortalSocial::SocialApi* api() const { return m_api; }
+
+#ifdef LAUNCHER_UI_DRIVER
+    // Hooks for scripted runs; see ui-lab/GUIDE.md. The launcher itself never calls this.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+#endif
+
+   signals:
+    void sessionChanged();
+    void changed();
+    void addingChanged();
+    void addFinished(const QString& username, const QString& outcome);
+    // A friend started a pack you can join, or an invite arrived.
+    void startedPlaying(const QVariantMap& person);
+    void inviteReceived(QObject* invite);
+    void linkReceived(const QString& kind, const QString& id);
+    // An invite was accepted and its pack is in the library now, downloaded or not.
+    void packInstalled(const QString& instanceId);
+
+   private:
+    struct Person {
+        QString userId;
+        QString name;
+        QString avatar;
+    };
+
+    void connectLive();
+    void onSessionChanged();
+    void startSession();
+    void clearSession();
+    void rebuildPeople();
+    void applyFriendList(const QJsonDocument& doc);
+    void fetchUsers(const QStringList& ids, std::function<void()> then);
+    void refreshInvites();
+    void applyInvites(const QJsonDocument& doc);
+    void reportFailure(const QString& what, const QString& detail);
+    void handleUnauthorized();
+    void finishAdd(const QString& username, const QString& outcome);
+    void toast(const QString& kind, const QString& title, const QString& detail = QString());
+    bool entriesDiffer() const;
+    PackInvite* inviteObject(const QString& inviteId) const;
+    void launchInstance(const QString& instanceId, const QString& server);
+
+    Library* m_library;
+    App* m_app;
+    PortalSocial::SocialApi* m_api;
+    PortalSocial::PresenceFeed* m_presence = nullptr;
+    bool m_live = true;
+    // A stand-in is in use and says it is signed in whatever the real session is.
+    bool m_standIn = false;
+    bool m_forcedSignedOut = false;
+
+    QHash<QString, PortalSocial::UserInfo> m_users;
+    QList<PortalSocial::FriendEntry> m_entries;
+    QVariantList m_all;
+    QVariantList m_online;
+    QVariantList m_requests;
+    QVariantList m_outgoing;
+    int m_playingCount = 0;
+    // What each friend was doing at the last rebuild, to notice who just started a pack.
+    QHash<QString, QString> m_lastPresence;
+    bool m_listLoaded = false;
+
+    QList<PackInvite*> m_invites;
+    bool m_invitesLoaded = false;
+
+    int m_generation = 0;
+    bool m_loading = false;
+    bool m_adding = false;
+    bool m_signingIn = false;
+    bool m_manualRefresh = false;
+    bool m_retriedSession = false;
+    QPointer<ModrinthSignInTask> m_signInTask;
+    QVariantList m_pendingLinks;
+    // An invite link that arrived while signed out; opened once there is a session.
+    QString m_waitingInvite;
+
+    // What a sign out held, so Undo can give it back.
+    struct Held {
+        QString token;
+        QString userId;
+        QString username;
+        bool isSession = false;
+    };
+    Held m_held;
+
+    std::function<QList<PortalSocial::PackRef>()> m_packs;
+    std::function<QSet<QString>()> m_joined;
+    std::function<QString(const QString&)> m_serverOf;
+    QTimer m_rebuildTimer;
+    QTimer m_pollTimer;
+};
+
+}  // namespace Portal

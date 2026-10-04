@@ -17,7 +17,7 @@ FocusScope {
     readonly property string projectId: host.projectId
     // What a search already knew about it; a project opened from elsewhere
     // (an instance, a link) is known once its page has arrived.
-    readonly property var known: Discover.hit(projectId)
+    readonly property var known: Discover.projectState !== "" ? Discover.hit(projectId) : null
     readonly property var hit: known !== null ? known : project
     readonly property bool ready: Discover.projectState === "ready" && Discover.project !== null && Discover.project.id === projectId
     readonly property var project: ready ? Discover.project : null

@@ -14,12 +14,32 @@ FocusScope {
     signal openInstance(var instance)
     signal createRequested(string how)
 
+    // Pages that have a backend. Friends is built separately, so nothing in
+    // here may name `Friends` unless it is there; the settings and instance
+    // pages decide where a click on a row goes.
+    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0
+    readonly property bool instancePageOn: App.pages.indexOf("instance") >= 0
+    readonly property bool settingsOn: App.pages.indexOf("settings") >= 0
+
     // What the page shows. These follow the backend; a scripted run can set
     // them to try states the mock does not reach on its own.
     property var recents: Feed.recent
     property var entries: Feed.quickPlay
-    property var attention: Feed.attention
-    property var friends: Friends.signedIn ? Friends.online : []
+    // Pack invites come from Friends. They sit after the crashes and before the
+    // rest, unless the feed already lists them.
+    property var attention: {
+        const own = Feed.attention
+        if (!friendsOn)
+            return own
+        const listed = own.map(i => i.itemId)
+        const invites = Friends.invites.map(invite => ({ itemId: "invite-" + invite.inviteId, kind: "invite", invite: invite }))
+                                        .filter(i => listed.indexOf(i.itemId) < 0)
+        if (invites.length === 0)
+            return own
+        const at = own.findIndex(i => i.kind !== "crash")
+        return at < 0 ? own.concat(invites) : own.slice(0, at).concat(invites, own.slice(at))
+    }
+    property var friends: friendsOn && Friends.signedIn ? Friends.online : []
 
     readonly property bool empty: Library.count === 0
     readonly property var heroInstance: recents.length > 0 ? recents[0] : null
@@ -52,6 +72,7 @@ FocusScope {
     readonly property var attentionRows: {
         const invites = attention.filter(i => i.kind === "invite")
         const crashes = attention.filter(i => i.kind === "crash")
+        const packs = attention.filter(i => i.kind === "update")
         const out = []
         for (let n = 0; n < attention.length; n++) {
             const item = attention[n]
@@ -61,6 +82,9 @@ FocusScope {
             } else if (item.kind === "crash" && crashes.length > 2) {
                 if (item === crashes[0])
                     out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
+            } else if (item.kind === "update" && packs.length > 2) {
+                if (item === packs[0])
+                    out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
             } else if (item.kind === "updates") {
                 const stale = Library.all.filter(i => i.updateCount > 0).sort((a, b) => b.updateCount - a.updateCount)
                 out.push({ itemId: item.itemId, kind: "updates", updates: item.updates, instances: item.instances, names: listNames(stale.map(i => i.name)) })
@@ -92,7 +116,10 @@ FocusScope {
         switch (item.kind) {
         case "crash":
             Feed.dismiss(item.itemId)
-            page.navigate("instance", { id: item.instanceId, tab: "logs" })
+            if (instancePageOn)
+                page.navigate("instance", { id: item.instanceId, tab: "logs" })
+            else
+                App.openLegacy("edit", item.instanceId + "|log")
             break
         case "crashes":
             page.navigate("library", {})
@@ -110,12 +137,34 @@ FocusScope {
         case "invites":
             page.navigate("friends", {})
             break
+        case "update":
+            // Updating a pack is still the older dialog; it asks what to keep.
+            App.openLegacy("updatePack", item.instanceId)
+            break
+        case "updatePacks":
+            page.navigate("library", {})
+            break
         case "updates":
             Feed.updateAll()
             break
         case "disk":
-            page.navigate("settings", { section: "storage" })
+            if (settingsOn)
+                page.navigate("settings", { section: "storage" })
+            else
+                App.openLegacy("reclaim")
             break
+        }
+    }
+
+    // New instance: the Library's own dialog, built the first time it is asked for.
+    // The other ways in go through the shell (the older dialogs or Discover).
+    function create(how) {
+        if (how !== "create") {
+            page.createRequested(how)
+        } else if (creator.item) {
+            creator.item.open()
+        } else {
+            creator.active = true
         }
     }
 
@@ -186,6 +235,7 @@ FocusScope {
     }
 
     onVisibleChanged: if (visible) Feed.refresh()
+    Component.onCompleted: if (visible) Feed.refresh()
 
     Keys.onPressed: event => {
         switch (event.key) {
@@ -266,6 +316,19 @@ FocusScope {
             groupMaker.target = null
         }
     }
+    Loader {
+        id: creator
+        active: false
+        source: "../library/CreateInstanceDialog.qml"
+        onLoaded: item.open()
+    }
+    Connections {
+        target: creator.item
+        ignoreUnknownSignals: true
+        function onCreated(instance) {
+            App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
+        }
+    }
 
     Flickable {
         id: flick
@@ -311,7 +374,7 @@ FocusScope {
                 gutter: page.gutter
                 room: flick.height
                 focus: true
-                onRequested: how => page.createRequested(how)
+                onRequested: how => page.create(how)
             }
         }
 
@@ -334,7 +397,11 @@ FocusScope {
                     visible: page.heroInstance !== null
                     focus: true
                     instance: page.heroInstance
-                    targets: page.heroInstance ? Feed.quickPlayFor(page.heroInstance.instanceId) : []
+                    // Reading quickPlay is what makes this follow a server answering.
+                    targets: {
+                        Feed.quickPlay
+                        return page.heroInstance ? Feed.quickPlayFor(page.heroInstance.instanceId) : []
+                    }
                     pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
                     friends: page.friendsIn(page.heroInstance)
                     onOpened: page.openInstance(page.heroInstance)
@@ -374,10 +441,11 @@ FocusScope {
                                 title: qsTr("Quick play")
                                 detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
                             }
-                            // Before any world or server has been played.
+                            // Before any world or server has been played (and once the
+                            // backend has looked: it reads them off the main thread).
                             HomeEmpty {
                                 objectName: "homeQuickEmpty"
-                                visible: page.entries.length === 0
+                                visible: page.entries.length === 0 && Feed.scanned !== false
                                 width: parent.width
                                 iconName: "earth"
                                 text: qsTr("Worlds and servers you play show up here, one click from the game.")
@@ -485,93 +553,97 @@ FocusScope {
                         x: page.twoColumns ? page.leftWidth + page.columnGap : 0
                         y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 28 : 0)
                         width: page.rightWidth
+                        // Without friends the week has the column to itself.
                         height: page.threeColumns ? Math.max(friendsBlock.height, weekBlock.visible ? weekBlock.height : 0)
-                                                  : friendsBlock.height + (weekBlock.visible ? 28 + weekBlock.height : 0)
+                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 28 : 0) + weekBlock.height : 0)
 
-                        Column {
+                        Loader {
                             id: friendsBlock
+                            active: page.friendsOn
                             width: page.sideWidth
 
-                            HomeSection {
-                                width: parent.width
-                                title: qsTr("Friends online")
-                                detail: page.friends.length > 0 ? String(page.friends.length) : ""
+                            sourceComponent: Column {
+                                HomeSection {
+                                    width: parent.width
+                                    title: qsTr("Friends online")
+                                    detail: page.friends.length > 0 ? String(page.friends.length) : ""
 
-                                Button {
-                                    objectName: "homeFriendsLink"
-                                    size: "sm"
-                                    variant: "ghost"
-                                    text: qsTr("All friends")
-                                    trailingIconName: "chevron-right"
-                                    onClicked: page.navigate("friends", {})
-                                    Keys.onReturnPressed: clicked()
-                                    Keys.onEnterPressed: clicked()
-                                    Accessible.onPressAction: clicked()
+                                    Button {
+                                        objectName: "homeFriendsLink"
+                                        size: "sm"
+                                        variant: "ghost"
+                                        text: qsTr("All friends")
+                                        trailingIconName: "chevron-right"
+                                        onClicked: page.navigate("friends", {})
+                                        Keys.onReturnPressed: clicked()
+                                        Keys.onEnterPressed: clicked()
+                                        Accessible.onPressAction: clicked()
+                                    }
                                 }
-                            }
-                            ListView {
-                                id: friendList
-                                objectName: "homeFriends"
-                                x: -10
-                                width: parent.width + 20
-                                height: contentHeight
-                                visible: count > 0
-                                interactive: false
-                                keyNavigationEnabled: true
-                                activeFocusOnTab: true
-                                model: page.friendRows
+                                ListView {
+                                    id: friendList
+                                    objectName: "homeFriends"
+                                    x: -10
+                                    width: parent.width + 20
+                                    height: contentHeight
+                                    visible: count > 0
+                                    interactive: false
+                                    keyNavigationEnabled: true
+                                    activeFocusOnTab: true
+                                    model: page.friendRows
 
-                                Accessible.role: Accessible.List
-                                Accessible.name: qsTr("Friends online")
+                                    Accessible.role: Accessible.List
+                                    Accessible.name: qsTr("Friends online")
 
-                                function enter() {
-                                    const f = page.friendRows[currentIndex]
-                                    if (f.presence === "playing" && f.instanceId && Library.byId(f.instanceId))
-                                        page.join(f)
-                                    else
-                                        page.navigate("friends", { userId: f.userId })
+                                    function enter() {
+                                        const f = page.friendRows[currentIndex]
+                                        if (f.presence === "playing" && f.instanceId && Library.byId(f.instanceId))
+                                            page.join(f)
+                                        else
+                                            page.navigate("friends", { userId: f.userId })
+                                    }
+                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                    Keys.onReturnPressed: enter()
+                                    Keys.onEnterPressed: enter()
+                                    Keys.onSpacePressed: enter()
+
+                                    delegate: HomeFriendRow {
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "homeFriendRow" + index
+                                        width: friendList.width
+                                        friend: modelData
+                                        current: friendList.activeFocus && ListView.isCurrentItem
+                                        onActivated: page.navigate("friends", { userId: modelData.userId })
+                                        onJoinRequested: page.join(modelData)
+                                    }
                                 }
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
-                                Keys.onReturnPressed: enter()
-                                Keys.onEnterPressed: enter()
-                                Keys.onSpacePressed: enter()
-
-                                delegate: HomeFriendRow {
-                                    required property var modelData
-                                    required property int index
-                                    objectName: "homeFriendRow" + index
-                                    width: friendList.width
-                                    friend: modelData
-                                    current: friendList.activeFocus && ListView.isCurrentItem
-                                    onActivated: page.navigate("friends", { userId: modelData.userId })
-                                    onJoinRequested: page.join(modelData)
+                                Label {
+                                    visible: page.friends.length > page.friendRows.length
+                                    topPadding: 6
+                                    text: qsTr("and %1 more online").arg(page.friends.length - page.friendRows.length)
+                                    role: "small"
+                                    color: Theme.textDim
                                 }
-                            }
-                            Label {
-                                visible: page.friends.length > page.friendRows.length
-                                topPadding: 6
-                                text: qsTr("and %1 more online").arg(page.friends.length - page.friendRows.length)
-                                role: "small"
-                                color: Theme.textDim
-                            }
-                            HomeEmpty {
-                                objectName: "homeFriendsEmpty"
-                                visible: page.friends.length === 0
-                                width: parent.width
-                                iconName: Friends.signedIn ? "users" : "log-in"
-                                text: Friends.signedIn ? qsTr("Nobody is online right now. Friends who start playing show up here.")
-                                                       : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
-                                actionText: Friends.signedIn ? "" : qsTr("Open Friends")
-                                onAction: page.navigate("friends", {})
+                                HomeEmpty {
+                                    objectName: "homeFriendsEmpty"
+                                    visible: page.friends.length === 0
+                                    width: parent.width
+                                    iconName: Friends.signedIn ? "users" : "log-in"
+                                    text: Friends.signedIn ? qsTr("Nobody is online right now. Friends who start playing show up here.")
+                                                           : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
+                                    actionText: Friends.signedIn ? "" : qsTr("Open Friends")
+                                    onAction: page.navigate("friends", {})
+                                }
                             }
                         }
 
                         HomeWeek {
                             id: weekBlock
-                            x: page.threeColumns ? page.sideWidth + page.columnGap : 0
-                            y: page.threeColumns ? 0 : friendsBlock.height + 28
-                            width: page.sideWidth
-                            visible: Feed.weekTotal > 0 || Feed.lastWeekTotal > 0
+                            x: page.threeColumns && page.friendsOn ? page.sideWidth + page.columnGap : 0
+                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 28
+                            width: page.friendsOn ? page.sideWidth : page.rightWidth
+                            // With nothing played yet the chart shows its own empty state.
                             days: Feed.week
                             total: Feed.weekTotal
                             previous: Feed.lastWeekTotal

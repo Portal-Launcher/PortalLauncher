@@ -16,12 +16,12 @@ Item {
     signal openRequested(string instanceId)
 
     readonly property string phase: invite ? invite.state : "pending"
-    readonly property var instance: invite && invite.instanceId.length > 0 ? Library.byId(invite.instanceId) : null
+    readonly property var instance: Library.revision >= 0 && invite && invite.instanceId.length > 0 ? Library.byId(invite.instanceId) : null
 
     implicitHeight: body.height + 28
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: invite ? qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack) : ""
+    Accessible.name: !invite ? "" : invite.from.length > 0 ? qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack) : qsTr("Invite to %1").arg(invite.pack)
 
     Rectangle {
         anchors.fill: parent
@@ -51,6 +51,8 @@ Item {
 
             FriendAvatar {
                 id: face
+                visible: card.invite !== null && card.invite.from.length > 0
+                width: visible ? size : 0
                 size: 22
                 anchors.verticalCenter: parent.verticalCenter
                 name: card.invite ? card.invite.from : ""
@@ -58,11 +60,11 @@ Item {
             }
             Label {
                 anchors.left: face.right
-                anchors.leftMargin: 8
+                anchors.leftMargin: face.visible ? 8 : 0
                 anchors.right: when.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.invite ? (card.phase === "installed" ? qsTr("From %1, installed").arg(card.invite.from) : qsTr("%1 invited you to a pack").arg(card.invite.from)) : ""
+                text: !card.invite ? "" : card.invite.from.length === 0 ? (card.phase === "installed" ? qsTr("Installed") : qsTr("You are invited to a pack")) : card.phase === "installed" ? qsTr("From %1, installed").arg(card.invite.from) : qsTr("%1 invited you to a pack").arg(card.invite.from)
                 role: "small"
                 color: Theme.textMuted
             }
@@ -70,7 +72,7 @@ Item {
                 id: when
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.invite ? Social.ago(card.invite.sentAt) : ""
+                text: card.invite && card.invite.sentAt > 0 ? Social.ago(card.invite.sentAt) : ""
                 role: "caption"
                 color: Theme.textDim
             }
@@ -89,6 +91,7 @@ Item {
         Item { width: 1; height: 5 }
 
         Row {
+            visible: Friends.capabilities.inviteDetails
             spacing: 10
 
             Label {

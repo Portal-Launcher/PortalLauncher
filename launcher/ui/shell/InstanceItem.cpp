@@ -165,6 +165,16 @@ QString InstanceItem::name() const
     return m_instance ? m_instance->name() : QString();
 }
 
+void InstanceItem::setName(const QString& name)
+{
+    const QString clean = name.trimmed();
+    if (!m_instance || clean.isEmpty() || clean == m_instance->name())
+        return;
+    m_instance->setName(clean);
+    // The default cover depends on the name.
+    notifyCover();
+}
+
 QString InstanceItem::iconKey() const
 {
     return m_instance ? m_instance->iconKey() : QString();
@@ -215,17 +225,26 @@ QUrl InstanceItem::cover() const
         return m_library->artUrl(art);
     if (const QString file = chosenFile(); !file.isEmpty())
         return QUrl::fromLocalFile(file);
-    if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers())
+    if (shotIsUsable())
         return QUrl::fromLocalFile(m_details.screenshot);
     const QString art = defaultArt();
     return art.isEmpty() ? QUrl() : m_library->artUrl(art);
+}
+
+bool InstanceItem::shotIsUsable() const
+{
+    if (m_details.screenshot.isEmpty() || !m_library->screenshotCovers())
+        return false;
+    // Its colour is read a moment after the picture is found; until then it counts.
+    const QColor mean(m_details.shotColor);
+    return !mean.isValid() || mean.valueF() > 0.05;
 }
 
 bool InstanceItem::usesDefaultCover() const
 {
     if (!chosenArt().isEmpty() || !chosenFile().isEmpty())
         return false;
-    return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
+    return !shotIsUsable();
 }
 
 void InstanceItem::setDefaultArt(const QString& art)
@@ -245,7 +264,7 @@ QColor InstanceItem::coverColor() const
     }
     if (!chosenFile().isEmpty())
         return m_customColor.isValid() ? m_customColor : QColor(Qt::transparent);
-    if (!m_details.screenshot.isEmpty() && m_library->screenshotCovers()) {
+    if (shotIsUsable()) {
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
@@ -290,7 +309,7 @@ bool InstanceItem::coverPixelated() const
         return true;
     if (!chosenFile().isEmpty())
         return false;
-    return m_details.screenshot.isEmpty() || !m_library->screenshotCovers();
+    return !shotIsUsable();
 }
 
 double InstanceItem::lastPlayed() const

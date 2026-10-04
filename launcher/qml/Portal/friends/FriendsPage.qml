@@ -42,7 +42,26 @@ Item {
     readonly property string requestPrimary: primaryKey.startsWith("request:") ? primaryKey.substring(8) : ""
 
     onVisibleChanged: ShareFlow.friendsVisible = visible
-    Component.onCompleted: ShareFlow.friendsVisible = visible
+    Component.onCompleted: {
+        ShareFlow.friendsVisible = visible
+        Qt.callLater(page.offerFriend)
+    }
+
+    readonly property bool canOffer: Friends.signedIn && ShareFlow.pendingFriend.length > 0
+    onCanOfferChanged: if (canOffer) Qt.callLater(page.offerFriend)
+
+    function offerFriend() {
+        const name = ShareFlow.pendingFriend
+        if (name.length === 0 || !Friends.signedIn)
+            return
+        ShareFlow.pendingFriend = ""
+        if (page.hasFriends) {
+            addPopup.open()
+            addPopup.fill(name)
+        } else {
+            lonelyForm.fill(name)
+        }
+    }
     // At shutdown the singleton can already be gone.
     Component.onDestruction: {
         try {
@@ -153,7 +172,7 @@ Item {
         MenuItem {
             text: qsTr("Open Modrinth profile")
             iconName: "external-link"
-            onTriggered: App.openLegacy("modrinth-profile", rowMenu.friend.name)
+            onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(rowMenu.friend.name))
         }
         MenuSeparator {}
         MenuItem {
@@ -276,7 +295,8 @@ Item {
             anchors.baseline: title.baseline
             // Drops out rather than being cut when the buttons need the room.
             visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= headActions.x
-            text: qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
+            // Without the presence socket nobody can be counted as online or not.
+            text: (Friends.presenceKnown ? qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " : "") + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
             role: "meta"
             color: Theme.textDim
         }
@@ -308,7 +328,7 @@ Item {
                     MenuItem {
                         text: qsTr("Open my Modrinth profile")
                         iconName: "external-link"
-                        onTriggered: App.openLegacy("modrinth-profile", Friends.me.name)
+                        onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.me.name))
                     }
                     MenuSeparator {}
                     MenuItem {

@@ -31,6 +31,13 @@ class ModrinthSharedPublishTask : public Task {
     bool pushed() const { return m_pushed; }
     int pushedVersion() const { return m_pushedVersion; }
     int skippedDisabled() const { return m_skippedDisabled; }
+    /** The optional-mods lists to push with, for a first share that has no attachment to read them from yet. */
+    void setOptional(const QStringList& projects, const QStringList& files)
+    {
+        m_optionalOverride = true;
+        m_optionalProjects = projects;
+        m_optionalFiles = files;
+    }
 
     bool abort() override;
 
@@ -78,6 +85,9 @@ class ModrinthSharedPublishTask : public Task {
     MinecraftInstance* m_instance = nullptr;
     bool m_force = false;
     std::optional<QString> m_configSpecOverride;
+    bool m_optionalOverride = false;
+    QStringList m_optionalProjects;
+    QStringList m_optionalFiles;
 
     ModrinthShared::Attachment m_attachment;
     bool m_hasAttachment = false;

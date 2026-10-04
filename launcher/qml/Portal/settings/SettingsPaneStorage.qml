@@ -12,30 +12,34 @@ SettingsSection {
 
     readonly property var partNames: ({
         instances: { name: qsTr("Instances"), detail: qsTr("Your worlds, mods, resource packs and settings") },
-        pool: { name: qsTr("Shared download pool"), detail: qsTr("Game files and mods that several instances use, stored once") },
+        pool: { name: qsTr("Shared files"), detail: qsTr("Game files and mods that several instances use, stored once") },
         caches: { name: qsTr("Caches"), detail: qsTr("Things Portal can download or rebuild again") },
         java: { name: qsTr("Java"), detail: qsTr("The Java versions Portal manages for you") },
-        backups: { name: qsTr("Backups"), detail: qsTr("Copies of worlds and settings made before risky changes") },
+        backups: { name: qsTr("Backups"), detail: qsTr("Copies of your worlds, kept inside each instance") },
         archives: { name: qsTr("Archived instances"), detail: qsTr("Instances packed into one file each, out of your library") }
     })
     readonly property var cacheNames: ({
-        icons: { name: qsTr("Pictures of mods and packs"), detail: qsTr("Icons and screenshots shown while you browse. They download again as you look around.") },
-        metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Rebuilt the next time Portal starts.") },
-        launch: { name: qsTr("Launch cache"), detail: qsTr("Saved startup work from the runtime boost. The next start of each instance is slower, once.") },
-        downloads: { name: qsTr("Unfinished downloads"), detail: qsTr("Pieces of downloads that were interrupted. Safe to remove.") },
-        logs: { name: qsTr("Old logs and crash reports"), detail: qsTr("Game logs older than 30 days. Recent ones are kept.") }
+        downloads: { name: qsTr("Downloaded packs and pictures"), detail: qsTr("Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.") },
+        metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.") },
+        logs: { name: qsTr("Old logs and crash reports"), detail: qsTr("Portal's logs, game logs and crash reports older than 30 days. Recent ones are kept.") }
     })
-    readonly property var keepOptions: [
-        { value: 3, label: qsTr("The last 3") },
-        { value: 5, label: qsTr("The last 5") },
-        { value: 10, label: qsTr("The last 10") },
-        { value: 0, label: qsTr("All of them") }
-    ]
+    // Nothing has been measured yet. Measuring reads the whole library, so it waits until
+    // this section is really on screen: the page is built ahead of time, long before anyone looks.
+    readonly property bool unmeasured: !Storage.scanning && Storage.scannedAt <= 0
+
+    function measureIfSeen() {
+        if (visible)
+            Storage.ensureScanned()
+    }
+
+    onVisibleChanged: measureIfSeen()
+    // A turn later: the page decides whether a new section is near enough to be drawn right after it is built.
+    Component.onCompleted: Qt.callLater(measureIfSeen)
 
     SettingsGroup {
         SettingRow {
-            label: Storage.scanning ? qsTr("Measuring") : qsTr("Portal uses %1").arg(SettingsText.bytes(Storage.totalBytes))
-            description: Storage.scanning ? qsTr("Adding up every folder. Big libraries take a moment.") : qsTr("Measured %1.").arg(Format.ago(Storage.scannedAt).toLowerCase())
+            label: Storage.scanning || pane.unmeasured ? qsTr("Measuring") : qsTr("Portal uses %1").arg(SettingsText.bytes(Storage.totalBytes))
+            description: Storage.scanning || pane.unmeasured ? qsTr("Adding up every folder. Big libraries take a moment.") : qsTr("Measured %1.").arg(Format.ago(Storage.scannedAt).toLowerCase())
             keywords: "disk space usage size storage drive gigabytes instances pool caches java backups"
 
             Button {
@@ -47,7 +51,7 @@ SettingsSection {
             }
 
             below: SettingsUsageBar {
-                loading: Storage.scanning
+                loading: Storage.scanning || pane.unmeasured
                 parts: Storage.parts.map(p => ({ key: p.key, bytes: p.bytes, name: pane.partNames[p.key].name, detail: pane.partNames[p.key].detail }))
             }
         }
@@ -78,9 +82,10 @@ SettingsSection {
             if (!instancesDialog.opened)
                 App.toast("success", qsTr("%1 is back").arg(name), qsTr("It is in your library again."))
         }
-        // Same toast and same Undo as the library; the dialog says it in its own footer.
+        // An archive that went to the recycle bin gets the same toast and Undo as the library gives;
+        // for an instance the window itself already says so. The dialog says it in its own footer.
         function onMovedToRecycleBin(id, name, freed) {
-            if (!instancesDialog.opened)
+            if (!instancesDialog.opened && Storage.isArchive(id))
                 SettingsUi.recycleToast(id, name, freed)
         }
     }
@@ -142,7 +147,7 @@ SettingsSection {
         SettingRow {
             label: qsTr("Not played in %1 months").arg(Storage.staleMonths)
             description: Storage.staleInstances.length > 0
-                         ? qsTr("%1 using %2. Archiving them would free about %3.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes)).arg(SettingsText.bytes(Storage.staleFreeable))
+                         ? qsTr("%1 using %2. Archiving packs each into one smaller file.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes))
                          : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(Format.count(Storage.longestIdle.idleDays, qsTr("1 day"), qsTr("%1 days")))
                          : qsTr("Nothing yet.")
             keywords: "stale old unused idle not played months archive free space"
@@ -184,29 +189,42 @@ SettingsSection {
             keywords: "duplicate dedupe reclaim free space copies hard link"
             iconName: "copy-minus"
 
+            // The numbers are known: the look for duplicates has been done.
+            readonly property bool found: phase === "planned" && Storage.duplicateBytes > 0
+
+            // Looking reads every mod and pack, so it is asked for; reclaiming is the second press.
             Button {
                 objectName: "reclaimButton"
-                visible: reclaimRow.phase !== "done"
-                variant: "primary"
-                enabled: Storage.duplicateBytes > 0 && reclaimRow.phase !== "working"
-                busy: reclaimRow.phase === "working"
-                text: Storage.duplicateBytes > 0 ? qsTr("Reclaim %1").arg(SettingsText.bytes(Storage.duplicateBytes)) : qsTr("Nothing to reclaim")
-                onClicked: Storage.reclaim()
+                variant: reclaimRow.found ? "primary" : "secondary"
+                enabled: reclaimRow.phase !== "working" && reclaimRow.phase !== "planning"
+                busy: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
+                iconName: reclaimRow.phase === "idle" ? "search" : ""
+                text: reclaimRow.phase === "planning" ? qsTr("Looking")
+                    : reclaimRow.phase === "working" ? qsTr("Reclaiming")
+                    : reclaimRow.found ? qsTr("Reclaim %1").arg(SettingsText.bytes(Storage.duplicateBytes))
+                    : reclaimRow.phase === "idle" ? qsTr("Look for duplicates")
+                    : qsTr("Look again")
+                onClicked: reclaimRow.found ? Storage.reclaim() : Storage.findDuplicates()
             }
 
             notes: [
                 SettingsNote {
-                    visible: reclaimRow.phase === "idle" && Storage.duplicateBytes > 0
-                    iconName: "files"
-                    text: qsTr("Found %1 stored more than once.").arg(Format.count(Storage.duplicateFiles, qsTr("1 file"), qsTr("%1 files")))
+                    visible: reclaimRow.phase === "planning"
+                    busy: true
+                    text: qsTr("Comparing the mods and packs of every instance.")
                 },
                 SettingsNote {
-                    visible: reclaimRow.phase === "idle" && Storage.duplicateBytes <= 0
+                    visible: reclaimRow.found
+                    iconName: "files"
+                    text: qsTr("Found %1 stored more than once. Nothing has been changed yet.").arg(Format.count(Storage.duplicateFiles, qsTr("1 file"), qsTr("%1 files")))
+                },
+                SettingsNote {
+                    visible: reclaimRow.phase === "planned" && Storage.duplicateBytes <= 0
                     tone: "good"
                     text: qsTr("No duplicate files. Every shared file is already stored once.")
                 },
                 ProgressBar {
-                    visible: reclaimRow.phase === "working"
+                    visible: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
                     width: parent.width
                     value: Storage.reclaimProgress
                 },
@@ -248,7 +266,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Clear every cache")
-            description: qsTr("Does all of the above in one go. Portal feels slower for a few minutes while it rebuilds what it needs.")
+            description: qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
             keywords: "cache clear all delete free space"
 
             Button {
@@ -264,37 +282,25 @@ SettingsSection {
     SettingsGroup {
         title: qsTr("Backups")
 
-        SettingsSelectRow {
-            id: keepRow
-
-            readonly property var trim: Storage.trimPreview(Storage.keepBackups)
-
-            label: qsTr("Backups to keep for each instance")
-            description: qsTr("Portal copies a world before a risky change and your game settings before each sync. Older copies are removed the next time Portal starts.")
+        SettingRow {
+            label: qsTr("World backups")
+            description: qsTr("Portal can zip your worlds before each start of the game, and keeps the newest few of each. Every instance sets that on its own page, under Settings.")
             keywords: "backup retention keep delete old history worlds"
-            selectWidth: 150
-            value: Storage.keepBackups
-            options: pane.keepOptions
-            onPicked: v => {
-                const before = Storage.keepBackups
-                Storage.keepBackups = v
-                const cut = Storage.trimPreview(v)
-                if (cut.count > 0)
-                    SettingsUi.offerUndo(qsTr("%1 will be removed at the next start").arg(Format.count(cut.count, qsTr("1 older backup"), qsTr("%1 older backups"))), () => Storage.keepBackups = before)
+            iconName: "archive"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: SettingsText.bytes(Storage.backupsBytes)
+                tabular: true
+                color: Storage.backupsBytes > 0 ? Theme.text : Theme.textDim
             }
 
-            notes: [
-                SettingsNote {
-                    visible: keepRow.trim.count === 0
-                    iconName: "archive"
-                    text: qsTr("%1 on disk right now, using %2.").arg(Format.count(Storage.backupCount, qsTr("1 backup"), qsTr("%1 backups"))).arg(SettingsText.bytes(Storage.backupsBytes))
-                },
-                SettingsNote {
-                    visible: keepRow.trim.count > 0
-                    tone: "warning"
-                    text: qsTr("This removes %1 (%2) the next time Portal starts. Change it back before then and nothing is lost.").arg(Format.count(keepRow.trim.count, qsTr("1 older backup"), qsTr("%1 older backups"))).arg(SettingsText.bytes(keepRow.trim.bytes))
-                }
-            ]
+            notes: SettingsNote {
+                iconName: "archive"
+                text: Storage.scanning || pane.unmeasured ? qsTr("Counting the backups.")
+                    : Storage.backupCount > 0 ? qsTr("%1 on disk right now, using %2.").arg(Format.count(Storage.backupCount, qsTr("1 backup"), qsTr("%1 backups"))).arg(SettingsText.bytes(Storage.backupsBytes))
+                    : qsTr("No backups on disk right now.")
+            }
         }
     }
 }

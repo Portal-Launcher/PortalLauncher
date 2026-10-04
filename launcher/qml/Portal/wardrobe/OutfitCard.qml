@@ -141,6 +141,8 @@ Item {
             width: parent.width
             topPadding: 2
             spacing: 5
+            // Tying an outfit to an instance is only offered where the backend does it at launch.
+            visible: Wardrobe.canTieOutfits !== false
 
             Icon {
                 visible: card.launchLine.length > 0

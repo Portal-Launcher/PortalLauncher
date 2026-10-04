@@ -17,7 +17,7 @@ Item {
     property bool fitsOnly: false
 
     readonly property bool hasContext: host.context !== null
-    readonly property var status: hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })
+    readonly property var status: Discover.revision >= 0 && hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })
     readonly property var all: project ? project.versions : []
     readonly property int installedAt: status.installed ? all.findIndex(v => v.number === status.installed) : -1
     readonly property var rows: all.filter(v => (channel === "all" || v.channel === channel) && (!fitsOnly || v.compatible))

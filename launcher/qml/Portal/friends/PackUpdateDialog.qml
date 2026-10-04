@@ -16,12 +16,15 @@ Dialog {
     property string view: "review"
 
     readonly property var update: pack ? pack.update : null
+    // The member list does not always say who the owner is.
+    readonly property string ownerName: pack && pack.ownerName.length > 0 ? pack.ownerName : qsTr("The owner")
+    readonly property bool firstInstall: update !== null && update.firstInstall === true
     readonly property var files: update ? update.externalFiles : []
-    readonly property var instance: pack ? Library.byId(pack.instanceId) : null
+    readonly property var instance: Library.revision >= 0 && pack ? Library.byId(pack.instanceId) : null
     readonly property int changeCount: update ? update.added.length + update.updated.length + update.removed.length : 0
     readonly property real room: parent ? parent.height - 48 - 140 : 480
     // Below the scrolling part: the crash switch and the buttons, with their gaps.
-    readonly property real chrome: 12 + crashShare.height + 14 + Theme.controlHeight
+    readonly property real chrome: 12 + (crashShare.visible ? crashShare.height + 14 : 0) + Theme.controlHeight
     // As tall as the content, or as tall as whole rows fit: the review never
     // rests with a change or an optional mod cut in half.
     readonly property real reviewViewport: guard.fit(room - chrome)
@@ -29,7 +32,7 @@ Dialog {
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
     // What must not be cut at the top or bottom of the scrolling part, in its own coordinates.
     readonly property var snapRows: {
-        const out = [[noteCard.y, noteCard.y + noteCard.height]]
+        const out = noteCard.visible ? [[noteCard.y, noteCard.y + noteCard.height]] : []
         if (update) {
             out.push([changesRow.y, changesRow.y + changesRow.height])
             for (let i = 0; i < changeCount; i++)
@@ -64,17 +67,21 @@ Dialog {
     }
 
     width: Math.min(640, parent.width - 48)
-    title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file from %1?").arg(pack.ownerName) : qsTr("Add %1 files from %2?").arg(files.length).arg(pack.ownerName))
+    title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file that is not from Modrinth?") : qsTr("Add %1 files that are not from Modrinth?").arg(files.length))
          : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
          : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
-         : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
+         : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
          : Social.clip(pack.name, 48)
-    subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust %1.").arg(pack.ownerName)
-            : view === "done" ? qsTr("You are on version %1, the same as everyone else.").arg(pack.version)
+    subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.").arg(dialog.ownerName)
+            : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
             : view === "working" ? qsTr("Your worlds and settings are not touched.")
-            : update ? qsTr("%1 pushed version %2 %3. Nothing changes until you update.").arg(pack.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
-            : qsTr("Shared by %1. You are on version %2, pushed %3.").arg(pack.ownerName).arg(pack.version).arg(Social.ago(pack.lastPush))
+            : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
+            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. Nothing changes until you update.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
+            : update ? qsTr("%1 pushed version %2. Nothing changes until you update.").arg(dialog.ownerName).arg(update.version)
+            : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
+            : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
+            : qsTr("You are on version %1.").arg(pack.version)
 
     onViewChanged: swap.restart()
     onClosed: pack = null
@@ -84,7 +91,8 @@ Dialog {
         ignoreUnknownSignals: true
         function onBusyChanged() {
             if (dialog.pack.busy === "" && dialog.view === "working")
-                dialog.view = "done"
+                // Still waiting means it did not go through; the reason is in a message.
+                dialog.view = dialog.pack.updateAvailable ? "review" : "done"
         }
     }
 
@@ -175,8 +183,10 @@ Dialog {
                         // The owner's note
                         Rectangle {
                             id: noteCard
+                            readonly property string record: dialog.update === null && dialog.pack ? dialog.pack.lastChangelog : ""
+                            visible: record.length > 0
                             width: parent.width
-                            height: noteColumn.height + 28
+                            height: visible ? noteColumn.height + 28 : 0
                             radius: Theme.radiusLg
                             color: Theme.raised
                             border.width: 1
@@ -192,27 +202,15 @@ Dialog {
                                 Row {
                                     spacing: 8
 
-                                    FriendAvatar {
-                                        size: 22
-                                        name: dialog.pack ? dialog.pack.ownerName : ""
-                                        image: dialog.pack ? String(dialog.pack.ownerAvatar) : ""
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
                                     Label {
-                                        text: dialog.pack ? dialog.pack.ownerName : ""
+                                        text: qsTr("What the last update changed on this PC")
                                         role: "strong"
                                         font.weight: Font.DemiBold
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
-                                    Label {
-                                        text: dialog.update ? qsTr("wrote, with version %1").arg(dialog.update.version) : dialog.pack ? qsTr("wrote, with version %1").arg(dialog.pack.version) : ""
-                                        role: "small"
-                                        color: Theme.textDim
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
                                 }
                                 Label {
-                                    readonly property string note: dialog.update ? dialog.update.changelog : dialog.pack ? dialog.pack.lastChangelog : ""
+                                    readonly property string note: noteCard.record
                                     width: parent.width
                                     text: note.length > 0 ? note : qsTr("No note with this version.")
                                     color: note.length > 0 ? Theme.text : Theme.textDim
@@ -223,7 +221,7 @@ Dialog {
                             }
                         }
 
-                        Item { width: 1; height: 18; visible: dialog.update !== null }
+                        Item { width: 1; height: 18; visible: dialog.update !== null && noteCard.visible }
 
                         Row {
                             id: changesRow
@@ -281,7 +279,7 @@ Dialog {
                                 Item { width: 1; height: 3 }
                                 Label {
                                     width: parent.width
-                                    text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.pack ? dialog.pack.ownerName : "")
+                                    text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.ownerName)
                                     role: "small"
                                     color: Theme.textDim
                                 }
@@ -386,10 +384,12 @@ Dialog {
                 // What the owner can see if the pack crashes on this PC. Off until you turn it on.
                 Rectangle {
                     id: crashShare
+                    // Nothing collects crash summaries, so there is nothing to offer here.
+                    visible: Sharing.capabilities.crashReports
                     anchors.bottom: reviewFooter.top
-                    anchors.bottomMargin: 14
+                    anchors.bottomMargin: visible ? 14 : 0
                     width: parent.width
-                    height: 56
+                    height: visible ? 56 : 0
                     radius: Theme.radiusLg
                     color: Theme.window
                     border.width: 1
@@ -706,7 +706,7 @@ Dialog {
 
                 Label {
                     width: parent.width
-                    text: qsTr("To come back you need a new invite from %1.").arg(dialog.pack ? dialog.pack.ownerName : "")
+                    text: dialog.pack && dialog.pack.ownerName.length > 0 ? qsTr("To come back you need a new invite from %1.").arg(dialog.pack.ownerName) : qsTr("To come back you need a new invite from the owner.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

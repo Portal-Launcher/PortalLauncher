@@ -5,7 +5,7 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Every screenshot taken in this instance, as a gallery.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
@@ -96,7 +96,7 @@ Item {
 
                     Item {
                         id: tile
-
+                        objectName: "shotTile"
                         required property int index
                         readonly property var shot: rowItem.modelData.items[index] ?? null
                         readonly property int position: rowItem.modelData.start + index
@@ -160,7 +160,7 @@ Item {
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 8
                                     width: parent.width - 20
-                                    text: tile.shot ? Format.ago(tile.shot.taken) + "  /  " + tile.shot.world : ""
+                                    text: tile.shot ? Format.ago(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
                                     role: "caption"
                                     color: "#ffffff"
                                 }

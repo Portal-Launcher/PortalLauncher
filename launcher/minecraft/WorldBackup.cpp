@@ -78,8 +78,16 @@ void pruneBackups(const QString& worldBackupDir, int keep)
 {
     QDir dir(worldBackupDir);
     auto zips = dir.entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);  // newest first
-    for (int i = zips.size() - 1; i >= keep && i >= 0; i--)
-        QFile::remove(zips[i].absoluteFilePath());
+    // The shell names the backups somebody asked for, and the ones made when a world
+    // was deleted or replaced, after why they exist. Those are never pruned.
+    QFileInfoList automatic;
+    for (const auto& zip : zips) {
+        const QString name = zip.fileName();
+        if (!name.endsWith("-manual.zip") && !name.endsWith("-deleted.zip") && !name.endsWith("-restore.zip"))
+            automatic.append(zip);
+    }
+    for (int i = automatic.size() - 1; i >= keep && i >= 0; i--)
+        QFile::remove(automatic[i].absoluteFilePath());
 }
 
 }  // namespace

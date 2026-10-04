@@ -36,7 +36,7 @@ Dialog {
         { key: "removed", label: qsTr("Removed"), count: plan.removed.length },
         { key: "updated", label: qsTr("Updated"), count: plan.updated.length },
         { key: "config", label: qsTr("Config"), count: plan.configChanged }
-    ] : []
+    ].filter(g => g.count >= 0 && plan.changesKnown !== false) : []
     readonly property var rows: {
         if (!plan)
             return []
@@ -58,7 +58,7 @@ Dialog {
         plan = Discover.updatePlan(target.id, version)
         const active = Discover.jobFor(target.id, "")
         job = active && (active.kind === "update" || active.kind === "rollback") && active.phase !== "done" ? active : null
-        group = plan && plan.updated.length > 0 ? "updated" : plan && plan.added.length > 0 ? "added" : "config"
+        group = plan && plan.updated.length > 0 ? "updated" : plan && plan.added.length > 0 ? "added" : plan && plan.configChanged >= 0 ? "config" : "updated"
         open()
     }
 
@@ -68,6 +68,19 @@ Dialog {
 
     function rollBack() {
         job = Discover.rollback(hit.id)
+    }
+
+    // The list of changes is fetched after the dialog opens; this picks it up when it lands.
+    Connections {
+        target: Discover
+        enabled: dialog.visible && dialog.mode === "review"
+        function onRevisionChanged() {
+            if (!dialog.hit || !dialog.plan || !dialog.plan.loading)
+                return
+            dialog.plan = Discover.updatePlan(dialog.hit.id, dialog.versionId)
+            if (dialog.plan && dialog.plan.updated.length === 0 && dialog.plan.added.length > 0)
+                dialog.group = "added"
+        }
     }
 
     width: Math.min(560, parent ? parent.width - 48 : 560)
@@ -89,7 +102,7 @@ Dialog {
         case "review": return plan ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : ""
         case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
         case "working": return hit ? hit.title : ""
-        case "updated": return qsTr("The instance is up to date. The version it had before is kept, in case something is wrong.")
+        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. The version it had before is kept, in case something is wrong.") : qsTr("The instance is up to date.")
         case "rolledBack": return qsTr("The instance is as it was. Your worlds and your own mods were not touched.")
         case "failed": return j.error
         }
@@ -146,7 +159,9 @@ Dialog {
             }
             Label {
                 anchors.right: parent.right
-                text: qsTr("About a minute")
+                // How long it takes depends on the connection; nothing here knows.
+                visible: false
+                text: ""
                 role: "caption"
                 color: Theme.textDim
             }
@@ -155,7 +170,7 @@ Dialog {
 
     Tabs {
         objectName: "packUpdateTabs"
-        visible: dialog.mode === "review" && dialog.plan !== null
+        visible: dialog.mode === "review" && dialog.plan !== null && dialog.groups.length > 0
         width: parent.width
         tabs: dialog.groups
         current: dialog.group
@@ -199,7 +214,9 @@ Dialog {
         Label {
             visible: list.count === 0
             anchors.centerIn: parent
-            text: qsTr("Nothing here")
+            text: dialog.plan && dialog.plan.loading ? qsTr("Comparing the two versions")
+                : dialog.plan && dialog.plan.changesKnown === false ? qsTr("The pack does not list what changed between these versions")
+                : qsTr("Nothing here")
             color: Theme.textDim
         }
 
@@ -383,7 +400,12 @@ Dialog {
                         if (dialog.mode === "rolledBack")
                             return qsTr("%1 is running again. Updating is still one click away.").arg(dialog.job ? dialog.job.versionNumber : "")
                         const p = dialog.plan
-                        return p ? qsTr("%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length).arg(p.configChanged) : ""
+                        if (!p)
+                            return ""
+                        if (p.changesKnown === false)
+                            return qsTr("%1 is now on %2.").arg(p.instanceName).arg(p.to)
+                        return p.configChanged >= 0 ? qsTr("%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length).arg(p.configChanged)
+                            : qsTr("%1 added, %2 removed, %3 updated.").arg(p.added.length).arg(p.removed.length).arg(p.updated.length)
                     }
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

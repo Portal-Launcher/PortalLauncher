@@ -38,6 +38,7 @@ function backupReason(reason) {
     case "manual": return qsTr("You made this one")
     case "update": return qsTr("Before a mod update")
     case "deleted": return qsTr("You deleted this world")
+    case "restore": return qsTr("Before you restored another one")
     default: return qsTr("Before launch")
     }
 }
@@ -73,4 +74,29 @@ function diffSummary(diff, max) {
     const parts = diff.slice(0, max).map(d => d.kind === "version" ? qsTr("%1 to %2").arg(d.name).arg(d.to) : d.kind === "on" ? qsTr("%1 on").arg(d.name) : qsTr("%1 off").arg(d.name))
     const rest = diff.length - parts.length
     return parts.join(", ") + (rest > 0 ? qsTr(" and %1 more").arg(rest) : "")
+}
+
+// How bright a colour reads, as WCAG defines it.
+function luminance(c) {
+    const part = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    return 0.2126 * part(c.r) + 0.7152 * part(c.g) + 0.0722 * part(c.b)
+}
+
+function contrast(a, b) {
+    const x = luminance(a)
+    const y = luminance(b)
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+// The colour a page takes from its instance's cover: the cover's hue, made
+// bright enough to read on `window` (or dark enough, in the light look). A
+// cover with no colour of its own (grey, black, nothing yet) or one that no
+// lift makes readable gives the launcher's `fallback` accent.
+function tint(cover, dark, window, fallback) {
+    if (!cover || cover.a === 0 || cover.hslSaturation < 0.16)
+        return fallback
+    const saturation = Math.max(0.5, Math.min(0.85, cover.hslSaturation + 0.2))
+    const lightness = dark ? 0.66 : 0.4
+    const lifted = Qt.hsla(cover.hslHue, saturation, lightness, 1)
+    return contrast(lifted, window) >= 3 ? lifted : fallback
 }

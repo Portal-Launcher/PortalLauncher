@@ -74,7 +74,8 @@ Item {
         id: nameLabel
         x: 68
         y: 14
-        width: Math.min(implicitWidth, Math.max(80, side.x - x - 150))
+        // The name takes what it needs up to about two thirds of the line, so the address always has room.
+        width: Math.min(implicitWidth, Math.max(80, (side.x - x - 16) * 0.64))
         text: row.server ? row.server.name : ""
         role: "strong"
         color: row.status === "unreachable" ? Theme.textMuted : Theme.text
@@ -86,6 +87,9 @@ Item {
         width: Math.max(0, Math.min(implicitWidth, side.x - x - 12))
         text: row.server ? row.server.address : ""
         role: "meta"
+        // Addresses are written in lower case; capitals would make them harder to copy by eye.
+        font.capitalization: Font.MixedCase
+        elide: Text.ElideMiddle
         color: Theme.textDim
     }
 

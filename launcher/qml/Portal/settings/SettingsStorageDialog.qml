@@ -98,8 +98,10 @@ Dialog {
         function onRestored(name) {
             dlg.say(qsTr("%1 is back in your library.").arg(name))
         }
+        // An instance goes the library's way, and the window already says so with its own Undo.
         function onMovedToRecycleBin(id, name, freed) {
-            dlg.sayMoved(id, name, freed)
+            if (Storage.isArchive(id))
+                dlg.sayMoved(id, name, freed)
         }
         function onMovedBack(id, name, bytes) {
             dlg.say(qsTr("%1 is back.").arg(name))
@@ -141,7 +143,7 @@ Dialog {
         width: parent.width
         text: {
             if (dlg.tab === "stale" && Storage.staleInstances.length > 0)
-                return qsTr("%1 using %2. Archiving all of them would free about %3.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes)).arg(SettingsText.bytes(Storage.staleFreeable))
+                return qsTr("%1 using %2. Archiving packs each into one smaller file and takes it out of your library.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes))
             if (dlg.tab === "archived" && Storage.archives.length > 0)
                 return qsTr("Kept as one file each in %1. Restore any of them and it returns to your library as it was.").arg(Storage.archiveFolder)
             return ""
@@ -239,7 +241,7 @@ Dialog {
                  : qsTr("No instances yet")
             detail: dlg.words.length > 0 ? ""
                   : dlg.tab === "stale" ? qsTr("Every instance was played in the last %1 months.").arg(Storage.staleMonths)
-                  : dlg.tab === "archived" ? qsTr("Archive an instance you are not using and it takes about a third less room, and comes back whenever you want it.")
+                  : dlg.tab === "archived" ? qsTr("Archive an instance you are not using and it takes less room, and comes back whenever you want it.")
                   : ""
         }
     }

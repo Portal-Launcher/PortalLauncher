@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QTest>
+
+#include <algorithm>
+#include <random>
+
+#include "modplatform/ModIndex.h"
+
+#include "ui/shell/InstanceContent.h"
+#include "ui/shell/InstanceHealth.h"
+#include "ui/shell/InstanceLog.h"
+#include "ui/shell/InstanceScreenshots.h"
+#include "ui/shell/InstanceSettings.h"
+#include "ui/shell/InstanceWorlds.h"
+
+using Portal::InstanceContent;
+using Portal::InstanceContentView;
+using Portal::InstanceHealth;
+using Portal::InstanceLog;
+using Portal::InstanceScreenshots;
+using Portal::InstanceSettings;
+using Portal::InstanceWorlds;
+
+namespace {
+
+using Entry = InstanceContentView::Entry;
+
+Entry mod(const QString& name, const QString& author = {}, bool enabled = true, bool update = false, double size = 0, double added = 0,
+          const QString& group = {})
+{
+    Entry e;
+    e.name = name;
+    e.author = author;
+    e.fileName = name.toLower().replace(' ', '-') + QStringLiteral(".jar");
+    e.group = group;
+    e.enabled = enabled;
+    e.hasUpdate = update;
+    e.size = size;
+    e.added = added;
+    return e;
+}
+
+QStringList names(const QList<Entry>& entries, const InstanceContentView::Result& result)
+{
+    QStringList out;
+    for (int i : result.order)
+        out.append(entries.at(i).name);
+    return out;
+}
+
+// What the model does with a plan, on plain lists: the rows that go, the rows that stay in their new order, the new rows.
+QList<quintptr> applyPlan(QList<quintptr> shown, const QList<quintptr>& wanted)
+{
+    const auto steps = InstanceContentView::plan(shown, wanted);
+    for (int position : steps.removals)
+        shown.removeAt(position);
+    QList<quintptr> ordered;
+    for (int position : steps.kept)
+        ordered.append(shown.at(position));
+    shown = ordered;
+    for (int position : steps.inserts)
+        shown.insert(position, wanted.at(position));
+    return shown;
+}
+
+}  // namespace
+
+class InstanceBackendTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    // ---- the content list: filter, search, sort ----
+
+    void filtersByState()
+    {
+        const QList<Entry> entries = { mod("Sodium"), mod("Iris", {}, false), mod("Jade", {}, true, true), mod("Lithium", {}, false, true) };
+        InstanceContentView::Query query;
+
+        auto result = InstanceContentView::arrange(entries, query);
+        QCOMPARE(names(entries, result), (QStringList{ "Iris", "Jade", "Lithium", "Sodium" }));
+        QCOMPARE(result.all, 4);
+        QCOMPARE(result.enabled, 2);
+        QCOMPARE(result.disabled, 2);
+        QCOMPARE(result.updates, 2);
+
+        query.filter = QStringLiteral("enabled");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Jade", "Sodium" }));
+        query.filter = QStringLiteral("disabled");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Iris", "Lithium" }));
+        query.filter = QStringLiteral("updates");
+        result = InstanceContentView::arrange(entries, query);
+        QCOMPARE(names(entries, result), (QStringList{ "Jade", "Lithium" }));
+        // The counts say what each filter would show, whichever one is on.
+        QCOMPARE(result.all, 4);
+        QCOMPARE(result.enabled, 2);
+    }
+
+    void searchLooksAtNameAuthorFileAndGroup()
+    {
+        const QList<Entry> entries = { mod("Sodium", "jellysquid3", true, false, 0, 0, "Performance"), mod("Create", "simibubi", true, false, 0, 0, "Tech"),
+                                       mod("Create Deco", "Talonos", true, false, 0, 0, "Tech") };
+        InstanceContentView::Query query;
+
+        query.search = QStringLiteral("create");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Create", "Create Deco" }));
+        query.search = QStringLiteral("JELLY");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Sodium" }));
+        query.search = QStringLiteral("sodium.jar");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Sodium" }));
+        query.search = QStringLiteral("tech");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)).size(), 2);
+        // Every word has to be found, in any order.
+        query.search = QStringLiteral("deco create");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Create Deco" }));
+        query.search = QStringLiteral("create nothing");
+        QVERIFY(InstanceContentView::arrange(entries, query).order.isEmpty());
+        // A search narrows the rows, not the counts the filter chips show.
+        QCOMPARE(InstanceContentView::arrange(entries, query).all, 3);
+    }
+
+    void sortsNamesTheWayPeopleDo()
+    {
+        const QList<Entry> entries = { mod("Mod 10"), mod("mod 2"), mod("Alpha"), mod("zeta"), mod("Mod 1") };
+        InstanceContentView::Query query;
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "Alpha", "Mod 1", "mod 2", "Mod 10", "zeta" }));
+    }
+
+    void numbersInNamesCountAsNumbers()
+    {
+        using V = InstanceContentView;
+        QCOMPARE(V::naturalCompare(QStringLiteral("Mod 2"), QStringLiteral("Mod 10")), -1);
+        QCOMPARE(V::naturalCompare(QStringLiteral("Mod 10"), QStringLiteral("Mod 2")), 1);
+        QCOMPARE(V::naturalCompare(QStringLiteral("Mod 02"), QStringLiteral("Mod 2")), 0);
+        QCOMPARE(V::naturalCompare(QStringLiteral("Mod 007"), QStringLiteral("Mod 8")), -1);
+        QCOMPARE(V::naturalCompare(QStringLiteral("create"), QStringLiteral("Create")), 0);
+        QCOMPARE(V::naturalCompare(QStringLiteral("Create"), QStringLiteral("Create Deco")), -1);
+        QCOMPARE(V::naturalCompare(QString(), QStringLiteral("a")), -1);
+        QCOMPARE(V::naturalCompare(QStringLiteral("v1.20.1"), QStringLiteral("v1.9")), 1);
+        QCOMPARE(V::naturalCompare(QStringLiteral("Mod 0"), QStringLiteral("Mod 1")), -1);
+    }
+
+    void sortsByAddedSizeAuthorAndGroup()
+    {
+        const QList<Entry> entries = { mod("B", "zed", true, false, 300, 10, "Tools"), mod("A", {}, true, false, 100, 30), mod("C", "amy", true, false, 200, 20, "Art"),
+                                       mod("D", "amy", true, false, 200, 5) };
+        InstanceContentView::Query query;
+
+        query.sort = QStringLiteral("added");  // newest first
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "A", "C", "B", "D" }));
+        query.sort = QStringLiteral("size");  // biggest first
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "B", "C", "D", "A" }));
+        query.sort = QStringLiteral("author");  // no author goes last, ties by name
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "C", "D", "B", "A" }));
+        query.sort = QStringLiteral("group");
+        QCOMPARE(names(entries, InstanceContentView::arrange(entries, query)), (QStringList{ "C", "B", "A", "D" }));
+    }
+
+    void sortsAThousandRows()
+    {
+        QList<Entry> entries;
+        for (int i = 0; i < 1000; i++)
+            entries.append(mod(QStringLiteral("Mod %1").arg((i * 7919) % 1000), QStringLiteral("author%1").arg(i % 17), i % 9 != 0, i % 40 == 0));
+        InstanceContentView::Query query;
+        const auto result = InstanceContentView::arrange(entries, query);
+        QCOMPARE(result.order.size(), 1000);
+        QCOMPARE(entries.at(result.order.first()).name, QStringLiteral("Mod 0"));
+        QCOMPARE(entries.at(result.order.last()).name, QStringLiteral("Mod 999"));
+        QCOMPARE(result.updates, 25);
+    }
+
+    // ---- the model's moves: rows that stay keep their place in the list ----
+
+    void planKeepsRowsThatStay()
+    {
+        const QList<quintptr> shown = { 1, 2, 3, 4, 5 };
+        // Nothing changed.
+        auto steps = InstanceContentView::plan(shown, shown);
+        QVERIFY(steps.removals.isEmpty());
+        QVERIFY(steps.inserts.isEmpty());
+        QCOMPARE(applyPlan(shown, shown), shown);
+
+        // A filter that cuts 2 and 4.
+        steps = InstanceContentView::plan(shown, { 1, 3, 5 });
+        QCOMPARE(steps.removals, (QList<int>{ 3, 1 }));  // from the back
+        QVERIFY(steps.inserts.isEmpty());
+        QCOMPARE(applyPlan(shown, { 1, 3, 5 }), (QList<quintptr>{ 1, 3, 5 }));
+
+        // Clearing the filter brings them back in their places.
+        QCOMPARE(applyPlan({ 1, 3, 5 }, shown), shown);
+        steps = InstanceContentView::plan({ 1, 3, 5 }, shown);
+        QCOMPARE(steps.inserts, (QList<int>{ 1, 3 }));
+
+        // A sort that only reorders.
+        QCOMPARE(applyPlan(shown, { 5, 4, 3, 2, 1 }), (QList<quintptr>{ 5, 4, 3, 2, 1 }));
+        QVERIFY(InstanceContentView::plan(shown, { 5, 4, 3, 2, 1 }).removals.isEmpty());
+
+        // Everything at once: some go, some move, some are new.
+        QCOMPARE(applyPlan(shown, { 9, 5, 1, 8, 3 }), (QList<quintptr>{ 9, 5, 1, 8, 3 }));
+        QCOMPARE(applyPlan(shown, {}), (QList<quintptr>{}));
+        QCOMPARE(applyPlan({}, shown), shown);
+    }
+
+    void planWorksOnAnyShuffle()
+    {
+        // Whatever the two lists are, applying the plan gives the wanted one.
+        quint32 state = 12345;
+        auto next = [&state](int bound) {
+            state = state * 1664525u + 1013904223u;
+            return static_cast<int>((state >> 8) % static_cast<quint32>(bound));
+        };
+        for (int round = 0; round < 200; round++) {
+            QList<quintptr> pool;
+            for (int i = 1; i <= 40; i++)
+                pool.append(static_cast<quintptr>(i));
+            std::shuffle(pool.begin(), pool.end(), std::mt19937(static_cast<unsigned>(round)));
+            QList<quintptr> shown = pool.mid(0, next(40));
+            std::shuffle(pool.begin(), pool.end(), std::mt19937(static_cast<unsigned>(round + 1000)));
+            const QList<quintptr> wanted = pool.mid(0, next(40));
+            QCOMPARE(applyPlan(shown, wanted), wanted);
+        }
+    }
+
+    // ---- what the launcher can tell about a mod ----
+
+    void wrongLoaderIsNamed()
+    {
+        using namespace ModPlatform;
+        const unsigned fabric = static_cast<unsigned>(Fabric);
+        const unsigned forge = static_cast<unsigned>(Forge);
+        const unsigned neo = static_cast<unsigned>(NeoForge);
+        // Nothing said, nothing wrong.
+        QVERIFY(InstanceContent::loaderMismatch(0, neo).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch(fabric, 0).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch(neo, neo).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch(forge | neo, neo).isEmpty());
+        const QString wrong = InstanceContent::loaderMismatch(fabric, neo);
+        QVERIFY(wrong.contains(QStringLiteral("Fabric")));
+        QVERIFY(wrong.contains(QStringLiteral("NeoForge")));
+    }
+
+    void quiltTakesFabricMods()
+    {
+        using namespace ModPlatform;
+        const unsigned quilt = InstanceContent::supportedLoaders(QStringLiteral("Quilt"), QStringLiteral("1.21.1"));
+        QVERIFY(quilt & static_cast<unsigned>(Fabric));
+        QVERIFY(quilt & static_cast<unsigned>(Quilt));
+        QVERIFY(!(quilt & static_cast<unsigned>(Forge)));
+        QCOMPARE(InstanceContent::supportedLoaders(QStringLiteral("Vanilla"), QStringLiteral("1.21.1")), 0u);
+        // NeoForge on 1.20.1 still runs Forge mods.
+        QVERIFY(InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.20.1")) & static_cast<unsigned>(Forge));
+        QVERIFY(!(InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.21.1")) & static_cast<unsigned>(Forge)));
+    }
+
+    // ---- the log ----
+
+    void logLevelsFollowStackTraces()
+    {
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("[12:00:00] [main/INFO]: Loading"), 0), 0);
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("[12:00:00] [Render thread/WARN]: Missing sound"), 0), 1);
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("[12:00:00] [Render thread/ERROR]: Failed"), 0), 2);
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("[12:00:00] [Render thread/FATAL]: Crash"), 1), 2);
+        // The lines of a stack trace belong to the line above them.
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("\tat net.minecraft.Foo.bar(Foo.java:12)"), 2), 2);
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("Caused by: java.lang.IllegalStateException: x"), 2), 2);
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("\tat net.minecraft.Foo.bar(Foo.java:12)"), 0), 0);
+        // A plain line ends it.
+        QCOMPARE(InstanceLog::levelOf(QStringLiteral("[12:00:01] [main/INFO]: Stopping!"), 2), 0);
+    }
+
+    void crashStartsAtTheLastBlockOfErrors()
+    {
+        QStringList lines = { "a", "b", "ERROR one", "trace", "info", "ERROR two", "trace", "trace", "Process exited with code -1" };
+        QList<int> levels = { 0, 0, 2, 2, 0, 2, 2, 2, 0 };
+        QCOMPARE(InstanceLog::crashStart(levels, lines), 5);
+        QCOMPARE(InstanceLog::crashStart({ 0, 0, 0 }, { "a", "b", "c" }), -1);
+        QCOMPARE(InstanceLog::crashStart({ 0, 0, 0, 0 }, { "a", "---- Minecraft Crash Report ----", "c", "d" }), 1);
+    }
+
+    void aLogThatIsLostIsExplainedInPlainWords()
+    {
+        const QVariantMap said = InstanceHealth::explain(QStringLiteral("[12:00:09] [Server thread/ERROR]: Encountered an unexpected exception\n"
+                                                                        "java.lang.OutOfMemoryError: Java heap space\n"),
+                                                         QString(), {});
+        QVERIFY(said.value("cause").toString().contains(QStringLiteral("memory"), Qt::CaseInsensitive));
+        QVERIFY(!said.value("trigger").toString().isEmpty());
+
+        // A report with a description and nothing the analyzer knows still says something true.
+        const QVariantMap generic = InstanceHealth::explain(QString(), QStringLiteral("---- Minecraft Crash Report ----\nDescription: Ticking entity\n"), {});
+        QVERIFY(generic.value("cause").toString().contains(QStringLiteral("Ticking entity")));
+
+        QVERIFY(InstanceHealth::explain(QStringLiteral("[12:00:00] [main/INFO]: all fine\n"), QString(), {}).isEmpty());
+    }
+
+    // ---- settings, screenshots, worlds ----
+
+    void memoryAdviceStaysInsideTheMachine()
+    {
+        QCOMPARE(InstanceSettings::recommendedFor(0, 16384), 2048);
+        QCOMPARE(InstanceSettings::recommendedFor(40, 16384), 4096);
+        QCOMPARE(InstanceSettings::recommendedFor(200, 16384), 8192);
+        QCOMPARE(InstanceSettings::recommendedFor(1000, 16384), 8192);  // never past half of 16 GB
+        QCOMPARE(InstanceSettings::recommendedFor(1000, 32768), 10240);
+        QCOMPARE(InstanceSettings::recommendedFor(1000, 4096), 2048);   // and never below the floor
+        QCOMPARE(InstanceSettings::ceilingFor(16384), 12288);           // three quarters
+        QCOMPARE(InstanceSettings::ceilingFor(2048), 2048);
+    }
+
+    void screenshotNamesGiveTheTime()
+    {
+        const double fallback = 42;
+        const double taken = InstanceScreenshots::takenFromName(QStringLiteral("2026-10-02_14.31.52.png"), fallback);
+        const QDateTime when = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(taken));
+        QCOMPARE(when.date(), QDate(2026, 10, 2));
+        QCOMPARE(when.time(), QTime(14, 31, 52));
+        QCOMPARE(InstanceScreenshots::takenFromName(QStringLiteral("tinsley.apexmc.co_25565.png"), fallback), fallback);
+        QCOMPARE(InstanceScreenshots::takenFromName(QStringLiteral("2026-13-45_99.99.99.png"), fallback), fallback);
+    }
+
+    void backupsRememberWhyTheyExist()
+    {
+        QCOMPARE(InstanceWorlds::reasonOf(QStringLiteral("2026-10-02-143152.zip")), QStringLiteral("launch"));
+        const QString manual = InstanceWorlds::tagged(QStringLiteral("2026-10-02-143152.zip"), QStringLiteral("manual"));
+        QCOMPARE(manual, QStringLiteral("2026-10-02-143152-manual.zip"));
+        QCOMPARE(InstanceWorlds::reasonOf(manual), QStringLiteral("manual"));
+        QCOMPARE(InstanceWorlds::reasonOf(InstanceWorlds::tagged(QStringLiteral("x.zip"), QStringLiteral("deleted"))), QStringLiteral("deleted"));
+        QCOMPARE(InstanceWorlds::reasonOf(InstanceWorlds::tagged(QStringLiteral("x.zip"), QStringLiteral("restore"))), QStringLiteral("restore"));
+    }
+};
+
+QTEST_GUILESS_MAIN(InstanceBackendTest)
+
+#include "InstanceBackend_test.moc"
