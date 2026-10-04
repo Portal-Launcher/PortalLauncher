@@ -782,8 +782,10 @@ Item {
         onSubmitted: name => {
             if (purpose === "rename") {
                 const was = subject.skinId
+                const onStage = page.selectedId === was
                 const renamed = Wardrobe.rename(was, name)
-                if (renamed && page.selectedId !== renamed.skinId && (page.selectedId === was || page.selectedId === ""))
+                // The list changed under the stage while renaming, so what was on it has to be put back.
+                if (renamed && onStage)
                     page.select(renamed.skinId)
             } else if (purpose === "renameOutfit") {
                 Wardrobe.renameOutfit(subject.outfitId, name)
