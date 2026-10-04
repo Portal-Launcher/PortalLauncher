@@ -8,7 +8,7 @@ Item {
     id: overrides
 
     property string settingKey
-    readonly property var list: Settings.overridesFor(settingKey)
+    readonly property var list: Settings.overrides[settingKey] || []
 
     visible: list.length > 0
     width: parent ? parent.width : 0

@@ -36,7 +36,10 @@ FocusScope {
     readonly property int topPad: 30
 
     // estimate is the height of the section at the widest column, used until it is built.
-    readonly property var sections: [
+    // Performance and Sync are left out while nothing backs them; both answers are fixed
+    // for the run, so the list is made once.
+    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available) && (s.key !== "sync" || Settings.syncAvailable))
+    readonly property var allSections: [
         { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 859 },
         { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 909 },
         { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 941 },

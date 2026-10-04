@@ -67,10 +67,13 @@ SettingsSection {
             store: Settings
             settingKey: "windowMode"
             choiceName: "windowMode"
-            options: [
+            options: Settings.has.fullscreen === true ? [
                 { value: "windowed", label: qsTr("In a window") },
                 { value: "maximized", label: qsTr("Maximized") },
                 { value: "fullscreen", label: qsTr("Fullscreen") }
+            ] : [
+                { value: "windowed", label: qsTr("In a window") },
+                { value: "maximized", label: qsTr("Maximized") }
             ]
 
             notes: SettingsOverrides {
@@ -139,9 +142,11 @@ SettingsSection {
 
             notes: [
                 SettingsNote {
+                    readonly property var ready: Array.from(new Set(Settings.javaInstalls.filter(j => j.managed).map(j => j.name)))
                     visible: Settings.javaAutomatic
-                    tone: "good"
-                    text: qsTr("Ready on this PC: %1.").arg(Settings.javaInstalls.filter(j => j.managed).map(j => j.name).join(", "))
+                    tone: ready.length > 0 ? "good" : "plain"
+                    text: ready.length > 0 ? qsTr("Ready on this PC: %1.").arg(ready.join(", "))
+                                           : qsTr("Portal downloads Java the first time an instance needs it.")
                 },
                 SettingsOverrides {
                     settingKey: "javaAutomatic"
@@ -163,7 +168,7 @@ SettingsSection {
             settingKey: "javaOverride"
             dim: Settings.javaAutomatic
             selectWidth: 250
-            options: [{ value: "", label: qsTr("Not chosen") }].concat(Settings.javaInstalls.map(j => ({ value: j.id, label: j.name + ", " + j.vendor + " " + j.version })))
+            options: [{ value: "", label: qsTr("Not chosen") }].concat(Settings.javaInstalls.map(j => ({ value: j.id, label: [j.name, [j.vendor, j.version].filter(t => t.length > 0).join(" ")].filter(t => t.length > 0).join(", ") })))
 
             notes: SettingsNote {
                 visible: !Settings.javaAutomatic && Settings.javaOverride.length === 0
@@ -174,7 +179,7 @@ SettingsSection {
             Button {
                 text: qsTr("Browse")
                 tip: qsTr("Point to a Java that is not in the list")
-                onClicked: App.openLegacy("settings", "java")
+                onClicked: Settings.browseJava()
             }
         }
     }

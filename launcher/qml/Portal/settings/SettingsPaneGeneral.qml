@@ -57,6 +57,7 @@ SettingsSection {
             label: qsTr("Update channel")
             description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
             keywords: "release preview version"
+            present: Settings.has.updates === true
             store: Settings
             settingKey: "updateChannel"
             choiceName: "updateChannel"
@@ -80,6 +81,7 @@ SettingsSection {
                        : phase === "downloading" ? qsTr("You can keep using Portal while this finishes.")
                        : qsTr("You have Portal %1.").arg(App.version)
             keywords: "update version new release install check"
+            present: Settings.has.updates === true
 
             Button {
                 objectName: "updateButton"
@@ -107,7 +109,7 @@ SettingsSection {
                     visible: updateRow.phase === "idle" || updateRow.phase === "checking"
                     busy: updateRow.phase === "checking"
                     iconName: "clock"
-                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.") : qsTr("Last checked %1.").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase())
+                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.") : Settings.lastUpdateCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase()) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     visible: updateRow.phase === "current"
@@ -131,6 +133,7 @@ SettingsSection {
             label: qsTr("Check when Portal starts")
             description: qsTr("Looks for a new version once per start. Nothing is installed without asking you.")
             keywords: "automatic update"
+            present: Settings.has.updateAuto === true
             store: Settings
             settingKey: "checkUpdatesOnStart"
         }
@@ -182,7 +185,7 @@ SettingsSection {
 
                 label: modelData.path
                 labelWrap: false
-                description: (modelData.instanceCount === 0 ? qsTr("No instances yet") : Format.count(modelData.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + ", " + SettingsText.bytes(modelData.bytes))
+                description: (modelData.instanceCount === 0 ? qsTr("No instances yet") : Format.count(modelData.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + (modelData.bytes > 0 ? ", " + SettingsText.bytes(modelData.bytes) : ""))
                              + (modelData.primary ? ". " + qsTr("New instances go here.") : "")
                 keywords: "folder path drive disk location " + modelData.drive
                 textMinimum: 280

@@ -73,6 +73,7 @@ SettingsSection {
             label: qsTr("Interface size")
             description: qsTr("Makes text and controls larger or smaller, from 90 to 125 percent.")
             keywords: "scale zoom dpi big small font size percent"
+            present: Settings.has.uiScale === true
             store: Settings
             settingKey: "uiScale"
             defaultText: "100%"
@@ -142,6 +143,7 @@ SettingsSection {
             label: qsTr("Cover art")
             description: qsTr("Each instance card shows a picture. Turn this off for plain cards that fit more on screen.")
             keywords: "image picture banner cards"
+            present: Settings.has.libraryCovers === true
             store: Settings
             settingKey: "libraryCovers"
             dim: Settings.libraryView === "list"
@@ -151,6 +153,7 @@ SettingsSection {
             label: qsTr("Card size")
             description: Settings.libraryView === "list" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
             keywords: "grid cards small medium large"
+            present: Settings.has.cardSize === true
             store: Settings
             settingKey: "cardSize"
             dim: Settings.libraryView === "list"
