@@ -150,7 +150,7 @@ Item {
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: toasts.hasAction && toasts.current.actionKey === "library.undoRemove"
+        enabled: toasts.hasAction && (toasts.current.actionKey === "library.undoRemove" || toasts.current.actionKey.startsWith("instance.undo:"))
         onActivated: toasts.runAction()
     }
     Shortcut {
@@ -609,8 +609,8 @@ Item {
                 social.item.lab(c)
             break
         case "probe": {
-            // What the open page says about itself, for a script that checks it.
-            const item = pages.itemFor(page)
+            // What a page says about itself (the open one unless a name is given), for a script that checks it.
+            const item = pages.itemFor(c.page || page)
             return JSON.stringify(item && item.probe ? item.probe() : {})
         }
         case "invoke": {

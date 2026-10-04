@@ -11,9 +11,15 @@ Item {
 
     property var instance: null
     property string tab: "overview"
+    // Set by the shell: false while another page is open, or while a game is
+    // running and the launcher is in the background. Nothing here ticks or reads then.
+    property bool active: true
 
     signal navigate(string page, var args)
     signal backRequested()
+
+    // With no instance there is nothing to play or edit; the shell says so over the page.
+    enabled: instance !== null
 
     readonly property var detail: info
     // The page takes its accent from the instance's cover; the launcher's own when the cover has no colour.
@@ -68,9 +74,33 @@ Item {
         confirmer.ask(title, detailText, actionLabel, action)
     }
 
-    // A change that was made at once and can be taken back from a bar at the bottom.
+    // A change that was made at once and can be taken back from the message in the top
+    // bar. Messages queue up there, so each keeps its own action until it is pressed
+    // (the window holds five at most).
+    property var undoActions: ({})
+    property int undoSerial: 0
+
     function offerUndo(message, undo) {
-        undoBar.show(message, undo)
+        const serial = ++undoSerial
+        const next = {}
+        for (let i = serial - 5; i < serial; i++) {
+            if (undoActions[i] !== undefined)
+                next[i] = undoActions[i]
+        }
+        next[serial] = undo
+        undoActions = next
+        App.toastAction("success", message, "", qsTr("Undo"), "instance.undo:" + serial)
+    }
+
+    function takeUndo(actionKey) {
+        const serial = Number(actionKey.slice("instance.undo:".length))
+        const run = undoActions[serial]
+        if (run === undefined)
+            return
+        const next = Object.assign({}, undoActions)
+        delete next[serial]
+        undoActions = next
+        run()
     }
 
     // After a crash: puts the mods back to the last set that closed the game cleanly.
@@ -126,7 +156,11 @@ Item {
             screenshots: info.screenshots.all.length,
             log: { lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
             problems: info.health.problems.length,
-            hero: heroHeight
+            hero: heroHeight,
+            active: active,
+            enabled: enabled,
+            logReading: info.log.active,
+            warming: idle.running
         }
         if (currentTab && currentTab.probe)
             out.tabState = currentTab.probe()
@@ -181,11 +215,25 @@ Item {
         visited = next
     }
 
+    // The shell hands the keyboard to the page when it comes in; the keys belong to the open tab.
+    function focusTab() {
+        // Asked directly: currentTab still holds the previous tab while tab is changing.
+        const open = slots.itemFor(tab)
+        if (open)
+            open.forceActiveFocus()
+    }
+
+    // The shell's Ctrl+F asks the open page first; only tabs with a search field take it.
+    function focusSearch() {
+        if (currentTab && currentTab.focusSearch)
+            currentTab.focusSearch()
+    }
+
+    onActiveFocusChanged: if (activeFocus) focusTab()
     onTabChanged: {
         tabs.current = tab
         markVisited()
-        if (currentTab)
-            currentTab.forceActiveFocus()
+        focusTab()
     }
     onInstanceChanged: {
         if (instance === shownFor)
@@ -194,12 +242,11 @@ Item {
         const only = {}
         only[tab] = true
         visited = only
-        idle.restart()
+        // Another instance starts the wait over.
+        warming = false
+        warming = true
     }
-    Component.onCompleted: {
-        markVisited()
-        idle.start()
-    }
+    Component.onCompleted: markVisited()
 
     // Hooks for scripted lab runs: { what: "dataset" | "flood" | "select" | "shot" | "hunt" | "restore" | "addServer", ... }
     property var labCommand: null
@@ -224,14 +271,17 @@ Item {
     }
 
     // Content is where people go next; build it while the overview is being read.
+    // It waits for the page to be on screen.
+    property bool warming: true
     Timer {
         id: idle
         interval: 450
         repeat: true
+        running: page.active && page.warming && page.instance !== null
         onTriggered: {
             if (info.content.loading)
                 return
-            stop()
+            page.warming = false
             page.warm("content")
         }
     }
@@ -326,7 +376,7 @@ Item {
             acceptedButtons: Qt.AllButtons
         }
 
-        InstanceTabs {
+        Tabs {
             id: tabs
             objectName: "instanceTabs"
             accent: page.tint
@@ -381,9 +431,12 @@ Item {
         id: confirmer
     }
 
-    InstanceUndoBar {
-        id: undoBar
-        lift: page.currentTab && page.currentTab.lift !== undefined ? page.currentTab.lift : 0
+    Connections {
+        target: App
+        function onToastActionTriggered(actionKey) {
+            if (actionKey.startsWith("instance.undo:"))
+                page.takeUndo(actionKey)
+        }
     }
 
     InstanceHuntDialog {

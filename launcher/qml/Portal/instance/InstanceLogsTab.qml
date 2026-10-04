@@ -6,7 +6,7 @@ import "InstanceWords.js" as InstanceWords
 
 // The game's console. Follows new output until you scroll away, and says in
 // plain words what went wrong when the last run crashed.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
@@ -119,9 +119,11 @@ Item {
         search.selectAll()
     }
 
-    // The log is only read while this tab exists.
+    // The log is only read while this tab exists and the page is on screen.
+    readonly property bool reading: host.active
+    onReadingChanged: log.active = reading
     Component.onCompleted: {
-        log.active = true
+        log.active = reading
         toEnd()
     }
     Component.onDestruction: log.active = false

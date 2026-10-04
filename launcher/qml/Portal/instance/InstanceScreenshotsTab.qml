@@ -5,7 +5,7 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Every screenshot taken in this instance, as a gallery.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
