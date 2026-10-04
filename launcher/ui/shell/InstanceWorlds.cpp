@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrentRun>
@@ -495,8 +496,24 @@ void InstanceWorlds::importFrom(const QVariantList& files)
             World world{ QFileInfo(path) };
             // The name and where the world sits inside a zip are only known once it has been read.
             world.loadMetadata();
-            if (world.isValid() && world.install(saves))
-                done.append(world.name());
+            if (!world.isValid()) {
+                refused.append(QFileInfo(path).fileName());
+                continue;
+            }
+            // What install() answers is not to be trusted for a zip, so the saves folder is asked instead:
+            // a world came in when there is a folder with a level.dat that was not there before.
+            auto worldsIn = [&saves] {
+                QSet<QString> names;
+                for (const QString& name : QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+                    if (QFile::exists(QDir(saves).filePath(name + QStringLiteral("/level.dat"))))
+                        names.insert(name);
+                }
+                return names;
+            };
+            const QSet<QString> before = worldsIn();
+            world.install(saves);
+            if (worldsIn() != before)
+                done.append(world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name());
             else
                 refused.append(QFileInfo(path).fileName());
         }

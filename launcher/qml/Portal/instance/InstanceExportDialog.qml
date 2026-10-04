@@ -63,7 +63,7 @@ Dialog {
 
     Connections {
         target: dialog.transfer
-        enabled: dialog.opened
+        enabled: dialog.visible
         function onFileChosen(format, file) {
             dialog.transfer.exportTo(format, file, dialog.choices())
         }

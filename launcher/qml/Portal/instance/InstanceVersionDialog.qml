@@ -26,7 +26,7 @@ Dialog {
 
     Connections {
         target: dialog.content
-        enabled: dialog.opened
+        enabled: dialog.visible
         function onVersionsChanged() {
             // The file was swapped: the list was about the one that left.
             if (dialog.content.versionsState === "")

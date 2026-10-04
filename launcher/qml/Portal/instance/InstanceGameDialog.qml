@@ -71,13 +71,13 @@ Dialog {
         game.change(mcVersion, loader, build)
     }
 
-    onShownVersionsChanged: if (opened) syncVersion()
-    onLoaderChoicesChanged: if (opened) fixBuild()
-    onBuildsChanged: if (opened) fixBuild()
+    onShownVersionsChanged: if (visible) syncVersion()
+    onLoaderChoicesChanged: if (visible) fixBuild()
+    onBuildsChanged: if (visible) fixBuild()
 
     Connections {
         target: dialog.game
-        enabled: dialog.opened
+        enabled: dialog.visible
         function onFinished(ok) {
             dialog.close()
         }

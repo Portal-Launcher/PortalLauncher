@@ -33,7 +33,7 @@ Dialog {
 
     Connections {
         target: dialog.transfer
-        enabled: dialog.opened
+        enabled: dialog.visible
         function onCopied(made) {
             dialog.close()
             dialog.copied(made)
