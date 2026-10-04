@@ -736,14 +736,14 @@ Item {
                             iconName: "upload"
                             text: qsTr("Push update")
                             enabled: sharePanel.sharing.pendingChanges > 0
-                            onClicked: sharePanel.sharing.push()
+                            onClicked: App.pages.indexOf("friends") >= 0 ? tab.host.share("update") : sharePanel.sharing.push()
                         }
                         Button {
                             visible: sharePanel.sharing.role === "member"
                             iconName: "download"
                             text: sharePanel.hasMembers ? qsTr("Get update") : qsTr("Check for update")
                             enabled: !sharePanel.hasMembers || sharePanel.sharing.updateAvailable
-                            onClicked: sharePanel.sharing.pull()
+                            onClicked: App.pages.indexOf("friends") >= 0 ? tab.host.share("update") : sharePanel.sharing.pull()
                         }
                         Button {
                             visible: sharePanel.sharing.role === "owner"

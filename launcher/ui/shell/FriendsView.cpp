@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "FriendsView.h"
+
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QSet>
+
+#include <algorithm>
+
+#include "FriendsBackend.h"
+#include "ShellWindow.h"
+
+namespace Portal {
+
+Friends* FriendsView::s_source = nullptr;
+
+// A view made by QML reads the friends of the window it is made in.
+FriendsView::FriendsView(QObject* parent) : FriendsView(s_source ? s_source : Friends::forWindow(Window::active()), parent) {}
+
+FriendsView::FriendsView(Friends* source, QObject* parent) : QAbstractListModel(parent), m_source(source)
+{
+    connectSource();
+    rebuild(false);
+}
+
+void FriendsView::connectSource()
+{
+    if (!m_source)
+        return;
+    connect(m_source, &Friends::changed, this, [this] { rebuild(true); });
+    // Another account, or none, is a different list altogether.
+    connect(m_source, &Friends::sessionChanged, this, [this] { rebuild(false); });
+}
+
+int FriendsView::rowCount(const QModelIndex& parent) const
+{
+    return parent.isValid() ? 0 : static_cast<int>(m_rows.size());
+}
+
+QHash<int, QByteArray> FriendsView::roleNames() const
+{
+    return { { KeyRole, "key" },
+             { KindRole, "kind" },
+             { SectionRole, "section" },
+             { CountRole, "count" },
+             { FoldedRole, "folded" },
+             { UserIdRole, "userId" },
+             { NameRole, "name" },
+             { AvatarRole, "avatar" },
+             { PresenceRole, "presence" },
+             { PlayingRole, "playing" },
+             { InstanceIdRole, "instanceId" },
+             { InviteIdRole, "inviteId" },
+             { ServerRole, "server" },
+             { SinceRole, "since" },
+             { LastSeenRole, "lastSeen" },
+             { FlashAtRole, "flashAt" } };
+}
+
+QVariant FriendsView::data(const QModelIndex& index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size())
+        return {};
+    const Row& row = m_rows.at(index.row());
+    switch (role) {
+        case KeyRole: return row.key;
+        case KindRole: return row.kind;
+        case SectionRole: return row.section;
+        case CountRole: return row.count;
+        case FoldedRole: return row.folded;
+        case UserIdRole: return row.userId;
+        case NameRole: return row.name;
+        case AvatarRole: return row.avatar;
+        case PresenceRole: return row.presence;
+        case PlayingRole: return row.playing;
+        case InstanceIdRole: return row.instanceId;
+        case InviteIdRole: return row.inviteId;
+        case ServerRole: return row.server;
+        case SinceRole: return row.since;
+        case LastSeenRole: return row.lastSeen;
+        case FlashAtRole: return row.flashAt;
+        default: return {};
+    }
+}
+
+QVariantMap FriendsView::toMap(const Row& row)
+{
+    return QVariantMap{ { QStringLiteral("key"), row.key },
+                        { QStringLiteral("kind"), row.kind },
+                        { QStringLiteral("section"), row.section },
+                        { QStringLiteral("count"), row.count },
+                        { QStringLiteral("folded"), row.folded },
+                        { QStringLiteral("userId"), row.userId },
+                        { QStringLiteral("name"), row.name },
+                        { QStringLiteral("avatar"), row.avatar },
+                        { QStringLiteral("presence"), row.presence },
+                        { QStringLiteral("playing"), row.playing },
+                        { QStringLiteral("instanceId"), row.instanceId },
+                        { QStringLiteral("inviteId"), row.inviteId },
+                        { QStringLiteral("server"), row.server },
+                        { QStringLiteral("since"), row.since },
+                        { QStringLiteral("lastSeen"), row.lastSeen },
+                        { QStringLiteral("flashAt"), row.flashAt } };
+}
+
+QVariant FriendsView::get(int row) const
+{
+    if (row < 0 || row >= m_rows.size())
+        return QVariant::fromValue(static_cast<QObject*>(nullptr));
+    return toMap(m_rows.at(row));
+}
+
+int FriendsView::indexOfUser(const QString& userId) const
+{
+    for (int i = 0; i < m_rows.size(); i++) {
+        if (m_rows.at(i).kind == QLatin1String("friend") && m_rows.at(i).userId == userId)
+            return i;
+    }
+    return -1;
+}
+
+void FriendsView::setSearch(const QString& search)
+{
+    if (search == m_search)
+        return;
+    m_search = search;
+    m_words = search.toLower().split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+    emit searchChanged();
+    rebuild(false);
+}
+
+void FriendsView::setFolded(const QString& section, bool value)
+{
+    m_folded.insert(section, value);
+    emit foldedChanged();
+    rebuild(false);
+}
+
+QString FriendsView::title(const QString& section) const
+{
+    if (section == QLatin1String("playing"))
+        return tr("In game now");
+    if (section == QLatin1String("online"))
+        return tr("Online");
+    // With the presence socket down nobody can be called offline.
+    return m_source && !m_source->presenceKnown() ? tr("Friends") : tr("Offline");
+}
+
+bool FriendsView::matches(const QString& name, const QString& playing) const
+{
+    if (m_words.isEmpty())
+        return true;
+    const QString hay = (name + QLatin1Char(' ') + playing).toLower();
+    return std::all_of(m_words.begin(), m_words.end(), [&](const QString& word) { return hay.contains(word); });
+}
+
+QList<FriendsView::Row> FriendsView::wanted()
+{
+    QList<QVariantMap> playing;
+    QList<QVariantMap> online;
+    QList<QVariantMap> offline;
+    if (m_source && m_source->signedIn()) {
+        for (const QVariant& value : m_source->all()) {
+            const QVariantMap person = value.toMap();
+            if (!matches(person.value(QStringLiteral("name")).toString(), person.value(QStringLiteral("playing")).toString()))
+                continue;
+            const QString presence = person.value(QStringLiteral("presence")).toString();
+            (presence == QLatin1String("playing") ? playing : presence == QLatin1String("online") ? online : offline).append(person);
+        }
+    }
+    m_matchCount = static_cast<int>(playing.size() + online.size() + offline.size());
+
+    const auto byName = [](const QVariantMap& a, const QVariantMap& b) {
+        return a.value(QStringLiteral("name")).toString().compare(b.value(QStringLiteral("name")).toString(), Qt::CaseInsensitive) < 0;
+    };
+    // Friends you can join come first, then everyone by name.
+    std::sort(playing.begin(), playing.end(), [&](const QVariantMap& a, const QVariantMap& b) {
+        const bool ja = m_source->canJoin(a);
+        const bool jb = m_source->canJoin(b);
+        return ja != jb ? ja : byName(a, b);
+    });
+    std::sort(online.begin(), online.end(), byName);
+    std::sort(offline.begin(), offline.end(), [&](const QVariantMap& a, const QVariantMap& b) {
+        const double la = a.value(QStringLiteral("lastSeen")).toDouble();
+        const double lb = b.value(QStringLiteral("lastSeen")).toDouble();
+        return la != lb ? la > lb : byName(a, b);
+    });
+
+    const double now = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+    QList<Row> out;
+    QHash<QString, QString> seen;
+    const struct {
+        const char* section;
+        const QList<QVariantMap>* list;
+    } sections[] = { { "playing", &playing }, { "online", &online }, { "offline", &offline } };
+    for (const auto& section : sections) {
+        if (section.list->isEmpty())
+            continue;
+        const QString name = QString::fromLatin1(section.section);
+        const bool folded = m_folded.value(name).toBool() && m_search.isEmpty();
+        Row header;
+        header.key = QStringLiteral("section:") + name;
+        header.kind = QStringLiteral("header");
+        header.section = name;
+        header.count = static_cast<int>(section.list->size());
+        header.folded = folded;
+        header.name = title(name);
+        out.append(header);
+        for (const QVariantMap& person : *section.list) {
+            Row row;
+            row.key = person.value(QStringLiteral("userId")).toString();
+            row.kind = QStringLiteral("friend");
+            row.section = name;
+            row.userId = row.key;
+            row.name = person.value(QStringLiteral("name")).toString();
+            row.avatar = person.value(QStringLiteral("avatar")).toString();
+            row.presence = person.value(QStringLiteral("presence")).toString();
+            row.playing = person.value(QStringLiteral("playing")).toString();
+            row.instanceId = person.value(QStringLiteral("instanceId")).toString();
+            row.inviteId = person.value(QStringLiteral("inviteId")).toString();
+            row.server = person.value(QStringLiteral("server")).toString();
+            row.since = person.value(QStringLiteral("since")).toInt();
+            row.lastSeen = person.value(QStringLiteral("lastSeen")).toDouble();
+            const auto was = m_lastPresence.constFind(row.key);
+            row.flashAt = was != m_lastPresence.constEnd() && *was != row.presence ? now : 0;
+            seen.insert(row.key, row.presence);
+            if (!folded)
+                out.append(row);
+        }
+    }
+    m_lastPresence = seen;
+    return out;
+}
+
+bool FriendsView::same(const Row& a, const Row& b)
+{
+    return a.key == b.key && a.kind == b.kind && a.section == b.section && a.count == b.count && a.folded == b.folded && a.userId == b.userId &&
+           a.name == b.name && a.avatar == b.avatar && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
+           a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt;
+}
+
+void FriendsView::rebuild(bool inPlace)
+{
+    const int before = count();
+    const int matchBefore = m_matchCount;
+    const QList<Row> target = wanted();
+
+    QSet<QString> known;
+    for (const Row& row : std::as_const(m_rows))
+        known.insert(row.key);
+    qsizetype shared = 0;
+    for (const Row& row : target)
+        shared += known.contains(row.key) ? 1 : 0;
+
+    // A different list altogether (another account, a new search) is replaced in one go; moving
+    // rows only makes sense for small changes.
+    if (!inPlace || m_rows.isEmpty() || static_cast<double>(shared) < static_cast<double>(std::max(target.size(), m_rows.size())) * 0.6) {
+        m_settled = false;
+        emit settledChanged();
+        beginResetModel();
+        m_rows = target;
+        endResetModel();
+        m_settled = true;
+        emit settledChanged();
+    } else {
+        QStringList live;
+        for (const Row& row : std::as_const(m_rows))
+            live.append(row.key);
+        QSet<QString> want;
+        for (const Row& row : target)
+            want.insert(row.key);
+
+        for (int i = static_cast<int>(live.size()) - 1; i >= 0; i--) {
+            if (want.contains(live.at(i)))
+                continue;
+            beginRemoveRows(QModelIndex(), i, i);
+            m_rows.removeAt(i);
+            endRemoveRows();
+            live.removeAt(i);
+        }
+        for (int i = 0; i < target.size(); i++) {
+            const QString& key = target.at(i).key;
+            if (i >= live.size() || live.at(i) != key) {
+                const int from = static_cast<int>(live.indexOf(key, i + 1));
+                if (from >= 0) {
+                    beginMoveRows(QModelIndex(), from, from, QModelIndex(), i);
+                    m_rows.move(from, i);
+                    endMoveRows();
+                    live.move(from, i);
+                } else {
+                    beginInsertRows(QModelIndex(), i, i);
+                    m_rows.insert(i, target.at(i));
+                    endInsertRows();
+                    live.insert(i, key);
+                    continue;
+                }
+            }
+            if (!same(m_rows.at(i), target.at(i))) {
+                m_rows[i] = target.at(i);
+                emit dataChanged(index(i), index(i));
+            }
+        }
+    }
+    if (before != count() || matchBefore != m_matchCount)
+        emit countChanged();
+}
+
+}  // namespace Portal

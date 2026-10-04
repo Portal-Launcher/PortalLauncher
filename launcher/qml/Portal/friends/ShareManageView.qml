@@ -25,6 +25,9 @@ Item {
 
     readonly property int memberCount: pack ? pack.members.length : 0
     readonly property int otherCount: Math.max(0, memberCount - 1)
+    // Which version a member runs, when they last played and whether it crashed are things nobody
+    // reports back, so without them the Members tab is a plain list of who is in the pack.
+    readonly property bool board: Sharing.capabilities.memberVersions
     readonly property bool pushing: pack !== null && pack.busy === "pushing"
     readonly property int newUploads: pack ? pack.changes.added.filter(a => a.source === "upload").length : 0
     readonly property var health: pack ? pack.health : null
@@ -74,7 +77,7 @@ Item {
     function push() {
         if (!pack || pack.changeCount === 0 || pushing)
             return
-        Sharing.push(pack, changelog.text.trim())
+        Sharing.push(pack, Sharing.capabilities.changelog ? changelog.text.trim() : "")
         justPushed = true
         changelog.clear()
     }
@@ -114,20 +117,33 @@ Item {
 
                 Label {
                     id: changesTitle
-                    text: !view.pack ? "" : view.pack.changeCount === 1 ? qsTr("1 change since version %1").arg(view.pack.version) : qsTr("%1 changes since version %2").arg(view.pack.changeCount).arg(view.pack.version)
+                    text: !view.pack ? "" : !view.pack.changesKnown ? qsTr("Changed since version %1").arg(view.pack.version) : view.pack.changeCount === 1 ? qsTr("1 change since version %1").arg(view.pack.version) : qsTr("%1 changes since version %2").arg(view.pack.changeCount).arg(view.pack.version)
                     role: "title"
                 }
                 Label {
                     anchors.right: parent.right
                     anchors.baseline: changesTitle.baseline
-                    text: view.pack ? qsTr("Last pushed %1").arg(Social.ago(view.pack.lastPush)) : ""
+                    text: view.pack && view.pack.lastPush > 0 ? qsTr("Last pushed %1").arg(Social.ago(view.pack.lastPush)) : ""
                     role: "small"
                     color: Theme.textDim
+                }
+
+                Label {
+                    visible: view.pack !== null && !view.pack.changesKnown
+                    anchors.top: changesTitle.bottom
+                    anchors.topMargin: 12
+                    width: parent.width
+                    text: qsTr("Mods, resource packs or config files in this instance are not what was pushed last. The launcher wrote down no list for that push, so it cannot say which. Pushing sends the instance as it is now.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.35
                 }
 
                 // As tall as a whole number of rows fits, so no row rests cut off.
                 Rectangle {
                     id: diffFrame
+                    visible: view.pack !== null && view.pack.changesKnown
 
                     readonly property real room: (uploadNote.visible ? uploadNote.y : changelog.y) - 10 - y
 
@@ -200,10 +216,12 @@ Item {
 
                 ShareTextArea {
                     id: changelog
+                    // Modrinth carries no note with a version, so there is nowhere for one to go.
+                    visible: Sharing.capabilities.changelog
                     objectName: "shareChangelog"
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    height: 66
+                    height: visible ? 66 : 0
                     placeholderText: qsTr("Tell members what changed. They see this before the update is applied.")
                 }
             }
@@ -269,7 +287,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: !view.pack ? "" : view.justPushed
                         ? Format.count(view.otherCount, qsTr("Your member gets it the next time they start the pack."), qsTr("All %1 members get it the next time they start the pack."))
-                        : qsTr("Nothing has changed since version %1, pushed %2. Change the mods in this instance, then come back here to send them out.").arg(view.pack.version).arg(Social.ago(view.pack.lastPush))
+                        : view.pack.lastPush > 0 ? qsTr("Nothing has changed since version %1, pushed %2. Change the mods in this instance, then come back here to send them out.").arg(view.pack.version).arg(Social.ago(view.pack.lastPush)) : qsTr("Nothing has changed since version %1. Change the mods in this instance, then come back here to send them out.").arg(view.pack.version)
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -295,7 +313,7 @@ Item {
                     spacing: 8
 
                     Icon {
-                        visible: view.health !== null && view.health.total > 0
+                        visible: view.board && view.health !== null && view.health.total > 0
                         name: view.healthTone === "good" ? "circle-check" : "triangle-alert"
                         size: 16
                         color: view.healthInk
@@ -303,9 +321,9 @@ Item {
                     }
                     Label {
                         objectName: "boardSummary"
-                        text: view.health === null ? "" : view.health.total === 0 ? qsTr("Nobody has joined yet") : Social.healthLine(view.health)
+                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : Format.count(view.health.total, qsTr("1 member"), qsTr("%1 members"))
                         role: "title"
-                        color: view.healthTone === "good" ? Theme.text : view.healthInk
+                        color: !view.board || view.healthTone === "good" ? Theme.text : view.healthInk
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -316,7 +334,7 @@ Item {
                     spacing: 4
 
                     Label {
-                        visible: view.health !== null && view.health.silent > 0 && view.health.total > 0
+                        visible: view.board && view.health !== null && view.health.silent > 0 && view.health.total > 0
                         text: view.health ? Format.count(view.health.silent, qsTr("1 member does not share crashes"), qsTr("%1 members do not share crashes")) : ""
                         role: "small"
                         color: Theme.textDim
@@ -326,6 +344,7 @@ Item {
                         extent: 26
                         iconSize: 14
                         iconName: "info"
+                        visible: view.board
                         tip: qsTr("Crash summaries only come from members who turned them on in their update window.")
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -379,7 +398,7 @@ Item {
 
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.name
-                    Accessible.description: launch ? launch.title : ""
+                    Accessible.description: view.board && launch ? launch.title : ""
 
                     Label {
                         visible: person.modelData.kind === "header"
@@ -449,7 +468,11 @@ Item {
                                     return qsTr("Invited %1").arg(Social.ago(m.sentAt))
                                 if (m.role === "owner")
                                     return qsTr("Shares this pack")
-                                return m.lastPlayed > 0 ? qsTr("Played %1").arg(Social.ago(m.lastPlayed)) : qsTr("Has not played yet")
+                                if (view.board)
+                                    return m.lastPlayed > 0 ? qsTr("Played %1").arg(Social.ago(m.lastPlayed)) : qsTr("Has not played yet")
+                                // What is known about them as a friend, when they are one.
+                                const f = person.friend
+                                return !f ? qsTr("Member") : f.presence === "playing" ? qsTr("Playing %1").arg(f.playing) : f.presence === "online" ? qsTr("Online") : qsTr("Member")
                             }
                             role: "small"
                             color: Theme.textDim
@@ -457,7 +480,7 @@ Item {
 
                         // Which version, and how far behind
                         Item {
-                            visible: person.others
+                            visible: person.others && view.board
                             x: 250
                             width: 104
                             height: parent.height
@@ -480,7 +503,7 @@ Item {
 
                         // Whether the last launch crashed, and the suspect
                         Item {
-                            visible: person.others
+                            visible: person.others && view.board
                             x: 362
                             width: person.crashed ? 146 : 280
                             height: parent.height

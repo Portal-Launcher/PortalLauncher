@@ -19,6 +19,11 @@ T.Popup {
     onOpened: form.focusField()
     onClosed: form.reset()
 
+    // Puts a name in the field, for a link that names someone.
+    function fill(name) {
+        form.fill(name)
+    }
+
     enter: Transition {
         ParallelAnimation {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }

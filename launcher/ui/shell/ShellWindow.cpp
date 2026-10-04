@@ -36,6 +36,7 @@
 #include "SettingsBackend.h"
 #include "SettingsRuntime.h"
 #include "SettingsStorage.h"
+#include "FriendsBackend.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -98,6 +99,7 @@ void registerBackend()
     });
     qmlRegisterSingletonType<Storage>(uri, 1, 0, "Storage", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->storage() : nullptr); });
     qmlRegisterSingletonType<Runtime>(uri, 1, 0, "Runtime", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->runtime() : nullptr); });
+    Friends::registerTypes(uri);
     // Discover is made the first time something asks for it, and lives as long as its window.
     qmlRegisterSingletonType<Discover>(uri, 1, 0, "Discover", [](QQmlEngine*, QJSEngine*) -> QObject* {
         Window* window = Window::active();
