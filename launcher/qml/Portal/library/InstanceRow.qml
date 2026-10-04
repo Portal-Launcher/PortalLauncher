@@ -72,7 +72,12 @@ Item {
     }
     TapHandler {
         onTapped: row.opened()
-        onDoubleTapped: Library.launch(row.instance)
+        // What a double click does is a setting: start the game, or only open the page
+        // (which the first click of the two has already done).
+        onDoubleTapped: {
+            if (Settings.doubleClickAction === "play")
+                Library.launch(row.instance)
+        }
     }
     TapHandler {
         acceptedButtons: Qt.RightButton

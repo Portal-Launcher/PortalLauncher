@@ -27,7 +27,8 @@ Item {
         viewRevision
         return selected !== null && lib.contains(selected) ? selected : null
     }
-    readonly property bool empty: Library.count === 0
+    // Empty only once the instances have been read: they come in after the window opens.
+    readonly property bool empty: Library.loaded && Library.count === 0
 
     readonly property int gutter: 28
     readonly property int gap: 16
@@ -137,7 +138,14 @@ Item {
         if (!holdLayout)
             gridColumns = wantedColumns
     }
-    Component.onCompleted: gridColumns = wantedColumns
+    Component.onCompleted: {
+        gridColumns = wantedColumns
+        view = Settings.libraryView
+    }
+    // The view the library opens in is a setting. Changing it there changes it here
+    // too; switching views here is only for now.
+    property string settingsView: Settings.libraryView
+    onSettingsViewChanged: view = settingsView
 
     // Rebuilding the rows would send the list back to the top. The row that was
     // first in view is written down just before, and put back at the top after.
@@ -227,14 +235,6 @@ Item {
         }
     }
 
-    CreateInstanceDialog {
-        id: createDialog
-        onCreated: instance => {
-            page.selected = instance
-            App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
-        }
-    }
-
     PersonalizeDialog {
         id: personalize
     }
@@ -280,10 +280,7 @@ Item {
     }
 
     function create(how) {
-        if (how === "create")
-            createDialog.open()
-        else
-            page.createRequested(how)
+        page.createRequested(how)
     }
 
     Keys.onPressed: event => {

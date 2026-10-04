@@ -134,7 +134,9 @@ Dialog {
                 Loader {
                     id: pickLoader
                     anchors.fill: parent
-                    active: dialog.view === "pick"
+                    // Only while the dialog shows: the list goes through the whole library, and
+                    // a closed dialog redoing that on every change was part of what a delete cost.
+                    active: dialog.view === "pick" && dialog.visible
                     sourceComponent: SharePickStep {
                         onPicked: instance => dialog.show(instance, "")
                     }

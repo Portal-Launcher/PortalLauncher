@@ -6,14 +6,16 @@ import Portal.Backend
 import "../Format.js" as Format
 import "PaletteData.js" as PaletteData
 
-// Ctrl+K: type to find an instance, a page, a setting, a friend or an action,
-// Enter to run it. Call summon() to open it; warm() builds it ahead of time.
+// Ctrl+K: type to find an instance, a world, a server, a mod, a page, a setting,
+// a friend or an action, Enter to run it. Call summon() to open it; warm() builds
+// it ahead of time.
 T.Popup {
     id: commander
 
     signal navigate(string page, var args)
     signal openInstance(var instance)
     signal newInstanceRequested()
+    signal accountsRequested()
 
     property var results: []
     property real listHeight: 0
@@ -31,6 +33,8 @@ T.Popup {
         { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => commander.newInstanceRequested() },
         { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover", {}) : App.openLegacy("browse") },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", run: () => App.openLegacy("import") },
+        { title: qsTr("Bring in from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
+        { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", run: () => commander.accountsRequested() },
         { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", run: () => App.openLegacy("join") },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", run: () => Theme.dark = !Theme.dark },
@@ -126,6 +130,8 @@ T.Popup {
         const words = input.text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
         const typed = words.length > 0
         const out = []
+        // Mods come after the pages and actions: a word like "create" is more often one of those.
+        const mods = []
 
         for (const e of topInstances(words, typed ? 6 : 4)) {
             const inst = e.inst
@@ -139,6 +145,36 @@ T.Popup {
                 run: () => Library.launch(inst),
                 alt: () => commander.openInstance(inst)
             })
+        }
+
+        // Inside the instances: worlds and servers start the game there, a mod opens where it lives.
+        if (typed) {
+            for (const hit of Palette.find(input.text, 4)) {
+                const inst = Library.byId(hit.instanceId)
+                if (!inst)
+                    continue
+                if (hit.kind === "world") {
+                    out.push({
+                        section: qsTr("Worlds"), title: hit.name, hint: qsTr("in %1").arg(hit.instanceName), icon: "earth", image: "", keys: qsTr("Play"),
+                        run: () => Feed.play({ instanceId: hit.instanceId, kind: "world", name: hit.name, folder: hit.key }),
+                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "worlds" })
+                    })
+                } else if (hit.kind === "server") {
+                    out.push({
+                        section: qsTr("Servers"), title: hit.name, hint: hit.name === hit.key ? qsTr("in %1").arg(hit.instanceName) : qsTr("%1, in %2").arg(hit.key).arg(hit.instanceName),
+                        icon: "server", image: "", keys: qsTr("Play"),
+                        run: () => Feed.play({ instanceId: hit.instanceId, kind: "server", name: hit.name, address: hit.key }),
+                        alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "servers" })
+                    })
+                } else {
+                    mods.push({
+                        section: qsTr("Mods"), title: hit.name, hint: hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName),
+                        icon: "package", image: "", keys: "",
+                        run: () => commander.navigate("instance", { id: hit.instanceId, tab: "content" }),
+                        alt: null
+                    })
+                }
+            }
         }
 
         let count = 0
@@ -171,6 +207,9 @@ T.Popup {
                 out.push({ section: qsTr("Settings"), title: s.title, hint: s.hint, icon: "settings", image: "", keys: "", run: () => commander.navigate("settings", { section: s.section }), alt: null })
             }
         }
+
+        for (const m of mods)
+            out.push(m)
 
         if (typed && available("friends")) {
             count = 0
@@ -248,6 +287,7 @@ T.Popup {
             return
         warmed = true
         buildIndex()
+        Palette.refresh()
         input.clear()
         refresh()
         warming = true
@@ -283,8 +323,19 @@ T.Popup {
             return
         input.clear()
         buildIndex()
+        Palette.refresh()
         refresh()
         input.forceActiveFocus()
+    }
+
+    // What is inside the instances is read off the main thread when the palette opens.
+    // When that brings something new, an open palette with text in it looks again.
+    Connections {
+        target: Palette
+        function onChanged() {
+            if (commander.visible && !commander.warming && input.text.length > 0)
+                commander.refresh()
+        }
     }
 
     enter: Transition {
@@ -358,7 +409,7 @@ T.Popup {
             Label {
                 visible: input.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Search instances, pages, settings and actions")
+                text: qsTr("Search instances, worlds, servers, mods, settings and actions")
                 font.pixelSize: 16
                 color: Theme.textDim
             }
@@ -518,7 +569,7 @@ T.Popup {
                 model: [
                     { keys: "Up Down", what: qsTr("Move") },
                     { keys: "Enter", what: qsTr("Run") },
-                    { keys: "Ctrl Enter", what: qsTr("Open instance page") },
+                    { keys: "Ctrl Enter", what: qsTr("Open in its instance") },
                     { keys: "Esc", what: qsTr("Close") }
                 ]
 

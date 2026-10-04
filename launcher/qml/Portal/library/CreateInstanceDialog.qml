@@ -1,9 +1,12 @@
 import QtQuick
+import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
 // New instance, the short way: a name, a game version, a loader. Everything
-// else has a sensible default and can be changed later.
+// else has a sensible default and can be changed later. The advanced part
+// (closed until asked for) picks an exact loader build, sets the memory, or
+// starts from another instance or a pack file instead of from nothing.
 Dialog {
     id: dialog
 
@@ -14,8 +17,34 @@ Dialog {
     property bool waiting: false
     property string error: ""
 
+    // The advanced part.
+    property bool advanced: false
+    // "" from nothing, "instance" as a copy of `source`, "file" from the pack at `file`
+    property string from: ""
+    property var source: null
+    property string file: ""
+    property bool copyWorlds: true
+    // An exact loader build, or "" for the one the launcher would pick.
+    property string build: ""
+    property bool ownMemory: false
+    property int memoryMb: Settings.memoryMb
+
     signal created(var instance)
 
+    // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance.
+    function start(preset) {
+        open()
+        if (preset && preset.from === "instance") {
+            const inst = Library.byId(preset.sourceId)
+            if (inst) {
+                advanced = true
+                from = "instance"
+                source = inst
+            }
+        }
+    }
+
+    readonly property bool scratch: from === ""
     readonly property bool haveVersions: Catalog.versions.length > 0
     readonly property var shownVersions: Catalog.versions.filter(v => v.kind === "release" || (snapshots.checked && v.kind !== "release"))
     readonly property string mcVersion: versionSelect.currentIndex >= 0 && shownVersions.length > 0 ? shownVersions[versionSelect.currentIndex].id : ""
@@ -23,19 +52,33 @@ Dialog {
     // Catalog.loading here also refreshes the choices once they arrive.
     readonly property var loaderChoices: Catalog.loading ? Catalog.loadersFor(mcVersion).slice(0, 1) : Catalog.loadersFor(mcVersion)
     readonly property var chosenLoader: loaderChoices.find(l => l.loader === loader) || loaderChoices[0]
-    readonly property string suggestedName: loader === "Vanilla" ? qsTr("Minecraft %1").arg(mcVersion) : qsTr("%1 %2").arg(loader).arg(mcVersion)
+    // Every build of the chosen loader for the chosen game version, the usual pick first.
+    readonly property var builds: advanced && scratch && loader !== "Vanilla" && !Catalog.loading ? Catalog.loaderBuilds(loader, mcVersion) : []
+    readonly property string loaderVersion: build.length > 0 && builds.some(b => b.version === build) ? build : chosenLoader.version
+    // The instances a new one can start as a copy of, by name.
+    readonly property var sources: {
+        Library.revision
+        return advanced ? Library.all.slice().sort((a, b) => a.name.localeCompare(b.name)) : []
+    }
+    readonly property string fileName: file.length > 0 ? file.replace(/^.*[\\/]/, "") : ""
+    readonly property string suggestedName: from === "instance" ? (source ? qsTr("%1 copy").arg(source.name) : "")
+        : from === "file" ? ""
+        : loader === "Vanilla" ? qsTr("Minecraft %1").arg(mcVersion) : qsTr("%1 %2").arg(loader).arg(mcVersion)
     // What will be made, as the library will show it: the name, the icon, the version and the
     // cover that name would get. A plain object is enough for a card that cannot be pressed.
-    readonly property string shownName: nameField.text.trim().length > 0 ? nameField.text.trim() : suggestedName
+    readonly property string shownName: nameField.text.trim().length > 0 ? nameField.text.trim()
+        : from === "file" ? (fileName.length > 0 ? fileName.replace(/\.(zip|mrpack)$/i, "") : qsTr("New instance"))
+        : suggestedName.length > 0 ? suggestedName : qsTr("New instance")
+    readonly property bool sourced: from === "instance" && source !== null
     readonly property var preview: ({
         instanceId: "preview",
         name: shownName,
-        icon: icon,
+        icon: sourced ? source.icon : icon,
         cover: Library.defaultCoverFor(shownName),
         coverColor: Library.defaultCoverColorFor(shownName),
-        mcVersion: mcVersion.length > 0 ? mcVersion : qsTr("Loading"),
-        loader: loader,
-        versionKnown: true,
+        mcVersion: sourced ? source.mcVersion : from === "file" ? qsTr("From the file") : from === "instance" ? qsTr("From the instance") : mcVersion.length > 0 ? mcVersion : qsTr("Loading"),
+        loader: sourced ? source.loader : scratch ? loader : "",
+        versionKnown: sourced ? source.versionKnown : true,
         needsAttention: false,
         running: false,
         launching: false,
@@ -47,6 +90,7 @@ Dialog {
         progress: 0,
         playtime: 0
     })
+    readonly property bool canCreate: !waiting && (from === "instance" ? source !== null : from === "file" ? file.length > 0 : haveVersions && mcVersion.length > 0)
 
     title: qsTr("New instance")
     subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
@@ -61,6 +105,14 @@ Dialog {
         versionSelect.currentIndex = 0
         nameField.text = ""
         groupSelect.currentIndex = 0
+        advanced = false
+        from = ""
+        source = null
+        file = ""
+        copyWorlds = true
+        build = ""
+        ownMemory = false
+        memoryMb = Settings.memoryMb
     }
     onOpened: nameField.forceActiveFocus()
 
@@ -69,21 +121,38 @@ Dialog {
         if (!chosenLoader.available)
             loader = "Vanilla"
     }
+    // A build belongs to one loader and one game version.
+    onLoaderChanged: build = ""
+    onMcVersionChanged: build = ""
+    // The instance picked as the source was deleted while the dialog was open.
+    onSourcesChanged: {
+        if (source !== null && sources.indexOf(source) < 0)
+            source = null
+    }
 
     function submit() {
-        if (waiting || !haveVersions || mcVersion.length === 0)
+        if (!canCreate)
             return
         const groups = Library.groups.filter(g => g.name.length > 0)
         error = ""
         waiting = true
-        Library.create({
+        const spec = {
             name: nameField.text.trim().length > 0 ? nameField.text.trim() : suggestedName,
             mcVersion: mcVersion,
             loader: loader,
-            loaderVersion: chosenLoader.version,
-            icon: icon,
-            group: groupSelect.currentIndex > 0 ? groups[groupSelect.currentIndex - 1].name : ""
-        })
+            loaderVersion: loaderVersion,
+            icon: sourced ? "" : icon,
+            group: groupSelect.currentIndex > 0 ? groups[groupSelect.currentIndex - 1].name : "",
+            memoryMb: advanced && ownMemory ? memoryMb : 0,
+            from: from
+        }
+        if (from === "instance") {
+            spec.sourceId = source.instanceId
+            spec.copyWorlds = copyWorlds
+        } else if (from === "file") {
+            spec.file = file
+        }
+        Library.create(spec)
     }
 
     Connections {
@@ -143,7 +212,7 @@ Dialog {
                     id: nameField
                     objectName: "createName"
                     width: parent.width
-                    placeholderText: dialog.suggestedName
+                    placeholderText: dialog.from === "file" ? (dialog.fileName.length > 0 ? dialog.shownName : qsTr("Named after the file")) : dialog.suggestedName
                     onTextEdited: dialog.nameEdited = true
                     Keys.onReturnPressed: dialog.submit()
                 }
@@ -154,6 +223,7 @@ Dialog {
                 spacing: 12
 
                 Column {
+                    visible: dialog.scratch
                     width: (parent.width - 12) / 2
                     spacing: 6
 
@@ -196,7 +266,7 @@ Dialog {
                     }
                 }
                 Column {
-                    width: (parent.width - 12) / 2
+                    width: dialog.scratch ? (parent.width - 12) / 2 : parent.width
                     spacing: 6
 
                     Label {
@@ -214,10 +284,12 @@ Dialog {
 
             CheckBox {
                 id: snapshots
+                visible: dialog.scratch
                 text: qsTr("Show snapshots and old versions")
             }
 
             Column {
+                visible: dialog.scratch
                 width: parent.width
                 spacing: 6
 
@@ -254,13 +326,16 @@ Dialog {
                         const missing = dialog.loaderChoices.filter(l => !l.available)
                         const picked = dialog.loader === "Vanilla"
                             ? qsTr("No mods. You can add a loader later.")
-                            : qsTr("%1 %2, the newest build for %3.").arg(dialog.loader).arg(dialog.chosenLoader.version).arg(dialog.mcVersion)
+                            : dialog.loaderVersion === dialog.chosenLoader.version
+                                ? qsTr("%1 %2, the newest build for %3.").arg(dialog.loader).arg(dialog.chosenLoader.version).arg(dialog.mcVersion)
+                                : qsTr("%1 %2, picked by hand.").arg(dialog.loader).arg(dialog.loaderVersion)
                         return missing.length > 0 ? picked + " " + missing[0].why + "." : picked
                     }
                 }
             }
 
             Column {
+                visible: !dialog.sourced && dialog.from !== "file"
                 width: parent.width
                 spacing: 6
 
@@ -274,6 +349,180 @@ Dialog {
                     items: Catalog.icons.slice(0, 20)
                     current: dialog.icon
                     onPicked: url => dialog.icon = url
+                }
+            }
+
+            // The advanced part: closed until somebody wants it.
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.line
+            }
+            Button {
+                objectName: "createAdvanced"
+                variant: "ghost"
+                size: "sm"
+                iconName: dialog.advanced ? "chevron-down" : "chevron-right"
+                text: qsTr("Advanced")
+                Accessible.description: dialog.advanced ? qsTr("Shown") : qsTr("Hidden")
+                onClicked: dialog.advanced = !dialog.advanced
+            }
+
+            Column {
+                visible: dialog.advanced
+                width: parent.width
+                spacing: 14
+
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Start from")
+                        role: "caption"
+                        color: Theme.textMuted
+                    }
+                    Segmented {
+                        objectName: "createFrom"
+                        value: dialog.from
+                        options: [
+                            { value: "", label: qsTr("Nothing") },
+                            { value: "instance", label: qsTr("Another instance") },
+                            { value: "file", label: qsTr("A file") }
+                        ]
+                        onPicked: v => dialog.from = v
+                    }
+
+                    Row {
+                        visible: dialog.from === "instance"
+                        width: parent.width
+                        spacing: 12
+
+                        Select {
+                            id: sourceSelect
+                            objectName: "createSource"
+                            width: Math.min(300, parent.width - copyWorldsBox.width - 12)
+                            searchable: dialog.sources.length > 8
+                            model: dialog.sources.map(i => i.name)
+                            currentIndex: dialog.source ? dialog.sources.indexOf(dialog.source) : -1
+                            displayText: dialog.source ? dialog.source.name : qsTr("Pick an instance")
+                            onActivated: index => dialog.source = dialog.sources[index]
+                        }
+                        CheckBox {
+                            id: copyWorldsBox
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Copy its worlds")
+                            checked: dialog.copyWorlds
+                            onToggled: dialog.copyWorlds = checked
+                        }
+                    }
+                    Row {
+                        visible: dialog.from === "file"
+                        width: parent.width
+                        spacing: 12
+
+                        Button {
+                            objectName: "createChooseFile"
+                            iconName: "folder-open"
+                            text: dialog.file.length > 0 ? qsTr("Choose another") : qsTr("Choose a file")
+                            onClicked: {
+                                const picked = LibraryJobs.choosePackFile()
+                                if (picked.length > 0)
+                                    dialog.file = picked
+                            }
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x
+                            text: dialog.file.length > 0 ? dialog.fileName : qsTr("A .mrpack, a CurseForge zip or an exported instance.")
+                            color: dialog.file.length > 0 ? Theme.text : Theme.textDim
+                            elide: Text.ElideMiddle
+                        }
+                    }
+                    Label {
+                        visible: !dialog.scratch
+                        width: parent.width
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: dialog.from === "instance"
+                            ? qsTr("The game version, loader, mods and settings come from the instance you pick. Its hours played are not carried over.")
+                            : qsTr("The game version, loader and mods come from the file. Files a pack marks as optional are left switched off.")
+                    }
+                }
+
+                Column {
+                    visible: dialog.scratch && dialog.loader !== "Vanilla"
+                    width: parent.width
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("%1 build").arg(dialog.loader)
+                        role: "caption"
+                        color: Theme.textMuted
+                    }
+                    Select {
+                        objectName: "createBuild"
+                        width: Math.min(300, parent.width)
+                        searchable: dialog.builds.length > 12
+                        model: dialog.builds.map((b, i) => i === 0 ? qsTr("%1 (the usual pick)").arg(b.version) : b.recommended ? qsTr("%1 (recommended)").arg(b.version) : b.version)
+                        currentIndex: {
+                            const at = dialog.builds.findIndex(b => b.version === dialog.build)
+                            return at < 0 ? 0 : at
+                        }
+                        onActivated: index => dialog.build = index === 0 ? "" : dialog.builds[index].version
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Memory")
+                        role: "caption"
+                        color: Theme.textMuted
+                    }
+                    CheckBox {
+                        objectName: "createOwnMemory"
+                        text: qsTr("Give this instance its own limit")
+                        checked: dialog.ownMemory
+                        onToggled: dialog.ownMemory = checked
+                    }
+                    Row {
+                        visible: dialog.ownMemory
+                        width: parent.width
+                        spacing: 12
+
+                        Slider {
+                            id: memorySlider
+                            objectName: "createMemory"
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(300, parent.width - 110)
+                            from: 1024
+                            to: Math.max(2048, Settings.systemMemoryMb)
+                            stepSize: 256
+                            snapMode: T.Slider.SnapAlways
+                            value: dialog.memoryMb
+                            onMoved: dialog.memoryMb = Math.round(value)
+                            Accessible.name: qsTr("Memory for the game")
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("%1 MB").arg(Number(dialog.memoryMb).toLocaleString(Qt.locale(), "f", 0))
+                            role: "meta"
+                        }
+                    }
+                    Label {
+                        width: parent.width
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: dialog.ownMemory ? qsTr("The most memory the game may take. This computer has %1 MB.").arg(Number(Settings.systemMemoryMb).toLocaleString(Qt.locale(), "f", 0))
+                                               : qsTr("It follows the launcher's setting, %1 MB now.").arg(Number(Settings.memoryMb).toLocaleString(Qt.locale(), "f", 0))
+                    }
                 }
             }
 
@@ -298,10 +547,10 @@ Dialog {
         Button {
             objectName: "createConfirm"
             variant: "primary"
-            iconName: "plus"
-            text: qsTr("Create")
+            iconName: dialog.from === "instance" ? "copy" : "plus"
+            text: dialog.from === "instance" ? qsTr("Make the copy") : qsTr("Create")
             busy: dialog.waiting
-            enabled: dialog.haveVersions && !dialog.waiting
+            enabled: dialog.canCreate
             onClicked: dialog.submit()
         }
     ]

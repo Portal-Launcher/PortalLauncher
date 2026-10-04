@@ -41,7 +41,8 @@ FocusScope {
     }
     property var friends: friendsOn && Friends.signedIn ? Friends.online : []
 
-    readonly property bool empty: Library.count === 0
+    // Empty only once the instances have been read: they come in after the window opens.
+    readonly property bool empty: Library.loaded && Library.count === 0
     readonly property var heroInstance: recents.length > 0 ? recents[0] : null
     readonly property var shelfInstances: recents.slice(1)
 
@@ -86,7 +87,7 @@ FocusScope {
                 if (item === packs[0])
                     out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
             } else if (item.kind === "updates") {
-                const stale = Library.all.filter(i => i.updateCount > 0).sort((a, b) => b.updateCount - a.updateCount)
+                const stale = Library.updates.slice().sort((a, b) => b.updateCount - a.updateCount)
                 out.push({ itemId: item.itemId, kind: "updates", updates: item.updates, instances: item.instances, names: listNames(stale.map(i => i.name)) })
             } else {
                 out.push(item)

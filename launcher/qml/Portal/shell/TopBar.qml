@@ -11,18 +11,18 @@ Item {
     property bool canGoBack: false
     property bool canGoForward: false
     property bool sidebarCompact: false
-    // A message is showing in the dock (see Toasts).
-    property bool toasting: false
-
-    // The dock is the strip between the search button and the activity buttons. When
-    // there is not much of it the search button folds to its icon while a message shows.
-    readonly property real searchFull: Math.max(220, Math.min(460, bar.width - 122 - controls.width - 24))
-    readonly property real searchWidth: toasting && bar.width - 122 - searchFull - controls.width - 24 < 380 ? Theme.controlHeight : searchFull
+    // Messages have a lane of their own (see Toasts): the strip between the search button
+    // and the activity buttons, which is kept free whether or not a message is showing.
+    // The search button gets what is left, and where that is too little it is its icon.
+    // Nothing here depends on a message being up, so one arriving moves nothing.
+    readonly property real laneMin: 320
+    readonly property real room: bar.width - 122 - controls.width - 24
+    readonly property real searchWidth: room - 12 - laneMin >= 200 ? Math.min(460, room - 12 - laneMin) : Theme.controlHeight
     readonly property real laneX: 122 + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
     // Instances with a pack update waiting; the bell and its list come from this.
-    readonly property var pending: Library.all.filter(i => i.updateCount > 0)
+    readonly property var pending: Library.updates
 
     signal back()
     signal forward()
@@ -87,10 +87,6 @@ Item {
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: bar.paletteRequested()
-
-        Behavior on width {
-            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Search or run a command")

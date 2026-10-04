@@ -10,11 +10,16 @@ Item {
     property color color: Theme.accent
     property bool running: true
     property real thickness: Math.max(1.5, size / 9)
+    // Turns in eight steps a second instead of smoothly. For a mark that sits on a page
+    // for seconds (waiting for a server to answer): a smooth turn redraws the whole
+    // window every frame for as long as it shows.
+    property bool calm: false
 
     width: size
     height: size
 
     Shape {
+        id: turner
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
@@ -39,7 +44,14 @@ Item {
             to: 360
             duration: 800
             loops: Animation.Infinite
-            running: spinner.running && spinner.visible && !Pace.asleep
+            running: !spinner.calm && spinner.running && spinner.visible && !Pace.asleep
         }
+    }
+
+    Timer {
+        interval: 125
+        repeat: true
+        running: spinner.calm && spinner.running && spinner.visible && !Pace.asleep
+        onTriggered: turner.rotation = (turner.rotation + 45) % 360
     }
 }

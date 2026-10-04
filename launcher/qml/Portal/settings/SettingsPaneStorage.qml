@@ -132,7 +132,8 @@ SettingsSection {
                         required property var modelData
                         required property int index
 
-                        width: parent.width
+                        // A row that is being taken away has no parent for a moment.
+                        width: parent ? parent.width : 0
                         row: modelData
                         maxBytes: Storage.instances.length > 0 ? Storage.instances[0].bytes : 1
                         first: index === 0

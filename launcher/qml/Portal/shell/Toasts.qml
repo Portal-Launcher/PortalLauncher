@@ -4,18 +4,20 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
-// Short messages, one at a time, docked in the top bar between the search button
-// and the activity buttons: the one strip of the window with nothing to press
-// under it. They live in the overlay, so a dialog's scrim does not dim them.
+// Short messages, one at a time, in a lane of their own: the strip of the top bar
+// between the search button and the activity buttons, which the bar keeps free for
+// them. A message is never wider or taller than that lane, so it cannot sit on a
+// control. They live in the overlay, so a dialog's scrim does not dim them.
 // A message can carry one button (App.toastAction); pressing it tells the app
 // which message it was.
 T.Popup {
     id: host
 
-    // Where the dock is, in window coordinates; the top bar says.
+    // Where the lane is, in window coordinates; the top bar says.
     property real laneX: 0
     property real laneY: 4
     property real laneWidth: 420
+    property real laneHeight: 44
 
     readonly property bool showing: current !== null
     property var current: null
@@ -60,8 +62,8 @@ T.Popup {
     x: laneX
     y: laneY
     z: 1000
-    width: Math.max(160, Math.min(440, laneWidth))
-    implicitHeight: panelHeight
+    width: Math.min(520, laneWidth)
+    implicitHeight: laneHeight
     padding: 0
     modal: false
     focus: false
@@ -69,8 +71,9 @@ T.Popup {
 
     readonly property bool hasAction: current !== null && current.actionLabel.length > 0
     readonly property color tone: current === null ? Theme.info : current.kind === "error" ? Theme.danger : current.kind === "success" ? Theme.positive : current.kind === "warning" ? Theme.warning : Theme.info
-    // One line of title and up to two of detail fit under the top bar's own height.
-    readonly property real panelHeight: Math.max(44, Math.min(60, body.implicitHeight + 16))
+    // The lane has room for the title and one line of detail. A detail that is cut
+    // short is read in full by hovering the message, which also holds it.
+    readonly property bool clipped: detailLabel.truncated || titleLabel.truncated
 
     enter: Transition {
         ParallelAnimation {
@@ -145,21 +148,25 @@ T.Popup {
             spacing: 1
 
             Label {
+                id: titleLabel
                 width: parent.width
                 text: host.current === null ? "" : host.current.title
                 role: "strong"
                 elide: Text.ElideRight
             }
             Label {
+                id: detailLabel
                 visible: host.current !== null && host.current.detail.length > 0
                 width: parent.width
                 text: host.current === null ? "" : host.current.detail
                 role: "small"
                 color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                maximumLineCount: 2
                 elide: Text.ElideRight
             }
+        }
+        Tip {
+            text: host.current === null ? "" : detailLabel.truncated ? host.current.detail : host.current.title
+            shown: hold.hovered && host.clipped && !act.hovered
         }
         Button {
             id: act
