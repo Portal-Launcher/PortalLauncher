@@ -39,11 +39,13 @@
 #include <minecraft/mod/DataPackFolderModel.h>
 #include <QDir>
 #include <QProcess>
+#include <memory>
 #include "BaseInstance.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/mod/Mod.h"
 
 class ModFolderModel;
+class RuntimeLaunch;
 class ResourceFolderModel;
 class ResourcePackFolderModel;
 class ShaderPackFolderModel;
@@ -122,6 +124,12 @@ class MinecraftInstance : public BaseInstance {
     QList<ResourceFolderModel*> resourceLists();
     WorldList* worldList();
 
+    //////  Portal Runtime //////
+    /// What Portal Runtime does for the launch being prepared or running, null when it is off for this instance
+    std::shared_ptr<RuntimeLaunch> runtimeLaunch() const { return m_runtimeLaunch; }
+    /// The next launch starts with the game held at its window until it is released
+    void requestWarmLaunch() { m_warmLaunchRequested = true; }
+
     //////  Launch stuff //////
     QList<Task::Ptr> createUpdateTask() override;
     LaunchTask* createLaunchTask(AuthSessionPtr account, MinecraftTarget::Ptr targetToJoin) override;
@@ -171,4 +179,6 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<TexturePackFolderModel> m_texture_pack_list;
     std::unique_ptr<DataPackFolderModel> m_data_pack_list;
     std::unique_ptr<WorldList> m_world_list;
+    std::shared_ptr<RuntimeLaunch> m_runtimeLaunch;
+    bool m_warmLaunchRequested = false;
 };

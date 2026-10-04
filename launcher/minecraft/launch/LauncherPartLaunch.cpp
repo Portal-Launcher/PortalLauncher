@@ -42,6 +42,7 @@
 #include "FileSystem.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/RuntimeLaunch.h"
 
 #if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
 #include "gamemode_client.h"
@@ -66,6 +67,25 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
 
     connect(&m_process, &LoggedProcess::log, this, &LauncherPartLaunch::logLines);
     connect(&m_process, &LoggedProcess::stateChanged, this, &LauncherPartLaunch::on_state);
+
+    // Portal Runtime reads the launch markers out of the game's output and says what it did in the console
+    if (auto runtime = parent->instance()->runtimeLaunch()) {
+        connect(&m_process, &LoggedProcess::log, runtime.get(), &RuntimeLaunch::onGameLog);
+        connect(runtime.get(), &RuntimeLaunch::log, this, &LauncherPartLaunch::logLine);
+    }
+}
+
+void LauncherPartLaunch::portalFinished()
+{
+    if (m_portalFinished)
+        return;
+    m_portalFinished = true;
+    if (auto runtime = m_parent->instance()->runtimeLaunch()) {
+        for (const auto& line : runtime->processEnded()) {
+            qInfo().noquote() << line;
+            emit logLine(line, MessageLevel::Launcher);
+        }
+    }
 }
 
 void LauncherPartLaunch::executeTask()
@@ -170,12 +190,14 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         }
         case LoggedProcess::Aborted:
         case LoggedProcess::Crashed: {
+            portalFinished();
             m_parent->setPid(-1);
             m_parent->instance()->setMinecraftRunning(false);
             emitFailed(tr("Game crashed."));
             return;
         }
         case LoggedProcess::Finished: {
+            portalFinished();
             auto* instance = m_parent->instance();
             if (instance->settings()->get("CloseAfterLaunch").toBool()) {
                 APPLICATION->showMainWindow();
@@ -200,6 +222,13 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             m_parent->setPid(m_process.processId());
             // send the launch script to the launcher part
             m_process.write(m_launchScript.toUtf8());
+
+            if (auto runtime = m_parent->instance()->runtimeLaunch()) {
+                for (const auto& line : runtime->processStarted(m_process.processId())) {
+                    qInfo().noquote() << line;
+                    emit logLine(line, MessageLevel::Launcher);
+                }
+            }
 
             mayProceed = true;
             emit readyForLaunch();

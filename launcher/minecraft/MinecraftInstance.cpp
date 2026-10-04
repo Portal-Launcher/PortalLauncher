@@ -68,9 +68,11 @@
 #include "minecraft/launch/ModMinecraftJar.h"
 #include "minecraft/launch/PrintInstanceInfo.h"
 #include "minecraft/launch/ReconstructAssets.h"
+#include "minecraft/launch/RuntimePrepare.h"
 #include "minecraft/launch/ScanModFolders.h"
 #include "minecraft/launch/VerifyJavaInstall.h"
 
+#include "minecraft/RuntimeLaunch.h"
 #include "minecraft/update/AssetUpdateTask.h"
 #include "minecraft/update/FoldersTask.h"
 #include "minecraft/update/LegacyFMLLibrariesTask.h"
@@ -627,8 +629,10 @@ QStringList MinecraftInstance::javaArguments()
     args << "-Duser.language=en";
 
     // tuned GC preset goes before custom args so the user's own flags win; skipped
-    // outright if the custom args pick a collector (conflicting collectors are fatal)
-    if (settings()->get("OptimizedGcArgs").toBool() && getJavaVersion().major() >= 8 &&
+    // outright if the custom args pick a collector (conflicting collectors are fatal).
+    // Portal Runtime's own tuned arguments replace it when they are on
+    const bool portalJava = m_runtimeLaunch && m_runtimeLaunch->tunesJava();
+    if (!portalJava && settings()->get("OptimizedGcArgs").toBool() && getJavaVersion().major() >= 8 &&
         !JavaCommon::argsSelectGarbageCollector(settings()->get("JvmArgs").toString())) {
         args.append(JavaCommon::optimizedGcArgs(settings()->get("OptimizedGcPreset").toString(), getJavaVersion().major()));
     }
@@ -689,6 +693,10 @@ QStringList MinecraftInstance::javaArguments()
     if (javaVersion.isModular() && shouldApplyOnlineFixes())
         // allow reflective access to java.net - required by the skin fix
         args << "--add-opens" << "java.base/java.net=ALL-UNNAMED";
+
+    // Portal Runtime: its memory and collector flags, the agent and the loader hook for managed mods
+    if (m_runtimeLaunch)
+        args = m_runtimeLaunch->adjustJavaArguments(args);
 
     return args;
 }
@@ -881,6 +889,13 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
     for (auto param : processMinecraftArgs(session, nullptr /* When using a launch script, the server parameters are handled by it*/
                                            )) {
         launchScript += "param " + param + "\n";
+    }
+
+    // Portal Runtime: the loader's own arguments for mods it was handed from outside the mods folder
+    if (m_runtimeLaunch) {
+        for (const auto& param : m_runtimeLaunch->gameParameters()) {
+            launchScript += "param " + param + "\n";
+        }
     }
 
     // window size, title and state, legacy
@@ -1187,6 +1202,13 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     auto process = LaunchTask::create(this);
     auto pptr = process.get();
 
+    // Portal Runtime exists for a launch only when its master switch is on for this instance
+    m_runtimeLaunch.reset();
+    const bool warm = std::exchange(m_warmLaunchRequested, false);
+    if (const auto runtimeSwitches = RuntimeSwitches::read(settings()); runtimeSwitches.boost) {
+        m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm);
+    }
+
     APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
 
     // print a header
@@ -1270,6 +1292,11 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // Scan mods folders for mods
     {
         process->appendStep(makeShared<ScanModFolders>(pptr));
+    }
+
+    // Portal Runtime decides the Java arguments, the agent and the managed mods
+    if (m_runtimeLaunch) {
+        process->appendStep(makeShared<RuntimePrepare>(pptr));
     }
 
     // make sure we have enough RAM, warn the user if we don't

@@ -281,6 +281,8 @@ set(MINECRAFT_SOURCES
     minecraft/launch/MinecraftTarget.h
     minecraft/launch/PrintInstanceInfo.cpp
     minecraft/launch/PrintInstanceInfo.h
+    minecraft/launch/RuntimePrepare.cpp
+    minecraft/launch/RuntimePrepare.h
     minecraft/launch/ReconstructAssets.cpp
     minecraft/launch/ReconstructAssets.h
     minecraft/launch/ScanModFolders.cpp
@@ -408,6 +410,8 @@ set(MINECRAFT_SOURCES
 
 # Portal Runtime: the performance layer (JVM flags, mod layer, GPU, process tuning, launch timeline)
 set(RUNTIME_SOURCES
+    minecraft/RuntimeLaunch.cpp
+    minecraft/RuntimeLaunch.h
     minecraft/runtime/Benchmark.cpp
     minecraft/runtime/Benchmark.h
     minecraft/runtime/BisectPlanner.cpp
