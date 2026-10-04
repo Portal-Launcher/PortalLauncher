@@ -93,7 +93,7 @@ QString packOptOuts(const QHash<QString, Categories>& optOuts)
 {
     QStringList entries;
     for (auto it = optOuts.constBegin(); it != optOuts.constEnd(); ++it) {
-        const QString ids = categoryList(it.value());
+        QString ids = categoryList(it.value());
         if (!ids.isEmpty())
             entries.append(pack(it.key()) + QLatin1Char('=') + ids.replace(QLatin1Char(','), QLatin1Char('|')));
     }
@@ -564,6 +564,10 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     const HarvestResult taken = trial.harvest(source->participant(), QDateTime());
     if (taken.outcome == Outcome::Failed) {
         review.problems.append(describeProblem(source->participant(), taken.error));
+        return review;
+    }
+    if (taken.outcome == Outcome::NotStartedYet) {
+        review.problems.append(QObject::tr("%1 has not been played yet, so it has no settings to copy. Pick another instance to start from.").arg(source->name));
         return review;
     }
     for (const Facts& facts : instances) {

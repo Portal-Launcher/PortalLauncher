@@ -1,18 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /*
- *  The launcher's side of settings sync, without a game: the launch hooks and the
- *  settings page's operations, run against temporary instance folders. This is the
- *  logic the launch step calls, so what is checked here is what a launch does.
+ *  The launcher's side of settings sync, without a game: the launch hooks, the
+ *  settings page's operations, and the launch step itself inside a real launch
+ *  task, all against temporary instance folders.
  */
+// the launcher's headers come first: the test support pulls in windows.h, whose macros break some of them
+#include "QObjectPtr.h"
+#include "launch/LaunchStep.h"
+#include "launch/LaunchTask.h"
+#include "launch/LogModel.h"
+
 #include "SyncTestSupport.h"
 
 #include <QDir>
 #include <QFile>
 #include <QSignalSpy>
 
+#include <algorithm>
+#include <functional>
 #include <memory>
 
 #include "minecraft/ServersDat.h"
+#include "minecraft/sync/SyncLaunchStep.h"
 #include "minecraft/sync/SyncService.h"
 #include "settings/INISettingsObject.h"
 
@@ -66,6 +75,71 @@ struct Fixture {
         return p;
     }
 };
+
+// The launcher's own launch task with nothing in it that needs an instance object or a game:
+// the steps run in order and are finalized in reverse, exactly as in a real launch.
+class BareLaunch : public LaunchTask {
+   public:
+    BareLaunch() : LaunchTask(nullptr) { m_logModel.reset(new LogModel()); }
+
+    void executeTask() override
+    {
+        state = LaunchTask::Running;
+        onStepFinished();
+    }
+
+    QStringList log() const
+    {
+        QStringList lines;
+        for (int row = 0; row < m_logModel->rowCount(); ++row)
+            lines.append(m_logModel->data(m_logModel->index(row), Qt::DisplayRole).toString());
+        return lines;
+    }
+
+   protected:
+    void emitSucceeded() override { Task::emitSucceeded(); }
+    void emitFailed(QString reason) override { Task::emitFailed(reason); }
+};
+
+// Stands in for the step that starts the game: it does to the game folder what a session would,
+// and ends the way the game ended.
+class PretendGame : public LaunchStep {
+   public:
+    PretendGame(LaunchTask* parent, std::function<bool()> play) : LaunchStep(parent), m_play(std::move(play)) {}
+
+    void executeTask() override
+    {
+        if (!m_play || m_play())
+            emitSucceeded();
+        else
+            emitFailed(QStringLiteral("The game crashed"));
+    }
+
+   private:
+    std::function<bool()> m_play;
+};
+
+struct Launched {
+    bool succeeded = false;
+    QString error;
+    QStringList log;
+};
+
+Launched launch(Service* service, const Participant& instance, const std::function<bool()>& play = {})
+{
+    BareLaunch task;
+    auto sync = makeShared<SyncLaunchStep>(&task);
+    sync->setSubject(service, toFacts(instance));
+    task.appendStep(sync);
+    task.appendStep(makeShared<PretendGame>(&task, play));
+    task.start();
+    return { task.wasSuccessful(), task.failReason(), task.log() };
+}
+
+bool mentionsSync(const QStringList& log)
+{
+    return std::any_of(log.cbegin(), log.cend(), [](const QString& line) { return line.contains(QLatin1String("Settings sync")); });
+}
 
 }  // namespace
 
@@ -472,6 +546,125 @@ class SyncLaunchTest : public QObject {
         QVERIFY(batches.first().automatic);
         // the undone value is still held back after a restart
         QCOMPARE(service.beforeLaunch(toFacts(b)).changed, 0);
+    }
+
+    // ---- the launch step itself, inside the launcher's launch task ------------------------
+
+    void step_copiesBeforeTheGameStartsAndCollectsAfterItExits()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const QString file = QStringLiteral("options.txt");
+        // one session each in which nothing is changed: sync only learns what they look like
+        QVERIFY(launch(f.service.get(), a).succeeded);
+        QVERIFY(launch(f.service.get(), b).succeeded);
+        QCOMPARE(Rig::read(b, file), Testing::fixture(QStringLiteral("options-1.21.1.txt")));
+
+        // the player changes the field of view while a runs
+        const Launched first = launch(f.service.get(), a, [&] { return Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25")); });
+        QVERIFY(first.succeeded);
+        QVERIFY(mentionsSync(first.log));
+
+        // b then starts with that value already in its file, and with the old file in its own backups
+        const QByteArray bBefore = Rig::read(b, file);
+        QByteArray seenByTheGame;
+        const Launched second = launch(f.service.get(), b, [&] {
+            seenByTheGame = Rig::read(b, file);
+            return true;
+        });
+        QVERIFY(second.succeeded);
+        QCOMPARE(Testing::valueOf(seenByTheGame, QStringLiteral("fov")), QStringLiteral("0.25"));
+        QCOMPARE(Testing::changedKeys(bBefore, seenByTheGame), QStringList({ QStringLiteral("fov") }));
+        QVERIFY(mentionsSync(second.log));
+        QCOMPARE(backupFolders(f.rig, b).size(), 1);
+        QVERIFY(backupFolders(f.rig, a).isEmpty());
+    }
+
+    void step_collectsWhatACrashedGameSaved()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const QString file = QStringLiteral("options.txt");
+        QVERIFY(launch(f.service.get(), a).succeeded);
+        QVERIFY(launch(f.service.get(), b).succeeded);
+
+        const Launched crashed = launch(f.service.get(), a, [&] {
+            Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+            return false;
+        });
+        // the launch fails for the game's reason, not for anything sync did
+        QVERIFY(!crashed.succeeded);
+        QCOMPARE(crashed.error, QStringLiteral("The game crashed"));
+
+        QVERIFY(launch(f.service.get(), b).succeeded);
+        QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.25"));
+    }
+
+    void step_doesNothingWhileSyncIsOffOrTheInstanceSitsOut()
+    {
+        Fixture f;
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const QString file = QStringLiteral("options.txt");
+        const QByteArray before = Rig::read(b, file);
+
+        bool played = false;
+        const Launched off = launch(f.service.get(), a, [&] {
+            played = true;
+            return Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        });
+        QVERIFY(off.succeeded);
+        QVERIFY(played);
+        QVERIFY(off.log.isEmpty());
+        QVERIFY(!QDir(f.rig.dir.filePath(QStringLiteral("sync"))).exists());
+
+        // on, but only for a: b is launched and left exactly as it is
+        f.turnOn([&](Options& o) {
+            o.scope = QStringLiteral("chosen");
+            o.chosen = { a.id };
+        });
+        QVERIFY(launch(f.service.get(), a).succeeded);
+        QVERIFY(launch(f.service.get(), a, [&] { return Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.75")); }).succeeded);
+        const Launched out = launch(f.service.get(), b);
+        QVERIFY(out.succeeded);
+        QVERIFY(out.log.isEmpty());
+        QCOMPARE(Rig::read(b, file), before);
+        QVERIFY(!QDir(backupRootOfInstance(f.rig, b)).exists());
+    }
+
+    void step_letsTheGameStartWhenSyncCannotWork()
+    {
+        Rig rig;
+        // the data folder is a file, so nothing can be stored
+        const QString blocker = rig.dir.filePath(QStringLiteral("sync"));
+        QVERIFY(writeFile(blocker, "in the way"));
+        INISettingsObject settings(rig.dir.filePath(QStringLiteral("prismlauncher.cfg")));
+        Service service(&settings, blocker);
+        Options options;
+        options.enabled = true;
+        service.setOptions(options);
+        Participant a = rig.instance(QStringLiteral("a"), QStringLiteral("1.21.1"));
+        Rig::write(a, QStringLiteral("options.txt"), Testing::fixture(QStringLiteral("options-1.21.1.txt")));
+        const QByteArray before = Rig::read(a, QStringLiteral("options.txt"));
+
+        bool played = false;
+        const Launched result = launch(&service, a, [&] {
+            played = true;
+            return true;
+        });
+        QVERIFY(result.succeeded);
+        QVERIFY(played);
+        QVERIFY(mentionsSync(result.log));
+        QCOMPARE(Rig::read(a, QStringLiteral("options.txt")), before);
+
+        // an instance with no game folder to speak of is launched all the same
+        Participant nowhere;
+        nowhere.id = QStringLiteral("nowhere");
+        QVERIFY(launch(&service, nowhere).succeeded);
     }
 };
 

@@ -7,6 +7,13 @@
 
 SyncLaunchStep::SyncLaunchStep(LaunchTask* parent) : LaunchStep(parent) {}
 
+void SyncLaunchStep::setSubject(Sync::Service* service, const Sync::Facts& facts)
+{
+    m_service = service;
+    m_facts = facts;
+    m_given = true;
+}
+
 void SyncLaunchStep::print(const Sync::HookReport& report)
 {
     for (const Sync::HookLine& line : report.lines)
@@ -16,12 +23,15 @@ void SyncLaunchStep::print(const Sync::HookReport& report)
 void SyncLaunchStep::executeTask()
 {
     // Whatever happens in here, the launch goes on: sync is a convenience, never a gate.
-    if (Sync::Service* sync = Sync::Service::instance()) {
+    if (!m_given) {
+        m_service = Sync::Service::instance();
         m_facts = Sync::factsOf(m_parent->instance());
-        // the instance counts as running while it is being launched, but its files are not in use yet
-        m_facts.busy = false;
+    }
+    // the instance counts as running while it is being launched, but its files are not in use yet
+    m_facts.busy = false;
+    if (m_service && !m_facts.id.isEmpty() && !m_facts.gameDir.isEmpty()) {
         m_started = true;
-        print(sync->beforeLaunch(m_facts));
+        print(m_service->beforeLaunch(m_facts));
     }
     emitSucceeded();
 }
@@ -32,6 +42,5 @@ void SyncLaunchStep::finalize()
     if (!m_started)
         return;
     m_started = false;
-    if (Sync::Service* sync = Sync::Service::instance())
-        print(sync->afterExit(m_facts));
+    print(m_service->afterExit(m_facts));
 }

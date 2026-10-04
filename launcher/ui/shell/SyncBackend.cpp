@@ -445,6 +445,10 @@ QVariantMap SettingsSyncBackend::groupMap(const Sync::ReviewGroup& group) const
         QVariantMap one;
         one.insert(QStringLiteral("changeId"), Sync::Service::changeId(group.instance.id, change));
         one.insert(QStringLiteral("category"), keyOfCategory(change.category));
+        // the values as they stand in the file, for the log line written when the change is copied
+        one.insert(QStringLiteral("file"), change.file);
+        one.insert(QStringLiteral("rawFrom"), change.from);
+        one.insert(QStringLiteral("rawTo"), change.to);
         if (change.key.isEmpty()) {
             // a whole file, the server list: the engine's own sentence says what is added
             const QString sentence = Sync::describe(change);
@@ -523,10 +527,22 @@ void SettingsSyncBackend::finishCheck()
         check();
         return;
     }
-    // Nothing differs, so there is nothing to look through: the first copy is only a matter of
-    // making the starting instance's values the shared ones.
-    if (review.first && review.groups.isEmpty() && review.problems.isEmpty())
+    if (!review.first || !review.groups.isEmpty())
+        return;
+    if (review.problems.isEmpty()) {
+        // Nothing differs, so there is nothing to look through: the first copy is only a matter of
+        // making the starting instance's values the shared ones.
         startSync(true);
+        return;
+    }
+    // The instance to start from cannot be used. Sync goes back to off, so another one can be picked.
+    tellProblems(tr("Sync was not turned on"), review.problems);
+    changeOptions([](Sync::Options& o) {
+        o.enabled = false;
+        o.firstSource.clear();
+    });
+    m_problems.clear();
+    emit pendingChanged();
 }
 
 int SettingsSyncBackend::selectedCount() const
@@ -579,6 +595,19 @@ void SettingsSyncBackend::startSync(bool quiet)
         if (it.value().toBool())
             skipped.insert(it.key());
     }
+    // What the person agreed to, as it was shown, so that a file can be checked against it afterwards.
+    for (const QVariant& group : std::as_const(m_pending)) {
+        const QVariantMap groupMap = group.toMap();
+        for (const QVariant& value : groupMap.value(QStringLiteral("changes")).toList()) {
+            const QVariantMap change = value.toMap();
+            if (skipped.contains(change.value(QStringLiteral("changeId")).toString()))
+                continue;
+            qInfo().noquote() << "Settings sync review:" << groupMap.value(QStringLiteral("instanceId")).toString() << "|"
+                              << change.value(QStringLiteral("file")).toString() << "|" << change.value(QStringLiteral("key")).toString() << "|"
+                              << change.value(QStringLiteral("rawFrom")).toString() << "|" << change.value(QStringLiteral("rawTo")).toString();
+        }
+    }
+
     Sync::Service* service = m_service;
     QPointer<SettingsSyncBackend> self(this);
     m_syncWatcher.setFuture(QtConcurrent::run([service, facts, skipped, self] {

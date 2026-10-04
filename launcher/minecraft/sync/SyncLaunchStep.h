@@ -19,6 +19,9 @@ class SyncLaunchStep : public LaunchStep {
     explicit SyncLaunchStep(LaunchTask* parent);
     ~SyncLaunchStep() override = default;
 
+    /** For a launch that is not the launcher's own (a test): the service to use and the instance it is about. */
+    void setSubject(Sync::Service* service, const Sync::Facts& facts);
+
     void executeTask() override;
     bool canAbort() const override { return false; }
     void finalize() override;
@@ -26,6 +29,8 @@ class SyncLaunchStep : public LaunchStep {
    private:
     void print(const Sync::HookReport& report);
 
+    Sync::Service* m_service = nullptr;
     Sync::Facts m_facts;
+    bool m_given = false;
     bool m_started = false;
 };
