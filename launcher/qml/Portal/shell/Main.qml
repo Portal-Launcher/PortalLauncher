@@ -412,7 +412,7 @@ Item {
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
-                            item.createRequested.connect(how => how === "browse" && shell.available("discover") ? shell.go("discover") : App.openLegacy(how))
+                            item.createRequested.connect(how => how === "browse" && shell.available("discover") ? shell.go("discover", { type: "modpack" }) : App.openLegacy(how))
                         if (item.navigate)
                             item.navigate.connect((name, args) => shell.go(name, args))
                         if (item.backRequested)

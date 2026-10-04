@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "DiscoverMatch.h"
+
+#include <QCoreApplication>
+
+#include <algorithm>
+
+namespace Discovery {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("Discover", text);
+}
+
+QString loaderName(const QString& key)
+{
+    if (key == QLatin1String("neoforge"))
+        return QStringLiteral("NeoForge");
+    if (key == QLatin1String("optifine"))
+        return QStringLiteral("OptiFine");
+    if (key.isEmpty())
+        return key;
+    return key.left(1).toUpper() + key.mid(1);
+}
+
+QString listed(const QStringList& names)
+{
+    if (names.size() <= 1)
+        return names.value(0);
+    return names.mid(0, names.size() - 1).join(QStringLiteral(", ")) + tr(" and ") + names.constLast();
+}
+
+bool usesLoader(const QString& type)
+{
+    return type == QLatin1String("mod") || type == QLatin1String("modpack");
+}
+
+// Quilt loads Fabric mods as well.
+QStringList usableLoaders(const QString& loader)
+{
+    if (loader == QLatin1String("quilt"))
+        return { QStringLiteral("quilt"), QStringLiteral("fabric") };
+    return { loader };
+}
+
+bool sameProject(const QVariantMap& earlier, const QVariantMap& later)
+{
+    if (earlier.value(QStringLiteral("type")) != later.value(QStringLiteral("type")))
+        return false;
+    if (earlier.value(QStringLiteral("source")) == later.value(QStringLiteral("source")))
+        return false;
+    const QString slugA = earlier.value(QStringLiteral("slug")).toString().toLower();
+    const QString slugB = later.value(QStringLiteral("slug")).toString().toLower();
+    if (!slugA.isEmpty() && slugA == slugB)
+        return true;
+    const QString authorA = normalisedName(earlier.value(QStringLiteral("author")).toString());
+    const QString authorB = normalisedName(later.value(QStringLiteral("author")).toString());
+    if (authorA.isEmpty() || authorB.isEmpty())
+        return false;
+    return authorA == authorB || authorA.contains(authorB) || authorB.contains(authorA);
+}
+
+double sortValue(const QVariantMap& row, const QString& sort)
+{
+    if (sort == QLatin1String("downloads"))
+        return row.value(QStringLiteral("downloads")).toDouble();
+    if (sort == QLatin1String("follows"))
+        return row.value(QStringLiteral("follows")).toDouble();
+    if (sort == QLatin1String("newest"))
+        return row.value(QStringLiteral("created")).toDouble();
+    return row.value(QStringLiteral("updated")).toDouble();
+}
+
+}  // namespace
+
+QString projectKey(const QString& source, const QString& id)
+{
+    if (source == QLatin1String("curseforge"))
+        return QStringLiteral("cf:") + id;
+    return id;
+}
+
+QString sourceOfKey(const QString& key)
+{
+    return key.startsWith(QLatin1String("cf:")) ? QStringLiteral("curseforge") : QStringLiteral("modrinth");
+}
+
+QString rawIdOfKey(const QString& key)
+{
+    return key.startsWith(QLatin1String("cf:")) ? key.mid(3) : key;
+}
+
+void InstalledSet::add(const Installed& entry)
+{
+    if (entry.key.isEmpty())
+        return;
+    m_byKey.insert(entry.key, entry);
+    if (!entry.hash.isEmpty())
+        m_keyByHash.insert(entry.hash.toLower(), entry.key);
+}
+
+const Installed* InstalledSet::find(const QString& key) const
+{
+    const auto it = m_byKey.constFind(key);
+    return it == m_byKey.constEnd() ? nullptr : &it.value();
+}
+
+const Installed* InstalledSet::findByHash(const QString& hash) const
+{
+    const auto it = m_keyByHash.constFind(hash.toLower());
+    return it == m_keyByHash.constEnd() ? nullptr : find(it.value());
+}
+
+bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target)
+{
+    if (type == QLatin1String("modpack"))
+        return true;
+    if (!gameVersions.contains(target.mcVersion))
+        return false;
+    if (!usesLoader(type))
+        return true;
+    if (target.isVanilla())
+        return false;
+    if (loaders.isEmpty())
+        return true;
+    for (const QString& usable : usableLoaders(target.loader)) {
+        if (loaders.contains(usable))
+            return true;
+    }
+    return false;
+}
+
+Fit projectFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target)
+{
+    Fit fit;
+    if (type == QLatin1String("modpack")) {
+        fit.ok = false;
+        fit.reason = tr("Modpacks install as their own instance");
+        return fit;
+    }
+    const bool hasVersion = gameVersions.contains(target.mcVersion);
+    if (!usesLoader(type)) {
+        if (hasVersion)
+            return fit;
+        fit.ok = false;
+        fit.reason = tr("No %1 version").arg(target.mcVersion);
+        if (!gameVersions.isEmpty())
+            fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+        return fit;
+    }
+    if (target.isVanilla()) {
+        fit.ok = false;
+        fit.reason = tr("Vanilla can't load mods");
+        fit.detail = tr("Add a mod loader to the instance first");
+        return fit;
+    }
+    const QStringList usable = usableLoaders(target.loader);
+    bool onLoader = loaders.isEmpty();
+    for (const QString& loader : usable)
+        onLoader = onLoader || loaders.contains(loader);
+    const QString shown = loaderName(target.loader);
+    if (!onLoader) {
+        QStringList names;
+        for (const QString& loader : loaders)
+            names.append(loaderName(loader));
+        fit.ok = false;
+        fit.reason = tr("No %1 build").arg(shown);
+        fit.detail = tr("%1 only").arg(listed(names));
+        return fit;
+    }
+    if (hasVersion)
+        return fit;
+    fit.ok = false;
+    fit.reason = tr("No %1 build for %2").arg(shown, target.mcVersion);
+    if (!gameVersions.isEmpty())
+        fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+    return fit;
+}
+
+int pickVersion(const QVariantList& versions, const QString& type, const Target& target)
+{
+    int firstFit = -1;
+    for (int i = 0; i < versions.size(); i++) {
+        const QVariantMap version = versions.at(i).toMap();
+        if (!versionFits(type, version.value(QStringLiteral("gameVersions")).toStringList(), version.value(QStringLiteral("loaders")).toStringList(), target))
+            continue;
+        if (version.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
+            return i;
+        if (firstFit < 0)
+            firstFit = i;
+    }
+    return firstFit;
+}
+
+Status statusFor(const Installed* have, const QString& latestId, const QString& latestNumber, const Fit& fit)
+{
+    Status status;
+    if (have) {
+        status.installed = have->versionNumber;
+        if (!latestId.isEmpty() && latestId != have->versionId) {
+            status.state = QStringLiteral("update");
+            status.latest = latestNumber;
+        } else {
+            status.state = QStringLiteral("installed");
+        }
+        return status;
+    }
+    if (!fit.ok) {
+        status.state = QStringLiteral("incompatible");
+        status.reason = fit.reason;
+        status.detail = fit.detail;
+        return status;
+    }
+    status.latest = latestNumber;
+    return status;
+}
+
+QList<Require> requiredFor(const QString& rootKey, const std::function<QList<Require>(const QString& key)>& requiresOf, const InstalledSet& have)
+{
+    QList<Require> out;
+    QSet<QString> seen{ rootKey };
+    QStringList queue{ rootKey };
+    while (!queue.isEmpty()) {
+        const QString key = queue.takeFirst();
+        for (const Require& need : requiresOf(key)) {
+            if (need.key.isEmpty() || seen.contains(need.key) || have.contains(need.key))
+                continue;
+            seen.insert(need.key);
+            out.append(need);
+            queue.append(need.key);
+        }
+    }
+    return out;
+}
+
+QString normalisedName(const QString& text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (const QChar c : text) {
+        if (c.isLetterOrNumber())
+            out.append(c.toLower());
+    }
+    return out;
+}
+
+void mergeHits(QVariantList& out, MergeState& state, const QList<QVariantMap>& modrinth, const QList<QVariantMap>& curseforge, const QString& sort)
+{
+    QList<QVariantMap> rows;
+    rows.reserve(modrinth.size() + curseforge.size());
+    if (sort == QLatin1String("relevance") || sort.isEmpty()) {
+        const qsizetype longest = std::max(modrinth.size(), curseforge.size());
+        for (qsizetype i = 0; i < longest; i++) {
+            if (i < modrinth.size())
+                rows.append(modrinth.at(i));
+            if (i < curseforge.size())
+                rows.append(curseforge.at(i));
+        }
+    } else {
+        rows = modrinth + curseforge;
+        std::stable_sort(rows.begin(), rows.end(), [&sort](const QVariantMap& a, const QVariantMap& b) { return sortValue(a, sort) > sortValue(b, sort); });
+    }
+
+    for (const QVariantMap& row : std::as_const(rows)) {
+        const QString key = row.value(QStringLiteral("id")).toString();
+        if (key.isEmpty() || state.seen.contains(key))
+            continue;
+        state.seen.insert(key);
+        const QString name = normalisedName(row.value(QStringLiteral("title")).toString());
+        const auto known = state.byName.constFind(name);
+        if (known != state.byName.constEnd() && !name.isEmpty()) {
+            QVariantMap earlier = out.at(known.value()).toMap();
+            if (sameProject(earlier, row)) {
+                if (earlier.value(QStringLiteral("alsoOn")).toString().isEmpty()) {
+                    earlier.insert(QStringLiteral("alsoOn"), row.value(QStringLiteral("source")));
+                    earlier.insert(QStringLiteral("alsoId"), key);
+                    out[known.value()] = earlier;
+                }
+                continue;
+            }
+        }
+        out.append(row);
+        if (!state.byName.contains(name))
+            state.byName.insert(name, static_cast<int>(out.size()) - 1);
+    }
+}
+
+}  // namespace Discovery

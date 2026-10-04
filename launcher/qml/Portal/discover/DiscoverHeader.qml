@@ -173,6 +173,23 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
 
+                // Newer builds of the mods this instance already has, installed as one job.
+                Button {
+                    id: updateAll
+                    objectName: "discoverUpdateAll"
+
+                    readonly property int count: Discover.revision >= 0 && host.contextId !== "" ? Discover.updateCount(host.contextId) : 0
+                    readonly property var job: Discover.queue.length > 0 ? Discover.jobFor("updates:" + host.contextId, "") : null
+                    readonly property bool running: job !== null && (job.phase === "queued" || job.phase === "working")
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: count > 0 || running
+                    enabled: !running
+                    size: "sm"
+                    iconName: "refresh-cw"
+                    text: running ? qsTr("Updating") : count === 1 ? qsTr("Update 1 mod") : qsTr("Update all %1").arg(count)
+                    onClicked: Discover.updateAll(host.contextId)
+                }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: host.compatOnly ? qsTr("Only what works here") : qsTr("Showing everything")

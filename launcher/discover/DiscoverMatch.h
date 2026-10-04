@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QList>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+
+// The decisions Discover makes about what is installed, what fits and what comes
+// along with an install. Pure logic over plain values, so it can be tested without
+// an instance or the network.
+namespace Discovery {
+
+// A project's key. Modrinth ids stand as they are and CurseForge ids carry a
+// prefix, so the two sites can never collide in one list.
+QString projectKey(const QString& source, const QString& id);
+QString sourceOfKey(const QString& key);
+QString rawIdOfKey(const QString& key);
+
+// One thing an instance has, as its .index folder describes it.
+struct Installed {
+    QString key;
+    QString versionId;
+    QString versionNumber;
+    QString fileName;
+    QString hash;
+    QString hashFormat;
+    QString type;
+};
+
+class InstalledSet {
+   public:
+    void add(const Installed& entry);
+    const Installed* find(const QString& key) const;
+    const Installed* findByHash(const QString& hash) const;
+    QList<Installed> all() const { return m_byKey.values(); }
+    int count() const { return static_cast<int>(m_byKey.size()); }
+    bool contains(const QString& key) const { return m_byKey.contains(key); }
+
+   private:
+    QHash<QString, Installed> m_byKey;
+    QHash<QString, QString> m_keyByHash;
+};
+
+// What an instance runs: its game version and its loader as the sites name it
+// ("fabric"; empty for vanilla).
+struct Target {
+    QString mcVersion;
+    QString loader;
+    bool isVanilla() const { return loader.isEmpty(); }
+};
+
+struct Fit {
+    bool ok = true;
+    QString reason;
+    QString detail;
+};
+
+// Whether a build made for these game versions and loaders runs on the target.
+bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);
+
+// Whether a project can go into the target at all, judged from what the project
+// lists as a whole (newest first). When it cannot, says why in a sentence.
+Fit projectFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);
+
+// From version rows (id, number, channel, gameVersions, loaders, published) the
+// index of the newest build that fits the target, releases before betas and
+// alphas; -1 when none fits.
+int pickVersion(const QVariantList& versions, const QString& type, const Target& target);
+
+struct Status {
+    QString state = QStringLiteral("available");  // available, installed, update, incompatible
+    QString installed;
+    QString latest;
+    QString reason;
+    QString detail;
+};
+
+// `latestId` and `latestNumber` are empty when the newest fitting build is not known yet.
+Status statusFor(const Installed* have, const QString& latestId, const QString& latestNumber, const Fit& fit);
+
+struct Require {
+    QString key;
+    QString title;
+};
+
+// Follows required dependencies from a project, leaving out what the instance
+// already has and what an earlier step of the walk already named.
+QList<Require> requiredFor(const QString& rootKey, const std::function<QList<Require>(const QString& key)>& requiresOf, const InstalledSet& have);
+
+// Results from both sites folded into one list, without the same project twice.
+struct MergeState {
+    QSet<QString> seen;
+    QHash<QString, int> byName;  // normalised title -> row in the output
+};
+
+// Adds one page. `sort` decides how the two sites' rows are interleaved: the order
+// they came in for relevance, otherwise by the number the sort is about.
+void mergeHits(QVariantList& out, MergeState& state, const QList<QVariantMap>& modrinth, const QList<QVariantMap>& curseforge, const QString& sort);
+
+QString normalisedName(const QString& text);
+
+}  // namespace Discovery

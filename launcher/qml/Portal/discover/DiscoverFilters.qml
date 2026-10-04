@@ -22,7 +22,8 @@ Flickable {
     // Categories that would still match something, plus any that are ticked.
     // With a search behind them the biggest come first.
     readonly property var categoryRows: {
-        const counting = !host.showFront && Discover.searchState === "ready"
+        // Neither site says how many results a category would leave, so the real backend lists them all.
+        const counting = Discover.hasFacetCounts !== false && !host.showFront && Discover.searchState === "ready"
         const out = []
         for (const c of Discover.categoriesFor(host.type)) {
             const n = Discover.facets[c.key] || 0

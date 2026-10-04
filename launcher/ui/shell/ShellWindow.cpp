@@ -14,6 +14,10 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "ContentImageProvider.h"
+#include "DiscoverBackend.h"
+#include "DiscoverImageProvider.h"
+#include "DiscoverJob.h"
+#include "DiscoverList.h"
 #include "IconImageProvider.h"
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
@@ -96,6 +100,15 @@ void registerBackend()
     qmlRegisterSingletonType<Storage>(uri, 1, 0, "Storage", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->storage() : nullptr); });
     qmlRegisterSingletonType<Runtime>(uri, 1, 0, "Runtime", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->runtime() : nullptr); });
     Friends::registerTypes(uri);
+    // Discover is made the first time something asks for it, and lives as long as its window.
+    qmlRegisterSingletonType<Discover>(uri, 1, 0, "Discover", [](QQmlEngine*, QJSEngine*) -> QObject* {
+        Window* window = Window::active();
+        if (window && window->app() && (!Discover::active() || Discover::active()->parent() != window))
+            new Discover(window->library(), window->app(), window);
+        return lend(Discover::active());
+    });
+    qmlRegisterUncreatableType<DiscoverJob>(uri, 1, 0, "DiscoverJob", QStringLiteral("Jobs come from Discover"));
+    qmlRegisterUncreatableType<DiscoverList>(uri, 1, 0, "DiscoverList", QStringLiteral("The results come from Discover"));
 }
 
 }  // namespace
@@ -155,6 +168,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
+    m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

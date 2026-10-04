@@ -1,0 +1,1203 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Discover's install queue: one job at a time is worked on, a job waiting for
+// hand-downloaded files steps aside, and everything that touches an instance
+// goes through the launcher's own tasks.
+#include "DiscoverBackend.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSet>
+#include <QtConcurrent>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "DiscoverImageProvider.h"
+#include "DiscoverJob.h"
+#include "FileSystem.h"
+#include "InstanceImportTask.h"
+#include "InstanceItem.h"
+#include "InstanceList.h"
+#include "ShellApp.h"
+#include "ShellLibrary.h"
+#include "discover/DiscoverFetch.h"
+#include "icons/IconList.h"
+#include "ui/dialogs/BlockedModsDialog.h"
+
+namespace Portal {
+
+namespace {
+
+QUrl apiUrl(const QString& text)
+{
+    return QUrl::fromEncoded(text.toUtf8());
+}
+
+QString encoded(const QString& text)
+{
+    return QString::fromLatin1(QUrl::toPercentEncoding(text));
+}
+
+QString problemText(const QString& problem, const QString& site)
+{
+    if (problem == QLatin1String("offline"))
+        return Discover::tr("%1 could not be reached. Check your connection.").arg(site);
+    if (problem == QLatin1String("rateLimited"))
+        return Discover::tr("%1 asked us to slow down. Try again in a minute.").arg(site);
+    if (problem == QLatin1String("notFound"))
+        return Discover::tr("%1 no longer has this.").arg(site);
+    return Discover::tr("%1 answered with an error. It usually clears up within minutes.").arg(site);
+}
+
+// Where a person downloads a file by hand.
+QString filePage(const QString& source, const QString& type, const QString& slug, const QString& versionId)
+{
+    if (source == QLatin1String("curseforge")) {
+        const QString section = type == QLatin1String("modpack")        ? QStringLiteral("modpacks")
+                                : type == QLatin1String("resourcepack") ? QStringLiteral("texture-packs")
+                                : type == QLatin1String("shader")       ? QStringLiteral("shaders")
+                                : type == QLatin1String("datapack")     ? QStringLiteral("data-packs")
+                                                                        : QStringLiteral("mc-mods");
+        return QStringLiteral("https://www.curseforge.com/minecraft/%1/%2/files/%3").arg(section, slug, versionId);
+    }
+    return QStringLiteral("https://modrinth.com/%1/%2/version/%3").arg(type, slug, versionId);
+}
+
+QString fileHash(const QString& path, const QString& type)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    QCryptographicHash hash(type == QLatin1String("sha512") ? QCryptographicHash::Sha512 : type == QLatin1String("md5") ? QCryptographicHash::Md5 : QCryptographicHash::Sha1);
+    if (!hash.addData(&file))
+        return {};
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+}  // namespace
+
+struct Discover::Run {
+    DiscoverJob* job = nullptr;
+    QString key;
+    QString instanceId;
+    QString versionId;
+    QString type;
+    Discovery::Target target;
+    QString folder;
+    // For "update all": the projects and the build each one goes to.
+    QList<QPair<QString, QString>> updates;
+
+    QList<Resolved> parts;
+    QSet<QString> named;
+    int pending = 0;
+    QString failure;
+    bool cancelled = false;
+
+    QList<Discovery::InstallStep> steps;
+    // Steps whose file has to be fetched by hand, with where it was found once it has been.
+    QHash<int, QString> blocked;
+    bool hashing = false;
+    bool resume = false;
+    shared_qobject_ptr<Discovery::FilesTask> files;
+
+    // A modpack: the launcher's task, and the loop that holds it while files are fetched by hand.
+    QPointer<Task> staged;
+    QEventLoop* waiting = nullptr;
+    QList<BlockedMod>* blockedMods = nullptr;
+    QString hashType;
+};
+
+// ---- the list ----
+
+QVariantList Discover::queue() const
+{
+    QVariantList out;
+    for (DiscoverJob* job : m_queue)
+        out.append(QVariant::fromValue(static_cast<QObject*>(job)));
+    return out;
+}
+
+int Discover::activeCount() const
+{
+    return static_cast<int>(std::count_if(m_queue.cbegin(), m_queue.cend(), [](const DiscoverJob* job) { return job->phase() == QLatin1String("queued") || job->phase() == QLatin1String("working"); }));
+}
+
+int Discover::blockedCount() const
+{
+    return static_cast<int>(std::count_if(m_queue.cbegin(), m_queue.cend(), [](const DiscoverJob* job) { return job->phase() == QLatin1String("blocked"); }));
+}
+
+int Discover::failedCount() const
+{
+    return static_cast<int>(std::count_if(m_queue.cbegin(), m_queue.cend(), [](const DiscoverJob* job) { return job->phase() == QLatin1String("failed"); }));
+}
+
+int Discover::doneCount() const
+{
+    return static_cast<int>(std::count_if(m_queue.cbegin(), m_queue.cend(), [](const DiscoverJob* job) { return job->phase() == QLatin1String("done"); }));
+}
+
+QObject* Discover::workingJob() const
+{
+    for (DiscoverJob* job : m_queue) {
+        if (job->phase() == QLatin1String("working"))
+            return job;
+    }
+    return nullptr;
+}
+
+void Discover::changed()
+{
+    emit queueChanged();
+}
+
+std::shared_ptr<Discover::Run> Discover::runOf(QObject* job) const
+{
+    return m_runs.value(job);
+}
+
+QObject* Discover::jobFor(const QString& projectId, const QString& instanceId) const
+{
+    for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
+        DiscoverJob* job = m_queue.at(i);
+        if (job->projectId() == projectId && (instanceId.isEmpty() || job->instanceId() == instanceId))
+            return job;
+    }
+    return nullptr;
+}
+
+DiscoverJob* Discover::makeJob(const QString& projectId, const QString& kind, const QString& instanceId, const QString& title, const QString& type)
+{
+    // Older jobs for the same thing give way to the new one.
+    for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
+        DiscoverJob* old = m_queue.at(i);
+        const bool same = old->projectId() == projectId && (old->instanceId() == instanceId || type == QLatin1String("modpack"));
+        if (same && (old->phase() == QLatin1String("done") || old->phase() == QLatin1String("failed"))) {
+            m_queue.removeAt(i);
+            m_runs.remove(old);
+            old->deleteLater();
+        }
+    }
+    auto* job = new DiscoverJob(this);
+    const QVariantMap hit = m_hits.value(projectId);
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    QUrl icon = hit.value(QStringLiteral("icon")).toUrl();
+    if (hit.isEmpty() && item)
+        icon = item->icon();
+    job->setIdentity(QStringLiteral("job-%1").arg(++m_jobSerial), projectId, title, icon, type, kind, Discovery::sourceOfKey(projectId));
+    job->setInstance(instanceId, item ? item->name() : QString());
+    job->setStage(tr("Queued"));
+    m_queue.append(job);
+    return job;
+}
+
+QObject* Discover::install(const QString& projectId, const QString& instanceId, const QString& versionId)
+{
+    const QVariantMap hit = m_hits.value(projectId);
+    if (hit.isEmpty())
+        return nullptr;
+    const QString type = hit.value(QStringLiteral("type")).toString();
+    const QString target = type == QLatin1String("modpack") ? QString() : instanceId;
+    if (type != QLatin1String("modpack") && !m_library->itemFor(target))
+        return nullptr;
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        const bool sameTarget = type == QLatin1String("modpack") ? job->kind() == QLatin1String("install") : job->instanceId() == target;
+        if (job->projectId() == projectId && sameTarget && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+            return job;
+    }
+    DiscoverJob* job = makeJob(projectId, QStringLiteral("install"), target, hit.value(QStringLiteral("title")).toString(), type);
+    const QVariantMap known = plan(projectId, target, versionId).toMap();
+    job->setVersion(versionId, known.value(QStringLiteral("versionNumber")).toString());
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = projectId;
+    run->instanceId = target;
+    run->versionId = versionId;
+    run->type = type;
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+QObject* Discover::updatePack(const QString& projectId, const QString& versionId)
+{
+    const InstanceItem* item = packInstance(projectId);
+    const QVariantMap what = updatePlan(projectId, versionId).toMap();
+    if (!item || what.isEmpty())
+        return nullptr;
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        if (job->projectId() == projectId && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+            return job;
+    }
+    DiscoverJob* job = makeJob(projectId, QStringLiteral("update"), item->instanceId(), m_hits.value(projectId).value(QStringLiteral("title")).toString(), QStringLiteral("modpack"));
+    job->setVersion(versionId, what.value(QStringLiteral("to")).toString());
+    job->setFromVersion(what.value(QStringLiteral("from")).toString());
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = projectId;
+    run->instanceId = item->instanceId();
+    run->versionId = versionId;
+    run->type = QStringLiteral("modpack");
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+QObject* Discover::updateAll(const QString& instanceId)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const Content content = m_content.value(instanceId);
+    if (!item || content.latest.isEmpty())
+        return nullptr;
+    const QString id = QStringLiteral("updates:") + instanceId;
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        if (job->projectId() == id && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+            return job;
+    }
+    const int count = static_cast<int>(content.latest.size());
+    DiscoverJob* job = makeJob(id, QStringLiteral("install"), instanceId, count == 1 ? tr("1 mod update") : tr("%1 mod updates").arg(count), QStringLiteral("mod"));
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = id;
+    run->instanceId = instanceId;
+    run->type = QStringLiteral("mod");
+    for (auto it = content.latest.constBegin(); it != content.latest.constEnd(); ++it)
+        run->updates.append({ it.key(), it.value().first });
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+void Discover::pump()
+{
+    if (m_held || workingJob())
+        return;
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        if (job->phase() != QLatin1String("queued"))
+            continue;
+        // Only one modpack is built at a time; the launcher's tasks for it are not made to overlap.
+        if (job->type() == QLatin1String("modpack") && m_packRun)
+            continue;
+        startJob(job);
+        return;
+    }
+}
+
+void Discover::startJob(DiscoverJob* job)
+{
+    std::shared_ptr<Run> run = runOf(job);
+    if (!run) {
+        failJob(job, tr("This install lost its place in the queue. Start it again."));
+        return;
+    }
+    job->setPhase(QStringLiteral("working"));
+    changed();
+    if (run->resume) {
+        run->resume = false;
+        placeFound(run);
+        return;
+    }
+    job->addAttempt();
+    job->setProgress(0.02);
+    if (run->type == QLatin1String("modpack"))
+        startPack(run);
+    else
+        startResource(run);
+}
+
+void Discover::failJob(DiscoverJob* job, const QString& reason)
+{
+    job->setError(reason);
+    job->setStage(tr("Failed"));
+    job->setPhase(QStringLiteral("failed"));
+    changed();
+    emit installFailed(job);
+    m_app->toastAction(QStringLiteral("error"), job->kind() == QLatin1String("update") ? tr("%1 did not update").arg(job->title()) : tr("%1 did not install").arg(job->title()), reason,
+                       tr("Retry"), QStringLiteral("discover.retry:") + job->jobId());
+    pump();
+}
+
+void Discover::finishJob(DiscoverJob* job, const QString& stage)
+{
+    job->setProgress(1);
+    job->setStage(stage);
+    job->setPhase(QStringLiteral("done"));
+    bump();
+    changed();
+    emit installFinished(job);
+    const QString where = job->instanceName();
+    QString title = tr("%1 installed").arg(job->title());
+    QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);
+    if (job->kind() == QLatin1String("update")) {
+        title = tr("%1 updated to %2").arg(job->title(), job->versionNumber());
+        detail = where;
+    } else if (job->type() == QLatin1String("modpack")) {
+        detail = tr("A new instance, %1, is in your library").arg(where);
+    } else if (!job->alsoInstalls().isEmpty()) {
+        detail = tr("Added to %1, with %2").arg(where, job->alsoInstalls().join(QStringLiteral(", ")));
+    }
+    if (job->instanceId().isEmpty())
+        m_app->toast(QStringLiteral("success"), title, detail);
+    else
+        m_app->toastAction(QStringLiteral("success"), title, detail, tr("Open instance"), QStringLiteral("discover.open:") + job->instanceId());
+    pump();
+}
+
+// ---- mods, resource packs, shaders and data packs ----
+
+void Discover::startResource(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    if (!item) {
+        failJob(job, tr("The instance this was going into is no longer in the library."));
+        return;
+    }
+    run->target = targetOf(item);
+    run->folder = folderFor(item, run->type);
+    if (run->folder.isEmpty()) {
+        failJob(job, fitFor(run->key, item).reason);
+        return;
+    }
+    run->parts.clear();
+    run->named.clear();
+    run->failure.clear();
+    run->blocked.clear();
+    job->setStage(tr("Resolving"));
+    job->setProgress(0.05);
+
+    QList<QPair<QString, QString>> roots = run->updates;
+    const bool updatesOnly = !roots.isEmpty();
+    if (roots.isEmpty())
+        roots.append({ run->key, run->versionId });
+    for (const auto& root : std::as_const(roots))
+        run->named.insert(root.first);
+    run->pending = static_cast<int>(roots.size());
+    for (const auto& root : std::as_const(roots)) {
+        resolveOne(run, root.first, root.second, run->type, run->target, [this, run, updatesOnly](const Resolved& resolved) {
+            if (run->cancelled)
+                return;
+            if (!resolved.ok) {
+                if (run->failure.isEmpty())
+                    run->failure = resolved.error;
+            } else {
+                run->parts.append(resolved);
+                // An update keeps to the mod itself; what it needs was settled when it was first installed.
+                if (!updatesOnly)
+                    resolveNeeds(run, resolved);
+            }
+            if (--run->pending == 0)
+                resolveSettled(run);
+        });
+    }
+}
+
+// Finds the build of one project that goes into the target: the one asked for by
+// id, or the newest that fits. Also makes sure the project's name and slug are
+// known, since the record written next to the file needs them.
+void Discover::resolveOne(const std::shared_ptr<Run>& run,
+                          const QString& key,
+                          const QString& versionId,
+                          const QString& type,
+                          const Discovery::Target& target,
+                          std::function<void(const Resolved&)> done)
+{
+    const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const QString raw = Discovery::rawIdOfKey(key);
+    const QString site = sourceName(Discovery::sourceOfKey(key));
+
+    // Second half: the project itself.
+    auto withPack = [this, run, key, flame, raw, site, done](Resolved resolved) {
+        if (m_projects.value(key).packKnown || m_hits.contains(key)) {
+            resolved.pack = m_projects.value(key).packKnown ? m_projects.value(key).pack : packFrom(m_hits.value(key));
+            resolved.title = resolved.pack.name;
+            resolved.ok = true;
+            done(resolved);
+            return;
+        }
+        const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw : Discovery::modrinthBase() + QStringLiteral("/project/") + raw;
+        Discovery::fetch(this, apiUrl(url), [this, run, key, flame, site, done, resolved](const Discovery::Reply& reply) mutable {
+            if (run->cancelled)
+                return;
+            const QJsonObject root = QJsonDocument::fromJson(reply.body).object();
+            const QJsonObject project = flame ? root.value(QStringLiteral("data")).toObject() : root;
+            if (!reply.ok || project.isEmpty()) {
+                resolved.error = problemText(reply.problem, site);
+                done(resolved);
+                return;
+            }
+            QVariantMap hit = flame ? Discovery::curseforgeProject(project, run->type) : Discovery::modrinthProject(project, run->type);
+            hit.insert(QStringLiteral("id"), key);
+            remember(hit);
+            resolved.pack = packFrom(hit);
+            resolved.title = resolved.pack.name;
+            resolved.ok = true;
+            done(resolved);
+        });
+    };
+
+    auto choose = [this, key, versionId, type, target, withPack, done](const QList<Discovery::ParsedVersion>& versions) {
+        Resolved resolved;
+        resolved.key = key;
+        QVariantList rows;
+        for (const Discovery::ParsedVersion& version : versions)
+            rows.append(version.row);
+        int at = -1;
+        for (int i = 0; i < rows.size() && !versionId.isEmpty(); i++) {
+            if (rows.at(i).toMap().value(QStringLiteral("id")).toString() == versionId)
+                at = i;
+        }
+        if (at < 0 && versionId.isEmpty())
+            at = Discovery::pickVersion(rows, type, target);
+        if (at < 0) {
+            const QString name = titleOf(key).isEmpty() ? tr("This") : titleOf(key);
+            if (type == QLatin1String("modpack") || !versionId.isEmpty())
+                resolved.error = tr("%1 has no version that can be downloaded.").arg(name);
+            else if (Discovery::usesLoader(type))
+                resolved.error = tr("%1 has no build for %2 on Minecraft %3.").arg(name, loaderLabel(target.loader), target.mcVersion);
+            else
+                resolved.error = tr("%1 has no version for Minecraft %2.").arg(name, target.mcVersion);
+            done(resolved);
+            return;
+        }
+        resolved.version = versions.at(at);
+        withPack(resolved);
+    };
+
+    // Seen on its project page already: no need to ask again.
+    const ProjectData cached = m_projects.value(key);
+    if (cached.versionsLoaded) {
+        bool has = versionId.isEmpty();
+        for (const Discovery::ParsedVersion& version : cached.versions)
+            has = has || version.row.value(QStringLiteral("id")).toString() == versionId;
+        if (has) {
+            QMetaObject::invokeMethod(this, [choose, cached] { choose(cached.versions); }, Qt::QueuedConnection);
+            return;
+        }
+    }
+
+    QString url;
+    if (flame) {
+        url = Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files");
+        if (!versionId.isEmpty()) {
+            url += QLatin1Char('/') + versionId;
+        } else {
+            url += QStringLiteral("?pageSize=50&index=0");
+            if (!target.mcVersion.isEmpty())
+                url += QStringLiteral("&gameVersion=") + encoded(target.mcVersion);
+            const int loader = Discovery::usesLoader(type) && type != QLatin1String("modpack") ? Discovery::curseforgeLoaderId(target.loader) : 0;
+            if (loader != 0)
+                url += QStringLiteral("&modLoaderType=%1").arg(loader);
+        }
+    } else if (!versionId.isEmpty()) {
+        url = Discovery::modrinthBase() + QStringLiteral("/version/") + versionId;
+    } else {
+        url = Discovery::modrinthBase() + QStringLiteral("/project/") + raw + QStringLiteral("/version?include_changelog=false");
+        if (!target.mcVersion.isEmpty() && type != QLatin1String("modpack"))
+            url += QStringLiteral("&game_versions=") + encoded(QStringLiteral("[\"%1\"]").arg(Discovery::modrinthGameVersion(target.mcVersion)));
+        if (type == QLatin1String("mod") && !target.loader.isEmpty()) {
+            QStringList loaders{ target.loader };
+            if (target.loader == QLatin1String("quilt"))
+                loaders.append(QStringLiteral("fabric"));
+            url += QStringLiteral("&loaders=") + encoded(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))));
+        }
+    }
+    Discovery::fetch(this, apiUrl(url), [this, run, key, flame, site, choose, done](const Discovery::Reply& reply) {
+        if (run->cancelled)
+            return;
+        if (!reply.ok) {
+            Resolved resolved;
+            resolved.key = key;
+            resolved.error = problemText(reply.problem, site);
+            done(resolved);
+            return;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+        QJsonArray list;
+        if (flame) {
+            const QJsonValue data = document.object().value(QStringLiteral("data"));
+            list = data.isArray() ? data.toArray() : QJsonArray{ data };
+        } else {
+            list = document.isArray() ? document.array() : QJsonArray{ document.object() };
+        }
+        QList<Discovery::ParsedVersion> versions;
+        for (const QJsonValue& value : std::as_const(list)) {
+            const Discovery::ParsedVersion version = flame ? Discovery::curseforgeVersion(value.toObject()) : Discovery::modrinthVersion(value.toObject());
+            if (version.valid)
+                versions.append(version);
+        }
+        std::stable_sort(versions.begin(), versions.end(), [](const Discovery::ParsedVersion& a, const Discovery::ParsedVersion& b) {
+            return a.row.value(QStringLiteral("published")).toDouble() > b.row.value(QStringLiteral("published")).toDouble();
+        });
+        choose(versions);
+    });
+}
+
+// Queues up what a build says it cannot run without, unless the instance has it
+// or the install already includes it.
+void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from)
+{
+    const Content content = m_content.value(run->instanceId);
+    const bool flame = Discovery::sourceOfKey(from.key) == QLatin1String("curseforge");
+    const ModPlatform::ResourceProvider provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
+    const bool quilt = run->target.loader == QLatin1String("quilt");
+    for (const QVariant& entry : from.version.row.value(QStringLiteral("dependencies")).toList()) {
+        const QVariantMap dependency = entry.toMap();
+        if (dependency.value(QStringLiteral("kind")).toString() != QLatin1String("required"))
+            continue;
+        QString key = dependency.value(QStringLiteral("projectId")).toString();
+        // The launcher's own rule: on Quilt the Fabric API is its Quilt twin, and the other way round on Fabric.
+        if (quilt || run->target.loader == QLatin1String("fabric")) {
+            const QString raw = Discovery::rawIdOfKey(key);
+            for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
+                if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
+                    key = Discovery::projectKey(Discovery::sourceOfKey(key), quilt ? over.quilt : over.fabric);
+            }
+        }
+        if (key.isEmpty() || run->named.contains(key) || installedOf(content, key))
+            continue;
+        run->named.insert(key);
+        run->pending++;
+        resolveOne(run, key, QString(), run->type, run->target, [this, run](const Resolved& resolved) {
+            if (run->cancelled)
+                return;
+            if (resolved.ok) {
+                run->parts.append(resolved);
+                resolveNeeds(run, resolved);
+            } else {
+                // The same as the launcher's own installer: a dependency with no fitting build is left out.
+                qWarning() << "Discover: leaving out a dependency," << resolved.key << resolved.error;
+            }
+            if (--run->pending == 0)
+                resolveSettled(run);
+        });
+    }
+}
+
+void Discover::resolveSettled(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    if (run->cancelled)
+        return;
+    if (!run->failure.isEmpty() || run->parts.isEmpty()) {
+        failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure);
+        return;
+    }
+    const bool updatesOnly = !run->updates.isEmpty();
+    QStringList also;
+    run->steps.clear();
+    const QString rootRaw = Discovery::rawIdOfKey(run->key);
+    for (const Resolved& part : std::as_const(run->parts)) {
+        const bool dependency = !updatesOnly && part.key != run->key;
+        if (dependency)
+            also.append(part.title);
+        Discovery::InstallStep step;
+        step.pack = part.pack;
+        step.version = part.version.indexed;
+        step.folder = run->folder;
+        step.indexDir = QDir(run->folder).filePath(QStringLiteral(".index"));
+        step.title = part.title;
+        step.dependency = dependency;
+        step.dependentOn = dependency ? rootRaw : QString();
+        run->steps.append(step);
+        if (!dependency && !updatesOnly)
+            job->setVersion(part.version.row.value(QStringLiteral("id")).toString(), part.version.row.value(QStringLiteral("number")).toString());
+    }
+    job->setAlsoInstalls(also);
+    changed();
+
+    if (!m_labFailInstall.isEmpty()) {
+        const QString reason = m_labFailInstall;
+        m_labFailInstall.clear();
+        job->setProgress(0.61);
+        failJob(job, reason);
+        return;
+    }
+    if (m_labBlock) {
+        // A scripted run asks to see the by-hand step with a file that is in fact free to download.
+        m_labBlock = false;
+        run->blocked.insert(0, QString());
+        blockJob(run);
+        return;
+    }
+    startFiles(run);
+}
+
+void Discover::startFiles(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    QList<Discovery::InstallStep> steps;
+    QList<int> indexes;
+    for (int i = 0; i < run->steps.size(); i++) {
+        if (!run->blocked.contains(i)) {
+            steps.append(run->steps.at(i));
+            indexes.append(i);
+        }
+    }
+    auto done = [this, run] {
+        DiscoverJob* job = run->job;
+        Content& content = contentFor(run->instanceId);
+        for (const Resolved& part : std::as_const(run->parts))
+            content.latest.remove(part.key);
+        ensureContent(run->instanceId, true);
+        m_allScannedAt = 0;
+        finishJob(job, run->updates.isEmpty() ? tr("Installed") : tr("Updated"));
+    };
+    if (steps.isEmpty()) {
+        done();
+        return;
+    }
+    job->setStage(tr("Downloading"));
+    job->setProgress(0.15);
+    run->files.reset(new Discovery::FilesTask(steps, run->target.mcVersion, run->target.loader));
+    Discovery::FilesTask* task = run->files.get();
+    connect(task, &Task::progress, this, [run, job](qint64 current, qint64 total) {
+        // A cancelled job is gone; its task may still say a last word.
+        if (!run->cancelled && total > 0)
+            job->setProgress(0.15 + 0.75 * static_cast<double>(current) / static_cast<double>(total));
+    });
+    connect(task, &Task::succeeded, this, [run, job, done, this] {
+        if (run->cancelled)
+            return;
+        job->setStage(tr("Installing"));
+        done();
+    });
+    connect(task, &Task::failed, this, [this, run, job, task, indexes](const QString& reason) {
+        if (run->cancelled)
+            return;
+        // A CurseForge file whose author keeps it off other launchers is refused by the
+        // file server. That is not a failure: the person fetches it, and the install goes on.
+        bool refused = false;
+        for (const Discovery::FilesTask::Failure& failure : task->failures()) {
+            if (failure.step < 0 || failure.step >= indexes.size() || (failure.status != 403 && failure.status != 404))
+                continue;
+            const int at = indexes.at(failure.step);
+            const QString key = Discovery::projectKey(run->steps.at(at).pack.provider == ModPlatform::ResourceProvider::FLAME ? QStringLiteral("curseforge") : QStringLiteral("modrinth"),
+                                                      run->steps.at(at).pack.addonId.toString());
+            for (const Resolved& part : std::as_const(run->parts)) {
+                if (part.key == key && part.version.row.value(QStringLiteral("thirdPartyBlocked")).toBool()) {
+                    run->blocked.insert(at, QString());
+                    refused = true;
+                }
+            }
+        }
+        if (refused)
+            blockJob(run);
+        else
+            failJob(job, reason);
+    });
+    connect(task, &Task::aborted, this, [this, run, job] {
+        if (!run->cancelled)
+            failJob(job, tr("The download was stopped."));
+    });
+    task->start();
+}
+
+// ---- files that have to be downloaded by hand ----
+
+void Discover::blockJob(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    QVariantList manual;
+    if (run->blockedMods) {
+        for (int i = 0; i < run->blockedMods->size(); i++) {
+            const BlockedMod& mod = run->blockedMods->at(i);
+            manual.append(QVariantMap{ { "id", QString::number(i) }, { "name", mod.name }, { "title", QFileInfo(mod.name).completeBaseName() }, { "size", 0 },
+                                       { "optional", mod.disabled }, { "url", mod.websiteUrl }, { "state", QStringLiteral("needed") } });
+        }
+    } else {
+        for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
+            const Discovery::InstallStep& step = run->steps.at(it.key());
+            const bool flame = step.pack.provider == ModPlatform::ResourceProvider::FLAME;
+            qint64 size = 0;
+            for (const Resolved& part : std::as_const(run->parts)) {
+                if (part.version.indexed.fileId == step.version.fileId)
+                    size = part.version.row.value(QStringLiteral("size")).toLongLong();
+            }
+            manual.append(QVariantMap{ { "id", QString::number(it.key()) },
+                                       { "name", step.version.fileName },
+                                       { "title", step.title },
+                                       { "size", size },
+                                       { "optional", false },
+                                       { "url", filePage(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), run->type, step.pack.slug, step.version.fileId.toString()) },
+                                       { "state", QStringLiteral("needed") } });
+        }
+    }
+    job->setManual(manual);
+    job->setStage(tr("Waiting for files"));
+    job->setPhase(QStringLiteral("blocked"));
+    changed();
+    emit manualDownloadNeeded(job);
+    m_downloadsTimer.start();
+    checkDownloads();
+    // The queue does not wait with it.
+    pump();
+}
+
+void Discover::checkDownloads()
+{
+    bool any = false;
+    const QDir folder(m_downloadsFolder);
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        if (job->phase() != QLatin1String("blocked"))
+            continue;
+        any = true;
+        std::shared_ptr<Run> run = runOf(job);
+        if (!run || run->hashing)
+            continue;
+        // name -> { path, hash type, hash wanted, id }
+        struct Wanted {
+            QString id;
+            QString path;
+            QString hashType;
+            QString hash;
+        };
+        QList<Wanted> wanted;
+        for (const QVariant& entry : job->manual()) {
+            const QVariantMap file = entry.toMap();
+            if (file.value(QStringLiteral("state")).toString() != QLatin1String("needed"))
+                continue;
+            const QString path = folder.filePath(file.value(QStringLiteral("name")).toString());
+            if (!QFileInfo(path).isFile())
+                continue;
+            const int at = file.value(QStringLiteral("id")).toInt();
+            Wanted want{ file.value(QStringLiteral("id")).toString(), path, QStringLiteral("sha1"), QString() };
+            if (run->blockedMods) {
+                want.hashType = run->hashType;
+                want.hash = run->blockedMods->value(at).hash;
+            } else if (at >= 0 && at < run->steps.size()) {
+                want.hashType = run->steps.at(at).version.hash_type;
+                want.hash = run->steps.at(at).version.hash;
+            }
+            wanted.append(want);
+        }
+        if (wanted.isEmpty())
+            continue;
+        // A browser writes a download in pieces; a file whose sum is not right yet is looked at again next time.
+        run->hashing = true;
+        auto* watcher = new QFutureWatcher<QStringList>(this);
+        connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, watcher, run, job, wanted] {
+            watcher->deleteLater();
+            run->hashing = false;
+            if (run->cancelled || job->phase() != QLatin1String("blocked"))
+                return;
+            const QStringList good = watcher->result();
+            if (good.isEmpty())
+                return;
+            QVariantList manual = job->manual();
+            for (QVariant& entry : manual) {
+                QVariantMap file = entry.toMap();
+                if (!good.contains(file.value(QStringLiteral("id")).toString()))
+                    continue;
+                file.insert(QStringLiteral("state"), QStringLiteral("found"));
+                entry = file;
+                for (const Wanted& want : wanted) {
+                    if (want.id == file.value(QStringLiteral("id")).toString())
+                        run->blocked.insert(want.id.toInt(), want.path);
+                }
+            }
+            job->setManual(manual);
+            changed();
+            resumeIfReady(run);
+        });
+        watcher->setFuture(QtConcurrent::run([wanted] {
+            QStringList good;
+            for (const Wanted& want : wanted) {
+                if (want.hash.isEmpty() || fileHash(want.path, want.hashType).compare(want.hash, Qt::CaseInsensitive) == 0)
+                    good.append(want.id);
+            }
+            return good;
+        }));
+    }
+    if (!any)
+        m_downloadsTimer.stop();
+}
+
+void Discover::skipFile(QObject* object, const QString& fileId)
+{
+    auto* job = qobject_cast<DiscoverJob*>(object);
+    std::shared_ptr<Run> run = runOf(object);
+    if (!job || !run || job->phase() != QLatin1String("blocked"))
+        return;
+    QVariantList manual = job->manual();
+    for (QVariant& entry : manual) {
+        QVariantMap file = entry.toMap();
+        if (file.value(QStringLiteral("id")).toString() == fileId && file.value(QStringLiteral("optional")).toBool() && file.value(QStringLiteral("state")).toString() == QLatin1String("needed")) {
+            file.insert(QStringLiteral("state"), QStringLiteral("skipped"));
+            entry = file;
+        }
+    }
+    job->setManual(manual);
+    resumeIfReady(run);
+}
+
+void Discover::rescan(QObject* object)
+{
+    auto* job = qobject_cast<DiscoverJob*>(object);
+    if (job && job->phase() == QLatin1String("blocked"))
+        checkDownloads();
+}
+
+// Required files are all here: carry on, and let go of optional ones that never came.
+void Discover::resumeIfReady(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    if (job->phase() != QLatin1String("blocked"))
+        return;
+    QVariantList manual = job->manual();
+    for (const QVariant& entry : std::as_const(manual)) {
+        const QVariantMap file = entry.toMap();
+        if (!file.value(QStringLiteral("optional")).toBool() && file.value(QStringLiteral("state")).toString() == QLatin1String("needed"))
+            return;
+    }
+    for (QVariant& entry : manual) {
+        QVariantMap file = entry.toMap();
+        if (file.value(QStringLiteral("state")).toString() == QLatin1String("needed")) {
+            file.insert(QStringLiteral("state"), QStringLiteral("skipped"));
+            entry = file;
+        }
+    }
+    job->setManual(manual);
+    job->setResumed(true);
+    job->setStage(tr("Resuming"));
+    if (run->waiting) {
+        // A modpack: its task has been standing still all along and simply goes on.
+        job->setPhase(QStringLiteral("working"));
+        changed();
+        run->waiting->quit();
+        return;
+    }
+    run->resume = true;
+    job->setPhase(QStringLiteral("queued"));
+    changed();
+    pump();
+}
+
+// Moves the files that were fetched by hand into the instance, with a record
+// each, then downloads whatever else the install has.
+void Discover::placeFound(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    job->setStage(tr("Installing"));
+    for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
+        if (it.value().isEmpty())
+            continue;
+        const Discovery::InstallStep& step = run->steps.at(it.key());
+        if (!FS::ensureFolderPathExists(step.folder)) {
+            failJob(job, tr("The folder %1 could not be created.").arg(step.folder));
+            return;
+        }
+        const QString target = QDir(step.folder).filePath(step.version.fileName);
+        QFile::remove(target);
+        // A copy, not a move: the download belongs to the person who made it.
+        if (!QFile::copy(it.value(), target)) {
+            failJob(job, tr("%1 could not be copied into the instance.").arg(step.version.fileName));
+            return;
+        }
+        Discovery::writeIndexEntry(step);
+    }
+    startFiles(run);
+}
+
+// ---- modpacks ----
+
+void Discover::startPack(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    job->setStage(tr("Reading pack"));
+    job->setProgress(0.03);
+    run->parts.clear();
+    resolveOne(run, run->key, run->versionId, QStringLiteral("modpack"), Discovery::Target(), [this, run, job](const Resolved& resolved) {
+        if (run->cancelled)
+            return;
+        if (!resolved.ok) {
+            failJob(job, resolved.error);
+            return;
+        }
+        run->parts.append(resolved);
+        runPackTask(run, resolved);
+    });
+}
+
+// The same thing the New Instance window does: the launcher's import task, fed
+// the pack's file, staged and committed by the instance list.
+void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& resolved)
+{
+    DiscoverJob* job = run->job;
+    const bool update = job->kind() == QLatin1String("update");
+    const QString number = resolved.version.row.value(QStringLiteral("number")).toString();
+    job->setVersion(resolved.version.row.value(QStringLiteral("id")).toString(), number);
+
+    if (!m_labFailInstall.isEmpty()) {
+        const QString reason = m_labFailInstall;
+        m_labFailInstall.clear();
+        job->setProgress(0.61);
+        failJob(job, reason);
+        return;
+    }
+
+    QMap<QString, QString> extra;
+    extra.insert(QStringLiteral("pack_id"), resolved.pack.addonId.toString());
+    extra.insert(QStringLiteral("pack_version_id"), resolved.version.indexed.fileId.toString());
+    BaseInstance* original = nullptr;
+    if (update) {
+        original = APPLICATION->instances()->getInstanceById(run->instanceId);
+        if (!original) {
+            failJob(job, tr("The instance this pack was installed as is no longer in the library."));
+            return;
+        }
+        extra.insert(QStringLiteral("original_instance_id"), run->instanceId);
+    }
+
+    auto* task = new InstanceImportTask(QUrl(resolved.version.indexed.downloadUrl), true, nullptr, std::move(extra));
+    if (original) {
+        // As the instance's own update page does it: a name that carries the old version follows the new one.
+        InstanceName name(original->getManagedPackName(), number);
+        name.setName(original->name().replace(original->getManagedPackVersionName(), number));
+        task->setName(name);
+        task->setGroup(APPLICATION->instances()->getInstanceGroup(original->id()));
+        task->setIcon(original->iconKey());
+        task->setConfirmUpdate(false);
+    } else {
+        task->setName(resolved.title);
+        // The pack's own picture becomes the instance's icon when it is already on disk.
+        const QString slug = resolved.pack.slug.isEmpty() ? resolved.pack.addonId.toString() : resolved.pack.slug;
+        const QString cached = DiscoverImageProvider::fileFor(resolved.pack.logoUrl);
+        QString icon = QStringLiteral("default");
+        if (!resolved.pack.logoUrl.isEmpty() && QFileInfo::exists(cached)) {
+            const QString key = QStringLiteral("discover_") + slug;
+            const QString file = QDir(QDir::tempPath()).filePath(key + QStringLiteral(".png"));
+            if (QImage(cached).save(file, "PNG")) {
+                APPLICATION->icons()->installIcon(file, key + QStringLiteral(".png"));
+                QFile::remove(file);
+                icon = key;
+            }
+        }
+        task->setIcon(icon);
+    }
+
+    Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
+    run->staged = staged;
+    m_packRun = run;
+    m_createdId.clear();
+    Discovery::Prompts::setActive(this);
+
+    connect(staged, &Task::progress, this, [run, job](qint64 current, qint64 total) {
+        if (!run->cancelled && total > 0)
+            job->setProgress(0.08 + 0.88 * static_cast<double>(current) / static_cast<double>(total));
+    });
+    connect(staged, &Task::status, this, [run, job](QString text) {
+        if (run->cancelled)
+            return;
+        // The task's own words for what it is doing, without the trailing dots.
+        while (text.endsWith(QLatin1Char('.')))
+            text.chop(1);
+        if (!text.isEmpty() && job->phase() == QLatin1String("working"))
+            job->setStage(text);
+    });
+    connect(staged, &Task::succeeded, this, [this, run, job, update] {
+        // Cancelled too late to stop it: the instance is there, the job is not.
+        if (run->cancelled) {
+            bump();
+            return;
+        }
+        const QString id = update ? run->instanceId : m_createdId;
+        const InstanceItem* item = m_library->itemFor(id);
+        BaseInstance* made = APPLICATION->instances()->getInstanceById(id);
+        job->setInstance(id, item ? item->name() : made ? made->name() : job->title());
+        m_packPlans.clear();
+        finishJob(job, update ? tr("Updated") : tr("Installed"));
+    });
+    connect(staged, &Task::failed, this, [this, run, job](QString reason) {
+        if (run->cancelled)
+            return;
+        reason.remove(QStringLiteral("Error while creating new instance:\n"));
+        failJob(job, reason.trimmed().isEmpty() ? tr("The pack could not be installed.") : reason.trimmed());
+    });
+    connect(staged, &Task::aborted, this, [this, run, job] {
+        if (!run->cancelled)
+            failJob(job, tr("The install was stopped."));
+    });
+    connect(staged, &Task::finished, this, [this, run, staged] {
+        if (m_packRun == run) {
+            m_packRun.reset();
+            Discovery::Prompts::setActive(nullptr);
+        }
+        staged->deleteLater();
+        pump();
+    });
+    job->setStage(tr("Downloading pack"));
+    // Started from the event loop: the task spins loops of its own, and this call may sit under a button's handler.
+    QTimer::singleShot(0, staged, [staged] { staged->start(); });
+}
+
+bool Discover::updateExisting(const QString&)
+{
+    // Installing a pack from Discover always makes its own instance; updating is a different button.
+    return false;
+}
+
+bool Discover::takeNewName(const QString&, const QString&)
+{
+    return true;
+}
+
+bool Discover::chooseOptional(const QStringList&, QStringList* chosen)
+{
+    // Optional files arrive switched off. The instance's content tab is where they are switched on.
+    chosen->clear();
+    return true;
+}
+
+bool Discover::carryOn(const QString&, const QString&)
+{
+    return true;
+}
+
+bool Discover::blockedFiles(QList<BlockedMod>& files, const QString& hashType)
+{
+    std::shared_ptr<Run> run = m_packRun;
+    if (!run || run->cancelled)
+        return false;
+    run->blockedMods = &files;
+    run->hashType = hashType;
+    run->blocked.clear();
+    QEventLoop loop;
+    run->waiting = &loop;
+    blockJob(run);
+    if (run->job->phase() == QLatin1String("blocked"))
+        loop.exec();
+    run->waiting = nullptr;
+    run->blockedMods = nullptr;
+    if (run->cancelled)
+        return false;
+    for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
+        if (it.value().isEmpty() || it.key() < 0 || it.key() >= files.size())
+            continue;
+        files[it.key()].matched = true;
+        files[it.key()].localPath = it.value();
+    }
+    return true;
+}
+
+// ---- what the page can do to a job ----
+
+void Discover::cancel(QObject* object)
+{
+    auto* job = qobject_cast<DiscoverJob*>(object);
+    if (!job || job->phase() == QLatin1String("done") || !m_queue.contains(job))
+        return;
+    std::shared_ptr<Run> run = runOf(job);
+    if (run) {
+        if (run->staged && !run->waiting && job->phase() == QLatin1String("working") && !run->staged->canAbort()) {
+            m_app->toast(QStringLiteral("info"), tr("%1 cannot be stopped right now").arg(job->title()), tr("It is at a step that has to finish. Try again in a moment."));
+            return;
+        }
+        run->cancelled = true;
+        if (run->files)
+            run->files->abort();
+        if (run->waiting)
+            run->waiting->quit();
+        else if (run->staged)
+            run->staged->abort();
+    }
+    m_queue.removeAll(job);
+    m_runs.remove(job);
+    job->deleteLater();
+    changed();
+    pump();
+}
+
+void Discover::retry(QObject* object)
+{
+    auto* job = qobject_cast<DiscoverJob*>(object);
+    std::shared_ptr<Run> run = runOf(object);
+    if (!job || !run || job->phase() != QLatin1String("failed"))
+        return;
+    run->cancelled = false;
+    run->resume = false;
+    run->blocked.clear();
+    job->setError(QString());
+    job->setProgress(0);
+    job->setManual({});
+    job->setStage(tr("Queued"));
+    job->setPhase(QStringLiteral("queued"));
+    changed();
+    pump();
+}
+
+void Discover::dismiss(QObject* object)
+{
+    auto* job = qobject_cast<DiscoverJob*>(object);
+    if (!job || !m_queue.contains(job) || (job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed")))
+        return;
+    m_queue.removeAll(job);
+    m_runs.remove(job);
+    job->deleteLater();
+    changed();
+}
+
+void Discover::clearFinished()
+{
+    for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
+        DiscoverJob* job = m_queue.at(i);
+        if (job->phase() != QLatin1String("done"))
+            continue;
+        m_queue.removeAt(i);
+        m_runs.remove(job);
+        job->deleteLater();
+    }
+    changed();
+}
+
+// ---- for scripted runs ----
+
+void Discover::lab(const QVariantMap& command)
+{
+    const QString op = command.value(QStringLiteral("op")).toString();
+    if (op == QLatin1String("fail")) {
+        m_labFail = command.value(QStringLiteral("kind")).toString();
+    } else if (op == QLatin1String("failInstall")) {
+        m_labFailInstall = command.value(QStringLiteral("reason"), tr("The download stopped at 61% and the file did not match its checksum.")).toString();
+    } else if (op == QLatin1String("hold")) {
+        m_held = command.value(QStringLiteral("on")).toBool();
+        if (!m_held)
+            pump();
+    } else if (op == QLatin1String("block")) {
+        m_labBlock = true;
+    } else if (op == QLatin1String("downloads")) {
+        m_downloadsFolder = QDir::toNativeSeparators(command.value(QStringLiteral("path")).toString());
+        emit downloadsFolderChanged();
+    } else if (op == QLatin1String("offline")) {
+        Discovery::setPretendOffline(command.value(QStringLiteral("on")).toBool());
+    } else if (op == QLatin1String("install")) {
+        install(command.value(QStringLiteral("project")).toString(), command.value(QStringLiteral("instance")).toString(), command.value(QStringLiteral("version")).toString());
+    } else if (op == QLatin1String("update")) {
+        updatePack(command.value(QStringLiteral("project")).toString(), command.value(QStringLiteral("version")).toString());
+    } else if (op == QLatin1String("updateAll")) {
+        updateAll(command.value(QStringLiteral("instance")).toString());
+    } else if (op == QLatin1String("retry")) {
+        retry(jobFor(command.value(QStringLiteral("project")).toString(), QString()));
+    } else if (op == QLatin1String("clearQueue")) {
+        const QList<DiscoverJob*> jobs = m_queue;
+        for (DiscoverJob* job : jobs) {
+            if (job->phase() == QLatin1String("done") || job->phase() == QLatin1String("failed"))
+                dismiss(job);
+            else
+                cancel(job);
+        }
+    } else if (op == QLatin1String("mark")) {
+        qInfo().noquote() << "MARK" << command.value(QStringLiteral("label")).toString();
+    }
+}
+
+}  // namespace Portal
