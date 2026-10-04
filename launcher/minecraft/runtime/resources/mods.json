@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "about": "Candidate optimisation mods for Portal Runtime. The order of the list is the priority: the first mod that fits wins, and a later one that conflicts with it is skipped. Edit freely; the schema is described in NOTES.md.",
+  "aliases": {
+    "fabric-api": ["fabric-api", "fabric", "quilted_fabric_api", "qsl"],
+    "cloth-config": ["cloth-config", "cloth_config", "cloth-config2"]
+  },
+  "mods": [
+    {
+      "slug": "sodium",
+      "name": "Sodium",
+      "role": "renderer",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge"],
+      "modIds": ["sodium"],
+      "conflicts": {
+        "modIds": ["optifine", "optifabric", "vulkanmod", "embeddium", "rubidium", "canvas"],
+        "slugs": ["optifabric", "vulkanmod", "embeddium", "rubidium", "canvas-renderer"]
+      },
+      "license": "LicenseRef-Polyform-Shield-1.0.0",
+      "licenseNote": "Source available, not open source. Download from Modrinth at install time; never redistribute the jar.",
+      "notes": "Replaces chunk meshing and draw submission. The biggest single frame rate gain, commonly 2x to 3x over vanilla."
+    },
+    {
+      "slug": "embeddium",
+      "name": "Embeddium",
+      "role": "renderer",
+      "tier": "safe",
+      "loaders": ["forge", "neoforge"],
+      "modIds": ["embeddium"],
+      "conflicts": {
+        "modIds": ["optifine", "optifabric", "vulkanmod", "sodium", "rubidium", "canvas"],
+        "slugs": ["optifabric", "vulkanmod", "sodium", "rubidium", "canvas-renderer"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Sodium fork for Forge, and for NeoForge where Sodium has no build (1.20.1)."
+    },
+    {
+      "slug": "rubidium",
+      "name": "Rubidium",
+      "role": "renderer",
+      "tier": "safe",
+      "loaders": ["forge", "neoforge"],
+      "modIds": ["rubidium"],
+      "conflicts": {
+        "modIds": ["optifine", "optifabric", "vulkanmod", "sodium", "embeddium", "canvas"],
+        "slugs": ["optifabric", "vulkanmod", "sodium", "embeddium", "canvas-renderer"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "The older Sodium port for Forge. Only used when a shader pack loader needs it, because the Oculus builds before 1.20.1 are tied to it."
+    },
+    {
+      "slug": "iris",
+      "name": "Iris Shaders",
+      "role": "shaders",
+      "tier": "more",
+      "loaders": ["fabric", "quilt", "neoforge"],
+      "modIds": ["iris"],
+      "conflicts": {
+        "modIds": ["optifine", "optifabric", "oculus"],
+        "slugs": ["optifabric", "oculus"]
+      },
+      "needsShaderPacks": true,
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Loads shader packs on top of Sodium. Not a speed mod; only added when the instance already has shader packs."
+    },
+    {
+      "slug": "oculus",
+      "name": "Oculus",
+      "role": "shaders",
+      "tier": "more",
+      "loaders": ["forge", "neoforge"],
+      "modIds": ["oculus"],
+      "conflicts": {
+        "modIds": ["optifine", "iris"],
+        "slugs": ["iris"]
+      },
+      "needsShaderPacks": true,
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Iris port for Forge, on top of Embeddium or Rubidium. Only added when the instance already has shader packs."
+    },
+    {
+      "slug": "nvidium",
+      "name": "Nvidium",
+      "role": "renderer",
+      "tier": "optional",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["nvidium"],
+      "conflicts": {
+        "modIds": ["optifine", "optifabric", "iris"],
+        "slugs": ["optifabric", "iris"]
+      },
+      "skipWithShaderPacks": true,
+      "gpu": "nvidia",
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Sodium add-on that culls on the GPU with mesh shaders. NVIDIA GTX 16 series and RTX 20 series and later only, and not with shader packs."
+    },
+    {
+      "slug": "immediatelyfast",
+      "name": "ImmediatelyFast",
+      "role": "batching",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["immediatelyfast"],
+      "license": "LGPL-3.0-or-later",
+      "licenseNote": "",
+      "notes": "Batches immediate mode drawing: HUD, text and entities."
+    },
+    {
+      "slug": "entityculling",
+      "name": "Entity Culling",
+      "role": "culling",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["entityculling"],
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "licenseNote": "Protective custom license. Download from Modrinth at install time; never redistribute the jar.",
+      "notes": "Skips entities and block entities hidden behind walls. Large wins in storage rooms and farms."
+    },
+    {
+      "slug": "moreculling",
+      "name": "More Culling",
+      "role": "culling",
+      "tier": "more",
+      "loaders": ["fabric", "quilt", "neoforge"],
+      "modIds": ["moreculling"],
+      "license": "GPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Extra face culling for blocks and item frames. Small, single digit percent."
+    },
+    {
+      "slug": "badoptimizations",
+      "name": "BadOptimizations",
+      "role": "culling",
+      "tier": "more",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["badoptimizations"],
+      "license": "MIT",
+      "licenseNote": "",
+      "notes": "Caches lightmap and sky updates and skips work nobody sees."
+    },
+    {
+      "slug": "lithium",
+      "name": "Lithium",
+      "role": "logic",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge"],
+      "modIds": ["lithium"],
+      "conflicts": {
+        "modIds": ["canary", "radium"],
+        "slugs": ["canary", "radium"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Game logic: mob behaviour, collisions, block ticking. Behaviour preserving by the author's policy."
+    },
+    {
+      "slug": "canary",
+      "name": "Canary",
+      "role": "logic",
+      "tier": "safe",
+      "loaders": ["forge", "neoforge"],
+      "modIds": ["canary"],
+      "conflicts": {
+        "modIds": ["lithium", "radium"],
+        "slugs": ["lithium", "radium"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Lithium port for Forge 1.18.2 to 1.20.1 (and NeoForge 1.20.1)."
+    },
+    {
+      "slug": "ferrite-core",
+      "name": "FerriteCore",
+      "role": "memory",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["ferritecore"],
+      "license": "MIT",
+      "licenseNote": "",
+      "notes": "Shrinks block state and model memory. 30 to 60 percent less heap in big packs."
+    },
+    {
+      "slug": "memoryleakfix",
+      "name": "Memory Leak Fix",
+      "role": "memory",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["memoryleakfix"],
+      "license": "LGPL-2.1-only",
+      "licenseNote": "",
+      "notes": "Fixes known vanilla memory leaks. Builds stop at 1.20.1."
+    },
+    {
+      "slug": "modernfix",
+      "name": "ModernFix",
+      "role": "startup",
+      "tier": "safe",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["modernfix"],
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Startup time, memory use and dynamic resources. The biggest startup win on large packs."
+    },
+    {
+      "slug": "dashloader",
+      "name": "DashLoader",
+      "role": "startup",
+      "tier": "optional",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["dashloader"],
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Caches baked models and atlases between launches. Known to clash with some mods, and only beta builds exist, so opt in only."
+    },
+    {
+      "slug": "starlight",
+      "name": "Starlight",
+      "role": "lighting",
+      "tier": "more",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["starlight"],
+      "conflicts": {
+        "modIds": ["scalablelux", "phosphor"],
+        "slugs": ["scalablelux", "phosphor"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Rewrites the light engine. Its last build is for 1.20.x, ScalableLux takes over from there."
+    },
+    {
+      "slug": "scalablelux",
+      "name": "ScalableLux",
+      "role": "lighting",
+      "tier": "more",
+      "loaders": ["fabric", "quilt", "neoforge"],
+      "modIds": ["scalablelux"],
+      "conflicts": {
+        "modIds": ["starlight", "phosphor"],
+        "slugs": ["starlight", "phosphor"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Starlight based parallel light engine. On the newest game version only alpha builds exist, which are never installed."
+    },
+    {
+      "slug": "c2me-fabric",
+      "name": "C2ME",
+      "role": "worldgen",
+      "tier": "optional",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["c2me"],
+      "allowAlpha": true,
+      "license": "MIT",
+      "licenseNote": "",
+      "notes": "Parallel chunk generation, loading and IO. The author labels every build alpha, and mods that touch world generation are its known risk, so opt in only."
+    },
+    {
+      "slug": "krypton",
+      "name": "Krypton",
+      "role": "network",
+      "tier": "more",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["krypton"],
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Faster network pipeline and compression. Helps busy connections, no frame rate change."
+    },
+    {
+      "slug": "ixeris",
+      "name": "Ixeris",
+      "role": "input",
+      "tier": "more",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["ixeris"],
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Moves window event polling off the render thread. Fixes the stall with high polling rate mice."
+    },
+    {
+      "slug": "distanthorizons",
+      "name": "Distant Horizons",
+      "role": "farview",
+      "tier": "optional",
+      "loaders": ["fabric", "quilt", "neoforge", "forge"],
+      "modIds": ["distanthorizons"],
+      "conflicts": {
+        "modIds": ["voxy", "bobby"],
+        "slugs": ["voxy"]
+      },
+      "license": "LGPL-3.0-only",
+      "licenseNote": "",
+      "notes": "Level of detail terrain far past the real render distance. Costs some CPU, GPU and VRAM itself."
+    },
+    {
+      "slug": "voxy",
+      "name": "Voxy",
+      "role": "farview",
+      "tier": "optional",
+      "loaders": ["fabric", "quilt"],
+      "modIds": ["voxy"],
+      "conflicts": {
+        "modIds": ["distanthorizons"],
+        "slugs": ["distanthorizons"]
+      },
+      "license": "LicenseRef-All-Rights-Reserved",
+      "licenseNote": "All rights reserved. Download from Modrinth at install time; never redistribute the jar.",
+      "notes": "Level of detail renderer with different trade-offs than Distant Horizons. Builds so far are beta."
+    }
+  ]
+}

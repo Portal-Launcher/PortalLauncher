@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/minecraft/runtime">
+        <file>mods.json</file>
+        <file>verified.json</file>
+    </qresource>
+</RCC>

@@ -1,0 +1,393 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+# Portal Launcher agent
+
+The in-JVM half of two launcher features: the launch timeline and Instant Play. One jar, attached with
+`-javaagent:` to any Minecraft: Java Edition client (vanilla, Fabric, Quilt, Forge, NeoForge), Java 8 to 25.
+The rule it is built around: if anything in it fails, the game starts as if the agent was not there.
+
+Research background: `notes/runtime-research.md` sections 2.3, 3.3 item 5 and 3.6 idea A.
+
+This copy lives in `libraries/portal-agent` of the launcher. The launcher's CMake builds `portal-agent.jar` into its
+`jars` folder (the `Shade` tool relocates ASM at build time, a Java program, no platform specific step) and installs
+it next to the other jars. `test.cmd` is the Windows test runner described below.
+
+## Build and test
+
+```
+build.cmd
+```
+
+Compiles with plain `javac --release 8` and `jar`, relocates ASM into the jar, builds the fake game and runs
+every test headlessly (no window, no Minecraft, no network). The last line is `TESTS OK`. Output goes to
+`build\`, which is generated. `PORTAL_BUILD_JDK` overrides the compiler JDK (default
+`%APPDATA%\PrismLauncher\java\java-runtime-gamma`, a 17, any JDK 17 or newer works). The test matrix runs on
+every runtime under `%APPDATA%\PrismLauncher\java\` (`PORTAL_TEST_JDKS`, homes separated by semicolons,
+replaces the scan). Result: `build\portal-agent.jar`, about 154 KB.
+
+### Bytecode library
+
+| | |
+|---|---|
+| Library | ASM 9.10.1, newest 9.x on Maven Central (2026-05). Its `Opcodes` go up to `V27`, so it reads Java 25 class files |
+| License | BSD 3-Clause, text in `lib/ASM-LICENSE.txt`, copied into the jar as `META-INF/ASM-LICENSE.txt` |
+| `lib/asm-9.10.1.jar` | SHA-1 `ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236`, checked against Maven's `.sha1` at download and again by every build |
+| `lib/asm-commons-9.10.1.jar` | SHA-1 `4229e4c55fd8e01c23f9fe9884075cc628aacc50`. Build step only, not shipped: `ClassRemapper` lives in asm-commons, not in the core jar |
+| Relocation | `org.objectweb.asm` becomes `io.github.portal_launcher.agent.shaded.asm` (38 classes). The `Shade` build tool (`src/main/java/.../build/Shade.java`) runs `ClassRemapper` over ASM and over the agent's own classes, also rewrites the literal `"org/objectweb/asm/"` strings ASM tests its own class names against, and fails the build if any class still names the old package |
+
+The only network use was the one-time download of the two jars.
+
+## Design
+
+```
+premain
+  Options.parse                      never fails, bad values become warnings and safe defaults
+  neither gate nor timeline?  stop   nothing is touched, no transformer
+  Timeline.start                     reads the JVM start time on its own thread (ManagementFactory is slow)
+  BridgeInstaller.install            bridge jar to the bootstrap class path, checked from the bootstrap loader
+  Bridge.install(hooks)              two Runnables: window hook (gate, window-create), frame hook (first-frame)
+  addTransformer(Transformer)        not retransform-capable
+  Gate.start                         background connect to the launcher
+```
+
+| File | Job |
+|---|---|
+| `PortalAgent` | `premain`, wires the rest, catches everything |
+| `Options` | agent argument parsing |
+| `Timeline`, `Console` | marker lines, warnings. `Console` keeps the original stdout and stderr, because Minecraft swaps `System.out` for a logger |
+| `Transformer` | class name watching for the timeline, and the one rewrite |
+| `BridgeInstaller`, `bridge/Bridge` | the bootstrap bridge |
+| `Gate` | the release channel |
+| `build/Shade` | build step, not in the jar |
+
+### Never break a launch
+
+- `premain` is one try/catch. No transformer is registered unless the bridge is in place and verified.
+- The transformer returns `null` at once for every class it has no business with (a first-character check, two
+  string compares for `o...` names, then `null`). Any exception while rewriting hands back the original bytes
+  and prints one warning line on stderr. Warnings are capped at 20 lines.
+- The hook that is injected cannot throw: see "What is injected" below.
+- If the bridge cannot be reached from a class's loader, the hook does nothing and the game continues
+  ungated (no `gate-waiting` line then, the launcher must not wait for one forever).
+- A second copy of the agent in the same JVM sees the bridge already there, warns once and stays inactive.
+- Gate failure policy: the launcher refuses the connection means it is gone, the game exits (92). Any other
+  connect failure (blocked, unreachable) is a problem of the machine, the gate is disabled with a warning and
+  the game goes on.
+
+### The bridge
+
+Injected bytecode must call something every class loader can resolve, including loaders that cannot see the
+agent (Knot, ModLauncher, LaunchWrapper, a `URLClassLoader` with a null parent). So the only thing injected
+code names is `io.github.portal_launcher.agent.bridge.Bridge`, one tiny class that uses java.base types only.
+The build packs it into `portal-bridge.jar`, embedded in the agent jar (and kept out of the agent jar's own
+class list, so the agent never sees a second copy). At startup the jar is written once to
+`<bridgeDir or java.io.tmpdir>/portal-bridge-<crc32><length>.jar` (content compared, written to a temp name and
+renamed so two JVMs starting together never read half a file), then
+`Instrumentation.appendToBootstrapClassLoaderSearch` adds it, and `Class.forName(..., null)` proves the bootstrap
+loader finds it. `Bridge` keeps two `Runnable` hooks that the agent sets, so it never names an agent class.
+
+Proof: every scenario with `fake.parent=null` loads the fake `org.lwjgl.glfw.GLFW` through a `URLClassLoader`
+whose parent is null, and the gate holds and releases it. A second loader refuses to delegate the bridge's
+name at all (`fake.parent=blocking`): the hooks then do nothing, the game finishes normally, nothing reaches
+the game's stderr.
+
+Named modules. An explicit named module cannot call a class of the bootstrap unnamed module without a read
+edge. Checked here with a small program: on 17, 21 and 25 a module class calling a class added with
+`-Xbootclasspath/a` or `appendToBootstrapClassLoaderSearch` fails with `IllegalAccessError`, even after
+`ModuleLayer.Controller.addReads` for another module. The JDK repairs this itself for the case that matters:
+when an agent changes a class of a named module, the module gets default read edges to the boot and app unnamed
+modules. Tests `named module` and `named module with hand-wired reads` (a fake GLFW as a real module in its own
+layer) pass on 17, 21 and 25 with the agent doing nothing special. An earlier build of the agent also granted the
+edge itself with `Instrumentation.redefineModule`; removing that changed no result, so the code is gone. On Java 9
+to 16 this was not run (no such runtime in the launcher's folder). If the edge were ever missing, the hook's
+guard swallows the error and the gate does not engage, the game still runs.
+
+### What is injected
+
+Only two classes are ever rewritten, and only when they are defined: `org.lwjgl.glfw.GLFW` and
+`org.lwjgl.opengl.Display`. In each, the first instruction of the matching methods becomes one call:
+
+| Class | Methods (all overloads) | Hook |
+|---|---|---|
+| `GLFW` | `glfwCreateWindow` | window hook |
+| `GLFW` | `glfwSwapBuffers` (timeline only) | frame hook |
+| `Display` (LWJGL 2) | `create` | window hook |
+| `Display` | `update(boolean)` only (timeline and frame meter) | frame hook |
+
+`Display.update()` calls `update(true)`, so only the overload that does the work is hooked. Hooking both would count
+every LWJGL 2 frame twice in the frame meter.
+
+The call is `invokestatic <same class>.portal$windowCreate()V` (or `portal$frame()V`), and those two methods are
+added to the class as private static synthetic methods whose whole body is
+`try { Bridge.windowCreate(); } catch (Throwable t) { }`. Consequences:
+
+- Additive: nothing is removed or reordered, a method only gains one call that changes neither locals nor stack.
+  `max_stack` and `max_locals` stay as they are.
+- Stack map frames: the only new frame is the handler of the hook method, written by hand (and omitted for
+  class files older than version 50, which have none). The fake `glfwSwapBuffers` starts with a loop, so its
+  first instruction is a branch target with a frame at offset 0, and the call sits before that label, not in
+  the loop. Classes are verified by the JVM in the tests: rewritten copies of the fake classes at class file
+  versions 49, 50, 51 and 52 are loaded and run on every runtime.
+- Idempotent: a class that already has a `portal$` method is left alone (another copy of the agent, or a
+  redefinition). Checked by running the transformer on its own output.
+- Other agents and Mixin: the agent sees the bytes after Mixin (it runs at define time, below the loader). It
+  changes nothing else, uses `canRetransform=false`, and the tests run it before and after another agent and
+  with a Mixin-style rewrite of the same method done earlier by the fake mod loader, all still working.
+- Classes passed through ASM are copied, not recomputed: no `COMPUTE_FRAMES`, so no class is ever loaded
+  during the transform.
+- A hooked method costs one static call and, after the first call, one plain `boolean` read in `Bridge`.
+
+### Timeline
+
+Lines are `[portal] <event> <millis since JVM start>` on stdout, from `ManagementFactory.getRuntimeMXBean()
+.getStartTime()`. Each event is printed once.
+
+| Event | When |
+|---|---|
+| `jvm-start` | `premain`. The value is the time premain began (the start time is read on a helper thread, so no premain time is lost, and every other line waits for it so the order never changes) |
+| `main-class` | first load of `net.minecraft.client.main.Main`, `net.fabricmc.loader.impl.launch.knot.KnotClient`, `cpw.mods.bootstraplauncher.BootstrapLauncher`, `org.quiltmc.loader.impl.launch.knot.KnotClient` or `net.minecraft.launchwrapper.Launch` |
+| `loader-ready` | first class named `net.minecraft.client.*` defined by a class loader other than the system one, or by the system one when no loader main (the four above, not vanilla's) was seen, which is vanilla |
+| `window-create` | `glfwCreateWindow` (or `Display.create`) is let through. With a gate this is after the release, so it is the real start of window creation and not the moment the game got there; `gate-waiting` is that moment |
+| `first-frame` | first `glfwSwapBuffers` (or `Display.update`) |
+| `title-screen` | first load of one of the title screen class names below |
+
+`timeline=off` silences these six. The gate lines (below) belong to the gate and still print.
+With neither a gate nor a timeline, nothing is installed at all (tested: no bridge, no transformer, no
+`portal$` methods).
+
+#### Title screen class names
+
+Each name was checked against public mappings or API documentation, nothing is guessed. Names that differ per
+Minecraft version (vanilla before 26.1 is obfuscated, with a different short class name in every release) are
+not listed, so `title-screen` does not fire for vanilla instances before 26.1.
+
+| Class (internal form) | Where it is the runtime name | Verified in |
+|---|---|---|
+| `net/minecraft/client/gui/GuiMainMenu` | Forge 1.9.4 to 1.13.2 (MCP names) | Forge javadocs for 1.9.4, 1.12.2 and 1.13.2, the versions between were not looked at |
+| `net/minecraft/client/gui/screen/MainMenuScreen` | Forge 1.14.4 to 1.16.5 (MCP names) | Forge javadocs for 1.14.4, 1.15.2 and 1.16.5 |
+| `net/minecraft/client/gui/screens/TitleScreen` | official Mojang names: Forge 1.17 and later, NeoForge, and unobfuscated 26.1 and later | Forge javadoc 1.17.1, NeoForge 1.21.1 javadoc, a Fabric 1.21.10 code sample (import line). For 26.1 and later the package `net.minecraft.client.gui.screens` was confirmed in the NeoForge 26.1 primer, `TitleScreen` itself was not read in a 26.1 source, treat it as expected |
+| `net/minecraft/class_442` | Fabric and Quilt production (intermediary names), 1.14 to 1.21.11 | Yarn mapping files `class_442 -> net/minecraft/client/gui/screen/TitleScreen` on the 1.14.4, 1.16.5, 1.20.1, 1.21.4 and 1.21.11 branches |
+
+Yarn's own name (`net/minecraft/client/gui/screen/TitleScreen`) is deliberately not matched: it only exists in
+development environments. Unit tests check that it and a neighbouring intermediary name (`class_443`) do not fire.
+The Forge rows come from the names in Forge's published API javadocs; that production Forge of those versions runs
+with exactly these class names is from knowledge of its mappings and was not run here.
+
+Class load is not the same as "title screen is on screen": the verifier may load the class a little earlier.
+
+### The frame meter
+
+`frames=FILE` counts calls to `glfwSwapBuffers` (`Display.update(boolean)` on LWJGL 2) and writes one line a second.
+It needs no mod, so it works the same under vanilla, Fabric, Quilt, Forge and NeoForge. It also works with
+`timeline=off`, and without a gate.
+
+```
+# portal-frames 1 jvm-start-epoch-ms=1790000000000
+# marker jvm-start 52
+# marker window-create 1234
+1523 212 4.12 6.31 9.80
+2523 240 4.09 5.90 7.15
+```
+
+- Comment lines (`#`) come first: the JVM start as epoch milliseconds, and every launch marker as printed on stdout, so
+  the file is a complete record of a launch on its own, also when nobody reads the game's output.
+- A data line is `MILLIS FRAMES P50 P99 MAX`. `MILLIS` is when the line was written, in milliseconds since the JVM
+  started (the clock of the markers); add the header's epoch to get wall clock time. `FRAMES` is the number of swaps in
+  that second. `P50`, `P99` and `MAX` are the 50th and 99th percentile (nearest rank) and the largest gap between two
+  swaps in that second, in milliseconds with two decimals. Gaps are measured with `System.nanoTime()` at the entry of the
+  swap, so a gap is the time one frame took from swap to swap, including the swap itself.
+- Nothing is written before the first swap. A second without any swap (a stall, a loading screen that does not draw)
+  is written as `0 0.00 0.00 0.00`, so stalls show up. The gap that ends a stall is counted in the second after it.
+- On a normal exit the shutdown hook writes the rest as a last, shorter line. A killed process loses at most the last
+  second.
+- Cost on the render thread: one `System.nanoTime()`, one uncontended lock and one array store per swap. Measured by the
+  unit checks on this PC (best of 7 rounds of 500,000 calls, one thread): 27 ns on Java 17, 28 ns on 21 and 28 ns on 25.
+  They fail above 1000 ns. Sorting and file writes are on the `portal-frames` thread.
+- Failure: a path whose folder does not exist, or a file that cannot be opened, gives one warning on stderr and the meter
+  stays off. A write error later stops the meter with one warning. The game is never touched.
+- Not covered: Mojang's Vulkan backend (26.2 and later) does not call `glfwSwapBuffers`, so the meter sees nothing there.
+  Mods that render through another context and swap it themselves are counted too (every `glfwSwapBuffers`).
+
+### The gate
+
+`gate=<token>,gatePort=<port>` makes `glfwCreateWindow` (LWJGL 3) or `Display.create` (LWJGL 2) block, before
+anything is created, until the launcher releases it. A fully loaded game then waits invisibly for Play.
+
+**Channel: a TCP connection from the agent to a port the launcher listens on, 127.0.0.1 only.** A watched file
+was the alternative. The socket is the more robust one:
+
+- The connection is also the heartbeat. When the launcher process dies the operating system closes it and the
+  held game sees end of stream or a reset and exits. A file would need a heartbeat file of its own, and Java 8
+  has no `ProcessHandle` to watch the parent process. Tested by killing a stand-in launcher process.
+- Release is immediate, no polling interval, no thread waking up to look at the disk.
+- No stale state. A forgotten `go` file from an earlier launch can release the wrong game. A per-launch port plus
+  a one-time token cannot.
+- It is two-way: the agent tells the launcher it is waiting and when it continued.
+
+Costs: loopback TCP must be allowed (if it is blocked the gate disables itself, see above), one port per
+warm game, and the token sits on the command line (visible to the same user's processes, useless once the
+launch is over; whoever connects can at most release a gate, which only lets a game open its window). A
+listener bound to 127.0.0.1 only is not expected to raise a firewall prompt.
+
+Protocol, one line each, ISO-8859-1 text, `\n` terminated:
+
+| From | Line | Meaning |
+|---|---|---|
+| agent | `hello TOKEN` | sent right after connecting, in the background while the game loads |
+| agent | `waiting MS` | the game reached the window creation and is held |
+| agent | `expired MS` | `gateTimeout` ran out |
+| agent | `released MS` | window creation continues |
+| launcher | `go` | release |
+| launcher | `abort` | exit the JVM with code 90, honoured until `go` was sent |
+| launcher | anything else | ignored |
+
+The same facts are on stdout: `[portal] gate-waiting <ms>`, `[portal] gate-released <ms>`, plus `gate-expired`,
+`gate-aborted`, `gate-lost` when they happen. `gate-waiting` is printed once, only after the connection is
+up, so a launcher that sees it can answer at once. `gate-released` is printed when the call continues, also
+when `go` came early (then the two lines follow each other).
+
+Exit codes of the JVM, distinct from Prism's 0, 1, 2 and 65:
+
+| Code | Cause |
+|---|---|
+| 90 | the launcher sent `abort` |
+| 91 | `gateTimeout` expired with `gateExpire=exit` |
+| 92 | the launcher is gone: end of stream, reset, or the port refuses the connection |
+
+Cannot deadlock: the wait has a deadline (`gateTimeout`, default 600 s, then `gateExpire=continue` or `exit`),
+an interrupt does not open the gate but is kept for the caller, and the thread that exits the JVM starts a
+watchdog first and halts the JVM after 3 s if `System.exit` hangs behind a shutdown hook. `go` before the
+game is ready is remembered, `abort` before the game is ready ends the JVM at once (tested with a game that
+is still "loading").
+
+## Option reference
+
+The agent argument: `key=value` pairs separated by commas, no spaces needed. A value cannot contain a comma.
+Unknown keys and bad values give one warning each and are ignored.
+
+| Key | Values | Default | Meaning |
+|---|---|---|---|
+| `timeline` | `on`, `off` | `on` | the six timeline markers. `off` and no gate: the agent does nothing |
+| `gate` | token, no spaces | none | turns the gate on, needs `gatePort` too, else it is ignored with a warning |
+| `gatePort` | 1 to 65535 | none | port on 127.0.0.1 where the launcher listens |
+| `gateTimeout` | seconds, may be fractional, 0 to 86400 | `600` | how long the game may be held |
+| `gateExpire` | `continue`, `exit` | `continue` | what happens at the timeout: carry on (after `gate-expired`, `gate-released`) or exit with 91 |
+| `bridgeDir` | directory | `java.io.tmpdir` | where `portal-bridge-*.jar` is written. A launcher should point it at its own folder |
+| `frames` | file path, no commas | none | turns the frame meter on, see below |
+
+## Launcher side
+
+### JVM arguments the launcher adds
+
+```
+-javaagent:<agent folder>\portal-agent.jar=gate=<token>,gatePort=<port>,gateTimeout=600,gateExpire=continue,bridgeDir=<agent folder>
+```
+
+For a plain timeline: `-javaagent:<agent folder>\portal-agent.jar=bridgeDir=<agent folder>`. The argument must
+come before `-cp` and the main class, which is the case for `MinecraftInstance::javaArguments()` as it is built
+now (`extraArguments()` already appends `-javaagent:` for component agents, line 567 to 572; the gate arguments
+change per launch, so they are better added next to it than as a fixed component agent). The agent can sit
+before or after other agents such as authlib-injector (tested in both orders). Use the same short (local 8-bit)
+path conversion the class path gets for the jar and `bridgeDir` if the launcher's folder has non-ASCII
+characters. Paths with commas cannot be passed.
+
+### Releasing the gate (Instant Play)
+
+1. Before starting the JVM: `QTcpServer::listen(QHostAddress::LocalHost, 0)`, take the port, make 16 random
+   bytes as hex for the token.
+2. Start the JVM as today. The launch script goes to stdin and the `launch` line is sent at once (the existing
+   handshake in `LauncherPartLaunch`, so the game loads without waiting for Play). The gate sits later, at
+   window creation, so it does not touch that protocol.
+3. Accept the connection, read `hello <token>`, drop it if the token is wrong (the game then exits with 92).
+   Keep the socket. `[portal] gate-waiting` on stdout (or `waiting` on the socket) means the game is loaded
+   and held.
+4. Play: write `go\n`. If Play came before the game was ready, write `go\n` as soon as it connects.
+   Cancel before Play: write `abort\n`, or kill the process as `abort()` does now.
+5. Closing the launcher needs no cleanup: the connection closes and a held game exits with 92.
+6. Discard and restart the warm process when mods, config or account changed (not the agent's job).
+
+Things the launcher must know:
+
+- `CloseAfterLaunch` waits for the log line matching `.*Setting user.+` (`LauncherPartLaunch` constructor). That
+  line is written during Minecraft startup, before the window, so with a gate it appears while the game is
+  still held. Wait for `gate-released` before closing the launcher windows.
+- A held game keeps its heap. Do not pre-touch the heap (`AlwaysPreTouch`) for a warm start.
+- Timeline lines are on stdout (`MessageLevel::StdOut` in `LoggedProcess`), warnings on stderr. Match
+  `^\[portal\] ([a-z-]+) (\d+)$`.
+- No `gate-waiting` within a generous time means the hook is inert (see "Never break a launch") and the window
+  was created normally. Treat the instance as not gated.
+
+Running it by hand with the fake game:
+
+```
+java -javaagent:build\portal-agent.jar=bridgeDir=build\work -cp build\test\game net.minecraft.client.main.Main
+```
+
+## What was verified, and where
+
+Runtimes: `jre-legacy` 1.8.0_51 (a JRE, only used to run), `java-runtime-gamma` 17.0.15, `java-runtime-delta`
+21.0.7, `java-runtime-epsilon` 25.0.1. Windows 11. Last full run: 106 checks passed, 0 failed.
+
+On every runtime (the whole matrix, so oldest and newest and both between):
+
+- 90 unit checks inside that JVM: option parsing, every other class returning `null` and printing nothing,
+  garbage bytes handing back the same array with exactly one warning, GLFW and Display rewritten at class file
+  versions 49, 50, 51 and 52 then structure checked with the plain ASM (first instruction of each method, hook
+  methods private static synthetic, only the hooks added), idempotent on its own output, loaded with the
+  verifier on and run, event names (all four title screen names, the two that must not match, main classes,
+  system versus game loader, exact marker format).
+- Fake game scenarios: full timeline on vanilla layout, no agent argument at all (also checks the bridge jar
+  lands in the temp folder), `timeline=off`, LWJGL 2, each of the five loader mains with a game loader that
+  is not the system loader (and a system-defined `net.minecraft.client` class that must not count),
+  mixin-style rewrite plus null-parent loader, gate hold and release, `go` before ready, timeout continue,
+  timeout exit (91), abort while held (90), abort while still loading (90), nobody listening (92), launcher
+  process killed while the game is held (the game exits, no window was created), bad options, gate without
+  timeline, bridge unreachable from the loader, transformer failure through the JVM, another agent in both
+  orders, the agent twice.
+- On 17, 21 and 25 also: GLFW as a real named module, with and without hand-wired module reads.
+- Transformer failure through the JVM: the fake GLFW class file claims version 99, so ASM refuses it. A second
+  agent registered after the Portal agent repairs the version byte, so the JVM still loads the class.
+  Result: one warning naming the class, class loaded unchanged, game runs to the end.
+
+Overhead, measured by `build.cmd` (4000 generated classes per round, best steady round of 14, median of 5
+runs with and without the agent, `timeline=on`, so the transformer is active; one run on this machine, expect
+a few percent of noise):
+
+| Runtime | Without agent | With agent | Difference |
+|---|---|---|---|
+| Java 8 (1.8.0_51) | 340,000 classes/s | 294,000 classes/s | -13.6 %, 0.5 us per class |
+| Java 17.0.15 | 228,000 classes/s | 200,000 classes/s | -12.6 %, 0.6 us per class |
+| Java 21.0.7 | 229,000 classes/s | 198,000 classes/s | -13.5 %, 0.7 us per class |
+| Java 25.0.1 | 320,000 classes/s | 267,000 classes/s | -16.6 %, 0.6 us per class |
+
+Startup cost of premain on this machine (median of 16 runs of the tiny fake game): the JDK's own `-javaagent`
+machinery costs about 30 to 45 ms on 17 to 25 and 6 ms on Java 8 for any agent at all (a do-nothing agent was
+measured for comparison). The Portal agent adds about 14 to 18 ms on top of that, including the
+rewrite of GLFW and the first load of ASM. Two things kept it there: the JVM start time is read on a helper
+thread (`ManagementFactory` alone is 30 to 40 ms on modern JDKs), and premain uses plain `java.io`, CRC-32 and no
+reflection (SHA-1, `java.nio.file` and `Constructor.newInstance` each cost milliseconds of class loading).
+
+## Limits, and what needs the real game
+
+Not verifiable without the real game, so not claimed:
+
+- **Forge and NeoForge early loading window.** FML's early display creates its own GLFW window during loading,
+  before mods are constructed. The gate holds the first `glfwCreateWindow` call, so there it would hold at that
+  point with little loaded, and `first-frame` would be that window's first frame. FML has a setting to turn the
+  early window off, not checked here. Until then Instant Play on Forge and NeoForge saves less.
+- **How much loads before the window** for each loader (mod discovery, Mixin setup, registries, mod
+  initialisers) is the premise of Instant Play from the research notes. The fake game cannot show it.
+- **Mojang's Vulkan backend (26.2 and later).** The window should still come from `glfwCreateWindow`, but a Vulkan
+  swapchain does not call `glfwSwapBuffers`, so `first-frame` is probably never printed there. Not checked.
+- **`title-screen`** does not fire for vanilla before 26.1 (obfuscated names, see above), and for 26.1 and later it
+  rests on the Mojang name being unchanged.
+- `main-class` only knows the five main classes it was given. A loader generation with another entry class
+  (for example a newer NeoForge launcher entry) gets `loader-ready` but no `main-class`.
+- Only fake LWJGL, fake loaders and a fake Mixin were run. The real LWJGL jars, real Knot and ModLauncher
+  class loaders and real Mixin were not.
+- Java 9 to 16, Linux and macOS were not run (no such runtime or machine here). The code uses Java 8 APIs only.
+  macOS needs `glfwCreateWindow` on the first thread, which is the one the gate blocks, expected to be fine.
+- AOT cache and CDS behaviour with a transforming agent (JEP 483 and later) was not tested.
+- Refused connections take about two seconds to be reported on Java 8 on Windows, so a dead launcher is noticed
+  that much later there. Other runtimes: a few hundred milliseconds.
+- `abort` after `go` is ignored, and the agent supports neither dynamic attach nor retransformation.
+- An agent run by hand needs `-javaagent` before the main class, like any agent, and it must be loaded once.

@@ -45,6 +45,8 @@
 
 #include "DataMigrationTask.h"
 #include "java/JavaInstallList.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/RuntimeLaunch.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
 #include "tools/GenericProfiler.h"
@@ -358,6 +360,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     parser.addOptions(
         { { { "d", "dir" }, "Use a custom path as application root (use '.' for current directory)", "directory" },
           { { "l", "launch" }, "Launch the specified instance (by instance ID)", "instance" },
+          { "warm", "Start the specified instance (by instance ID) with the game held at its window, see --release", "instance" },
+          { "release", "Let a game started with --warm open its window (needs a running launcher)", "instance" },
           { { "s", "server" }, "Join the specified server on launch (only valid in combination with --launch)", "address" },
           { { "w", "world" }, "Join the specified world on launch (only valid in combination with --launch)", "world" },
           { { "a", "profile" }, "Use the account specified by its profile name (only valid in combination with --launch)", "profile" },
@@ -376,6 +380,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     parser.process(arguments());
 
     m_instanceIdToLaunch = parser.value("launch");
+    m_instanceIdToRelease = parser.value("release");
+    if (const QString warm = parser.value("warm"); !warm.isEmpty()) {
+        m_instanceIdToLaunch = warm;
+        m_warmLaunch = true;
+    }
     m_serverToJoin = parser.value("server");
     m_worldToJoin = parser.value("world");
     m_profileToUse = parser.value("profile");
@@ -501,7 +510,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             bool sentMessage = false;
             int timeout = 2000;
 
-            if (m_instanceIdToLaunch.isEmpty()) {
+            if (!m_instanceIdToRelease.isEmpty()) {
+                ApplicationMessage release;
+                release.command = "release";
+                release.args["id"] = m_instanceIdToRelease;
+                sentMessage = m_peerInstance->sendMessage(release.serialize(), timeout);
+            } else if (m_instanceIdToLaunch.isEmpty()) {
                 ApplicationMessage activate;
                 activate.command = "activate";
                 sentMessage = m_peerInstance->sendMessage(activate.serialize(), timeout);
@@ -531,6 +545,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                     launch.args["offline_enabled"] = "true";
                     launch.args["offline_name"] = m_offlineName;
                 }
+                if (m_warmLaunch) {
+                    launch.args["warm"] = "true";
+                }
                 sentMessage = m_peerInstance->sendMessage(launch.serialize(), timeout);
             }
             if (sentMessage) {
@@ -541,6 +558,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             // C function not Qt function - event loop not started yet
             ::exit(1);
         }
+    }
+
+    if (!m_instanceIdToRelease.isEmpty()) {
+        // there is no other launcher to answer, so there is no game that was started held
+        std::cerr << "--release needs a launcher that is already running and has a game started with --warm\n";
+        m_status = Application::Failed;
+        return;
     }
 
     // init the logger
@@ -836,6 +860,16 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("EnableMangoHud", false);
         m_settings->registerSetting("UseDiscreteGpu", false);
         m_settings->registerSetting("UseZink", false);
+
+        // Portal Runtime, the performance layer. Nothing changes until the master switch is on.
+        m_settings->registerSetting("RuntimeBoost", false);
+        m_settings->registerSetting("RuntimeTunedJava", true);
+        m_settings->registerSetting("RuntimeLaunchTiming", true);
+        m_settings->registerSetting("RuntimeHighPerformanceGpu", true);
+        m_settings->registerSetting("RuntimeProcessTuning", true);
+        m_settings->registerSetting("RuntimeManagedMods", true);
+        m_settings->registerSetting("RuntimeModTier", "safe");
+        m_settings->registerSetting("RuntimeKeepReady", false);
 
         // Game time
         m_settings->registerSetting("ShowGameTime", true);
@@ -1456,7 +1490,7 @@ void Application::performMainStartupAction()
                 qDebug() << "   Launching with account" << m_profileToUse;
             }
 
-            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName);
+            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
 
             if (!m_showMainWindow) {
                 return;
@@ -1567,6 +1601,7 @@ void Application::messageReceived(const QByteArray& message)
         QString profile = received.args["profile"];
         bool offline = received.args["offline_enabled"] == "true";
         QString offlineName = received.args["offline_name"];
+        bool warm = received.args["warm"] == "true";
 
         BaseInstance* instance = nullptr;
         if (!id.isEmpty()) {
@@ -1596,7 +1631,11 @@ void Application::messageReceived(const QByteArray& message)
             }
         }
 
-        launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName);
+        launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm);
+    } else if (command == "release") {
+        QString reply;
+        const bool released = releaseWarm(received.args["id"], &reply);
+        qInfo() << "Release of" << received.args["id"] << (released ? "accepted:" : "refused:") << reply;
     } else {
         qWarning() << "Received invalid message" << message;
     }
@@ -1630,11 +1669,29 @@ bool Application::openJsonEditor(const QString& filename)
     return DesktopServices::run(m_settings->get("JsonEditor").toString(), { file });
 }
 
+bool Application::releaseWarm(const QString& instanceId, QString* message)
+{
+    auto* instance = dynamic_cast<MinecraftInstance*>(instances()->getInstanceById(instanceId));
+    if (!instance) {
+        if (message)
+            *message = tr("there is no instance with the id %1").arg(instanceId);
+        return false;
+    }
+    auto runtime = instance->runtimeLaunch();
+    if (!runtime) {
+        if (message)
+            *message = tr("no launch of this instance is waiting");
+        return false;
+    }
+    return runtime->release(message);
+}
+
 bool Application::launch(BaseInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
                          MinecraftAccountPtr accountToUse,
-                         const QString& offlineName)
+                         const QString& offlineName,
+                         bool warm)
 {
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
@@ -1699,6 +1756,11 @@ bool Application::launch(BaseInstance* instance,
                     pushDialog.execWithTask(&pushTask);
                 }
             }
+        }
+        if (warm) {
+            // Portal Runtime reads this when the launch task is built
+            if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance))
+                minecraft->requestWarmLaunch();
         }
         QMutexLocker locker(&m_instanceExtrasMutex);
         auto& extras = m_instanceExtras[instance->id()];

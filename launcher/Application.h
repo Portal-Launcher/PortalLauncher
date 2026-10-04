@@ -226,7 +226,10 @@ class Application : public QApplication {
                 LaunchMode mode = LaunchMode::Normal,
                 std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
-                const QString& offlineName = QString());
+                const QString& offlineName = QString(),
+                bool warm = false);
+    /// Lets a game started with warm = true open its window (Portal Runtime, keep the game ready)
+    bool releaseWarm(const QString& instanceId, QString* message = nullptr);
     bool kill(BaseInstance* instance);
     static void closeCurrentWindow();
 
@@ -322,6 +325,8 @@ class Application : public QApplication {
     QString m_detectedOpenALPath;
     QString m_detectedSDLPath;
     QString m_instanceIdToLaunch;
+    bool m_warmLaunch = false;
+    QString m_instanceIdToRelease;
     QString m_serverToJoin;
     QString m_worldToJoin;
     QString m_profileToUse;

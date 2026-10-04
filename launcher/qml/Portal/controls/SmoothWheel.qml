@@ -13,7 +13,8 @@ WheelHandler {
     property real boost: 1
     // Where the glide is heading.
     property real goal: 0
-    readonly property bool gliding: glide.running
+    // The animation below is made after this binding first runs.
+    readonly property bool gliding: glide ? glide.running : false
 
     target: null
     acceptedDevices: PointerDevice.Mouse

@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - Minecraft Launcher
+ *
+ *  What Portal Runtime does for one launch of one instance. It exists only when the master switch
+ *  is on for the instance. The RuntimePrepare launch step fills it in, the instance reads it when it
+ *  builds the Java command line, and LauncherPartLaunch feeds it the game's output and the process
+ *  id. Nothing here changes an instance that does not have the switch on.
+ */
+#pragma once
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QStringList>
+
+#include <memory>
+
+#include "MessageLevel.h"
+#include "minecraft/runtime/JvmPolicy.h"
+#include "minecraft/runtime/LaunchTimeline.h"
+#include "minecraft/runtime/LoaderInjection.h"
+#include "minecraft/runtime/ModTable.h"
+#include "minecraft/runtime/ProcessTuning.h"
+
+class MinecraftInstance;
+class SettingsObject;
+class QTcpServer;
+class QTcpSocket;
+
+/** The settings of Portal Runtime, as one instance sees them (its own values when it overrides the global ones). */
+struct RuntimeSwitches {
+    bool boost = false;
+    bool tunedJava = true;
+    bool launchTiming = true;
+    bool highPerformanceGpu = true;
+    bool processTuning = true;
+    bool managedMods = true;
+    Runtime::ModTier tier = Runtime::ModTier::Safe;
+    bool keepReady = false;
+    /** Where the frame meter writes, empty for no meter. Per instance only, used for benchmarks. */
+    QString framesFile;
+
+    static RuntimeSwitches read(SettingsObject* settings);
+};
+
+class RuntimeLaunch : public QObject {
+    Q_OBJECT
+   public:
+    RuntimeLaunch(MinecraftInstance* instance, const RuntimeSwitches& switches, bool warm);
+
+    const RuntimeSwitches& switches() const { return m_switches; }
+    /** The game is started with its window held until release(). */
+    bool warm() const { return m_warm; }
+
+    // ---- filled in by the RuntimePrepare step
+    void setJvmPlan(const Runtime::JvmPlan& plan);
+    void setInjection(const Runtime::InjectionPlan& plan);
+    /** Attaches the agent. `jarPath` is the agent jar, `bridgeDir` a folder the agent may write to. */
+    void setAgent(const QString& jarPath, const QString& bridgeDir);
+    /** Opens the loopback port the held game connects to. */
+    bool startGate(QString* error);
+
+    // ---- read when the command line is built
+    /** True when Portal's Java arguments replace the launcher's own GC preset. */
+    bool tunesJava() const { return m_tunedJava; }
+    /** The launcher's arguments with Portal's merged in, then the agent and the loader hook after them. */
+    QStringList adjustJavaArguments(const QStringList& launcherArgs) const;
+    /** Extra parameters for the game's main class (the Forge and NeoForge mod folder arguments). */
+    QStringList gameParameters() const { return m_gameParameters; }
+    /** The value of -javaagent: for the current settings, empty without an agent. */
+    QString agentSpec() const { return m_agentSpec; }
+    const Runtime::JvmPlan& jvmPlan() const { return m_jvmPlan; }
+
+    // ---- the gate
+    bool gateHeld() const { return m_gateWaiting && !m_released; }
+    /** Lets a held game open its window. Also remembers the wish when the game is not there yet. */
+    bool release(QString* message);
+    /** Tells a held game to quit. */
+    void abortGate();
+
+    // ---- while the game runs
+    /** Lines of the game's output. Picks out the markers. */
+    void onGameLog(QStringList lines, MessageLevel level);
+    /** The process is up: tuning. Returns what to show in the log. */
+    QStringList processStarted(qint64 pid);
+    /** The process is gone: the timeline goes to the store. Returns what to show in the log. */
+    QStringList processEnded();
+
+    /**
+     * The text after -javaagent: for these options, empty when the jar path itself cannot be passed.
+     * An option whose path holds a comma is left out and named in `problems`. Public for the tests.
+     */
+    static QString buildAgentSpec(const QString& jarPath,
+                                  bool timeline,
+                                  const QString& bridgeDir,
+                                  const QString& framesFile,
+                                  const QString& gateToken,
+                                  int gatePort,
+                                  QStringList* problems = nullptr);
+    /** Where the launcher keeps Portal's own files, under its data folder. */
+    static QString dataDir(const QString& sub);
+    /** The loader an instance runs on (vanilla when it has none), with its version and the game version. */
+    static Runtime::Loader loaderOf(MinecraftInstance* instance, QString* loaderVersion = nullptr, QString* mcVersion = nullptr);
+
+   signals:
+    /** Something for the instance console. */
+    void log(QString line, MessageLevel level);
+
+   private slots:
+    void onGateConnection();
+
+   private:
+    void onGateLine(const QString& line);
+    void sendToGate(const char* line);
+
+    MinecraftInstance* m_instance;
+    RuntimeSwitches m_switches;
+    bool m_warm;
+
+    bool m_tunedJava = false;
+    Runtime::JvmPlan m_jvmPlan;
+    bool m_hasJvmPlan = false;
+    QStringList m_injectionJvmArgs;
+    QStringList m_gameParameters;
+    QString m_agentSpec;
+    QString m_agentJar;
+    QString m_bridgeDir;
+
+    QTcpServer* m_gateServer = nullptr;
+    QTcpSocket* m_gateSocket = nullptr;
+    QByteArray m_gateBuffer;
+    QString m_gateToken;
+    bool m_gateHello = false;
+    bool m_gateWaiting = false;
+    bool m_releaseRequested = false;
+    bool m_released = false;
+
+    Runtime::LaunchTimelineParser m_timeline;
+    QElapsedTimer m_sinceStart;
+    Runtime::TuningUndo m_tuningUndo;
+    bool m_tuned = false;
+};

@@ -177,3 +177,25 @@ ecm_add_test(Discover_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
 
 ecm_add_test(Onboarding_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Onboarding)
+
+# Portal Runtime (launcher/minecraft/runtime). No test opens a window or touches anything but a
+# temporary folder and a child process it started itself.
+function(portal_runtime_test name)
+    ecm_add_test(Runtime${name}_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME Runtime${name})
+    target_compile_definitions(Runtime${name} PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/testdata/runtime")
+endfunction()
+
+portal_runtime_test(McVersion)
+portal_runtime_test(JvmFlags)
+portal_runtime_test(JvmPolicy)
+portal_runtime_test(ModTable)
+portal_runtime_test(ModResolver)
+portal_runtime_test(LoaderInjection)
+portal_runtime_test(ModrinthClient)
+portal_runtime_test(GpuPreference)
+portal_runtime_test(ProcessTuning)
+portal_runtime_test(LaunchTimeline)
+portal_runtime_test(Benchmark)
+portal_runtime_test(Bisect)
+portal_runtime_test(Launch)
