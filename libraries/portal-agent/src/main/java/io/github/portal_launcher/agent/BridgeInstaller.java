@@ -47,8 +47,8 @@ final class BridgeInstaller {
         Class.forName(BRIDGE_CLASS, false, null);
     }
 
-    static void setHooks(Runnable windowCreate, Runnable frame) {
-        io.github.portal_launcher.agent.bridge.Bridge.install(windowCreate, frame);
+    static void setHooks(Runnable windowCreate, Runnable frame, Runnable meter) {
+        io.github.portal_launcher.agent.bridge.Bridge.install(windowCreate, frame, meter);
     }
 
     private static byte[] readBridgeJar() throws Exception {

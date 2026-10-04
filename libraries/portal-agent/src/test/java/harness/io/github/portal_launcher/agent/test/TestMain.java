@@ -105,6 +105,13 @@ public final class TestMain {
             run(jdk, "vanilla: no agent argument means timeline on, bridge in temp", this::defaultOptions);
             run(jdk, "vanilla: timeline=off does nothing at all", this::timelineOff);
             run(jdk, "lwjgl 2: Display.create and Display.update", this::lwjgl2);
+            run(jdk, "frame meter: one line a second, every swap counted", this::frameMeterLines);
+            run(jdk, "frame meter: without the timeline", this::frameMeterWithoutTimeline);
+            run(jdk, "frame meter: lwjgl 2 Display.update", this::frameMeterLwjgl2);
+            run(jdk, "frame meter: a stall shows as a second with 0 frames", this::frameMeterStall);
+            run(jdk, "frame meter: bad path is one warning, the game runs", this::frameMeterBadPath);
+            run(jdk, "frame meter: with the gate and a mod loader", this::frameMeterWithGate);
+            run(jdk, "frame meter: not asked for means no file and no extra hooks", this::frameMeterOff);
             for (final String main : new String[] {KNOT, "org.quiltmc.loader.impl.launch.knot.KnotClient",
                 "cpw.mods.bootstraplauncher.BootstrapLauncher", "net.minecraft.launchwrapper.Launch"}) {
                 run(jdk, "loader main " + main, j -> loaderMain(j, main));
@@ -283,6 +290,175 @@ public final class TestMain {
         expect(game.has("GAME mixin=yes"), "the earlier rewrite was lost\n" + game.dump());
         expect(game.has("GAME hooks=[portal$frame, portal$windowCreate]"), "hooks\n" + game.dump());
         expect(game.warnings().isEmpty(), "warnings\n" + game.dump());
+    }
+
+    // ---- frame meter ----
+
+    private static final Pattern FRAMES_HEADER = Pattern.compile("# portal-frames 1 jvm-start-epoch-ms=(\\d+)");
+    private static final Pattern FRAMES_LINE = Pattern.compile("(\\d+) (\\d+) (\\d+\\.\\d\\d) (\\d+\\.\\d\\d) (\\d+\\.\\d\\d)");
+
+    private Path framesFile(String name) throws IOException {
+        Path dir = Paths.get(bridgeDir).resolveSibling("frames");
+        Files.createDirectories(dir);
+        Path file = dir.resolve(name);
+        Files.deleteIfExists(file);
+        return file;
+    }
+
+    /** Reads and checks a frames file, returns its data lines as {millis, frames, p50, p99, max}. */
+    private static List<double[]> readFrames(Path file, Game game) throws IOException {
+        expect(Files.isRegularFile(file), "no frames file " + file + "\n" + game.dump());
+        List<String> lines = Files.readAllLines(file, StandardCharsets.ISO_8859_1);
+        expect(!lines.isEmpty() && FRAMES_HEADER.matcher(lines.get(0)).matches(), "header " + lines + "\n" + game.dump());
+        Matcher header = FRAMES_HEADER.matcher(lines.get(0));
+        header.matches();
+        long start = Long.parseLong(header.group(1));
+        expect(Math.abs(System.currentTimeMillis() - start) < 10 * 60 * 1000L, "jvm start looks wrong: " + start);
+        List<double[]> rows = new ArrayList<double[]>();
+        double lastMillis = -1;
+        for (String line : lines.subList(1, lines.size())) {
+            if (line.startsWith("# marker ")) {
+                expect(line.matches("# marker [a-z-]+ \\d+"), "bad marker comment '" + line + "'");
+                continue;
+            }
+            Matcher m = FRAMES_LINE.matcher(line);
+            expect(m.matches(), "bad frames line '" + line + "'");
+            double[] row = {Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)), Double.parseDouble(m.group(3)),
+                Double.parseDouble(m.group(4)), Double.parseDouble(m.group(5))};
+            expect(row[0] >= lastMillis, "time went backwards in '" + line + "'");
+            expect(row[2] <= row[3] && row[3] <= row[4], "p50 <= p99 <= max does not hold in '" + line + "'");
+            lastMillis = row[0];
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static double sumFrames(List<double[]> rows) {
+        double total = 0;
+        for (double[] row : rows) {
+            total += row[1];
+        }
+        return total;
+    }
+
+    private void frameMeterLines(Jdk jdk) throws Exception {
+        Path file = framesFile("lines.txt");
+        // 5 ms between swaps for about 3.5 seconds: a few hundred swaps in each of three full seconds
+        Game game = game(jdk).agent(agentJar, options("frames=" + file)).prop("fake.frames", "600")
+                .prop("fake.swapSleepMillis", "5").cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(game.events().equals(FULL_TIMELINE), "events " + game.events() + "\n" + game.dump());
+        expect(game.warnings().isEmpty(), "warnings\n" + game.dump());
+        List<double[]> rows = readFrames(file, game);
+        expect(rows.size() >= 2, "expected at least two lines, got " + rows.size() + "\n" + game.dump());
+        // every swap is in exactly one line, the last (shorter) line is the one written at exit
+        expect(sumFrames(rows) == 600, "frames add up to " + sumFrames(rows) + ", not 600\n" + rows.size() + " lines");
+        double[] first = rows.get(0);
+        expect(first[1] >= 20 && first[1] <= 220, "frames in the first second: " + first[1]);
+        // the pacing is a sleep of 5 ms, so the typical gap is 5 ms and a little more, never under 4
+        expect(first[2] >= 4.0 && first[2] <= 30.0, "p50 of the first second: " + first[2]);
+        expect(first[0] >= 500 && first[0] <= 60000, "first line time: " + first[0]);
+        // the markers are still there and in order
+        assertMarkerFormat(game);
+        assertNondecreasing(game);
+        // and the file carries the same markers as comment lines, in the same order, with the same numbers
+        List<String> inFile = new ArrayList<String>();
+        for (String line : Files.readAllLines(file, StandardCharsets.ISO_8859_1)) {
+            if (line.startsWith("# marker ")) {
+                inFile.add("[portal] " + line.substring("# marker ".length()));
+            }
+        }
+        expect(inFile.equals(game.markers()), "markers in the file " + inFile + " differ from stdout " + game.markers());
+    }
+
+    private void frameMeterWithoutTimeline(Jdk jdk) throws Exception {
+        Path file = framesFile("no-timeline.txt");
+        Game game = game(jdk).agent(agentJar, options("timeline=off,frames=" + file)).prop("fake.frames", "300")
+                .prop("fake.swapSleepMillis", "4").cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(game.markers().isEmpty(), "markers\n" + game.dump());
+        expect(game.warnings().isEmpty(), "warnings\n" + game.dump());
+        expect(sumFrames(readFrames(file, game)) == 300, "frame count");
+        expect(game.has("GAME done"), "game did not finish\n" + game.dump());
+    }
+
+    private void frameMeterLwjgl2(Jdk jdk) throws Exception {
+        Path file = framesFile("lwjgl2.txt");
+        Game game = game(jdk).agent(agentJar, options("frames=" + file)).prop("fake.api", "lwjgl2").prop("fake.frames", "250")
+                .prop("fake.swapSleepMillis", "4").cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(game.warnings().isEmpty(), "warnings\n" + game.dump());
+        expect(sumFrames(readFrames(file, game)) == 250, "Display.update calls were not all counted\n" + game.dump());
+    }
+
+    /** The game stops swapping for a while (a loading screen that does not draw): those seconds read 0 frames. */
+    private void frameMeterStall(Jdk jdk) throws Exception {
+        Path file = framesFile("stall.txt");
+        Game game = game(jdk).agent(agentJar, options("frames=" + file)).prop("fake.frames", "3").prop("fake.swapSleepMillis", "2600")
+                .cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        List<double[]> rows = readFrames(file, game);
+        boolean empty = false;
+        for (double[] row : rows) {
+            if (row[1] == 0) {
+                empty = true;
+                expect(row[2] == 0 && row[3] == 0 && row[4] == 0, "an empty second must have zero gaps");
+            }
+        }
+        expect(empty, "no second with 0 frames in " + rows.size() + " lines\n" + game.dump());
+        expect(sumFrames(rows) == 3, "frames add up to " + sumFrames(rows));
+        // the long gaps are what the maximum is for
+        double biggest = 0;
+        for (double[] row : rows) {
+            biggest = Math.max(biggest, row[4]);
+        }
+        expect(biggest >= 2500, "the 2.6 second gap did not show in any max: " + biggest);
+    }
+
+    private void frameMeterBadPath(Jdk jdk) throws Exception {
+        Path missing = framesFile("x").resolveSibling("no-such-folder").resolve("frames.txt");
+        Game game = game(jdk).agent(agentJar, options("frames=" + missing)).prop("fake.frames", "5").cp(gameDir)
+                .main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(game.warnings().size() == 1 && game.warnings().get(0).contains("frame meter is off"),
+                "expected exactly one warning\n" + game.dump());
+        expect(!Files.exists(missing), "a file appeared");
+        expect(game.events().equals(FULL_TIMELINE), "the timeline is affected: " + game.events() + "\n" + game.dump());
+        expect(game.has("GAME done"), "game did not finish\n" + game.dump());
+        // the path of a folder is just as unusable
+        Game second = game(jdk).agent(agentJar, options("frames=" + missing.getParent().getParent())).prop("fake.frames", "5")
+                .cp(gameDir).main(VANILLA_MAIN).start();
+        expect(second.exitCode(WAIT) == 0, "exit code\n" + second.dump());
+        expect(second.warnings().size() == 1, "expected exactly one warning\n" + second.dump());
+        expect(second.has("GAME done"), "game did not finish\n" + second.dump());
+    }
+
+    private void frameMeterWithGate(Jdk jdk) throws Exception {
+        Path file = framesFile("gate.txt");
+        try (FakeLauncher launcher = new FakeLauncher()) {
+            Game game = game(jdk).agent(agentJar, gateOptions(launcher, "frames=" + file)).prop("fake.game.dir", gameDir)
+                    .prop("fake.parent", "null").prop("fake.mixin", "true").prop("fake.frames", "400")
+                    .prop("fake.swapSleepMillis", "4").cp(launcherDir, asmJar).main(KNOT).start();
+            expect(game.awaitOut("[portal] gate-waiting", WAIT), "never reached the gate\n" + game.dump());
+            Thread.sleep(1200);
+            // while the window is held there are markers (comments) in the file, but no frame line and no window-create
+            for (String held : Files.readAllLines(file, StandardCharsets.ISO_8859_1)) {
+                expect(held.startsWith("#"), "a frame line was written while the window was held: " + held);
+                expect(!held.contains("window-create") && !held.contains("first-frame"), "marker too early: " + held);
+            }
+            launcher.send("go");
+            expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+            expect(game.warnings().isEmpty(), "warnings\n" + game.dump());
+            expect(sumFrames(readFrames(file, game)) == 400, "frame count under a mod loader with a mixin rewrite");
+        }
+    }
+
+    private void frameMeterOff(Jdk jdk) throws Exception {
+        Path file = framesFile("off.txt");
+        Game game = game(jdk).agent(agentJar, options("")).prop("fake.frames", "50").cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(!Files.exists(file), "a frames file appeared without the option");
+        expect(game.events().equals(FULL_TIMELINE), "events " + game.events() + "\n" + game.dump());
     }
 
     // ---- gate ----

@@ -20,6 +20,11 @@ public final class Timeline {
     };
     private static final long START_WAIT_MILLIS = 2000;
 
+    /** Hears every marker that is printed, with the number printed on the line. */
+    interface Listener {
+        void marker(String name, long millis);
+    }
+
     private final boolean enabled;
     private final long createdMillis;
     private final AtomicInteger fired = new AtomicInteger();
@@ -27,6 +32,8 @@ public final class Timeline {
     private volatile boolean ready;
     private boolean abandoned;       // guarded by this
     private volatile long jvmStartMillis;
+    private Listener listener;                       // guarded by this
+    private final java.util.List<String> history = new java.util.ArrayList<String>();  // guarded by this, "name millis"
 
     /** The JVM start time is read right here, which tests rely on. jvm-start is not printed. */
     public Timeline(boolean enabled) {
@@ -70,7 +77,9 @@ public final class Timeline {
         }
         jvmStartMillis = start;
         if (enabled && markFired(JVM_START)) {
-            Console.line("[portal] " + NAMES[JVM_START] + " " + Math.max(0, createdMillis - start));
+            long millis = Math.max(0, createdMillis - start);
+            Console.line("[portal] " + NAMES[JVM_START] + " " + millis);
+            heard(NAMES[JVM_START], millis);
         }
         ready = true;
         startKnown.countDown();
@@ -126,6 +135,11 @@ public final class Timeline {
         return elapsed < 0 ? 0 : elapsed;
     }
 
+    /** The JVM start time in epoch milliseconds, the clock the markers count from. */
+    public long startMillis() {
+        return awaitStart();
+    }
+
     public boolean fired(int event) {
         return (fired.get() & (1 << event)) != 0;
     }
@@ -139,6 +153,24 @@ public final class Timeline {
 
     /** One marker line, whatever the timeline setting is. */
     public void print(String name) {
-        Console.line("[portal] " + name + " " + now());
+        long millis = now();
+        Console.line("[portal] " + name + " " + millis);
+        heard(name, millis);
+    }
+
+    private synchronized void heard(String name, long millis) {
+        history.add(name + " " + millis);
+        if (listener != null) {
+            listener.marker(name, millis);
+        }
+    }
+
+    /** One listener at most. It is told about the markers printed so far first, so the order is kept. */
+    synchronized void setListener(Listener newListener) {
+        for (String entry : history) {
+            int space = entry.lastIndexOf(' ');
+            newListener.marker(entry.substring(0, space), Long.parseLong(entry.substring(space + 1)));
+        }
+        listener = newListener;
     }
 }

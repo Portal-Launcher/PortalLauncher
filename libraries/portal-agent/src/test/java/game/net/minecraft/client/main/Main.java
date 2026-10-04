@@ -10,7 +10,8 @@ import net.minecraft.client.Minecraft;
 
 /**
  * The fake game. What it does is chosen with system properties:
- * fake.api=glfw|lwjgl2, fake.frames, fake.loadMillis (pretend loading time before the window),
+ * fake.api=glfw|lwjgl2, fake.frames, fake.swapSleepMillis (pause after every swap),
+ * fake.loadMillis (pretend loading time before the window),
  * fake.title (class loaded as the title screen), fake.expect=hooked|plain.
  * Every line it prints starts with "GAME " so tests can tell it from the agent's markers.
  */
@@ -22,6 +23,7 @@ public final class Main {
         String api = System.getProperty("fake.api", "glfw");
         int frames = Integer.getInteger("fake.frames", 3);
         long loadMillis = Long.getLong("fake.loadMillis", 0L);
+        long swapSleep = Long.getLong("fake.swapSleepMillis", 0L);
         String title = System.getProperty("fake.title", "net.minecraft.client.gui.screens.TitleScreen");
 
         System.out.println("GAME main loader=" + Main.class.getClassLoader().getClass().getSimpleName());
@@ -37,18 +39,26 @@ public final class Main {
             org.lwjgl.opengl.Display.create();
             for (int i = 0; i < frames; i++) {
                 org.lwjgl.opengl.Display.update();
+                pause(swapSleep);
             }
         } else {
             org.lwjgl.glfw.GLFW.glfwInit();
             long window = org.lwjgl.glfw.GLFW.glfwCreateWindow(854, 480, "Minecraft", 0L, 0L);
             for (int i = 0; i < frames; i++) {
                 org.lwjgl.glfw.GLFW.glfwSwapBuffers(window);
+                pause(swapSleep);
             }
         }
 
         Class.forName(title);
         System.out.println("GAME mixin=" + System.getProperty("fake.mixin.applied"));
         System.out.println("GAME done");
+    }
+
+    private static void pause(long millis) throws InterruptedException {
+        if (millis > 0) {
+            Thread.sleep(millis);
+        }
     }
 
     private static boolean bridgeOnBootstrap() {

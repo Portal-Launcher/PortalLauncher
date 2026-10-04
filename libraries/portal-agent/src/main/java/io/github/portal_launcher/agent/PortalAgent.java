@@ -27,7 +27,8 @@ public final class PortalAgent {
             Console.warn(problem);
         }
         boolean gateOn = options.gateEnabled();
-        if (!gateOn && !options.timeline) {
+        boolean framesOn = options.framesFile != null;
+        if (!gateOn && !options.timeline && !framesOn) {
             return; // nothing to do, so nothing is touched
         }
         if (BridgeInstaller.alreadyInstalled()) {
@@ -39,6 +40,9 @@ public final class PortalAgent {
         final Timeline timeline = Timeline.start(options.timeline);
 
         BridgeInstaller.install(instrumentation, options.bridgeDir);
+
+        // opened before anything is hooked: when the file is not writable the meter is simply not there
+        final FrameMeter meter = framesOn ? FrameMeter.open(options.framesFile, timeline) : null;
 
         final Gate gate = gateOn
                 ? new Gate(timeline, options.gateToken, options.gatePort, options.gateTimeoutMillis, options.expireExit)
@@ -57,13 +61,16 @@ public final class PortalAgent {
             public void run() {
                 timeline.event(Timeline.FIRST_FRAME);
             }
-        });
+        }, meter);
 
-        // Not retransform-capable: the agent never asks for retransformation. The frame hooks and the
-        // class name watching are part of the timeline only, the gate needs just the window hook.
-        instrumentation.addTransformer(new Transformer(timeline, options.timeline, options.timeline), false);
+        // Not retransform-capable: the agent never asks for retransformation. The class name watching
+        // is part of the timeline only, the gate needs just the window hook, the meter the frame hook.
+        instrumentation.addTransformer(new Transformer(timeline, options.timeline, options.timeline || meter != null), false);
         if (gate != null) {
             gate.start();
+        }
+        if (meter != null) {
+            meter.start();
         }
     }
 }

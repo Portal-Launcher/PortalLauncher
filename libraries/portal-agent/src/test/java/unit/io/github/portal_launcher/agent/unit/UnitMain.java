@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.portal_launcher.agent.unit;
 
+import io.github.portal_launcher.agent.FrameMeter;
 import io.github.portal_launcher.agent.Options;
 import io.github.portal_launcher.agent.Timeline;
 import io.github.portal_launcher.agent.Transformer;
@@ -45,9 +46,62 @@ public final class UnitMain {
         }
         instrumentation("org/lwjgl/glfw/GLFW", Opcodes.V1_8, false);
         timelineEvents();
+        frameMeterText();
+        frameMeterCost();
 
         System.out.println("UNIT " + passed + " passed, " + failed + " failed on Java " + System.getProperty("java.version"));
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    // ---- frame meter ----
+
+    private static void frameMeterText() {
+        check("meter: millis text rounds to two decimals", text(0).equals("0.00") && text(1_000_000).equals("1.00")
+                && text(4_166_667).equals("4.17") && text(12_345_678).equals("12.35") && text(104_999).equals("0.10")
+                && text(1_005_000).equals("1.01") && text(250_000_000).equals("250.00"));
+        long[] gaps = new long[100];
+        for (int i = 0; i < 100; i++) {
+            gaps[i] = (i + 1) * 1_000_000L; // 1 ms to 100 ms
+        }
+        check("meter: nearest rank percentiles", FrameMeter.percentile(gaps, 100, 50) == 50_000_000L
+                && FrameMeter.percentile(gaps, 100, 99) == 99_000_000L && FrameMeter.percentile(gaps, 100, 100) == 100_000_000L);
+        check("meter: percentile of one gap and of none", FrameMeter.percentile(new long[] {7_000_000L}, 1, 99) == 7_000_000L
+                && FrameMeter.percentile(new long[0], 0, 50) == 0);
+        check("meter: a full line", FrameMeter.line(5123, 100, gaps, 100).equals("5123 100 50.00 99.00 100.00"));
+        check("meter: a second without frames", FrameMeter.line(9000, 0, new long[0], 0).equals("9000 0 0.00 0.00 0.00"));
+        check("meter: a second with one frame has no gap", FrameMeter.line(1000, 1, new long[0], 0).equals("1000 1 0.00 0.00 0.00"));
+    }
+
+    private static String text(long nanos) {
+        return FrameMeter.line(0, 1, new long[] {nanos}, 1).split(" ")[4];
+    }
+
+    /** The cost of one swap in the meter, printed so a regression is visible, loosely bounded. */
+    private static void frameMeterCost() throws Exception {
+        java.io.File file = java.io.File.createTempFile("portal-frames-cost", ".txt");
+        try {
+            Timeline timeline = new Timeline(false);
+            java.lang.reflect.Method open = FrameMeter.class.getDeclaredMethod("open", String.class, Timeline.class);
+            open.setAccessible(true);
+            FrameMeter meter = (FrameMeter) open.invoke(null, file.getPath(), timeline);
+            check("meter: opens a temp file", meter != null);
+            if (meter == null) {
+                return;
+            }
+            long best = Long.MAX_VALUE;
+            for (int round = 0; round < 7; round++) {
+                long start = System.nanoTime();
+                for (int i = 0; i < 500_000; i++) {
+                    meter.run();
+                }
+                best = Math.min(best, System.nanoTime() - start);
+            }
+            long perSwap = best / 500_000;
+            System.out.println("UNIT meter cost " + perSwap + " ns per swap on Java " + System.getProperty("java.version"));
+            check("meter: under 1000 ns per swap", perSwap < 1000);
+        } finally {
+            file.delete();
+        }
     }
 
     // ---- options ----
@@ -85,6 +139,14 @@ public final class UnitMain {
         check("options: junk is reported, defaults stay", junk.timeline && !junk.expireExit && junk.problems.size() == 4);
 
         check("options: value may contain =", Options.parse("gate=a=b,gatePort=9").gateToken.equals("a=b"));
+
+        Options frames = Options.parse("frames=C:\\x y\\frames=1.txt,timeline=off");
+        check("options: frames path, may hold = and spaces", "C:\\x y\\frames=1.txt".equals(frames.framesFile)
+                && !frames.timeline && frames.problems.isEmpty());
+        check("options: no frames option means no meter", Options.parse(null).framesFile == null
+                && Options.parse("timeline=on").framesFile == null);
+        Options noPath = Options.parse("frames=");
+        check("options: frames without a path is reported", noPath.framesFile == null && noPath.problems.size() == 1);
     }
 
     // ---- transformer, classes that must not change ----
@@ -163,9 +225,10 @@ public final class UnitMain {
                 shape.methodCount == before.methodCount + (frameHooks ? 2 : 1) && shape.fieldCount == before.fieldCount);
         check("transform " + label + ": every create method starts with the hook call",
                 shape.firstCallOf(createName, "portal$windowCreate") == before.countOf(createName) && before.countOf(createName) > 0);
+        // Display.update() calls update(true), so only update(boolean) is hooked or a frame would count twice
         check("transform " + label + ": every frame method starts with the hook call or is untouched",
                 frameHooks
-                        ? shape.firstCallOf(frameName, "portal$frame") == before.countOf(frameName)
+                        ? shape.firstCallOf(frameName, "portal$frame") == (glfw ? before.countOf(frameName) : 1)
                         : shape.firstCallOf(frameName, "portal$frame") == 0);
 
         check("transform " + label + ": second pass changes nothing", transformer.transform(null, className, null, null, changed) == null);

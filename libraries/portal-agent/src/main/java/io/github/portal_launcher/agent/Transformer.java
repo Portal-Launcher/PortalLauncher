@@ -186,7 +186,7 @@ public final class Transformer implements ClassFileTransformer {
         return found[0];
     }
 
-    private int hookKind(int target, String methodName) {
+    private int hookKind(int target, String methodName, String descriptor) {
         if (target == 1) {
             if (methodName.equals("glfwCreateWindow")) {
                 return CREATE;
@@ -198,7 +198,8 @@ public final class Transformer implements ClassFileTransformer {
             if (methodName.equals("create")) {
                 return CREATE;
             }
-            if (frameHooks && methodName.equals("update")) {
+            // Display.update() calls update(true), so only the one that does the work counts a frame
+            if (frameHooks && methodName.equals("update") && descriptor.equals("(Z)V")) {
                 return FRAME;
             }
         }
@@ -247,7 +248,7 @@ public final class Transformer implements ClassFileTransformer {
             if (next == null || (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) {
                 return next;
             }
-            int kind = hookKind(target, name);
+            int kind = hookKind(target, name, descriptor);
             if (kind == 0) {
                 return next;
             }

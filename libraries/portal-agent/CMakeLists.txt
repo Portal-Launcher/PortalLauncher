@@ -28,6 +28,7 @@ set(PORTAL_AGENT_PKG src/main/java/io/github/portal_launcher/agent)
 set(PORTAL_AGENT_SRC
     ${PORTAL_AGENT_PKG}/BridgeInstaller.java
     ${PORTAL_AGENT_PKG}/Console.java
+    ${PORTAL_AGENT_PKG}/FrameMeter.java
     ${PORTAL_AGENT_PKG}/Gate.java
     ${PORTAL_AGENT_PKG}/Options.java
     ${PORTAL_AGENT_PKG}/PortalAgent.java

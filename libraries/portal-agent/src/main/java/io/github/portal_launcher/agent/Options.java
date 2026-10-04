@@ -21,16 +21,19 @@ public final class Options {
     public final boolean expireExit;
     /** Where the bootstrap bridge jar is written, null for java.io.tmpdir. */
     public final String bridgeDir;
+    /** File the frame meter writes to, null when the meter is off. */
+    public final String framesFile;
     public final List<String> problems;
 
     private Options(boolean timeline, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
-                    String bridgeDir, List<String> problems) {
+                    String bridgeDir, String framesFile, List<String> problems) {
         this.timeline = timeline;
         this.gateToken = gateToken;
         this.gatePort = gatePort;
         this.gateTimeoutMillis = gateTimeoutMillis;
         this.expireExit = expireExit;
         this.bridgeDir = bridgeDir;
+        this.framesFile = framesFile;
         this.problems = problems;
     }
 
@@ -46,6 +49,7 @@ public final class Options {
         long timeoutMillis = DEFAULT_GATE_TIMEOUT_MILLIS;
         boolean expireExit = false;
         String bridgeDir = null;
+        String framesFile = null;
 
         if (argument != null) {
             for (String part : argument.split(",")) {
@@ -85,6 +89,12 @@ public final class Options {
                     }
                 } else if (key.equals("bridgeDir")) {
                     bridgeDir = value.isEmpty() ? null : value;
+                } else if (key.equals("frames")) {
+                    if (value.isEmpty()) {
+                        problems.add("frames needs a file path, the frame meter stays off");
+                    } else {
+                        framesFile = value;
+                    }
                 } else {
                     problems.add("ignored unknown option '" + key + "'");
                 }
@@ -100,7 +110,7 @@ public final class Options {
                 token = null;
             }
         }
-        return new Options(timeline, token, port, timeoutMillis, expireExit, bridgeDir, problems);
+        return new Options(timeline, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, problems);
     }
 
     private static boolean validToken(String token) {

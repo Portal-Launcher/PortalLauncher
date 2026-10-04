@@ -7,6 +7,10 @@ The rule it is built around: if anything in it fails, the game starts as if the 
 
 Research background: `notes/runtime-research.md` sections 2.3, 3.3 item 5 and 3.6 idea A.
 
+This copy lives in `libraries/portal-agent` of the launcher. The launcher's CMake builds `portal-agent.jar` into its
+`jars` folder (the `Shade` tool relocates ASM at build time, a Java program, no platform specific step) and installs
+it next to the other jars. `test.cmd` is the Windows test runner described below.
+
 ## Build and test
 
 ```
@@ -107,7 +111,10 @@ Only two classes are ever rewritten, and only when they are defined: `org.lwjgl.
 | `GLFW` | `glfwCreateWindow` | window hook |
 | `GLFW` | `glfwSwapBuffers` (timeline only) | frame hook |
 | `Display` (LWJGL 2) | `create` | window hook |
-| `Display` | `update` (timeline only) | frame hook |
+| `Display` | `update(boolean)` only (timeline and frame meter) | frame hook |
+
+`Display.update()` calls `update(true)`, so only the overload that does the work is hooked. Hooking both would count
+every LWJGL 2 frame twice in the frame meter.
 
 The call is `invokestatic <same class>.portal$windowCreate()V` (or `portal$frame()V`), and those two methods are
 added to the class as private static synthetic methods whose whole body is
@@ -166,6 +173,39 @@ The Forge rows come from the names in Forge's published API javadocs; that produ
 with exactly these class names is from knowledge of its mappings and was not run here.
 
 Class load is not the same as "title screen is on screen": the verifier may load the class a little earlier.
+
+### The frame meter
+
+`frames=FILE` counts calls to `glfwSwapBuffers` (`Display.update(boolean)` on LWJGL 2) and writes one line a second.
+It needs no mod, so it works the same under vanilla, Fabric, Quilt, Forge and NeoForge. It also works with
+`timeline=off`, and without a gate.
+
+```
+# portal-frames 1 jvm-start-epoch-ms=1790000000000
+# marker jvm-start 52
+# marker window-create 1234
+1523 212 4.12 6.31 9.80
+2523 240 4.09 5.90 7.15
+```
+
+- Comment lines (`#`) come first: the JVM start as epoch milliseconds, and every launch marker as printed on stdout, so
+  the file is a complete record of a launch on its own, also when nobody reads the game's output.
+- A data line is `MILLIS FRAMES P50 P99 MAX`. `MILLIS` is when the line was written, in milliseconds since the JVM
+  started (the clock of the markers); add the header's epoch to get wall clock time. `FRAMES` is the number of swaps in
+  that second. `P50`, `P99` and `MAX` are the 50th and 99th percentile (nearest rank) and the largest gap between two
+  swaps in that second, in milliseconds with two decimals. Gaps are measured with `System.nanoTime()` at the entry of the
+  swap, so a gap is the time one frame took from swap to swap, including the swap itself.
+- Nothing is written before the first swap. A second without any swap (a stall, a loading screen that does not draw)
+  is written as `0 0.00 0.00 0.00`, so stalls show up. The gap that ends a stall is counted in the second after it.
+- On a normal exit the shutdown hook writes the rest as a last, shorter line. A killed process loses at most the last
+  second.
+- Cost on the render thread: one `System.nanoTime()`, one uncontended lock and one array store per swap. Measured by the
+  unit checks on this PC (best of 7 rounds of 500,000 calls, one thread): 27 ns on Java 17, 28 ns on 21 and 28 ns on 25.
+  They fail above 1000 ns. Sorting and file writes are on the `portal-frames` thread.
+- Failure: a path whose folder does not exist, or a file that cannot be opened, gives one warning on stderr and the meter
+  stays off. A write error later stops the meter with one warning. The game is never touched.
+- Not covered: Mojang's Vulkan backend (26.2 and later) does not call `glfwSwapBuffers`, so the meter sees nothing there.
+  Mods that render through another context and swap it themselves are counted too (every `glfwSwapBuffers`).
 
 ### The gate
 
@@ -232,6 +272,7 @@ Unknown keys and bad values give one warning each and are ignored.
 | `gateTimeout` | seconds, may be fractional, 0 to 86400 | `600` | how long the game may be held |
 | `gateExpire` | `continue`, `exit` | `continue` | what happens at the timeout: carry on (after `gate-expired`, `gate-released`) or exit with 91 |
 | `bridgeDir` | directory | `java.io.tmpdir` | where `portal-bridge-*.jar` is written. A launcher should point it at its own folder |
+| `frames` | file path, no commas | none | turns the frame meter on, see below |
 
 ## Launcher side
 
