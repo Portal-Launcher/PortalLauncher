@@ -105,7 +105,8 @@ foreach ($inst in $withOptions) {
 # 1. Turn sync on, look at the review, untick one change, apply.
 $steps = @(
     @{ do = 'wait'; ms = 1500 },
-    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 2500 },
+    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 3500 },
+    @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 },
     @{ do = 'shot'; name = '1-off' },
     @{ do = 'click'; object = 'syncTurnOn'; settle = 4000 },
     @{ do = 'shot'; name = '2-review' }
@@ -116,7 +117,7 @@ if ($SkipX -gt 0 -and $SkipY -gt 0) {
 }
 $steps += @{ do = 'click'; object = 'syncReviewApply'; settle = 5000 }
 $steps += @{ do = 'shot'; name = '4-applied' }
-$steps += @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 1500 }
+$steps += @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 }
 $steps += @{ do = 'shot'; name = '5-on' }
 $applyDir = Invoke-Ui 'apply' $steps
 
@@ -128,7 +129,9 @@ foreach ($log in $logs) {
     foreach ($line in [IO.File]::ReadAllLines($log)) {
         $at = $line.IndexOf('Settings sync review: ')
         if ($at -lt 0) { continue }
-        $parts = $line.Substring($at + 22) -split ' \| ', 5
+        # the console copy of the log ends every line with colour codes and the place it came from
+        $said = ($line.Substring($at + 22) -replace '\x1b\[[0-9;]*m', '') -replace ' \(unknown:\d+\)\s*$', ''
+        $parts = $said -split ' \| ', 5
         if ($parts.Count -eq 5) { $review += [pscustomobject]@{ Instance = $parts[0]; File = $parts[1]; Key = $parts[2]; From = $parts[3]; To = $parts[4] } }
     }
     if ($review.Count -gt 0) { break }
@@ -178,6 +181,7 @@ Add-Row 'backups' ($backups.Count -eq $targets.Count) ("{0} instances have a bac
 $undoDir = Invoke-Ui 'undo' @(
     @{ do = 'wait'; ms = 1500 },
     @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 3500 },
+    @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 },
     @{ do = 'shot'; name = '6-before-undo' },
     @{ do = 'click'; object = 'syncUndoLast'; settle = 4500 },
     @{ do = 'shot'; name = '7-undone' }
@@ -188,7 +192,7 @@ Add-Row 'undo' ($differs.Count -eq 0) $(if ($differs.Count) { 'still different: 
 
 foreach ($dir in @($applyDir, $undoDir)) {
     $results = Join-Path $dir 'results.json'
-    $warnings = if (Test-Path $results) { @((Get-Content $results -Raw | ConvertFrom-Json).qmlWarnings | Where-Object { $_ -match 'Sync' }) } else { @('no results') }
+    $warnings = if (Test-Path $results) { @((Get-Content $results -Raw | ConvertFrom-Json).qmlWarnings | Where-Object { $_ -match 'SettingsPaneSync|SettingsSync|SettingsInstanceChecklist' }) } else { @('no results') }
     Add-Row ("qml, " + (Split-Path $dir -Leaf)) ($warnings.Count -eq 0) $(if ($warnings.Count) { $warnings[0] } else { 'no warning from the sync section' })
 }
 Finish

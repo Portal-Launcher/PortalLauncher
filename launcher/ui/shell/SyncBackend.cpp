@@ -104,6 +104,9 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
         refreshHistory();
         scheduleCheck();
     });
+    // how many changes are ticked depends on the list and on what is unticked in it
+    connect(this, &SettingsSyncBackend::pendingChanged, this, &SettingsSyncBackend::selectionChanged);
+    connect(this, &SettingsSyncBackend::skippedChanged, this, &SettingsSyncBackend::selectionChanged);
     connect(&m_checkWatcher, &QFutureWatcher<Sync::Review>::finished, this, &SettingsSyncBackend::finishCheck);
     connect(&m_syncWatcher, &QFutureWatcher<Sync::SyncOutcome>::finished, this, &SettingsSyncBackend::finishSync);
     connect(&m_undoWatcher, &QFutureWatcher<Sync::UndoOutcome>::finished, this, &SettingsSyncBackend::finishUndo);
@@ -459,7 +462,14 @@ QVariantMap SettingsSyncBackend::groupMap(const Sync::ReviewGroup& group) const
             one.insert(QStringLiteral("to"), colon >= 0 ? sentence.mid(colon + 2) : sentence);
         } else {
             one.insert(QStringLiteral("key"), change.key);
-            one.insert(QStringLiteral("label"), Sync::friendlyKeyName(change.key));
+            // A key bind a mod added has no name of ours. Its own id reads better without the game's prefixes.
+            QString label = Sync::friendlyKeyName(change.key);
+            if (label == change.key && label.startsWith(QLatin1String("key_"))) {
+                label = label.mid(4);
+                if (label.startsWith(QLatin1String("key.")))
+                    label = label.mid(4);
+            }
+            one.insert(QStringLiteral("label"), label);
             one.insert(QStringLiteral("from"), Sync::friendlyValue(change.key, change.from));
             one.insert(QStringLiteral("to"), Sync::friendlyValue(change.key, change.to));
         }

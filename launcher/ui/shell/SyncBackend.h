@@ -60,7 +60,7 @@ class SettingsSyncBackend : public QObject {
     Q_PROPERTY(QVariantList pending READ pending NOTIFY pendingChanged)
     Q_PROPERTY(int pendingCount READ pendingCount NOTIFY pendingChanged)
     Q_PROPERTY(QVariantMap skipped READ skipped NOTIFY skippedChanged)
-    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY skippedChanged)
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(QStringList problems READ problems NOTIFY pendingChanged)
     // [{ syncId, at, source, changes, instances, automatic, first, undone, canUndo }], newest first
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
@@ -156,6 +156,7 @@ class SettingsSyncBackend : public QObject {
     void progressChanged();
     void pendingChanged();
     void skippedChanged();
+    void selectionChanged();
     void historyChanged();
     void synced(int changes, int instances);
     void undone(const QString& syncId);
