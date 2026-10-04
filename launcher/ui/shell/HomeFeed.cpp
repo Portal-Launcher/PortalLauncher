@@ -90,8 +90,9 @@ Feed::~Feed() = default;
 //   crash=<instance id>             the instance's own crash flag
 //   update=<instance id>:<version>  the instance's own update flag
 //   disk=<bytes free>               what the drive holding the instances reports
-//   session=<instance id>           the game coming up and going down again a moment
-//                                   later, through the instance's own start and stop
+//   session=<instance id>           nine seconds in, the game coming up and going down
+//                                   again 1.5 seconds later, through the instance's own
+//                                   start and stop
 // The game itself is never started.
 void Feed::applyTestStates()
 {
@@ -114,8 +115,15 @@ void Feed::applyTestStates()
             instance->setUpdateAvailableVersion(value.section(QLatin1Char(':'), 1));
             instance->setUpdateAvailable(true);
         } else if (kind == QLatin1String("session")) {
-            instance->setMinecraftRunning(true);
-            QTimer::singleShot(1500, instance, [instance] { instance->setMinecraftRunning(false); });
+            // Late enough that a script can look at the page before and after.
+            QTimer::singleShot(9000, instance, [instance] {
+                instance->setRunning(true);
+                instance->setMinecraftRunning(true);
+                QTimer::singleShot(1500, instance, [instance] {
+                    instance->setMinecraftRunning(false);
+                    instance->setRunning(false);
+                });
+            });
         }
     }
     m_diskWanted = true;

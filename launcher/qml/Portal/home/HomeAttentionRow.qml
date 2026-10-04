@@ -76,7 +76,7 @@ HomeRow {
         case "disk":
             // How much could be given back is only known when something measured it.
             return item.reclaimableBytes > 0 ? qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
-                                             : qsTr("Mods and packs stored more than once can be cleared to give the room back.")
+                                             : qsTr("Find mods and packs stored twice and make room.")
         default: return ""
         }
     }

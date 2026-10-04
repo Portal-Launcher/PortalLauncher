@@ -341,7 +341,8 @@ FocusScope {
         HomeRow {
             id: most
             objectName: "homeWeekTop"
-            visible: week.topInstance !== null
+            // A session of a few seconds is not what you played most.
+        visible: week.topInstance !== null && week.favorite.seconds >= 60
             x: -10
             width: parent.width + 20
             height: 56
