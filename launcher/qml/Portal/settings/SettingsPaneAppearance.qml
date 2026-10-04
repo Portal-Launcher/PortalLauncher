@@ -124,13 +124,14 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Library")
-        caption: qsTr("How the library looks when you open it. You can still switch views there at any time.")
+        title: Settings.has.libraryView === true ? qsTr("Library") : qsTr("Sidebar")
+        caption: Settings.has.libraryView === true ? qsTr("How the library looks when you open it. You can still switch views there at any time.") : ""
 
         SettingsChoiceRow {
             label: qsTr("Show instances as")
             description: qsTr("A grid of cards with cover art, or a compact list with more detail per row.")
             keywords: "grid list view layout"
+            present: Settings.has.libraryView === true
             store: Settings
             settingKey: "libraryView"
             options: [

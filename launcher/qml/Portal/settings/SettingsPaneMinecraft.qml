@@ -88,7 +88,7 @@ SettingsSection {
             keywords: "resolution width height pixels 1280 720 1920 1080"
             store: Settings
             settingKeys: ["windowWidth", "windowHeight"]
-            defaultText: "1280 x 720"
+            defaultText: Settings.defaults.windowWidth + " x " + Settings.defaults.windowHeight
             dim: Settings.windowMode !== "windowed"
 
             TextField {

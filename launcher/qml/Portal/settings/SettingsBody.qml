@@ -36,20 +36,20 @@ FocusScope {
     readonly property int topPad: 30
 
     // estimate is the height of the section at the widest column, used until it is built.
-    // Performance and Sync are left out while nothing backs them; both answers are fixed
-    // for the run, so the list is made once.
-    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available) && (s.key !== "sync" || Settings.syncAvailable))
+    // Performance is all about the runtime boost and Sync about settings sync. Each is left out
+    // while its backend is not part of the build; both answers are fixed for the run, so the list is made once.
+    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
     readonly property var allSections: [
-        { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 859 },
-        { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 909 },
-        { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 941 },
+        { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 718 },
+        { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 698 },
+        { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 913 },
         { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1363 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 1757 },
-        { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 465 },
-        { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1582 },
-        { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 735 },
-        { key: "shortcuts", title: qsTr("Shortcuts"), icon: "keyboard", source: "SettingsPaneShortcuts.qml", estimate: 1378 },
-        { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1240 }
+        { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 416 },
+        { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1512 },
+        { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 651 },
+        { key: "shortcuts", title: qsTr("Shortcuts"), icon: "keyboard", source: "SettingsPaneShortcuts.qml", estimate: 1278 },
+        { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1244 }
     ]
 
     // One entry per section: the slot that holds it, built or not.
@@ -237,6 +237,38 @@ FocusScope {
         jump.start()
     }
 
+    // The values behind the page as text, so a scripted run can change one, start the
+    // launcher again and see that it is still there, and what the window was handed.
+    function probeValues() {
+        const keys = ["language", "updateChannel", "doubleClickAction", "closeWhenGameStarts", "theme", "accent", "uiScale", "appliedUiScale",
+                      "reduceMotion", "libraryView", "sidebarCollapsed", "memoryMb", "windowMode", "windowWidth", "windowHeight", "javaAutomatic",
+                      "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "showPlaying", "optimizeResourcePacks",
+                      "updateState", "updateVersion", "updateError", "systemMemoryMb", "recommendedMinMb", "recommendedMaxMb"]
+        const values = {}
+        for (const key of keys)
+            values[key] = String(Settings[key])
+        values.changedKeys = Settings.changedKeys.join(",")
+        values.folders = Settings.instanceFolders.map(f => f.path + (f.primary ? " (default)" : "") + " " + f.instanceCount).join(" | ")
+        values.languages = Settings.languages.length
+        values.overrides = Object.keys(Settings.overrides).map(key => key + "=" + Settings.overrides[key].length).join(" ")
+        values.has = Object.keys(Settings.has).filter(key => Settings.has[key] === true).join(",")
+        return {
+            settings: values,
+            look: { dark: Theme.dark, accent: String(Theme.accent), reduceMotion: Theme.reduceMotion, devicePixelRatio: Screen.devicePixelRatio },
+            accounts: { count: Accounts.count, signInState: Accounts.signInState, signInCode: Accounts.signInCode, signInError: Accounts.signInError,
+                        modrinth: Accounts.modrinthSignedIn },
+            storage: { scanning: Storage.scanning, scannedAt: Storage.scannedAt, totalBytes: Storage.totalBytes,
+                       parts: Storage.parts.map(p => p.key + "=" + p.bytes).join(" "),
+                       caches: Storage.caches.map(c => c.key + "=" + c.bytes).join(" "),
+                       instances: Storage.instances.length, pending: Storage.instances.filter(r => r.pending).length,
+                       biggest: Storage.instances.length > 0 ? Storage.instances[0].name + "=" + Storage.instances[0].bytes : "",
+                       stale: Storage.staleInstances.length, archives: Storage.archives.map(a => a.archiveId + "=" + a.bytes).join(" "),
+                       backups: Storage.backupCount + "/" + Storage.backupsBytes, working: Object.keys(Storage.working).join(","),
+                       reclaimState: Storage.reclaimState, duplicateBytes: Storage.duplicateBytes, duplicateFiles: Storage.duplicateFiles,
+                       reclaimedBytes: Storage.reclaimedBytes }
+        }
+    }
+
     // What the page says about itself, for scripted runs: where it is scrolled,
     // what has the keyboard and whether that is in view, and how tall each
     // section really is next to its estimate.
@@ -256,6 +288,7 @@ FocusScope {
                       bottom: Math.round(y + item.height), inView: y >= -1 && y + item.height <= scroller.height + 1 }
         }
         return {
+            backend: probeValues(),
             contentY: Math.round(scroller.contentY),
             viewHeight: Math.round(scroller.height),
             current: sections[current] ? sections[current].key : "",
@@ -300,8 +333,9 @@ FocusScope {
         const c = labCommand
         if (!c)
             return
-        const targets = { settings: Settings, sync: SettingsSync, storage: Storage, runtime: Runtime, accounts: Accounts, ui: SettingsUi }
-        const target = targets[c.target]
+        // Looked up when asked for: the sync backend is not part of every build.
+        const targets = { settings: () => Settings, sync: () => SettingsSync, storage: () => Storage, runtime: () => Runtime, accounts: () => Accounts, ui: () => SettingsUi }
+        const target = targets[c.target]()
         if (c.call)
             target[c.call].apply(target, c.args || [])
         else
