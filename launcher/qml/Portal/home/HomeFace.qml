@@ -6,5 +6,6 @@ import Portal.Backend
 // skin when they have not set one. A letter is only the last resort while the
 // head loads.
 Avatar {
-    skin: String(image).length === 0 && name.length > 0 ? Friends.skinFor(name) : ""
+    // Friends is a separate backend; without it there is no skin to look up.
+    skin: String(image).length === 0 && name.length > 0 && App.pages.indexOf("friends") >= 0 ? Friends.skinFor(name) : ""
 }

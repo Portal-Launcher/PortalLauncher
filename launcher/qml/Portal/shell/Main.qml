@@ -8,7 +8,7 @@ Item {
 
     // Only pages whose backend exists are offered (App.pages); the rest of the
     // launcher is still reached through its older dialogs.
-    property string page: available("library") ? "library" : (App.pages.length > 0 ? App.pages[0] : "library")
+    property string page: available("home") ? "home" : available("library") ? "library" : (App.pages.length > 0 ? App.pages[0] : "library")
     property var pageArgs: ({})
     property var trail: []
     property int trailIndex: -1
