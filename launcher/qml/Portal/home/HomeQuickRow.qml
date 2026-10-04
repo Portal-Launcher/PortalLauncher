@@ -25,7 +25,9 @@ HomeRow {
         case "adventure": return qsTr("Adventure")
         case "hardcore": return qsTr("Hardcore")
         case "spectator": return qsTr("Spectator")
-        default: return qsTr("Survival")
+        case "survival": return qsTr("Survival")
+        // A world file that does not say gets no label rather than a guess.
+        default: return ""
         }
     }
 

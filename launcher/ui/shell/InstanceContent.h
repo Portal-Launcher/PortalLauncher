@@ -1,0 +1,376 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QAbstractListModel>
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QTimer>
+#include <QUrl>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+
+#include "ShellNull.h"
+
+class BaseInstance;
+class MinecraftInstance;
+class ResourceFolderModel;
+class ModFolderModel;
+class Resource;
+class ModLoadouts;
+
+namespace Portal {
+
+struct UpdatePlan;
+
+class InstanceItem;
+
+// One file of an instance's mods, resource packs, shader packs or data packs.
+// Plain facts, filled in by InstanceContent from the launcher's own folder
+// models; the page only reads them.
+class ContentItem : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString fileId READ fileId CONSTANT)
+    Q_PROPERTY(QString kind READ kind CONSTANT)
+    Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString author READ author NOTIFY changed)
+    Q_PROPERTY(QString version READ version NOTIFY changed)
+    Q_PROPERTY(QString fileName READ fileName NOTIFY changed)
+    Q_PROPERTY(QString filePath READ filePath NOTIFY changed)
+    Q_PROPERTY(QUrl icon READ icon NOTIFY changed)
+    Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
+    Q_PROPERTY(QString updateVersion READ updateVersion NOTIFY changed)
+    Q_PROPERTY(bool updating READ updating NOTIFY changed)
+    Q_PROPERTY(QString group READ group NOTIFY changed)
+    Q_PROPERTY(double size READ size NOTIFY changed)
+    Q_PROPERTY(double added READ added NOTIFY changed)
+    Q_PROPERTY(QString issue READ issue NOTIFY changed)
+    Q_PROPERTY(QString homepage READ homepage NOTIFY changed)
+    Q_PROPERTY(bool pinned READ pinned CONSTANT)
+    Q_PROPERTY(QString previousVersion READ previousVersion NOTIFY changed)
+    Q_PROPERTY(double lastUpdated READ lastUpdated NOTIFY changed)
+    Q_PROPERTY(bool hasUpdate READ hasUpdate NOTIFY changed)
+
+   public:
+    struct Data {
+        QString name, author, version, fileName, filePath, updateVersion, group, issue, homepage, previousVersion;
+        // The id the mod gives itself (not shown); a crash report names mods by it.
+        QString modId;
+        // The picture inside the file that serves as its logo, when it says it has one.
+        QString iconEntry;
+        QUrl icon;
+        bool enabled = true;
+        bool updating = false;
+        double size = 0;
+        double added = 0;
+        double lastUpdated = 0;
+        bool operator==(const Data&) const = default;
+    };
+
+    ContentItem(const QString& kind, const QString& id, QObject* parent) : QObject(parent), m_kind(kind), m_id(id) {}
+
+    QString fileId() const { return m_kind + QLatin1Char(':') + m_id; }
+    QString resourceId() const { return m_id; }
+    QString kind() const { return m_kind; }
+    QString name() const { return m_d.name; }
+    QString author() const { return m_d.author; }
+    QString version() const { return m_d.version; }
+    QString fileName() const { return m_d.fileName; }
+    QString modId() const { return m_d.modId; }
+    QString iconEntry() const { return m_d.iconEntry; }
+    QString filePath() const { return m_d.filePath; }
+    QUrl icon() const { return m_d.icon; }
+    bool enabled() const { return m_d.enabled; }
+    QString updateVersion() const { return m_d.updateVersion; }
+    bool updating() const { return m_d.updating; }
+    QString group() const { return m_d.group; }
+    double size() const { return m_d.size; }
+    double added() const { return m_d.added; }
+    QString issue() const { return m_d.issue; }
+    QString homepage() const { return m_d.homepage; }
+    bool pinned() const { return false; }
+    QString previousVersion() const { return m_d.previousVersion; }
+    double lastUpdated() const { return m_d.lastUpdated; }
+    bool hasUpdate() const { return !m_d.updateVersion.isEmpty(); }
+    const Data& data() const { return m_d; }
+
+    // Returns true when something changed.
+    bool assign(const Data& next);
+    void setEnabledNow(bool on);
+    void setUpdating(bool on);
+    void setUpdateVersion(const QString& version);
+
+   signals:
+    void changed();
+
+   private:
+    QString m_kind;
+    QString m_id;
+    Data m_d;
+};
+
+// Every mod, resource pack, shader pack and data pack of one instance, the
+// saved loadouts, and the changes that can be taken back. Wraps the folder
+// models the launcher already keeps (parsing, metadata and file watching stay
+// theirs); nothing here opens a dialog.
+class InstanceContent : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(QVariantList items READ items NOTIFY itemsChanged)
+    Q_PROPERTY(QVariantMap counts READ counts NOTIFY countsChanged)
+    Q_PROPERTY(int enabledCount READ enabledCount NOTIFY enabledCountChanged)
+    Q_PROPERTY(int updateCount READ updateCount NOTIFY updateCountChanged)
+    Q_PROPERTY(bool updating READ updating NOTIFY updatingChanged)
+    Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
+    Q_PROPERTY(double checkedAt READ checkedAt NOTIFY checkingChanged)
+    Q_PROPERTY(QStringList groups READ groups NOTIFY groupsChanged)
+    Q_PROPERTY(QVariantList loadouts READ loadouts NOTIFY loadoutsChanged)
+    Q_PROPERTY(QString activeLoadout READ activeLoadout NOTIFY loadoutsChanged)
+    Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
+    Q_PROPERTY(QVariantList snapshots READ snapshots CONSTANT)
+
+   public:
+    explicit InstanceContent(QObject* parent = nullptr);
+    ~InstanceContent() override;
+
+    QObject* instance() const;
+    void setInstance(QObject* instance);
+
+    bool loading() const { return m_loading; }
+    QVariantList items() const { return m_itemsVariant; }
+    QVariantMap counts() const { return m_counts; }
+    int enabledCount() const { return m_enabledCount; }
+    int updateCount() const { return m_updateCount; }
+    bool updating() const { return m_updating; }
+    bool checking() const { return m_checking; }
+    // When the last check for newer versions finished, 0 until one has.
+    double checkedAt() const { return m_checkedAt; }
+    QStringList groups() const { return m_groups; }
+    QVariantList loadouts() const { return m_loadouts; }
+    QString activeLoadout() const { return m_activeLoadout; }
+    QVariantList history() const;
+    QVariantList snapshots() const { return {}; }
+
+    const QList<ContentItem*>& all() const { return m_all; }
+
+    Q_INVOKABLE void setEnabled(const QVariantList& list, bool on);
+    Q_INVOKABLE void remove(const QVariantList& list);
+    Q_INVOKABLE void setGroup(const QVariantList& list, const QString& name);
+    Q_INVOKABLE void applyLoadout(const QString& loadoutId);
+    Q_INVOKABLE void saveLoadout(const QString& name);
+    Q_INVOKABLE void removeLoadout(const QString& loadoutId);
+    Q_INVOKABLE void undo(const QString& changeId);
+    Q_INVOKABLE QObject* find(const QString& name) const;
+    // Looks for newer versions of the mods that came from Modrinth or CurseForge,
+    // then installs the ones asked for. Without a list, everything with an update.
+    Q_INVOKABLE void check();
+    Q_INVOKABLE void update(const QVariantList& list);
+    Q_INVOKABLE void updateAll();
+    // The file in its folder, selected where the system can do that.
+    Q_INVOKABLE void reveal(QObject* item);
+    // Capabilities the launcher has no answer for. They exist so the page can
+    // ask without a branch for every one of them.
+    Q_INVOKABLE QVariantList versionsFor(QObject*) const { return {}; }
+    Q_INVOKABLE void pinTo(QObject*, const QString&) {}
+    Q_INVOKABLE void unpin(const QVariantList&) {}
+    Q_INVOKABLE bool rollback(QObject* item, bool quiet = false);
+    Q_INVOKABLE QVariant lastGoodBefore(double) const { return jsNull(); }
+    Q_INVOKABLE QVariantList snapshotDiff(const QVariant&) const { return {}; }
+    Q_INVOKABLE int restoreSnapshot(const QString&) { return 0; }
+
+    // The parts of the loading that do not need the launcher, for tests.
+    static QString loaderMismatch(unsigned loaderFlags, unsigned instanceFlags);
+    // The loaders a mod may be built for to run on this loader, as ModPlatform flags.
+    static unsigned supportedLoaders(const QString& loader, const QString& game);
+
+   signals:
+    void instanceChanged();
+    void loadingChanged();
+    void itemsChanged();
+    void countsChanged();
+    void enabledCountChanged();
+    void updateCountChanged();
+    void updatingChanged();
+    void checkingChanged();
+    void groupsChanged();
+    void loadoutsChanged();
+    void historyChanged();
+    // Files were added or removed.
+    void changed();
+    // The names of the files have been read, so the order a sort gives is now the final one.
+    void settled();
+    // Something the person should hear about, in plain words.
+    void notice(const QString& kind, const QString& title, const QString& detail);
+
+   private:
+    struct Change {
+        QString id;
+        double when = 0;
+        QString title;
+        QString detail;
+        std::function<void()> undo;
+    };
+
+    MinecraftInstance* minecraft() const;
+    ResourceFolderModel* modelFor(const QString& kind) const;
+    QList<ResourceFolderModel*> models() const;
+    void attach();
+    void detach();
+    void scheduleSync();
+    // Something about these rows of one folder changed, and nothing came or went.
+    void touchRows(const QString& kind, int first, int last);
+    void sync();
+    void syncRows(const QHash<QString, QSet<int>>& dirty);
+    void finishLoading();
+    void recount();
+    void refreshLoadouts();
+    void refreshHistory();
+    void record(const QString& title, const QString& detail, std::function<void()> undo);
+    QList<ContentItem*> itemsFrom(const QVariantList& list) const;
+    QHash<QString, int> rowsOf(ResourceFolderModel* model) const;
+    bool refuseWhileRunning();
+    void probeIcons();
+    ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, unsigned loaderFlags) const;
+
+    QPointer<InstanceItem> m_item;
+    QList<QMetaObject::Connection> m_links;
+    QList<ContentItem*> m_all;
+    QHash<QString, ContentItem*> m_byKey;
+    QSet<QString> m_gone;
+    QVariantList m_itemsVariant;
+    QVariantMap m_counts;
+    int m_enabledCount = 0;
+    int m_updateCount = 0;
+    bool m_loading = true;
+    bool m_updating = false;
+    bool m_checking = false;
+    double m_checkedAt = 0;
+    bool m_updated = false;
+    QStringList m_groups;
+    QVariantList m_loadouts;
+    QString m_activeLoadout;
+    QList<Change> m_history;
+    QList<Change> m_snapshotHistory;
+    int m_serial = 0;
+    QTimer m_syncTimer;
+    QTimer m_loadTimer;
+    // Rows that changed in place since the last pass, by kind. A change in the set of files makes the next pass read everything.
+    QHash<QString, QSet<int>> m_dirty;
+    bool m_everything = true;
+    // A name was read from a file since the views last put the rows in order.
+    bool m_namesMoved = false;
+    // Whether the logo a file names is really inside it. Mods that name a logo they do not ship are common,
+    // so every claim is checked once, off the GUI thread, before the page is asked to draw it.
+    QHash<QString, bool> m_icons;
+    QSet<QString> m_probing;
+    // What the last check found: the downloads that would install each newer version.
+    std::unique_ptr<UpdatePlan> m_plan;
+    // Update history read from the launcher's snapshots, by file name.
+    QHash<QString, QPair<QString, double>> m_before;
+};
+
+// A filtered, sorted view of one kind of content, for a ListView to show. It
+// is a model of its own: a filter or a sort moves, adds and drops rows, and
+// the rows that stay keep their delegates. Each row's `modelData` is the
+// ContentItem, which announces its own changes.
+class InstanceContentView : public QAbstractListModel {
+    Q_OBJECT
+    Q_PROPERTY(QObject* source READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY kindChanged)
+    Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
+    Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
+    Q_PROPERTY(QString sort READ sort WRITE setSort NOTIFY sortChanged)
+    Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(int matchCount READ count NOTIFY countChanged)
+    Q_PROPERTY(QVariantMap filterCounts READ filterCounts NOTIFY filterCountsChanged)
+
+   public:
+    enum Roles { ItemRole = Qt::UserRole + 1 };
+
+    struct Entry {
+        QString name, author, fileName, group;
+        double size = 0;
+        double added = 0;
+        bool enabled = true;
+        bool hasUpdate = false;
+    };
+    struct Query {
+        QString filter = QStringLiteral("all");
+        QString search;
+        QString sort = QStringLiteral("name");
+    };
+    struct Result {
+        QList<int> order;  // indexes into the entries, in the order to show them
+        int all = 0;
+        int enabled = 0;
+        int disabled = 0;
+        int updates = 0;
+    };
+    // Names the way people sort them: case is ignored and numbers count as numbers. -1, 0 or 1.
+    static int naturalCompare(const QString& a, const QString& b);
+    // The whole filter and sort, on plain values.
+    static Result arrange(const QList<Entry>& entries, const Query& query);
+    // The steps that turn the rows shown into the rows wanted, as plain
+    // numbers: `removals` are positions in `shown` to drop, from the back; then
+    // what is left is put in the order `kept` says (positions in the list as it
+    // stands after the removals); then `inserts` give, front to back, the
+    // position in `wanted` of each row that is new.
+    struct Plan {
+        QList<int> removals;
+        QList<int> kept;
+        QList<int> inserts;
+    };
+    static Plan plan(const QList<quintptr>& shown, const QList<quintptr>& wanted);
+
+    explicit InstanceContentView(QObject* parent = nullptr);
+
+    int rowCount(const QModelIndex& parent = {}) const override { return parent.isValid() ? 0 : static_cast<int>(m_rows.size()); }
+    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
+    QHash<int, QByteArray> roleNames() const override;
+    int count() const { return static_cast<int>(m_rows.size()); }
+    Q_INVOKABLE QObject* itemAt(int row) const;
+
+    QObject* source() const;
+    void setSource(QObject* source);
+    QString kind() const { return m_kind; }
+    void setKind(const QString& kind);
+    QString filter() const { return m_query.filter; }
+    void setFilter(const QString& filter);
+    QString search() const { return m_query.search; }
+    void setSearch(const QString& search);
+    QString sort() const { return m_query.sort; }
+    void setSort(const QString& sort);
+    QVariantMap filterCounts() const { return m_counts; }
+
+   signals:
+    void sourceChanged();
+    void kindChanged();
+    void filterChanged();
+    void searchChanged();
+    void sortChanged();
+    void countChanged();
+    // The rows were reshuffled, added to or cut: whatever the page remembers by position is stale.
+    void arranged();
+    void filterCountsChanged();
+
+   private:
+    void schedule();
+    void rebuild();
+    void recount();
+
+    QPointer<InstanceContent> m_source;
+    QString m_kind = QStringLiteral("mod");
+    Query m_query;
+    QList<ContentItem*> m_rows;
+    QVariantMap m_counts;
+    QTimer m_timer;
+};
+
+}  // namespace Portal

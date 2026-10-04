@@ -2,8 +2,10 @@
 #include "ShellApp.h"
 
 #include <QDialog>
+#include <QDir>
 #include <QEvent>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QHash>
 #include <QQuickWindow>
 #include <QScreen>
@@ -16,13 +18,24 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/WorldList.h"
 #include "ui/MainWindow.h"
 
 namespace Portal {
 
+App* App::s_current = nullptr;
+
 App::App(Library* library, QObject* parent) : QObject(parent), m_library(library)
 {
+    s_current = this;
     qApp->installEventFilter(this);
+}
+
+App::~App()
+{
+    if (s_current == this)
+        s_current = nullptr;
 }
 
 QString App::version() const
@@ -32,7 +45,7 @@ QString App::version() const
 
 QStringList App::pages() const
 {
-    return { QStringLiteral("library"), QStringLiteral("settings") };
+    return { QStringLiteral("home"), QStringLiteral("library"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("settings") };
 }
 
 void App::toast(const QString& kind, const QString& title, const QString& detail)
@@ -115,7 +128,30 @@ void App::openLegacy(const QString& what, const QString& arg)
         return;
     }
     if (what == QLatin1String("folder")) {
-        m_library->openFolder(m_library->byId(arg));
+        // "<instance id>" is the instance folder, "<instance id>/saves" a folder inside its game folder.
+        const qsizetype slash = arg.indexOf(QLatin1Char('/'));
+        if (slash < 0) {
+            m_library->openFolder(m_library->byId(arg));
+            return;
+        }
+        auto* item = qobject_cast<InstanceItem*>(m_library->byId(arg.left(slash)));
+        if (item && item->instance())
+            DesktopServices::openPath(QDir(item->instance()->gameRoot()).filePath(arg.mid(slash + 1)), true);
+        return;
+    }
+    if (what == QLatin1String("importWorld")) {
+        auto* item = qobject_cast<InstanceItem*>(m_library->byId(arg));
+        auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+        if (!instance)
+            return;
+        const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a world"), QString(), tr("Worlds (*.zip)"));
+        if (!file.isEmpty())
+            instance->worldList()->installWorld(QFileInfo(file));
+        return;
+    }
+    if (what == QLatin1String("installLoader")) {
+        if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(arg))
+            APPLICATION->showInstanceWindow(instance, QStringLiteral("version"));
         return;
     }
     if (what == QLatin1String("pickIcon") || what == QLatin1String("pickCover")) {

@@ -11,11 +11,15 @@ Item {
 
     property var instance: null
     property var detail: null
+    property color tint: Theme.accent
     property real collapse: 0
 
     signal back()
     signal openTab(string key)
     signal renameRequested()
+    signal personalizeRequested()
+    signal shareRequested(string view)
+    signal deleteRequested()
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
@@ -225,7 +229,7 @@ Item {
             text: hero.width > 1100 ? (hero.detail && hero.detail.sharing.shared ? qsTr("Shared") : qsTr("Share")) : ""
             tip: hero.detail && hero.detail.sharing.shared ? qsTr("Manage sharing") : qsTr("Share with friends")
             onArt: hero.onArt
-            onClicked: ShareFlow.share(hero.instance, "")
+            onClicked: hero.shareRequested("")
         }
         HeroButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -253,7 +257,7 @@ Item {
                 MenuItem {
                     text: qsTr("Change icon and cover")
                     iconName: "image"
-                    onTriggered: App.openLegacy("personalize", hero.instance.instanceId)
+                    onTriggered: hero.personalizeRequested()
                 }
                 MenuItem {
                     text: hero.instance && hero.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
@@ -273,10 +277,16 @@ Item {
                 }
                 MenuSeparator {}
                 MenuItem {
+                    objectName: "instanceClassic"
+                    text: qsTr("Open the classic editor")
+                    iconName: "square-pen"
+                    onTriggered: App.openLegacy("edit", hero.instance.instanceId)
+                }
+                MenuItem {
                     text: qsTr("Delete")
                     iconName: "trash-2"
                     destructive: true
-                    onTriggered: App.openLegacy("delete", hero.instance.instanceId)
+                    onTriggered: hero.deleteRequested()
                 }
             }
         }
@@ -288,6 +298,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             instance: hero.instance
             detail: hero.detail
+            tint: hero.tint
             onSettingsRequested: hero.openTab("settings")
         }
     }

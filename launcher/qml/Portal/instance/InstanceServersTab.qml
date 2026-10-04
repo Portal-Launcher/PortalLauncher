@@ -4,7 +4,7 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Saved servers for this instance, pinged live, one click from joining.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
@@ -14,6 +14,12 @@ Item {
 
     readonly property int barHeight: 62
     property int cursor: -1
+
+    // The servers are only asked while this tab exists and the page is on screen.
+    readonly property bool asking: host.active
+    onAskingChanged: servers.active = asking
+    Component.onCompleted: servers.active = asking
+    Component.onDestruction: servers.active = false
 
     function edit(server) {
         editor.server = server

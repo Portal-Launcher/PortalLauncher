@@ -163,6 +163,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 6
         implicitHeight: 3
+        indeterminate: card.world !== null && card.world.progress < 0
         value: card.world ? card.world.progress : 0
     }
 }

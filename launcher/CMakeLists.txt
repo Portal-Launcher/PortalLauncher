@@ -1156,10 +1156,32 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/ModrinthSharingPage.h
     ui/widgets/FriendsPanel.cpp
     ui/widgets/FriendsPanel.h
+    ui/shell/ContentImageProvider.cpp
+    ui/shell/ContentImageProvider.h
     ui/shell/IconImageProvider.cpp
     ui/shell/IconImageProvider.h
+    ui/shell/InstanceContent.cpp
+    ui/shell/InstanceContent.h
+    ui/shell/InstanceDetail.cpp
+    ui/shell/InstanceDetail.h
+    ui/shell/InstanceHealth.cpp
+    ui/shell/InstanceHealth.h
     ui/shell/InstanceItem.cpp
     ui/shell/InstanceItem.h
+    ui/shell/InstanceLog.cpp
+    ui/shell/InstanceLog.h
+    ui/shell/InstanceScreenshots.cpp
+    ui/shell/InstanceScreenshots.h
+    ui/shell/InstanceServers.cpp
+    ui/shell/InstanceServers.h
+    ui/shell/InstanceSettings.cpp
+    ui/shell/InstanceSettings.h
+    ui/shell/InstanceSharing.cpp
+    ui/shell/InstanceSharing.h
+    ui/shell/InstanceWorlds.cpp
+    ui/shell/InstanceWorlds.h
+    ui/shell/ShellNotice.h
+    ui/shell/ShellNull.h
     ui/shell/LibraryView.cpp
     ui/shell/LibraryView.h
     ui/shell/ShellCovers.cpp
@@ -1287,6 +1309,49 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+
+    # Home page backend
+    home/HomeRecorder.cpp
+    home/HomeRecorder.h
+    home/HomeScan.cpp
+    home/HomeScan.h
+    home/HomeSessions.cpp
+    home/HomeSessions.h
+    ui/shell/HomeFeed.cpp
+    ui/shell/HomeFeed.h
+    # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
+    ui/shell/skin/SkinCanvas.cpp
+    ui/shell/skin/SkinCanvas.h
+    ui/shell/skin/SkinDocument.cpp
+    ui/shell/skin/SkinDocument.h
+    ui/shell/skin/SkinFrame.cpp
+    ui/shell/skin/SkinFrame.h
+    ui/shell/skin/SkinGeometry.cpp
+    ui/shell/skin/SkinGeometry.h
+    ui/shell/skin/SkinGpu.cpp
+    ui/shell/skin/SkinGpu.h
+    ui/shell/skin/SkinImage.cpp
+    ui/shell/skin/SkinImage.h
+    ui/shell/skin/SkinPose.cpp
+    ui/shell/skin/SkinPose.h
+    ui/shell/skin/SkinRenderer.cpp
+    ui/shell/skin/SkinRenderer.h
+    ui/shell/skin/SkinStills.cpp
+    ui/shell/skin/SkinStills.h
+    ui/shell/skin/SkinTypes.cpp
+    ui/shell/skin/SkinTypes.h
+    ui/shell/skin/SkinView.cpp
+    ui/shell/skin/SkinView.h
+    ui/shell/WardrobeBackend.cpp
+    ui/shell/WardrobeBackend.h
+    wardrobe/OutfitStore.cpp
+    wardrobe/OutfitStore.h
+    wardrobe/SkinFiles.cpp
+    wardrobe/SkinFiles.h
+    wardrobe/WearPlan.cpp
+    wardrobe/WearPlan.h
+    wardrobe/WearTransport.cpp
+    wardrobe/WearTransport.h
     portalsettings/CreditsParser.cpp
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp
@@ -1487,6 +1552,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     resources/portal/portal.qrc
     "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc"
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
+    ui/shell/skin/skin.qrc
 )
 
 qt_wrap_ui(PRISMUPDATER_UI
@@ -1577,6 +1643,8 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::QuickControls2
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
+    # The skin renderer draws through Qt's rendering hardware interface, whose headers are private.
+    Qt${QT_VERSION_MAJOR}::GuiPrivate
 )
 target_link_libraries(Launcher_logic
     cmark::cmark

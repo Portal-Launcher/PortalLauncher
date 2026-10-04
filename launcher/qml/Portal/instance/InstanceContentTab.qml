@@ -6,7 +6,7 @@ import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
 // Mods, resource packs, shader packs and data packs in one list.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
@@ -15,8 +15,6 @@ Item {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 100
-    // Floating bars of the page sit above this one.
-    readonly property real lift: bulk.shown ? 70 : 0
     readonly property var kindWords: ({
         "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
         "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
@@ -45,7 +43,7 @@ Item {
 
     function selectOnly(index) {
         const next = {}
-        next[view.rows[index].fileId] = true
+        next[view.itemAt(index).fileId] = true
         setSelection(next)
         cursor = index
         anchorIndex = index
@@ -53,7 +51,7 @@ Item {
 
     function toggle(index) {
         const next = Object.assign({}, selection)
-        const key = view.rows[index].fileId
+        const key = view.itemAt(index).fileId
         if (next[key])
             delete next[key]
         else
@@ -66,15 +64,15 @@ Item {
     function selectRange(from, to) {
         const next = {}
         for (let i = Math.min(from, to); i <= Math.max(from, to); i++)
-            next[view.rows[i].fileId] = true
+            next[view.itemAt(i).fileId] = true
         setSelection(next)
         cursor = to
     }
 
     function selectAll() {
         const next = {}
-        for (const it of view.rows)
-            next[it.fileId] = true
+        for (let i = 0; i < view.count; i++)
+            next[view.itemAt(i).fileId] = true
         setSelection(next)
     }
 
@@ -89,9 +87,9 @@ Item {
     }
 
     function moveCursor(delta, extend) {
-        if (view.rows.length === 0)
+        if (view.count === 0)
             return
-        const to = Math.max(0, Math.min(view.rows.length - 1, (cursor < 0 ? (delta > 0 ? -1 : 0) : cursor) + delta))
+        const to = Math.max(0, Math.min(view.count - 1, (cursor < 0 ? (delta > 0 ? -1 : 0) : cursor) + delta))
         if (extend)
             selectRange(anchorIndex >= 0 ? anchorIndex : to, to)
         else
@@ -120,9 +118,9 @@ Item {
     }
 
     function showMenu(index, item, x, y) {
-        if (selection[view.rows[index].fileId] !== true)
+        if (selection[view.itemAt(index).fileId] !== true)
             selectOnly(index)
-        rowMenu.target = view.rows[index]
+        rowMenu.target = view.itemAt(index)
         rowMenu.popup(item, x, y)
     }
 
@@ -162,11 +160,22 @@ Item {
         view.filter = "all"
     }
 
+    function probe() {
+        const first = view.itemAt(0)
+        return {
+            kind: view.kind,
+            shown: view.count,
+            all: view.filterCounts.all,
+            selected: selectionCount,
+            first: first ? { name: first.name, version: first.version, enabled: first.enabled, fileName: first.fileName } : null
+        }
+    }
+
     function lab(c) {
         if (c.what === "select") {
             const next = {}
-            for (let i = 0; i < Math.min(c.count, view.rows.length); i++)
-                next[view.rows[i * (c.step || 1)].fileId] = true
+            for (let i = 0; i < Math.min(c.count, view.count); i++)
+                next[view.itemAt(i * (c.step || 1)).fileId] = true
             setSelection(next)
         } else if (c.what === "filter") {
             view.filter = c.name
@@ -175,11 +184,11 @@ Item {
         } else if (c.what === "history") {
             history.open()
         } else if (c.what === "versions") {
-            const target = view.rows[c.index || 0]
+            const target = view.itemAt(c.index || 0)
             if (target)
                 versionDialog.show(target)
         } else if (c.what === "menu") {
-            const row = view.rows[c.index || 0]
+            const row = view.itemAt(c.index || 0)
             if (row)
                 showMenu(c.index || 0, list, tab.host.gutter + 200, tab.host.fullInset + tab.barHeight + 20 + (c.index || 0) * 44)
         } else if (c.what === "pin") {
@@ -202,7 +211,7 @@ Item {
         id: view
         source: tab.content
         search: search.text
-        onRowsChanged: {
+        onArranged: {
             tab.cursor = -1
             tab.anchorIndex = -1
         }
@@ -220,10 +229,10 @@ Item {
         id: list
         objectName: "contentList"
         anchors.fill: parent
-        visible: !tab.content.loading && view.rows.length > 0
+        visible: !tab.content.loading && view.count > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28 + (bulk.shown ? 60 : 0)
-        model: view.rows
+        model: view
         reuseItems: true
         cacheBuffer: 440
         boundsBehavior: Flickable.StopAtBounds
@@ -249,8 +258,8 @@ Item {
             case Qt.Key_Up: tab.moveCursor(-1, shift); break
             case Qt.Key_PageDown: tab.moveCursor(page, shift); break
             case Qt.Key_PageUp: tab.moveCursor(-page, shift); break
-            case Qt.Key_Home: tab.moveCursor(-view.rows.length, shift); break
-            case Qt.Key_End: tab.moveCursor(view.rows.length, shift); break
+            case Qt.Key_Home: tab.moveCursor(-view.count, shift); break
+            case Qt.Key_End: tab.moveCursor(view.count, shift); break
             case Qt.Key_Space:
             case Qt.Key_Return:
             case Qt.Key_Enter: {
@@ -301,6 +310,7 @@ Item {
                 width: tab.host.usable + 20
                 height: parent.height
                 item: slot.modelData
+                tint: tab.host.tint
                 selected: tab.selection[slot.modelData.fileId] === true
                 selecting: tab.selectionCount > 0
                 current: tab.cursor === slot.index && list.activeFocus
@@ -341,7 +351,7 @@ Item {
     EmptyState {
         anchors.fill: parent
         anchors.topMargin: tab.host.inset + tab.barHeight
-        visible: !tab.content.loading && view.rows.length === 0 && view.filterCounts.all === 0
+        visible: !tab.content.loading && view.count === 0 && view.filterCounts.all === 0
         iconName: view.kind === "mod" ? "blocks" : view.kind === "resourcepack" ? "image" : view.kind === "shaderpack" ? "sun" : "database"
         title: {
             if (view.kind === "mod")
@@ -361,7 +371,7 @@ Item {
             variant: "primary"
             iconName: "plus"
             text: qsTr("Add content")
-            onClicked: tab.host.navigate("discover", { instanceId: tab.inst.instanceId })
+            onClicked: tab.host.addContent(view.kind)
         }
         Button {
             visible: view.kind === "mod" && tab.inst !== null && tab.inst.loader === "Vanilla"
@@ -374,7 +384,7 @@ Item {
     EmptyState {
         anchors.fill: parent
         anchors.topMargin: tab.host.inset + tab.barHeight
-        visible: !tab.content.loading && view.rows.length === 0 && view.filterCounts.all > 0
+        visible: !tab.content.loading && view.count === 0 && view.filterCounts.all > 0
         iconName: "search-x"
         title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here")
         detail: search.text.length > 0 ? qsTr("Search looks at names, authors, file names and groups.") : qsTr("No file fits this filter.")
@@ -413,6 +423,7 @@ Item {
 
         Tabs {
             id: kinds
+            accent: tab.host.tint
             objectName: "contentKinds"
             x: tab.host.gutter - 12
             y: 6
@@ -495,7 +506,7 @@ Item {
                 iconName: "plus"
                 text: tab.width > 900 ? qsTr("Add content") : ""
                 tip: qsTr("Browse Modrinth and CurseForge for this instance")
-                onClicked: tab.host.navigate("discover", { instanceId: tab.inst.instanceId })
+                onClicked: tab.host.addContent(view.kind)
             }
         }
 
@@ -671,6 +682,7 @@ Item {
             }
             Button {
                 id: groupButton
+                visible: view.kind === "mod"
                 variant: "ghost"
                 iconName: "tag"
                 text: tab.width > 900 ? qsTr("Move to group") : qsTr("Group")
@@ -686,6 +698,12 @@ Item {
                     }))
 
                     MenuSeparator {}
+                    MenuItem {
+                        objectName: "newGroup"
+                        text: qsTr("New group...")
+                        iconName: "plus"
+                        onTriggered: newGroup.open()
+                    }
                     MenuItem {
                         text: qsTr("No group")
                         iconName: "x"
@@ -736,6 +754,8 @@ Item {
         }
         MenuItem {
             objectName: "changeVersion"
+            visible: tab.host.detail.has("versions")
+            height: visible ? implicitHeight : 0
             enabled: !rowMenu.many
             text: qsTr("Change version")
             iconName: "git-branch"
@@ -751,6 +771,7 @@ Item {
         Menu {
             id: rowGroupMenu
             property int dynamic: 0
+            enabled: view.kind === "mod"
             title: qsTr("Move to group")
             onAboutToShow: tab.fillMenu(rowGroupMenu, tab.content.groups, g => ({
                 text: g,
@@ -758,19 +779,28 @@ Item {
                 checked: rowMenu.target !== null && rowMenu.target.group === g,
                 run: () => tab.content.setGroup(tab.selectedItems(), g)
             }), { text: qsTr("No groups yet"), enabled: false })
+
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("New group...")
+                iconName: "plus"
+                onTriggered: newGroup.open()
+            }
         }
         MenuSeparator {}
         MenuItem {
+            visible: rowMenu.target !== null && rowMenu.target.homepage.length > 0
+            height: visible ? implicitHeight : 0
             enabled: !rowMenu.many
             text: qsTr("Open project page")
             iconName: "external-link"
-            onTriggered: App.openLegacy("projectPage", rowMenu.target.name)
+            onTriggered: App.openExternal(rowMenu.target.homepage)
         }
         MenuItem {
             enabled: !rowMenu.many
             text: qsTr("Show file in folder")
             iconName: "folder-open"
-            onTriggered: App.openLegacy("folder", rowMenu.target.fileName)
+            onTriggered: tab.content.reveal(rowMenu.target)
         }
         MenuSeparator {}
         MenuItem {
@@ -787,6 +817,46 @@ Item {
         content: tab.content
         onPicked: version => tab.content.pinTo(versionDialog.item, version)
         onUnpinRequested: tab.content.unpin([versionDialog.item])
+    }
+
+    Dialog {
+        id: newGroup
+        title: qsTr("New group")
+        subtitle: qsTr("A tag for the mods you have selected. It shows on their rows and in search.")
+        onOpened: {
+            groupName.text = ""
+            groupName.forceActiveFocus()
+        }
+
+        TextField {
+            id: groupName
+            objectName: "groupName"
+            width: parent.width
+            placeholderText: qsTr("Name, for example Performance")
+            onAccepted: newGroup.commit()
+        }
+
+        function commit() {
+            const name = groupName.text.trim()
+            if (name.length === 0)
+                return
+            tab.content.setGroup(tab.selectedItems(), name)
+            close()
+        }
+
+        actions: [
+            Button {
+                variant: "ghost"
+                text: qsTr("Cancel")
+                onClicked: newGroup.close()
+            },
+            Button {
+                variant: "primary"
+                text: qsTr("Create group")
+                enabled: groupName.text.trim().length > 0
+                onClicked: newGroup.commit()
+            }
+        ]
     }
 
     Dialog {

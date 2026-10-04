@@ -170,8 +170,10 @@ Dialog {
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: dialog.phase === "missing" ? qsTr("Check the spelling. Capital letters do not matter.")
-                                                 : qsTr("Check your connection, then press Find player again.")
+                // The backend may know better than the general advice (a skin that could not be used, say).
+                text: Wardrobe.lookup.message ? Wardrobe.lookup.message
+                                              : dialog.phase === "missing" ? qsTr("Check the spelling. Capital letters do not matter.")
+                                                                           : qsTr("Check your connection, then press Find player again.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
