@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellAccounts.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -84,6 +87,11 @@ Accounts::Accounts(App* app, QObject* parent) : QObject(parent), m_app(app)
     connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Accounts::modrinthChanged);
 }
 
+Accounts::~Accounts()
+{
+    dropFlow();
+}
+
 QVariantList Accounts::all() const
 {
     AccountList* list = APPLICATION->accounts();
@@ -125,13 +133,12 @@ void Accounts::signOut(const QString& accountId)
     if (!account)
         return;
     AccountList* list = APPLICATION->accounts();
-    const int row = rowOf(account);
     // Kept in memory so Undo can give it back with its sign-in intact.
     SignedOut kept;
     kept.account = account;
     kept.wasDefault = list->defaultAccount() == account;
     m_signedOut.insert(accountId, kept);
-    list->removeAccount(list->index(row));
+    list->removeAccount(list->index(rowOf(account)));
     // With the default gone the first account that is left takes over.
     if (kept.wasDefault && list->count() > 0 && !list->defaultAccount())
         list->setDefaultAccount(list->at(0));
@@ -139,8 +146,7 @@ void Accounts::signOut(const QString& accountId)
 
 void Accounts::restore(const QVariantMap& account, int index)
 {
-    const QString id = account.value("accountId").toString();
-    const auto it = m_signedOut.find(id);
+    const auto it = m_signedOut.find(account.value("accountId").toString());
     if (it == m_signedOut.end())
         return;
     AccountList* list = APPLICATION->accounts();
@@ -160,6 +166,14 @@ void Accounts::restore(const QVariantMap& account, int index)
 
 // ---- Signing in
 
+QString Accounts::signInLink() const
+{
+    // Microsoft's own page takes the code in its address, which saves the typing.
+    if (m_signInUrl == QLatin1String("https://www.microsoft.com/link") && !m_signInCode.isEmpty())
+        return m_signInUrl + QStringLiteral("?otc=") + m_signInCode;
+    return m_signInUrl;
+}
+
 void Accounts::setSignIn(const QString& state, const QString& error)
 {
     m_signInState = state;
@@ -167,57 +181,83 @@ void Accounts::setSignIn(const QString& state, const QString& error)
     emit signInChanged();
 }
 
+void Accounts::dropFlow()
+{
+    if (m_flow) {
+        m_flow->disconnect(this);
+        if (m_flow->isRunning())
+            m_flow->abort();
+    }
+    m_flow.reset();
+    m_signingIn.reset();
+}
+
 void Accounts::beginSignIn(const QString& accountId)
 {
     if (m_signInState == QLatin1String("waiting"))
         return;
+    dropFlow();
     m_signInAccount = accountId;
     m_signInCode.clear();
     m_signInUrl.clear();
-    m_browserFailed = false;
-    m_deviceFailed = false;
-    m_browserOpened = false;
-    if (scripted()) {
-        qInfo() << "Scripted run, not signing in" << accountId;
-        setSignIn(QStringLiteral("waiting"));
-        return;
-    }
-
-    // The same two flows as the sign-in dialog, started side by side: the browser one finishes by
-    // itself when the person allows it, the code one for when the browser cannot reach this PC.
-    m_signingIn = accountId.isEmpty() ? MinecraftAccount::createBlankMSA() : byId(accountId);
-    if (!m_signingIn) {
-        setSignIn(QStringLiteral("failed"), tr("That account is not here any more."));
-        return;
-    }
-    m_browserFlow = m_signingIn->login(false);
-    m_deviceFlow.reset(new AuthFlow(m_signingIn->accountData(), AuthFlow::Action::DeviceCode));
-
-    connect(m_browserFlow.get(), &AuthFlow::authorizeWithBrowser, this, [this](const QUrl& url) {
-        if (m_browserOpened)
-            return;
-        m_browserOpened = true;
-        m_app->openExternal(url.toString());
-    });
-    connect(m_deviceFlow.get(), &AuthFlow::authorizeWithBrowserWithExtra, this, [this](const QString& url, const QString& code, int) {
-        m_signInCode = code;
-        m_signInUrl = url;
-        emit signInChanged();
-    });
-    for (const auto& flow : { m_browserFlow, m_deviceFlow }) {
-        const bool browser = flow == m_browserFlow;
-        connect(flow.get(), &Task::succeeded, this, [this] { finishSignIn(true); });
-        connect(flow.get(), &Task::aborted, this, [this] { finishSignIn(false); });
-        connect(flow.get(), &Task::failed, this, [this, browser](const QString& reason) {
-            (browser ? m_browserFailed : m_deviceFailed) = true;
-            // One flow giving up is not the end while the other can still finish.
-            if (m_browserFailed && m_deviceFailed)
-                setSignIn(QStringLiteral("failed"), reason);
-        });
-    }
+    const int run = ++m_signInRun;
     setSignIn(QStringLiteral("waiting"));
-    QMetaObject::invokeMethod(m_browserFlow.get(), &Task::start, Qt::QueuedConnection);
-    QMetaObject::invokeMethod(m_deviceFlow.get(), &Task::start, Qt::QueuedConnection);
+
+    if (scripted()) {
+        // The one step that talks to Microsoft is stood in for: a made-up code arrives the way a real
+        // one would, or the request fails, and everything after that is the code that ships.
+        const bool fails = qEnvironmentVariable("PORTAL_UI_SIGNIN") == QLatin1String("fail");
+        QTimer::singleShot(700, this, [this, run, fails] {
+            if (run != m_signInRun || m_signInState != QLatin1String("waiting"))
+                return;
+            if (fails)
+                setSignIn(QStringLiteral("failed"), tr("Microsoft could not be reached. Check your connection and try again."));
+            else
+                codeArrived(QStringLiteral("https://www.microsoft.com/link"), QStringLiteral("TESTONLY"));
+        });
+        return;
+    }
+
+    // A fresh sign-in also renews an account that expired: the list replaces the old entry
+    // with the new one when both are the same Minecraft profile.
+    m_signingIn = MinecraftAccount::createBlankMSA();
+    m_flow = m_signingIn->login(true);
+    connect(m_flow.get(), &AuthFlow::authorizeWithBrowserWithExtra, this, [this](const QString& url, const QString& code, int) { codeArrived(url, code); });
+    connect(m_flow.get(), &Task::succeeded, this, [this] { finishSignIn(true); });
+    connect(m_flow.get(), &Task::aborted, this, [this] { finishSignIn(false); });
+    connect(m_flow.get(), &Task::failed, this, [this](const QString& reason) {
+        // The code ran out, Microsoft said no, or the account does not own the game: the reason says which.
+        m_flow->disconnect(this);
+        m_flow.reset();
+        m_signingIn.reset();
+        m_signInCode.clear();
+        m_signInUrl.clear();
+        setSignIn(QStringLiteral("failed"), reason.trimmed());
+    });
+    QMetaObject::invokeMethod(m_flow.get(), &Task::start, Qt::QueuedConnection);
+}
+
+void Accounts::codeArrived(const QString& url, const QString& code)
+{
+    if (m_signInState != QLatin1String("waiting"))
+        return;
+    m_signInUrl = url;
+    m_signInCode = code;
+    emit signInChanged();
+    // Straight to Microsoft's page, with the code filled in where the page allows it.
+    openSignInPage();
+}
+
+void Accounts::openSignInPage()
+{
+    if (!m_signInUrl.isEmpty())
+        m_app->openExternal(signInLink());
+}
+
+void Accounts::copySignInCode()
+{
+    if (!m_signInCode.isEmpty())
+        QGuiApplication::clipboard()->setText(m_signInCode);
 }
 
 void Accounts::finishSignIn(bool succeeded)
@@ -225,33 +265,21 @@ void Accounts::finishSignIn(bool succeeded)
     if (m_signInState != QLatin1String("waiting"))
         return;
     const MinecraftAccountPtr account = m_signingIn;
-    // Whichever flow got there first ends the other.
-    for (const auto& flow : { m_browserFlow, m_deviceFlow }) {
-        if (flow) {
-            flow->disconnect(this);
-            if (flow->isRunning())
-                flow->abort();
-        }
-    }
-    m_browserFlow.reset();
-    m_deviceFlow.reset();
+    if (m_flow)
+        m_flow->disconnect(this);
+    m_flow.reset();
     m_signingIn.reset();
     m_signInCode.clear();
     m_signInUrl.clear();
-    const QString renewed = m_signInAccount;
     m_signInAccount.clear();
     setSignIn(QStringLiteral("idle"));
     if (!succeeded || !account)
         return;
 
     AccountList* list = APPLICATION->accounts();
-    if (renewed.isEmpty()) {
-        list->addAccount(account);
-        if (list->count() == 1)
-            list->setDefaultAccount(account);
-    } else {
-        list->requestRefresh(renewed);
-    }
+    list->addAccount(account);
+    if (list->count() == 1)
+        list->setDefaultAccount(account);
     emit signedIn(account->internalId());
 }
 
@@ -259,30 +287,12 @@ void Accounts::cancelSignIn()
 {
     if (m_signInState == QLatin1String("idle"))
         return;
-    if (scripted()) {
-        m_signInAccount.clear();
-        setSignIn(QStringLiteral("idle"));
-        return;
-    }
-    if (m_signInState == QLatin1String("failed") || (!m_browserFlow && !m_deviceFlow)) {
-        for (const auto& flow : { m_browserFlow, m_deviceFlow })
-            if (flow)
-                flow->disconnect(this);
-        m_browserFlow.reset();
-        m_deviceFlow.reset();
-        m_signingIn.reset();
-        m_signInAccount.clear();
-        m_signInCode.clear();
-        m_signInUrl.clear();
-        setSignIn(QStringLiteral("idle"));
-        return;
-    }
-    // Aborting makes each flow say so, which ends the sign-in.
-    for (const auto& flow : { m_browserFlow, m_deviceFlow }) {
-        if (flow && flow->isRunning())
-            flow->abort();
-    }
-    finishSignIn(false);
+    m_signInRun++;
+    dropFlow();
+    m_signInAccount.clear();
+    m_signInCode.clear();
+    m_signInUrl.clear();
+    setSignIn(QStringLiteral("idle"));
 }
 
 // ---- Modrinth
@@ -320,6 +330,13 @@ void Accounts::modrinthSignIn()
     connect(task, &Task::failed, this, [done](const QString& reason) { done(reason); });
     emit modrinthChanged();
     task->start();
+}
+
+void Accounts::modrinthCancelSignIn()
+{
+    // Aborting makes the task say so, which clears it.
+    if (m_modrinthTask)
+        m_modrinthTask->abort();
 }
 
 void Accounts::modrinthSignOut()

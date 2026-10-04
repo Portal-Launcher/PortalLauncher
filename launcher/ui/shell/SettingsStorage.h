@@ -3,6 +3,7 @@
 
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QTimer>
 #include <QVariant>
@@ -20,14 +21,15 @@ namespace Portal {
 class App;
 class Library;
 
-// What the launcher keeps on disk: instances, the shared download pool, caches,
+// What the launcher keeps on disk: instances, the files they share, caches,
 // Java, backups and archived instances. Measuring happens on worker threads and
 // the numbers arrive as they are found; `scanning` is true until the last one
-// is in. Sizes are bytes.
+// is in. Sizes are bytes. Nothing is measured until the page asks.
 class Storage : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
+    // When the last measuring finished, 0 before the first one has.
     Q_PROPERTY(double scannedAt READ scannedAt NOTIFY scanningChanged)
 
     // Where the space goes. Order is fixed: instances, pool, caches, java, backups, then archives once there are any.
@@ -47,6 +49,7 @@ class Storage : public QObject {
     Q_PROPERTY(QVariantList staleInstances READ staleInstances NOTIFY instancesChanged)
     Q_PROPERTY(int staleMonths READ staleMonths CONSTANT)
     Q_PROPERTY(double staleBytes READ staleBytes NOTIFY instancesChanged)
+    // The instance nobody has started for the longest time, or null.
     Q_PROPERTY(QVariant longestIdle READ longestIdle NOTIFY instancesChanged)
 
     // Instances packed into one file each. [{ archiveId, name, icon, loader, mcVersion, bytes, originalBytes, archivedAt, path }]
@@ -55,7 +58,7 @@ class Storage : public QObject {
     // Work in progress by instance id or archive id: 0..1.
     Q_PROPERTY(QVariantMap working READ working NOTIFY workingChanged)
 
-    // [{ key, bytes }]: downloads, logs
+    // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
 
     // Duplicate files across instances. reclaimState: idle, planning, working, done
@@ -64,9 +67,6 @@ class Storage : public QObject {
     Q_PROPERTY(QString reclaimState READ reclaimState NOTIFY reclaimChanged)
     Q_PROPERTY(double reclaimProgress READ reclaimProgress NOTIFY reclaimChanged)
     Q_PROPERTY(double reclaimedBytes READ reclaimedBytes NOTIFY reclaimChanged)
-
-    // The shell already offers Undo when the library sends an instance to the recycle bin.
-    Q_PROPERTY(bool shellAnnouncesRemoval READ shellAnnouncesRemoval CONSTANT)
 
    public:
     Storage(App* app, Library* library, QObject* parent = nullptr);
@@ -78,7 +78,7 @@ class Storage : public QObject {
     double totalBytes() const;
     double instancesBytes() const;
     double poolBytes() const { return static_cast<double>(m_pool); }
-    double cachesBytes() const;
+    double cachesBytes() const { return static_cast<double>(m_downloads + m_metadata + m_logs); }
     double javaBytes() const { return static_cast<double>(m_java); }
     double backupsBytes() const { return static_cast<double>(m_backups); }
     double archivesBytes() const;
@@ -100,7 +100,6 @@ class Storage : public QObject {
     QString reclaimState() const { return m_reclaimState; }
     double reclaimProgress() const { return m_reclaimProgress; }
     double reclaimedBytes() const { return static_cast<double>(m_reclaimed); }
-    bool shellAnnouncesRemoval() const { return true; }
 
     // Bytes of the instances that sit directly in this folder, as far as measured.
     double bytesIn(const QString& folder) const;
@@ -115,6 +114,7 @@ class Storage : public QObject {
     // Unpacks an archive back into the library.
     Q_INVOKABLE void restore(const QString& archiveId);
     // Sends an instance (by instance id) or an archive file (by archive id) to the recycle bin.
+    // An instance goes the library's way, so the window offers the same Undo as anywhere else.
     Q_INVOKABLE void moveToRecycleBin(const QString& id);
     // Takes one back out of the recycle bin: the one with this id, or the latest when none is given.
     Q_INVOKABLE void undoMove(const QString& id = QString());
@@ -137,6 +137,7 @@ class Storage : public QObject {
     void restored(const QString& name);
     void movedToRecycleBin(const QString& id, const QString& name, double freedBytes);
     void movedBack(const QString& id, const QString& name, double bytes);
+    // key is empty when every cache was cleared in one go.
     void cacheCleared(const QString& key);
 
    private:
@@ -148,16 +149,28 @@ class Storage : public QObject {
         PortalSettings::ArchiveInfo info;
         QStringList trashed;  // where the archive's files went, in the order of filesOfArchive
     };
+    // What one measuring found, piece by piece.
+    struct Found {
+        QString what;
+        QString id;
+        qint64 bytes = 0;
+        int count = 0;
+    };
 
     void scheduleRebuild();
     void rebuildRows();
-    void measureCachesAgain();
+    void take(int scanId, const Found& found);
+    void workerDone(int scanId);
+    void finishScan();
+    void measureCaches();
+    void clearCaches(const QStringList& keys, const QString& announce);
     void planReclaim();
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
+    void finishArchive(const QString& instanceId, PortalSettings::ArchiveInfo info, const QString& root, bool ok, qint64 total, const QString& error);
     void reloadArchives();
-    void finishScan();
     QStringList instanceRoots() const;
+    QList<QPair<QString, QString>> instancePairs() const;
 
     App* m_app;
     Library* m_library;
@@ -175,6 +188,7 @@ class Storage : public QObject {
     qint64 m_backups = 0;
     int m_backupCount = 0;
     qint64 m_downloads = 0;
+    qint64 m_metadata = 0;
     qint64 m_logs = 0;
     QHash<QString, qint64> m_sizes;
 
@@ -186,14 +200,15 @@ class Storage : public QObject {
 
     QList<PortalSettings::ArchiveInfo> m_archives;
     QVariantMap m_working;
-    QHash<QString, QString> m_regroup;
     QList<Recycled> m_recycled;
+    // True while this object asks the library to remove an instance, to tell its own removals from others.
+    bool m_removing = false;
 
     QString m_reclaimState = QStringLiteral("idle");
     double m_reclaimProgress = 0;
     qint64 m_reclaimed = 0;
     ContentPoolDedupTask::Plan m_plan;
-    ContentPoolDedupTask* m_planTask = nullptr;
+    QPointer<ContentPoolDedupTask> m_task;
 };
 
 }  // namespace Portal

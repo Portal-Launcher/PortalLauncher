@@ -9,16 +9,24 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
-#include <QRegularExpression>
 #include <QQmlEngine>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
 #include <QStyleHints>
 #include <QSysInfo>
+#include <QTimer>
 #include <QtQml/qqml.h>
 
 #include <algorithm>
 #include <private/qhighdpiscaling_p.h>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -31,6 +39,7 @@
 #include "ShellLibrary.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
+#include "portalsettings/AppearanceValues.h"
 #include "portalsettings/CreditsParser.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/MemoryAdvice.h"
@@ -39,6 +48,7 @@
 #include "translations/TranslationsModel.h"
 #include "ui/themes/ThemeManager.h"
 #include "updater/ExternalUpdater.h"
+#include "updater/ForkUpdater.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -63,6 +73,21 @@ bool scripted()
     return false;
 #endif
 }
+
+// What a scripted run is told the update check found, since it must not ask the network:
+// "current", "available" or "failed". Empty everywhere else.
+QString scriptedUpdate()
+{
+    return scripted() ? qEnvironmentVariable("PORTAL_UI_UPDATE") : QString();
+}
+
+// The library page does not read these two yet (what a double click does, and which view
+// it opens in), so their rows stay out until it does. See has().
+constexpr bool kLibraryReadsSettings = false;
+
+// The size the interface was started at. Qt takes it only while no window exists, so it is
+// set once per run, and a change made later waits for the next start.
+int s_appliedScale = 0;
 
 // The ids of everything the page reads, so a change made elsewhere (the classic dialog) shows up here.
 const QStringList kWatched = { "Language",
@@ -92,38 +117,69 @@ const QStringList kWatched = { "Language",
                                "AdditionalInstanceDirs",
                                "ApplicationTheme" };
 
-// The properties that have a stored value; the others keep theirs for the run only.
-const QStringList kStored = { "language",       "updateChannel", "checkUpdatesOnStart",  "doubleClickAction", "closeWhenGameStarts",
-                              "theme",          "accent",        "uiScale",              "reduceMotion",      "libraryView",
-                              "sidebarCollapsed", "memoryMb",    "windowMode",           "windowWidth",       "windowHeight",
-                              "javaAutomatic",  "javaOverride",  "consoleMode",          "discordPresence",   "discordApplicationId",
-                              "showOnline",     "optimizeResourcePacks" };
+// The properties with a stored value behind them: the ones that can differ from their default.
+const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts",
+                              "theme",            "accent",        "uiScale",             "reduceMotion",      "libraryView",
+                              "sidebarCollapsed", "memoryMb",      "windowMode",          "windowWidth",       "windowHeight",
+                              "javaAutomatic",    "javaOverride",  "consoleMode",         "discordPresence",   "discordApplicationId",
+                              "showPlaying",      "optimizeResourcePacks" };
 
+QString cleanPath(const QString& path)
+{
+    return QDir::cleanPath(QDir::fromNativeSeparators(path));
+}
+
+// The same folder, however it was written down.
 bool samePath(const QString& a, const QString& b)
 {
-    const QString left = QDir::cleanPath(QDir::fromNativeSeparators(a));
-    const QString right = QDir::cleanPath(QDir::fromNativeSeparators(b));
+    auto solid = [](const QString& path) {
+        const QString canonical = QDir(path).canonicalPath();
+        return canonical.isEmpty() ? cleanPath(path) : canonical;
+    };
 #ifdef Q_OS_WIN
-    return left.compare(right, Qt::CaseInsensitive) == 0;
+    return solid(a).compare(solid(b), Qt::CaseInsensitive) == 0;
 #else
-    return left == right;
+    return solid(a) == solid(b);
 #endif
 }
 
 QString memoryText(int mb)
 {
     const double gb = mb / 1024.0;
-    return QObject::tr("%1 GB").arg(gb, 0, 'f', qAbs(gb - qRound(gb)) < 0.01 ? 0 : 1);
+    return QCoreApplication::translate("Portal::Settings", "%1 GB").arg(gb, 0, 'f', qAbs(gb - qRound(gb)) < 0.01 ? 0 : 1);
 }
 
-// "21.0.8" or "1.8.0_462" to a major version people say aloud: 21, 8.
+// "21.0.8" or "1.8.0_462" to the version people say aloud: 21, 8.
 int javaMajor(const QString& version)
 {
-    const QStringList parts = version.split(QRegularExpression(QStringLiteral("[._-]")));
+    static const QRegularExpression separators(QStringLiteral("[._+-]"));
+    const QStringList parts = version.split(separators);
     int major = parts.value(0).toInt();
     if (major == 1)
         major = parts.value(1).toInt();
     return major;
+}
+
+bool systemDark()
+{
+    return QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light;
+}
+
+// The updater program keeps a small file of its own next to the settings; when it last looked is in there.
+QString updaterFile()
+{
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("prismlauncher_update.cfg"));
+}
+
+const char* overrideFlag(const QString& key)
+{
+    if (key == QLatin1String("memoryMb"))
+        return "OverrideMemory";
+    if (key == QLatin1String("windowMode"))
+        return "OverrideWindow";
+    if (key == QLatin1String("javaAutomatic"))
+        return "OverrideJavaLocation";
+    return nullptr;
 }
 
 }  // namespace
@@ -132,10 +188,12 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
 {
     initDocuments();
     m_systemMemoryMb = static_cast<int>(HardwareInfo::totalRamMiB());
+    m_updaterThere = APPLICATION->updaterEnabled();
+    m_classicUpdater = !m_updaterThere && ForkUpdater::available();
     registerKeys();
     watchKeys();
 
-    // The look follows Windows while the theme is "system".
+    // The look follows the system while the theme is "system".
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { applyLook(); });
     // A language that finishes downloading installs itself; the window has to hear about it too.
     qApp->installEventFilter(this);
@@ -143,6 +201,7 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
         connect(model, &QAbstractItemModel::modelReset, this, &Settings::languagesChanged);
         connect(model, &QAbstractItemModel::rowsInserted, this, &Settings::languagesChanged);
         connect(model, &QAbstractItemModel::rowsRemoved, this, &Settings::languagesChanged);
+        connect(model, &QAbstractItemModel::dataChanged, this, &Settings::languagesChanged);
     }
     connect(m_library, &Library::changed, this, [this] {
         m_overridesFresh = false;
@@ -151,11 +210,14 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     });
 
     // The saved interface size has to be in place before the first window is made.
-    m_appliedScale = uiScale();
-    if (m_appliedScale != 100)
-        QHighDpiScaling::setGlobalFactor(m_appliedScale / 100.0);
-    m_dark = theme() == QLatin1String("system") ? QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light : theme() == QLatin1String("dark");
-    applyWidgetTheme(m_dark);
+    if (s_appliedScale == 0) {
+        s_appliedScale = uiScale();
+        if (s_appliedScale != 100)
+            QHighDpiScaling::setGlobalFactor(s_appliedScale / 100.0);
+    }
+    m_dark = PortalSettings::themeIsDark(theme(), systemDark());
+    applyWidgetTheme();
+    readLastCheck();
 }
 
 Setting* Settings::setting(const QString& id) const
@@ -178,20 +240,24 @@ void Settings::registerKeys()
     SettingsObject* s = APPLICATION->settings();
     // Keys of the new window. They sit in the same file as the launcher's own.
     s->getOrRegisterSetting("PortalTheme", QStringLiteral("dark"));
-    s->getOrRegisterSetting("PortalAccent", QStringLiteral("#b46cff"));
+    s->getOrRegisterSetting("PortalAccent", PortalSettings::defaultAccent());
     s->getOrRegisterSetting("PortalUiScale", 100);
     s->getOrRegisterSetting("PortalReduceMotion", false);
     s->getOrRegisterSetting("PortalLibraryView", QStringLiteral("grid"));
     s->getOrRegisterSetting("PortalSidebarCollapsed", false);
 
-    auto def = [this](const char* id) { return setting(QString::fromLatin1(id)) ? setting(QString::fromLatin1(id))->defValue() : QVariant(); };
+    // The launcher's own defaults are the defaults here: "reset" means what a fresh install has.
+    auto def = [this](const char* id) {
+        const Setting* found = setting(QString::fromLatin1(id));
+        return found ? found->defValue() : QVariant();
+    };
     m_defaults = QVariantMap{ { "language", QStringLiteral("en_US") },
                               { "updateChannel", QStringLiteral("stable") },
                               { "checkUpdatesOnStart", true },
                               { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
                               { "closeWhenGameStarts", def("CloseAfterLaunch").toBool() },
                               { "theme", QStringLiteral("dark") },
-                              { "accent", QStringLiteral("#b46cff") },
+                              { "accent", PortalSettings::defaultAccent() },
                               { "uiScale", 100 },
                               { "reduceMotion", false },
                               { "libraryView", QStringLiteral("grid") },
@@ -204,12 +270,14 @@ void Settings::registerKeys()
                               { "windowHeight", def("MinecraftWinHeight").toInt() },
                               { "javaAutomatic", def("AutomaticJavaDownload").toBool() },
                               { "javaOverride", QString() },
-                              { "consoleMode", QStringLiteral("crash") },
+                              { "consoleMode", def("ShowConsole").toBool()          ? QStringLiteral("always")
+                                               : def("ShowConsoleOnError").toBool() ? QStringLiteral("crash")
+                                                                                    : QStringLiteral("never") },
                               { "discordPresence", def("DiscordPresenceEnabled").toBool() },
                               { "discordApplicationId", QString() },
                               { "discordDetail", QStringLiteral("pack") },
-                              { "showOnline", def("ModrinthPresenceEnabled").toBool() },
-                              { "showPlaying", true },
+                              { "showOnline", true },
+                              { "showPlaying", def("ModrinthPresenceEnabled").toBool() },
                               { "showLibrary", false },
                               { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
@@ -242,7 +310,7 @@ QString Settings::language() const
     const QString saved = value("Language").toString();
     if (!saved.isEmpty())
         return saved;
-    return APPLICATION->translations() ? APPLICATION->translations()->selectedLanguage() : QStringLiteral("en_US");
+    return appliedLanguage();
 }
 
 void Settings::setLanguage(const QString& code)
@@ -267,6 +335,7 @@ void Settings::retranslate()
 {
     if (m_engine)
         m_engine->retranslate();
+    emit retranslated();
     emit changed();
 }
 
@@ -306,12 +375,17 @@ void Settings::setUpdateChannel(const QString& channel)
     put("UpdaterBetaChannel", beta);
     if (ExternalUpdater* updater = APPLICATION->updater())
         updater->setBetaAllowed(beta);
+    // What the last check found was for the other channel.
+    if (m_updateState != QLatin1String("checking") && m_updateState != QLatin1String("idle")) {
+        m_updateState = QStringLiteral("idle");
+        emit updateChanged();
+    }
 }
 
 bool Settings::checkUpdatesOnStart() const
 {
     ExternalUpdater* updater = APPLICATION->updater();
-    return updater ? updater->getAutomaticallyChecksForUpdates() : false;
+    return updater ? updater->getAutomaticallyChecksForUpdates() : true;
 }
 
 void Settings::setCheckUpdatesOnStart(bool on)
@@ -346,8 +420,7 @@ void Settings::setCloseWhenGameStarts(bool on)
 
 QString Settings::theme() const
 {
-    const QString saved = value("PortalTheme").toString();
-    return saved == QLatin1String("light") || saved == QLatin1String("system") ? saved : QStringLiteral("dark");
+    return PortalSettings::cleanTheme(value("PortalTheme").toString());
 }
 
 void Settings::setTheme(const QString& theme)
@@ -358,24 +431,28 @@ void Settings::setTheme(const QString& theme)
 
 QColor Settings::accent() const
 {
-    const QColor saved(value("PortalAccent").toString());
-    return saved.isValid() ? saved : QColor(QStringLiteral("#b46cff"));
+    return PortalSettings::cleanAccent(value("PortalAccent").toString());
 }
 
 void Settings::setAccent(const QColor& color)
 {
     if (color.isValid())
-        put("PortalAccent", color.name());
+        put("PortalAccent", PortalSettings::cleanAccent(color.name()).name());
 }
 
 int Settings::uiScale() const
 {
-    return std::clamp(value("PortalUiScale").toInt(), 90, 125);
+    return PortalSettings::cleanScale(value("PortalUiScale").toInt());
 }
 
 void Settings::setUiScale(int percent)
 {
-    put("PortalUiScale", std::clamp(percent, 90, 125));
+    put("PortalUiScale", PortalSettings::cleanScale(percent));
+}
+
+int Settings::appliedUiScale() const
+{
+    return s_appliedScale > 0 ? s_appliedScale : 100;
 }
 
 bool Settings::reduceMotion() const
@@ -390,25 +467,13 @@ void Settings::setReduceMotion(bool on)
 
 QString Settings::libraryView() const
 {
-    return value("PortalLibraryView").toString() == QLatin1String("list") ? QStringLiteral("list") : QStringLiteral("grid");
+    return PortalSettings::cleanLibraryView(value("PortalLibraryView").toString());
 }
 
 void Settings::setLibraryView(const QString& view)
 {
     if (view == QLatin1String("grid") || view == QLatin1String("list"))
         put("PortalLibraryView", view);
-}
-
-void Settings::setLibraryCovers(bool on)
-{
-    m_libraryCovers = on;
-    emit changed();
-}
-
-void Settings::setCardSize(const QString& size)
-{
-    m_cardSize = size;
-    emit changed();
 }
 
 bool Settings::sidebarCollapsed() const
@@ -421,37 +486,28 @@ void Settings::setSidebarCollapsed(bool on)
     put("PortalSidebarCollapsed", on);
 }
 
-bool Settings::dark() const
-{
-    return m_dark;
-}
-
 void Settings::applyLook()
 {
-    const bool dark = theme() == QLatin1String("system") ? QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light : theme() == QLatin1String("dark");
+    const bool dark = PortalSettings::themeIsDark(theme(), systemDark());
     if (dark == m_dark)
         return;
     m_dark = dark;
-    applyWidgetTheme(dark);
+    applyWidgetTheme();
     emit changed();
 }
 
 // The classic dialogs still use widgets. They get the launcher theme that matches the
 // new window, unless the one chosen already does.
-void Settings::applyWidgetTheme(bool dark)
+void Settings::applyWidgetTheme()
 {
     ThemeManager* themes = APPLICATION->themeManager();
     if (!themes)
         return;
-    const QString current = value("ApplicationTheme").toString();
-    const QStringList family = dark ? QStringList{ QStringLiteral("portal"), QStringLiteral("dark") } : QStringList{ QStringLiteral("bright") };
-    if (family.contains(current))
+    const QString wanted = PortalSettings::widgetThemeFor(m_dark, value("ApplicationTheme").toString());
+    if (wanted.isEmpty() || !themes->isValidApplicationTheme(wanted))
         return;
-    const QString id = dark ? QStringLiteral("portal") : QStringLiteral("bright");
-    if (!themes->isValidApplicationTheme(id))
-        return;
-    put("ApplicationTheme", id);
-    themes->setApplicationTheme(id);
+    put("ApplicationTheme", wanted);
+    themes->setApplicationTheme(wanted);
 }
 
 // ---- Minecraft
@@ -463,11 +519,11 @@ int Settings::memoryMb() const
 
 void Settings::setMemoryMb(int mb)
 {
-    mb = std::clamp(mb, 512, 1 << 20);
-    put("MaxMemAlloc", mb);
-    // The launcher refuses a start whose minimum is above its maximum.
+    mb = std::clamp(mb, 512, std::max(512, m_systemMemoryMb));
+    // The launcher refuses a start whose minimum is above its maximum, so the minimum gives way first.
     if (value("MinMemAlloc").toInt() > mb)
         put("MinMemAlloc", mb);
+    put("MaxMemAlloc", mb);
 }
 
 QString Settings::windowMode() const
@@ -515,12 +571,12 @@ void Settings::setJavaAutomatic(bool on)
 QString Settings::javaOverride() const
 {
     const QString path = value("JavaPath").toString();
-    return path.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(path));
+    return path.isEmpty() ? QString() : cleanPath(path);
 }
 
 void Settings::setJavaOverride(const QString& path)
 {
-    put("JavaPath", path.isEmpty() ? QString() : QDir::cleanPath(QDir::fromNativeSeparators(path)));
+    put("JavaPath", path.isEmpty() ? QString() : cleanPath(path));
 }
 
 void Settings::browseJava()
@@ -560,7 +616,6 @@ QVariantList Settings::javaInstalls() const
 
     QVariantList list;
     QSet<QString> seen;
-    const QString javaDir = APPLICATION->javaPath();
     const QString binary =
 #ifdef Q_OS_WIN
         QStringLiteral("bin/javaw.exe");
@@ -568,7 +623,7 @@ QVariantList Settings::javaInstalls() const
         QStringLiteral("bin/java");
 #endif
     auto add = [&](const QString& path, const QString& version, const QString& vendor, bool managed) {
-        const QString id = QDir::cleanPath(QDir::fromNativeSeparators(path));
+        const QString id = cleanPath(path);
         if (seen.contains(id.toLower()))
             return;
         seen.insert(id.toLower());
@@ -582,7 +637,7 @@ QVariantList Settings::javaInstalls() const
     };
 
     // The ones the launcher downloaded: one folder each, with a release file inside.
-    const QDir root(javaDir);
+    const QDir root(APPLICATION->javaPath());
     for (const QFileInfo& entry : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
         const QString exe = QDir(entry.absoluteFilePath()).filePath(binary);
         if (!QFileInfo::exists(exe))
@@ -591,7 +646,7 @@ QVariantList Settings::javaInstalls() const
         QString vendor;
         QFile release(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("release")));
         if (release.open(QIODevice::ReadOnly)) {
-            for (const QByteArray& line : release.readAll().split('\n')) {
+            for (const QByteArray& line : release.read(64 * 1024).split('\n')) {
                 const QString text = QString::fromUtf8(line).trimmed();
                 const QString quoted = text.section(QLatin1Char('='), 1).remove(QLatin1Char('"')).trimmed();
                 if (text.startsWith(QLatin1String("JAVA_VERSION=")))
@@ -602,8 +657,8 @@ QVariantList Settings::javaInstalls() const
         }
         add(exe, version, vendor, true);
     }
-    // Ones the launcher found on the PC, once it has looked.
-    if (JavaInstallList* found = APPLICATION->javalist(); found->isLoaded()) {
+    // Ones the launcher found on the PC, if it has looked. Looking starts every Java it finds, so it is not done from here.
+    if (JavaInstallList* found = APPLICATION->javalist(); found && found->isLoaded()) {
         for (int i = 0; i < found->count(); i++) {
             if (const auto install = std::dynamic_pointer_cast<JavaInstall>(found->at(i)))
                 add(install->path, install->id.toString(), QString(), false);
@@ -611,8 +666,8 @@ QVariantList Settings::javaInstalls() const
     }
     // What is set now, if it is none of those.
     const QString chosen = javaOverride();
-    if (!chosen.isEmpty() && !seen.contains(chosen.toLower()))
-        add(chosen, QString(), QString(), false);
+    if (!chosen.isEmpty())
+        add(chosen, value("JavaVersion").toString(), value("JavaVendor").toString(), false);
 
     std::stable_sort(list.begin(), list.end(), [](const QVariant& a, const QVariant& b) {
         return a.toMap().value("managed").toBool() && !b.toMap().value("managed").toBool();
@@ -644,32 +699,15 @@ void Settings::setDiscordApplicationId(const QString& id)
     put("DiscordClientId", id.trimmed());
 }
 
-void Settings::setDiscordDetail(const QString& detail)
-{
-    m_discordDetail = detail;
-    emit changed();
-}
-
-bool Settings::showOnline() const
+// What friends on Modrinth are told: the name of the instance being played, or nothing.
+bool Settings::showPlaying() const
 {
     return value("ModrinthPresenceEnabled").toBool();
 }
 
-void Settings::setShowOnline(bool on)
-{
-    put("ModrinthPresenceEnabled", on);
-}
-
 void Settings::setShowPlaying(bool on)
 {
-    m_showPlaying = on;
-    emit changed();
-}
-
-void Settings::setShowLibrary(bool on)
-{
-    m_showLibrary = on;
-    emit changed();
+    put("ModrinthPresenceEnabled", on);
 }
 
 bool Settings::optimizeResourcePacks() const
@@ -690,7 +728,7 @@ QStringList Settings::changedKeys() const
     for (const QString& key : kStored) {
         const QVariant now = property(key.toUtf8().constData());
         const QVariant def = m_defaults.value(key);
-        const bool same = key == QLatin1String("accent") ? now.value<QColor>().name() == def.toString() : now == def;
+        const bool same = key == QLatin1String("accent") ? now.value<QColor>() == PortalSettings::cleanAccent(def.toString()) : now == def;
         if (!same)
             keys.append(key);
     }
@@ -708,25 +746,36 @@ void Settings::reset(const QString& key)
         return;
     QVariant def = m_defaults.value(key);
     if (key == QLatin1String("accent"))
-        def = QVariant::fromValue(QColor(def.toString()));
+        def = QVariant::fromValue(PortalSettings::cleanAccent(def.toString()));
     setProperty(key.toUtf8().constData(), def);
 }
 
 QVariantMap Settings::has() const
 {
-    return QVariantMap{ { "updates", APPLICATION->updaterEnabled() },
+    const bool updates = m_updaterThere || !scriptedUpdate().isEmpty();
+    return QVariantMap{ { "updates", updates },
+                        // The updater checks by itself once a day; only it can be told not to.
                         { "updateAuto", APPLICATION->updater() != nullptr },
+                        // A build made from source updates through its own script, which still asks in the classic dialogs.
+                        { "updateClassic", !updates && m_classicUpdater },
                         { "uiScale", true },
-                        { "doubleClick", true },
+                        { "doubleClick", kLibraryReadsSettings },
+                        { "libraryView", kLibraryReadsSettings },
+                        // The launcher has no setting for any of these.
                         { "fullscreen", false },
                         { "libraryCovers", false },
                         { "cardSize", false },
                         { "discordDetail", false },
-                        { "showPlaying", false },
+                        { "showOnline", false },
                         { "showLibrary", false },
-                        { "releaseNotes", !m_releaseNotes.isEmpty() },
-                        // Provided by the settings sync backend, when that is part of the build.
-                        { "sync", qmlTypeId("Portal.Backend", 1, 0, "SettingsSync") >= 0 } };
+                        { "releaseNotes", false },
+                        { "backupKeep", false },
+                        { "sync", syncAvailable() } };
+}
+
+bool Settings::syncAvailable() const
+{
+    return qmlTypeId("Portal.Backend", 1, 0, "SettingsSync") >= 0;
 }
 
 QVariantList Settings::accentChoices() const
@@ -781,15 +830,16 @@ QVariantMap Settings::overrides() const
         if (!instance)
             continue;
         SettingsObject* s = instance->settings();
+        auto on = [s](const char* flag) { return s->contains(QString::fromLatin1(flag)) && s->get(QString::fromLatin1(flag)).toBool(); };
         auto entry = [item](const QString& text) {
             return QVariantMap{ { "instanceId", item->instanceId() }, { "name", item->name() }, { "value", text } };
         };
-        if (s->get("OverrideMemory").toBool())
+        if (on("OverrideMemory"))
             memory.append(entry(memoryText(s->get("MaxMemAlloc").toInt())));
-        if (s->get("OverrideWindow").toBool())
+        if (on("OverrideWindow"))
             window.append(entry(s->get("LaunchMaximized").toBool() ? tr("Maximized")
                                                                     : tr("%1 x %2").arg(s->get("MinecraftWinWidth").toInt()).arg(s->get("MinecraftWinHeight").toInt())));
-        if (s->get("OverrideJavaLocation").toBool())
+        if (on("OverrideJavaLocation"))
             java.append(entry(tr("Java chosen by hand")));
     }
     m_overrides.clear();
@@ -808,29 +858,14 @@ QVariantList Settings::overridesFor(const QString& key) const
     return overrides().value(key).toList();
 }
 
-namespace {
-
-const char* overrideFlag(const QString& key)
-{
-    if (key == QLatin1String("memoryMb"))
-        return "OverrideMemory";
-    if (key == QLatin1String("windowMode"))
-        return "OverrideWindow";
-    if (key == QLatin1String("javaAutomatic"))
-        return "OverrideJavaLocation";
-    return nullptr;
-}
-
-}  // namespace
-
 void Settings::clearOverrides(const QString& key)
 {
     const char* flag = overrideFlag(key);
     if (!flag)
         return;
     for (const QVariant& entry : overridesFor(key)) {
-        if (auto* instance = m_library->itemFor(entry.toMap().value("instanceId").toString()); instance && instance->instance())
-            instance->instance()->settings()->set(QString::fromLatin1(flag), false);
+        if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
+            item->instance()->settings()->set(QString::fromLatin1(flag), false);
     }
     m_overridesFresh = false;
     emit overridesChanged();
@@ -844,8 +879,8 @@ void Settings::setOverrides(const QVariantMap& map)
         if (!flag)
             continue;
         for (const QVariant& entry : it.value().toList()) {
-            if (auto* instance = m_library->itemFor(entry.toMap().value("instanceId").toString()); instance && instance->instance())
-                instance->instance()->settings()->set(QString::fromLatin1(flag), true);
+            if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
+                item->instance()->settings()->set(QString::fromLatin1(flag), true);
         }
     }
     m_overridesFresh = false;
@@ -887,8 +922,19 @@ QVariantList Settings::instanceFolders() const
     return list;
 }
 
+// Changing the folders makes the launcher read every instance again, which it cannot do under a running game.
+bool Settings::foldersLocked()
+{
+    if (m_library->running().isEmpty())
+        return false;
+    m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
+    return true;
+}
+
 bool Settings::addInstanceFolderPath(const QString& path)
 {
+    if (foldersLocked())
+        return false;
     const QString cooked = FS::NormalizePath(QDir::fromNativeSeparators(path));
     if (cooked.isEmpty() || !QDir(cooked).exists()) {
         m_app->toast(QStringLiteral("warning"), tr("That folder does not exist"), QString());
@@ -901,10 +947,9 @@ bool Settings::addInstanceFolderPath(const QString& path)
             return false;
         }
     }
-    // Java cannot start a game from a path with a "!" in it, so the launcher warns the same way.
+    // Java cannot start a game from a path with a "!" in it; the classic settings warn the same way.
     if (FS::checkProblemticPathJava(QDir(cooked))) {
-        m_app->toast(QStringLiteral("warning"), tr("Java cannot start games from this folder"),
-                     tr("Its path has a \"!\" in it. Pick a folder without one."));
+        m_app->toast(QStringLiteral("warning"), tr("Java cannot start games from this folder"), tr("Its path has a \"!\" in it. Pick a folder without one."));
         return false;
     }
     QStringList extra = additionalFolders();
@@ -916,10 +961,9 @@ bool Settings::addInstanceFolderPath(const QString& path)
 
 void Settings::addInstanceFolder()
 {
-    if (scripted())
+    if (scripted() || foldersLocked())
         return;
-    const QString start = APPLICATION->instances()->primaryDir();
-    const QString dir = QFileDialog::getExistingDirectory(nullptr, tr("Instance folder"), start);
+    const QString dir = QFileDialog::getExistingDirectory(nullptr, tr("Instance folder"), APPLICATION->instances()->primaryDir());
     if (!dir.isEmpty())
         addInstanceFolderPath(dir);
 }
@@ -928,7 +972,7 @@ void Settings::removeInstanceFolder(const QString& path)
 {
     const QStringList dirs = APPLICATION->instances()->instanceDirs();
     // The first one is where new instances go; it stays until another takes over.
-    if (dirs.isEmpty() || samePath(dirs.first(), path))
+    if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
         return;
     QStringList extra = additionalFolders();
     extra.removeIf([&path](const QString& dir) { return samePath(dir, path); });
@@ -938,72 +982,108 @@ void Settings::removeInstanceFolder(const QString& path)
 void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
 {
     const QString path = folder.value("path").toString();
-    if (path.isEmpty())
+    if (path.isEmpty() || foldersLocked())
         return;
     QStringList extra = additionalFolders();
     const bool there = std::any_of(extra.begin(), extra.end(), [&path](const QString& dir) { return samePath(dir, path); });
-    if (!there) {
-        // The list on screen counts the default folder first.
-        extra.insert(std::clamp(index - 1, 0, static_cast<int>(extra.size())), QDir::cleanPath(QDir::fromNativeSeparators(path)));
-        put("AdditionalInstanceDirs", extra);
-    }
+    if (there)
+        return;
+    // The list on screen counts the default folder first.
+    extra.insert(std::clamp(index - 1, 0, static_cast<int>(extra.size())), cleanPath(path));
+    put("AdditionalInstanceDirs", extra);
 }
 
 void Settings::setPrimaryFolder(const QString& path)
 {
     const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    if (dirs.isEmpty() || samePath(dirs.first(), path))
+    if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
         return;
-    const QString cooked = QDir::cleanPath(QDir::fromNativeSeparators(path));
-    // The old default stays in the list; the extra folders are written first so that no
-    // moment of this has the library looking at a half-made list.
+    const QString cooked = cleanPath(path);
+    // Three steps, so that no moment of this has a folder missing from the list: the old default
+    // joins the extra folders, the new one becomes the default, and then leaves the extras.
     QStringList extra = additionalFolders();
-    extra.removeIf([&cooked](const QString& dir) { return samePath(dir, cooked); });
     extra.append(dirs.first());
     put("AdditionalInstanceDirs", extra);
     put("InstanceDir", cooked);
+    extra.removeIf([&cooked](const QString& dir) { return samePath(dir, cooked); });
+    put("AdditionalInstanceDirs", extra);
 }
 
 // ---- Updates
+
+void Settings::readLastCheck()
+{
+    if (!QFileInfo::exists(updaterFile()))
+        return;
+    const QSettings file(updaterFile(), QSettings::IniFormat);
+    const QDateTime last = QDateTime::fromString(file.value(QStringLiteral("last_check")).toString(), Qt::ISODate);
+    if (last.isValid())
+        m_lastUpdateCheck = static_cast<double>(last.toMSecsSinceEpoch());
+}
+
+void Settings::finishCheck(const PortalSettings::UpdateAnswer& answer)
+{
+    using Kind = PortalSettings::UpdateAnswer::Kind;
+    const QDateTime now = QDateTime::currentDateTime();
+    m_lastUpdateCheck = static_cast<double>(now.toMSecsSinceEpoch());
+    // The same note the updater leaves for itself, so its own daily check does not repeat this one.
+    QSettings file(updaterFile(), QSettings::IniFormat);
+    file.setValue(QStringLiteral("last_check"), now.toString(Qt::ISODate));
+
+    m_updateVersion = answer.versionName;
+    m_updateTag = answer.versionTag;
+    // The first paragraph of the release notes is what the row has room for.
+    m_updateSummary = answer.notes.section(QStringLiteral("\n\n"), 0, 0).simplified();
+    m_updateError.clear();
+    if (answer.kind == Kind::Failed) {
+        // The updater can say a lot; its last line is the one that names what went wrong.
+        const QStringList lines = answer.error.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        const QString last = lines.isEmpty() ? QString() : lines.constLast().trimmed().left(200);
+        m_updateError = last.isEmpty() ? tr("The check for updates did not finish. Check your connection and try again.")
+                                       : tr("The check for updates did not finish: %1").arg(last);
+    }
+    m_updateState = answer.kind == Kind::Available ? QStringLiteral("available")
+                    : answer.kind == Kind::Current ? QStringLiteral("current")
+                                                   : QStringLiteral("failed");
+    emit updateChanged();
+}
 
 void Settings::checkForUpdates()
 {
     if (m_updateState == QLatin1String("checking"))
         return;
-    auto finish = [this](const QString& state, const QString& error) {
-        m_updateState = state;
-        m_updateError = error;
-        m_lastUpdateCheck = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+
+    // A scripted run is told what was found; the steps after that are the real ones.
+    if (const QString told = scriptedUpdate(); !told.isEmpty()) {
+        m_updateState = QStringLiteral("checking");
         emit updateChanged();
-    };
-    if (!APPLICATION->updaterEnabled()) {
-        finish(QStringLiteral("failed"), tr("This copy of Portal does not update itself."));
+        QTimer::singleShot(900, this, [this, told] {
+            if (told == QLatin1String("available"))
+                finishCheck(PortalSettings::parseUpdateAnswer(100,
+                                                              "Version Name: 99.0.1\nVersion Tag: 99.0.1\nRelease Timestamp: 2026-01-01T00:00:00Z\n"
+                                                              "A stand-in release for scripted runs.\n\nNothing here is real.",
+                                                              {}));
+            else if (told == QLatin1String("failed"))
+                finishCheck(PortalSettings::parseUpdateAnswer(1, {}, "Failed to fetch the release list"));
+            else
+                finishCheck(PortalSettings::parseUpdateAnswer(0, {}, {}));
+        });
         return;
     }
+    if (scripted() || !m_updaterThere)
+        return;
+
     if (!m_probe) {
         m_probe = new PortalSettings::UpdateProbe(this);
-        connect(m_probe, &PortalSettings::UpdateProbe::finished, this, [this](const PortalSettings::UpdateAnswer& answer) {
-            m_lastUpdateCheck = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
-            using Kind = PortalSettings::UpdateAnswer::Kind;
-            m_updateVersion = answer.versionName;
-            m_updateTag = answer.versionTag;
-            // The first paragraph of the release notes is what the row shows.
-            m_updateSummary = answer.notes.section(QStringLiteral("\n\n"), 0, 0).simplified();
-            m_updateError = answer.error;
-            m_updateState = answer.kind == Kind::Available ? QStringLiteral("available")
-                            : answer.kind == Kind::Current ? QStringLiteral("current")
-                                                           : QStringLiteral("failed");
-            emit updateChanged();
-        });
+        connect(m_probe, &PortalSettings::UpdateProbe::finished, this, &Settings::finishCheck);
     }
     m_updateState = QStringLiteral("checking");
     m_updateError.clear();
     emit updateChanged();
-    const QString program = FS::PathCombine(APPLICATION->root(), Application::updaterBinaryName());
-    m_probe->start(program, APPLICATION->dataRoot(), value("UpdaterBetaChannel").toBool());
+    m_probe->start(FS::PathCombine(APPLICATION->root(), Application::updaterBinaryName()), APPLICATION->dataRoot(), value("UpdaterBetaChannel").toBool());
 }
 
-// Hands over to the program that does the installing, as the classic window does: it is
+// Hands over to the program that does the installing, the way the classic window does: it is
 // started on its own and this one leaves so that it can replace the files.
 void Settings::installUpdate()
 {
@@ -1013,7 +1093,7 @@ void Settings::installUpdate()
         qInfo() << "Scripted run, not installing" << m_updateTag;
         return;
     }
-    if (!m_library->running().isEmpty()) {
+    if (!APPLICATION->updatesAreAllowed()) {
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot update while a game is running."));
         return;
     }
@@ -1024,6 +1104,7 @@ void Settings::installUpdate()
     process.setProgram(FS::PathCombine(APPLICATION->root(), Application::updaterBinaryName()));
     process.setArguments(args);
 #ifdef Q_OS_WIN
+    // Without this Windows asks for permission to elevate the updater.
     auto env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("__COMPAT_LAYER"), QStringLiteral("RUNASINVOKER"));
     process.setProcessEnvironment(env);
@@ -1045,7 +1126,7 @@ void Settings::restart()
         qInfo() << "Scripted run, not restarting";
         return;
     }
-    if (!m_library->running().isEmpty()) {
+    if (!APPLICATION->updatesAreAllowed()) {
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot restart while a game is running."));
         return;
     }
@@ -1057,9 +1138,14 @@ void Settings::restart()
     QProcess helper;
     helper.setProgram(QStringLiteral("cmd.exe"));
     helper.setNativeArguments(QStringLiteral("/c ping -n 3 127.0.0.1 >nul & start \"\" \"%1\" %2").arg(exe, quoted.join(QLatin1Char(' '))));
-    helper.startDetached();
+    // No console window for the two seconds this waits.
+    helper.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* args) { args->flags |= CREATE_NO_WINDOW; });
+    if (!helper.startDetached())
+        return;
 #else
-    QProcess::startDetached(QStringLiteral("sh"), { QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe });
+    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } +
+                                                           QCoreApplication::arguments().mid(1)))
+        return;
 #endif
     QCoreApplication::quit();
 }
@@ -1091,6 +1177,11 @@ QString Settings::channelName() const
     return BuildConfig.VERSION_CHANNEL;
 }
 
+QString Settings::copyright() const
+{
+    return BuildConfig.LAUNCHER_COPYRIGHT;
+}
+
 QVariantList Settings::credits() const
 {
     QVariantList list;
@@ -1107,8 +1198,8 @@ QVariantList Settings::credits() const
     // The people, from the document the classic About dialog shows.
     QFile file(QStringLiteral(":/documents/credits.html"));
     if (file.open(QIODevice::ReadOnly)) {
-        const QString html = QString::fromUtf8(file.readAll()).arg(BuildConfig.LAUNCHER_DISPLAYNAME, tr("Prism Launcher Developers"), tr("MultiMC Developers"),
-                                                                    tr("With special thanks to"));
+        const QString html = QString::fromUtf8(file.readAll())
+                                 .arg(BuildConfig.LAUNCHER_DISPLAYNAME, tr("Prism Launcher Developers"), tr("MultiMC Developers"), tr("With special thanks to"));
         for (const PortalSettings::CreditSection& section : PortalSettings::parseCredits(html))
             add(section.title, section.names.join(QStringLiteral(", ")), QString());
     }

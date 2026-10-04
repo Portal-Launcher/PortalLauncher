@@ -27,8 +27,9 @@ class Library;
 // at once, and `changed` says something moved. Values that an instance can
 // override are the defaults every instance starts from.
 //
-// A few properties have no setting behind them in the launcher (the page hides
-// their rows, see `has`). They keep their value for the run only.
+// A few names of the page's contract have nothing behind them in the launcher
+// yet. `has` says which, the page leaves those rows out, and the properties
+// only hold their default so that nothing reading them trips.
 class Settings : public QObject {
     Q_OBJECT
 
@@ -48,7 +49,7 @@ class Settings : public QObject {
     Q_PROPERTY(bool libraryCovers READ libraryCovers WRITE setLibraryCovers NOTIFY changed)
     Q_PROPERTY(QString cardSize READ cardSize WRITE setCardSize NOTIFY changed)
     Q_PROPERTY(bool sidebarCollapsed READ sidebarCollapsed WRITE setSidebarCollapsed NOTIFY changed)
-    // What the look resolves to right now: true for dark, following Windows when the theme is "system".
+    // What the theme comes to right now: true for the dark look. Follows the system while the theme is "system".
     Q_PROPERTY(bool dark READ dark NOTIFY changed)
 
     // Minecraft defaults
@@ -73,15 +74,17 @@ class Settings : public QObject {
     Q_PROPERTY(QVariantMap defaults READ defaults CONSTANT)
     Q_PROPERTY(QStringList changedKeys READ changedKeys NOTIFY changed)
 
-    // What this build can really do. A row whose key is missing or false has nothing behind it.
+    // What this build really does. A row whose key is missing or false has nothing behind it and is left out.
     Q_PROPERTY(QVariantMap has READ has NOTIFY changed)
+    // Settings sync is somebody else's backend; its section shows once that is part of the build.
+    Q_PROPERTY(bool syncAvailable READ syncAvailable CONSTANT)
 
     // Read only facts the page shows next to the values
     Q_PROPERTY(QVariantList languages READ languages NOTIFY languagesChanged)
     Q_PROPERTY(QString appliedLanguage READ appliedLanguage NOTIFY changed)
     Q_PROPERTY(int appliedUiScale READ appliedUiScale CONSTANT)
     Q_PROPERTY(bool restartNeeded READ restartNeeded NOTIFY changed)
-    Q_PROPERTY(QVariantList accentChoices READ accentChoices CONSTANT)
+    Q_PROPERTY(QVariantList accentChoices READ accentChoices NOTIFY retranslated)
     Q_PROPERTY(int systemMemoryMb READ systemMemoryMb CONSTANT)
     Q_PROPERTY(int defaultMemoryMb READ defaultMemoryMb CONSTANT)
     Q_PROPERTY(int recommendedMinMb READ recommendedMinMb CONSTANT)
@@ -97,7 +100,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString updateVersion READ updateVersion NOTIFY updateChanged)
     Q_PROPERTY(QString updateSummary READ updateSummary NOTIFY updateChanged)
     Q_PROPERTY(QString updateError READ updateError NOTIFY updateChanged)
-    Q_PROPERTY(double updateProgress READ updateProgress NOTIFY updateChanged)
+    Q_PROPERTY(double updateProgress READ updateProgress CONSTANT)
     Q_PROPERTY(double lastUpdateCheck READ lastUpdateCheck NOTIFY updateChanged)
 
     // About
@@ -106,14 +109,15 @@ class Settings : public QObject {
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
     Q_PROPERTY(QString platformName READ platformName CONSTANT)
     Q_PROPERTY(QString channelName READ channelName CONSTANT)
-    Q_PROPERTY(QVariantList releaseNotes READ releaseNotes NOTIFY releaseNotesChanged)
-    Q_PROPERTY(QVariantList credits READ credits CONSTANT)
+    Q_PROPERTY(QString copyright READ copyright CONSTANT)
+    Q_PROPERTY(QVariantList releaseNotes READ releaseNotes CONSTANT)
+    Q_PROPERTY(QVariantList credits READ credits NOTIFY retranslated)
     Q_PROPERTY(QVariantList links READ links CONSTANT)
 
    public:
     Settings(App* app, Library* library, QObject* parent = nullptr);
 
-    // The engine that draws the window, so a new language can reach the text in it.
+    // The engine that draws the window, so a new language reaches the text in it.
     void setEngine(QQmlEngine* engine) { m_engine = engine; }
 
     // How many bytes of instances sit in a folder, as far as the storage report has measured.
@@ -140,13 +144,13 @@ class Settings : public QObject {
     void setReduceMotion(bool on);
     QString libraryView() const;
     void setLibraryView(const QString& view);
-    bool libraryCovers() const { return m_libraryCovers; }
-    void setLibraryCovers(bool on);
-    QString cardSize() const { return m_cardSize; }
-    void setCardSize(const QString& size);
+    bool libraryCovers() const { return true; }
+    void setLibraryCovers(bool) {}
+    QString cardSize() const { return QStringLiteral("medium"); }
+    void setCardSize(const QString&) {}
     bool sidebarCollapsed() const;
     void setSidebarCollapsed(bool on);
-    bool dark() const;
+    bool dark() const { return m_dark; }
 
     int memoryMb() const;
     void setMemoryMb(int mb);
@@ -167,25 +171,26 @@ class Settings : public QObject {
     void setDiscordPresence(bool on);
     QString discordApplicationId() const;
     void setDiscordApplicationId(const QString& id);
-    QString discordDetail() const { return m_discordDetail; }
-    void setDiscordDetail(const QString& detail);
-    bool showOnline() const;
-    void setShowOnline(bool on);
-    bool showPlaying() const { return m_showPlaying; }
+    QString discordDetail() const { return QStringLiteral("pack"); }
+    void setDiscordDetail(const QString&) {}
+    bool showOnline() const { return true; }
+    void setShowOnline(bool) {}
+    bool showPlaying() const;
     void setShowPlaying(bool on);
-    bool showLibrary() const { return m_showLibrary; }
-    void setShowLibrary(bool on);
+    bool showLibrary() const { return false; }
+    void setShowLibrary(bool) {}
     bool optimizeResourcePacks() const;
     void setOptimizeResourcePacks(bool on);
 
     QVariantMap defaults() const { return m_defaults; }
     QStringList changedKeys() const;
     QVariantMap has() const;
+    bool syncAvailable() const;
 
     QVariantList languages() const;
     QString appliedLanguage() const;
-    int appliedUiScale() const { return m_appliedScale; }
-    bool restartNeeded() const { return uiScale() != m_appliedScale; }
+    int appliedUiScale() const;
+    bool restartNeeded() const { return uiScale() != appliedUiScale(); }
     QVariantList accentChoices() const;
     int systemMemoryMb() const { return m_systemMemoryMb; }
     int defaultMemoryMb() const;
@@ -202,6 +207,7 @@ class Settings : public QObject {
     QString updateVersion() const { return m_updateVersion; }
     QString updateSummary() const { return m_updateSummary; }
     QString updateError() const { return m_updateError; }
+    // The installing is done by the updater program after this one has left, so there is no progress to show here.
     double updateProgress() const { return 0; }
     double lastUpdateCheck() const { return m_lastUpdateCheck; }
 
@@ -210,7 +216,8 @@ class Settings : public QObject {
     QString qtVersion() const;
     QString platformName() const;
     QString channelName() const;
-    QVariantList releaseNotes() const { return m_releaseNotes; }
+    QString copyright() const;
+    QVariantList releaseNotes() const { return {}; }
     QVariantList credits() const;
     QVariantList links() const;
 
@@ -226,7 +233,7 @@ class Settings : public QObject {
     Q_INVOKABLE void removeInstanceFolder(const QString& path);
     Q_INVOKABLE void restoreInstanceFolder(const QVariantMap& folder, int index);
     Q_INVOKABLE void setPrimaryFolder(const QString& path);
-    // Opens the system folder picker for the Java program.
+    // Opens the system file picker for the Java program.
     Q_INVOKABLE void browseJava();
 
     Q_INVOKABLE void checkForUpdates();
@@ -238,10 +245,11 @@ class Settings : public QObject {
    signals:
     void changed();
     void languagesChanged();
+    // The language in use changed, so the names made here read differently now.
+    void retranslated();
     void foldersChanged();
     void overridesChanged();
     void updateChanged();
-    void releaseNotesChanged();
     // The folder is in the list; its instances show up in the library on their own.
     void instanceFolderAdded(const QString& path);
 
@@ -252,26 +260,24 @@ class Settings : public QObject {
     void registerKeys();
     void watchKeys();
     void applyLook();
-    void applyWidgetTheme(bool dark);
+    void applyWidgetTheme();
     void retranslate();
     void noteChanged(const QString& id);
+    bool foldersLocked();
     QStringList additionalFolders() const;
     QVariantMap folderInfo(const QString& path, bool primary) const;
+    void readLastCheck();
+    void finishCheck(const PortalSettings::UpdateAnswer& answer);
 
     App* m_app;
     Library* m_library;
     QPointer<QQmlEngine> m_engine;
     QVariantMap m_defaults;
-    int m_appliedScale = 100;
     int m_systemMemoryMb = 0;
     bool m_dark = true;
-
-    // Values with no setting behind them.
-    bool m_libraryCovers = true;
-    QString m_cardSize = QStringLiteral("medium");
-    QString m_discordDetail = QStringLiteral("pack");
-    bool m_showPlaying = true;
-    bool m_showLibrary = false;
+    // Decided once: both look at the disk.
+    bool m_updaterThere = false;
+    bool m_classicUpdater = false;
 
     QString m_updateState = QStringLiteral("idle");
     QString m_updateVersion;
@@ -281,7 +287,6 @@ class Settings : public QObject {
     double m_lastUpdateCheck = 0;
     PortalSettings::UpdateProbe* m_probe = nullptr;
 
-    QVariantList m_releaseNotes;
     mutable QVariantMap m_overrides;
     mutable bool m_overridesFresh = false;
     mutable QVariantList m_javaCache;
