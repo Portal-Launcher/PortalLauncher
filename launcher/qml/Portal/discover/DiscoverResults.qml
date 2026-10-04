@@ -18,7 +18,12 @@ Item {
     // What the list currently shows. It follows host.view only after the old rows
     // are gone, so a switch never builds a screenful of new rows in one frame.
     property string shape: "list"
-    Component.onCompleted: shape = host.view
+    Component.onCompleted: {
+        shape = host.view
+        // A search can have answered before this view existed.
+        if (Discover.results.count > 0)
+            fill.start()
+    }
 
     // The list is fed a few rows per frame, so a page of results landing never
     // asks for every row at once.

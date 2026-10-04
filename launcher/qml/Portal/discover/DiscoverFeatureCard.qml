@@ -130,6 +130,8 @@ Item {
         spacing: 12
 
         Label {
+            // The sites do not say how many mods a pack holds.
+            visible: feature.hit !== null && feature.hit.modCount > 0
             text: feature.hit ? Format.count(feature.hit.modCount, qsTr("1 mod"), qsTr("%1 mods")) : ""
             role: "meta"
             color: Qt.rgba(1, 1, 1, 0.78)

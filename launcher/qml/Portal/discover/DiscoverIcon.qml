@@ -12,8 +12,10 @@ Item {
     property real corner: Math.round(size * 0.21)
 
     readonly property bool hasSource: source.toString() !== ""
-    readonly property bool glyph: !hasSource || image.status === Image.Error
-    readonly property bool loaded: hasSource && image.status === Image.Ready
+    // A picture that could not be had arrives as a single clear pixel.
+    readonly property bool blank: image.status === Image.Ready && image.implicitWidth <= 1
+    readonly property bool glyph: !hasSource || image.status === Image.Error || blank
+    readonly property bool loaded: hasSource && image.status === Image.Ready && !blank
 
     width: size
     height: size
