@@ -21,3 +21,12 @@ function clock(seconds) {
     const s = seconds % 60
     return m + ":" + (s < 10 ? "0" : "") + s
 }
+
+// "1.2M", "340K": how the pack sites themselves show download counts.
+function downloads(n) {
+    if (n >= 1000000)
+        return qsTr("%1M").arg((Math.round(n / 100000) / 10).toLocaleString(Qt.locale(), "f", n >= 10000000 ? 0 : 1))
+    if (n >= 1000)
+        return qsTr("%1K").arg(Math.round(n / 1000).toLocaleString(Qt.locale(), "f", 0))
+    return String(n)
+}

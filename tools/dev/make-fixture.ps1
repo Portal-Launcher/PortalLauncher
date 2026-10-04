@@ -36,6 +36,10 @@
 # 1.21.1 NeoForge), with N synthetic mod jars, mod-groups.json,
 # mod-loadouts.json, and a few synthetic resource and shader packs, in the
 # "Testing" group.
+#
+# -FirstRun leaves out the mark that says the new window's first-run screen was
+# already seen, so the launcher shows it (the short "welcome back" one, since
+# the fixture has instances). Without it the fixture opens straight on the shell.
 param(
     [Parameter(Mandatory = $true)]
     [string]$Out,
@@ -43,7 +47,8 @@ param(
     [string]$Source = (Join-Path $env:APPDATA 'PrismLauncher'),
     [int]$Count = 0,
     [switch]$Content,
-    [int]$Stress = 0
+    [int]$Stress = 0,
+    [switch]$FirstRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -871,6 +876,8 @@ $cfg = @(
     'DownloadGameFilesDuringInstanceCreation=false'
 )
 if ($java) { $cfg += 'JavaPath=' + $java.FullName.Replace('\', '/') }
+# The first-run screen would cover every page; see launcher\onboarding\FirstRun.h.
+if (-not $FirstRun) { $cfg += 'ShellOnboarding=returning' }
 Write-Text (Join-Path $Out 'prismlauncher.cfg') (($cfg -join "`n") + "`n")
 
 # No update checks: the updater would open its own window.

@@ -1,0 +1,21 @@
+[
+  {"do": "wait", "ms": 3000},
+  {"do": "call", "cmd": "focus", "name": "focus-returning"},
+  {"do": "shot", "name": "01-returning"},
+  {"do": "key", "keys": "Tab", "settle": 250},
+  {"do": "call", "cmd": "focus", "name": "focus-returning-tab1"},
+  {"do": "key", "keys": "Tab", "settle": 250},
+  {"do": "call", "cmd": "focus", "name": "focus-returning-tab2"},
+  {"do": "key", "keys": "Tab", "settle": 250},
+  {"do": "call", "cmd": "focus", "name": "focus-returning-tab3"},
+  {"do": "key", "keys": "Tab", "settle": 250},
+  {"do": "call", "cmd": "focus", "name": "focus-returning-tab4"},
+  {"do": "click", "object": "changeLooks", "settle": 700},
+  {"do": "shot", "name": "02-returning-looks"},
+  {"do": "click", "object": "changeLooks", "settle": 500},
+  {"do": "call", "cmd": "onboarding", "act": "primary", "settle": 300},
+  {"do": "shot", "name": "03-leaving"},
+  {"do": "wait", "ms": 2500},
+  {"do": "shot", "name": "04-shell"},
+  {"do": "call", "cmd": "where", "name": "where-end"}
+]

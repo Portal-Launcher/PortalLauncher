@@ -1,10 +1,10 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "Units.js" as Units
 
 // Microsoft sign-in. One button starts it; the card follows the device-code
-// flow through waiting, success and failure. Later is always allowed.
+// flow through waiting, success and failure. Later is always allowed. The
+// sign-in itself is the one the account button in the sidebar runs.
 SetupStep {
     id: step
 
@@ -126,7 +126,7 @@ SetupStep {
 
                     Label {
                         width: parent.width
-                        text: step.phase === "opening" ? qsTr("Opening your browser") : qsTr("What happens when you sign in")
+                        text: step.phase === "opening" ? qsTr("Asking Microsoft for a code") : qsTr("What happens when you sign in")
                         role: "heading"
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -189,7 +189,7 @@ SetupStep {
                 Label {
                     id: codeTitle
                     width: parent.width
-                    text: step.phase === "checking" ? qsTr("Checking your account") : qsTr("Enter this code at %1").arg(Setup.verifyUrl)
+                    text: qsTr("Enter this code at %1").arg(Setup.verifyUrl)
                     role: "heading"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -277,8 +277,7 @@ SetupStep {
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: step.phase === "checking" ? qsTr("Making sure Minecraft is on this account")
-                                : qsTr("Waiting for you in the browser. The code is good for %1.").arg(Units.clock(Setup.codeSecondsLeft))
+                            text: qsTr("Waiting for you in the browser.")
                             color: Theme.textMuted
                         }
                     }
@@ -438,7 +437,7 @@ SetupStep {
             }
         }
 
-        // Right: what an account is for, or the phone shortcut while waiting.
+        // Right: what an account is for.
         Item {
             id: right
             x: card.split + 28
@@ -446,104 +445,30 @@ SetupStep {
             width: card.width - card.split - 56
             height: parent.height - 52
 
-            readonly property real need: Math.max(facts.height, qrPlate.height)
+            readonly property real need: facts.height
 
-            Phase {
-                current: step.phase !== "waiting" && step.phase !== "checking"
+            Column {
+                id: facts
+                width: parent.width
+                spacing: step.compact ? 10 : 14
 
-                Column {
-                    id: facts
+                Label {
                     width: parent.width
-                    spacing: step.compact ? 10 : 14
-
-                    Label {
-                        width: parent.width
-                        text: step.phase === "done" ? qsTr("Ready to use") : qsTr("Needs an account")
-                        role: "strong"
-                        color: Theme.textMuted
-                    }
-                    Fact {
-                        iconName: "play"
-                        title: qsTr("Playing")
-                        detail: qsTr("Starting the game, joining servers")
-                        on: step.phase === "done"
-                    }
-                    Fact {
-                        iconName: "shirt"
-                        title: qsTr("Wardrobe")
-                        detail: qsTr("Your skins and capes")
-                        on: step.phase === "done"
-                    }
-                    Fact {
-                        iconName: "users"
-                        title: qsTr("Friends")
-                        detail: qsTr("Who is online, shared packs")
-                        on: step.phase === "done"
-                    }
+                    text: step.phase === "done" ? qsTr("Ready to use") : qsTr("Needs an account")
+                    role: "strong"
+                    color: Theme.textMuted
                 }
-            }
-
-            Phase {
-                current: step.phase === "waiting" || step.phase === "checking"
-
-                Rectangle {
-                    id: qrPlate
-                    width: qr.width + 16
-                    height: qr.height + 16
-                    radius: 10
-                    color: "#ffffff"
-
-                    Canvas {
-                        id: qr
-
-                        readonly property var rows: Setup.signInQr
-                        readonly property int module: step.compact ? 4 : 5
-
-                        anchors.centerIn: parent
-                        width: Math.max(1, rows.length) * module
-                        height: width
-                        onRowsChanged: requestPaint()
-                        onModuleChanged: requestPaint()
-                        onPaint: {
-                            const ctx = getContext("2d")
-                            ctx.fillStyle = "#ffffff"
-                            ctx.fillRect(0, 0, width, height)
-                            ctx.fillStyle = "#000000"
-                            for (let y = 0; y < rows.length; y++) {
-                                for (let x = 0; x < rows[y].length; x++) {
-                                    if (rows[y].charAt(x) === "1")
-                                        ctx.fillRect(x * module, y * module, module, module)
-                                }
-                            }
-                        }
-
-                        Accessible.role: Accessible.Graphic
-                        Accessible.name: qsTr("QR code that opens the sign-in page with the code filled in")
-                    }
+                Fact {
+                    iconName: "play"
+                    title: qsTr("Playing")
+                    detail: qsTr("Starting the game, joining servers")
+                    on: step.phase === "done"
                 }
-                Column {
-                    anchors.left: qrPlate.right
-                    anchors.leftMargin: 16
-                    anchors.right: parent.right
-                    anchors.verticalCenter: qrPlate.verticalCenter
-                    spacing: 5
-
-                    Label {
-                        width: parent.width
-                        text: qsTr("Or use your phone")
-                        role: "strong"
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                    }
-                    Label {
-                        width: parent.width
-                        text: qsTr("Scan this and approve the sign-in there. The code is already filled in.")
-                        role: "small"
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.3
-                    }
+                Fact {
+                    iconName: "shirt"
+                    title: qsTr("Wardrobe")
+                    detail: qsTr("Your skins and capes")
+                    on: step.phase === "done"
                 }
             }
         }
@@ -567,7 +492,7 @@ SetupStep {
             width: parent.width - 22
             text: step.phase === "done" ? qsTr("More accounts can be added later from the account button in the sidebar.")
                 : step.busy ? qsTr("Changed your mind? I'll do this later cancels the sign-in and carries on.")
-                : qsTr("Later is fine. Installing, mods and settings all work without an account; only the three things above wait for it.")
+                : qsTr("Later is fine. Making instances, installing mods and every setting work without an account; only playing and the wardrobe wait for it.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

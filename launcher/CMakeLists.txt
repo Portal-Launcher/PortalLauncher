@@ -1424,6 +1424,20 @@ SET(LAUNCHER_SOURCES
     ui/shell/DiscoverList.h
     ui/shell/DiscoverProjects.cpp
     ui/shell/DiscoverQueue.cpp
+    onboarding/FirstRun.cpp
+    onboarding/FirstRun.h
+    onboarding/FirstRunDefaults.cpp
+    onboarding/FirstRunDefaults.h
+    onboarding/ImportCopy.cpp
+    onboarding/ImportCopy.h
+    onboarding/ImportSources.cpp
+    onboarding/ImportSources.h
+    onboarding/MemoryAdvice.cpp
+    onboarding/MemoryAdvice.h
+    onboarding/Hardware.cpp
+    onboarding/Hardware.h
+    ui/shell/OnboardingImport.cpp
+    ui/shell/OnboardingImport.h
 )
 
 if (APPLE)

@@ -28,7 +28,7 @@ SetupStep {
 
         Label {
             width: step.choicesWidth - 24
-            text: Setup.colorMode === "system" ? qsTr("Portal follows Windows, which is set to %1 right now.").arg(Setup.systemDark ? qsTr("dark") : qsTr("light"))
+            text: Settings.theme === "system" ? qsTr("Portal follows Windows, which is set to %1 right now.").arg(Settings.dark ? qsTr("dark") : qsTr("light"))
                 : qsTr("Covers and artwork keep their own colors. The accent marks what you can act on.")
             role: "small"
             color: Theme.textDim

@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include "modplatform/import_launchers/LauncherScanner.h"
+
+namespace Onboarding {
+
+// One instance another launcher has, as the interface lists it.
+struct ImportCandidate {
+    LauncherImport::FoundInstance found;
+    QString loader;          // "Fabric", "Forge", ... or "Vanilla"
+    qint64 bytes = 0;        // what a copy would take
+    qint64 sharedBytes = 0;  // the part of it linking would not store again
+    bool sameDrive = false;  // linking is possible: it sits on the same drive as our instances
+};
+
+// The instances of one launcher.
+struct ImportGroup {
+    QString id;      // "prism", "modrinth", ...
+    QString name;    // "Prism Launcher"
+    QString folder;  // where they live
+    QList<ImportCandidate> instances;
+};
+
+// A stable key for the launcher an instance came from. The two GDLauncher
+// generations are one launcher to a person.
+QString groupIdFor(LauncherImport::Source source);
+QString groupNameFor(LauncherImport::Source source);
+
+// "Fabric" for the loader component uid a scanner read, "Vanilla" for none.
+QString loaderLabel(const QString& loaderUid);
+
+// Splits what the scanner found by launcher, in a fixed order, each launcher's
+// instances by name. The folder is the deepest one they all share.
+QList<ImportGroup> groupFound(const QList<LauncherImport::FoundInstance>& found);
+
+// Drops instances that live inside any of `folders`: our own library is not
+// something to bring in again.
+QList<LauncherImport::FoundInstance> withoutInside(const QList<LauncherImport::FoundInstance>& found, const QStringList& folders);
+
+// Every launcher the scanner knows how to read, and which of those were not found.
+QStringList launchersLookedFor();
+QStringList launchersNotFound(const QList<ImportGroup>& groups);
+
+}  // namespace Onboarding

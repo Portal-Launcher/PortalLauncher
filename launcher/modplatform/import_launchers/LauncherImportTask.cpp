@@ -11,6 +11,7 @@
 #include "minecraft/PackProfile.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/technic/TechnicPackProcessor.h"
+#include "onboarding/ImportCopy.h"
 #include "settings/INISettingsObject.h"
 
 namespace {
@@ -25,49 +26,72 @@ const QStringList COMMON_EXCLUDES = {
     "usercache.json", "usernamecache.json", "realms_persistence.json", ".mixin.out", ".fabric",
 };
 
-Filter topLevelExcludes(QStringList names)
+}  // namespace
+
+QStringList LauncherImportTask::excludesFor(const LauncherImport::FoundInstance& found)
 {
-    return [names = std::move(names)](const QString& relativePath) {
-        // FS::copy hands us the path relative to the copy root, so the first
-        // segment is the top-level entry
-        const QString normalized = QDir::fromNativeSeparators(relativePath);
-        const QString first = normalized.section('/', 0, 0, QString::SectionSkipEmpty);
-        return names.contains(first, Qt::CaseInsensitive);
-    };
+    if (found.isMultiMCFormat())
+        return {};
+    return COMMON_EXCLUDES + found.excludes;
 }
 
-}  // namespace
+bool LauncherImportTask::abort()
+{
+    if (!canAbort())
+        return false;
+    // The copy notices at the next file and the task ends then; ending it here
+    // would let the staging folder be removed under a copy still writing to it.
+    m_cancel = true;
+    return true;
+}
 
 void LauncherImportTask::executeTask()
 {
     setStatus(tr("Copying files from %1…").arg(m_found.launcherName()));
-    setAbortable(false);
-    setProgress(1, 2);
+    setAbortable(true);
 
     m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this] {
-        if (m_found.isMultiMCFormat()) {
-            FS::copy whole(m_found.instanceDir, m_stagingPath);
-            return whole();
-        }
-        QStringList excludes = COMMON_EXCLUDES;
-        excludes += m_found.excludes;
-        FS::copy gameFiles(m_found.gameDir, FS::PathCombine(m_stagingPath, "minecraft"));
-        gameFiles.matcher(topLevelExcludes(excludes));
-        return gameFiles();
+        Onboarding::CopyOptions options;
+        options.excludedTopLevel = excludesFor(m_found);
+        options.multiMCFormat = m_found.isMultiMCFormat();
+        options.linkShared = m_linkShared;
+        const QString from = m_found.isMultiMCFormat() ? m_found.instanceDir : m_found.gameDir;
+        const QString to = m_found.isMultiMCFormat() ? m_stagingPath : FS::PathCombine(m_stagingPath, "minecraft");
+
+        const qint64 total = Onboarding::measureTree(from, options.excludedTopLevel, options.multiMCFormat).bytes;
+        QMetaObject::invokeMethod(this, [this, total] { setProgress(0, total); }, Qt::QueuedConnection);
+        const Onboarding::CopyReport report = Onboarding::copyTree(
+            from, to, options,
+            // a progress step is posted for every half percent, not for every file
+            [this, total, last = qint64(0)](qint64 done) mutable {
+                if (done < total && done - last < total / 200)
+                    return;
+                last = done;
+                QMetaObject::invokeMethod(this, [this, done, total] { setProgress(done, total); }, Qt::QueuedConnection);
+            },
+            m_cancel);
+        m_storedBytes = report.copiedBytes;
+        m_linkedBytes = report.linkedBytes;
+        if (!report.ok && !report.cancelled)
+            m_copyError = report.error;
+        return report.ok;
     });
     connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::finished, this, &LauncherImportTask::copyFinished);
-    connect(&m_copyFutureWatcher, &QFutureWatcher<bool>::canceled, this, &LauncherImportTask::emitAborted);
     m_copyFutureWatcher.setFuture(m_copyFuture);
 }
 
 void LauncherImportTask::copyFinished()
 {
+    if (m_cancel) {
+        emitAborted();
+        return;
+    }
     if (!m_copyFuture.result()) {
-        emitFailed(tr("Some files could not be copied from %1.").arg(m_found.location()));
+        emitFailed(m_copyError.isEmpty() ? tr("Some files could not be copied from %1.").arg(m_found.location()) : m_copyError);
         return;
     }
     setStatus(tr("Setting up the instance…"));
-    setProgress(2, 2);
+    setAbortable(false);
     if (m_found.isMultiMCFormat())
         finishMultiMC();
     else if (m_found.source == LauncherImport::Source::Technic)

@@ -1,0 +1,18 @@
+[
+  {"do": "wait", "ms": 3000},
+  {"do": "call", "cmd": "focus", "name": "focus-start"},
+  {"do": "call", "cmd": "go", "page": "library", "settle": 1500},
+  {"do": "call", "cmd": "onboarding", "variant": "import", "settle": 2000},
+  {"do": "shot", "name": "01-dialog"},
+  {"do": "click", "object": "expand-curseforge", "settle": 500},
+  {"do": "shot", "name": "02-expanded"},
+  {"do": "click", "object": "linkShared", "settle": 500, "fx": 0.03},
+  {"do": "shot", "name": "03-linking"},
+  {"do": "call", "cmd": "onboarding", "act": "primary", "settle": 100},
+  {"do": "shot", "name": "04-running"},
+  {"do": "wait", "ms": 6000},
+  {"do": "shot", "name": "05-done"},
+  {"do": "call", "cmd": "onboarding", "act": "primary", "settle": 1500},
+  {"do": "shot", "name": "06-library"},
+  {"do": "call", "cmd": "where", "name": "where-end"}
+]
