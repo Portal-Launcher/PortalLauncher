@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
+#include <QRegularExpression>
+#include <QTest>
+
+#include <memory>
+
+#include "minecraft/RuntimeLaunch.h"
+#include "minecraft/runtime/JvmPolicy.h"
+
+using namespace Runtime;
+
+class RuntimeLaunchTest : public QObject {
+    Q_OBJECT
+
+    static JvmPlan planFor(const QStringList& userArgs)
+    {
+        JvmFacts facts;
+        facts.minecraftVersion = QStringLiteral("1.21.1");
+        facts.loader = Loader::Fabric;
+        facts.javaMajor = 21;
+        facts.javaVendor = QStringLiteral("Microsoft");
+        facts.physicalRamMiB = 32 * 1024;
+        facts.logicalCores = 16;
+        facts.performanceCores = 8;
+        facts.userArgs = userArgs;
+        facts.modCount = 20;
+        return JvmPolicy::plan(facts);
+    }
+
+    static RuntimeLaunch* launchWith(const JvmPlan* plan, RuntimeSwitches switches = RuntimeSwitches())
+    {
+        switches.boost = true;
+        auto* launch = new RuntimeLaunch(nullptr, switches, false);
+        if (plan)
+            launch->setJvmPlan(*plan);
+        return launch;
+    }
+
+   private slots:
+    void agentSpecHasEveryOption()
+    {
+        const QString spec = RuntimeLaunch::buildAgentSpec(QStringLiteral("/jars/portal-agent.jar"), true, QStringLiteral("/data/agent"),
+                                                           QStringLiteral("/data/frames.txt"), QStringLiteral("abc123"), 4711);
+        const QString jar = QDir::toNativeSeparators(QStringLiteral("/jars/portal-agent.jar"));
+        QVERIFY(spec.startsWith(jar + QLatin1Char('=')));
+        const QStringList options = spec.mid(jar.size() + 1).split(QLatin1Char(','));
+        QCOMPARE(options.value(0), QStringLiteral("timeline=on"));
+        QVERIFY(options.contains(QStringLiteral("bridgeDir=") + QDir::toNativeSeparators(QStringLiteral("/data/agent"))));
+        const QStringList frames = options.filter(QRegularExpression(QStringLiteral("^frames=")));
+        QCOMPARE(frames.size(), 1);
+        QVERIFY(frames.first().endsWith(QStringLiteral("frames.txt")));
+        QVERIFY(options.contains(QStringLiteral("gate=abc123")));
+        QVERIFY(options.contains(QStringLiteral("gatePort=4711")));
+        QVERIFY(options.contains(QStringLiteral("gateExpire=exit")));
+    }
+
+    void agentSpecWithoutGateOrFrames()
+    {
+        const QString spec = RuntimeLaunch::buildAgentSpec(QStringLiteral("agent.jar"), false, QString(), QString(), QString(), 0);
+        QCOMPARE(spec, QStringLiteral("agent.jar=timeline=off"));
+    }
+
+    void commaInAPathLeavesThatOptionOut()
+    {
+        QStringList problems;
+        const QString spec = RuntimeLaunch::buildAgentSpec(QStringLiteral("agent.jar"), true, QStringLiteral("C:/a,b/agent"), QString(), QString(), 0, &problems);
+        QCOMPARE(spec, QStringLiteral("agent.jar=timeline=on"));
+        QCOMPARE(problems.size(), 1);
+        QVERIFY(problems.first().contains(QStringLiteral("comma")));
+    }
+
+    void jarPathThatCannotBePassedGivesNoAgent()
+    {
+        QStringList problems;
+        QVERIFY(RuntimeLaunch::buildAgentSpec(QStringLiteral("C:/a,b/agent.jar"), true, QString(), QString(), QString(), 0, &problems).isEmpty());
+        QVERIFY(RuntimeLaunch::buildAgentSpec(QStringLiteral("C:/a=b/agent.jar"), true, QString(), QString(), QString(), 0).isEmpty());
+    }
+
+    void plansReplaceTheLaunchersMemoryAndCollector()
+    {
+        const JvmPlan plan = planFor({});
+        QVERIFY(plan.heapMaxMiB > 0);
+        std::unique_ptr<RuntimeLaunch> launch(launchWith(&plan));
+        QVERIFY(launch->tunesJava());
+        const QStringList launcherArgs = { QStringLiteral("-Duser.language=en"), QStringLiteral("-XX:+UseSerialGC"), QStringLiteral("-Xms6012m"),
+                                           QStringLiteral("-Xmx12096m") };
+        const QStringList args = launch->adjustJavaArguments(launcherArgs);
+        QVERIFY(!args.contains(QStringLiteral("-Xmx12096m")));
+        QVERIFY(!args.contains(QStringLiteral("-Xms6012m")));
+        QVERIFY(!args.contains(QStringLiteral("-XX:+UseSerialGC")));
+        QVERIFY(args.contains(QStringLiteral("-Duser.language=en")));
+        QCOMPARE(args.filter(QRegularExpression(QStringLiteral("^-Xmx"))).size(), 1);
+        QVERIFY(args.filter(QRegularExpression(QStringLiteral("^-Xmx"))).first().contains(QString::number(plan.heapMaxMiB)));
+    }
+
+    void theUsersOwnHeapStays()
+    {
+        const QStringList user = { QStringLiteral("-Xmx3g") };
+        const JvmPlan plan = planFor(user);
+        QCOMPARE(plan.heapMaxMiB, 0);
+        std::unique_ptr<RuntimeLaunch> launch(launchWith(&plan));
+        const QStringList args = launch->adjustJavaArguments({ QStringLiteral("-Xmx3g"), QStringLiteral("-Xms6012m"), QStringLiteral("-Xmx12096m") });
+        // the launcher's own memory settings must not come after the user's argument and override it
+        QVERIFY(args.contains(QStringLiteral("-Xmx3g")));
+        QVERIFY(!args.contains(QStringLiteral("-Xmx12096m")));
+        QVERIFY(!args.contains(QStringLiteral("-Xms6012m")));
+    }
+
+    void noPlanChangesNothingButTheAgent()
+    {
+        std::unique_ptr<RuntimeLaunch> launch(launchWith(nullptr));
+        QVERIFY(!launch->tunesJava());
+        const QStringList launcherArgs = { QStringLiteral("-Xmx2g"), QStringLiteral("-Dx=y") };
+        QCOMPARE(launch->adjustJavaArguments(launcherArgs), launcherArgs);
+        launch->setAgent(QStringLiteral("agent.jar"), QString());
+        const QStringList withAgent = launch->adjustJavaArguments(launcherArgs);
+        QCOMPARE(withAgent.size(), 3);
+        QVERIFY(withAgent.last().startsWith(QStringLiteral("-javaagent:")));
+    }
+
+    void releaseNeedsAHeldLaunch()
+    {
+        std::unique_ptr<RuntimeLaunch> launch(launchWith(nullptr));
+        QString message;
+        QVERIFY(!launch->release(&message));
+        QVERIFY(!message.isEmpty());
+        QVERIFY(!launch->gateHeld());
+    }
+};
+
+QTEST_GUILESS_MAIN(RuntimeLaunchTest)
+
+#include "RuntimeLaunch_test.moc"
