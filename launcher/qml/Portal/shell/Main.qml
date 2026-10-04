@@ -394,6 +394,9 @@ Item {
                                     it.tab = "overview"
                                 it.instance = inst
                             }
+                            // A caller can ask for a tab, as Home does when it opens the logs after a crash.
+                            if (args.tab !== undefined && it.tab !== undefined)
+                                it.tab = args.tab
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
@@ -597,6 +600,7 @@ Item {
         case "trash": Library.trashWorks = c.on; break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
+        case "where": return JSON.stringify({ page: page, pages: App.pages })
         case "warm": warmPages = c.on; break
         case "prop": {
             const name = page
