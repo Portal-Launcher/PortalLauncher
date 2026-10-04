@@ -230,7 +230,8 @@ Item {
         case "editorView": editor.modelView.turnTo(c.yaw || 0, c.pitch || 0); break
         case "editorTurntable": editor.modelView.turntable = c.on !== false; break
         case "loading":
-            Wardrobe.loading = c.on !== false
+            // The backend owns this state, and both the fake and the real one answer the same lab command.
+            Wardrobe.lab(c)
             selectDefault()
             break
         case "dialog":

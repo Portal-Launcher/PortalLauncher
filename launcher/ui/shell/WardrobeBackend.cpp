@@ -366,7 +366,7 @@ void WardrobeBackend::fetchCape(const QString& id, const QUrl& url)
 void WardrobeBackend::refreshCurrent()
 {
     QVariantMap next{ { "skinId", QString() }, { "file", QUrl() }, { "slim", false }, { "capeId", QString() } };
-    if (!m_pretendWorn.isEmpty()) {
+    if (!m_pretendWorn.isEmpty() && signedIn()) {
         next = m_pretendWorn;
     } else if (signedIn() && m_hasAccount) {
         const auto& profile = m_account->accountData()->minecraftProfile;
