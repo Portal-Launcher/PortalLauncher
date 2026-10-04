@@ -55,8 +55,8 @@ DriveInfo driveOf(const QString& folder)
     info.freeBytes = storage.bytesAvailable();
     info.totalBytes = storage.bytesTotal();
     QString root = QDir::toNativeSeparators(storage.rootPath());
-    // "C:\" reads better as "C:".
-    if (root.size() == 3 && root.at(1) == QLatin1Char(':') && root.at(2) == QLatin1Char('\'))
+    // A drive root reads better without its trailing separator: "C:".
+    if (root.size() == 3 && root.at(1) == QLatin1Char(':') && root.at(2) == QDir::separator())
         root.chop(1);
     info.drive = root;
     return info;

@@ -1352,6 +1352,9 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/AppearanceValues.cpp
+    portalsettings/AppearanceValues.h
     portalsettings/CreditsParser.cpp
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp

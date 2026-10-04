@@ -2,15 +2,24 @@
 #include "CreditsParser.h"
 
 #include <QRegularExpression>
-#include <QTextDocumentFragment>
 
 namespace PortalSettings {
 
 namespace {
 
+// The text of a snippet of the document: tags out, the few entities it uses back to characters.
 QString plain(const QString& html)
 {
-    return QTextDocumentFragment::fromHtml(html).toPlainText().simplified();
+    static const QRegularExpression tag(QStringLiteral("<[^>]*>"));
+    QString text = html;
+    text.remove(tag);
+    text.replace(QLatin1String("&lt;"), QLatin1String("<"));
+    text.replace(QLatin1String("&gt;"), QLatin1String(">"));
+    text.replace(QLatin1String("&quot;"), QLatin1String("\""));
+    text.replace(QLatin1String("&#39;"), QLatin1String("'"));
+    text.replace(QLatin1String("&nbsp;"), QLatin1String(" "));
+    text.replace(QLatin1String("&amp;"), QLatin1String("&"));
+    return text.simplified();
 }
 
 }  // namespace
@@ -31,10 +40,9 @@ QList<CreditSection> parseCredits(const QString& html)
         }
         if (sections.isEmpty())
             continue;
-        const QString raw = match.captured(2);
-        // "Name <link>": the name is what comes before the first angle bracket of the link.
-        QString name = plain(raw);
-        const int link = name.indexOf(QStringLiteral(" <"));
+        // "Name <link>": the name is what comes before the angle bracket of the link.
+        QString name = plain(match.captured(2));
+        const qsizetype link = name.indexOf(QStringLiteral(" <"));
         if (link > 0)
             name = name.left(link).trimmed();
         // Sentences are not people.
