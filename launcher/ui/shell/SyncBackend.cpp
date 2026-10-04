@@ -528,7 +528,9 @@ void SettingsSyncBackend::applyReview(const Sync::Review& review)
 void SettingsSyncBackend::finishCheck()
 {
     const Sync::Review review = m_checkWatcher.result();
-    setState(QStringLiteral("idle"));
+    // an undo may have been asked for while this look was running; it is still at work
+    if (m_state == QLatin1String("checking"))
+        setState(QStringLiteral("idle"));
     if (!enabled())
         return;
     applyReview(review);
@@ -537,6 +539,8 @@ void SettingsSyncBackend::finishCheck()
         check();
         return;
     }
+    if (m_state != QLatin1String("idle"))
+        return;
     if (!review.first || !review.groups.isEmpty())
         return;
     if (review.problems.isEmpty()) {

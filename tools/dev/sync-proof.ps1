@@ -105,8 +105,7 @@ foreach ($inst in $withOptions) {
 # 1. Turn sync on, look at the review, untick one change, apply.
 $steps = @(
     @{ do = 'wait'; ms = 1500 },
-    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 3500 },
-    @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 },
+    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 6000 },
     @{ do = 'shot'; name = '1-off' },
     @{ do = 'click'; object = 'syncTurnOn'; settle = 4000 },
     @{ do = 'shot'; name = '2-review' }
@@ -117,7 +116,7 @@ if ($SkipX -gt 0 -and $SkipY -gt 0) {
 }
 $steps += @{ do = 'click'; object = 'syncReviewApply'; settle = 5000 }
 $steps += @{ do = 'shot'; name = '4-applied' }
-$steps += @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 }
+$steps += @{ do = 'wait'; ms = 1500 }
 $steps += @{ do = 'shot'; name = '5-on' }
 $applyDir = Invoke-Ui 'apply' $steps
 
@@ -180,8 +179,7 @@ Add-Row 'backups' ($backups.Count -eq $targets.Count) ("{0} instances have a bac
 # 3. Undo from the page, then every game file has to be what it was.
 $undoDir = Invoke-Ui 'undo' @(
     @{ do = 'wait'; ms = 1500 },
-    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 3500 },
-    @{ do = 'click'; object = 'settingsNav-sync'; settle = 2500 },
+    @{ do = 'call'; cmd = 'go'; page = 'settings'; args = @{ section = 'sync' }; settle = 6000 },
     @{ do = 'shot'; name = '6-before-undo' },
     @{ do = 'click'; object = 'syncUndoLast'; settle = 4500 },
     @{ do = 'shot'; name = '7-undone' }
