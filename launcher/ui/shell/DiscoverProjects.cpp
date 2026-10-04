@@ -561,8 +561,9 @@ void Discover::lookupUnknown(const QString& instanceId, const QList<Discovery::U
     });
 }
 
-// Asks Modrinth, in one request, which of an instance's mods have a newer build
-// for its game version and loader.
+// Asks which of an instance's mods have a newer build for its game version and
+// loader: Modrinth by the files' hashes, CurseForge by the projects' ids, one
+// request each however many mods there are.
 void Discover::checkUpdates(const QString& instanceId)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
@@ -571,15 +572,23 @@ void Discover::checkUpdates(const QString& instanceId)
         return;
     const Discovery::Target target = targetOf(item);
     QHash<QString, QJsonArray> byFormat;
+    QJsonArray flame;
     for (const Discovery::Installed& have : content.set.all()) {
-        if (have.type != QLatin1String("mod") || have.hash.isEmpty() || Discovery::sourceOfKey(have.key) != QLatin1String("modrinth"))
+        if (have.type != QLatin1String("mod"))
+            continue;
+        if (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge")) {
+            if (flame.size() < 1000)
+                flame.append(Discovery::rawIdOfKey(have.key).toInt());
+            continue;
+        }
+        if (have.hash.isEmpty())
             continue;
         const QString format = have.hashFormat.isEmpty() ? QStringLiteral("sha1") : have.hashFormat;
         if (format == QLatin1String("sha1") || format == QLatin1String("sha512"))
             byFormat[format].append(have.hash);
     }
     content.latest.clear();
-    if (byFormat.isEmpty() || target.mcVersion.isEmpty() || target.isVanilla()) {
+    if ((byFormat.isEmpty() && flame.isEmpty()) || target.mcVersion.isEmpty() || target.isVanilla()) {
         content.updatesState = QStringLiteral("checked");
         bump();
         return;
@@ -589,7 +598,53 @@ void Discover::checkUpdates(const QString& instanceId)
     QJsonArray loaders{ target.loader };
     if (target.loader == QLatin1String("quilt"))
         loaders.append(QStringLiteral("fabric"));
-    auto pending = std::make_shared<int>(static_cast<int>(byFormat.size()));
+    auto pending = std::make_shared<int>(static_cast<int>(byFormat.size()) + (flame.isEmpty() ? 0 : 1));
+    if (!flame.isEmpty()) {
+        // CurseForge lists each project's newest file per game version and loader, which is all this needs.
+        const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), flame } }).toJson(QJsonDocument::Compact);
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this, instanceId, target, pending](const Discovery::Reply& reply) {
+            Content& content = contentFor(instanceId);
+            QStringList wanted{ target.loader };
+            if (target.loader == QLatin1String("quilt"))
+                wanted.append(QStringLiteral("fabric"));
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
+                const QJsonObject mod = value.toObject();
+                const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInt()));
+                const Discovery::Installed* have = content.set.find(key);
+                if (!reply.ok || !have)
+                    continue;
+                qint64 newest = 0;
+                QString name;
+                bool release = false;
+                for (const QJsonValue& entry : mod.value(QStringLiteral("latestFilesIndexes")).toArray()) {
+                    const QJsonObject index = entry.toObject();
+                    const int loader = index.value(QStringLiteral("modLoader")).toInt(-1);
+                    bool fits = false;
+                    for (const QString& one : std::as_const(wanted))
+                        fits = fits || Discovery::curseforgeLoaderId(one) == loader;
+                    if (!fits || index.value(QStringLiteral("gameVersion")).toString() != target.mcVersion)
+                        continue;
+                    // Releases before betas and alphas, then the newer file.
+                    const bool isRelease = index.value(QStringLiteral("releaseType")).toInt() == 1;
+                    const qint64 id = static_cast<qint64>(index.value(QStringLiteral("fileId")).toDouble());
+                    if ((isRelease && !release) || (isRelease == release && id > newest)) {
+                        newest = id;
+                        release = isRelease;
+                        name = index.value(QStringLiteral("filename")).toString();
+                    }
+                }
+                if (newest > have->versionId.toLongLong()) {
+                    if (name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+                        name.chop(4);
+                    content.latest.insert(key, { QString::number(newest), name });
+                }
+            }
+            if (--*pending == 0) {
+                content.updatesState = QStringLiteral("checked");
+                bump();
+            }
+        });
+    }
     for (auto it = byFormat.constBegin(); it != byFormat.constEnd(); ++it) {
         const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("hashes"), it.value() },
                                                            { QStringLiteral("algorithm"), it.key() },

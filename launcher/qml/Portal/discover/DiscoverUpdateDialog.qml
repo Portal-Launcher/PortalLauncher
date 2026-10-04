@@ -36,7 +36,7 @@ Dialog {
         { key: "removed", label: qsTr("Removed"), count: plan.removed.length },
         { key: "updated", label: qsTr("Updated"), count: plan.updated.length },
         { key: "config", label: qsTr("Config"), count: plan.configChanged }
-    ].filter(g => g.count >= 0) : []
+    ].filter(g => g.count >= 0 && plan.changesKnown !== false) : []
     readonly property var rows: {
         if (!plan)
             return []
@@ -170,7 +170,7 @@ Dialog {
 
     Tabs {
         objectName: "packUpdateTabs"
-        visible: dialog.mode === "review" && dialog.plan !== null
+        visible: dialog.mode === "review" && dialog.plan !== null && dialog.groups.length > 0
         width: parent.width
         tabs: dialog.groups
         current: dialog.group

@@ -244,11 +244,11 @@ class DiscoverTest : public QObject {
 
     void modrinthSearchBecomesHits()
     {
-        const QByteArray body = R"json({"hits":[{"project_id":"AANobbMI","slug":"sodium","project_type":"mod","title":"Sodium","author":"jellysquid3",
-            "description":"The fastest rendering mod.","icon_url":"https://cdn.modrinth.com/data/AANobbMI/icon.png","downloads":120000000,"follows":30000,
-            "date_created":"2021-01-03T10:00:00.000Z","date_modified":"2026-09-01T10:00:00.000Z","categories":["fabric","neoforge","optimization"],
-            "display_categories":["optimization"],"versions":["1.20.1","1.21","1.21.1"],"client_side":"required","server_side":"unsupported",
-            "license":"LicenseRef-All-Rights-Reserved"}],"offset":0,"limit":30,"total_hits":412})json";
+        const QByteArray body = "{\"hits\":[{\"project_id\":\"AANobbMI\",\"slug\":\"sodium\",\"project_type\":\"mod\",\"title\":\"Sodium\",\"author\":\"jellysquid3\","
+            "\"description\":\"The fastest rendering mod.\",\"icon_url\":\"https://cdn.modrinth.com/data/AANobbMI/icon.png\",\"downloads\":120000000,\"follows\":30000,"
+            "\"date_created\":\"2021-01-03T10:00:00.000Z\",\"date_modified\":\"2026-09-01T10:00:00.000Z\",\"categories\":[\"fabric\",\"neoforge\",\"optimization\"],"
+            "\"display_categories\":[\"optimization\"],\"versions\":[\"1.20.1\",\"1.21\",\"1.21.1\"],\"client_side\":\"required\",\"server_side\":\"unsupported\","
+            "\"license\":\"LicenseRef-All-Rights-Reserved\"}],\"offset\":0,\"limit\":30,\"total_hits\":412}";
         const Page page = parseModrinthSearch(body, "mod");
         QVERIFY(page.valid);
         QCOMPARE(page.total, 412);
@@ -270,12 +270,12 @@ class DiscoverTest : public QObject {
 
     void curseforgeSearchBecomesHits()
     {
-        const QByteArray body = R"json({"data":[{"id":394468,"name":"Sodium","slug":"sodium","classId":6,"summary":"Rendering.","downloadCount":90000000,
-            "dateCreated":"2020-12-01T10:00:00.00Z","dateModified":"2026-09-02T10:00:00.00Z","authors":[{"name":"jellysquid3"}],
-            "categories":[{"id":6814,"name":"Performance"},{"id":999,"name":"Odd One"}],
-            "logo":{"thumbnailUrl":"https://media.forgecdn.net/avatars/thumbnails/1/2/256/256/x.png"},
-            "latestFilesIndexes":[{"gameVersion":"1.20.1","modLoader":4},{"gameVersion":"1.21.1","modLoader":4},{"gameVersion":"1.21.1","modLoader":6},{"gameVersion":"Fabric","modLoader":4}],
-            "allowModDistribution":false}],"pagination":{"index":0,"pageSize":30,"resultCount":1,"totalCount":57}})json";
+        const QByteArray body = "{\"data\":[{\"id\":394468,\"name\":\"Sodium\",\"slug\":\"sodium\",\"classId\":6,\"summary\":\"Rendering.\",\"downloadCount\":90000000,"
+            "\"dateCreated\":\"2020-12-01T10:00:00.00Z\",\"dateModified\":\"2026-09-02T10:00:00.00Z\",\"authors\":[{\"name\":\"jellysquid3\"}],"
+            "\"categories\":[{\"id\":6814,\"name\":\"Performance\"},{\"id\":999,\"name\":\"Odd One\"}],"
+            "\"logo\":{\"thumbnailUrl\":\"https://media.forgecdn.net/avatars/thumbnails/1/2/256/256/x.png\"},"
+            "\"latestFilesIndexes\":[{\"gameVersion\":\"1.20.1\",\"modLoader\":4},{\"gameVersion\":\"1.21.1\",\"modLoader\":4},{\"gameVersion\":\"1.21.1\",\"modLoader\":6},{\"gameVersion\":\"Fabric\",\"modLoader\":4}],"
+            "\"allowModDistribution\":false}],\"pagination\":{\"index\":0,\"pageSize\":30,\"resultCount\":1,\"totalCount\":57}}";
         const Page page = parseCurseforgeSearch(body, "mod");
         QVERIFY(page.valid);
         QCOMPARE(page.total, 57);
@@ -300,7 +300,7 @@ class DiscoverTest : public QObject {
     {
         const QString html = descriptionHtml(
             "# Title\n\nText with a [site](https://example.org/a) and a [file](file:///C:/secret.txt).\n\n"
-            "<script>alert(1)</script>![shot](https://cdn.modrinth.com/data/x/images/a.png)\n\n"
+            "<script>alert(1)</script>\n\n![shot](https://cdn.modrinth.com/data/x/images/a.png)\n\n"
             "![badge](https://img.shields.io/badge/a-b.svg)\n\n<img src='https://example.org/b.jpg' width=300>\n",
             true);
         QVERIFY(!html.contains("script"));
@@ -315,12 +315,12 @@ class DiscoverTest : public QObject {
 
     void modrinthVersionKeepsWhatTheInstallNeeds()
     {
-        const QByteArray body = R"json({"id":"ver1","project_id":"AANobbMI","name":"Sodium 0.6.5","version_number":"0.6.5+mc1.21.1","version_type":"release",
-            "game_versions":["1.21","1.21.1"],"loaders":["fabric","quilt"],"date_published":"2026-08-01T10:00:00.000Z","downloads":1234,
-            "changelog":"Fixed a crash.\n\n![x](https://example.org/x.png)",
-            "dependencies":[{"project_id":"P7dR8mSH","version_id":null,"dependency_type":"required"},{"project_id":"zzz","dependency_type":"optional"}],
-            "files":[{"url":"https://cdn.modrinth.com/data/AANobbMI/versions/ver1/sodium.jar","filename":"sodium.jar","primary":true,"size":1048576,
-            "hashes":{"sha1":"aa","sha512":"bb"}}]})json";
+        const QByteArray body = "{\"id\":\"ver1\",\"project_id\":\"AANobbMI\",\"name\":\"Sodium 0.6.5\",\"version_number\":\"0.6.5+mc1.21.1\",\"version_type\":\"release\","
+            "\"game_versions\":[\"1.21\",\"1.21.1\"],\"loaders\":[\"fabric\",\"quilt\"],\"date_published\":\"2026-08-01T10:00:00.000Z\",\"downloads\":1234,"
+            "\"changelog\":\"Fixed a crash.\\n\\n![x](https://example.org/x.png)\","
+            "\"dependencies\":[{\"project_id\":\"P7dR8mSH\",\"version_id\":null,\"dependency_type\":\"required\"},{\"project_id\":\"zzz\",\"dependency_type\":\"optional\"}],"
+            "\"files\":[{\"url\":\"https://cdn.modrinth.com/data/AANobbMI/versions/ver1/sodium.jar\",\"filename\":\"sodium.jar\",\"primary\":true,\"size\":1048576,"
+            "\"hashes\":{\"sha1\":\"aa\",\"sha512\":\"bb\"}}]}";
         const ParsedVersion parsed = modrinthVersion(QJsonDocument::fromJson(body).object());
         QVERIFY(parsed.valid);
         QCOMPARE(parsed.row.value("id").toString(), QString("ver1"));

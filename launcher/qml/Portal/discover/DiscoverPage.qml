@@ -485,6 +485,8 @@ FocusScope {
             openManual(Discover.queue[Discover.queue.length - 1])
         else if (command.op === "updateDialog" && Discover.project)
             openUpdate(Discover.project)
+        else if (command.op === "retryLast" && Discover.queue.length > 0)
+            Discover.retry(Discover.queue[Discover.queue.length - 1])
         else if (command.op === "retryPage")
             retry()
         else if (command.op === "dataset")
