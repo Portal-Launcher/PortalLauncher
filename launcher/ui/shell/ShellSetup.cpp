@@ -53,14 +53,14 @@ Setup::Setup(Window* window) : QObject(window), m_window(window), m_importer(new
     switch (Onboarding::decide(facts)) {
         case Onboarding::Variant::Fresh:
             m_variant = kFresh;
-            m_needed = m_automatic = true;
+            m_needed = true;
             // Until the flow is finished or skipped, it comes back on the next start.
             settings->set(Onboarding::kSeenKey, QString::fromLatin1(Onboarding::kStarted));
             startFresh(facts.seen.isEmpty());
             break;
         case Onboarding::Variant::Returning:
             m_variant = kReturning;
-            m_needed = m_automatic = true;
+            m_needed = true;
             break;
         case Onboarding::Variant::None:
             break;
@@ -71,10 +71,6 @@ Setup::~Setup() = default;
 
 void Setup::wire()
 {
-    if (m_wired)
-        return;
-    m_wired = true;
-
     Accounts* accounts = m_window->accounts();
     connect(accounts, &Accounts::changed, this, &Setup::signInChanged);
     connect(accounts, &Accounts::changed, this, &Setup::neededChanged);
@@ -478,7 +474,6 @@ void Setup::begin(const QString& kind)
         emit neededChanged();
     }
     m_variant = variant;
-    m_automatic = false;
     if (variant == kImport) {
         m_importer->reset();
         m_importer->scan();

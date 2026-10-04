@@ -149,12 +149,9 @@ class Setup : public QObject {
 
     Window* m_window;
     OnboardingImport* m_importer;
-    bool m_wired = false;
 
     bool m_needed = false;
     QString m_variant = QStringLiteral("fresh");
-    // The launcher opened the flow by itself, so closing it is remembered.
-    bool m_automatic = false;
 
     bool m_another = false;
     bool m_codeCopied = false;
