@@ -210,7 +210,17 @@ void RuntimePrepare::prepareJava()
     }
     facts.shaderPacks = instance->shaderPackList()->size() > 0;
 
-    const Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts);
+    Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts);
+    if (m_runtime->warm()) {
+        // a game that waits at its window for hours should not hold a heap it has not used yet
+        plan.args.removeIf([](const Runtime::JvmPlan::Arg& arg) { return arg.key == QLatin1String("AlwaysPreTouch"); });
+        for (auto& decision : plan.decisions) {
+            if (decision.topic == QLatin1String("pretouch")) {
+                decision.text = QStringLiteral("The heap is not touched at start, because the game is started held at its window and would keep it all while it waits.");
+                decision.args.clear();
+            }
+        }
+    }
     // the launcher's own arguments as they are before Portal's plan is in, which is what the plan changes
     const QStringList launcherArgs = instance->javaArguments();
     m_runtime->setJvmPlan(plan);
