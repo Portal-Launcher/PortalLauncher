@@ -526,6 +526,65 @@ class SettingsSyncTest : public QObject {
         for (const Plan& plan : l.sync->planAll(instances))
             QVERIFY(plan.isEmpty());
     }
+
+    // The launcher keeps backups inside each instance, so they go when the instance does.
+    void eachInstanceCanKeepItsOwnBackups()
+    {
+        Launcher l;
+        l.sync->setBackupRootFor([&l](const Participant& p) { return l.rig.dir.filePath(QStringLiteral("own/%1").arg(p.id)); });
+        Config config;
+        config.historyLimit = 1;
+        l.sync->setConfig(config);
+
+        const Participant a = l.rig.instanceFrom("a", "1.21.1", "options-1.21.1.txt");
+        const Participant b = l.rig.instanceFrom("b", "1.21.1", "options-1.21.1.txt");
+        const Participant c = l.rig.instanceFrom("c", "1.21.1", "options-1.21.1.txt");
+        for (const Participant& p : { a, b, c })
+            QCOMPARE(l.sync->beforeLaunch(p).apply.outcome, Outcome::Ok);
+
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.25")));
+        QCOMPARE(l.sync->afterExit(a).outcome, Outcome::Ok);
+        const ApplyResult first = l.sync->beforeLaunch(b).apply;
+        QCOMPARE(first.outcome, Outcome::Ok);
+        QVERIFY(first.backupDir.startsWith(l.rig.dir.filePath(QStringLiteral("own/b/"))));
+        QVERIFY(QFileInfo::exists(first.backupDir + QStringLiteral("/options.txt")));
+
+        l.clock.advance(60);
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.0")));
+        QCOMPARE(l.sync->afterExit(a).outcome, Outcome::Ok);
+        const ApplyResult second = l.sync->beforeLaunch(c).apply;
+        QCOMPARE(second.outcome, Outcome::Ok);
+        QVERIFY(second.backupDir.startsWith(l.rig.dir.filePath(QStringLiteral("own/c/"))));
+
+        // one apply is kept: the older one, in another instance's folder, is deleted with its own root as the guard
+        QCOMPARE(l.sync->history().size(), 1);
+        QVERIFY(!QFileInfo::exists(first.backupDir));
+        QVERIFY(QFileInfo::exists(second.backupDir));
+        // nothing was put in the folder the constructor was given
+        QVERIFY(!QFileInfo::exists(l.rig.backupRoot()));
+    }
+
+    // A page that finds an instance nobody harvested still lets the later session win.
+    void aSessionIsHarvestedWithTheTimeItWasPlayed()
+    {
+        Launcher l;
+        l.sync->setConfig(Config());
+        const Participant a = l.rig.instanceFrom("a", "1.21.1", "options-1.21.1.txt");
+        const Participant b = l.rig.instanceFrom("b", "1.21.1", "options-1.21.1.txt");
+        QCOMPARE(l.sync->beforeLaunch(a).apply.outcome, Outcome::Ok);
+        QCOMPARE(l.sync->beforeLaunch(b).apply.outcome, Outcome::Ok);
+        QVERIFY(Rig::write(a, kOptions, Testing::setLine(Rig::read(a, kOptions), "fov", "0.25")));
+        QVERIFY(Rig::write(b, kOptions, Testing::setLine(Rig::read(b, kOptions), "fov", "1.0")));
+
+        const QDateTime earlier = l.clock.now.addSecs(-3600);
+        const QDateTime later = l.clock.now.addSecs(-60);
+        QCOMPARE(l.sync->harvest(b, later).stored.size(), 1);
+        const HarvestResult stale = l.sync->harvest(a, earlier);
+        QVERIFY(stale.stored.isEmpty());
+        QCOMPARE(stale.notStored.size(), 1);
+        QCOMPARE(stale.notStored.first().reason, SkipReason::StoreNewer);
+        QCOMPARE(l.sync->store().find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("1.0"));
+    }
 };
 
 PORTAL_TEST_MAIN(SettingsSyncTest)

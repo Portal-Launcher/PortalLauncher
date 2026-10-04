@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - settings sync
+ *
+ *  The server list hook of the sync engine, on top of the launcher's own
+ *  servers.dat helper. It only ever appends servers an instance does not have;
+ *  nothing already in an instance's list is moved or removed.
+ */
+#pragma once
+
+#include "minecraft/sync/SyncTypes.h"
+
+namespace Sync {
+
+class ServersDatMerger : public WholeFileMerger {
+   public:
+    int missingCount(const QString& from, const QString& into) override;
+    bool merge(const QString& from, const QString& into, QString* error) override;
+};
+
+}  // namespace Sync

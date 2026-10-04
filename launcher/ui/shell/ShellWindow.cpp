@@ -25,6 +25,7 @@
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
+#include "SyncBackend.h"
 #include "WindowFrame.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -70,6 +71,7 @@ void registerBackend()
     qmlRegisterSingletonType<Accounts>(uri, 1, 0, "Accounts", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->accounts() : nullptr); });
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
+    qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
@@ -117,6 +119,7 @@ bool Window::load()
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
+    m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN

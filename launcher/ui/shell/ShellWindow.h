@@ -16,6 +16,7 @@ class App;
 class Catalog;
 class Library;
 class Setup;
+class SettingsSyncBackend;
 class Store;
 class UiDriver;
 class WindowFrame;
@@ -46,6 +47,7 @@ class Window : public QObject {
     Accounts* accounts() const { return m_accounts; }
     Catalog* catalog() const { return m_catalog; }
     Setup* setup() const { return m_setup; }
+    SettingsSyncBackend* sync() const { return m_sync; }
 
     // The window the backend objects belong to right now.
     static Window* active() { return s_active; }
@@ -73,6 +75,7 @@ class Window : public QObject {
     Accounts* m_accounts = nullptr;
     Catalog* m_catalog = nullptr;
     Setup* m_setup = nullptr;
+    SettingsSyncBackend* m_sync = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };

@@ -70,6 +70,7 @@
 #include "minecraft/launch/ReconstructAssets.h"
 #include "minecraft/launch/ScanModFolders.h"
 #include "minecraft/launch/VerifyJavaInstall.h"
+#include "minecraft/sync/SyncLaunchStep.h"
 
 #include "minecraft/update/AssetUpdateTask.h"
 #include "minecraft/update/FoldersTask.h"
@@ -1280,6 +1281,12 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // reconstruct assets if needed
     {
         process->appendStep(makeShared<ReconstructAssets>(pptr));
+    }
+
+    // keep the game's own settings in step with the other instances (and, once the game is gone, collect
+    // what was changed); the step does nothing unless settings sync is on and this instance takes part
+    {
+        process->appendStep(makeShared<SyncLaunchStep>(pptr));
     }
 
     {
