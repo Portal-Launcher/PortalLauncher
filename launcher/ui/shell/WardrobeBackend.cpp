@@ -13,6 +13,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QStandardPaths>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 
@@ -141,6 +142,9 @@ bool WardrobeBackend::loading() const
     if (m_forceLoading >= 0)
         return m_forceLoading == 1;
 #endif
+    // The skins folder is still being read.
+    if (m_reading)
+        return true;
     if (!m_hasAccount)
         return false;
     const bool refreshing = m_account->currentTask() != nullptr || m_account->accountState() == AccountState::Working;
@@ -191,15 +195,43 @@ void WardrobeBackend::bindAccount()
     connect(m_account.get(), &MinecraftAccount::changed, this, [this] { accountTouched(); });
     connect(m_account.get(), &MinecraftAccount::activityChanged, this, [this] { accountTouched(); });
 
-    // The list reads the skins folder and brings in the account's own skin, so it is made for this account.
+    // The list keeps the skins folder and brings in the account's own skin, so it is made for
+    // this account. Reading the folder means decoding every picture in it, which is done on
+    // another thread; until that comes back the list is empty and the page says it is loading.
     delete m_list;
-    m_list = new SkinList(this, m_skinsDir, m_account);
+    m_list = new SkinList(this, m_account, SkinList::Deferred{});
     connect(m_list, &QAbstractItemModel::modelReset, this, [this] { scheduleRefresh(); });
     connect(m_list, &QAbstractItemModel::rowsInserted, this, [this] { scheduleRefresh(); });
     connect(m_list, &QAbstractItemModel::rowsRemoved, this, [this] { scheduleRefresh(); });
     connect(m_list, &QAbstractItemModel::dataChanged, this, [this] { scheduleRefresh(); });
 
+    m_reading = true;
+    const int serial = ++m_readSerial;
+    const SkinList::AccountSkin skin = SkinList::accountSkinOf(m_account);
+    QPointer<WardrobeBackend> self(this);
+    (void)QtConcurrent::run([self, serial, dir = m_skinsDir, skin] {
+        FS::ensureFolderPathExists(dir);
+        const SkinList::Listing listing = SkinList::readFolder(dir, skin);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, serial, dir, listing] {
+                if (self)
+                    self->skinsRead(serial, dir, listing);
+            },
+            Qt::QueuedConnection);
+    });
+
     emit accountChanged();
+    refreshAll();
+}
+
+void WardrobeBackend::skinsRead(int serial, const QString& dir, const SkinList::Listing& listing)
+{
+    // The account changed while the folder was being read; the read for the new one is on its way.
+    if (serial != m_readSerial)
+        return;
+    m_reading = false;
+    m_list->adopt(dir, listing);
     refreshAll();
 }
 
@@ -219,7 +251,7 @@ void WardrobeBackend::accountTouched()
 // The list brings the account's skin into the folder when it is not there, but only when asked.
 void WardrobeBackend::importAccountSkin()
 {
-    if (!m_list || !m_hasAccount)
+    if (!m_list || !m_hasAccount || m_reading)
         return;
     const auto& skin = m_account->accountData()->minecraftProfile.skin;
     if (skin.url.isEmpty() || skin.data.isEmpty())

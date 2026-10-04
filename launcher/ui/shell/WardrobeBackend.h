@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "minecraft/auth/MinecraftAccount.h"
+#include "minecraft/skins/SkinList.h"
 #include "wardrobe/OutfitStore.h"
 #include "wardrobe/WearTransport.h"
 
@@ -174,6 +175,7 @@ class WardrobeBackend : public QObject {
     };
 
     void bindAccount();
+    void skinsRead(int serial, const QString& dir, const SkinList::Listing& listing);
     void accountTouched();
     void scheduleRefresh();
     void refreshAll();
@@ -216,6 +218,9 @@ class WardrobeBackend : public QObject {
     MinecraftAccountPtr m_blank;  // stands in for an account while there is none, so the skins still show
     bool m_hasAccount = false;
     SkinList* m_list = nullptr;
+    // The skins folder is read on another thread; the serial tells a late answer from the current one.
+    bool m_reading = false;
+    int m_readSerial = 0;
     QString m_skinsDir;
 
     QVariantList m_skins;
