@@ -26,6 +26,7 @@
 #include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WindowFrame.h"
+#include "HomeFeed.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -75,6 +76,7 @@ void registerBackend()
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
+    qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });
 }
 
 }  // namespace
@@ -117,6 +119,7 @@ bool Window::load()
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
+    m_feed = new Feed(m_library, m_app, this);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN

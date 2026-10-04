@@ -1309,6 +1309,16 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+
+    # Home page backend
+    home/HomeRecorder.cpp
+    home/HomeRecorder.h
+    home/HomeScan.cpp
+    home/HomeScan.h
+    home/HomeSessions.cpp
+    home/HomeSessions.h
+    ui/shell/HomeFeed.cpp
+    ui/shell/HomeFeed.h
 )
 
 if (APPLE)
