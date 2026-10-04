@@ -1658,9 +1658,6 @@ if(WIN32)
     # window frame of the main window
     target_link_libraries(Launcher_logic dwmapi)
 endif()
-# The interface size chosen in settings is applied through Qt's own scaling before the first window exists.
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)
-target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::GuiPrivate)
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)
