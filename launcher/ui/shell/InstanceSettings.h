@@ -5,6 +5,7 @@
 #include <QPointer>
 #include <QString>
 #include <QVariantList>
+#include <QVariantMap>
 
 class BaseInstance;
 
@@ -42,6 +43,8 @@ class InstanceSettings : public QObject {
     Q_PROPERTY(QString postExitCommand READ postExitCommand WRITE setPostExitCommand NOTIFY changed)
     Q_PROPERTY(bool backupOnLaunch READ backupOnLaunch WRITE setBackupOnLaunch NOTIFY changed)
     Q_PROPERTY(int backupKeep READ backupKeep WRITE setBackupKeep NOTIFY changed)
+    // The kinds of settings this instance is left out of by settings sync, { key: true }. Kept by SettingsSync.
+    Q_PROPERTY(QVariantMap syncOptOut READ syncOptOut NOTIFY syncOptOutChanged)
 
    public:
     explicit InstanceSettings(QObject* parent = nullptr);
@@ -84,6 +87,9 @@ class InstanceSettings : public QObject {
     int backupKeep() const;
     void setBackupKeep(int keep);
 
+    QVariantMap syncOptOut() const;
+    Q_INVOKABLE void setSyncOptOut(const QString& key, bool out);
+
     // True for the settings that are real in this launcher.
     Q_INVOKABLE bool has(const QString& name) const;
 
@@ -95,6 +101,7 @@ class InstanceSettings : public QObject {
     void instanceChanged();
     void changed();
     void javaInstallsChanged();
+    void syncOptOutChanged();
 
    private:
     BaseInstance* base() const;

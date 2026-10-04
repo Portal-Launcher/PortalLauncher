@@ -256,7 +256,7 @@ SettingsSection {
 
     SettingsGroup {
         title: qsTr("History")
-        caption: qsTr("Portal keeps the replaced files from each sync for 30 days. Undo puts them back.")
+        caption: qsTr("Portal keeps the replaced files of recent syncs in each instance's own backups folder. Undo puts them back.")
 
         Repeater {
             model: SettingsSync.history.slice(0, pane.historyShown)

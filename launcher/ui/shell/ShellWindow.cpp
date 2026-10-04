@@ -30,6 +30,7 @@
 #include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WardrobeBackend.h"
+#include "SyncBackend.h"
 #include "WindowFrame.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
@@ -82,6 +83,7 @@ void registerBackend()
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
     qmlRegisterSingletonType<WardrobeBackend>(uri, 1, 0, "Wardrobe", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wardrobe() : nullptr); });
+    qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
@@ -157,6 +159,7 @@ bool Window::load()
     m_runtime = new Runtime(this);
     m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
     connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
+    m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN
