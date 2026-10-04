@@ -1352,6 +1352,30 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    # Discover: the queries, parsing and installs under the page, then its backend
+    discover/DiscoverContent.cpp
+    discover/DiscoverContent.h
+    discover/DiscoverFetch.cpp
+    discover/DiscoverFetch.h
+    discover/DiscoverInstall.cpp
+    discover/DiscoverInstall.h
+    discover/DiscoverMatch.cpp
+    discover/DiscoverMatch.h
+    discover/DiscoverParse.cpp
+    discover/DiscoverParse.h
+    discover/DiscoverPrompts.cpp
+    discover/DiscoverPrompts.h
+    discover/DiscoverQuery.cpp
+    discover/DiscoverQuery.h
+    ui/shell/DiscoverBackend.cpp
+    ui/shell/DiscoverBackend.h
+    ui/shell/DiscoverImageProvider.cpp
+    ui/shell/DiscoverImageProvider.h
+    ui/shell/DiscoverJob.h
+    ui/shell/DiscoverList.cpp
+    ui/shell/DiscoverList.h
+    ui/shell/DiscoverProjects.cpp
+    ui/shell/DiscoverQueue.cpp
 )
 
 if (APPLE)

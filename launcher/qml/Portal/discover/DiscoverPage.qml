@@ -265,7 +265,30 @@ FocusScope {
 
     // What a scripted run can ask the page about itself.
     function probe() {
-        return { projectId: projectId, contextId: contextId, type: type, dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront }
+        const rows = []
+        for (let i = 0; i < Math.min(8, Discover.results.count); i++) {
+            const hit = Discover.results.get(i).modelData
+            rows.push({ id: hit.id, title: hit.title, source: hit.source, alsoOn: hit.alsoOn, state: Discover.status(hit.id, contextId).state })
+        }
+        const project = Discover.project
+        return {
+            projectId: projectId, contextId: contextId, type: type, dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
+            searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
+            shown: Discover.results.count, rows: rows,
+            frontState: Discover.frontState, frontSaved: Discover.frontSaved,
+            sections: (Discover.front.sections || []).map(s => s.title + " (" + s.items.length + ")"),
+            projectState: Discover.projectState, projectError: Discover.projectError,
+            project: project ? {
+                title: project.title, author: project.author, versions: project.versions.length, gallery: project.gallery.length,
+                links: project.links.map(l => l.kind), description: project.description.length,
+                newest: project.versions.length > 0 ? project.versions[0].number : "",
+                needs: project.versions.length > 0 ? project.versions[0].dependencies.map(d => d.title + " (" + d.kind + ")") : [],
+                status: Discover.status(project.id, contextId)
+            } : null,
+            updates: contextId !== "" ? Discover.updateCount(contextId) : 0,
+            queue: Discover.queue.map(j => ({ title: j.title, phase: j.phase, stage: j.stage, progress: j.progress, error: j.error, also: j.alsoInstalls,
+                version: j.versionNumber, instance: j.instanceName, manual: j.manual.map(f => f.name + ":" + f.state) }))
+        }
     }
 
     function applyArgs() {
@@ -281,8 +304,10 @@ FocusScope {
             contextId = ctx
             compatOnly = true
         }
-        if (a.type && a.type !== type)
-            type = a.type
+        // The instance page names what to add by its own word for it.
+        const wanted = a.type || ({ mod: "mod", resourcepack: "resourcepack", shaderpack: "shader", datapack: "datapack" })[a.kind] || ""
+        if (wanted && wanted !== type)
+            type = wanted
         else if (known && known.type !== type)
             type = known.type
         if (contextId !== "" && type === "modpack")
@@ -450,7 +475,19 @@ FocusScope {
     // For scripted runs of the lab.
     function lab(command) {
         Discover.lab(command)
-        if (command.op === "dataset")
+        if (command.op === "openResult")
+            showProject(Discover.results.get(command.index || 0).modelData)
+        else if (command.op === "installResult")
+            install(Discover.results.get(command.index || 0).modelData, page)
+        else if (command.op === "installProject" && Discover.project)
+            install(Discover.project, page)
+        else if (command.op === "manual" && Discover.queue.length > 0)
+            openManual(Discover.queue[Discover.queue.length - 1])
+        else if (command.op === "updateDialog" && Discover.project)
+            openUpdate(Discover.project)
+        else if (command.op === "retryPage")
+            retry()
+        else if (command.op === "dataset")
             schedule()
         else if (projectView && (command.op === "tab" || command.op === "lightbox" || command.op === "focusBody"))
             projectView.lab(command)
@@ -534,6 +571,15 @@ FocusScope {
         function onQueueChanged() {
             if (Discover.queue.length > 0)
                 page.trayWanted = true
+        }
+    }
+
+    // The button on the message an install ends with.
+    Connections {
+        target: App
+        function onToastActionTriggered(actionKey) {
+            if (actionKey.indexOf("discover.open:") === 0)
+                page.openInstance(Library.byId(actionKey.slice(14)))
         }
     }
 
@@ -642,10 +688,40 @@ FocusScope {
                 }
             }
         }
+        // The sites could not be reached and this is the copy from an earlier day.
+        Row {
+            id: savedLine
+            objectName: "discoverSaved"
+            visible: page.showFront && Discover.frontSaved && Discover.frontState === "ready"
+            x: page.areaX
+            y: page.bodyTop
+            height: 28
+            spacing: 8
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "wifi-off"
+                size: 15
+                color: Theme.warning
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Showing saved results from %1. Modrinth and CurseForge can't be reached right now.").arg(Qt.formatDate(new Date(Discover.frontSavedAt), "d MMM"))
+                role: "small"
+                color: Theme.textMuted
+            }
+            Button {
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Try again")
+                onClicked: Discover.loadFront(page.type)
+            }
+        }
         Loader {
             id: frontLoader
             x: page.areaX
-            y: page.bodyTop
+            y: page.bodyTop + (savedLine.visible ? 40 : 0)
             width: page.width - x
             height: page.bodyHeight - y
             active: headerLoader.status === Loader.Ready

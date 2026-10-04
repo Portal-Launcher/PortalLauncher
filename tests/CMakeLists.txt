@@ -135,3 +135,6 @@ if(Launcher_UI_DRIVER AND WIN32)
         endforeach()
     endif()
 endif()
+
+ecm_add_test(Discover_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Discover)

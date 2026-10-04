@@ -22,7 +22,7 @@ Item {
     Accessible.name: tipText
 
     function logo(which) {
-        return Library.builtin(which === "curseforge" ? "flame" : "modrinth")
+        return "image://icon/" + (which === "curseforge" ? "flame" : "modrinth")
     }
 
     Row {
