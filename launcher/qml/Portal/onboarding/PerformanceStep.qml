@@ -23,7 +23,7 @@ SetupStep {
             out.push({ icon: "gpu", label: qsTr("Graphics"), value: hw.gpu, small: false,
                        detail: hw.vramMb > 0 ? qsTr("%1 of video memory").arg(Units.memory(Math.round(hw.vramMb / 512) * 512)) : "" })
         if (hw.memoryMb > 0)
-            out.push({ icon: "memory-stick", label: qsTr("Memory"), value: Units.memory(Math.round(hw.memoryMb / 512) * 512), small: true, detail: qsTr("installed") })
+            out.push({ icon: "memory-stick", label: qsTr("Memory"), value: Units.memory(Math.round(hw.memoryMb / 1024) * 1024), small: true, detail: qsTr("installed") })
         return out
     }
 
@@ -199,7 +199,7 @@ SetupStep {
                 key: "memory"
                 iconName: "memory-stick"
                 title: qsTr("Memory for Minecraft")
-                detail: (Settings.systemMemoryMb > 0 ? qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(Math.round(Settings.systemMemoryMb / 512) * 512))
+                detail: (Settings.systemMemoryMb > 0 ? qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(Math.round(Settings.systemMemoryMb / 1024) * 1024))
                         : qsTr("How much memory Minecraft may use. Windows keeps the rest."))
                     + (Setup.memoryAdjusted ? " " + qsTr("Portal chose this from the memory this PC has.") : "")
                 value: Units.memory(Settings.memoryMb)

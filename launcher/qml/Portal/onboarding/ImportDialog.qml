@@ -32,7 +32,8 @@ FocusScope {
             width: parent.width
             compact: true
             showActions: true
-            maxHeight: 460
+            // Room for a few open launchers on a tall window, never taller than the window allows.
+            maxHeight: Math.max(400, Math.min(660, host.height - 210))
             doneLabel: qsTr("Done")
             skipLabel: qsTr("Cancel")
             onFinished: dialog.close()

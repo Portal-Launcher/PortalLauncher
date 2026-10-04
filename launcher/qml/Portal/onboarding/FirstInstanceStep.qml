@@ -15,7 +15,7 @@ SetupStep {
     readonly property string phase: Setup.firstState
     readonly property var chosen: Setup.first
     // Starting the game needs an account.
-    readonly property bool canPlay: Accounts.active !== null
+    readonly property bool canPlay: Accounts.count > 0
     readonly property bool versionKnown: Setup.latestVersion.length > 0
 
     title: qsTr("What do you want to play?")

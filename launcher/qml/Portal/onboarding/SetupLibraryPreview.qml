@@ -3,10 +3,12 @@ import QtQuick.Effects
 import Portal
 
 // A small live view of the app: the real sidebar, top bar and Library page,
-// laid out at full size off screen and shown scaled down. Because it is the
-// real thing, appearance choices show up in it as they are made. The full-size
-// copy is not visible and not enabled, so it takes no input, never holds
-// keyboard focus and is skipped by Tab.
+// laid out at full size and shown scaled down. Because it is the real thing,
+// appearance choices show up in it as they are made. The full-size copy is
+// hidden by the picture taken of it and is not enabled, so it takes no input,
+// never holds keyboard focus and is skipped by Tab. It may not simply be
+// invisible: what becomes visible inside an invisible item (the cards of
+// instances that have just come in) is never drawn into the picture.
 Item {
     id: preview
 
@@ -23,7 +25,6 @@ Item {
         id: world
         width: preview.designWidth
         height: preview.designHeight
-        visible: false
         enabled: false
 
         Rectangle {
@@ -66,6 +67,7 @@ Item {
     ShaderEffectSource {
         id: shot
         sourceItem: world
+        hideSource: true
         live: true
         smooth: true
         mipmap: true

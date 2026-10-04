@@ -16,7 +16,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$Work,
     [Parameter(Mandatory = $true)][string]$Out,
-    [switch]$FromSource
+    [switch]$FromSource,
+    # Run only some of them: fresh, again, returning, import.
+    [string[]]$Only = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,6 +86,7 @@ $launcherFiles = (Get-ChildItem $launchers -Recurse -File | Measure-Object).Coun
 # One file of one instance is held open with no sharing, so its copy fails for real.
 $lockedPath = Join-Path $launchers 'curseforge\minecraft\Instances\RLCraft\mods\sodium-fabric-0.6.13.jar'
 
+if (-not $Only -or $Only -contains 'fresh') {
 'fresh'
 $env:PORTAL_IMPORT_ROOTS = $roots
 $lock = [IO.File]::Open($lockedPath, 'Open', 'ReadWrite', 'None')
@@ -103,6 +106,8 @@ if (-not $r) { Check 'fresh: the launcher wrote results' $false } else {
     Check 'fresh: the other launchers were not changed' ((Get-ChildItem $launchers -Recurse -File | Measure-Object).Count -eq $script:launcherFiles) "$((Get-ChildItem $launchers -Recurse -File | Measure-Object).Count) files"
 }
 
+}
+if (-not $Only -or $Only -contains 'again') {
 'again'
 Remove-Item Env:\PORTAL_IMPORT_ROOTS
 $r = Invoke-Run 'again' $fresh
@@ -113,6 +118,8 @@ if (-not $r) { Check 'again: the launcher wrote results' $false } else {
     Check 'again: the palette opened it' ($a['focus-reopened'].item -eq 'welcomeGo') "focus on $($a['focus-reopened'].item)"
 }
 
+}
+if (-not $Only -or $Only -contains 'returning') {
 'returning'
 & (Join-Path $PSScriptRoot 'make-fixture.ps1') -Out $returning -Count 6 -FirstRun | Out-File (Join-Path $Out 'fixtures.log') -Append -Encoding utf8
 $before = (Get-Instances $returning).Count
@@ -130,6 +137,8 @@ if (-not $r) { Check 'returning: the second start wrote results' $false } else {
     Check 'returning: shown only once' ($a['focus-start'].item -ne 'returningGo') "focus on $($a['focus-start'].item)"
 }
 
+}
+if (-not $Only -or $Only -contains 'import') {
 'import'
 & (Join-Path $PSScriptRoot 'make-fixture.ps1') -Out $importing -Count 3 | Out-File (Join-Path $Out 'fixtures.log') -Append -Encoding utf8
 $before = (Get-Instances $importing).Count
@@ -171,4 +180,5 @@ if (-not $r) { Check 'import-stop: the launcher wrote results' $false } else {
     Check 'import-stop: nothing left in staging' (-not (Test-Path $tmp) -or @(Get-ChildItem $tmp).Count -eq 0)
 }
 
+}
 if ($failed) { "$failed check(s) failed" } else { 'all checks passed' }

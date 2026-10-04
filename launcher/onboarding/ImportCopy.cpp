@@ -100,7 +100,8 @@ CopyReport copyTree(const QString& from, const QString& to, const CopyOptions& o
             report.linkedFiles++;
         } else {
             if (!QFile::copy(it.filePath(), destination)) {
-                report.error = QObject::tr("%1 could not be copied.").arg(QDir::toNativeSeparators(it.filePath()));
+                // The path inside the instance says which file; the whole path would not fit anywhere.
+                report.error = QObject::tr("%1 could not be copied. It may be open in another program.").arg(QDir::toNativeSeparators(relative));
                 return report;
             }
             report.copiedBytes += bytes;

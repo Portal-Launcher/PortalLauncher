@@ -96,7 +96,7 @@ void Setup::wire()
         m_makingVanilla = false;
         if (auto* item = qobject_cast<InstanceItem*>(instance))
             m_first.insert(QStringLiteral("instanceId"), item->instanceId());
-        setFirstProgress(1, tr("In your library. Anything the game still needs is fetched the first time you press Play."));
+        setFirstProgress(1, tr("Anything the game still needs is fetched the first time you press Play."));
         setFirst(QStringLiteral("ready"));
     });
     connect(library, &Library::createFailed, this, [this](const QString& reason) {
@@ -410,7 +410,7 @@ void Setup::watchJob()
     const QString phase = m_job->phase();
     if (phase == QLatin1String("done")) {
         m_first.insert(QStringLiteral("instanceId"), m_job->instanceId());
-        setFirstProgress(1, tr("Downloaded and in your library."));
+        setFirstProgress(1, tr("Downloaded and set up."));
         setFirst(QStringLiteral("ready"));
     } else if (phase == QLatin1String("failed")) {
         setFirst(QStringLiteral("failed"), m_job->error());
@@ -439,7 +439,8 @@ void Setup::playFirst()
 {
     Library* library = m_window->library();
     InstanceItem* item = library->itemFor(m_first.value(QStringLiteral("instanceId")).toString());
-    if (!item || m_firstState != QLatin1String("ready"))
+    // Without an account there is nothing to start the game with; the interface offers Continue instead.
+    if (!item || m_firstState != QLatin1String("ready") || m_window->accounts()->count() == 0)
         return;
     library->launch(item);
     m_firstPlayed = true;

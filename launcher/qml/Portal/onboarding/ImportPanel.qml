@@ -440,7 +440,7 @@ Item {
                                 text: row.candidate.error
                                 role: "small"
                                 color: Theme.warning
-                                wrapMode: Text.WordWrap
+                                wrapMode: Text.Wrap
                                 elide: Text.ElideNone
                             }
                         }
@@ -498,11 +498,17 @@ Item {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             visible: text.length > 0
-            text: panel.backend.notFound.length > 0 ? qsTr("Not on this PC: %1.").arg(panel.backend.notFound.join(", ")) : ""
+            // Every launcher that was looked for, or the first few when the row has no room for all.
+            readonly property var missing: panel.backend.notFound
+            text: missing.length === 0 ? ""
+                : missing.length <= 3 || panel.width >= 900 ? qsTr("Not on this PC: %1.").arg(missing.join(", "))
+                : qsTr("Not on this PC: %1 and %2 more.").arg(missing.slice(0, 2).join(", ")).arg(missing.length - 2)
+            width: Math.min(implicitWidth, panel.width - look.width - 6)
             role: "small"
             color: Theme.textDim
         }
         Button {
+            id: look
             anchors.verticalCenter: parent.verticalCenter
             variant: "ghost"
             size: "sm"
@@ -593,7 +599,7 @@ Item {
                         text: qsTr("%1 was left behind. %2").arg(miss.modelData.name).arg(miss.modelData.reason)
                         role: "small"
                         color: Theme.textMuted
-                        wrapMode: Text.WordWrap
+                        wrapMode: Text.Wrap
                         elide: Text.ElideNone
                         lineHeight: 1.3
                     }
