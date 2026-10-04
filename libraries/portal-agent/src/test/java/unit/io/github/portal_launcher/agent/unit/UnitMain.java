@@ -1,0 +1,475 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.portal_launcher.agent.unit;
+
+import io.github.portal_launcher.agent.FrameMeter;
+import io.github.portal_launcher.agent.Options;
+import io.github.portal_launcher.agent.Timeline;
+import io.github.portal_launcher.agent.Transformer;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.PrintStream;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/**
+ * Checks that call the transformer and the option parser directly, in one JVM. The harness runs this
+ * class on every JDK, so the class files the transformer writes are verified by every JVM's verifier.
+ * Prints PASS or FAIL per check and exits with the number of failures.
+ */
+public final class UnitMain {
+    private static int passed;
+    private static int failed;
+    private static File gameDir;
+
+    private UnitMain() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        gameDir = new File(System.getProperty("unit.game.dir"));
+
+        options();
+        otherClassesAreLeftAlone();
+        failureReturnsOriginalBytes();
+        for (int version : new int[] {Opcodes.V1_5, Opcodes.V1_6, Opcodes.V1_7, Opcodes.V1_8}) {
+            instrumentation("org/lwjgl/glfw/GLFW", version, true);
+            instrumentation("org/lwjgl/opengl/Display", version, true);
+        }
+        instrumentation("org/lwjgl/glfw/GLFW", Opcodes.V1_8, false);
+        timelineEvents();
+        frameMeterText();
+        frameMeterCost();
+
+        System.out.println("UNIT " + passed + " passed, " + failed + " failed on Java " + System.getProperty("java.version"));
+        System.exit(failed == 0 ? 0 : 1);
+    }
+
+    // ---- frame meter ----
+
+    private static void frameMeterText() {
+        check("meter: millis text rounds to two decimals", text(0).equals("0.00") && text(1_000_000).equals("1.00")
+                && text(4_166_667).equals("4.17") && text(12_345_678).equals("12.35") && text(104_999).equals("0.10")
+                && text(1_005_000).equals("1.01") && text(250_000_000).equals("250.00"));
+        long[] gaps = new long[100];
+        for (int i = 0; i < 100; i++) {
+            gaps[i] = (i + 1) * 1_000_000L; // 1 ms to 100 ms
+        }
+        check("meter: nearest rank percentiles", FrameMeter.percentile(gaps, 100, 50) == 50_000_000L
+                && FrameMeter.percentile(gaps, 100, 99) == 99_000_000L && FrameMeter.percentile(gaps, 100, 100) == 100_000_000L);
+        check("meter: percentile of one gap and of none", FrameMeter.percentile(new long[] {7_000_000L}, 1, 99) == 7_000_000L
+                && FrameMeter.percentile(new long[0], 0, 50) == 0);
+        check("meter: a full line", FrameMeter.line(5123, 100, gaps, 100).equals("5123 100 50.00 99.00 100.00"));
+        check("meter: a second without frames", FrameMeter.line(9000, 0, new long[0], 0).equals("9000 0 0.00 0.00 0.00"));
+        check("meter: a second with one frame has no gap", FrameMeter.line(1000, 1, new long[0], 0).equals("1000 1 0.00 0.00 0.00"));
+    }
+
+    private static String text(long nanos) {
+        return FrameMeter.line(0, 1, new long[] {nanos}, 1).split(" ")[4];
+    }
+
+    /** The cost of one swap in the meter, printed so a regression is visible, loosely bounded. */
+    private static void frameMeterCost() throws Exception {
+        java.io.File file = java.io.File.createTempFile("portal-frames-cost", ".txt");
+        try {
+            Timeline timeline = new Timeline(false);
+            java.lang.reflect.Method open = FrameMeter.class.getDeclaredMethod("open", String.class, Timeline.class);
+            open.setAccessible(true);
+            FrameMeter meter = (FrameMeter) open.invoke(null, file.getPath(), timeline);
+            check("meter: opens a temp file", meter != null);
+            if (meter == null) {
+                return;
+            }
+            long best = Long.MAX_VALUE;
+            for (int round = 0; round < 7; round++) {
+                long start = System.nanoTime();
+                for (int i = 0; i < 500_000; i++) {
+                    meter.run();
+                }
+                best = Math.min(best, System.nanoTime() - start);
+            }
+            long perSwap = best / 500_000;
+            System.out.println("UNIT meter cost " + perSwap + " ns per swap on Java " + System.getProperty("java.version"));
+            check("meter: under 1000 ns per swap", perSwap < 1000);
+        } finally {
+            file.delete();
+        }
+    }
+
+    // ---- options ----
+
+    private static void options() {
+        Options defaults = Options.parse(null);
+        check("options: defaults", defaults.timeline && !defaults.gateEnabled()
+                && defaults.gateTimeoutMillis == 600000L && !defaults.expireExit && defaults.problems.isEmpty());
+
+        check("options: empty string is the defaults", Options.parse("").timeline && Options.parse(" , ,").problems.isEmpty());
+
+        Options off = Options.parse("timeline=off");
+        check("options: timeline=off", !off.timeline && !off.gateEnabled());
+
+        Options gate = Options.parse("gate=abc123,gatePort=4711,gateTimeout=2.5,gateExpire=exit,timeline=on,bridgeDir=C:\\x y");
+        check("options: full gate", gate.gateEnabled() && gate.gateToken.equals("abc123") && gate.gatePort == 4711
+                && gate.gateTimeoutMillis == 2500L && gate.expireExit && gate.timeline
+                && "C:\\x y".equals(gate.bridgeDir) && gate.problems.isEmpty());
+
+        Options noPort = Options.parse("gate=abc");
+        check("options: gate without port is ignored", !noPort.gateEnabled() && noPort.problems.size() == 1);
+
+        Options badPort = Options.parse("gate=abc,gatePort=70000");
+        check("options: bad port is ignored", !badPort.gateEnabled() && badPort.problems.size() == 2);
+
+        Options badToken = Options.parse("gate=a b,gatePort=1234");
+        check("options: token with a space is ignored", !badToken.gateEnabled() && badToken.problems.size() == 1);
+
+        Options badTimeout = Options.parse("gate=a,gatePort=1,gateTimeout=-3");
+        check("options: negative timeout falls back to 600", badTimeout.gateEnabled()
+                && badTimeout.gateTimeoutMillis == 600000L && badTimeout.problems.size() == 1);
+        check("options: NaN timeout falls back to 600", Options.parse("gateTimeout=NaN").gateTimeoutMillis == 600000L);
+
+        Options junk = Options.parse("nonsense,color=red,gateExpire=maybe,timeline=sometimes");
+        check("options: junk is reported, defaults stay", junk.timeline && !junk.expireExit && junk.problems.size() == 4);
+
+        check("options: value may contain =", Options.parse("gate=a=b,gatePort=9").gateToken.equals("a=b"));
+
+        Options frames = Options.parse("frames=C:\\x y\\frames=1.txt,timeline=off");
+        check("options: frames path, may hold = and spaces", "C:\\x y\\frames=1.txt".equals(frames.framesFile)
+                && !frames.timeline && frames.problems.isEmpty());
+        check("options: no frames option means no meter", Options.parse(null).framesFile == null
+                && Options.parse("timeline=on").framesFile == null);
+        Options noPath = Options.parse("frames=");
+        check("options: frames without a path is reported", noPath.framesFile == null && noPath.problems.size() == 1);
+    }
+
+    // ---- transformer, classes that must not change ----
+
+    private static void otherClassesAreLeftAlone() throws Exception {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream oldOut = System.out;
+        PrintStream oldErr = System.err;
+        System.setOut(new PrintStream(captured, true));
+        System.setErr(new PrintStream(captured, true));
+        Transformer transformer = new Transformer(new Timeline(false), false, true);
+        List<String> unchanged = new ArrayList<String>();
+        try {
+            byte[] bytes = glfwBytes();
+            for (String name : new String[] {"java/lang/String", "net/minecraft/client/Minecraft",
+                "org/lwjgl/glfw/GLFW$Callback", "org/lwjgl/glfw/GLFWX", "org/lwjgl/opengl/DisplayMode",
+                "org/lwjgl/glfw", "x", "org/lwjgl/opengl/GL11"}) {
+                if (transformer.transform(null, name, null, null, bytes) != null) {
+                    unchanged.add(name);
+                }
+            }
+            if (transformer.transform(null, null, null, null, bytes) != null) {
+                unchanged.add("<null name>");
+            }
+        } finally {
+            System.setOut(oldOut);
+            System.setErr(oldErr);
+        }
+        check("transform: any other class returns null", unchanged.isEmpty(), unchanged.toString());
+        check("transform: any other class prints nothing", captured.size() == 0, captured.toString());
+    }
+
+    private static void failureReturnsOriginalBytes() throws Exception {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream oldErr = System.err;
+        System.setErr(new PrintStream(captured, true));
+        byte[] garbage = {1, 2, 3, 4, 5};
+        byte[] result;
+        try {
+            result = new Transformer(new Timeline(false), false, true).transform(null, "org/lwjgl/glfw/GLFW", null, null, garbage);
+        } finally {
+            System.setErr(oldErr);
+        }
+        check("transform: failure hands back the original bytes", result == garbage);
+        String[] lines = captured.toString().trim().split("\\r?\\n");
+        check("transform: failure prints exactly one warning", lines.length == 1 && lines[0].startsWith("[portal] warning: "),
+                captured.toString());
+    }
+
+    // ---- transformer, the two target classes ----
+
+    private static void instrumentation(String className, int version, boolean frameHooks) throws Exception {
+        String label = className.substring(className.lastIndexOf('/') + 1) + " v" + (version & 0xFFFF)
+                + (frameHooks ? "" : " without frame hooks");
+        byte[] original = retarget(classBytes(className), version);
+        Transformer transformer = new Transformer(new Timeline(false), false, frameHooks);
+
+        byte[] changed = transformer.transform(null, className, null, null, original);
+        check("transform " + label + ": class is rewritten", changed != null && !Arrays.equals(changed, original));
+        if (changed == null) {
+            return;
+        }
+
+        boolean glfw = className.endsWith("GLFW");
+        String createName = glfw ? "glfwCreateWindow" : "create";
+        String frameName = glfw ? "glfwSwapBuffers" : "update";
+        Shape shape = Shape.of(changed);
+        Shape before = Shape.of(original);
+
+        check("transform " + label + ": hook methods are private static synthetic",
+                shape.hookFlags.get("portal$windowCreate") != null
+                        && (shape.hookFlags.get("portal$windowCreate") & (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC))
+                        == (Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC)
+                        && (shape.hookFlags.containsKey("portal$frame") == frameHooks));
+        check("transform " + label + ": only the hooks were added",
+                shape.methodCount == before.methodCount + (frameHooks ? 2 : 1) && shape.fieldCount == before.fieldCount);
+        check("transform " + label + ": every create method starts with the hook call",
+                shape.firstCallOf(createName, "portal$windowCreate") == before.countOf(createName) && before.countOf(createName) > 0);
+        // Display.update() calls update(true), so only update(boolean) is hooked or a frame would count twice
+        check("transform " + label + ": every frame method starts with the hook call or is untouched",
+                frameHooks
+                        ? shape.firstCallOf(frameName, "portal$frame") == (glfw ? before.countOf(frameName) : 1)
+                        : shape.firstCallOf(frameName, "portal$frame") == 0);
+
+        check("transform " + label + ": second pass changes nothing", transformer.transform(null, className, null, null, changed) == null);
+
+        // load it with the verifier on and run it: the hook has no bridge here and must stay silent
+        Class<?> loaded = new Loader().define(className.replace('/', '.'), changed);
+        PrintStream oldOut = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true));
+        try {
+            Object result = null;
+            if (glfw) {
+                result = loaded.getMethod("glfwCreateWindow", int.class, int.class, CharSequence.class, long.class, long.class)
+                        .invoke(null, 1, 1, "t", 0L, 0L);
+                Method swap = loaded.getMethod("glfwSwapBuffers", long.class);
+                swap.invoke(null, 1L);
+                swap.invoke(null, 1L);
+                check("transform " + label + ": behaviour is unchanged", Long.valueOf(42L).equals(result)
+                        && Integer.valueOf(2).equals(loaded.getMethod("swaps").invoke(null)));
+            } else {
+                loaded.getMethod("create").invoke(null);
+                loaded.getMethod("update").invoke(null);
+                loaded.getMethod("update", boolean.class).invoke(null, true);
+                check("transform " + label + ": behaviour is unchanged", true);
+            }
+        } catch (Throwable t) {
+            check("transform " + label + ": behaviour is unchanged", false, t.toString());
+        } finally {
+            System.setOut(oldOut);
+        }
+    }
+
+    /** Class bytes of the fake game class, with the class version and frames adapted. */
+    private static byte[] retarget(byte[] bytes, final int version) {
+        ClassReader reader = new ClassReader(bytes);
+        ClassWriter writer = new ClassWriter(0);
+        // classes before version 50 carry no stack map frames at all
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+            @Override
+            public void visit(int v, int access, String name, String signature, String superName, String[] interfaces) {
+                super.visit(version, access, name, signature, superName, interfaces);
+            }
+        }, version < Opcodes.V1_6 ? ClassReader.SKIP_FRAMES : 0);
+        return writer.toByteArray();
+    }
+
+    private static byte[] glfwBytes() throws Exception {
+        return classBytes("org/lwjgl/glfw/GLFW");
+    }
+
+    private static byte[] classBytes(String name) throws Exception {
+        return Files.readAllBytes(new File(gameDir, name + ".class").toPath());
+    }
+
+    private static final class Loader extends ClassLoader {
+        Loader() {
+            super(UnitMain.class.getClassLoader());
+        }
+
+        Class<?> define(String name, byte[] bytes) {
+            return defineClass(name, bytes, 0, bytes.length);
+        }
+    }
+
+    /** What a class looks like from the outside, read with the unrelocated ASM. */
+    private static final class Shape {
+        int methodCount;
+        int fieldCount;
+        final java.util.Map<String, Integer> hookFlags = new java.util.HashMap<String, Integer>();
+        // method name to the target of its first instruction, one entry per overload
+        final List<String[]> firstCalls = new ArrayList<String[]>();
+
+        static Shape of(byte[] bytes) {
+            final Shape shape = new Shape();
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                private String owner;
+
+                @Override
+                public void visit(int version, int access, String name, String signature, String superName, String[] interfaces) {
+                    owner = name;
+                }
+
+                @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String name, String descriptor, String signature, Object value) {
+                    shape.fieldCount++;
+                    return null;
+                }
+
+                @Override
+                public MethodVisitor visitMethod(int access, final String name, String descriptor, String signature, String[] exceptions) {
+                    shape.methodCount++;
+                    if (name.startsWith("portal$")) {
+                        shape.hookFlags.put(name, access);
+                    }
+                    final String[] entry = {name, null};
+                    shape.firstCalls.add(entry);
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitMethodInsn(int opcode, String o, String n, String d, boolean itf) {
+                            if (entry[1] == null) {
+                                entry[1] = opcode == Opcodes.INVOKESTATIC && o.equals(owner) ? n : "other";
+                            }
+                        }
+
+                        @Override
+                        public void visitInsn(int opcode) {
+                            if (entry[1] == null) {
+                                entry[1] = "insn";
+                            }
+                        }
+
+                        @Override
+                        public void visitFieldInsn(int opcode, String o, String n, String d) {
+                            if (entry[1] == null) {
+                                entry[1] = "field";
+                            }
+                        }
+
+                        @Override
+                        public void visitVarInsn(int opcode, int var) {
+                            if (entry[1] == null) {
+                                entry[1] = "var";
+                            }
+                        }
+
+                        @Override
+                        public void visitJumpInsn(int opcode, org.objectweb.asm.Label label) {
+                            if (entry[1] == null) {
+                                entry[1] = "jump";
+                            }
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            return shape;
+        }
+
+        int countOf(String method) {
+            int n = 0;
+            for (String[] entry : firstCalls) {
+                if (entry[0].equals(method)) {
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        int firstCallOf(String method, String hook) {
+            int n = 0;
+            for (String[] entry : firstCalls) {
+                if (entry[0].equals(method) && hook.equals(entry[1])) {
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+
+    // ---- timeline events from class names ----
+
+    private static void timelineEvents() throws Exception {
+        byte[] none = new byte[] {0};
+        final ClassLoader system = ClassLoader.getSystemClassLoader();
+        final ClassLoader other = new ClassLoader(null) {
+        };
+
+        for (String title : new String[] {"net/minecraft/client/gui/screens/TitleScreen", "net/minecraft/class_442",
+            "net/minecraft/client/gui/screen/MainMenuScreen", "net/minecraft/client/gui/GuiMainMenu"}) {
+            check("timeline: title screen name " + title, run(system, none, title).contains("title-screen"));
+        }
+        for (String notTitle : new String[] {"net/minecraft/client/gui/screen/TitleScreen", "net/minecraft/class_443",
+            "net/minecraft/client/gui/screens/TitleScreenX", "com/example/TitleScreen"}) {
+            check("timeline: not a title screen name " + notTitle, !run(system, none, notTitle).contains("title-screen"));
+        }
+
+        check("timeline: vanilla main fires main-class and loader-ready",
+                run(system, none, "net/minecraft/client/main/Main").equals(Arrays.asList("main-class", "loader-ready")));
+        check("timeline: modded main classes fire main-class",
+                run(system, none, "net/fabricmc/loader/impl/launch/knot/KnotClient").equals(Arrays.asList("main-class"))
+                        && run(system, none, "org/quiltmc/loader/impl/launch/knot/KnotClient").equals(Arrays.asList("main-class"))
+                        && run(system, none, "cpw/mods/bootstraplauncher/BootstrapLauncher").equals(Arrays.asList("main-class"))
+                        && run(system, none, "net/minecraft/launchwrapper/Launch").equals(Arrays.asList("main-class")));
+
+        Timeline timeline = new Timeline(true);
+        Transformer transformer = new Transformer(timeline, true, true);
+        List<String> seen = new ArrayList<String>();
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream oldOut = System.out;
+        System.setOut(new PrintStream(captured, true));
+        try {
+            transformer.transform(system, "net/fabricmc/loader/impl/launch/knot/KnotClient", null, null, none);
+            transformer.transform(system, "net/minecraft/client/EarlyProbe", null, null, none);
+            seen.add("after system-defined probe: " + timeline.fired(Timeline.LOADER_READY));
+            transformer.transform(other, "net/minecraft/client/main/Main", null, null, none);
+            seen.add("after game loader: " + timeline.fired(Timeline.LOADER_READY));
+            transformer.transform(other, "net/minecraft/client/Minecraft", null, null, none);
+            transformer.transform(system, "net/fabricmc/loader/impl/launch/knot/KnotClient", null, null, none);
+        } finally {
+            System.setOut(oldOut);
+        }
+        check("timeline: with a mod loader only a game loader makes loader-ready",
+                seen.equals(Arrays.asList("after system-defined probe: false", "after game loader: true")), seen.toString());
+        String[] lines = captured.toString().trim().split("\\r?\\n");
+        boolean format = true;
+        for (String line : lines) {
+            format &= line.matches("\\[portal\\] [a-z-]+ \\d+");
+        }
+        check("timeline: markers are exactly [portal] name millis, once each", format && lines.length == 2
+                && lines[0].startsWith("[portal] main-class ") && lines[1].startsWith("[portal] loader-ready "), captured.toString());
+    }
+
+    /** Event names printed when the transformer is shown one class. */
+    private static List<String> run(ClassLoader loader, byte[] bytes, String name) {
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream oldOut = System.out;
+        System.setOut(new PrintStream(captured, true));
+        try {
+            new Transformer(new Timeline(true), true, true).transform(loader, name, null, null, bytes);
+        } finally {
+            System.setOut(oldOut);
+        }
+        List<String> events = new ArrayList<String>();
+        for (String line : captured.toString().split("\\r?\\n")) {
+            String[] parts = line.split(" ");
+            if (parts.length == 3 && parts[0].equals("[portal]")) {
+                events.add(parts[1]);
+            }
+        }
+        return events;
+    }
+
+    private static void check(String name, boolean condition) {
+        check(name, condition, "");
+    }
+
+    private static void check(String name, boolean condition, String detail) {
+        if (condition) {
+            passed++;
+            System.out.println("PASS " + name);
+        } else {
+            failed++;
+            System.out.println("FAIL " + name + (detail.isEmpty() ? "" : ": " + detail));
+        }
+    }
+}

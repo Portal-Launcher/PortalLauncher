@@ -1,0 +1,433 @@
+{
+    "meaning": "mods -> slug -> loader -> game version -> the best build type found (release, beta or alpha)",
+    "minecraft": {
+        "fabric": [
+            "1.20.1",
+            "1.21.1",
+            "1.21.11",
+            "26.3"
+        ],
+        "forge": [
+            "1.16.5",
+            "1.18.2",
+            "1.19.2",
+            "1.20.1"
+        ],
+        "neoforge": [
+            "1.20.1",
+            "1.21.1",
+            "1.21.11",
+            "26.3"
+        ],
+        "quilt": [
+            "1.20.1",
+            "1.21.1",
+            "1.21.11",
+            "26.3"
+        ]
+    },
+    "mods": {
+        "badoptimizations": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "c2me-fabric": {
+            "fabric": {
+                "1.20.1": "alpha",
+                "1.21.1": "alpha",
+                "1.21.11": "alpha",
+                "26.3": "alpha"
+            },
+            "quilt": {
+                "1.20.1": "alpha",
+                "1.21.1": "alpha",
+                "1.21.11": "alpha",
+                "26.3": "alpha"
+            }
+        },
+        "canary": {
+            "forge": {
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release"
+            }
+        },
+        "dashloader": {
+            "fabric": {
+                "1.20.1": "beta",
+                "1.21.1": "beta"
+            },
+            "quilt": {
+                "1.20.1": "beta",
+                "1.21.1": "beta"
+            }
+        },
+        "distanthorizons": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "embeddium": {
+            "fabric": {
+                "1.20.1": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release"
+            },
+            "quilt": {
+                "1.20.1": "release"
+            }
+        },
+        "entityculling": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "ferrite-core": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "immediatelyfast": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "iris": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "neoforge": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "ixeris": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "krypton": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "lithium": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "neoforge": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "memoryleakfix": {
+            "fabric": {
+                "1.20.1": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release"
+            },
+            "quilt": {
+                "1.20.1": "release"
+            }
+        },
+        "modernfix": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release"
+            },
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release",
+                "1.21.1": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release"
+            }
+        },
+        "moreculling": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "neoforge": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "nvidium": {
+            "fabric": {
+                "1.20.1": "beta",
+                "1.21.1": "release",
+                "1.21.11": "beta",
+                "26.3": "beta"
+            },
+            "quilt": {
+                "1.20.1": "beta",
+                "1.21.1": "release",
+                "1.21.11": "beta",
+                "26.3": "beta"
+            }
+        },
+        "oculus": {
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release"
+            }
+        },
+        "rubidium": {
+            "forge": {
+                "1.16.5": "release",
+                "1.18.2": "release",
+                "1.19.2": "release",
+                "1.20.1": "release"
+            },
+            "neoforge": {
+                "1.20.1": "release"
+            }
+        },
+        "scalablelux": {
+            "fabric": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "alpha"
+            },
+            "neoforge": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "alpha"
+            },
+            "quilt": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "alpha"
+            }
+        },
+        "sodium": {
+            "fabric": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "neoforge": {
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            },
+            "quilt": {
+                "1.20.1": "release",
+                "1.21.1": "release",
+                "1.21.11": "release",
+                "26.3": "release"
+            }
+        },
+        "starlight": {
+            "fabric": {
+                "1.20.1": "release"
+            },
+            "quilt": {
+                "1.20.1": "release"
+            }
+        },
+        "voxy": {
+            "fabric": {
+                "1.21.11": "beta"
+            },
+            "quilt": {
+                "1.21.11": "beta"
+            }
+        }
+    },
+    "source": "Modrinth API v2, public GETs, see tests/testdata/modrinth/index.json",
+    "verifiedOn": "2026-10-03"
+}

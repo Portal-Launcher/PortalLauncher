@@ -40,6 +40,8 @@ class LauncherPartLaunch : public LaunchStep {
     void on_state(LoggedProcess::State state);
 
    private:
+    void portalFinished();
+
     LoggedProcess m_process;
     QString m_command;
     AuthSessionPtr m_session;
@@ -47,4 +49,5 @@ class LauncherPartLaunch : public LaunchStep {
     MinecraftTarget::Ptr m_targetToJoin;
 
     bool mayProceed = false;
+    bool m_portalFinished = false;
 };
