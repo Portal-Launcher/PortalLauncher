@@ -80,6 +80,7 @@
 #include "ui/pages/global/MinecraftPage.h"
 #include "ui/pages/global/ProxyPage.h"
 
+#include "onboarding/FirstRunDefaults.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
@@ -1304,6 +1305,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
 bool Application::createSetupWizard()
 {
+    // The new window has a first run of its own; this wizard belongs to the classic one.
+    if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool()) {
+        Onboarding::applyDefaultsInsteadOfWizard();
+        return false;
+    }
     bool javaRequired = [this]() {
         if (BuildConfig.JAVA_DOWNLOADER_ENABLED && settings()->get("AutomaticJavaDownload").toBool()) {
             return false;

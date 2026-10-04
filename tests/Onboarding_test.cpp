@@ -68,6 +68,13 @@ class OnboardingTest : public QObject {
         QCOMPARE(decide({ "fresh", 12, 1 }), Variant::None);
     }
 
+    void aFlowLeftHalfwayComesBack()
+    {
+        // An instance may exist by then; it is still the full flow that was interrupted.
+        QCOMPARE(decide({ kStarted, 0, 0 }), Variant::Fresh);
+        QCOMPARE(decide({ kStarted, 1, 1 }), Variant::Fresh);
+    }
+
     void anUnknownMarkIsTreatedAsNothingShown()
     {
         QCOMPARE(decide({ "something else", 0, 0 }), Variant::Fresh);
@@ -80,47 +87,60 @@ class OnboardingTest : public QObject {
 
     void memoryOnCommonMachines_data()
     {
-        QTest::addColumn<quint64>("totalMb");
-        QTest::addColumn<int>("minMb");
-        QTest::addColumn<int>("maxMb");
-        QTest::addColumn<int>("recommended");
-        QTest::newRow("4 GB") << quint64(4096) << 1024 << 2048 << 2048;
-        QTest::newRow("8 GB") << quint64(8192) << 1024 << 6144 << 4096;
-        QTest::newRow("16 GB") << quint64(16384) << 1024 << 12288 << 8192;
-        QTest::newRow("32 GB") << quint64(32768) << 1024 << 16384 << 8192;
-        QTest::newRow("64 GB") << quint64(65536) << 1024 << 16384 << 8192;
-        QTest::newRow("12 GB") << quint64(12288) << 1024 << 9216 << 6144;
+        QTest::addColumn<qint64>("ramMb");
+        QTest::addColumn<int>("stockMb");
+        QTest::addColumn<int>("written");
+        // The stock setting is 4 GB from 6 GB of memory up, and two thirds of it below.
+        QTest::newRow("4 GB") << qint64(4096) << 2730 << 3072;
+        QTest::newRow("8 GB") << qint64(8192) << 4096 << 3072;
+        QTest::newRow("16 GB") << qint64(16384) << 4096 << 3072;
+        QTest::newRow("32 GB") << qint64(32768) << 4096 << 6144;
+        QTest::newRow("64 GB") << qint64(65536) << 4096 << 6144;
     }
 
     void memoryOnCommonMachines()
     {
-        QFETCH(quint64, totalMb);
-        QFETCH(int, minMb);
-        QFETCH(int, maxMb);
-        QFETCH(int, recommended);
-        const MemoryAdvice advice = adviseMemory(totalMb);
-        QCOMPARE(advice.minMb, minMb);
-        QCOMPARE(advice.maxMb, maxMb);
-        QCOMPARE(advice.recommendedMb, recommended);
-        QVERIFY(advice.known());
+        QFETCH(qint64, ramMb);
+        QFETCH(int, stockMb);
+        QFETCH(int, written);
+        QCOMPARE(firstRunMemory(ramMb, stockMb, stockMb), written);
     }
 
-    void memoryIsAlwaysInsideTheSliderAndInSteps()
+    void memoryNeverAsksForMoreThanThePcCanGive()
     {
-        for (quint64 total = 1024; total <= 131072; total += 256) {
-            const MemoryAdvice advice = adviseMemory(total);
-            QVERIFY2(advice.recommendedMb >= advice.minMb && advice.recommendedMb <= advice.maxMb, qPrintable(QString::number(total)));
-            QVERIFY(advice.minMb <= advice.maxMb);
-            QCOMPARE(advice.recommendedMb % 512, 0);
-            QCOMPARE(advice.maxMb % 512, 0);
-            // The PC keeps room: never more than the memory it has.
-            QVERIFY(quint64(advice.maxMb) <= std::max<quint64>(total, 1024));
+        for (qint64 ram = 1024; ram <= 131072; ram += 256) {
+            const int stock = 4096;
+            const int wanted = firstRunMemory(ram, stock, stock);
+            if (wanted == 0)
+                continue;
+            QVERIFY2(wanted >= 1024, qPrintable(QString::number(ram)));
+            // A quarter of the memory stays with the system, except on a PC too small for that.
+            QVERIFY2(wanted <= std::max<qint64>(1024, ram * 3 / 4 + 256), qPrintable(QString::number(ram)));
+            QCOMPARE(wanted % 512, 0);
         }
     }
 
-    void unknownMemoryGivesNoAdvice()
+    void aSmallPcGetsLessThanTheUsualAdvice()
     {
-        QVERIFY(!adviseMemory(0).known());
+        // The usual advice for 2 GB is 3 GB, which the PC does not have.
+        QCOMPARE(firstRunMemory(2048, 1365, 1365), 1536);
+    }
+
+    void aChosenMemorySettingStays()
+    {
+        QCOMPARE(firstRunMemory(32768, 12288, 4096), 0);
+        QCOMPARE(firstRunMemory(32768, 2048, 4096), 0);
+    }
+
+    void unknownMemoryWritesNothing()
+    {
+        QCOMPARE(firstRunMemory(0, 4096, 4096), 0);
+        QCOMPARE(firstRunMemory(512, 341, 341), 0);
+    }
+
+    void adviceThatMatchesTheSettingWritesNothing()
+    {
+        QCOMPARE(firstRunMemory(32768, 6144, 6144), 0);
     }
 
     // What replaces the widget wizard

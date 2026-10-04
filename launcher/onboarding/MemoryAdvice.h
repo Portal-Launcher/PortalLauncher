@@ -5,24 +5,14 @@
 
 namespace Onboarding {
 
-// How much memory Minecraft can sensibly be given on a PC, all in MiB and in
-// steps of 512 so a slider lands on round numbers.
-struct MemoryAdvice {
-    int minMb = 0;
-    int maxMb = 0;
-    int recommendedMb = 0;
-
-    // False when the PC's memory could not be read; the existing setting stays.
-    bool known() const { return recommendedMb > 0; }
-};
-
-// totalMb is the installed memory, 0 when unknown.
-//  - Windows and the rest of the PC keep at least 2 GB, or a quarter of the
-//    memory when that is more, so the slider stops short of the total.
-//  - Beyond 16 GB a game heap rarely helps and long garbage collections start
-//    to cost more than they save, so the slider stops there.
-//  - The recommendation is half the memory, between 2 and 8 GB, and always
-//    inside the slider.
-MemoryAdvice adviseMemory(quint64 totalMb);
+// The memory a first run gives Minecraft, in MiB, or 0 to leave the setting as
+// it is. The numbers come from the same advice the settings page shows
+// (PortalSettings::memoryAdvice); this only decides whether to write one.
+//  - ramMb is the installed memory, 0 when the system would not say: nothing is written.
+//  - currentMb is the setting now and stockMb what the launcher starts with. When
+//    they differ somebody chose the value, and it stays.
+//  - The advice can be more than a small PC has to give, so it is kept under
+//    three quarters of the memory and never under 1 GB.
+int firstRunMemory(qint64 ramMb, int currentMb, int stockMb);
 
 }  // namespace Onboarding

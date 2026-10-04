@@ -1406,6 +1406,10 @@ SET(LAUNCHER_SOURCES
     onboarding/ImportSources.h
     onboarding/MemoryAdvice.cpp
     onboarding/MemoryAdvice.h
+    onboarding/Hardware.cpp
+    onboarding/Hardware.h
+    ui/shell/OnboardingImport.cpp
+    ui/shell/OnboardingImport.h
 )
 
 if (APPLE)

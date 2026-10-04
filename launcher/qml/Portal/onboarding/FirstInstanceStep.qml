@@ -6,33 +6,42 @@ import Portal.Backend
 import "Units.js" as Units
 
 // Something to play before setup ends: plain Minecraft in one click, one of
-// six popular modpacks, or nothing. Choosing shows the download; the way
-// forward becomes Play.
+// the most downloaded modpacks, or nothing. Plain Minecraft is made by the
+// library, a pack is installed by Discover; choosing shows how far that is,
+// and the way forward becomes Play for someone who is signed in.
 SetupStep {
     id: step
 
     readonly property string phase: Setup.firstState
     readonly property var chosen: Setup.first
+    // Starting the game needs an account.
+    readonly property bool canPlay: Accounts.active !== null
+    readonly property bool versionKnown: Setup.latestVersion.length > 0
 
     title: qsTr("What do you want to play?")
     lead: phase === "idle" ? qsTr("Pick one and Portal sets it up now. Each setup like this is called an instance; you can have as many as you like.")
-        : phase === "ready" ? qsTr("%1 is ready. It is in your library whenever you want it.").arg(chosen ? chosen.name : "")
+        : phase === "ready" ? (canPlay ? qsTr("%1 is ready. It is in your library whenever you want it.") : qsTr("%1 is in your library. Sign in from the sidebar when you want to play it.")).arg(chosen ? chosen.name : "")
+        : phase === "failed" ? qsTr("%1 could not be set up. Pick something else, or carry on and try again later.").arg(chosen ? chosen.name : "")
         : qsTr("Setting up %1. No need to wait here; it finishes on its own.").arg(chosen ? chosen.name : "")
-    primaryLabel: qsTr("Play")
-    primaryIcon: "play"
-    primaryShown: phase !== "idle"
+    primaryLabel: canPlay ? qsTr("Play") : qsTr("Continue")
+    primaryIcon: canPlay ? "play" : ""
+    primaryShown: phase === "ready" || (phase === "downloading" && canPlay)
     primaryEnabled: phase === "ready"
-    secondaryLabel: phase === "idle" ? "" : phase === "ready" ? qsTr("Not now") : qsTr("Continue without waiting")
+    secondaryLabel: phase === "idle" ? "" : phase === "failed" ? qsTr("Continue") : phase === "ready" ? (canPlay ? qsTr("Not now") : "") : qsTr("Continue without waiting")
     bodyNatural: phase === "idle" ? choices.height : job.height
 
     function primary() {
         if (phase === "idle") {
-            Setup.createFirst("")
+            if (versionKnown)
+                Setup.createFirst("")
         } else if (phase === "ready") {
-            Setup.playFirst()
+            if (canPlay)
+                Setup.playFirst()
             host.next()
         }
     }
+
+    Component.onCompleted: Setup.loadPacks()
 
     function secondary() {
         host.next()
@@ -127,8 +136,9 @@ SetupStep {
             width: choices.firstWidth
             height: parent.height
             focus: true
-            Accessible.name: qsTr("Play Minecraft %1 now").arg(Setup.latestVersion)
-            Keys.onRightPressed: packGrid.itemAt(0).forceActiveFocus(Qt.TabFocusReason)
+            enabled: step.versionKnown
+            Accessible.name: step.versionKnown ? qsTr("Set up Minecraft %1 now").arg(Setup.latestVersion) : qsTr("Minecraft")
+            Keys.onRightPressed: (packGrid.count > 0 ? packGrid.itemAt(0) : own).forceActiveFocus(Qt.TabFocusReason)
             onClicked: Setup.createFirst("")
 
             // the words under the art take what they need, the art takes the rest
@@ -179,14 +189,16 @@ SetupStep {
 
                 Label {
                     width: parent.width - 44
-                    text: qsTr("Minecraft %1").arg(Setup.latestVersion)
+                    text: step.versionKnown ? qsTr("Minecraft %1").arg(Setup.latestVersion) : qsTr("Minecraft")
                     role: "heading"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("The newest release with nothing added. One click, about a minute.")
+                    text: step.versionKnown ? qsTr("The newest release with nothing added, in one click.")
+                        : Catalog.loading ? qsTr("Fetching the list of versions.")
+                        : qsTr("The list of versions could not be fetched. Check the connection; you can make an instance later from the library.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -219,7 +231,7 @@ SetupStep {
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("Six that people play most. Mods, settings and Java all come with it.")
+                    text: qsTr("The most downloaded right now. Its mods and settings come with it.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -232,7 +244,29 @@ SetupStep {
                 x: 16
                 y: packsHead.y + packsHead.height + 14
                 width: parent.width - 32
-                height: grid.height
+                // Two rows of tiles, whether or not the list has arrived.
+                height: Math.max(grid.height, 2 * (Math.round(packs.tileWidth * 9 / 16) + 46) + 12)
+
+                Row {
+                    visible: Setup.packsState !== "ready"
+                    anchors.centerIn: parent
+                    spacing: 10
+
+                    Spinner {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Setup.packsState !== "error"
+                        size: 16
+                        running: visible
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, gridBox.width - 40)
+                        text: Setup.packsState === "error" ? qsTr("The pack sites could not be reached. Discover has them once you are online.") : qsTr("Fetching the list")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                }
 
                 Grid {
                     id: grid
@@ -259,13 +293,13 @@ SetupStep {
                             onClicked: Setup.createFirst(modelData.packId)
                             Keys.onReturnPressed: clicked()
                             Keys.onEnterPressed: clicked()
-                            Keys.onRightPressed: (index < 5 ? packGrid.itemAt(index + 1) : own).forceActiveFocus(Qt.TabFocusReason)
-                            Keys.onLeftPressed: (index > 0 ? packGrid.itemAt(index - 1) : vanilla).forceActiveFocus(Qt.TabFocusReason)
-                            Keys.onDownPressed: packGrid.itemAt(Math.min(5, index + 3)).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onRightPressed: (index < packGrid.count - 1 ? packGrid.itemAt(index + 1) : own).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onLeftPressed: (index > 0 ? packGrid.itemAt(index - 1) : vanilla.enabled ? vanilla : tile).forceActiveFocus(Qt.TabFocusReason)
+                            Keys.onDownPressed: packGrid.itemAt(Math.min(packGrid.count - 1, index + 3)).forceActiveFocus(Qt.TabFocusReason)
                             Keys.onUpPressed: packGrid.itemAt(Math.max(0, index - 3)).forceActiveFocus(Qt.TabFocusReason)
 
                             Accessible.role: Accessible.Button
-                            Accessible.name: qsTr("%1, Minecraft %2, %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader)
+                            Accessible.name: modelData.mcVersion.length > 0 ? qsTr("%1, Minecraft %2, %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader) : modelData.name
 
                             Behavior on scale {
                                 NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -283,7 +317,6 @@ SetupStep {
                                     height: Math.round(width * 9 / 16)
                                     radius: Theme.radius
                                     source: tile.modelData.cover
-                                    pixelated: true
                                     decodeSize: Qt.size(384, 216)
                                     zoom: tile.hovered ? 1.08 : 1
                                     scrim: tile.hovered ? 0.5 : 0.1
@@ -303,11 +336,11 @@ SetupStep {
                                     border.color: tile.hovered ? Theme.accent : Theme.line
                                 }
                                 StatusPill {
-                                    visible: tile.hovered
+                                    visible: tile.hovered && tile.modelData.downloads > 0
                                     anchors.right: art.right
                                     anchors.bottom: art.bottom
                                     anchors.margins: 6
-                                    text: Units.bytes(tile.modelData.bytes)
+                                    text: Units.downloads(tile.modelData.downloads)
                                     tone: "#ffffff"
                                     iconName: "download"
                                 }
@@ -352,7 +385,7 @@ SetupStep {
             width: parent.width - x
             height: parent.height
             Accessible.name: qsTr("I'll set this up myself")
-            Keys.onLeftPressed: packGrid.itemAt(5).forceActiveFocus(Qt.TabFocusReason)
+            Keys.onLeftPressed: (packGrid.count > 0 ? packGrid.itemAt(packGrid.count - 1) : vanilla).forceActiveFocus(Qt.TabFocusReason)
             onClicked: step.host.next()
 
             // The quiet option has the same build as the first card: art on top,
@@ -463,7 +496,7 @@ SetupStep {
             width: Math.round(height * 16 / 9)
             radius: Theme.radiusLg
             source: step.chosen ? step.chosen.cover : ""
-            pixelated: true
+            pixelated: step.chosen !== null && !step.chosen.pack
             decodeSize: Qt.size(384, 216)
         }
 
@@ -498,12 +531,6 @@ SetupStep {
                     role: "meta"
                     color: step.chosen ? Theme.loaderColor(step.chosen.loader) : Theme.textDim
                 }
-                Label {
-                    visible: step.chosen !== null && step.chosen.modCount > 0
-                    text: step.chosen ? qsTr("%1 mods").arg(step.chosen.modCount) : ""
-                    role: "meta"
-                    color: Theme.textDim
-                }
             }
 
             Column {
@@ -517,13 +544,17 @@ SetupStep {
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: step.phase === "ready"
-                        name: "circle-check"
+                        visible: step.phase === "ready" || step.phase === "failed"
+                        name: step.phase === "ready" ? "circle-check" : "circle-alert"
                         size: 15
-                        color: Theme.positive
+                        color: step.phase === "ready" ? Theme.positive : Theme.danger
                     }
                     Label {
-                        text: step.phase === "ready" ? qsTr("Ready to play") : qsTr("%1 percent").arg(Math.floor(Setup.firstProgress * 100))
+                        // A job that cannot say how far it is gets no made-up number.
+                        text: step.phase === "ready" ? qsTr("In your library")
+                            : step.phase === "failed" ? qsTr("That did not work")
+                            : Setup.firstProgress >= 0 ? qsTr("%1 percent").arg(Math.floor(Setup.firstProgress * 100))
+                            : qsTr("Working on it")
                         role: "title"
                         tabular: true
                     }
@@ -531,12 +562,14 @@ SetupStep {
                 ProgressBar {
                     width: parent.width
                     height: 6
-                    value: Setup.firstProgress
+                    visible: step.phase !== "failed"
+                    indeterminate: step.phase === "downloading" && Setup.firstProgress < 0
+                    value: step.phase === "ready" ? 1 : Math.max(0, Setup.firstProgress)
                     tone: step.phase === "ready" ? Theme.positive : Theme.accent
                 }
                 Label {
                     width: parent.width
-                    text: Setup.firstDetail
+                    text: step.phase === "failed" ? Setup.firstError : Setup.firstDetail
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
@@ -545,55 +578,17 @@ SetupStep {
                 }
             }
 
-            Flow {
-                anchors.bottom: parent.bottom
-                width: parent.width - undo.width - 12
-                spacing: 14
-
-                Repeater {
-                    model: Setup.firstParts
-
-                    Row {
-                        id: part
-                        required property var modelData
-                        spacing: 6
-
-                        Item {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 14
-                            height: 14
-
-                            Spinner {
-                                anchors.centerIn: parent
-                                size: 12
-                                visible: part.modelData.state === "active"
-                                running: visible
-                            }
-                            Icon {
-                                anchors.centerIn: parent
-                                visible: part.modelData.state !== "active"
-                                name: part.modelData.state === "done" ? "check" : "circle"
-                                size: part.modelData.state === "done" ? 13 : 7
-                                color: part.modelData.state === "done" ? Theme.positive : Theme.textDisabled
-                            }
-                        }
-                        Label {
-                            text: part.modelData.label
-                            role: "small"
-                            color: part.modelData.state === "pending" ? Theme.textDim : Theme.textMuted
-                        }
-                    }
-                }
-            }
             Button {
                 id: undo
                 objectName: "chooseAgain"
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: -6
+                // Making an instance cannot be called off; a pack download can.
+                visible: Setup.firstCancellable || step.phase === "failed"
                 variant: "ghost"
                 size: "sm"
-                text: qsTr("Choose something else")
+                text: step.phase === "failed" ? qsTr("Choose something else") : qsTr("Stop and choose something else")
                 onClicked: Setup.cancelFirst()
             }
         }

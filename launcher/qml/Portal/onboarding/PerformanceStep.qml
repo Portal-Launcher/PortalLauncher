@@ -4,17 +4,32 @@ import Portal.Backend
 import "Units.js" as Units
 
 // Nothing is asked here. The step shows what this PC has and what the launcher
-// decided from it; each decision can be changed in place.
+// decided from it; each decision can be changed in place. The decisions are
+// the launcher's own settings, the ones the Settings page shows. What the
+// system would not tell is left out, and so is the runtime boost while this
+// build has none.
 SetupStep {
     id: step
 
     property string editing: ""    // which decision is open: memory, java, boost
 
     readonly property var hw: Setup.hardware
+    readonly property var specList: {
+        const out = []
+        if (hw.cpu)
+            out.push({ icon: "cpu", label: qsTr("Processor"), value: hw.cpu, small: false,
+                       detail: hw.cores > 0 ? qsTr("%1 cores, %2 threads").arg(hw.cores).arg(hw.threads) : hw.threads > 0 ? qsTr("%1 threads").arg(hw.threads) : "" })
+        if (hw.gpu)
+            out.push({ icon: "gpu", label: qsTr("Graphics"), value: hw.gpu, small: false,
+                       detail: hw.vramMb > 0 ? qsTr("%1 of video memory").arg(Units.memory(Math.round(hw.vramMb / 512) * 512)) : "" })
+        if (hw.memoryMb > 0)
+            out.push({ icon: "memory-stick", label: qsTr("Memory"), value: Units.memory(Math.round(hw.memoryMb / 512) * 512), small: true, detail: qsTr("installed") })
+        return out
+    }
 
     title: qsTr("Performance")
     lead: qsTr("No questions here. Portal looked at this PC and set itself up; change anything that looks wrong.")
-    bodyNatural: specs.height + (compact ? 6 : 14) + decisionsPanel.height
+    bodyNatural: specs.height + (specList.length > 0 ? (compact ? 6 : 14) : 0) + decisionsPanel.height
 
     function primary() {
         editing = ""
@@ -124,11 +139,7 @@ SetupStep {
         spacing: 12
 
         Repeater {
-            model: [
-                { icon: "cpu", label: qsTr("Processor"), value: step.hw.cpu, detail: qsTr("%1 cores, %2 threads").arg(step.hw.cores).arg(step.hw.threads) },
-                { icon: "gpu", label: qsTr("Graphics"), value: step.hw.gpu, detail: qsTr("%1 of video memory").arg(Units.memory(step.hw.vramMb)) },
-                { icon: "memory-stick", label: qsTr("Memory"), value: Units.memory(step.hw.memoryMb), detail: qsTr("installed") }
-            ]
+            model: step.specList
 
             Item {
                 id: spec
@@ -137,7 +148,7 @@ SetupStep {
                 required property int index
 
                 // the memory tile says little, so the two long names get the room
-                width: index === 2 ? Math.round((specs.width - 24) * 0.2) : Math.round((specs.width - 24) * 0.4)
+                width: modelData.small ? Math.round((specs.width - 24) * 0.2) : Math.round((specs.width - 24) * 0.4)
                 height: Math.max(step.compact ? 50 : 58, specText.height + 8)
 
                 Icon {
@@ -161,7 +172,7 @@ SetupStep {
                     }
                     Label {
                         width: parent.width
-                        text: spec.modelData.label + ", " + spec.modelData.detail
+                        text: spec.modelData.detail.length > 0 ? spec.modelData.label + ", " + spec.modelData.detail : spec.modelData.label
                         role: "small"
                         color: Theme.textDim
                         wrapMode: Text.WordWrap
@@ -176,7 +187,7 @@ SetupStep {
     Panel {
         id: decisionsPanel
         anchors.top: specs.bottom
-        anchors.topMargin: step.compact ? 6 : 14
+        anchors.topMargin: step.specList.length > 0 ? (step.compact ? 6 : 14) : 0
         width: parent.width
         height: decisions.height
 
@@ -188,12 +199,14 @@ SetupStep {
                 key: "memory"
                 iconName: "memory-stick"
                 title: qsTr("Memory for Minecraft")
-                detail: qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(step.hw.memoryMb))
-                value: Units.memory(Setup.memoryMb)
+                detail: (Settings.systemMemoryMb > 0 ? qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(Math.round(Settings.systemMemoryMb / 512) * 512))
+                        : qsTr("How much memory Minecraft may use. Windows keeps the rest."))
+                    + (Setup.memoryAdjusted ? " " + qsTr("Portal chose this from the memory this PC has.") : "")
+                value: Units.memory(Settings.memoryMb)
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Units.memory(Setup.memoryMb)
+                    text: Units.memory(Settings.memoryMb)
                     role: "title"
                     tabular: true
                     width: 52
@@ -204,48 +217,57 @@ SetupStep {
                     objectName: "memorySlider"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 220
-                    from: Setup.memoryMinMb
-                    to: Setup.memoryMaxMb
+                    // a very small PC has a ceiling under the usual floor
+                    from: Math.min(Settings.memoryFloorMb, Math.max(1024, Settings.memoryCeilingMb - 512))
+                    to: Math.max(Settings.memoryCeilingMb, Settings.memoryMb, from + 512)
                     stepSize: 512
                     snapMode: Slider.SnapAlways
                     Accessible.name: qsTr("Memory for Minecraft")
-                    onMoved: Setup.memoryMb = value
+                    onMoved: Settings.memoryMb = value
 
                     Binding {
                         target: memory
                         property: "value"
-                        value: Setup.memoryMb
+                        value: Settings.memoryMb
                     }
                 }
             }
             Decision {
                 key: "java"
+                last: !boostDecision.visible
                 iconName: "coffee"
                 title: qsTr("Java")
-                detail: qsTr("Each Minecraft version gets the Java it needs the first time you play it. Nothing to install now.")
-                value: Setup.autoJava ? qsTr("Automatic") : qsTr("You manage it")
+                detail: Settings.javaAutomatic ? qsTr("Each Minecraft version gets the Java it needs the first time you play it. Nothing to install now.")
+                    : qsTr("Portal uses the Java you point it to in Settings and downloads none.")
+                value: Settings.javaAutomatic ? qsTr("Automatic") : qsTr("You manage it")
 
                 Segmented {
                     anchors.verticalCenter: parent.verticalCenter
-                    value: Setup.autoJava
+                    value: Settings.javaAutomatic
                     options: [
                         { value: true, label: qsTr("Automatic") },
                         { value: false, label: qsTr("I'll manage it") }
                     ]
-                    onPicked: on => Setup.autoJava = on
+                    onPicked: on => Settings.javaAutomatic = on
                 }
             }
+            // Only when the runtime is part of this build; nothing is promised before then.
             Decision {
+                id: boostDecision
+
+                readonly property bool on: Runtime.available && Runtime.enabled === true
+
                 key: "boost"
                 last: true
+                visible: Runtime.available
                 iconName: "zap"
                 title: qsTr("Runtime boost")
                 detail: qsTr("Starts the game with tuned memory and garbage collection settings, which cuts stutter and load times in modded packs.")
-                value: Setup.runtimeBoost ? qsTr("On") : qsTr("Off")
+                value: on ? qsTr("On") : qsTr("Off")
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Setup.runtimeBoost ? qsTr("On") : qsTr("Off")
+                    text: boostDecision.on ? qsTr("On") : qsTr("Off")
                     role: "title"
                 }
                 Switch {
@@ -253,12 +275,12 @@ SetupStep {
                     objectName: "boostSwitch"
                     anchors.verticalCenter: parent.verticalCenter
                     Accessible.name: qsTr("Runtime boost")
-                    onToggled: Setup.runtimeBoost = checked
+                    onToggled: Runtime.enabled = checked
 
                     Binding {
                         target: boost
                         property: "checked"
-                        value: Setup.runtimeBoost
+                        value: boostDecision.on
                     }
                 }
             }

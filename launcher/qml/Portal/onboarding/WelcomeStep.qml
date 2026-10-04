@@ -68,11 +68,13 @@ SetupStep {
         }
     }
 
-    // Language, already set from the system. Here in case that guess is wrong.
+    // Language, already set from the system. Here in case that guess is wrong,
+    // and only once the launcher knows more than one.
     Row {
         x: 16
         y: 9
         spacing: 8
+        visible: Settings.languages.length > 1
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -84,14 +86,15 @@ SetupStep {
             id: language
             objectName: "languageSelect"
             width: 190
-            model: Setup.languages.map(l => l.name)
+            model: Settings.languages.map(l => l.name)
+            searchable: true
             Accessible.name: qsTr("Language: %1").arg(displayText)
-            onActivated: index => Setup.language = Setup.languages[index].code
+            onActivated: index => Settings.language = Settings.languages[index].code
 
             Binding {
                 target: language
                 property: "currentIndex"
-                value: Math.max(0, Setup.languages.findIndex(l => l.code === Setup.language))
+                value: Math.max(0, Settings.languages.findIndex(l => l.code === Settings.language))
             }
         }
     }

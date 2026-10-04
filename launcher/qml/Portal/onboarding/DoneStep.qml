@@ -16,9 +16,10 @@ SetupStep {
         const parts = []
         if (Setup.account)
             parts.push(qsTr("Signed in as %1.").arg(Setup.account.name))
-        if (Setup.importState === "done" && Setup.importResult)
-            parts.push(Format.count(Setup.importResult.imported, qsTr("1 instance brought in."), qsTr("%1 instances brought in.")))
-        else if (Setup.importState === "running")
+        const bringing = Setup.importer
+        if (bringing.importState === "done" && bringing.importResult && bringing.importResult.imported > 0)
+            parts.push(Format.count(bringing.importResult.imported, qsTr("1 instance brought in."), qsTr("%1 instances brought in.")))
+        else if (bringing.importState === "running")
             parts.push(qsTr("Your instances are still coming in."))
         if (Setup.firstPlayed && Setup.first)
             parts.push(qsTr("%1 is starting.").arg(Setup.first.name))
@@ -100,7 +101,7 @@ SetupStep {
                         role: "title"
                     }
                     Label {
-                        text: qsTr("It finds any instance, mod, setting or action. Try it now.")
+                        text: qsTr("It finds any instance, page, setting or action. Try it now.")
                         color: Theme.textMuted
                     }
                 }

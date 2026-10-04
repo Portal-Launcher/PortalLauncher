@@ -4,20 +4,19 @@ import Portal
 import Portal.Backend
 
 // The two appearance questions a person can answer on sight: light or dark,
-// and which accent. Both apply the moment they are picked.
+// and which accent. Both are the launcher's own settings, the ones the
+// Settings page shows, and the window follows them the moment they change.
 Column {
     id: choices
 
     spacing: 22
 
     function setMode(mode) {
-        Setup.colorMode = mode
-        Theme.dark = mode === "dark" || (mode === "system" && Setup.systemDark)
+        Settings.theme = mode
     }
 
     function setAccent(color) {
-        Setup.accent = color
-        Theme.accent = color
+        Settings.accent = color
     }
 
     Column {
@@ -30,7 +29,7 @@ Column {
         }
         Segmented {
             objectName: "colorMode"
-            value: Setup.colorMode
+            value: Settings.theme
             options: [
                 { value: "dark", icon: "moon", label: qsTr("Dark") },
                 { value: "light", icon: "sun", label: qsTr("Light") },
@@ -52,7 +51,7 @@ Column {
             spacing: 8
 
             Repeater {
-                model: Setup.accents
+                model: Settings.accentChoices
 
                 T.AbstractButton {
                     id: swatch

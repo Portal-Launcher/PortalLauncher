@@ -398,7 +398,7 @@ Item {
                     MenuItem {
                         text: qsTr("Bring in from another launcher")
                         iconName: "arrow-right-left"
-                        onTriggered: page.createRequested("launchers")
+                        onTriggered: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
                     }
                     MenuItem {
                         text: qsTr("Join a friend's shared pack")
@@ -866,7 +866,7 @@ Item {
         Button {
             iconName: "arrow-right-left"
             text: qsTr("Bring in from another launcher")
-            onClicked: page.createRequested("launchers")
+            onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
         }
     }
 

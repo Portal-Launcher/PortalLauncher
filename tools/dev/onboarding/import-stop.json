@@ -1,0 +1,11 @@
+[
+  {"do": "wait", "ms": 3000},
+  {"do": "call", "cmd": "go", "page": "library", "settle": 1500},
+  {"do": "call", "cmd": "onboarding", "variant": "import", "settle": 2500},
+  {"do": "shot", "name": "01-dialog"},
+  {"do": "call", "cmd": "onboarding", "act": "primary", "settle": 250},
+  {"do": "shot", "name": "02-running"},
+  {"do": "call", "cmd": "onboarding", "act": "secondary", "settle": 2500},
+  {"do": "shot", "name": "03-stopped"},
+  {"do": "call", "cmd": "onboarding", "act": "close", "settle": 1000}
+]

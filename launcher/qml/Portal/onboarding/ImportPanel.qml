@@ -10,14 +10,15 @@ import "Units.js" as Units
 // The panel knows nothing about where it is shown. Setup puts it between its
 // own heading and footer and drives it through primary() and secondary(); a
 // dialog turns showActions on and listens for finished() and cancelled().
-// `backend` is anything that offers what Setup offers for this job: launchers,
-// notFound, candidateCount, selectedCount, selectedBytes, copyBytes,
-// importState, importProgress, importCurrent, importResult,
-// setLauncherSelected(), importSelected(), cancelImport() and lookElsewhere().
+// `backend` is the launcher's importer (Setup.importer): launchers, notFound,
+// scanning, candidateCount, selectedCount, selectedBytes, copyBytes, freeBytes,
+// linkAvailable, linkShared, importState, importProgress, importCurrent,
+// importResult, setLauncherSelected(), importSelected(), cancelImport() and
+// lookElsewhere().
 Item {
     id: panel
 
-    property var backend: Setup
+    property var backend: Setup.importer
     // One column, for a narrow host such as a dialog.
     property bool compact: false
     // The tallest the panel may grow when launchers are opened.
@@ -39,6 +40,11 @@ Item {
 
     readonly property string phase: backend.importState
     readonly property bool found: backend.launchers.length > 0
+    // The first look is still on its way.
+    readonly property bool looking: backend.scanning && !found
+    // The drive the library is on has room for what is chosen.
+    readonly property bool fits: backend.freeBytes <= 0 || backend.copyBytes <= backend.freeBytes
+    readonly property var outcome: backend.importResult
     readonly property int chosen: backend.selectedCount
     readonly property bool stacked: compact || width < 640
     readonly property var rows: {
@@ -56,12 +62,13 @@ Item {
     readonly property string lead: found ? qsTr("Portal looked on this PC and found %1 in %2. Choose what comes along.")
                     .arg(Format.count(backend.candidateCount, qsTr("1 instance"), qsTr("%1 instances")))
                     .arg(Format.count(backend.launchers.length, qsTr("1 other launcher"), qsTr("%1 other launchers")))
+                : looking ? qsTr("Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.")
                 : qsTr("Portal looked for other launchers on this PC and found none, so there is nothing to bring in.")
-    readonly property bool starts: found && phase === "idle" && chosen > 0
+    readonly property bool starts: found && phase === "idle" && chosen > 0 && fits
     readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Bring in 1 instance"), qsTr("Bring in %1 instances")) : doneLabel
     readonly property string primaryIcon: starts ? "download" : ""
     // A host with its own buttons waits for a running import; setup lets you go on.
-    readonly property bool primaryEnabled: !(showActions && phase === "running")
+    readonly property bool primaryEnabled: !(showActions && phase === "running") && !(found && phase === "idle" && chosen > 0 && !fits)
     readonly property string secondaryLabel: !found ? "" : phase === "idle" && chosen > 0 ? skipLabel : phase === "running" ? qsTr("Stop") : ""
 
     readonly property real noteHeight: 36
@@ -83,7 +90,7 @@ Item {
         if (starts) {
             backend.importSelected()
         } else if (primaryEnabled) {
-            finished(phase === "done" ? (backend.importResult?.imported ?? 0) : 0)
+            finished(phase === "done" && outcome ? outcome.imported : 0)
         }
     }
 
@@ -119,7 +126,23 @@ Item {
         width: parent.width
         spacing: 14
 
+        Row {
+            visible: panel.looking
+            spacing: 10
+
+            Spinner {
+                anchors.verticalCenter: parent.verticalCenter
+                size: 16
+                running: parent.visible
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Looking")
+                color: Theme.textMuted
+            }
+        }
         Label {
+            visible: !panel.looking
             width: parent.width
             text: qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
             color: Theme.textDim
@@ -127,6 +150,7 @@ Item {
             elide: Text.ElideNone
         }
         Button {
+            visible: !panel.looking
             iconName: "folder-search"
             text: qsTr("Look in another folder")
             onClicked: panel.backend.lookElsewhere()
@@ -513,7 +537,8 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: panel.phase === "done" ? Format.count(panel.backend.importResult?.imported ?? 0, qsTr("1 instance is in your library"), qsTr("%1 instances are in your library"))
+                    text: panel.phase === "done" ? (panel.outcome && panel.outcome.imported === 0 ? qsTr("Nothing was brought in")
+                            : Format.count(panel.outcome ? panel.outcome.imported : 0, qsTr("1 instance is in your library"), qsTr("%1 instances are in your library")))
                         : panel.phase === "running" ? Format.count(panel.chosen, qsTr("Bringing in 1 instance"), qsTr("Bringing in %1 instances"))
                         : panel.chosen === 0 ? qsTr("Nothing chosen")
                         : Format.count(panel.chosen, qsTr("1 instance chosen"), qsTr("%1 instances chosen"))
@@ -523,7 +548,10 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: panel.phase === "done" ? qsTr("Took %1 of space here.").arg(Units.bytes(panel.backend.importResult?.bytes ?? 0))
+                    text: panel.phase === "done" ? (!panel.outcome || panel.outcome.imported === 0 ? (panel.outcome && panel.outcome.stopped ? qsTr("Stopped before anything came in.") : qsTr("See what went wrong below."))
+                            : (panel.outcome.stopped ? qsTr("Stopped there. ") : "")
+                              + (panel.outcome.linked > 0 ? qsTr("Took %1 of space here; %2 more is linked, not stored twice.").arg(Units.bytes(panel.outcome.bytes)).arg(Units.bytes(panel.outcome.linked))
+                                                          : qsTr("Took %1 of space here.").arg(Units.bytes(panel.outcome.bytes))))
                         : panel.phase === "running" ? (panel.backend.importCurrent.length > 0 ? qsTr("Now: %1").arg(panel.backend.importCurrent) : qsTr("Starting"))
                         : panel.chosen === 0 ? qsTr("Tick a launcher or open it to pick instances.")
                         : qsTr("%1 where they are now").arg(Units.bytes(panel.backend.selectedBytes))
@@ -546,7 +574,7 @@ Item {
             }
 
             Repeater {
-                model: panel.phase === "done" ? (panel.backend.importResult?.failed ?? []) : []
+                model: panel.phase === "done" && panel.outcome ? panel.outcome.failed : []
 
                 Row {
                     id: miss
@@ -573,6 +601,27 @@ Item {
             }
 
             Row {
+                visible: panel.phase === "idle" && !panel.fits && panel.chosen > 0
+                width: parent.width
+                spacing: 10
+
+                Icon {
+                    y: 2
+                    name: "triangle-alert"
+                    size: 15
+                    color: Theme.warning
+                }
+                Label {
+                    width: parent.width - 25
+                    text: qsTr("That is more than the %1 free on the drive your library is on. Choose fewer.").arg(Units.bytes(panel.backend.freeBytes))
+                    role: "small"
+                    color: Theme.warning
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Row {
                 visible: panel.phase !== "done"
                 width: parent.width
                 spacing: 10
@@ -585,13 +634,30 @@ Item {
                 }
                 Label {
                     width: parent.width - 25
-                    text: panel.chosen > 0 ? qsTr("Takes about %1 here. Worlds and settings are copied; mods and game files are linked, so they are not stored twice.").arg(Units.bytes(panel.backend.copyBytes))
-                        : qsTr("Worlds and settings are copied; mods and game files are linked, so they are not stored twice.")
+                    text: (panel.chosen > 0 ? qsTr("Takes about %1 here.").arg(Units.bytes(panel.backend.copyBytes)) + " " : "")
+                        + (panel.backend.linkShared ? qsTr("Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.")
+                                                    : qsTr("Everything is copied: worlds, settings, mods and packs."))
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.3
+                }
+            }
+            // Only where it would save something: an instance on the same drive as the library.
+            CheckBox {
+                id: link
+                objectName: "linkShared"
+                visible: panel.backend.linkAvailable && panel.phase !== "done"
+                enabled: panel.phase === "idle"
+                width: parent.width
+                text: qsTr("Link mods and packs instead of copying")
+                onToggled: panel.backend.linkShared = checked
+
+                Binding {
+                    target: link
+                    property: "checked"
+                    value: panel.backend.linkShared
                 }
             }
             Row {
@@ -606,7 +672,7 @@ Item {
                 }
                 Label {
                     width: parent.width - 25
-                    text: qsTr("Your other launchers stay exactly as they are. Nothing in them is moved, changed or removed.")
+                    text: qsTr("Your other launchers stay as they are. Nothing in them is moved, changed or removed.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

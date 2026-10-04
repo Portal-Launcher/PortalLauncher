@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "FirstRunDefaults.h"
 
+#include <QGuiApplication>
+#include <QHostInfo>
+#include <QStyleHints>
+
+#include "Application.h"
+#include "BuildConfig.h"
+#include "FileSystem.h"
+#include "settings/SettingsObject.h"
+#include "ui/themes/ThemeManager.h"
+
 namespace Onboarding {
 
 QVariantMap defaultSettings(const DefaultsFacts& facts)
@@ -27,6 +37,32 @@ QVariantMap defaultSettings(const DefaultsFacts& facts)
         out.insert(QStringLiteral("LastHostname"), facts.hostName);
 
     return out;
+}
+
+void applyDefaultsInsteadOfWizard()
+{
+    SettingsObject* settings = APPLICATION->settings();
+    ThemeManager* themes = APPLICATION->themeManager();
+
+    DefaultsFacts facts;
+    facts.javaDownloader = BuildConfig.JAVA_DOWNLOADER_ENABLED;
+    facts.autoJavaDownload = settings->get("AutomaticJavaDownload").toBool();
+    facts.javaUsable = !FS::ResolveExecutable(settings->get("JavaPath").toString()).isNull();
+    facts.userAskedAboutJava = settings->get("UserAskedAboutAutomaticJavaDownload").toBool();
+    facts.appThemeValid = themes->isValidApplicationTheme(settings->get("ApplicationTheme").toString());
+    facts.iconThemeValid = themes->isValidIconTheme(settings->get("IconTheme").toString());
+#if defined(Q_OS_WIN32) || defined(Q_OS_MACOS)
+    facts.systemAppTheme =
+        QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark ? QStringLiteral("dark") : QStringLiteral("bright");
+#else
+    facts.systemAppTheme = QStringLiteral("system");
+#endif
+    facts.hostName = QHostInfo::localHostName();
+    facts.lastHostName = settings->get("LastHostname").toString();
+
+    const QVariantMap values = defaultSettings(facts);
+    for (auto it = values.begin(); it != values.end(); ++it)
+        settings->set(it.key(), it.value());
 }
 
 }  // namespace Onboarding

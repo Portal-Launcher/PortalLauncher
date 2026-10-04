@@ -1,0 +1,9 @@
+[
+  {"do": "wait", "ms": 3000},
+  {"do": "call", "cmd": "focus", "name": "focus-start"},
+  {"do": "shot", "name": "01-no-flow"},
+  {"do": "call", "cmd": "palette", "open": true, "settle": 700},
+  {"do": "type", "text": "welcome screen", "settle": 600},
+  {"do": "key", "keys": "Return", "settle": 2500},
+  {"do": "shot", "name": "02-reopened"}
+]

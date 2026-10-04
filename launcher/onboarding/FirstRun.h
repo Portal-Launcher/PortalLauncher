@@ -8,6 +8,9 @@ namespace Onboarding {
 // The settings key that remembers which first-run flow this data folder has
 // been shown. Empty until one was shown.
 inline constexpr const char* kSeenKey = "ShellOnboarding";
+// Stored while the full flow is on its way: someone who closes the launcher in
+// the middle gets it again, even though an instance may exist by then.
+inline constexpr const char* kStarted = "started";
 
 enum class Variant {
     None,       // nothing to show
@@ -16,7 +19,7 @@ enum class Variant {
 };
 
 struct Facts {
-    QString seen;  // what the settings remember
+    QString seen;  // what the settings remember: "", "started", "fresh" or "returning"
     int instances = 0;
     int accounts = 0;
 };

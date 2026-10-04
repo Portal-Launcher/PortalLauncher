@@ -160,7 +160,7 @@ FocusScope {
     // The other ways in go through the shell (the older dialogs or Discover).
     function create(how) {
         if (how !== "create") {
-            page.createRequested(how)
+            how === "launchers" && App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested(how)
         } else if (creator.item) {
             creator.item.open()
         } else {

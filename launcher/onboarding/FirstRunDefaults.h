@@ -26,4 +26,8 @@ struct DefaultsFacts {
 // older dialogs, so they get the same defaults the wizard would have picked.
 QVariantMap defaultSettings(const DefaultsFacts& facts);
 
+// Reads those facts from the running launcher and writes the settings. Called
+// where the widget wizard would have opened, when the new window is in use.
+void applyDefaultsInsteadOfWizard();
+
 }  // namespace Onboarding

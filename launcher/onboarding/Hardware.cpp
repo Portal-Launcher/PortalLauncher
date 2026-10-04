@@ -18,6 +18,9 @@
 #include <wrl/client.h>
 
 #include <vector>
+
+// The adapter list comes from DXGI, which nothing else in the launcher links.
+#pragma comment(lib, "dxgi.lib")
 #endif
 
 namespace Onboarding {

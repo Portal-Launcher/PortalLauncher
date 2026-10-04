@@ -11,6 +11,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "ShellNull.h"
 #include "modplatform/import_launchers/LauncherImportTask.h"
 #include "onboarding/ImportSources.h"
 #include "tasks/Task.h"
@@ -24,10 +25,10 @@ class ImportCandidateItem : public QObject {
     Q_PROPERTY(QString mcVersion READ mcVersion CONSTANT)
     Q_PROPERTY(QString loader READ loader CONSTANT)
     Q_PROPERTY(double bytes READ bytes CONSTANT)
-    Q_PROPERTY(bool selected READ selected WRITE setSelected NOTIFY changed)
-    Q_PROPERTY(QString status READ status NOTIFY changed)  // "", waiting, copying, done, failed
-    Q_PROPERTY(double progress READ progress NOTIFY changed)
-    Q_PROPERTY(QString error READ error NOTIFY changed)
+    Q_PROPERTY(bool selected READ selected WRITE setSelected NOTIFY selectedChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)  // "", waiting, copying, done, failed
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
+    Q_PROPERTY(QString error READ error NOTIFY statusChanged)
 
    public:
     explicit ImportCandidateItem(Onboarding::ImportCandidate data, QObject* parent = nullptr) : QObject(parent), m_data(std::move(data)) {}
@@ -46,7 +47,9 @@ class ImportCandidateItem : public QObject {
     void setState(const QString& status, double progress = 0, const QString& error = QString());
 
    signals:
-    void changed();
+    void selectedChanged();
+    void statusChanged();
+    void progressChanged();
 
    private:
     Onboarding::ImportCandidate m_data;
@@ -100,6 +103,24 @@ class ImportLauncherItem : public QObject {
 // only reads; the other launchers' folders are never written to.
 class OnboardingImport : public QObject {
     Q_OBJECT
+    // The launchers only change when a look has finished, so the list in the
+    // interface is not rebuilt while a copy reports its progress.
+    Q_PROPERTY(QVariantList launchers READ launchers NOTIFY launchersChanged)
+    Q_PROPERTY(QStringList notFound READ notFound NOTIFY launchersChanged)
+    Q_PROPERTY(int candidateCount READ candidateCount NOTIFY launchersChanged)
+    Q_PROPERTY(double freeBytes READ freeBytes NOTIFY launchersChanged)
+    Q_PROPERTY(bool scanning READ scanning NOTIFY launchersChanged)
+    // Some of what was found sits on the same drive as the library, so its mods and packs can be linked.
+    Q_PROPERTY(bool linkAvailable READ linkAvailable NOTIFY launchersChanged)
+    Q_PROPERTY(bool linkShared READ linkShared WRITE setLinkShared NOTIFY selectionChanged)
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    Q_PROPERTY(double selectedBytes READ selectedBytes NOTIFY selectionChanged)
+    Q_PROPERTY(double copyBytes READ copyBytes NOTIFY selectionChanged)
+    Q_PROPERTY(QString importState READ state NOTIFY stateChanged)  // idle, running, done
+    Q_PROPERTY(QString importCurrent READ current NOTIFY stateChanged)
+    // { imported, bytes, linked, stopped, failed: [{ name, reason }] } once a run has ended, else null
+    Q_PROPERTY(QVariant importResult READ result NOTIFY stateChanged)
+    Q_PROPERTY(double importProgress READ progress NOTIFY progressChanged)
 
    public:
     explicit OnboardingImport(QObject* parent = nullptr);
@@ -121,13 +142,15 @@ class OnboardingImport : public QObject {
     void setLinkShared(bool on);
 
     // Looks again, off the interface thread. Does nothing while an import runs.
-    void scan();
+    Q_INVOKABLE void scan();
     // Adds a folder to look in (a launcher data folder, an instances folder or one instance) and looks again.
-    void lookIn(const QString& folder);
-    void setLauncherSelected(QObject* launcher, bool on);
-    void start();
-    void cancel();
-    // Back to nothing chosen and nothing done, before a new look.
+    Q_INVOKABLE void lookIn(const QString& folder);
+    // Asks for such a folder with the system's folder picker.
+    Q_INVOKABLE void lookElsewhere();
+    Q_INVOKABLE void setLauncherSelected(QObject* launcher, bool on);
+    Q_INVOKABLE void importSelected();
+    Q_INVOKABLE void cancelImport();
+    // Forgets the last run's result, before the panel is shown again.
     void reset();
 
     // Where the other launchers are looked for. In a scripted run this is
@@ -137,8 +160,12 @@ class OnboardingImport : public QObject {
     static QStringList overrideRoots();
 
    signals:
-    void changed();
+    void launchersChanged();
+    void selectionChanged();
+    void stateChanged();
     void progressChanged();
+    // A run ended with this many instances brought in.
+    void imported(int count);
 
    private:
     struct Scanned {
@@ -150,7 +177,6 @@ class OnboardingImport : public QObject {
     void adopt(const Scanned& scanned);
     void next();
     void finishRun();
-    void touch();
     ImportCandidateItem* itemAt(int index) const;
 
     QList<ImportLauncherItem*> m_launchers;
@@ -160,7 +186,7 @@ class OnboardingImport : public QObject {
     QString m_state = QStringLiteral("idle");  // idle, running, done
     double m_progress = 0;
     QString m_current;
-    QVariant m_result;
+    QVariant m_result = jsNull();
     bool m_scanning = false;
     bool m_linkShared = false;
     bool m_rescan = false;

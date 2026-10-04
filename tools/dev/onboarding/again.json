@@ -1,0 +1,21 @@
+[
+  {"do": "wait", "ms": 3000},
+  {"do": "call", "cmd": "focus", "name": "focus-start"},
+  {"do": "shot", "name": "01-no-flow"},
+  {"do": "call", "cmd": "palette", "open": true, "settle": 700},
+  {"do": "type", "text": "first-time", "settle": 600},
+  {"do": "shot", "name": "02-palette"},
+  {"do": "key", "keys": "Return", "settle": 2500},
+  {"do": "call", "cmd": "focus", "name": "focus-reopened"},
+  {"do": "shot", "name": "03-reopened"},
+  {"do": "call", "cmd": "onboarding", "step": "import", "settle": 1500},
+  {"do": "shot", "name": "04-import-nothing-found"},
+  {"do": "call", "cmd": "onboarding", "step": "signin", "settle": 800},
+  {"do": "call", "cmd": "onboarding", "act": "primary", "settle": 4000},
+  {"do": "shot", "name": "05-signin-waiting"},
+  {"do": "call", "cmd": "onboarding", "act": "secondary", "settle": 800},
+  {"do": "key", "keys": "Escape", "settle": 700},
+  {"do": "click", "object": "confirmSkip", "settle": 1500},
+  {"do": "shot", "name": "06-skipped"},
+  {"do": "call", "cmd": "where", "name": "where-end"}
+]

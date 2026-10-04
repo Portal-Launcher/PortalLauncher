@@ -5,6 +5,8 @@ namespace Onboarding {
 
 Variant decide(const Facts& facts)
 {
+    if (facts.seen == QLatin1String(kStarted))
+        return Variant::Fresh;
     if (fromName(facts.seen) != Variant::None)
         return Variant::None;
     // Instances are what make someone an existing user. An account alone is

@@ -60,15 +60,18 @@ void ImportCandidateItem::setSelected(bool on)
     if (m_selected == on)
         return;
     m_selected = on;
-    emit changed();
+    emit selectedChanged();
 }
 
 void ImportCandidateItem::setState(const QString& status, double progress, const QString& error)
 {
+    const bool moved = m_status != status || m_error != error;
     m_status = status;
     m_progress = progress;
     m_error = error;
-    emit changed();
+    if (moved)
+        emit statusChanged();
+    emit progressChanged();
 }
 
 ImportLauncherItem::ImportLauncherItem(const Onboarding::ImportGroup& group, QObject* parent)
@@ -76,7 +79,8 @@ ImportLauncherItem::ImportLauncherItem(const Onboarding::ImportGroup& group, QOb
 {
     for (const Onboarding::ImportCandidate& candidate : group.instances) {
         auto* item = new ImportCandidateItem(candidate, this);
-        connect(item, &ImportCandidateItem::changed, this, &ImportLauncherItem::changed);
+        connect(item, &ImportCandidateItem::selectedChanged, this, &ImportLauncherItem::changed);
+        connect(item, &ImportCandidateItem::statusChanged, this, &ImportLauncherItem::changed);
         m_items.append(item);
     }
 }
@@ -122,7 +126,10 @@ OnboardingImport::OnboardingImport(QObject* parent) : QObject(parent)
     connect(&m_watcher, &QFutureWatcher<Scanned>::finished, this, [this] {
         adopt(m_watcher.result());
         m_scanning = false;
-        emit changed();
+        emit launchersChanged();
+        emit selectionChanged();
+        emit stateChanged();
+        emit progressChanged();
         if (m_rescan) {
             m_rescan = false;
             scan();
@@ -207,12 +214,7 @@ void OnboardingImport::setLinkShared(bool on)
     if (m_linkShared == on || m_state == QLatin1String("running"))
         return;
     m_linkShared = on;
-    emit changed();
-}
-
-void OnboardingImport::touch()
-{
-    emit changed();
+    emit selectionChanged();
 }
 
 OnboardingImport::Scanned OnboardingImport::scanNow(const QStringList& extras, const QStringList& own, const QString& instanceDir, bool defaults,
@@ -252,7 +254,7 @@ void OnboardingImport::scan()
         return;
     }
     m_scanning = true;
-    emit changed();
+    emit launchersChanged();
 
     const QStringList extras = APPLICATION->settings()->get("ImportLauncherPaths").toString().split(';', Qt::SkipEmptyParts);
     const QString instanceDir = APPLICATION->instances()->primaryDir();
@@ -271,7 +273,7 @@ void OnboardingImport::adopt(const Scanned& scanned)
     m_launcherList.clear();
     for (const Onboarding::ImportGroup& group : scanned.groups) {
         auto* launcher = new ImportLauncherItem(group, this);
-        connect(launcher, &ImportLauncherItem::changed, this, &OnboardingImport::touch);
+        connect(launcher, &ImportLauncherItem::changed, this, &OnboardingImport::selectionChanged);
         m_launchers.append(launcher);
         m_launcherList.append(QVariant::fromValue<QObject*>(launcher));
     }
@@ -280,18 +282,35 @@ void OnboardingImport::adopt(const Scanned& scanned)
     m_state = QStringLiteral("idle");
     m_progress = 0;
     m_current.clear();
-    m_result = QVariant();
+    m_result = jsNull();
 }
 
 void OnboardingImport::reset()
 {
     if (m_state == QLatin1String("running"))
         return;
+    for (ImportLauncherItem* launcher : std::as_const(m_launchers)) {
+        for (ImportCandidateItem* item : launcher->items()) {
+            // What already came in stays ticked off; a failure may be tried again.
+            if (item->status() == QLatin1String("failed"))
+                item->setState(QString());
+        }
+    }
     m_state = QStringLiteral("idle");
     m_progress = 0;
     m_current.clear();
-    m_result = QVariant();
-    emit changed();
+    m_result = jsNull();
+    emit stateChanged();
+    emit progressChanged();
+}
+
+void OnboardingImport::lookElsewhere()
+{
+    // A scripted run has nobody to answer a folder picker.
+    if (scriptedScan())
+        return;
+    const QString folder = QFileDialog::getExistingDirectory(nullptr, tr("Where is the other launcher?"), QDir::homePath());
+    lookIn(folder);
 }
 
 void OnboardingImport::lookIn(const QString& folder)
@@ -322,7 +341,7 @@ ImportCandidateItem* OnboardingImport::itemAt(int index) const
     return index >= 0 && index < m_queue.size() ? m_queue.at(index) : nullptr;
 }
 
-void OnboardingImport::start()
+void OnboardingImport::importSelected()
 {
     if (m_state == QLatin1String("running"))
         return;
@@ -344,10 +363,11 @@ void OnboardingImport::start()
     m_stored = 0;
     m_linked = 0;
     m_cancelling = false;
-    m_result = QVariant();
+    m_result = jsNull();
     m_progress = 0;
     m_state = QStringLiteral("running");
-    emit changed();
+    emit stateChanged();
+    emit progressChanged();
     next();
 }
 
@@ -361,10 +381,11 @@ void OnboardingImport::next()
     const LauncherImport::FoundInstance& found = item->data().found;
     item->setState(QStringLiteral("copying"), 0);
     m_current = item->name();
-    emit changed();
+    emit stateChanged();
 
     auto* import = new LauncherImportTask(found);
-    import->setName(InstanceName(found.name, found.mcVersion));
+    InstanceName name(found.name, found.mcVersion);
+    import->setName(name);
     QString icon = QStringLiteral("default");
     if (!found.iconPath.isEmpty() && QFileInfo::exists(found.iconPath)) {
         const QString key = iconKeyFor(found);
@@ -410,7 +431,7 @@ void OnboardingImport::next()
     staged->start();
 }
 
-void OnboardingImport::cancel()
+void OnboardingImport::cancelImport()
 {
     if (m_state != QLatin1String("running") || m_cancelling)
         return;
@@ -454,7 +475,10 @@ void OnboardingImport::finishRun()
                                 { "failed", failed } };
     }
     m_cancelling = false;
-    emit changed();
+    emit stateChanged();
+    emit progressChanged();
+    if (imported > 0)
+        emit this->imported(imported);
 }
 
 }  // namespace Portal
