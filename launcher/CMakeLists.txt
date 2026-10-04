@@ -1287,6 +1287,23 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+    portalsettings/CreditsParser.cpp
+    portalsettings/CreditsParser.h
+    portalsettings/DiskScan.cpp
+    portalsettings/DiskScan.h
+    portalsettings/InstanceArchive.cpp
+    portalsettings/InstanceArchive.h
+    portalsettings/MemoryAdvice.cpp
+    portalsettings/MemoryAdvice.h
+    portalsettings/StorageMath.cpp
+    portalsettings/StorageMath.h
+    portalsettings/UpdateProbe.cpp
+    portalsettings/UpdateProbe.h
+    ui/shell/SettingsBackend.cpp
+    ui/shell/SettingsBackend.h
+    ui/shell/SettingsRuntime.h
+    ui/shell/SettingsStorage.cpp
+    ui/shell/SettingsStorage.h
 )
 
 if (APPLE)
@@ -1570,6 +1587,9 @@ if(WIN32)
     # window frame of the main window
     target_link_libraries(Launcher_logic dwmapi)
 endif()
+# The interface size chosen in settings is applied through Qt's own scaling before the first window exists.
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)
+target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::GuiPrivate)
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.
     find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)

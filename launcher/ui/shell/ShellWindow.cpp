@@ -20,6 +20,9 @@
 #include "ShellApp.h"
 #include "ShellCatalog.h"
 #include "ShellLibrary.h"
+#include "SettingsBackend.h"
+#include "SettingsRuntime.h"
+#include "SettingsStorage.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WindowFrame.h"
@@ -68,6 +71,15 @@ void registerBackend()
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
+    qmlRegisterSingletonType<Settings>(uri, 1, 0, "Settings", [](QQmlEngine* engine, QJSEngine*) -> QObject* {
+        Settings* settings = Window::active() ? Window::active()->settings() : nullptr;
+        // A new language has to reach the text in this engine.
+        if (settings)
+            settings->setEngine(engine);
+        return lend(settings);
+    });
+    qmlRegisterSingletonType<Storage>(uri, 1, 0, "Storage", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->storage() : nullptr); });
+    qmlRegisterSingletonType<Runtime>(uri, 1, 0, "Runtime", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->runtime() : nullptr); });
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
 }
 
@@ -111,6 +123,11 @@ bool Window::load()
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
+    m_settings = new Settings(m_app, m_library, this);
+    m_storage = new Storage(m_app, m_library, this);
+    m_runtime = new Runtime(this);
+    m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
+    connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN

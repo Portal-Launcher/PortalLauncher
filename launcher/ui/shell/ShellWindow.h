@@ -15,7 +15,10 @@ class Accounts;
 class App;
 class Catalog;
 class Library;
+class Runtime;
+class Settings;
 class Setup;
+class Storage;
 class Store;
 class UiDriver;
 class WindowFrame;
@@ -46,6 +49,9 @@ class Window : public QObject {
     Accounts* accounts() const { return m_accounts; }
     Catalog* catalog() const { return m_catalog; }
     Setup* setup() const { return m_setup; }
+    Settings* settings() const { return m_settings; }
+    Storage* storage() const { return m_storage; }
+    Runtime* runtime() const { return m_runtime; }
 
     // The window the backend objects belong to right now.
     static Window* active() { return s_active; }
@@ -73,6 +79,9 @@ class Window : public QObject {
     Accounts* m_accounts = nullptr;
     Catalog* m_catalog = nullptr;
     Setup* m_setup = nullptr;
+    Settings* m_settings = nullptr;
+    Storage* m_storage = nullptr;
+    Runtime* m_runtime = nullptr;
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
