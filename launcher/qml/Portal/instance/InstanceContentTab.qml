@@ -192,9 +192,20 @@ FocusScope {
             if (row)
                 showMenu(c.index || 0, list, tab.host.gutter + 200, tab.host.fullInset + tab.barHeight + 20 + (c.index || 0) * 44)
         } else if (c.what === "pin") {
-            const held = content.find(c.name)
+            // The version list has to have been asked for and answered first (the "versions" step).
+            const held = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
+            const known = held ? content.versionsFor(held) : []
+            const pick = c.current ? known.find(v => v.current) : known[c.depth || 0]
+            if (held && pick)
+                content.pinTo(held, pick.version)
+        } else if (c.what === "enable") {
+            const row = view.itemAt(c.index || 0)
+            if (row)
+                content.setEnabled([row], c.on !== false)
+        } else if (c.what === "unpin") {
+            const held = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
             if (held)
-                content.pinTo(held, content.versionsFor(held)[c.depth || 2].version)
+                content.unpin([held])
         }
     }
 
@@ -376,8 +387,9 @@ FocusScope {
         Button {
             visible: view.kind === "mod" && tab.inst !== null && tab.inst.loader === "Vanilla"
             iconName: "puzzle"
+            objectName: "installLoader"
             text: qsTr("Install a mod loader")
-            onClicked: App.openLegacy("installLoader", tab.inst.instanceId)
+            onClicked: tab.host.changeGame("loader")
         }
     }
 
@@ -757,7 +769,7 @@ FocusScope {
             visible: tab.host.detail.has("versions")
             height: visible ? implicitHeight : 0
             enabled: !rowMenu.many
-            text: qsTr("Change version")
+            text: rowMenu.target !== null && rowMenu.target.pinned ? qsTr("Change version") : qsTr("Change version or pin")
             iconName: "git-branch"
             onTriggered: tab.changeVersion(rowMenu.target)
         }

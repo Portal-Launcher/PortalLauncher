@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceGoodSets.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QtConcurrentRun>
+
+#include <algorithm>
+#include <filesystem>
+#include <system_error>
+
+#include "BaseInstance.h"
+#include "InstanceItem.h"
+#include "ShellLibrary.h"
+#include "launch/LaunchTask.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/mod/Mod.h"
+#include "minecraft/mod/ModFolderModel.h"
+
+namespace Portal {
+
+namespace GoodSets {
+
+namespace {
+
+std::filesystem::path native(const QString& path)
+{
+    return std::filesystem::path(path.toStdU16String());
+}
+
+bool hardLink(const QString& from, const QString& to)
+{
+    std::error_code error;
+    std::filesystem::create_hard_link(native(from), native(to), error);
+    return !error;
+}
+
+// The same files in the same state: nothing new to save.
+bool sameMods(QList<Mod> a, QList<Mod> b)
+{
+    if (a.size() != b.size())
+        return false;
+    auto byFile = [](const Mod& x, const Mod& y) { return x.file < y.file; };
+    std::sort(a.begin(), a.end(), byFile);
+    std::sort(b.begin(), b.end(), byFile);
+    for (qsizetype i = 0; i < a.size(); i++) {
+        if (a.at(i).file != b.at(i).file || a.at(i).enabled != b.at(i).enabled || a.at(i).version != b.at(i).version)
+            return false;
+    }
+    return true;
+}
+
+bool writeSet(const QString& dir, const Set& set)
+{
+    QSaveFile file(QDir(dir).filePath(QStringLiteral("set.json")));
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(toJson(set));
+    return file.commit();
+}
+
+}  // namespace
+
+int Set::enabledCount() const
+{
+    return static_cast<int>(std::count_if(mods.begin(), mods.end(), [](const Mod& mod) { return mod.enabled; }));
+}
+
+QString keyOf(const QString& modId, const QString& file)
+{
+    return modId.isEmpty() ? file : modId;
+}
+
+QString indexName(const QString& slug)
+{
+    const QLatin1String ending(".pw.toml");
+    return slug.isEmpty() || slug.endsWith(ending) ? slug : slug + ending;
+}
+
+QList<Step> diff(const QList<Mod>& now, const Set& then, const QSet<QString>& pinnedKeys, const QSet<QString>& kept)
+{
+    QSet<QString> nowFiles;
+    for (const Mod& mod : now)
+        nowFiles.insert(mod.file);
+
+    QHash<QString, const Mod*> byFile;
+    // Only the files that are gone now: one that is still there is matched by its name.
+    QHash<QString, const Mod*> byKey;
+    for (const Mod& mod : then.mods) {
+        byFile.insert(mod.file, &mod);
+        if (!nowFiles.contains(mod.file) && !byKey.contains(mod.key))
+            byKey.insert(mod.key, &mod);
+    }
+
+    QList<Step> out;
+    for (const Mod& mod : now) {
+        if (pinnedKeys.contains(mod.key))
+            continue;
+        const Mod* was = byFile.value(mod.file, nullptr);
+        if (!was)
+            was = byKey.value(mod.key, nullptr);
+        if (!was) {
+            // Added since: it goes off, and stays in the folder.
+            if (mod.enabled)
+                out.append({ mod.key, mod.name, QStringLiteral("off"), mod.version, QString(), mod.file, QString(), QString(), false });
+            continue;
+        }
+        if (was->file != mod.file) {
+            if (kept.contains(was->file))
+                out.append({ mod.key, mod.name, QStringLiteral("version"), mod.version, was->version, mod.file, was->file, was->index, was->enabled });
+            continue;
+        }
+        if (was->enabled != mod.enabled)
+            out.append({ mod.key, mod.name, was->enabled ? QStringLiteral("on") : QStringLiteral("off"), mod.version, QString(), mod.file, QString(),
+                         QString(), was->enabled });
+    }
+    return out;
+}
+
+std::optional<Set> lastBefore(const QList<Set>& newestFirst, double when)
+{
+    for (const Set& set : newestFirst) {
+        if (set.when < when)
+            return set;
+    }
+    return std::nullopt;
+}
+
+QByteArray toJson(const Set& set)
+{
+    QJsonArray mods;
+    for (const Mod& mod : set.mods) {
+        QJsonObject entry{ { QStringLiteral("key"), mod.key },
+                           { QStringLiteral("name"), mod.name },
+                           { QStringLiteral("version"), mod.version },
+                           { QStringLiteral("file"), mod.file },
+                           { QStringLiteral("enabled"), mod.enabled } };
+        if (!mod.index.isEmpty())
+            entry.insert(QStringLiteral("index"), mod.index);
+        mods.append(entry);
+    }
+    return QJsonDocument(QJsonObject{ { QStringLiteral("formatVersion"), 1 },
+                                      { QStringLiteral("id"), set.id },
+                                      { QStringLiteral("when"), set.when },
+                                      { QStringLiteral("reason"), set.reason },
+                                      { QStringLiteral("mods"), mods } })
+        .toJson(QJsonDocument::Compact);
+}
+
+std::optional<Set> fromJson(const QByteArray& json)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(json);
+    if (!doc.isObject())
+        return std::nullopt;
+    const QJsonObject root = doc.object();
+    Set set;
+    set.id = root.value(QLatin1String("id")).toString();
+    set.when = root.value(QLatin1String("when")).toDouble();
+    set.reason = root.value(QLatin1String("reason")).toString();
+    if (set.id.isEmpty() || set.when <= 0)
+        return std::nullopt;
+    const QJsonArray mods = root.value(QLatin1String("mods")).toArray();
+    set.mods.reserve(mods.size());
+    for (const QJsonValue& value : mods) {
+        const QJsonObject entry = value.toObject();
+        Mod mod;
+        mod.file = entry.value(QLatin1String("file")).toString();
+        if (mod.file.isEmpty())
+            continue;
+        mod.key = entry.value(QLatin1String("key")).toString(mod.file);
+        mod.name = entry.value(QLatin1String("name")).toString(mod.file);
+        mod.version = entry.value(QLatin1String("version")).toString();
+        mod.enabled = entry.value(QLatin1String("enabled")).toBool(true);
+        mod.index = entry.value(QLatin1String("index")).toString();
+        set.mods.append(mod);
+    }
+    return set;
+}
+
+QString rootFor(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral(".portal-good"));
+}
+
+QString storedFile(const QString& instanceRoot, const QString& setId, const QString& file)
+{
+    return QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/files/") + file);
+}
+
+QString storedIndex(const QString& instanceRoot, const QString& setId, const QString& index)
+{
+    return QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/index/") + index);
+}
+
+QSet<QString> keptFiles(const QString& instanceRoot, const QString& setId)
+{
+    const QStringList names = QDir(QDir(rootFor(instanceRoot)).filePath(setId + QStringLiteral("/files"))).entryList(QDir::Files);
+    return QSet<QString>(names.begin(), names.end());
+}
+
+QList<Set> list(const QString& instanceRoot)
+{
+    QList<Set> out;
+    const QDir root(rootFor(instanceRoot));
+    for (const QString& name : root.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        QFile file(root.filePath(name + QStringLiteral("/set.json")));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        if (auto set = fromJson(file.readAll())) {
+            // The folder is the id, whatever the file says.
+            set->id = name;
+            out.append(*set);
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const Set& a, const Set& b) { return a.when > b.when; });
+    return out;
+}
+
+bool capture(const QString& instanceRoot, const QString& modsDir, const QString& indexDir, Set set, int keep)
+{
+    if (set.mods.isEmpty() || set.when <= 0)
+        return false;
+    const QDir root(rootFor(instanceRoot));
+    QList<Set> sets = list(instanceRoot);
+    if (!sets.isEmpty() && sameMods(sets.first().mods, set.mods)) {
+        // Nothing changed since the last clean exit: the set that is there is simply newer now.
+        Set newest = sets.first();
+        newest.when = set.when;
+        newest.reason = set.reason;
+        return writeSet(root.filePath(newest.id), newest);
+    }
+
+    set.id = QString::number(static_cast<qint64>(set.when));
+    const QString dir = root.filePath(set.id);
+    if (!QDir().mkpath(dir + QStringLiteral("/files")) || !QDir().mkpath(dir + QStringLiteral("/index")))
+        return false;
+    for (const Mod& mod : std::as_const(set.mods)) {
+        QString source = QDir(modsDir).filePath(mod.file);
+        if (!QFileInfo(source).isFile())
+            source += QStringLiteral(".disabled");
+        // A drive that cannot link keeps the list only: such a set can switch mods on and off, not swap files.
+        if (QFileInfo(source).isFile())
+            hardLink(source, dir + QStringLiteral("/files/") + mod.file);
+        if (!mod.index.isEmpty())
+            QFile::copy(QDir(indexDir).filePath(mod.index), dir + QStringLiteral("/index/") + mod.index);
+    }
+    // Written last: a folder without it is not a set.
+    if (!writeSet(dir, set))
+        return false;
+
+    QStringList names = root.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    std::sort(names.begin(), names.end(), [](const QString& a, const QString& b) { return a.toLongLong() > b.toLongLong(); });
+    for (qsizetype i = std::max(1, keep); i < names.size(); i++)
+        QDir(root.filePath(names.at(i))).removeRecursively();
+    return true;
+}
+
+bool deploy(const QString& stored, const QString& target)
+{
+    if (!QFileInfo(stored).isFile() || QFileInfo::exists(target))
+        return false;
+    return hardLink(stored, target) || QFile::copy(stored, target);
+}
+
+}  // namespace GoodSets
+
+GoodSetRecorder* GoodSetRecorder::s_current = nullptr;
+
+GoodSetRecorder::GoodSetRecorder(Library* library, QObject* parent) : QObject(parent), m_library(library)
+{
+    s_current = this;
+    connect(m_library, &Library::changed, this, &GoodSetRecorder::watchAll);
+    watchAll();
+}
+
+GoodSetRecorder::~GoodSetRecorder()
+{
+    if (s_current == this)
+        s_current = nullptr;
+}
+
+void GoodSetRecorder::watchAll()
+{
+    for (InstanceItem* item : m_library->instances()) {
+        if (item->instance())
+            watch(item->instance());
+    }
+}
+
+void GoodSetRecorder::watch(BaseInstance* instance)
+{
+    if (m_watched.contains(instance))
+        return;
+    m_watched.insert(instance);
+    connect(instance, &QObject::destroyed, this, [this, instance] {
+        m_watched.remove(instance);
+        m_upSince.remove(instance);
+    });
+    connect(instance, &BaseInstance::minecraftRunningChanged, this, [this, instance](bool up) {
+        if (up)
+            m_upSince.insert(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    });
+    connect(instance, &BaseInstance::launchTaskChanged, this, [this, instance](LaunchTask* task) { attach(instance, task); });
+    attach(instance, instance->getLaunchTask());
+}
+
+void GoodSetRecorder::attach(BaseInstance* instance, LaunchTask* task)
+{
+    if (!task)
+        return;
+    // The launch ends well only when the game came up and left with exit code 0.
+    connect(task, &Task::succeeded, this, [this, instance] {
+        if (!m_watched.contains(instance))
+            return;
+        const double since = m_upSince.take(instance);
+        if (since > 0)
+            save(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()) - since);
+    });
+    connect(task, &Task::failed, this, [this, instance] { m_upSince.remove(instance); });
+    connect(task, &Task::aborted, this, [this, instance] { m_upSince.remove(instance); });
+}
+
+QList<GoodSets::Mod> GoodSetRecorder::modsOf(BaseInstance* instance)
+{
+    QList<GoodSets::Mod> out;
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    ModFolderModel* model = minecraft ? minecraft->loaderModList() : nullptr;
+    if (!model)
+        return out;
+    // The metadata files as they are spelled on disk.
+    QHash<QString, QString> indexNames;
+    for (const QString& name : model->indexDir().entryList(QDir::Files))
+        indexNames.insert(name.toLower(), name);
+    const QList<Resource*> resources = model->allResources();
+    out.reserve(resources.size());
+    for (Resource* resource : resources) {
+        const auto* mod = dynamic_cast<const ::Mod*>(resource);
+        if (!mod || !mod->fileinfo().isFile())
+            continue;
+        GoodSets::Mod entry;
+        entry.file = mod->internalId();
+        if (entry.file.endsWith(QLatin1String(".disabled")))
+            entry.file.chop(9);
+        entry.key = GoodSets::keyOf(mod->mod_id(), entry.file);
+        entry.name = mod->name();
+        entry.version = mod->version();
+        entry.enabled = mod->enabled();
+        if (mod->metadata())
+            entry.index = indexNames.value(GoodSets::indexName(mod->metadata()->slug).toLower());
+        out.append(entry);
+    }
+    return out;
+}
+
+void GoodSetRecorder::save(BaseInstance* instance, double playedMs)
+{
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    ModFolderModel* model = minecraft ? minecraft->loaderModList() : nullptr;
+    if (!model)
+        return;
+    GoodSets::Set set;
+    set.when = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+    const int minutes = static_cast<int>(playedMs / 60000);
+    set.reason = minutes >= 60   ? tr("Closed cleanly after %1 h %2 min of play").arg(minutes / 60).arg(minutes % 60)
+                 : minutes >= 1 ? tr("Closed cleanly after %1 min of play").arg(minutes)
+                                : tr("Closed cleanly");
+    set.mods = modsOf(instance);
+    if (set.mods.isEmpty())
+        return;
+    const QString root = instance->instanceRoot();
+    const QString mods = model->dir().absolutePath();
+    const QString index = model->indexDir().absolutePath();
+    const QString id = instance->id();
+    QPointer<GoodSetRecorder> self(this);
+    (void)QtConcurrent::run([self, root, mods, index, set, id] {
+        if (!GoodSets::capture(root, mods, index, set))
+            return;
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, id] {
+                if (self)
+                    emit self->captured(id);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+}  // namespace Portal

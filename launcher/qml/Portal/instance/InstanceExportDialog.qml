@@ -1,0 +1,316 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// Writes the instance out as a file: a zip of everything for another PC, or a
+// pack for Modrinth or CurseForge. The place to save it is asked last, with
+// the system's own file dialog.
+Dialog {
+    id: dialog
+
+    property var instance: null
+    property var transfer: null
+
+    property string format: "zip"
+    property string done: ""
+    readonly property bool working: transfer !== null && transfer.busy === "export"
+    readonly property bool pack: format !== "zip"
+    readonly property bool ready: !pack || (packName.text.trim().length > 0 && packVersion.text.trim().length > 0)
+
+    function show(inst) {
+        instance = inst
+        done = ""
+        problem.text = ""
+        format = "zip"
+        const d = transfer.exportDefaults
+        packName.text = d.name || ""
+        packVersion.text = d.version || ""
+        packSummary.text = d.summary || ""
+        packAuthor.text = d.author || ""
+        resetChoices()
+        open()
+    }
+
+    // A backup carries everything; a pack for other people leaves your worlds and settings at home.
+    function resetChoices() {
+        worlds.checked = !pack
+        screenshots.checked = !pack
+        settings.checked = !pack
+    }
+
+    function choices() {
+        return {
+            name: packName.text,
+            version: packVersion.text,
+            summary: packSummary.text,
+            author: packAuthor.text,
+            worlds: worlds.checked,
+            screenshots: screenshots.checked,
+            settings: settings.checked
+        }
+    }
+
+    // Scripted runs name the file themselves; a person is asked.
+    function start(file) {
+        problem.text = ""
+        if (file)
+            transfer.exportTo(format, file, choices())
+        else
+            transfer.chooseFile(format)
+    }
+
+    onFormatChanged: resetChoices()
+
+    Connections {
+        target: dialog.transfer
+        enabled: dialog.opened
+        function onFileChosen(format, file) {
+            dialog.transfer.exportTo(format, file, dialog.choices())
+        }
+        function onExported(file) {
+            dialog.done = file
+        }
+        function onFailed(reason) {
+            problem.text = reason
+        }
+    }
+
+    objectName: "exportDialog"
+    width: Math.min(520, (parent ? parent.width : 520) - 48)
+    title: instance ? qsTr("Export %1").arg(instance.name) : ""
+    subtitle: done.length > 0 ? "" : qsTr("Logs, crash reports and caches are always left out.")
+    dismissable: !working
+
+    Column {
+        visible: dialog.done.length === 0
+        width: parent.width
+        spacing: 14
+
+        Segmented {
+            objectName: "exportFormat"
+            enabled: !dialog.working
+            value: dialog.format
+            options: [
+                { value: "zip", label: qsTr("Portal zip"), tip: qsTr("Everything, for moving to another PC or keeping a backup") },
+                { value: "mrpack", label: qsTr("Modrinth pack"), tip: qsTr("A .mrpack that Modrinth and other launchers can open") },
+                { value: "curseforge", label: qsTr("CurseForge pack"), tip: qsTr("A zip in CurseForge's pack format") }
+            ].filter(o => o.value !== "curseforge" || (dialog.transfer !== null && dialog.transfer.curseForgeAllowed))
+            onPicked: value => dialog.format = value
+        }
+        Label {
+            width: parent.width
+            text: dialog.format === "zip" ? qsTr("A copy of the whole instance in one file. Import it on another PC and it is the same instance.")
+                : dialog.format === "mrpack" ? qsTr("Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.")
+                : qsTr("Mods from CurseForge are listed by where they come from, everything else is packed in.")
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+
+        Column {
+            visible: dialog.pack
+            width: parent.width
+            spacing: 10
+
+            Row {
+                width: parent.width
+                spacing: 12
+
+                Column {
+                    width: (parent.width - 12) * 0.64
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Pack name")
+                        role: "caption"
+                        color: Theme.textMuted
+                    }
+                    TextField {
+                        id: packName
+                        objectName: "exportName"
+                        width: parent.width
+                        enabled: !dialog.working
+                        invalid: dialog.pack && text.trim().length === 0
+                        Accessible.name: qsTr("Pack name")
+                    }
+                }
+                Column {
+                    width: (parent.width - 12) * 0.36
+                    spacing: 6
+
+                    Label {
+                        text: qsTr("Version")
+                        role: "caption"
+                        color: Theme.textMuted
+                    }
+                    TextField {
+                        id: packVersion
+                        width: parent.width
+                        enabled: !dialog.working
+                        invalid: dialog.pack && text.trim().length === 0
+                        Accessible.name: qsTr("Pack version")
+                    }
+                }
+            }
+            Column {
+                visible: dialog.format === "mrpack"
+                width: parent.width
+                spacing: 6
+
+                Label {
+                    text: qsTr("Summary")
+                    role: "caption"
+                    color: Theme.textMuted
+                }
+                TextField {
+                    id: packSummary
+                    width: parent.width
+                    enabled: !dialog.working
+                    placeholderText: qsTr("One line about the pack, optional")
+                    Accessible.name: qsTr("Summary")
+                }
+            }
+            Column {
+                visible: dialog.format === "curseforge"
+                width: parent.width
+                spacing: 6
+
+                Label {
+                    text: qsTr("Author")
+                    role: "caption"
+                    color: Theme.textMuted
+                }
+                TextField {
+                    id: packAuthor
+                    width: parent.width
+                    enabled: !dialog.working
+                    placeholderText: qsTr("Optional")
+                    Accessible.name: qsTr("Author")
+                }
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 8
+
+            Label {
+                text: qsTr("Also include")
+                role: "caption"
+                color: Theme.textMuted
+            }
+            CheckBox {
+                id: worlds
+                objectName: "exportWorlds"
+                enabled: !dialog.working
+                text: qsTr("Worlds and their backups")
+            }
+            CheckBox {
+                id: screenshots
+                enabled: !dialog.working
+                text: qsTr("Screenshots")
+            }
+            CheckBox {
+                id: settings
+                enabled: !dialog.working
+                text: qsTr("Your game settings and server list")
+            }
+        }
+
+        Column {
+            visible: dialog.working
+            width: parent.width
+            spacing: 7
+
+            Label {
+                width: parent.width
+                text: dialog.transfer && dialog.transfer.stage.length > 0 ? dialog.transfer.stage : qsTr("Packing the files")
+                role: "small"
+                color: Theme.textMuted
+            }
+            ProgressBar {
+                width: parent.width
+                value: dialog.transfer ? dialog.transfer.progress : 0
+                indeterminate: dialog.transfer !== null && dialog.transfer.progress <= 0
+            }
+        }
+        Label {
+            id: problem
+            objectName: "exportProblem"
+            visible: text.length > 0 && !dialog.working
+            width: parent.width
+            color: Theme.danger
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+    }
+
+    Row {
+        visible: dialog.done.length > 0
+        width: parent.width
+        spacing: 12
+
+        Icon {
+            y: 2
+            name: "circle-check"
+            size: 20
+            color: Theme.positive
+        }
+        Column {
+            width: parent.width - 32
+            spacing: 3
+
+            Label {
+                text: qsTr("Exported")
+                role: "strong"
+            }
+            Label {
+                width: parent.width
+                text: dialog.done
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WrapAnywhere
+                elide: Text.ElideNone
+            }
+        }
+    }
+
+    actions: [
+        Button {
+            visible: dialog.done.length === 0
+            variant: "ghost"
+            text: qsTr("Cancel")
+            onClicked: {
+                if (dialog.working)
+                    dialog.transfer.cancel()
+                else
+                    dialog.close()
+            }
+        },
+        Button {
+            objectName: "exportConfirm"
+            visible: dialog.done.length === 0
+            variant: "primary"
+            text: qsTr("Choose where to save")
+            trailingIconName: "arrow-right"
+            enabled: dialog.ready
+            busy: dialog.working
+            onClicked: dialog.start("")
+        },
+        Button {
+            visible: dialog.done.length > 0
+            variant: "ghost"
+            iconName: "folder-open"
+            text: qsTr("Show in folder")
+            onClicked: dialog.transfer.reveal(dialog.done)
+        },
+        Button {
+            visible: dialog.done.length > 0
+            variant: "primary"
+            text: qsTr("Done")
+            onClicked: dialog.close()
+        }
+    ]
+}

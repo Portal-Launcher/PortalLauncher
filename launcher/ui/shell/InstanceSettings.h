@@ -41,6 +41,13 @@ class InstanceSettings : public QObject {
     Q_PROPERTY(QString preLaunchCommand READ preLaunchCommand WRITE setPreLaunchCommand NOTIFY changed)
     Q_PROPERTY(QString wrapperCommand READ wrapperCommand WRITE setWrapperCommand NOTIFY changed)
     Q_PROPERTY(QString postExitCommand READ postExitCommand WRITE setPostExitCommand NOTIFY changed)
+    // Advanced: extra arguments for Java, the least memory it starts with, and variables set for the game.
+    Q_PROPERTY(QString jvmArgs READ jvmArgs WRITE setJvmArgs NOTIFY changed)
+    Q_PROPERTY(QString jvmArgsDefault READ jvmArgsDefault NOTIFY changed)
+    Q_PROPERTY(int minMemoryMb READ minMemoryMb WRITE setMinMemoryMb NOTIFY changed)
+    Q_PROPERTY(bool skipJavaCheck READ skipJavaCheck WRITE setSkipJavaCheck NOTIFY changed)
+    // [{ name, value }], by name.
+    Q_PROPERTY(QVariantList environment READ environment NOTIFY changed)
     Q_PROPERTY(bool backupOnLaunch READ backupOnLaunch WRITE setBackupOnLaunch NOTIFY changed)
     Q_PROPERTY(int backupKeep READ backupKeep WRITE setBackupKeep NOTIFY changed)
     // The kinds of settings this instance is left out of by settings sync, { key: true }. Kept by SettingsSync.
@@ -82,6 +89,18 @@ class InstanceSettings : public QObject {
     void setWrapperCommand(const QString& command);
     QString postExitCommand() const;
     void setPostExitCommand(const QString& command);
+    QString jvmArgs() const;
+    void setJvmArgs(const QString& args);
+    // What the launcher-wide setting gives an instance that has none of its own.
+    QString jvmArgsDefault() const;
+    int minMemoryMb() const;
+    void setMinMemoryMb(int mb);
+    bool skipJavaCheck() const;
+    void setSkipJavaCheck(bool on);
+    QVariantList environment() const;
+    // Sets one variable for the game; an empty name does nothing. Returns what is wrong with the name, or nothing.
+    Q_INVOKABLE QString setEnvironment(const QString& name, const QString& value);
+    Q_INVOKABLE void removeEnvironment(const QString& name);
     bool backupOnLaunch() const;
     void setBackupOnLaunch(bool on);
     int backupKeep() const;
@@ -96,6 +115,11 @@ class InstanceSettings : public QObject {
     // Pure helpers, kept apart so they can be tested.
     static int recommendedFor(int modCount, int systemMb);
     static int ceilingFor(int systemMb);
+    // What is wrong with a variable's name, in plain words; nothing when it is fine.
+    static QString environmentNameProblem(const QString& name);
+    // The stored form (a JSON object in a string) with one variable set, or taken out when `value` is null.
+    static QString environmentWith(const QString& stored, const QString& name, const QString& value);
+    static QVariantList environmentList(const QString& stored);
 
    signals:
     void instanceChanged();

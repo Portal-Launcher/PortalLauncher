@@ -14,11 +14,24 @@ Item {
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
     readonly property real column: Math.min(host.usable, 780)
 
+    // The advanced rows stay folded away until someone asks for them.
+    property bool advancedOpen: false
+
     function lab(c) {
         if (c.what === "end")
             flick.contentY = flick.originY + flick.contentHeight - flick.height + flick.bottomMargin
         else if (c.what === "at")
             flick.contentY = flick.originY - flick.topMargin + c.y
+        else if (c.what === "advanced")
+            advancedOpen = c.on !== false
+        else if (c.what === "env")
+            prefs.setEnvironment(c.name, c.value)
+        else if (c.what === "jvmArgs")
+            prefs.jvmArgs = c.value
+    }
+
+    function megabytes(mb) {
+        return mb >= 1024 ? gigabytes(mb) : qsTr("%1 MB").arg(mb)
     }
 
     function focusName() {
@@ -144,6 +157,22 @@ Item {
                                 tab.inst.name = text
                         }
                         Accessible.name: qsTr("Name")
+                    }
+                }
+                InstanceSettingRow {
+                    title: qsTr("Minecraft and loader")
+                    detail: {
+                        if (!tab.inst)
+                            return ""
+                        const loader = tab.inst.loader.length > 0 && tab.inst.loader !== "Vanilla" ? tab.inst.loader + (tab.host.detail.loaderVersion.length > 0 ? " " + tab.host.detail.loaderVersion : "") : qsTr("no mod loader")
+                        return qsTr("Minecraft %1, %2.").arg(tab.inst.mcVersion).arg(loader)
+                    }
+
+                    Button {
+                        objectName: "changeGame"
+                        text: qsTr("Change")
+                        busy: tab.host.detail.game.busy
+                        onClicked: tab.host.changeGame("")
                     }
                 }
                 InstanceSettingRow {
@@ -573,25 +602,190 @@ Item {
 
             Item {
                 width: parent.width
-                height: 48
+                height: 40
 
                 Button {
                     id: advanced
                     objectName: "advancedSettings"
                     variant: "ghost"
                     iconName: "sliders-horizontal"
-                    trailingIconName: "external-link"
+                    trailingIconName: tab.advancedOpen ? "chevron-up" : "chevron-down"
                     text: qsTr("Advanced settings")
-                    onClicked: App.openLegacy("instanceSettings", tab.inst.instanceId)
+                    onClicked: tab.advancedOpen = !tab.advancedOpen
+                    Accessible.name: tab.advancedOpen ? qsTr("Hide the advanced settings") : qsTr("Show the advanced settings")
                 }
                 Label {
+                    visible: !tab.advancedOpen
                     anchors.left: advanced.right
                     anchors.leftMargin: 12
                     anchors.right: parent.right
                     anchors.verticalCenter: advanced.verticalCenter
-                    text: qsTr("Custom Java arguments, environment variables and loader components, in the classic window.")
+                    text: qsTr("Java arguments, starting memory and environment variables.")
                     role: "small"
                     color: Theme.textDim
+                }
+            }
+
+            Loader {
+                width: parent.width
+                active: tab.advancedOpen
+                sourceComponent: advancedGroup
+            }
+
+            Component {
+                id: advancedGroup
+
+                Group {
+                    title: qsTr("Advanced")
+                    note: qsTr("For when a pack's instructions tell you to. Wrong values here are the usual reason a game will not start.")
+
+                    InstanceSettingRow {
+                        id: argsRow
+                        divider: false
+                        stacked: true
+                        title: qsTr("Java arguments")
+                        detail: qsTr("Added to the command that starts the game. Memory is set above, so leave -Xmx and -Xms out.")
+                        overridden: tab.prefs.jvmArgs !== tab.prefs.jvmArgsDefault
+                        onResetRequested: tab.prefs.jvmArgs = tab.prefs.jvmArgsDefault
+
+                        TextField {
+                            objectName: "jvmArgs"
+                            width: argsRow.slotWidth
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                            text: tab.prefs.jvmArgs
+                            placeholderText: qsTr("None")
+                            onEditingFinished: tab.prefs.jvmArgs = text
+                            Accessible.name: qsTr("Java arguments")
+                        }
+                    }
+                    InstanceSettingRow {
+                        title: qsTr("Memory to start with")
+                        detail: qsTr("What Java takes at launch, before it grows to the amount set under Memory.")
+
+                        Select {
+                            readonly property var choices: [256, 512, 1024, 2048, 4096, 8192].filter(mb => mb <= tab.prefs.memoryMb)
+                            readonly property var shown: choices.indexOf(tab.prefs.minMemoryMb) >= 0 ? choices : choices.concat([tab.prefs.minMemoryMb]).sort((a, b) => a - b)
+                            width: 130
+                            model: shown.map(mb => tab.megabytes(mb))
+                            currentIndex: Math.max(0, shown.indexOf(tab.prefs.minMemoryMb))
+                            onActivated: index => tab.prefs.minMemoryMb = shown[index]
+                            Accessible.name: qsTr("Memory to start with")
+                        }
+                    }
+                    InstanceSettingRow {
+                        title: qsTr("Skip the Java version check")
+                        detail: qsTr("Lets the game start on a Java that Minecraft says it does not support.")
+
+                        Switch {
+                            quiet: true
+                            checked: tab.prefs.skipJavaCheck
+                            onToggled: {
+                                tab.prefs.skipJavaCheck = checked
+                                checked = Qt.binding(() => tab.prefs.skipJavaCheck)
+                            }
+                            Accessible.name: qsTr("Skip the Java version check")
+                        }
+                    }
+                    InstanceSettingRow {
+                        id: envRow
+                        stacked: true
+                        title: qsTr("Environment variables")
+                        detail: qsTr("Set for the game and for the commands above, on top of the ones Windows already has.")
+
+                        Column {
+                            width: envRow.slotWidth
+                            spacing: 6
+
+                            Repeater {
+                                model: tab.prefs.environment
+
+                                Item {
+                                    id: variable
+
+                                    required property var modelData
+
+                                    width: parent.width
+                                    height: 32
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: Theme.radius
+                                        color: Theme.raised
+                                    }
+                                    Label {
+                                        x: 10
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 54
+                                        text: variable.modelData.name + " = " + variable.modelData.value
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 12
+                                    }
+                                    IconButton {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        extent: 28
+                                        iconSize: 14
+                                        iconName: "x"
+                                        tip: qsTr("Remove %1").arg(variable.modelData.name)
+                                        onClicked: tab.prefs.removeEnvironment(variable.modelData.name)
+                                    }
+                                }
+                            }
+
+                            Row {
+                                width: parent.width
+                                spacing: 8
+
+                                function add() {
+                                    const problem = tab.prefs.setEnvironment(envName.text, envValue.text)
+                                    envProblem.text = problem
+                                    if (problem.length > 0)
+                                        return
+                                    envName.clear()
+                                    envValue.clear()
+                                    envName.forceActiveFocus()
+                                }
+
+                                TextField {
+                                    id: envName
+                                    objectName: "envName"
+                                    width: Math.round((parent.width - addEnv.width - 16) * 0.4)
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    placeholderText: qsTr("NAME")
+                                    onAccepted: envValue.forceActiveFocus()
+                                    Accessible.name: qsTr("Variable name")
+                                }
+                                TextField {
+                                    id: envValue
+                                    objectName: "envValue"
+                                    width: parent.width - envName.width - addEnv.width - 16
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 12
+                                    placeholderText: qsTr("value")
+                                    onAccepted: parent.add()
+                                    Accessible.name: qsTr("Variable value")
+                                }
+                                Button {
+                                    id: addEnv
+                                    objectName: "envAdd"
+                                    iconName: "plus"
+                                    text: qsTr("Add")
+                                    enabled: envName.text.trim().length > 0
+                                    onClicked: parent.add()
+                                }
+                            }
+                            Label {
+                                id: envProblem
+                                visible: text.length > 0
+                                width: parent.width
+                                role: "small"
+                                color: Theme.danger
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -126,7 +126,39 @@ Item {
         Button {
             iconName: "download"
             text: qsTr("Import a world")
+            busy: tab.worlds.importing
             onClicked: tab.worlds.importWorld()
+        }
+    }
+
+    // A world folder or a .zip of one, dropped anywhere on the tab, is brought in.
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        anchors.topMargin: tab.host.inset
+        keys: ["text/uri-list"]
+        onDropped: event => {
+            if (event.hasUrls) {
+                tab.worlds.importFrom(event.urls)
+                event.accept()
+            }
+        }
+
+        Rectangle {
+            visible: drop.containsDrag
+            anchors.fill: parent
+            anchors.margins: 12
+            radius: Theme.radiusLg
+            color: Theme.alpha(Theme.accent, 0.1)
+            border.width: 2
+            border.color: Theme.accent
+            z: 10
+
+            Label {
+                anchors.centerIn: parent
+                text: qsTr("Drop to import the world")
+                role: "title"
+            }
         }
     }
 
@@ -183,8 +215,11 @@ Item {
                 onClicked: App.openLegacy("folder", tab.inst.instanceId + "/saves")
             }
             Button {
+                objectName: "importWorld"
                 iconName: "download"
                 text: qsTr("Import a world")
+                tip: qsTr("Pick a .zip, or drop a world folder or .zip anywhere on this tab")
+                busy: tab.worlds.importing
                 onClicked: tab.worlds.importWorld()
             }
         }

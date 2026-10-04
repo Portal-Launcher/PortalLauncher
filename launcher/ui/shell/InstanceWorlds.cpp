@@ -5,7 +5,10 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QtConcurrentRun>
 
 #include <io/stream_reader.h>
@@ -26,6 +29,9 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
 
 namespace Portal {
 
@@ -448,8 +454,68 @@ void InstanceWorlds::openFolder(QObject* world)
 
 void InstanceWorlds::importWorld()
 {
-    if (m_item && App::current())
-        App::current()->openLegacy(QStringLiteral("importWorld"), m_item->instanceId());
+    if (!m_item)
+        return;
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run has no one to pick a file.
+    if (UiDriver::requested())
+        return;
+#endif
+    const QString instanceId = m_item->instanceId();
+    const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a world"), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                                      tr("Worlds (*.zip)"));
+    // The dialog runs its own loop; the page may show another instance by now.
+    if (file.isEmpty() || !m_item || m_item->instanceId() != instanceId)
+        return;
+    importFrom({ file });
+}
+
+void InstanceWorlds::importFrom(const QVariantList& files)
+{
+    if (!m_item || savesDir().isEmpty())
+        return;
+    QStringList paths;
+    for (const QVariant& file : files) {
+        const QUrl url = file.toUrl();
+        const QString path = url.isLocalFile() ? url.toLocalFile() : file.toString();
+        if (!path.isEmpty())
+            paths.append(path);
+    }
+    if (paths.isEmpty())
+        return;
+    const QString saves = savesDir();
+    m_importing++;
+    emit importingChanged();
+    QPointer<InstanceWorlds> self(this);
+    // Reading a zip and unpacking it takes a while for a big world.
+    (void)QtConcurrent::run([self, paths, saves] {
+        QStringList done;
+        QStringList refused;
+        for (const QString& path : paths) {
+            World world{ QFileInfo(path) };
+            if (world.isValid() && world.install(saves))
+                done.append(world.name());
+            else
+                refused.append(QFileInfo(path).fileName());
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, done, refused] {
+                if (!self)
+                    return;
+                self->m_importing--;
+                emit self->importingChanged();
+                if (!done.isEmpty()) {
+                    self->reload();
+                    say(QStringLiteral("success"), done.size() == 1 ? tr("Imported %1").arg(done.first()) : tr("Imported %1 worlds").arg(done.size()));
+                }
+                if (!refused.isEmpty())
+                    say(QStringLiteral("error"),
+                        refused.size() == 1 ? tr("%1 is not a world").arg(refused.first()) : tr("%1 files are not worlds").arg(refused.size()),
+                        tr("A world is a folder with a level.dat in it, or a .zip of one."));
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void InstanceWorlds::remove(QObject* world)

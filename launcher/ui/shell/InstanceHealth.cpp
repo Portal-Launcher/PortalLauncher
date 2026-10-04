@@ -122,6 +122,9 @@ void InstanceHealth::setContent(QObject* content)
         // Names are read from the files a little after the list appears, and a switch can end a duplicate.
         connect(m_content, &InstanceContent::settled, &m_soon, qOverload<>(&QTimer::start));
         connect(m_content, &InstanceContent::enabledCountChanged, &m_soon, qOverload<>(&QTimer::start));
+        // A set saved at a clean exit, or a pin, changes what going back would do.
+        connect(m_content, &InstanceContent::snapshotsChanged, &m_soon, qOverload<>(&QTimer::start));
+        connect(m_content, &InstanceContent::historyChanged, &m_soon, qOverload<>(&QTimer::start));
     }
     emit contentChanged();
     m_soon.start();
@@ -138,9 +141,13 @@ void InstanceHealth::setInstance(QObject* instance)
     m_problems.clear();
     m_crash.clear();
     m_fixing.clear();
+    m_lastGood.clear();
+    m_lastGoodDiff.clear();
+    m_crashActions.clear();
     emit instanceChanged();
     emit problemsChanged();
     emit crashChanged();
+    emit wayOutChanged();
     if (!m_item)
         return;
     // A run that just ended may have crashed.
@@ -186,7 +193,10 @@ QVariantMap InstanceHealth::explain(const QString& logText, const QString& crash
     static const QRegularExpression description(QStringLiteral("^Description: (.+)$"), QRegularExpression::MultilineOption);
     const auto match = description.match(crashReport);
     if (match.hasMatch()) {
-        out.insert(QStringLiteral("cause"), tr("Minecraft reported: %1.").arg(match.captured(1).trimmed()));
+        QString said = match.captured(1).trimmed();
+        while (said.endsWith(QLatin1Char('.')))
+            said.chop(1);
+        out.insert(QStringLiteral("cause"), tr("Minecraft reported: %1.").arg(said));
         out.insert(QStringLiteral("trigger"), tr("The crash report in the logs folder has the details."));
         out.insert(QStringLiteral("suspect"), QString());
     }
@@ -295,6 +305,7 @@ void InstanceHealth::rebuild()
     }
     if (m_crash != crashBefore)
         emit crashChanged();
+    findWaysOut();
     if (!m_crash.isEmpty()) {
         problems.append(QVariantMap{ { "problemId", "crash" },
                                      { "kind", "crash" },
@@ -347,10 +358,63 @@ void InstanceHealth::rebuild()
     }
 
     m_lastChecked = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+    emit lastCheckedChanged();
+    // The same list again would only make the page build its rows again.
     if (problems != m_problems) {
         m_problems = problems;
+        emit problemsChanged();
     }
-    emit problemsChanged();
+}
+
+QStringList InstanceHealth::crashFixOrder(bool canUndoUpdate, bool canGoBack, bool canTurnOff)
+{
+    QStringList order;
+    // Taking back the one update the crash began after changes the least.
+    if (canUndoUpdate)
+        order.append(QStringLiteral("undo"));
+    // Then the whole set that last worked, which keeps every mod.
+    if (canGoBack)
+        order.append(QStringLiteral("goBack"));
+    // Playing without the suspect comes last: a world may miss what it added.
+    if (canTurnOff)
+        order.append(QStringLiteral("fix"));
+    return order;
+}
+
+void InstanceHealth::findWaysOut()
+{
+    QVariantMap good;
+    QVariantList diff;
+    QVariantList actions;
+    if (!m_crash.isEmpty() && m_content && !m_content->loading()) {
+        const double when = m_crash.value(QStringLiteral("when")).toDouble();
+        const QVariant set = m_content->lastGoodBefore(when);
+        if (!set.isNull()) {
+            diff = m_content->snapshotDiff(set);
+            if (!diff.isEmpty())
+                good = set.toMap();
+        }
+        // A member's files are the owner's to change; an update they got is not theirs to take back.
+        const bool member = m_item && m_item->shareRole() == QLatin1String("member");
+        const QString culpritName = m_crash.value(QStringLiteral("culprit")).toString();
+        auto* culprit = culpritName.isEmpty() ? nullptr : qobject_cast<ContentItem*>(m_content->find(culpritName));
+        const bool canUndo = culprit && !member && !culprit->previousVersion().isEmpty() && culprit->lastUpdated() > 0 && culprit->lastUpdated() < when;
+        const QString fixLabel = m_crash.value(QStringLiteral("fixLabel")).toString();
+        for (const QString& key : crashFixOrder(canUndo, !diff.isEmpty(), !fixLabel.isEmpty())) {
+            if (key == QLatin1String("undo"))
+                actions.append(QVariantMap{ { "key", key }, { "label", tr("Undo the %1 update").arg(culprit->name()) }, { "icon", "undo-2" } });
+            else if (key == QLatin1String("goBack"))
+                actions.append(QVariantMap{ { "key", key }, { "label", tr("Go back to the last working set") }, { "icon", "history" } });
+            else
+                actions.append(QVariantMap{ { "key", key }, { "label", fixLabel }, { "icon", "wrench" } });
+        }
+    }
+    if (good == m_lastGood && diff == m_lastGoodDiff && actions == m_crashActions)
+        return;
+    m_lastGood = good;
+    m_lastGoodDiff = diff;
+    m_crashActions = actions;
+    emit wayOutChanged();
 }
 
 void InstanceHealth::fix(const QString& problemId)

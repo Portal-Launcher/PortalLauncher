@@ -9,6 +9,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "HardwareInfo.h"
+#include "Json.h"
 #include "InstanceItem.h"
 #include "ShellWindow.h"
 #include "SyncBackend.h"
@@ -45,6 +46,7 @@ const QStringList kWindowKeys = { QStringLiteral("LaunchMaximized"), QStringLite
 const QStringList kCommandKeys = { QStringLiteral("PreLoadCommand"), QStringLiteral("PreLaunchCommand"), QStringLiteral("WrapperCommand"),
                                    QStringLiteral("PostExitCommand") };
 const QStringList kJavaArgKeys = { QStringLiteral("JvmArgs"), QStringLiteral("OptimizedGcArgs"), QStringLiteral("OptimizedGcPreset") };
+const QStringList kEnvKeys = { QStringLiteral("Env") };
 
 }  // namespace
 
@@ -98,7 +100,7 @@ void InstanceSettings::put(const QString& key, const QVariant& value)
 bool InstanceSettings::has(const QString& name) const
 {
     // Everything else the page can ask about has no setting behind it here.
-    static const QSet<QString> real = { "notes", "memory", "java", "window", "gc", "commands", "worldBackups" };
+    static const QSet<QString> real = { "notes", "memory", "java", "window", "gc", "commands", "worldBackups", "javaArguments", "environment" };
     return real.contains(name);
 }
 
@@ -355,6 +357,123 @@ void InstanceSettings::setPostExitCommand(const QString& command)
         return;
     takeOver(inst->settings(), QStringLiteral("OverrideCommands"), kCommandKeys);
     inst->settings()->set(QStringLiteral("PostExitCommand"), command);
+    emit changed();
+}
+
+QString InstanceSettings::jvmArgs() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("JvmArgs")).toString() : QString();
+}
+
+QString InstanceSettings::jvmArgsDefault() const
+{
+    return APPLICATION->settings()->get("JvmArgs").toString();
+}
+
+void InstanceSettings::setJvmArgs(const QString& args)
+{
+    BaseInstance* inst = base();
+    // One line: the launcher splits it the way a shell would.
+    const QString clean = QString(args).replace(QLatin1Char('\n'), QLatin1Char(' ')).trimmed();
+    if (!inst || clean == jvmArgs())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideJavaArgs"), kJavaArgKeys);
+    inst->settings()->set(QStringLiteral("JvmArgs"), clean);
+    emit changed();
+}
+
+int InstanceSettings::minMemoryMb() const
+{
+    return base() ? base()->settings()->get(QStringLiteral("MinMemAlloc")).toInt() : 512;
+}
+
+void InstanceSettings::setMinMemoryMb(int mb)
+{
+    BaseInstance* inst = base();
+    // Never above what the game may use at most.
+    const int bounded = std::clamp(mb, 256, std::max(256, memoryMb()));
+    if (!inst || bounded == minMemoryMb())
+        return;
+    takeOver(inst->settings(), QStringLiteral("OverrideMemory"), kMemoryKeys);
+    inst->settings()->set(QStringLiteral("MinMemAlloc"), bounded);
+    emit changed();
+}
+
+bool InstanceSettings::skipJavaCheck() const
+{
+    return base() && base()->settings()->get(QStringLiteral("IgnoreJavaCompatibility")).toBool();
+}
+
+void InstanceSettings::setSkipJavaCheck(bool on)
+{
+    BaseInstance* inst = base();
+    if (!inst || on == skipJavaCheck())
+        return;
+    // The check belongs to the choice of Java; taking it over keeps the Java the instance was using.
+    takeOver(inst->settings(), QStringLiteral("OverrideJavaLocation"),
+             { QStringLiteral("JavaPath"), QStringLiteral("IgnoreJavaCompatibility"), QStringLiteral("AutomaticJava") });
+    inst->settings()->set(QStringLiteral("IgnoreJavaCompatibility"), on);
+    emit changed();
+}
+
+QString InstanceSettings::environmentNameProblem(const QString& name)
+{
+    if (name.isEmpty())
+        return tr("The variable needs a name.");
+    if (name.contains(QLatin1Char('=')) || name.contains(QLatin1Char(' ')) || name.contains(QLatin1Char('\t')))
+        return tr("A name cannot hold spaces or an equals sign.");
+    if (name.at(0).isDigit())
+        return tr("A name cannot start with a digit.");
+    return {};
+}
+
+QString InstanceSettings::environmentWith(const QString& stored, const QString& name, const QString& value)
+{
+    QVariantMap map = Json::toMap(stored);
+    if (value.isNull())
+        map.remove(name);
+    else
+        map.insert(name, value);
+    return Json::fromMap(map);
+}
+
+QVariantList InstanceSettings::environmentList(const QString& stored)
+{
+    QVariantList out;
+    const QVariantMap map = Json::toMap(stored);
+    for (auto it = map.begin(); it != map.end(); ++it)
+        out.append(QVariantMap{ { "name", it.key() }, { "value", it.value().toString() } });
+    return out;
+}
+
+QVariantList InstanceSettings::environment() const
+{
+    return base() ? environmentList(base()->settings()->get(QStringLiteral("Env")).toString()) : QVariantList();
+}
+
+QString InstanceSettings::setEnvironment(const QString& name, const QString& value)
+{
+    BaseInstance* inst = base();
+    const QString clean = name.trimmed();
+    const QString problem = environmentNameProblem(clean);
+    if (!inst || !problem.isEmpty())
+        return problem;
+    SettingsObject* settings = inst->settings();
+    takeOver(settings, QStringLiteral("OverrideEnv"), kEnvKeys);
+    // Never null: an empty value still sets the variable.
+    settings->set(QStringLiteral("Env"), environmentWith(settings->get(QStringLiteral("Env")).toString(), clean, value.isNull() ? QStringLiteral("") : value));
+    emit changed();
+    return {};
+}
+
+void InstanceSettings::removeEnvironment(const QString& name)
+{
+    BaseInstance* inst = base();
+    if (!inst)
+        return;
+    SettingsObject* settings = inst->settings();
+    takeOver(settings, QStringLiteral("OverrideEnv"), kEnvKeys);
+    settings->set(QStringLiteral("Env"), environmentWith(settings->get(QStringLiteral("Env")).toString(), name, QString()));
     emit changed();
 }
 

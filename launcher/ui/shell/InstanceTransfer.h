@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QVariantMap>
+
+#include "tasks/Task.h"
+
+namespace Portal {
+
+class InstanceItem;
+
+// Making a copy of an instance and writing one out as a file, without the
+// classic dialogs: the page asks the questions, this runs the launcher's own
+// copy and export tasks and reports how far they are.
+class InstanceTransfer : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
+    // "", "copy" or "export"
+    Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
+    Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
+    // What the export dialog starts with: { name, version, summary, author }, as the instance last used them.
+    Q_PROPERTY(QVariantMap exportDefaults READ exportDefaults NOTIFY instanceChanged)
+    // CurseForge takes no snapshots.
+    Q_PROPERTY(bool curseForgeAllowed READ curseForgeAllowed NOTIFY instanceChanged)
+
+   public:
+    explicit InstanceTransfer(QObject* parent = nullptr);
+
+    QObject* instance() const;
+    void setInstance(QObject* instance);
+    QString busy() const { return m_busy; }
+    double progress() const { return m_progress; }
+    QString stage() const { return m_stage; }
+    QVariantMap exportDefaults() const;
+    bool curseForgeAllowed() const;
+
+    // A name no instance has yet: "Name (copy)", "Name (copy 2)", ...
+    Q_INVOKABLE QString copyName() const;
+    // options: { worlds, playtime, settings, resourcePacks, shaderPacks, servers, mods, screenshots } (all true when left out).
+    // Ends in `copied` with the new instance, or `failed`.
+    Q_INVOKABLE void duplicate(const QString& name, const QVariantMap& options);
+
+    // Asks where to save, with the system's own file dialog. Ends in `fileChosen`; nothing when the person backs out.
+    Q_INVOKABLE void chooseFile(const QString& format);
+    // format: "zip" (the whole instance, for another PC), "mrpack" (Modrinth), "curseforge".
+    // options: { name, version, summary, author, worlds, screenshots, settings, optionalFiles }.
+    // Ends in `exported` with the file, or `failed`.
+    Q_INVOKABLE void exportTo(const QString& format, const QString& file, const QVariantMap& options);
+    Q_INVOKABLE void cancel();
+    Q_INVOKABLE void reveal(const QString& file);
+
+    // The file name an export starts with, and the ending a format needs.
+    static QString suggestedFile(const QString& name, const QString& version, const QString& format);
+    static QString withEnding(const QString& file, const QString& format);
+    // Whether a path (relative to the game folder, forward slashes) is left out of an export.
+    // Logs, crash reports and caches always are; worlds, screenshots and the player's own settings by choice.
+    static bool leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings);
+    // The first name of the form "base (copy)", "base (copy 2)" that is not taken.
+    static QString freeCopyName(const QString& base, const QStringList& taken);
+
+   signals:
+    void instanceChanged();
+    void busyChanged();
+    void progressChanged();
+    void fileChosen(const QString& format, const QString& file);
+    void copied(QObject* instance);
+    void exported(const QString& file);
+    void failed(const QString& reason);
+
+   private:
+    void run(const QString& what, Task* task, std::function<void(bool ok, const QString& reason)> then);
+    void setBusy(const QString& busy);
+
+    QPointer<InstanceItem> m_item;
+    QPointer<Task> m_task;
+    QString m_busy;
+    double m_progress = 0;
+    QString m_stage;
+};
+
+}  // namespace Portal

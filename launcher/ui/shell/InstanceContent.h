@@ -15,7 +15,10 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
+#include "InstanceGoodSets.h"
+#include "InstancePins.h"
 #include "ShellNull.h"
 
 class BaseInstance;
@@ -28,6 +31,7 @@ class ModLoadouts;
 namespace Portal {
 
 struct UpdatePlan;
+struct VersionChoice;
 
 class InstanceItem;
 
@@ -52,7 +56,7 @@ class ContentItem : public QObject {
     Q_PROPERTY(double added READ added NOTIFY changed)
     Q_PROPERTY(QString issue READ issue NOTIFY changed)
     Q_PROPERTY(QString homepage READ homepage NOTIFY changed)
-    Q_PROPERTY(bool pinned READ pinned CONSTANT)
+    Q_PROPERTY(bool pinned READ pinned NOTIFY changed)
     Q_PROPERTY(QString previousVersion READ previousVersion NOTIFY changed)
     Q_PROPERTY(double lastUpdated READ lastUpdated NOTIFY changed)
     Q_PROPERTY(bool hasUpdate READ hasUpdate NOTIFY changed)
@@ -65,8 +69,11 @@ class ContentItem : public QObject {
         // The picture inside the file that serves as its logo, when it says it has one.
         QString iconEntry;
         QUrl icon;
+        // What the file is pinned under: the project it came from. Empty for a file no site tracks.
+        QString pinKey;
         bool enabled = true;
         bool updating = false;
+        bool pinned = false;
         double size = 0;
         double added = 0;
         double lastUpdated = 0;
@@ -94,10 +101,12 @@ class ContentItem : public QObject {
     double added() const { return m_d.added; }
     QString issue() const { return m_d.issue; }
     QString homepage() const { return m_d.homepage; }
-    bool pinned() const { return false; }
+    bool pinned() const { return m_d.pinned; }
+    QString pinKey() const { return m_d.pinKey; }
     QString previousVersion() const { return m_d.previousVersion; }
     double lastUpdated() const { return m_d.lastUpdated; }
-    bool hasUpdate() const { return !m_d.updateVersion.isEmpty(); }
+    // A newer version exists and nobody asked to hold this one back.
+    bool hasUpdate() const { return !m_d.updateVersion.isEmpty() && !m_d.pinned; }
     const Data& data() const { return m_d; }
 
     // Returns true when something changed.
@@ -127,6 +136,11 @@ class InstanceContent : public QObject {
     Q_PROPERTY(QVariantMap counts READ counts NOTIFY countsChanged)
     Q_PROPERTY(int enabledCount READ enabledCount NOTIFY enabledCountChanged)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY updateCountChanged)
+    // Every file of every kind. Cheaper to ask for than the length of `items`.
+    Q_PROPERTY(int count READ count NOTIFY countsChanged)
+    // The files with an update that is not held back, and how many pinned files have a newer version waiting.
+    Q_PROPERTY(QVariantList updatable READ updatable NOTIFY updateCountChanged)
+    Q_PROPERTY(int heldCount READ heldCount NOTIFY updateCountChanged)
     Q_PROPERTY(bool updating READ updating NOTIFY updatingChanged)
     Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
     Q_PROPERTY(double checkedAt READ checkedAt NOTIFY checkingChanged)
@@ -134,7 +148,10 @@ class InstanceContent : public QObject {
     Q_PROPERTY(QVariantList loadouts READ loadouts NOTIFY loadoutsChanged)
     Q_PROPERTY(QString activeLoadout READ activeLoadout NOTIFY loadoutsChanged)
     Q_PROPERTY(QVariantList history READ history NOTIFY historyChanged)
-    Q_PROPERTY(QVariantList snapshots READ snapshots CONSTANT)
+    // The sets saved at each clean exit of the game, newest first: [{ snapshotId, when, reason, modCount, enabledCount }]
+    Q_PROPERTY(QVariantList snapshots READ snapshots NOTIFY snapshotsChanged)
+    // The version list last asked for with versionsFor: "", "loading", "ready", "failed", or "untracked" for a file no site knows.
+    Q_PROPERTY(QString versionsState READ versionsState NOTIFY versionsChanged)
 
    public:
     explicit InstanceContent(QObject* parent = nullptr);
@@ -148,6 +165,9 @@ class InstanceContent : public QObject {
     QVariantMap counts() const { return m_counts; }
     int enabledCount() const { return m_enabledCount; }
     int updateCount() const { return m_updateCount; }
+    int count() const { return static_cast<int>(m_all.size()); }
+    QVariantList updatable() const { return m_updatable; }
+    int heldCount() const { return m_heldCount; }
     bool updating() const { return m_updating; }
     bool checking() const { return m_checking; }
     // When the last check for newer versions finished, 0 until one has.
@@ -156,7 +176,8 @@ class InstanceContent : public QObject {
     QVariantList loadouts() const { return m_loadouts; }
     QString activeLoadout() const { return m_activeLoadout; }
     QVariantList history() const;
-    QVariantList snapshots() const { return {}; }
+    QVariantList snapshots() const;
+    QString versionsState() const { return m_versionsState; }
 
     const QList<ContentItem*>& all() const { return m_all; }
 
@@ -175,15 +196,31 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void updateAll();
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
-    // Capabilities the launcher has no answer for. They exist so the page can
-    // ask without a branch for every one of them.
-    Q_INVOKABLE QVariantList versionsFor(QObject*) const { return {}; }
-    Q_INVOKABLE void pinTo(QObject*, const QString&) {}
-    Q_INVOKABLE void unpin(const QVariantList&) {}
+    // Every version the site has of a file, newest first:
+    // [{ version, gameVersion, loader, channel, date, compatible, current, latest }]
+    // The site is asked the first time, so the list is empty until versionsState is "ready".
+    Q_INVOKABLE QVariantList versionsFor(QObject* item);
+    // Holds a file at one of those versions, fetching it when it is not the one installed.
+    // Update all and every other update skip a pinned file until it is unpinned.
+    Q_INVOKABLE void pinTo(QObject* item, const QString& version);
+    Q_INVOKABLE void unpin(const QVariantList& list);
     Q_INVOKABLE bool rollback(QObject* item, bool quiet = false);
-    Q_INVOKABLE QVariant lastGoodBefore(double) const { return jsNull(); }
-    Q_INVOKABLE QVariantList snapshotDiff(const QVariant&) const { return {}; }
-    Q_INVOKABLE int restoreSnapshot(const QString&) { return 0; }
+    // The newest set saved before a moment, or null.
+    Q_INVOKABLE QVariant lastGoodBefore(double when) const;
+    // What going back to a set would change now: [{ fileId, name, kind, from, to }], kind: version, on, off.
+    Q_INVOKABLE QVariantList snapshotDiff(const QVariant& snapshot) const;
+    // Goes back to a set and returns how many files it changed. History can undo it.
+    Q_INVOKABLE int restoreSnapshot(const QString& snapshotId);
+
+#ifdef LAUNCHER_UI_DRIVER
+    // Hooks for scripted runs, which cannot start the game: { what: "captureGood", when } saves the
+    // mods as they are now as a set, the way a clean exit at that moment would have.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+#endif
+
+    // The same as lastGoodBefore and snapshotDiff, for the health checks.
+    std::optional<GoodSets::Set> goodSetBefore(double when) const;
+    QList<GoodSets::Step> stepsTo(const QString& snapshotId) const;
 
     // The parts of the loading that do not need the launcher, for tests.
     static QString loaderMismatch(unsigned loaderFlags, unsigned instanceFlags);
@@ -206,6 +243,8 @@ class InstanceContent : public QObject {
     void changed();
     // The names of the files have been read, so the order a sort gives is now the final one.
     void settled();
+    void snapshotsChanged();
+    void versionsChanged();
     // Something the person should hear about, in plain words.
     void notice(const QString& kind, const QString& title, const QString& detail);
 
@@ -222,7 +261,7 @@ class InstanceContent : public QObject {
     ResourceFolderModel* modelFor(const QString& kind) const;
     QList<ResourceFolderModel*> models() const;
     void attach();
-    void detach();
+    void detach(bool now = false);
     void scheduleSync();
     // Something about these rows of one folder changed, and nothing came or went.
     void touchRows(const QString& kind, int first, int last);
@@ -236,6 +275,11 @@ class InstanceContent : public QObject {
     QList<ContentItem*> itemsFrom(const QVariantList& list) const;
     QHash<QString, int> rowsOf(ResourceFolderModel* model) const;
     bool refuseWhileRunning();
+    void switchFiles(const QStringList& keys, bool enable);
+    void loadGoodSets();
+    void loadVersions(ContentItem* item);
+    void storePins();
+    QVariantList versionRows() const;
     void probeIcons();
     ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, unsigned loaderFlags) const;
 
@@ -248,6 +292,8 @@ class InstanceContent : public QObject {
     QVariantMap m_counts;
     int m_enabledCount = 0;
     int m_updateCount = 0;
+    int m_heldCount = 0;
+    QVariantList m_updatable;
     bool m_loading = true;
     bool m_updating = false;
     bool m_checking = false;
@@ -274,6 +320,15 @@ class InstanceContent : public QObject {
     std::unique_ptr<UpdatePlan> m_plan;
     // Update history read from the launcher's snapshots, by file name.
     QHash<QString, QPair<QString, double>> m_before;
+    Pins m_pins;
+    // The versions of the one file last asked about, and the fetch that brings them.
+    std::unique_ptr<VersionChoice> m_versions;
+    QString m_versionsState;
+    int m_versionsSerial = 0;
+    // The sets saved at clean exits, newest first, and the files each still holds.
+    QList<GoodSets::Set> m_goodSets;
+    QHash<QString, QSet<QString>> m_goodKept;
+    int m_goodGeneration = 0;
 };
 
 // A filtered, sorted view of one kind of content, for a ListView to show. It

@@ -20,29 +20,25 @@ Item {
     readonly property real leftWidth: wide ? Math.round((host.usable - gap) * 0.58) : host.usable
     readonly property real rightWidth: wide ? host.usable - gap - leftWidth : host.usable
 
-    property var pendingUpdates: []
-    property int heldUpdates: 0
+    // Kept by the backend: asking the whole list of files for these would walk a thousand rows.
+    readonly property var pendingUpdates: detail.content.updatable
+    readonly property int heldUpdates: detail.content.heldCount
 
     // After a crash: the last set that closed the game cleanly, and what going back would change.
-    readonly property var lastGood: detail.health.crash !== null && detail.content.items.length > 0 ? detail.content.lastGoodBefore(detail.health.crash.when) : null
-    readonly property var goodDiff: lastGood ? detail.content.snapshotDiff(lastGood) : []
+    readonly property var lastGood: detail.health.lastGood
+    readonly property var goodDiff: detail.health.lastGoodDiff
+    // What the launcher can do about the crash, best first. The first is the one the row offers.
+    readonly property var crashWays: detail.health.crashActions
+    readonly property string crashWay: crashWays.length > 0 ? crashWays[0].key : ""
 
-    function refreshUpdates() {
-        pendingUpdates = detail.content.items.filter(it => it.hasUpdate)
-        heldUpdates = detail.content.items.filter(it => it.pinned && it.updateVersion.length > 0).length
+    function probe() {
+        return { crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length, members: detail.sharing.members.length }
     }
 
     function gigabytes(mb) {
         const g = mb / 1024
         return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
     }
-
-    Connections {
-        target: tab.detail.content
-        function onUpdateCountChanged() { tab.refreshUpdates() }
-        function onChanged() { tab.refreshUpdates() }
-    }
-    Component.onCompleted: refreshUpdates()
 
     Flickable {
         id: flick
@@ -111,12 +107,15 @@ Item {
                         required property var modelData
                         required property int index
                         readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
-                        readonly property bool offersGoodSet: modelData.kind === "crash" && tab.goodDiff.length > 0
+                        readonly property bool crashed: modelData.kind === "crash"
+                        // The working set is shown in full when going back to it is the thing to do; its own button is then the row's action.
+                        readonly property bool offersGoodSet: crashed && tab.crashWay === "goBack" && tab.goodDiff.length > 0
+                        readonly property string fixText: !crashed ? modelData.fixLabel : offersGoodSet || tab.crashWays.length === 0 ? "" : tab.crashWays[0].label
                         // A long fix label would squeeze the words into a narrow column; it goes underneath instead.
                         readonly property bool stackedFix: fixes.implicitWidth > width * 0.38
 
                         width: parent.width
-                        height: top.height + (offersGoodSet ? goodSet.height + 14 : 0)
+                        height: top.height + (offersGoodSet && goodSet.item ? goodSet.item.height + 14 : 0)
 
                         Item {
                             id: top
@@ -173,25 +172,36 @@ Item {
                                 }
                                 Button {
                                     objectName: "fix-" + problem.modelData.problemId
-                                    visible: problem.modelData.fixLabel.length > 0
-                                    text: problem.modelData.fixLabel
+                                    visible: problem.fixText.length > 0
+                                    text: problem.fixText
                                     busy: problem.fixing
                                     enabled: tab.detail.health.fixing.length === 0 || problem.fixing
-                                    onClicked: tab.detail.health.fix(problem.modelData.problemId)
+                                    onClicked: problem.crashed ? tab.host.runCrashAction(tab.crashWay) : tab.detail.health.fix(problem.modelData.problemId)
+                                }
+                                // The rest are on the Logs tab, under the crash itself.
+                                Button {
+                                    objectName: "crashOtherWays"
+                                    visible: problem.crashed && tab.crashWays.length > 1
+                                    variant: "ghost"
+                                    text: qsTr("Other ways")
+                                    onClicked: tab.host.openTab("logs")
                                 }
                             }
                         }
 
-                        InstanceGoodSet {
+                        // Only built for the crash it belongs to.
+                        Loader {
                             id: goodSet
-                            objectName: "goodSet"
-                            visible: problem.offersGoodSet
+                            active: problem.offersGoodSet
                             y: top.height
                             x: 29
                             width: parent.width - 29
-                            snapshot: tab.lastGood
-                            diff: tab.goodDiff
-                            onGoBack: tab.host.goBackToGood(tab.lastGood)
+                            sourceComponent: InstanceGoodSet {
+                                objectName: "goodSet"
+                                snapshot: tab.lastGood
+                                diff: tab.goodDiff
+                                onGoBack: tab.host.goBackToGood(tab.lastGood)
+                            }
                         }
                     }
                 }
@@ -230,7 +240,7 @@ Item {
             InstancePanel {
                 id: updatesPanel
                 objectName: "updatesPanel"
-                visible: tab.detail.content.loading || tab.detail.content.items.length > 0
+                visible: tab.detail.content.loading || tab.detail.content.count > 0
                 width: parent.width
                 title: qsTr("Updates")
                 iconName: "circle-arrow-up"
@@ -627,8 +637,9 @@ Item {
                 iconName: "users"
 
                 readonly property var sharing: tab.detail.sharing
-                readonly property bool hasMembers: tab.detail.has("sharingMembers")
-                readonly property int behind: sharing.members.filter(m => !m.upToDate).length
+                // Who has the pack is known once Modrinth has answered; until then the panel shows the short form.
+                readonly property bool hasMembers: tab.detail.has("sharingMembers") && sharing.membersKnown
+                readonly property int behind: sharing.memberVersionsKnown ? sharing.members.filter(m => !m.upToDate).length : 0
 
                 Column {
                     visible: !sharePanel.sharing.shared
@@ -677,7 +688,7 @@ Item {
                                     size: 30
                                     name: modelData.name
                                     image: sharePanel.sharing.faceOf(modelData.name)
-                                    presence: modelData.upToDate ? "" : "away"
+                                    presence: !sharePanel.sharing.memberVersionsKnown || modelData.upToDate ? "" : "away"
                                 }
                             }
                         }
@@ -691,8 +702,9 @@ Item {
                                 role: "strong"
                             }
                             Label {
-                                text: sharePanel.hasMembers ? qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
-                                                            : (sharePanel.sharing.appliedVersion >= 0 ? qsTr("Version %1").arg(sharePanel.sharing.appliedVersion) : qsTr("Not pushed yet"))
+                                text: sharePanel.hasMembers && sharePanel.sharing.lastPushed > 0
+                                      ? qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
+                                      : (sharePanel.sharing.appliedVersion >= 0 ? qsTr("Version %1").arg(sharePanel.sharing.appliedVersion) : qsTr("Not pushed yet"))
                                 role: "small"
                                 color: Theme.textMuted
                             }
@@ -707,13 +719,14 @@ Item {
                             if (s.busy)
                                 return s.role === "owner" ? qsTr("Pushing to your friends") : qsTr("Getting the update")
                             if (s.role === "owner") {
-                                if (!sharePanel.hasMembers)
-                                    return s.pendingChanges > 0 ? qsTr("%1. Push to give your friends the changes.").arg(s.pendingDetail) : qsTr("Nothing new since the last push.")
-                                return s.pendingChanges > 0 ? qsTr("%1 changes not pushed yet: %2.").arg(s.pendingChanges).arg(s.pendingDetail) : qsTr("Everyone has your latest version.")
+                                if (s.pendingChanges > 0)
+                                    return qsTr("Not pushed yet: %1. Push to give your friends the changes.").arg(s.pendingDetail.charAt(0).toLowerCase() + s.pendingDetail.slice(1))
+                                // Which version each member is on is not something the service tells.
+                                return s.memberVersionsKnown ? qsTr("Everyone has your latest version.") : qsTr("Nothing new since the last push.")
                             }
-                            if (!sharePanel.hasMembers)
-                                return s.lastChange.length > 0 ? qsTr("The last update changed: %1.").arg(s.lastChange.slice(0, 3).join(", ")) : ""
-                            return s.updateAvailable ? qsTr("The owner pushed changes you do not have yet.") : qsTr("You have the owner's latest version.")
+                            if (s.updateAvailable)
+                                return qsTr("The owner pushed changes you do not have yet.")
+                            return s.lastChange.length > 0 ? qsTr("The last update changed: %1.").arg(s.lastChange.slice(0, 3).join(", ")) : ""
                         }
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
@@ -736,14 +749,22 @@ Item {
                             iconName: "upload"
                             text: qsTr("Push update")
                             enabled: sharePanel.sharing.pendingChanges > 0
-                            onClicked: App.pages.indexOf("friends") >= 0 ? tab.host.share("update") : sharePanel.sharing.push()
+                            onClicked: tab.host.share("update")
                         }
                         Button {
                             visible: sharePanel.sharing.role === "member"
                             iconName: "download"
-                            text: sharePanel.hasMembers ? qsTr("Get update") : qsTr("Check for update")
-                            enabled: !sharePanel.hasMembers || sharePanel.sharing.updateAvailable
-                            onClicked: App.pages.indexOf("friends") >= 0 ? tab.host.share("update") : sharePanel.sharing.pull()
+                            objectName: "getUpdate"
+                            text: sharePanel.sharing.updateAvailable ? qsTr("Get update") : qsTr("Check for update")
+                            onClicked: tab.host.share("update")
+                        }
+                        Button {
+                            objectName: "membersButton"
+                            visible: sharePanel.hasMembers
+                            variant: "ghost"
+                            iconName: "users"
+                            text: qsTr("Members")
+                            onClicked: tab.host.share("members")
                         }
                         Button {
                             visible: sharePanel.sharing.role === "owner"
