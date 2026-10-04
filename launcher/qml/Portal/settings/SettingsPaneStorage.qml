@@ -18,15 +18,6 @@ SettingsSection {
         backups: { name: qsTr("Backups"), detail: qsTr("Copies of worlds and settings made before risky changes") },
         archives: { name: qsTr("Archived instances"), detail: qsTr("Instances packed into one file each, out of your library") }
     })
-    // Instance that is waiting for a second click on Delete.
-    property string confirmId: ""
-    // The accent stays for the one button that does something; the chart borrows
-    // its other colors.
-    readonly property var partColors: ({
-        instances: Theme.series[2], pool: Theme.series[1], caches: Theme.series[3], java: Theme.series[4],
-        backups: Theme.series[0], archives: Theme.textDim
-    })
-
     readonly property var cacheNames: ({
         icons: { name: qsTr("Pictures of mods and packs"), detail: qsTr("Icons and screenshots shown while you browse. They download again as you look around.") },
         metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Rebuilt the next time Portal starts.") },
@@ -57,7 +48,7 @@ SettingsSection {
 
             below: SettingsUsageBar {
                 loading: Storage.scanning
-                parts: Storage.parts.map(p => ({ key: p.key, bytes: p.bytes, name: pane.partNames[p.key].name, detail: pane.partNames[p.key].detail, color: pane.partColors[p.key] }))
+                parts: Storage.parts.map(p => ({ key: p.key, bytes: p.bytes, name: pane.partNames[p.key].name, detail: pane.partNames[p.key].detail }))
             }
         }
     }
@@ -87,9 +78,19 @@ SettingsSection {
             if (!instancesDialog.opened)
                 App.toast("success", qsTr("%1 is back").arg(name), qsTr("It is in your library again."))
         }
-        function onDeletedInstance(name, freed) {
+        // Same toast and same Undo as the library; the dialog says it in its own footer.
+        function onMovedToRecycleBin(id, name, freed) {
             if (!instancesDialog.opened)
-                App.toast("success", qsTr("Deleted %1").arg(name), qsTr("%1 freed.").arg(SettingsText.bytes(freed)))
+                SettingsUi.recycleToast(id, name, freed)
+        }
+    }
+
+    // The toast's Undo button comes back as a key; the shell only knows the library's.
+    Connections {
+        target: App
+        function onToastActionTriggered(actionKey) {
+            if (actionKey.startsWith("storage.undoMove:"))
+                Storage.undoMove(actionKey.substring("storage.undoMove:".length))
         }
     }
 
@@ -130,15 +131,9 @@ SettingsSection {
                         row: modelData
                         maxBytes: Storage.instances.length > 0 ? Storage.instances[0].bytes : 1
                         first: index === 0
-                        confirming: pane.confirmId === modelData.instanceId
                         progress: Storage.working[modelData.instanceId] ?? -1
                         onArchive: Storage.archive(modelData.instanceId)
-                        onRemove: pane.confirmId = modelData.instanceId
-                        onCancelRemove: pane.confirmId = ""
-                        onConfirmRemove: {
-                            pane.confirmId = ""
-                            Storage.deleteInstance(modelData.instanceId)
-                        }
+                        onRecycle: Storage.moveToRecycleBin(modelData.instanceId)
                     }
                 }
             }

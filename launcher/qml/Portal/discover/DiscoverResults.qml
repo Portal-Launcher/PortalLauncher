@@ -78,7 +78,7 @@ Item {
         cellWidth: area.shape === "grid" ? Math.floor((host.areaWidth + host.gap) / host.columns) : width
         cellHeight: area.shape === "grid" ? 214 + host.gap : area.rowHeight
         topMargin: 2
-        bottomMargin: host.trayVisible ? 92 : 24
+        bottomMargin: 24
         model: shownModel
         reuseItems: true
         cacheBuffer: 500
@@ -100,6 +100,9 @@ Item {
             if (Discover.hasMore && !Discover.loadingMore && contentY + height > contentHeight - 900)
                 Discover.loadMore()
         }
+
+        // Tabbing back in after scrolling with the wheel brings the current row into view.
+        onActiveFocusChanged: if (activeFocus && currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
 
         function go(to) {
             currentIndex = Math.max(0, Math.min(count - 1, to))
@@ -280,12 +283,15 @@ Item {
         }
     }
 
+    // The picture steps down in size when there is little room for it.
     EmptyState {
         objectName: "discoverEmpty"
-        width: parent.width
-        height: Math.min(360, parent.height)
+        x: Math.round((host.areaWidth - width) / 2)
+        width: area.height >= 400 ? host.areaWidth : area.height >= 300 ? 340 : 290
+        height: Math.min(390, parent.height)
         visible: host.empty
         iconName: "search-x"
+        scene: Qt.resolvedUrl("scene-noresults.png")
         title: host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
         detail: {
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)

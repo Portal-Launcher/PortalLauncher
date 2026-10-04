@@ -34,18 +34,30 @@ Popover {
             width: list.width
             height: 60
 
+            activeFocusOnTab: true
+
             Accessible.role: Accessible.ListItem
             Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(starting ? modelData.stage : qsTr("Playing"))
+            Accessible.onPressAction: row.open()
+
+            function open() {
+                pop.close()
+                pop.openInstance(row.modelData)
+            }
+            Keys.onReturnPressed: row.open()
+            Keys.onEnterPressed: row.open()
+            Keys.onSpacePressed: row.open()
 
             HoverHandler {
                 id: hover
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                onTapped: {
-                    pop.close()
-                    pop.openInstance(row.modelData)
-                }
+                onTapped: row.open()
+            }
+            FocusRing {
+                visible: row.activeFocus
+                ringRadius: Theme.radius
             }
 
             Rectangle {

@@ -21,7 +21,7 @@ class Accounts : public QObject {
    public:
     explicit Accounts(App* app, QObject* parent = nullptr);
 
-    // [{ accountId, name, kind, active, online, status }], status is "ok" or "expired"
+    // [{ accountId, name, profileId, head, kind, active, online, status }], status is "ok" or "expired"; head is an image url
     QVariantList all() const;
     // The default account, or null when there is none.
     QVariant active() const;

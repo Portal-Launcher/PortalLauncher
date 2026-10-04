@@ -28,6 +28,7 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: hit ? hit.title : ""
     Accessible.description: hit ? qsTr("%1 by %2. %3").arg(Discover.sourceName(hit.source)).arg(hit.author).arg(card.statusText !== "" ? card.statusText : card.buttonText) : ""
+    Accessible.onPressAction: row.opened()
 
     DiscoverCardState {
         id: card

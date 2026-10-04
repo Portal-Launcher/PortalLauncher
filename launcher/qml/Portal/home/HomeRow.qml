@@ -16,6 +16,8 @@ Item {
 
     signal activated()
 
+    Accessible.onPressAction: row.activated()
+
     HoverHandler {
         id: hover
         cursorShape: row.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor

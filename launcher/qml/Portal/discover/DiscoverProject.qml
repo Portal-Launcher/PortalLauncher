@@ -15,10 +15,16 @@ FocusScope {
     property string tab: "description"
 
     readonly property string projectId: host.projectId
-    readonly property var hit: Discover.hit(projectId)
+    // What a search already knew about it; a project opened from elsewhere
+    // (an instance, a link) is known once its page has arrived.
+    readonly property var known: Discover.hit(projectId)
+    readonly property var hit: known !== null ? known : project
     readonly property bool ready: Discover.projectState === "ready" && Discover.project !== null && Discover.project.id === projectId
     readonly property var project: ready ? Discover.project : null
     readonly property bool failed: Discover.projectState === "error"
+    // Nothing to show a header for: the page could not be loaded at all.
+    readonly property bool bare: failed && hit === null
+    readonly property bool missing: Discover.projectError === "missing"
     readonly property int gutter: host.gutter
     readonly property bool narrow: width < 900
     readonly property real actionWidth: narrow ? 200 : 232
@@ -38,12 +44,17 @@ FocusScope {
     function load() {
         if (projectId === "")
             return
-        tab = "description"
         Discover.openProject(projectId, host.contextId)
     }
 
-    onProjectIdChanged: Qt.callLater(load)
+    onProjectIdChanged: {
+        tab = "description"
+        Qt.callLater(load)
+    }
     Component.onCompleted: Qt.callLater(load)
+    // Which versions fit depends on the instance, so a change of instance asks again.
+    readonly property string contextKey: host.contextId
+    onContextKeyChanged: Qt.callLater(load)
     onTabListChanged: {
         if (!tabList.some(t => t.key === tab))
             tab = "description"
@@ -57,6 +68,8 @@ FocusScope {
             tab = c.name
         else if (c.op === "lightbox" && project)
             lightbox.show(project.gallery, c.index || 0)
+        else if (c.op === "focusBody" && body.item)
+            body.item.forceActiveFocus(Qt.TabFocusReason)
     }
 
     DiscoverCardState {
@@ -67,6 +80,7 @@ FocusScope {
 
     // Back, and where this sits
     Row {
+        id: crumbs
         x: view.gutter - 8
         y: 14
         height: 34
@@ -78,19 +92,118 @@ FocusScope {
             variant: "ghost"
             iconName: "chevron-left"
             text: qsTr("Back")
-            tip: qsTr("Back to the results")
+            tip: qsTr("Go back")
             onClicked: view.host.backRequested()
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: view.host.typeLabel
+            text: view.hit ? view.host.labelOf(view.hit.type) : ""
             role: "meta"
             color: Theme.textDim
         }
     }
 
+    // Where an install from this page goes, when the page was opened for one instance.
+    Rectangle {
+        id: target
+        objectName: "projectContext"
+        visible: view.host.context !== null && !view.bare
+        anchors.right: parent.right
+        anchors.rightMargin: view.gutter
+        y: 13
+        height: 36
+        width: Math.min(pillRow.implicitWidth + 16, view.width - crumbs.x - crumbs.width - view.gutter - 20)
+        radius: Theme.radiusLg
+        color: Theme.accentWash
+        border.width: 1
+        border.color: Theme.accentLine
+
+        Accessible.role: Accessible.Grouping
+        Accessible.name: view.host.context ? qsTr("Adding to %1, Minecraft %2, %3").arg(view.host.context.name).arg(view.host.context.mcVersion).arg(view.host.context.loader) : ""
+
+        Row {
+            id: pillRow
+            x: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24
+                height: 24
+                radius: 6
+                color: Theme.sunken
+
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    source: view.host.context ? view.host.context.icon : ""
+                    sourceSize: Qt.size(48, 48)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Adding to")
+                color: Theme.textMuted
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, Math.max(60, view.width * 0.3))
+                text: view.host.context ? view.host.context.name : ""
+                role: "strong"
+                font.weight: Font.DemiBold
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: view.width > 760
+                text: view.host.context ? view.host.context.mcVersion : ""
+                role: "meta"
+                color: Theme.textMuted
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: view.width > 760
+                text: view.host.context ? view.host.context.loader : ""
+                role: "meta"
+                color: view.host.context ? Theme.loaderColor(view.host.context.loader) : Theme.textDim
+            }
+            IconButton {
+                objectName: "projectContextLeave"
+                anchors.verticalCenter: parent.verticalCenter
+                extent: 28
+                iconName: "x"
+                iconSize: 14
+                tip: qsTr("Stop adding to this instance")
+                onClicked: view.host.leaveContext()
+            }
+        }
+    }
+
+    // Until the page has said who this is.
+    Skeleton {
+        visible: view.hit === null && !view.failed
+        x: view.gutter
+        y: 60
+        width: 72
+        height: 72
+        radius: 18
+    }
+    Column {
+        visible: view.hit === null && !view.failed
+        x: view.gutter + 92
+        y: 64
+        spacing: 12
+
+        Skeleton { width: 260; height: 28 }
+        Skeleton { width: 180; height: 14 }
+        Skeleton { width: 220; height: 14 }
+    }
+
     DiscoverIcon {
         id: icon
+        visible: view.hit !== null
         x: view.gutter
         y: 60
         size: 72
@@ -100,6 +213,7 @@ FocusScope {
 
     Column {
         id: identity
+        visible: !view.bare
         x: view.gutter + 92
         y: 56
         width: view.width - x - view.gutter - view.actionWidth - 24
@@ -180,6 +294,7 @@ FocusScope {
     // What installing does, and what else can be done with it
     Column {
         id: actions
+        visible: view.hit !== null
         x: view.width - view.gutter - view.actionWidth
         y: 62
         width: view.actionWidth
@@ -218,6 +333,7 @@ FocusScope {
     Tabs {
         id: tabs
         objectName: "projectTabs"
+        visible: !view.bare
         x: view.gutter
         y: view.headBottom
         width: view.width - view.gutter * 2
@@ -274,25 +390,42 @@ FocusScope {
         }
     }
 
+    // A project that is gone, or that could not be reached. With a header to
+    // keep (a search knew it) this sits under it; without one it takes the page.
     EmptyState {
-        x: 0
-        y: tabs.y + tabs.height
-        width: view.width
-        height: Math.min(360, view.height - y)
+        id: failure
+        objectName: "projectFailure"
+        readonly property real lead: view.bare ? 56 : tabs.y + tabs.height
+        readonly property real room: view.height - lead
+        x: Math.round((view.width - width) / 2)
+        y: lead
+        width: room >= 400 ? view.width : room >= 300 ? 340 : 290
+        height: Math.min(390, room)
         visible: view.failed
-        iconName: Discover.projectError === "missing" ? "search-x" : "wifi-off"
-        title: Discover.projectError === "missing" ? qsTr("This project is gone") : qsTr("Can't load this page")
-        detail: Discover.projectError === "missing" ? qsTr("It may have been removed or renamed. Go back and search again.") : qsTr("Check your connection. The header above is what the search already knew.")
+        iconName: view.missing ? "search-x" : "wifi-off"
+        scene: Qt.resolvedUrl(view.missing ? "scene-noresults.png" : "scene-offline.png")
+        title: view.missing ? qsTr("Project not found") : qsTr("Can't load this page")
+        detail: view.missing ? qsTr("It may have been removed or renamed, or the link points to the wrong place.") : view.bare ? qsTr("Check your connection and try again.") : qsTr("Check your connection. The header above is what the search already knew.")
 
         Button {
+            objectName: "projectRetry"
             variant: "primary"
-            visible: Discover.projectError !== "missing"
+            visible: !view.missing
             iconName: "refresh-cw"
             text: qsTr("Try again")
             onClicked: view.load()
         }
         Button {
-            text: qsTr("Back to the results")
+            objectName: "projectBrowse"
+            variant: view.missing ? "primary" : "secondary"
+            visible: view.missing && view.bare
+            iconName: "compass"
+            text: qsTr("Browse Discover")
+            onClicked: view.host.browseInstead()
+        }
+        Button {
+            objectName: "projectGoBack"
+            text: qsTr("Back")
             onClicked: view.host.backRequested()
         }
     }

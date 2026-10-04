@@ -43,11 +43,31 @@ Item {
 
     onVisibleChanged: ShareFlow.friendsVisible = visible
     Component.onCompleted: ShareFlow.friendsVisible = visible
-    Component.onDestruction: ShareFlow.friendsVisible = false
+    // At shutdown the singleton can already be gone.
+    Component.onDestruction: {
+        try {
+            ShareFlow.friendsVisible = false
+        } catch (e) {
+        }
+    }
 
     function focusSearch() {
         search.forceActiveFocus()
         search.selectAll()
+    }
+
+    // For scripted runs: what has keyboard focus, where it sits on the page, and how far each column has scrolled.
+    function probe() {
+        const win = page.Window.window
+        const item = win ? win.activeFocusItem : null
+        if (!item)
+            return { focus: "" }
+        const at = item.mapToItem(page, 0, 0)
+        return {
+            focus: item.objectName.length > 0 ? item.objectName : String(item.Accessible.name) + " " + String(item).split("(")[0],
+            y: Math.round(at.y), h: Math.round(item.height), top: header.height, bottom: page.height,
+            listY: Math.round(list.contentY), railY: Math.round(rail.contentY)
+        }
     }
 
     function rowAt(index) {
@@ -223,7 +243,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: Friends.signedIn ? 138 : 84
+        height: Friends.signedIn && page.hasFriends ? 138 : 84
         z: 2
 
         Rectangle {
@@ -250,79 +270,82 @@ Item {
             role: "display"
         }
         Label {
+            id: counts
             anchors.left: title.right
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
-            visible: Friends.signedIn && page.hasFriends
+            // Drops out rather than being cut when the buttons need the room.
+            visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= headActions.x
             text: qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
             role: "meta"
             color: Theme.textDim
         }
 
-        Button {
-            id: addButton
-            objectName: "addFriendButton"
+        // The account and the one way to add people, ending where every row
+        // action in the list ends.
+        Row {
+            id: headActions
             visible: Friends.signedIn
-            anchors.right: parent.right
-            anchors.rightMargin: page.gutter
+            x: page.gutter + page.listWidth - width
             y: 28
-            variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
-            iconName: "user-plus"
-            text: qsTr("Add friend")
-            onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
+            spacing: 8
 
-            AddFriendPopup {
-                id: addPopup
-                x: addButton.width - width
-                y: addButton.height + 8
+            Button {
+                id: accountButton
+                objectName: "modrinthAccount"
+                variant: "ghost"
+                text: Friends.me.name
+                trailingIconName: "chevron-down"
+                tip: qsTr("Your Modrinth account")
+                onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
+
+                Menu {
+                    id: accountMenu
+                    MenuItem {
+                        enabled: false
+                        text: qsTr("Signed in to Modrinth")
+                    }
+                    MenuItem {
+                        text: qsTr("Open my Modrinth profile")
+                        iconName: "external-link"
+                        onTriggered: App.openLegacy("modrinth-profile", Friends.me.name)
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: qsTr("Sign out of Modrinth")
+                        iconName: "log-out"
+                        onTriggered: Friends.signOut()
+                    }
+                }
+            }
+            Button {
+                id: addButton
+                objectName: "addFriendButton"
+                variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
+                iconName: "user-plus"
+                text: qsTr("Add friend")
+                onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
+
+                AddFriendPopup {
+                    id: addPopup
+                    x: addButton.width - width
+                    y: addButton.height + 8
+                }
             }
         }
 
         SearchField {
             id: search
             objectName: "friendSearch"
-            visible: Friends.signedIn
+            // Nobody to filter yet, so the field stays out of the empty page.
+            visible: Friends.signedIn && page.hasFriends
             x: page.gutter
             y: 86
             width: Math.min(280, page.listWidth)
             placeholderText: qsTr("Filter friends")
-            enabled: page.hasFriends
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)
-            }
-        }
-
-        Button {
-            id: accountButton
-            objectName: "modrinthAccount"
-            visible: Friends.signedIn
-            anchors.right: parent.right
-            anchors.rightMargin: page.gutter
-            anchors.verticalCenter: search.verticalCenter
-            variant: "ghost"
-            text: Friends.me.name
-            trailingIconName: "chevron-down"
-            tip: qsTr("Your Modrinth account")
-            onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
-
-            Menu {
-                id: accountMenu
-                MenuItem {
-                    enabled: false
-                    text: qsTr("Signed in to Modrinth")
-                }
-                MenuItem {
-                    text: qsTr("Open my Modrinth profile")
-                    iconName: "external-link"
-                    onTriggered: App.openLegacy("modrinth-profile", Friends.me.name)
-                }
-                MenuSeparator {}
-                MenuItem {
-                    text: qsTr("Sign out of Modrinth")
-                    iconName: "log-out"
-                    onTriggered: Friends.signOut()
-                }
             }
         }
     }
@@ -350,8 +373,16 @@ Item {
 
         onActiveFocusChanged: if (activeFocus) page.keyNav = true
 
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Friends")
+
         SmoothWheel {
             flickable: list
+        }
+
+        ScrollGuard {
+            flickable: list
+            snapRest: false
         }
 
         ScrollBar.vertical: ScrollBar {}
@@ -362,8 +393,7 @@ Item {
 
             FriendRequests {
                 id: requests
-                x: 10
-                width: parent.width - 20
+                width: parent.width
                 primaryId: page.requestPrimary
             }
         }
@@ -500,6 +530,10 @@ Item {
                         list.forceActiveFocus()
                         page.keyNav = false
                     }
+                    onActivated: {
+                        list.currentIndex = slot.index
+                        page.activate(slot.index)
+                    }
                     onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
                     onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
                 }
@@ -529,10 +563,11 @@ Item {
     Item {
         id: lonely
         visible: Friends.signedIn && !page.hasFriends
-        x: page.gutter
+        // The same box as the list, so waiting requests sit exactly where friends would.
+        x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: page.listWidth
+        width: page.listWidth + 20
 
         FriendRequests {
             id: lonelyRequests
@@ -540,50 +575,26 @@ Item {
             primaryId: page.requestPrimary
         }
 
-        Column {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: lonelyRequests.visible ? lonelyRequests.height / 2 : -20
-            width: Math.min(parent.width, 400)
-            spacing: 0
+        // The picture needs room; a short window gets the plain icon.
+        EmptyState {
+            anchors.top: lonelyRequests.visible ? lonelyRequests.bottom : parent.top
+            anchors.bottom: parent.bottom
+            width: parent.width
+            scene: height >= 430 ? Qt.resolvedUrl("scene-nofriends.png") : ""
+            iconName: "user-plus"
+            title: qsTr("No friends yet")
+            detail: qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
 
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 64
-                height: 64
-                radius: 18
-                color: Theme.raised
-                border.width: 1
-                border.color: Theme.line
+            // Fixed height, so the answer line appearing does not move the page.
+            Item {
+                width: 380
+                height: 84
 
-                Icon {
-                    anchors.centerIn: parent
-                    name: "user-plus"
-                    size: 26
-                    color: Theme.accentText
+                AddFriendForm {
+                    id: lonelyForm
+                    width: parent.width
+                    primary: page.primaryKey === "add"
                 }
-            }
-            Item { width: 1; height: 20 }
-            Label {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("No friends yet")
-                role: "heading"
-            }
-            Item { width: 1; height: 8 }
-            Label {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.35
-            }
-            Item { width: 1; height: 22 }
-            AddFriendForm {
-                id: lonelyForm
-                width: parent.width
-                primary: page.primaryKey === "add"
             }
         }
     }
@@ -603,6 +614,11 @@ Item {
 
         SmoothWheel {
             flickable: rail
+        }
+
+        ScrollGuard {
+            flickable: rail
+            snapRest: false
         }
 
         ScrollBar.vertical: ScrollBar {}
@@ -684,12 +700,15 @@ Item {
                     width: parent.width - 36
                     spacing: 0
 
-                    Icon {
-                        name: "send"
-                        size: 22
-                        color: Theme.accentText
+                    Cover {
+                        width: 192
+                        height: 108
+                        radius: Theme.radius
+                        source: Qt.resolvedUrl("scene-nopacks.png")
+                        pixelated: true
+                        decodeSize: Qt.size(96, 54)
                     }
-                    Item { width: 1; height: 12 }
+                    Item { width: 1; height: 14 }
                     Label {
                         width: parent.width
                         text: qsTr("Nothing shared yet")
@@ -727,6 +746,7 @@ Item {
         anchors.bottomMargin: 60
         width: parent.width
         iconName: "users"
+        scene: Qt.resolvedUrl("scene-signedout.png")
         title: qsTr("Play with friends")
         detail: Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
                                   : qsTr("Sign in with Modrinth to see which friends are online and join them in one click. You can also share any instance with them, even if they use the Modrinth App.")

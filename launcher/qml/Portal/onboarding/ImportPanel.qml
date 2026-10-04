@@ -1,0 +1,643 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "Units.js" as Units
+
+// What the launcher found in other launchers on this PC, and one button to
+// bring it over. Launchers are rows; opening one lists its instances.
+//
+// The panel knows nothing about where it is shown. Setup puts it between its
+// own heading and footer and drives it through primary() and secondary(); a
+// dialog turns showActions on and listens for finished() and cancelled().
+// `backend` is anything that offers what Setup offers for this job: launchers,
+// notFound, candidateCount, selectedCount, selectedBytes, copyBytes,
+// importState, importProgress, importCurrent, importResult,
+// setLauncherSelected(), importSelected(), cancelImport() and lookElsewhere().
+Item {
+    id: panel
+
+    property var backend: Setup
+    // One column, for a narrow host such as a dialog.
+    property bool compact: false
+    // The tallest the panel may grow when launchers are opened.
+    property real maxHeight: 440
+    // Draws its own buttons. Off when the host has a footer of its own.
+    property bool showActions: false
+    // What the buttons say when the host is not a setup step.
+    property string doneLabel: qsTr("Continue")
+    property string skipLabel: qsTr("Skip this")
+
+    // The user is through with the panel; count is how many instances came in.
+    signal finished(int count)
+    // The user backed out without bringing anything in.
+    signal cancelled()
+
+    property var expanded: ({})    // launcherId -> true
+    // The launcher whose arrow had focus when the rows were rebuilt.
+    property string refocus: ""
+
+    readonly property string phase: backend.importState
+    readonly property bool found: backend.launchers.length > 0
+    readonly property int chosen: backend.selectedCount
+    readonly property bool stacked: compact || width < 640
+    readonly property var rows: {
+        const out = []
+        for (const l of backend.launchers) {
+            out.push({ kind: "launcher", launcher: l, item: null })
+            if (expanded[l.launcherId]) {
+                for (const c of l.instances)
+                    out.push({ kind: "instance", launcher: l, item: c })
+            }
+        }
+        return out
+    }
+
+    readonly property string lead: found ? qsTr("Portal looked on this PC and found %1 in %2. Choose what comes along.")
+                    .arg(Format.count(backend.candidateCount, qsTr("1 instance"), qsTr("%1 instances")))
+                    .arg(Format.count(backend.launchers.length, qsTr("1 other launcher"), qsTr("%1 other launchers")))
+                : qsTr("Portal looked for other launchers on this PC and found none, so there is nothing to bring in.")
+    readonly property bool starts: found && phase === "idle" && chosen > 0
+    readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Bring in 1 instance"), qsTr("Bring in %1 instances")) : doneLabel
+    readonly property string primaryIcon: starts ? "download" : ""
+    // A host with its own buttons waits for a running import; setup lets you go on.
+    readonly property bool primaryEnabled: !(showActions && phase === "running")
+    readonly property string secondaryLabel: !found ? "" : phase === "idle" && chosen > 0 ? skipLabel : phase === "running" ? qsTr("Stop") : ""
+
+    readonly property real noteHeight: 36
+    readonly property real actionsHeight: showActions ? 58 : 0
+    readonly property real summaryWidth: Math.min(312, Math.round(width * 0.34))
+    // Height with every launcher closed, so a host can reserve it and let
+    // opening one grow the list into the room below.
+    readonly property real collapsedHeight: !found ? nothing.height + actionsHeight
+        : (stacked ? Math.min(220, backend.launchers.length * 56 + 12) + noteHeight + 14 + summary.height
+                   : Math.max(backend.launchers.length * 56 + 12, summary.height) + noteHeight) + actionsHeight
+
+    implicitHeight: !found ? nothing.height + actionsHeight
+        : listPanel.height + noteHeight + (stacked ? 14 + summary.height : 0) + actionsHeight
+
+    Accessible.role: Accessible.Pane
+    Accessible.name: qsTr("Bring in from other launchers")
+
+    function primary() {
+        if (starts) {
+            backend.importSelected()
+        } else if (primaryEnabled) {
+            finished(phase === "done" ? (backend.importResult?.imported ?? 0) : 0)
+        }
+    }
+
+    function secondary() {
+        if (phase === "running")
+            backend.cancelImport()
+        else
+            cancelled()
+    }
+
+    function toggle(launcher, keepFocus) {
+        const next = Object.assign({}, expanded)
+        next[launcher.launcherId] = !next[launcher.launcherId]
+        // the rows are rebuilt, so put the view back where it was
+        const at = list.contentY
+        if (keepFocus)
+            refocus = launcher.launcherId
+        expanded = next
+        list.contentY = Math.max(0, Math.min(at, list.contentHeight - list.height))
+    }
+
+    Keys.onPressed: event => {
+        if (showActions && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            primary()
+            event.accepted = true
+        }
+    }
+
+    // Nothing found: the lead says so; this only shows where it looked.
+    Column {
+        id: nothing
+        visible: !panel.found
+        width: parent.width
+        spacing: 14
+
+        Label {
+            width: parent.width
+            text: qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Button {
+            iconName: "folder-search"
+            text: qsTr("Look in another folder")
+            onClicked: panel.backend.lookElsewhere()
+        }
+    }
+
+    Panel {
+        id: listPanel
+        visible: panel.found
+        width: panel.stacked ? parent.width : parent.width - summary.width - 20
+        // As tall as the summary beside it, and taller when launchers are open,
+        // down to the room there is.
+        height: Math.max(120, Math.min(panel.maxHeight - panel.noteHeight - panel.actionsHeight - (panel.stacked ? 14 + summary.height : 0),
+                                       Math.max(panel.stacked ? 0 : summary.height, list.contentHeight + 12)))
+        clip: true
+
+        // A few dozen rows at most, and the two row kinds share nothing, so
+        // delegates are not pooled here.
+        ListView {
+            id: list
+            objectName: "importList"
+            anchors.fill: parent
+            anchors.margins: 6
+            clip: true
+            model: panel.rows
+            boundsBehavior: Flickable.StopAtBounds
+            activeFocusOnTab: false
+
+            SmoothWheel {
+                flickable: list
+            }
+
+            ScrollBar.vertical: ScrollBar {}
+
+            FocusScroll {
+                view: list
+                margin: 6
+            }
+
+            delegate: Item {
+                id: row
+
+                required property var modelData
+                required property int index
+
+                readonly property bool isLauncher: modelData.kind === "launcher"
+                readonly property var launcher: modelData.launcher
+                readonly property var candidate: modelData.item
+
+                width: list.width
+                height: isLauncher ? (headLoader.item ? headLoader.item.need : 56) : (lineLoader.item ? lineLoader.item.need : 40)
+
+                Loader {
+                    id: headLoader
+                    anchors.fill: parent
+                    active: row.isLauncher
+                    sourceComponent: Item {
+                        id: head
+
+                        readonly property bool open: panel.expanded[row.launcher.launcherId] === true
+                        readonly property int total: row.launcher.instances.length
+                        // taller than 56 when the folder path needs a second line
+                        readonly property real need: Math.max(56, headText.height + 22)
+
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: qsTr("%1, %2").arg(row.launcher.name).arg(Format.count(head.total, qsTr("1 instance"), qsTr("%1 instances")))
+                        // The arrow button is the keyboard way in; this is the same
+                        // action for assistive tools that act on the whole row.
+                        Accessible.onPressAction: panel.toggle(row.launcher, false)
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.topMargin: 1
+                            anchors.bottomMargin: 1
+                            radius: Theme.radius
+                            color: headHover.hovered ? Theme.raised : "transparent"
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.instant }
+                            }
+                        }
+                        HoverHandler {
+                            id: headHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                        TapHandler {
+                            onTapped: panel.toggle(row.launcher, false)
+                        }
+
+                        CheckBox {
+                            id: all
+                            objectName: "launcherCheck-" + row.launcher.launcherId
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            tristate: true
+                            enabled: panel.phase === "idle"
+                            Accessible.name: qsTr("Bring everything from %1").arg(row.launcher.name)
+                            nextCheckState: function() {
+                                const want = row.launcher.selectedCount < head.total
+                                panel.backend.setLauncherSelected(row.launcher, want)
+                                return want ? Qt.Checked : Qt.Unchecked
+                            }
+
+                            Binding {
+                                target: all
+                                property: "checkState"
+                                value: row.launcher.selectedCount === 0 ? Qt.Unchecked : row.launcher.selectedCount === head.total ? Qt.Checked : Qt.PartiallyChecked
+                            }
+                        }
+
+                        Rectangle {
+                            id: mark
+                            x: 44
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 34
+                            height: 34
+                            radius: 9
+                            color: Theme.mix(Theme.raised, row.launcher.tint, Theme.dark ? 0.16 : 0.22)
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: row.launcher.name.charAt(0)
+                                role: "title"
+                                color: Theme.dark ? Theme.mix(row.launcher.tint, Theme.text, 0.25) : Qt.darker(row.launcher.tint, 1.9)
+                            }
+                        }
+
+                        Column {
+                            id: headText
+                            anchors.left: mark.right
+                            anchors.leftMargin: 12
+                            anchors.right: figures.left
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            Label {
+                                width: parent.width
+                                text: row.launcher.name
+                                role: "strong"
+                                font.weight: Font.DemiBold
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Label {
+                                width: parent.width
+                                // a path may break after any backslash
+                                text: row.launcher.folder.replace(/\\/g, "\\​")
+                                role: "small"
+                                color: Theme.textDim
+                                wrapMode: Text.Wrap
+                                elide: Text.ElideNone
+                            }
+                        }
+
+                        Row {
+                            id: figures
+                            anchors.right: chevron.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 14
+
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: panel.phase !== "idle" && row.launcher.selectedCount > 0
+                                text: qsTr("%1 of %2 done").arg(row.launcher.doneCount).arg(row.launcher.selectedCount)
+                                role: "meta"
+                                color: row.launcher.doneCount === row.launcher.selectedCount ? Theme.positive : Theme.accentText
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: panel.phase === "idle"
+                                text: row.launcher.selectedCount === head.total ? Format.count(head.total, qsTr("1 instance"), qsTr("%1 instances"))
+                                    : qsTr("%1 of %2").arg(row.launcher.selectedCount).arg(head.total)
+                                role: "meta"
+                                color: Theme.textMuted
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 58
+                                horizontalAlignment: Text.AlignRight
+                                text: Units.bytes(row.launcher.totalBytes)
+                                role: "meta"
+                                color: Theme.textDim
+                            }
+                        }
+
+                        IconButton {
+                            id: chevron
+                            objectName: "expand-" + row.launcher.launcherId
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            extent: 30
+                            iconName: "chevron-down"
+                            tip: head.open ? qsTr("Hide instances") : qsTr("Choose instances")
+                            Accessible.name: qsTr("%1: %2").arg(row.launcher.name).arg(tip)
+                            rotation: head.open ? 0 : -90
+                            onClicked: panel.toggle(row.launcher, activeFocus)
+                            Keys.onReturnPressed: clicked()
+                            Keys.onEnterPressed: clicked()
+
+                            // The rows were rebuilt under the focused arrow: take focus back
+                            // once the new row is in the window.
+                            Component.onCompleted: {
+                                if (panel.refocus === row.launcher.launcherId) {
+                                    panel.refocus = ""
+                                    Qt.callLater(() => chevron.forceActiveFocus(Qt.TabFocusReason))
+                                }
+                            }
+
+                            Behavior on rotation {
+                                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                            }
+                        }
+                    }
+                }
+
+                Loader {
+                    id: lineLoader
+                    anchors.fill: parent
+                    active: !row.isLauncher
+                    sourceComponent: Item {
+                        id: line
+
+                        readonly property string status: row.candidate.status
+                        // taller than 40 when a long name or a failure note wraps
+                        readonly property real need: Math.max(40, lineText.height + 16)
+
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: row.candidate.name
+
+                        CheckBox {
+                            id: one
+                            x: 44
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: line.status === ""
+                            enabled: panel.phase === "idle"
+                            Accessible.name: qsTr("Bring %1").arg(row.candidate.name)
+                            onToggled: row.candidate.selected = checked
+
+                            Binding {
+                                target: one
+                                property: "checked"
+                                value: row.candidate.selected
+                            }
+                        }
+                        Item {
+                            x: 44
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18
+                            height: 18
+                            visible: line.status !== ""
+
+                            Spinner {
+                                anchors.centerIn: parent
+                                size: 14
+                                visible: line.status === "copying"
+                                running: visible
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: line.status !== "copying"
+                                name: line.status === "done" ? "check" : line.status === "failed" ? "triangle-alert" : "clock"
+                                size: 14
+                                color: line.status === "done" ? Theme.positive : line.status === "failed" ? Theme.warning : Theme.textDim
+                            }
+                        }
+
+                        Column {
+                            id: lineText
+                            x: 74
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(80, tail.x - x - 14)
+                            spacing: 1
+
+                            Label {
+                                width: parent.width
+                                text: row.candidate.name
+                                color: row.candidate.selected || line.status !== "" ? Theme.text : Theme.textDim
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                            Label {
+                                width: parent.width
+                                visible: line.status === "failed"
+                                text: row.candidate.error
+                                role: "small"
+                                color: Theme.warning
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                        }
+
+                        Row {
+                            id: tail
+                            anchors.right: parent.right
+                            anchors.rightMargin: 46
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 14
+
+                            ProgressBar {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: line.status === "copying"
+                                width: 96
+                                value: row.candidate.progress
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: line.status !== "copying" && line.status !== "failed" && !panel.compact
+                                text: row.candidate.mcVersion
+                                role: "meta"
+                                color: Theme.textMuted
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: line.status !== "copying" && line.status !== "failed" && !panel.compact
+                                width: 64
+                                text: row.candidate.loader
+                                role: "meta"
+                                color: Theme.loaderColor(row.candidate.loader)
+                            }
+                            Label {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 58
+                                horizontalAlignment: Text.AlignRight
+                                text: Units.bytes(row.candidate.bytes)
+                                role: "meta"
+                                color: Theme.textDim
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Row {
+        id: note
+        visible: panel.found
+        anchors.top: listPanel.bottom
+        anchors.topMargin: 8
+        spacing: 6
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text.length > 0
+            text: panel.backend.notFound.length > 0 ? qsTr("Not on this PC: %1.").arg(panel.backend.notFound.join(", ")) : ""
+            role: "small"
+            color: Theme.textDim
+        }
+        Button {
+            anchors.verticalCenter: parent.verticalCenter
+            variant: "ghost"
+            size: "sm"
+            iconName: "folder-search"
+            text: qsTr("Look in another folder")
+            onClicked: panel.backend.lookElsewhere()
+        }
+    }
+
+    // What will happen, what is happening, what happened. Beside the list in
+    // a wide host, under it in a narrow one.
+    Panel {
+        id: summary
+        visible: panel.found
+        x: panel.stacked ? 0 : parent.width - width
+        y: panel.stacked ? listPanel.height + panel.noteHeight + 14 : 0
+        width: panel.stacked ? parent.width : panel.summaryWidth
+        height: summaryColumn.height + 2 * summaryColumn.x
+        color: panel.stacked ? "transparent" : Theme.surface
+        border.width: panel.stacked ? 0 : 1
+
+        Column {
+            id: summaryColumn
+            x: panel.stacked ? 0 : 22
+            y: x
+            width: parent.width - 2 * x
+            spacing: 14
+
+            Column {
+                width: parent.width
+                spacing: 3
+
+                Label {
+                    width: parent.width
+                    text: panel.phase === "done" ? Format.count(panel.backend.importResult?.imported ?? 0, qsTr("1 instance is in your library"), qsTr("%1 instances are in your library"))
+                        : panel.phase === "running" ? Format.count(panel.chosen, qsTr("Bringing in 1 instance"), qsTr("Bringing in %1 instances"))
+                        : panel.chosen === 0 ? qsTr("Nothing chosen")
+                        : Format.count(panel.chosen, qsTr("1 instance chosen"), qsTr("%1 instances chosen"))
+                    role: "heading"
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Label {
+                    width: parent.width
+                    text: panel.phase === "done" ? qsTr("Took %1 of space here.").arg(Units.bytes(panel.backend.importResult?.bytes ?? 0))
+                        : panel.phase === "running" ? (panel.backend.importCurrent.length > 0 ? qsTr("Now: %1").arg(panel.backend.importCurrent) : qsTr("Starting"))
+                        : panel.chosen === 0 ? qsTr("Tick a launcher or open it to pick instances.")
+                        : qsTr("%1 where they are now").arg(Units.bytes(panel.backend.selectedBytes))
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+
+            ProgressBar {
+                visible: panel.phase === "running"
+                width: parent.width
+                value: panel.backend.importProgress
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.line
+            }
+
+            Repeater {
+                model: panel.phase === "done" ? (panel.backend.importResult?.failed ?? []) : []
+
+                Row {
+                    id: miss
+                    required property var modelData
+                    width: summaryColumn.width
+                    spacing: 10
+
+                    Icon {
+                        y: 2
+                        name: "triangle-alert"
+                        size: 15
+                        color: Theme.warning
+                    }
+                    Label {
+                        width: parent.width - 25
+                        text: qsTr("%1 was left behind. %2").arg(miss.modelData.name).arg(miss.modelData.reason)
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
+                    }
+                }
+            }
+
+            Row {
+                visible: panel.phase !== "done"
+                width: parent.width
+                spacing: 10
+
+                Icon {
+                    y: 2
+                    name: "copy"
+                    size: 15
+                    color: Theme.textDim
+                }
+                Label {
+                    width: parent.width - 25
+                    text: panel.chosen > 0 ? qsTr("Takes about %1 here. Worlds and settings are copied; mods and game files are linked, so they are not stored twice.").arg(Units.bytes(panel.backend.copyBytes))
+                        : qsTr("Worlds and settings are copied; mods and game files are linked, so they are not stored twice.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Row {
+                width: parent.width
+                spacing: 10
+
+                Icon {
+                    y: 2
+                    name: "shield-check"
+                    size: 15
+                    color: Theme.positive
+                }
+                Label {
+                    width: parent.width - 25
+                    text: qsTr("Your other launchers stay exactly as they are. Nothing in them is moved, changed or removed.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+        }
+    }
+
+    // For a host with no footer of its own.
+    Row {
+        id: actions
+        visible: panel.showActions
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: 8
+
+        Button {
+            objectName: "importSecondary"
+            visible: panel.secondaryLabel.length > 0
+            text: panel.secondaryLabel
+            onClicked: panel.secondary()
+        }
+        Button {
+            objectName: "importPrimary"
+            variant: "primary"
+            enabled: panel.primaryEnabled
+            text: panel.primaryLabel
+            iconName: panel.primaryIcon
+            onClicked: panel.primary()
+        }
+    }
+}

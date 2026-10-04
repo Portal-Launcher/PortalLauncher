@@ -33,14 +33,33 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     bottomMargin: 0
 
+    // A tab stop of its own, so the text can be read with the arrow keys even
+    // when it holds nothing else to focus.
+    activeFocusOnTab: true
+
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
+
+    Keys.onPressed: event => scroller.key(event)
 
     SmoothWheel {
         flickable: desc
     }
 
+    DiscoverFocusScroll {
+        id: scroller
+        view: desc
+    }
+
     ScrollBar.vertical: ScrollBar {}
+
+    // Parented to the view itself, since anything declared here scrolls with the text.
+    FocusRing {
+        parent: desc
+        anchors.margins: 2
+        ringRadius: Theme.radiusLg
+        visible: desc.activeFocus
+    }
 
     Column {
         id: textColumn
@@ -89,8 +108,17 @@ Flickable {
                     id: picture
 
                     Item {
+                        id: figure
                         width: desc.mainWidth
                         height: shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
+                        activeFocusOnTab: true
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Open picture")
+                        Accessible.onPressAction: desc.imageClicked(modelData.url)
+                        Keys.onReturnPressed: desc.imageClicked(modelData.url)
+                        Keys.onEnterPressed: desc.imageClicked(modelData.url)
+                        Keys.onSpacePressed: desc.imageClicked(modelData.url)
 
                         Rectangle {
                             visible: shot.status !== Image.Ready
@@ -115,6 +143,15 @@ Flickable {
                             height: shot.paintedHeight
                             cursorShape: Qt.PointingHandCursor
                             onClicked: desc.imageClicked(modelData.url)
+                        }
+                        FocusRing {
+                            anchors.fill: undefined
+                            x: -3
+                            y: -3
+                            width: shot.paintedWidth + 6
+                            height: shot.paintedHeight + 6
+                            visible: figure.activeFocus
+                            ringRadius: 4
                         }
                     }
                 }

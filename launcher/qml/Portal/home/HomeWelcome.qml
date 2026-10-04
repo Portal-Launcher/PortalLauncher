@@ -36,8 +36,8 @@ FocusScope {
         HomeArt {
             anchors.fill: parent
             source: "welcome.png"
-            scrim: 0.5
-            side: 0.62
+            scrim: 0.72
+            side: 0.2
             focusY: 0.6
 
             readonly property bool follows: pointer.hovered && !Theme.reduceMotion
@@ -104,6 +104,7 @@ FocusScope {
                     onClicked: welcome.requested("create")
                     Keys.onReturnPressed: clicked()
                     Keys.onEnterPressed: clicked()
+                    Accessible.onPressAction: clicked()
                 }
                 HomeArtButton {
                     objectName: "homeBringIn"
@@ -139,6 +140,7 @@ FocusScope {
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.title
                 Accessible.description: modelData.detail
+                Accessible.onPressAction: welcome.requested(modelData.how)
 
                 Keys.onReturnPressed: welcome.requested(modelData.how)
                 Keys.onEnterPressed: welcome.requested(modelData.how)

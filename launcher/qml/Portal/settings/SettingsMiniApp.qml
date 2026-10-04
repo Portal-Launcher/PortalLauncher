@@ -17,6 +17,9 @@ Item {
     implicitWidth: 200
     implicitHeight: Math.round(width * 0.62)
 
+    // A drawing; the tile around it carries the name.
+    Accessible.ignored: true
+
     Rectangle {
         anchors.fill: parent
         color: mini.tones.sunken

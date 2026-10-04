@@ -63,12 +63,13 @@ Item {
 
         Item {
             width: parent.width
-            height: 38
+            height: Math.max(38, names.implicitHeight)
 
             Column {
+                id: names
                 anchors.left: parent.left
-                anchors.right: actions.left
-                anchors.rightMargin: 12
+                anchors.right: parent.right
+                anchors.rightMargin: actions.visible ? actions.width + 12 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 visible: !details.loading
@@ -78,11 +79,22 @@ Item {
                     text: details.heading
                     role: "title"
                 }
+                // One line when it fits. When it does not, the origin and the date take a line each.
                 Label {
                     width: parent.width
-                    text: details.caption
+                    text: captionWidth.implicitWidth <= width ? details.caption : details.caption.replace("  /  ", "\n")
                     role: "meta"
                     color: Theme.textDim
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+
+                    Label {
+                        id: captionWidth
+                        visible: false
+                        text: details.caption
+                        role: "meta"
+                        elide: Text.ElideNone
+                    }
                 }
             }
             Column {

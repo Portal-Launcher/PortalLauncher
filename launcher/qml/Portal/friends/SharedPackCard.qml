@@ -35,9 +35,20 @@ Item {
     }
 
     implicitHeight: showHealth ? 132 : 104
+    // The card itself is a stop on Tab, and Enter or Space does what a click on it does.
+    activeFocusOnTab: true
 
     Accessible.role: Accessible.Grouping
     Accessible.name: pack ? pack.name : ""
+    Accessible.description: pack ? (owner ? qsTr("Shared by you") : qsTr("Shared by %1").arg(pack.ownerName)) : ""
+    Accessible.onPressAction: card.manage()
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            card.manage()
+            event.accepted = true
+        }
+    }
 
     HoverHandler {
         id: hover
@@ -51,7 +62,13 @@ Item {
         id: plate
         anchors.fill: parent
         interactive: true
-        hovered: hover.hovered
+        hovered: hover.hovered || card.activeFocus
+
+        FocusRing {
+            visible: card.activeFocus
+            anchors.margins: 1
+            ringRadius: Theme.radiusLg - 4
+        }
     }
 
     Cover {

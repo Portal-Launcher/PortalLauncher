@@ -12,6 +12,12 @@ namespace Portal {
 
 namespace {
 
+// The face comes from the skin, which a new or offline account may not have yet.
+bool hasFace(const MinecraftAccountPtr& account)
+{
+    return !account->profileId().isEmpty() && !account->getFace(8, 8).isNull();
+}
+
 QVariantMap describe(const MinecraftAccountPtr& account, bool active)
 {
     const AccountState state = account->accountState();
@@ -20,6 +26,9 @@ QVariantMap describe(const MinecraftAccountPtr& account, bool active)
         state == AccountState::Expired || state == AccountState::Errored || state == AccountState::Disabled || state == AccountState::Gone;
     return QVariantMap{ { "accountId", account->internalId() },
                         { "name", account->profileName() },
+                        { "profileId", account->profileId() },
+                        // The face from the account's skin, drawn by the image provider; empty until there is one.
+                        { "head", hasFace(account) ? QStringLiteral("image://face/") + account->profileId() : QString() },
                         { "kind", account->accountType() == AccountType::MSA ? QObject::tr("Microsoft") : QObject::tr("Offline") },
                         { "active", active },
                         { "online", state == AccountState::Online },

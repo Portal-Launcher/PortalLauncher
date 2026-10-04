@@ -40,7 +40,7 @@ FocusScope {
         { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 859 },
         { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 909 },
         { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 941 },
-        { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1189 },
+        { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1363 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 1757 },
         { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 465 },
         { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1582 },
@@ -191,7 +191,8 @@ FocusScope {
             current = found
     }
 
-    // Keeps the control that has keyboard focus on screen.
+    // Keeps the control that has keyboard focus on screen. Anything that draws a
+    // focus ring says so through `visualFocus`, lists inside a row included.
     function followFocus() {
         const item = Window.activeFocusItem
         if (!item || item.visualFocus !== true)
@@ -208,6 +209,9 @@ FocusScope {
         }
         if (!inside)
             return
+        // A row that fills most of the view (a list of instances): follow the control itself.
+        if (target !== item && target.height > scroller.height * 0.6)
+            target = item
         const top = target.mapToItem(stack, 0, 0).y + stack.y
         const bottom = top + target.height
         const limit = Math.max(0, scroller.contentHeight - scroller.height)
@@ -228,6 +232,33 @@ FocusScope {
         jump.from = scroller.contentY
         jump.to = to
         jump.start()
+    }
+
+    // What the page says about itself, for scripted runs: where it is scrolled,
+    // what has the keyboard and whether that is in view, and how tall each
+    // section really is next to its estimate.
+    function probe() {
+        const item = Window.activeFocusItem
+        let focus = null
+        if (item) {
+            let inside = false
+            for (let p = item; p; p = p.parent) {
+                if (p === stack) {
+                    inside = true
+                    break
+                }
+            }
+            const y = item.mapToItem(scroller, 0, 0).y
+            focus = { name: item.objectName, kind: String(item).split("_")[0].split("(")[0], inside: inside, y: Math.round(y),
+                      bottom: Math.round(y + item.height), inView: y >= -1 && y + item.height <= scroller.height + 1 }
+        }
+        return {
+            contentY: Math.round(scroller.contentY),
+            viewHeight: Math.round(scroller.height),
+            current: sections[current] ? sections[current].key : "",
+            focus: focus,
+            sections: panes.map((slot, i) => ({ key: sections[i].key, height: Math.round(slot ? slot.height : 0), estimate: sections[i].estimate, built: slot ? slot.built : false }))
+        }
     }
 
     // The page may have been asked for a section or a search before this existed.
@@ -341,7 +372,7 @@ FocusScope {
             scroller.contentY = 0
             page.updateCurrent()
         }
-        Keys.onDownPressed: rail.forceActiveFocus()
+        Keys.onDownPressed: rail.focusCurrent()
     }
 
     SettingsRail {

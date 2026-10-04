@@ -21,18 +21,26 @@ Rectangle {
         spacing: 5
 
         Rectangle {
+            id: dot
+
+            // Two seconds around in eighteen steps. The dot only changes when the step
+            // does, so the window draws ten times a second for it, not every refresh.
+            property int beat: 0
+
             visible: pill.pulsing
             width: 6
             height: 6
             radius: 3
             color: pill.tone
+            opacity: 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(beat / 18 * 2 * Math.PI))
             anchors.verticalCenter: parent.verticalCenter
 
-            SequentialAnimation on opacity {
+            NumberAnimation on beat {
                 running: pill.pulsing && pill.visible && !Theme.reduceMotion && !Pace.asleep
+                from: 0
+                to: 18
+                duration: 1800
                 loops: Animation.Infinite
-                OpacityAnimator { from: 1; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                OpacityAnimator { from: 0.35; to: 1; duration: 900; easing.type: Easing.InOutSine }
             }
         }
         Icon {

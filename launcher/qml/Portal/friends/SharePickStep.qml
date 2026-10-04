@@ -54,18 +54,33 @@ Item {
         currentIndex: -1
 
         SmoothWheel {
+            id: wheel
             flickable: list
+            step: 96
+        }
+
+        ScrollGuard {
+            flickable: list
+            rowHeight: 48
+            wheel: wheel
         }
 
         ScrollBar.vertical: ScrollBar {
             persistent: true
         }
 
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Instances you can share")
+
         Keys.onReturnPressed: {
             if (currentIndex >= 0)
                 step.picked(step.candidates[currentIndex])
         }
         Keys.onEnterPressed: {
+            if (currentIndex >= 0)
+                step.picked(step.candidates[currentIndex])
+        }
+        Keys.onSpacePressed: {
             if (currentIndex >= 0)
                 step.picked(step.candidates[currentIndex])
         }
@@ -88,6 +103,8 @@ Item {
 
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name
+            Accessible.description: qsTr("%1, %2").arg(modelData.mcVersion).arg(modelData.loader)
+            Accessible.onPressAction: step.picked(row.modelData)
 
             HoverHandler {
                 id: hover

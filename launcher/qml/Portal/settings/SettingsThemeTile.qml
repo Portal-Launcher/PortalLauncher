@@ -18,7 +18,12 @@ T.AbstractButton {
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: text
+    Accessible.description: detail
     Accessible.checked: selected
+
+    // Space works on its own; Enter should too.
+    Keys.onReturnPressed: tile.click()
+    Keys.onEnterPressed: tile.click()
 
     background: Item {}
 

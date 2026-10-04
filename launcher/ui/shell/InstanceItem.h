@@ -8,6 +8,7 @@
 #include <QUrl>
 
 #include "BaseInstance.h"
+#include "ShellListed.h"
 #include "ShellStore.h"
 
 class LaunchTask;
@@ -20,7 +21,7 @@ class Library;
 // instance; slow ones (game version, loader, mod count, newest screenshot)
 // are read on a worker thread and cached, so the library can show thousands
 // of instances without touching the disk on the GUI thread.
-class InstanceItem : public QObject {
+class InstanceItem : public QObject, public Listed {
     Q_OBJECT
     Q_PROPERTY(QString instanceId READ instanceId CONSTANT)
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY changed)
@@ -45,6 +46,11 @@ class InstanceItem : public QObject {
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
     Q_PROPERTY(QString shareRole READ shareRole NOTIFY changed)
     Q_PROPERTY(bool broken READ broken NOTIFY changed)
+    // True when the game version could not be read; mcVersion then says so.
+    Q_PROPERTY(bool versionKnown READ versionKnown NOTIFY detailsChanged)
+    // Something about the instance needs the person's eyes: a damaged version file or a broken version.
+    Q_PROPERTY(bool needsAttention READ needsAttention NOTIFY detailsChanged)
+    Q_PROPERTY(QString attention READ attention NOTIFY detailsChanged)
     Q_PROPERTY(QString notes READ notes WRITE setNotes NOTIFY changed)
     Q_PROPERTY(QString folder READ folder CONSTANT)
 
@@ -55,28 +61,31 @@ class InstanceItem : public QObject {
     Library* library() const { return m_library; }
 
     QString instanceId() const { return m_id; }
-    QString name() const;
+    QString name() const override;
     void setName(const QString& name);
     QUrl icon() const;
     QString iconKey() const;
-    QString group() const;
+    QString group() const override;
     QUrl cover() const;
     bool coverPixelated() const;
     // Flat colour to show until the art is ready; transparent when it is not known.
     QColor coverColor() const;
     // True while the cover is one of the default pictures rather than something chosen or a screenshot.
-    bool usesDefaultCover() const;
-    // Moves along the default pictures from this instance's own pick; the library
-    // view uses it to keep two neighbours from showing the same one.
-    void setCoverStep(int step);
-    QString mcVersion() const { return m_details.mcVersion; }
-    QString loader() const { return m_details.loader.isEmpty() ? QStringLiteral("Vanilla") : m_details.loader; }
+    bool usesDefaultCover() const override;
+    // The default picture the library view picked, so neighbours differ; empty
+    // means the one the name picks on its own.
+    void setDefaultArt(const QString& art) override;
+    // The game version as shown; "Unknown version" when the version file could not be read.
+    QString mcVersion() const override;
+    bool versionKnown() const { return !m_ready || !m_details.unreadable; }
+    // The loader, "Vanilla" for none, and empty while it is not known (not read yet, or unreadable).
+    QString loader() const override;
     QString loaderVersion() const { return m_details.loaderVersion; }
     int modCount() const { return m_details.modCount; }
-    double lastPlayed() const;
-    double created() const { return m_created; }
+    double lastPlayed() const override;
+    double created() const override { return m_created; }
     int playtime() const;
-    bool pinned() const;
+    bool pinned() const override;
     bool running() const { return m_gameUp; }
     bool launching() const { return m_busy && !m_gameUp; }
     double progress() const { return m_progress; }
@@ -84,12 +93,22 @@ class InstanceItem : public QObject {
     int updateCount() const;
     QString shareRole() const;
     bool broken() const;
+    bool needsAttention() const;
+    QString attention() const;
     QString notes() const;
     void setNotes(const QString& notes);
     QString folder() const;
     QString screenshotPath() const { return m_details.screenshot; }
     // The newest screenshot is the cover unless it is black (taken while the game was loading, say).
     bool shotIsUsable() const;
+
+    // Listed
+    QObject* object() override { return this; }
+    QString id() const override { return m_id; }
+    Kind kind() const override;
+    bool shared() const override { return !shareRole().isEmpty(); }
+    bool hasUpdate() const override { return updateCount() > 0; }
+    double playedSeconds() const override { return playtime(); }
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();
@@ -114,6 +133,9 @@ class InstanceItem : public QObject {
     void setActivity(bool busy, bool gameUp);
     void applyDetails(const Store::Details& details);
     void refreshCoverColor();
+    QString chosenArt() const;
+    QString chosenFile() const;
+    QString defaultArt() const;
 
     QPointer<BaseInstance> m_instance;
     Library* m_library;
@@ -125,7 +147,9 @@ class InstanceItem : public QObject {
     double m_progress = 0;
     QString m_stage;
     int m_iconRevision = 0;
-    int m_coverStep = 0;
+    QString m_defaultArt;
+    // Set once the facts have been read, or came from the cache.
+    bool m_ready = false;
     // Average colour of a cover the person picked from disk, worked out off the GUI thread.
     QString m_customColorPath;
     QColor m_customColor;

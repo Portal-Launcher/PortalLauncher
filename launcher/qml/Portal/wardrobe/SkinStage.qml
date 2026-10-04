@@ -94,6 +94,8 @@ Item {
         // Nothing moves while the launcher is in the background, so a running game keeps the GPU to itself.
         turntable: stage.turntable && stage.awake
         paused: Theme.reduceMotion || !stage.awake
+        // The breathing stops a few seconds after the last touch and eases back when somebody returns.
+        restAfter: 2000
         interactive: true
         floor: true
         yaw: 28
@@ -118,6 +120,7 @@ Item {
 
         HoverHandler {
             cursorShape: figure.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            onPointChanged: figure.poke()
         }
     }
 

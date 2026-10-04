@@ -6,7 +6,7 @@ import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
 // Mods, resource packs, shader packs and data packs in one list.
-Item {
+FocusScope {
     id: tab
 
     property var host: null
@@ -15,8 +15,6 @@ Item {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 100
-    // Floating bars of the page sit above this one.
-    readonly property real lift: bulk.shown ? 70 : 0
     readonly property var kindWords: ({
         "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
         "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
@@ -423,7 +421,7 @@ Item {
             }
         }
 
-        InstanceTabs {
+        Tabs {
             id: kinds
             accent: tab.host.tint
             objectName: "contentKinds"

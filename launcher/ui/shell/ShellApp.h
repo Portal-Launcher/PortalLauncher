@@ -2,11 +2,12 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
+#include <QWindow>
 
-class QQuickWindow;
 class QWidget;
 
 namespace Portal {
@@ -29,7 +30,7 @@ class App : public QObject {
     // The one the window made, for the backend objects that need to say something.
     static App* current() { return s_current; }
 
-    void setWindow(QQuickWindow* window) { m_window = window; }
+    void setWindow(QWindow* window) { m_window = window; }
     void setCustomChrome(bool on) { m_customChrome = on; }
     // Scripted runs leave the older dialogs and the browser alone.
     void setHeadless(bool on) { m_headless = on; }
@@ -66,7 +67,7 @@ class App : public QObject {
     static App* s_current;
 
     Library* m_library;
-    QQuickWindow* m_window = nullptr;
+    QPointer<QWindow> m_window;
     bool m_customChrome = false;
     bool m_headless = false;
 };

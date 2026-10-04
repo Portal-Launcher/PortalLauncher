@@ -2,8 +2,9 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// Your week: how long you played on each of the last seven days, the total,
-// and what you played most. Point at a day, or use the arrow keys, to read it.
+// Your week: the total in the display face, a bar for each of the last seven
+// days with today marked, and what you played most. Point at a day, or use the
+// arrow keys, to see how long you played and in what.
 FocusScope {
     id: week
 
@@ -17,10 +18,12 @@ FocusScope {
 
     readonly property var topInstance: favorite ? Library.byId(favorite.instanceId) : null
     readonly property int peak: days.reduce((m, d) => Math.max(m, d.seconds), 0)
-    // The day being read, -1 for the week as a whole.
+    // The day being read, -1 for none.
     property int picked: -1
     readonly property int shown: chart.activeFocus ? picked : hovered
     property int hovered: -1
+    readonly property int change: total - previous
+    readonly property bool notable: previous > 0 && Math.abs(change) >= 300
 
     function span(seconds) {
         const minutes = Math.round(seconds / 60)
@@ -35,21 +38,44 @@ FocusScope {
         return Qt.locale().dayName(new Date(day).getDay(), format)
     }
 
-    readonly property string summary: {
-        if (shown >= 0 && shown < days.length) {
-            const d = days[shown]
-            const name = shown === days.length - 1 ? qsTr("Today") : dayName(d.day, Locale.LongFormat)
-            if (d.seconds < 60)
-                return qsTr("%1: nothing played").arg(name)
-            const inst = d.top ? Library.byId(d.top) : null
-            return inst ? qsTr("%1: %2, mostly %3").arg(name).arg(span(d.seconds)).arg(inst.name) : qsTr("%1: %2").arg(name).arg(span(d.seconds))
+    // What the day is called when it is read: Today, Yesterday, then the weekday.
+    function dayTitle(index) {
+        if (index === days.length - 1)
+            return qsTr("Today")
+        if (index === days.length - 2)
+            return qsTr("Yesterday")
+        return dayName(days[index].day, Locale.LongFormat)
+    }
+
+    // The instances played on a day with their names and time, longest first.
+    function playedOn(index) {
+        if (index < 0 || index >= days.length)
+            return []
+        const out = []
+        for (const p of (days[index].played || [])) {
+            const inst = Library.byId(p.instanceId)
+            if (inst)
+                out.push({ instance: inst, seconds: p.seconds })
         }
+        return out
+    }
+
+    readonly property string dayText: {
+        if (shown < 0 || shown >= days.length)
+            return ""
+        const d = days[shown]
+        if (d.seconds < 60)
+            return qsTr("%1: nothing played").arg(dayTitle(shown))
+        const names = playedOn(shown).map(p => p.instance.name)
+        return names.length > 0 ? qsTr("%1: %2, in %3").arg(dayTitle(shown)).arg(span(d.seconds)).arg(names.join(", ")) : qsTr("%1: %2").arg(dayTitle(shown)).arg(span(d.seconds))
+    }
+
+    readonly property string comparison: {
         if (previous <= 0)
-            return qsTr("Played over the last seven days")
-        const diff = total - previous
-        if (Math.abs(diff) < 300)
+            return total < 60 ? qsTr("Playtime adds up here as you play") : qsTr("Played over the last seven days")
+        if (!notable)
             return qsTr("About the same as the week before")
-        return diff > 0 ? qsTr("%1 more than the week before").arg(span(diff)) : qsTr("%1 less than the week before").arg(span(-diff))
+        return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
     }
 
     implicitHeight: column.height
@@ -70,36 +96,52 @@ FocusScope {
             text: week.total >= 60 ? week.span(week.total) : qsTr("Nothing yet")
             role: "display"
         }
-        Item { width: 1; height: 2 }
-        Label {
-            width: parent.width
-            text: week.summary
-            role: "small"
-            color: week.shown >= 0 ? Theme.text : Theme.textMuted
+        Item { width: 1; height: 4 }
+        Row {
+            spacing: 6
+
+            Icon {
+                visible: week.notable
+                name: week.change > 0 ? "trending-up" : "trending-down"
+                size: 14
+                color: week.change > 0 ? Theme.positive : Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: week.comparison
+                role: "small"
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
 
-        Item { width: 1; height: 18 }
+        Item { width: 1; height: 20 }
 
         Item {
             id: chart
             objectName: "homeWeekChart"
             width: parent.width
-            height: 96
+            height: 112
             activeFocusOnTab: true
 
             readonly property real slot: width / 7
-            readonly property real barWidth: Math.min(44, slot - 10)
+            readonly property real barWidth: Math.min(40, slot - 12)
+            readonly property real floorY: 84
+            readonly property real reach: floorY - 6
+            // How far above itself the page should keep room for, when it scrolls this into view.
+            readonly property real revealAbove: card.height + 16
+            readonly property color ink: Theme.series[0]
 
             Accessible.role: Accessible.Chart
             Accessible.name: qsTr("Playtime by day, %1 this week").arg(week.span(week.total))
-            Accessible.description: week.summary
+            Accessible.description: week.dayText.length > 0 ? week.dayText : week.comparison
 
             onActiveFocusChanged: week.picked = activeFocus ? week.days.length - 1 : -1
             Keys.onLeftPressed: week.picked = Math.max(0, week.picked - 1)
             Keys.onRightPressed: week.picked = Math.min(week.days.length - 1, week.picked + 1)
 
             Rectangle {
-                y: 71
+                y: chart.floorY
                 width: parent.width
                 height: 1
                 color: Theme.line
@@ -115,6 +157,8 @@ FocusScope {
                     required property int index
                     readonly property bool today: index === week.days.length - 1
                     readonly property bool marked: week.shown === index
+                    readonly property bool empty: modelData.seconds < 60
+                    readonly property real barHeight: empty || week.peak <= 0 ? 3 : Math.max(8, Math.round(chart.reach * modelData.seconds / week.peak))
 
                     x: index * chart.slot
                     width: chart.slot
@@ -129,26 +173,159 @@ FocusScope {
                         }
                     }
 
+                    // The column under the pointer.
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 70 - height
-                        width: chart.barWidth
-                        height: day.modelData.seconds < 60 || week.peak <= 0 ? 3 : Math.max(6, Math.round(66 * day.modelData.seconds / week.peak))
-                        radius: 3
-                        color: day.modelData.seconds < 60 ? Theme.lineStrong
-                             : day.today ? Theme.text
-                             : day.marked ? Theme.textDim : Theme.pressed
+                        y: 0
+                        width: parent.width - 6
+                        height: chart.floorY + 26
+                        radius: Theme.radiusSm
+                        color: Theme.raised
+                        opacity: day.marked ? 1 : 0
 
+                        Behavior on opacity {
+                            NumberAnimation { duration: Theme.fast }
+                        }
+                    }
+
+                    Rectangle {
+                        id: bar
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: chart.floorY - height
+                        width: chart.barWidth
+                        height: day.barHeight
+                        topLeftRadius: 4
+                        topRightRadius: 4
+                        color: day.empty ? Theme.lineStrong
+                             : day.today ? chart.ink
+                             : Theme.alpha(chart.ink, day.marked ? 0.78 : 0.4)
+
+                        Behavior on height {
+                            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                        }
                         Behavior on color {
                             ColorAnimation { duration: Theme.fast }
                         }
                     }
+
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 80
-                        text: week.dayName(day.modelData.day, Locale.ShortFormat)
+                        y: chart.floorY + 10
+                        text: day.today ? qsTr("Today") : week.dayName(day.modelData.day, Locale.ShortFormat)
                         role: "meta"
-                        color: day.today || day.marked ? Theme.text : Theme.textDim
+                        color: day.today ? Theme.accentText : day.marked ? Theme.text : Theme.textDim
+                    }
+                }
+            }
+
+            // Opens above the day being read, kept inside the chart's width.
+            Rectangle {
+                id: card
+                readonly property var rows: week.playedOn(week.shown)
+                readonly property var day: week.shown >= 0 && week.shown < week.days.length ? week.days[week.shown] : null
+                readonly property int visibleRows: Math.min(3, rows.length)
+                readonly property real anchorX: (week.shown + 0.5) * chart.slot
+                readonly property real anchorTop: day ? chart.floorY - Math.max(3, Math.min(chart.reach, chart.reach * day.seconds / Math.max(1, week.peak))) : chart.floorY
+
+                objectName: "homeWeekCard"
+                z: 5
+                width: 236
+                height: 14 + 20 + (day && day.seconds < 60 ? 18 : visibleRows * 22 + (rows.length > 3 ? 18 : 0) + 4) + 10
+                x: Math.max(0, Math.min(chart.width - width, anchorX - width / 2))
+                y: anchorTop - height - 10
+                radius: Theme.radius
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.lineStrong
+                opacity: week.shown >= 0 ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.fast }
+                }
+                Behavior on x {
+                    NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+                }
+                Behavior on y {
+                    NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+                }
+
+                Label {
+                    x: 12
+                    y: 12
+                    width: parent.width - 24 - timeLabel.width - 8
+                    text: card.day ? week.dayTitle(week.shown) : ""
+                    role: "strong"
+                }
+                Label {
+                    id: timeLabel
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    y: 12
+                    text: card.day && card.day.seconds >= 60 ? week.span(card.day.seconds) : ""
+                    role: "strong"
+                    tabular: true
+                }
+                Label {
+                    visible: card.day !== null && card.day.seconds < 60
+                    x: 12
+                    y: 34
+                    text: qsTr("Nothing played")
+                    role: "small"
+                    color: Theme.textDim
+                }
+
+                Column {
+                    x: 12
+                    y: 38
+                    width: parent.width - 24
+                    visible: card.day !== null && card.day.seconds >= 60
+
+                    Repeater {
+                        model: card.rows.slice(0, 3)
+
+                        Item {
+                            required property var modelData
+                            width: parent.width
+                            height: 22
+
+                            Image {
+                                id: icon
+                                width: 16
+                                height: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                                source: modelData.instance.icon
+                                sourceSize: Qt.size(32, 32)
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                            }
+                            Label {
+                                anchors.left: icon.right
+                                anchors.leftMargin: 8
+                                anchors.right: spent.left
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.instance.name
+                                role: "small"
+                            }
+                            Label {
+                                id: spent
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: week.span(modelData.seconds)
+                                role: "small"
+                                tabular: true
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+                    Label {
+                        visible: card.rows.length > 3
+                        height: 18
+                        verticalAlignment: Text.AlignVCenter
+                        text: qsTr("and %1 more").arg(card.rows.length - 3)
+                        role: "small"
+                        color: Theme.textDim
                     }
                 }
             }
@@ -164,7 +341,8 @@ FocusScope {
         HomeRow {
             id: most
             objectName: "homeWeekTop"
-            visible: week.topInstance !== null
+            // A session of a few seconds is not what you played most.
+        visible: week.topInstance !== null && week.favorite.seconds >= 60
             x: -10
             width: parent.width + 20
             height: 56
@@ -173,6 +351,7 @@ FocusScope {
             onActivated: week.opened(week.topInstance)
             Keys.onReturnPressed: activated()
             Keys.onEnterPressed: activated()
+            Keys.onSpacePressed: activated()
 
             Accessible.role: Accessible.Button
             Accessible.name: week.topInstance ? qsTr("Most played: %1").arg(week.topInstance.name) : ""

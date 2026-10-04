@@ -13,6 +13,7 @@ T.Popup {
 
     signal navigate(string page, var args)
     signal openInstance(var instance)
+    signal newInstanceRequested()
 
     property var results: []
     property real listHeight: 0
@@ -27,7 +28,7 @@ T.Popup {
     property bool warmed: false
 
     readonly property var commands: [
-        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => App.openLegacy("create") },
+        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => commander.newInstanceRequested() },
         { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover", {}) : App.openLegacy("browse") },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", run: () => App.openLegacy("import") },
         { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", run: () => App.openLegacy("join") },
@@ -45,7 +46,10 @@ T.Popup {
         { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
         { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
     ]
-    readonly property var settingsList: PaletteData.settingsEntries()
+    readonly property var settingsList: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, text: e.text, hay: e.text.toLowerCase() }))
+    // The same for what is searched on every key: made when the commands change, not per key.
+    readonly property var commandHay: commands.map(c => (c.title + " " + c.hint).toLowerCase())
+    readonly property var pageHay: pageEntries.map(p => p.title.toLowerCase())
 
     // Pages without a backend yet (App.pages) are not offered here.
     function available(page) {
@@ -53,8 +57,8 @@ T.Popup {
     }
 
     // Every word typed must appear somewhere; earlier and tighter matches rank higher.
-    function score(text, words) {
-        const hay = text.toLowerCase()
+    // `hay` is already lower case (so are the words), which is why nothing here changes case.
+    function score(hay, words) {
         let total = 0
         for (const w of words) {
             const at = hay.indexOf(w)
@@ -86,14 +90,30 @@ T.Popup {
         if (words.length === 0)
             return index.slice(0, limit)
         const best = []
+        const count = words.length
+        const first = words[0]
         for (let i = 0; i < index.length; i++) {
-            const s = score(index[i].hay, words)
+            const entry = index[i]
+            const hay = entry.hay
+            // The first word is the one that turns most entries away, so it is looked at first.
+            let at = hay.indexOf(first)
+            if (at < 0)
+                continue
+            let s = at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
+            for (let k = 1; k < count; k++) {
+                at = hay.indexOf(words[k])
+                if (at < 0) {
+                    s = -1
+                    break
+                }
+                s += at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
+            }
             if (s < 0 || (best.length === limit && s <= best[best.length - 1].s))
                 continue
-            let at = best.length
-            while (at > 0 && best[at - 1].s < s)
-                at--
-            best.splice(at, 0, { s: s, e: index[i] })
+            let place = best.length
+            while (place > 0 && best[place - 1].s < s)
+                place--
+            best.splice(place, 0, { s: s, e: entry })
             if (best.length > limit)
                 best.pop()
         }
@@ -122,7 +142,7 @@ T.Popup {
         let count = 0
         for (const p of pageEntries) {
             // Settings can always be asked for: until it is rebuilt the shell opens the older dialog.
-            if ((!available(p.page) && p.page !== "settings") || (typed && score(p.title, words) < 0))
+            if ((!available(p.page) && p.page !== "settings") || (typed && score(pageHay[pageEntries.indexOf(p)], words) < 0))
                 continue
             if (++count > (typed ? 4 : 6))
                 break
@@ -130,8 +150,9 @@ T.Popup {
         }
 
         count = 0
-        for (const c of commands) {
-            if (typed && score(c.title + " " + c.hint, words) < 0)
+        for (let ci = 0; ci < commands.length; ci++) {
+            const c = commands[ci]
+            if (typed && score(commandHay[ci], words) < 0)
                 continue
             if (++count > (typed ? 5 : 5))
                 break
@@ -141,7 +162,7 @@ T.Popup {
         if (typed && available("settings")) {
             count = 0
             for (const s of settingsList) {
-                if (score(s.text, words) < 0)
+                if (score(s.hay, words) < 0)
                     continue
                 if (++count > 5)
                     break
@@ -152,7 +173,7 @@ T.Popup {
         if (typed && available("friends")) {
             count = 0
             for (const f of Friends.all) {
-                if (score(f.name, words) < 0)
+                if (score(f.name.toLowerCase(), words) < 0)
                     continue
                 if (++count > 4)
                     break
@@ -176,6 +197,24 @@ T.Popup {
         results = out
         list.currentIndex = 0
         list.positionViewAtBeginning()
+    }
+
+    // For scripted runs: the average cost, in milliseconds, of working out the results for each
+    // of `texts`, `runs` times over. The list that shows them is not part of it.
+    function bench(texts, runs) {
+        buildIndex()
+        const saved = input.text
+        const per = []
+        for (const text of texts) {
+            input.text = text
+            const t0 = Date.now()
+            for (let i = 0; i < runs; i++)
+                refresh()
+            per.push({ text: text, ms: (Date.now() - t0) / runs })
+        }
+        input.text = saved
+        refresh()
+        return per
     }
 
     function runCurrent(alternate) {
@@ -341,6 +380,9 @@ T.Popup {
             highlightMoveDuration: 0
             boundsBehavior: Flickable.StopAtBounds
 
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Results")
+
             ScrollBar.vertical: ScrollBar {}
 
             delegate: Item {
@@ -371,6 +413,15 @@ T.Popup {
                     height: 44
                     radius: Theme.radius
                     color: row.current ? Theme.hover : "transparent"
+
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: row.modelData.title
+                    Accessible.description: row.modelData.hint
+                    Accessible.selected: row.current
+                    Accessible.onPressAction: {
+                        list.currentIndex = row.index
+                        commander.runCurrent(false)
+                    }
 
                     HoverHandler {
                         onPointChanged: if (hovered) list.currentIndex = row.index

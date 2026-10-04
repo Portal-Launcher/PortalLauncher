@@ -69,6 +69,24 @@ Rectangle {
         model: checklist.shown
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
+        activeFocusOnTab: true
+        keyNavigationEnabled: true
+        highlightMoveDuration: 0
+        // Lets the settings page keep the list in view while the keyboard is on it.
+        readonly property bool visualFocus: activeFocus
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Instances that take part in sync")
+
+        // Up and Down move through the instances, Space or Enter ticks one.
+        function toggleAt(index) {
+            const inst = checklist.shown[index]
+            if (inst)
+                SettingsSync.setMember(inst.instanceId, SettingsSync.chosen.indexOf(inst.instanceId) < 0)
+        }
+        Keys.onSpacePressed: toggleAt(currentIndex)
+        Keys.onReturnPressed: toggleAt(currentIndex)
+        Keys.onEnterPressed: toggleAt(currentIndex)
 
         SmoothWheel {
             flickable: list
@@ -81,10 +99,26 @@ Rectangle {
 
             required property var modelData
 
+            required property int index
+
             readonly property bool member: SettingsSync.chosen.indexOf(modelData.instanceId) >= 0
+            readonly property bool current: ListView.isCurrentItem && list.activeFocus
 
             width: list.width
             height: checklist.rowHeight
+
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("%1, %2 %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader)
+            Accessible.checkable: true
+            Accessible.checked: member
+            Accessible.onPressAction: {
+                list.currentIndex = entry.index
+                list.toggleAt(entry.index)
+            }
+            Accessible.onToggleAction: {
+                list.currentIndex = entry.index
+                list.toggleAt(entry.index)
+            }
 
             HoverHandler {
                 id: entryHover
@@ -92,7 +126,16 @@ Rectangle {
             }
             TapHandler {
                 gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: SettingsSync.setMember(entry.modelData.instanceId, !entry.member)
+                onTapped: {
+                    list.currentIndex = entry.index
+                    SettingsSync.setMember(entry.modelData.instanceId, !entry.member)
+                }
+            }
+            FocusRing {
+                visible: entry.current
+                anchors.margins: 1
+                ringRadius: Theme.radiusSm
+                z: 3
             }
             Rectangle {
                 anchors.fill: parent
@@ -107,7 +150,8 @@ Rectangle {
                 x: 13
                 anchors.verticalCenter: parent.verticalCenter
                 checked: entry.member
-                Accessible.name: entry.modelData.name
+                focusPolicy: Qt.NoFocus
+                Accessible.ignored: true
                 onClicked: {
                     SettingsSync.setMember(entry.modelData.instanceId, checked)
                     checked = Qt.binding(() => entry.member)

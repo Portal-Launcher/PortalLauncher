@@ -29,11 +29,12 @@ Item {
         return -1
     }
 
-    // True while the column slides between its two widths; the page next to it
-    // keeps its layout until this ends.
+    // The width it is sliding to. What sits beside the column lays out for this
+    // at once, and only the column itself slides.
+    readonly property real targetWidth: compact ? 68 : 236
     readonly property bool animating: widthAnimation.running
 
-    width: compact ? 68 : 236
+    width: targetWidth
 
     Behavior on width {
         NumberAnimation {
@@ -172,12 +173,21 @@ Item {
             id: pin
 
             required property var modelData
+            required property int index
 
             width: pinnedList.width
             height: 40
+            activeFocusOnTab: true
 
             Accessible.role: Accessible.Button
             Accessible.name: modelData.name
+            Accessible.description: qsTr("Pinned instance. Enter opens it.")
+            Accessible.onPressAction: sidebar.openInstance(pin.modelData)
+
+            Keys.onReturnPressed: sidebar.openInstance(pin.modelData)
+            Keys.onEnterPressed: sidebar.openInstance(pin.modelData)
+            Keys.onSpacePressed: sidebar.openInstance(pin.modelData)
+            onActiveFocusChanged: if (activeFocus) pinnedList.positionViewAtIndex(index, ListView.Contain)
 
             HoverHandler {
                 id: pinHover
@@ -185,6 +195,10 @@ Item {
             }
             TapHandler {
                 onTapped: sidebar.openInstance(pin.modelData)
+            }
+            FocusRing {
+                visible: pin.activeFocus
+                ringRadius: Theme.radius
             }
 
             Rectangle {
@@ -285,8 +299,15 @@ Item {
             width: parent.width
             height: 52
 
+            activeFocusOnTab: true
+
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
+            Accessible.onPressAction: sidebar.accountRequested()
+
+            Keys.onReturnPressed: sidebar.accountRequested()
+            Keys.onEnterPressed: sidebar.accountRequested()
+            Keys.onSpacePressed: sidebar.accountRequested()
 
             HoverHandler {
                 id: accountHover
@@ -307,32 +328,20 @@ Item {
                     ColorAnimation { duration: Theme.fast }
                 }
             }
-            Rectangle {
+            // The account's own face; its first letter until the picture is there, or when
+            // nobody is signed in.
+            Avatar {
                 id: avatar
                 x: sidebar.compact ? Math.round((parent.width - width) / 2) : 9
                 anchors.verticalCenter: parent.verticalCenter
-                width: 34
-                height: 34
-                radius: 8
-                color: Theme.hover
-
-                Label {
-                    anchors.centerIn: parent
-                    text: Accounts.active ? Accounts.active.name.charAt(0) : "?"
-                    role: "title"
-                    color: Theme.text
-                }
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: -2
-                    width: 11
-                    height: 11
-                    radius: 5.5
-                    color: Theme.positive
-                    border.width: 2
-                    border.color: Theme.surface
-                }
+                size: 34
+                name: Accounts.active ? Accounts.active.name : ""
+                image: Accounts.active && Accounts.active.head ? Accounts.active.head : ""
+                presence: Accounts.active && Accounts.active.online ? "online" : ""
+            }
+            FocusRing {
+                visible: account.activeFocus
+                ringRadius: Theme.radiusLg
             }
             Column {
                 visible: !sidebar.compact

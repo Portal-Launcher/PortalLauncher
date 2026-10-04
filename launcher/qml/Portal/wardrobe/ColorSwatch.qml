@@ -18,6 +18,10 @@ T.AbstractButton {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Color %1").arg(String(tone).toUpperCase())
+    Accessible.onPressAction: swatch.click()
+
+    Keys.onReturnPressed: swatch.click()
+    Keys.onEnterPressed: swatch.click()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

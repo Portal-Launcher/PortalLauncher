@@ -113,8 +113,8 @@ SetupStep {
             readonly property real need: Math.max(
                 idleColumn.height + 34,
                 codePlate.y + codePlate.height + 18 + waitRow.height,
-                doneGroup.height,
-                failGroup.height)
+                doneTop.height + 14 + doneFoot.height,
+                failTop.height + 14 + failFoot.height)
 
             Phase {
                 current: step.phase === "idle" || step.phase === "opening"
@@ -206,8 +206,18 @@ SetupStep {
                     border.width: 1
                     border.color: Setup.codeCopied ? Theme.accentLine : Theme.line
 
+                    activeFocusOnTab: true
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            Setup.copyCode()
+                            event.accepted = true
+                        }
+                    }
+
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Sign-in code %1. Activate to copy.").arg(Setup.deviceCode)
+                    Accessible.focusable: true
+                    Accessible.onPressAction: Setup.copyCode()
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.fast }
@@ -219,6 +229,10 @@ SetupStep {
                     }
                     TapHandler {
                         onTapped: Setup.copyCode()
+                    }
+                    FocusRing {
+                        visible: codePlate.activeFocus
+                        ringRadius: Theme.radiusLg
                     }
 
                     // The one hand-set size in setup: this has to be read from
@@ -279,63 +293,71 @@ SetupStep {
                 }
             }
 
-            // Done and failed keep their words together in the middle of the
-            // card, so there is no hole between a heading and a footnote.
+            // Done and failed share one build: what happened at the top, lined up
+            // with the column beside it, and a footer under a hairline.
             Phase {
                 current: step.phase === "done"
 
-                Column {
-                    id: doneGroup
-                    anchors.verticalCenter: parent.verticalCenter
+                Item {
+                    id: doneTop
                     width: parent.width
-                    spacing: 14
+                    height: face.height
 
-                    Item {
-                        width: parent.width
-                        height: face.height
+                    Avatar {
+                        id: face
+                        size: step.compact ? 64 : 76
+                        name: Setup.account ? Setup.account.name : ""
+                        image: Setup.account ? Setup.account.face : ""
+                    }
+                    Column {
+                        anchors.left: face.right
+                        anchors.leftMargin: 18
+                        anchors.right: parent.right
+                        anchors.verticalCenter: face.verticalCenter
+                        spacing: 4
 
-                        Avatar {
-                            id: face
-                            size: step.compact ? 64 : 76
-                            name: Setup.account ? Setup.account.name : ""
-                            image: Setup.account ? Setup.account.face : ""
+                        Label {
+                            width: parent.width
+                            text: Setup.account ? Setup.account.name : ""
+                            role: "heading"
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
                         }
-                        Column {
-                            anchors.left: face.right
-                            anchors.leftMargin: 18
-                            anchors.right: parent.right
-                            anchors.verticalCenter: face.verticalCenter
-                            spacing: 4
+                        Row {
+                            width: parent.width
+                            spacing: 6
 
+                            Icon {
+                                y: 2
+                                name: "circle-check"
+                                size: 14
+                                color: Theme.positive
+                            }
                             Label {
-                                width: parent.width
-                                text: Setup.account ? Setup.account.name : ""
-                                role: "heading"
+                                width: parent.width - 20
+                                text: qsTr("Signed in with Microsoft. Minecraft: Java Edition is on this account.")
+                                color: Theme.textMuted
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                             }
-                            Row {
-                                width: parent.width
-                                spacing: 6
-
-                                Icon {
-                                    y: 2
-                                    name: "circle-check"
-                                    size: 14
-                                    color: Theme.positive
-                                }
-                                Label {
-                                    width: parent.width - 20
-                                    text: qsTr("Signed in with Microsoft. Minecraft: Java Edition is on this account.")
-                                    color: Theme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideNone
-                                }
-                            }
                         }
+                    }
+                }
+                Item {
+                    id: doneFoot
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 44
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Theme.line
                     }
                     Button {
                         x: -10
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: 1
                         variant: "ghost"
                         size: "sm"
                         text: qsTr("Use a different account")
@@ -347,55 +369,64 @@ SetupStep {
             Phase {
                 current: step.phase === "failed"
 
-                Column {
-                    id: failGroup
-                    anchors.verticalCenter: parent.verticalCenter
+                Item {
+                    id: failTop
                     width: parent.width
-                    spacing: 16
+                    height: Math.max(failTile.height, failColumn.height)
 
-                    Item {
-                        width: parent.width
-                        height: Math.max(failTile.height, failColumn.height)
+                    Rectangle {
+                        id: failTile
+                        width: 44
+                        height: 44
+                        radius: 12
+                        color: Theme.alpha(Theme.danger, 0.14)
 
-                        Rectangle {
-                            id: failTile
-                            width: 44
-                            height: 44
-                            radius: 12
-                            color: Theme.alpha(Theme.danger, 0.14)
-
-                            Icon {
-                                anchors.centerIn: parent
-                                name: "circle-alert"
-                                size: 20
-                                color: Theme.danger
-                            }
-                        }
-                        Column {
-                            id: failColumn
-                            anchors.left: failTile.right
-                            anchors.leftMargin: 16
-                            anchors.right: parent.right
-                            spacing: 5
-
-                            Label {
-                                width: parent.width
-                                text: qsTr("Sign-in did not finish")
-                                role: "heading"
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideNone
-                            }
-                            Label {
-                                width: parent.width
-                                text: Setup.signInError
-                                color: Theme.textMuted
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideNone
-                                lineHeight: 1.35
-                            }
+                        Icon {
+                            anchors.centerIn: parent
+                            name: "circle-alert"
+                            size: 20
+                            color: Theme.danger
                         }
                     }
+                    Column {
+                        id: failColumn
+                        anchors.left: failTile.right
+                        anchors.leftMargin: 16
+                        anchors.right: parent.right
+                        spacing: 5
+
+                        Label {
+                            width: parent.width
+                            text: qsTr("Sign-in did not finish")
+                            role: "heading"
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
+                        Label {
+                            width: parent.width
+                            text: Setup.signInError
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            lineHeight: 1.35
+                        }
+                    }
+                }
+                Item {
+                    id: failFoot
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: Math.max(44, failNote.height + 24)
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Theme.line
+                    }
                     Label {
+                        id: failNote
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: 1
                         width: parent.width
                         text: qsTr("Nothing was saved. Try again gets you a fresh code.")
                         role: "small"
@@ -518,17 +549,13 @@ SetupStep {
         }
     }
 
+    // Always something here, so the block stays whole and centered in every phase.
     Row {
         id: later
         anchors.top: card.bottom
         anchors.topMargin: 16
         width: parent.width
         spacing: 8
-        opacity: step.phase === "idle" || step.phase === "failed" ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.fast }
-        }
 
         Icon {
             y: 1
@@ -538,7 +565,9 @@ SetupStep {
         }
         Label {
             width: parent.width - 22
-            text: qsTr("Later is fine. Installing, mods and settings all work without an account; only the three things above wait for it.")
+            text: step.phase === "done" ? qsTr("More accounts can be added later from the account button in the sidebar.")
+                : step.busy ? qsTr("Changed your mind? I'll do this later cancels the sign-in and carries on.")
+                : qsTr("Later is fine. Installing, mods and settings all work without an account; only the three things above wait for it.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

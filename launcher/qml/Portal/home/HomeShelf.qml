@@ -85,6 +85,7 @@ FocusScope {
             onClicked: shelf.libraryRequested()
             Keys.onReturnPressed: clicked()
             Keys.onEnterPressed: clicked()
+            Accessible.onPressAction: clicked()
         }
     }
 
@@ -176,7 +177,7 @@ FocusScope {
                 Repeater {
                     model: card.here.slice(0, 2)
 
-                    Avatar {
+                    HomeFace {
                         required property var modelData
                         size: 24
                         name: modelData.name

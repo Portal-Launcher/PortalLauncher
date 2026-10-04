@@ -94,8 +94,47 @@ ecm_add_test(XmlLogs_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR
 ecm_add_test(Commandline_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Commandline)
 
+ecm_add_test(ShellStore_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ShellStore)
+
+ecm_add_test(ShellCovers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ShellCovers)
+
+ecm_add_test(ShellLibraryView_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ShellLibraryView)
+
 ecm_add_test(InstanceBackend_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceBackend)
+
+ecm_add_test(HomeSessions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HomeSessions)
+
+ecm_add_test(HomeScan_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HomeScan)
+
+ecm_add_test(Wardrobe_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Wardrobe)
+
+# Starts the built launcher hidden against a data folder with damaged instances. Only where the
+# scripted-run driver is built in, and only on Windows (the script is PowerShell).
+if(Launcher_UI_DRIVER AND WIN32)
+    find_program(POWERSHELL_EXECUTABLE NAMES powershell pwsh)
+    if(POWERSHELL_EXECUTABLE)
+        foreach(case IN ITEMS none scene load)
+            set(test_name ShellSmoke)
+            if(case STREQUAL "scene")
+                set(test_name ShellFallbackScene)
+            elseif(case STREQUAL "load")
+                set(test_name ShellFallbackLoad)
+            endif()
+            add_test(NAME ${test_name}
+                COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                    -File ${CMAKE_CURRENT_SOURCE_DIR}/shell_smoke.ps1
+                    -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR} -Fail ${case})
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 240 LABELS "shell")
+        endforeach()
+    endif()
+endif()
 
 # Portal Runtime (launcher/minecraft/runtime). No test opens a window or touches anything but a
 # temporary folder and a child process it started itself.

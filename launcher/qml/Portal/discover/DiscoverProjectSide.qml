@@ -215,6 +215,7 @@ Rectangle {
 
                 width: column.width
                 height: 30
+                activeFocusOnTab: true
 
                 Rectangle {
                     anchors.fill: parent
@@ -234,8 +235,17 @@ Rectangle {
                 TapHandler {
                     onTapped: App.openExternal(link.modelData.url)
                 }
+                FocusRing {
+                    anchors.leftMargin: -6
+                    anchors.rightMargin: -6
+                    visible: link.activeFocus
+                }
                 Accessible.role: Accessible.Link
                 Accessible.name: link.modelData.label
+                Accessible.onPressAction: App.openExternal(link.modelData.url)
+                Keys.onReturnPressed: App.openExternal(link.modelData.url)
+                Keys.onEnterPressed: App.openExternal(link.modelData.url)
+                Keys.onSpacePressed: App.openExternal(link.modelData.url)
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter

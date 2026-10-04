@@ -1227,6 +1227,9 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellNull.h
     ui/shell/LibraryView.cpp
     ui/shell/LibraryView.h
+    ui/shell/ShellCovers.cpp
+    ui/shell/ShellCovers.h
+    ui/shell/ShellListed.h
     ui/shell/ShellAccounts.cpp
     ui/shell/ShellAccounts.h
     ui/shell/ShellApp.cpp
@@ -1349,6 +1352,49 @@ SET(LAUNCHER_SOURCES
     ui/instanceview/InstanceDelegate.h
     ui/instanceview/VisualGroup.cpp
     ui/instanceview/VisualGroup.h
+
+    # Home page backend
+    home/HomeRecorder.cpp
+    home/HomeRecorder.h
+    home/HomeScan.cpp
+    home/HomeScan.h
+    home/HomeSessions.cpp
+    home/HomeSessions.h
+    ui/shell/HomeFeed.cpp
+    ui/shell/HomeFeed.h
+    # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
+    ui/shell/skin/SkinCanvas.cpp
+    ui/shell/skin/SkinCanvas.h
+    ui/shell/skin/SkinDocument.cpp
+    ui/shell/skin/SkinDocument.h
+    ui/shell/skin/SkinFrame.cpp
+    ui/shell/skin/SkinFrame.h
+    ui/shell/skin/SkinGeometry.cpp
+    ui/shell/skin/SkinGeometry.h
+    ui/shell/skin/SkinGpu.cpp
+    ui/shell/skin/SkinGpu.h
+    ui/shell/skin/SkinImage.cpp
+    ui/shell/skin/SkinImage.h
+    ui/shell/skin/SkinPose.cpp
+    ui/shell/skin/SkinPose.h
+    ui/shell/skin/SkinRenderer.cpp
+    ui/shell/skin/SkinRenderer.h
+    ui/shell/skin/SkinStills.cpp
+    ui/shell/skin/SkinStills.h
+    ui/shell/skin/SkinTypes.cpp
+    ui/shell/skin/SkinTypes.h
+    ui/shell/skin/SkinView.cpp
+    ui/shell/skin/SkinView.h
+    ui/shell/WardrobeBackend.cpp
+    ui/shell/WardrobeBackend.h
+    wardrobe/OutfitStore.cpp
+    wardrobe/OutfitStore.h
+    wardrobe/SkinFiles.cpp
+    wardrobe/SkinFiles.h
+    wardrobe/WearPlan.cpp
+    wardrobe/WearPlan.h
+    wardrobe/WearTransport.cpp
+    wardrobe/WearTransport.h
 )
 
 if (APPLE)
@@ -1533,6 +1579,7 @@ qt_add_resources(LAUNCHER_RESOURCES
     minecraft/runtime/resources/portal_runtime.qrc
     "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc"
     "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_LogoQRC}"
+    ui/shell/skin/skin.qrc
 )
 
 qt_wrap_ui(PRISMUPDATER_UI
@@ -1623,6 +1670,8 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::QuickControls2
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
+    # The skin renderer draws through Qt's rendering hardware interface, whose headers are private.
+    Qt${QT_VERSION_MAJOR}::GuiPrivate
 )
 target_link_libraries(Launcher_logic
     cmark::cmark

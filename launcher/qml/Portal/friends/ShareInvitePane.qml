@@ -328,14 +328,33 @@ Item {
             currentIndex: -1
 
             SmoothWheel {
+                id: wheel
                 flickable: friendList
+                step: 84
+            }
+
+            ScrollGuard {
+                flickable: friendList
+                rowHeight: 42
+                wheel: wheel
             }
 
             ScrollBar.vertical: ScrollBar {
                 persistent: true
             }
 
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Friends to invite")
+
             Keys.onSpacePressed: {
+                if (currentIndex >= 0)
+                    pane.toggle(pane.people[currentIndex].userId)
+            }
+            Keys.onReturnPressed: {
+                if (currentIndex >= 0)
+                    pane.toggle(pane.people[currentIndex].userId)
+            }
+            Keys.onEnterPressed: {
                 if (currentIndex >= 0)
                     pane.toggle(pane.people[currentIndex].userId)
             }
@@ -355,7 +374,16 @@ Item {
 
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: modelData.name
+                Accessible.description: standing === "joined" ? qsTr("Joined") : standing === "invited" ? qsTr("Invited") : ""
                 Accessible.checked: picked
+                Accessible.onPressAction: {
+                    friendList.currentIndex = person.index
+                    pane.toggle(person.modelData.userId)
+                }
+                Accessible.onToggleAction: {
+                    friendList.currentIndex = person.index
+                    pane.toggle(person.modelData.userId)
+                }
 
                 HoverHandler {
                     id: personHover

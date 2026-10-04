@@ -29,6 +29,18 @@ T.Button {
     Accessible.role: Accessible.Button
     Accessible.name: tip
 
+    // Enter presses a button that has the keyboard, as Space does.
+    Keys.onReturnPressed: event => {
+        if (enabled)
+            click()
+        event.accepted = true
+    }
+    Keys.onEnterPressed: event => {
+        if (enabled)
+            click()
+        event.accepted = true
+    }
+
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }

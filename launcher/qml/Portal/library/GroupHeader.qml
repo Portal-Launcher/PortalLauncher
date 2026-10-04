@@ -12,8 +12,15 @@ Item {
 
     implicitHeight: 44
 
+    function toggle() {
+        if (group)
+            Library.setCollapsed(group.name, !group.collapsed)
+    }
+
     Accessible.role: Accessible.Button
     Accessible.name: group ? qsTr("%1, %2 instances").arg(group.title).arg(group.count) : ""
+    Accessible.description: group && group.collapsed ? qsTr("Folded") : qsTr("Open")
+    Accessible.onPressAction: header.toggle()
 
     HoverHandler {
         id: hover
@@ -23,7 +30,7 @@ Item {
         onTapped: eventPoint => {
             if (edit.visible && eventPoint.position.x >= edit.x)
                 return
-            Library.setCollapsed(header.group.name, !header.group.collapsed)
+            header.toggle()
         }
     }
 

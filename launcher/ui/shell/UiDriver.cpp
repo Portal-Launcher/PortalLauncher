@@ -19,12 +19,17 @@
 #include <QVariantAnimation>
 #include <QWheelEvent>
 #include <QWidget>
+#include <QApplication>
 #include <QtTest/qtestkeyboard.h>
 #include <QtTest/qtestmouse.h>
 #include <qpa/qwindowsysteminterface.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <thread>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -79,6 +84,23 @@ qint64 processAgeMs()
 #else
     return 0;
 #endif
+}
+
+std::atomic<bool> g_finished{ false };
+
+int timeoutSeconds()
+{
+    bool ok = false;
+    const int seconds = qEnvironmentVariable("PORTAL_UI_TIMEOUT").toInt(&ok);
+    return ok && seconds > 0 ? seconds : 150;
+}
+
+void writeResultsFile(const QJsonObject& doc)
+{
+    QDir().mkpath(qEnvironmentVariable("PORTAL_UI_OUT"));
+    QFile file(QDir(qEnvironmentVariable("PORTAL_UI_OUT")).filePath(QStringLiteral("results.json")));
+    if (file.open(QIODevice::WriteOnly))
+        file.write(QJsonDocument(doc).toJson());
 }
 
 }  // namespace
@@ -144,6 +166,8 @@ QJsonObject UiDriver::FrameLog::end(double refreshHz)
     out["p95Ms"] = pct(0.95);
     out["p99Ms"] = pct(0.99);
     out["maxMs"] = sorted.back();
+    // The next one down: a single stall (a call into the system, say) is told apart from a page that keeps being slow.
+    out["secondMs"] = sorted[sorted.size() - 2];
     out["fps"] = 1000.0 * static_cast<double>(gaps.size()) / total;
     out["refreshHz"] = refreshHz;
     out["lateFrames"] = late;
@@ -161,6 +185,48 @@ bool UiDriver::requested()
 void UiDriver::guardWidgets(QObject* application)
 {
     application->installEventFilter(new WidgetGuard(application));
+
+    // The driver's own timeout only starts once the window has loaded. Until then a
+    // dialog nobody can answer (a wizard, a message box) would hold the run forever,
+    // so there is a watchdog from the very start. It lets the driver end a run
+    // that is merely slow, and ends the process itself when even that did not work.
+    const int seconds = timeoutSeconds();
+    QTimer::singleShot((seconds + 5) * 1000, application, [] {
+        if (g_finished.exchange(true))
+            return;
+        QJsonArray windows;
+        for (QWidget* widget : QApplication::topLevelWidgets()) {
+            if (widget->isVisible() || widget->testAttribute(Qt::WA_DontShowOnScreen))
+                windows.append(QString::fromLatin1(widget->metaObject()->className()) + QStringLiteral(": ") + widget->windowTitle());
+        }
+        writeResultsFile(QJsonObject{ { "steps", QJsonArray() },
+                                      { "shell", QStringLiteral("launcher") },
+                                      { "timedOut", true },
+                                      { "qmlWarnings", QJsonArray{ QStringLiteral("The run did not finish in time; the window had not loaded or a dialog was waiting for an answer.") } },
+                                      { "openWindows", windows } });
+        std::_Exit(2);
+    });
+    // Should the event loop itself be stuck, a thread ends the process. A run that
+    // finishes is gone long before it wakes up.
+    std::thread([seconds] {
+        std::this_thread::sleep_for(std::chrono::seconds(seconds + 20));
+        std::_Exit(2);
+    }).detach();
+}
+
+void UiDriver::finishAfterFallback(const QString& reason)
+{
+    if (g_finished.exchange(true))
+        return;
+    writeResultsFile(QJsonObject{ { "steps", QJsonArray() },
+                                  { "shell", QStringLiteral("classic") },
+                                  { "fellBack", reason },
+                                  { "qmlWarnings", QJsonArray() } });
+    // From inside the event loop, so it also works when the fall back happens before the loop has started.
+    // The classic window can be holding a dialog nobody will answer, which a plain exit does not get
+    // out of, so a script that is over leaves for good a moment later.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(3); });
+    QTimer::singleShot(1500, qApp, [] { std::_Exit(3); });
 }
 
 UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
@@ -177,11 +243,9 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
     });
 
     // A script that stalls must not leave an invisible window running.
-    bool ok = false;
-    const int seconds = qEnvironmentVariable("PORTAL_UI_TIMEOUT").toInt(&ok);
-    QTimer::singleShot((ok && seconds > 0 ? seconds : 150) * 1000, this, [this] {
+    QTimer::singleShot(timeoutSeconds() * 1000, this, [this] {
         m_warnings.append(QStringLiteral("The script did not finish in time."));
-        finish();
+        finish(true);
     });
 
     QFile script(qEnvironmentVariable("PORTAL_UI_SCRIPT"));
@@ -469,28 +533,29 @@ void UiDriver::note(const QJsonObject& step, const QJsonObject& data)
     m_results.append(row);
 }
 
-void UiDriver::finish()
+void UiDriver::finish(bool timedOut)
 {
-    static bool finished = false;
-    if (finished)
+    if (g_finished.exchange(true))
         return;
-    finished = true;
 
-    QFile file(QDir(m_out).filePath(QStringLiteral("results.json")));
-    if (file.open(QIODevice::WriteOnly)) {
-        QJsonObject doc;
-        doc["steps"] = m_results;
-        doc["shell"] = QStringLiteral("launcher");
-        // From the moment the system created the process.
-        doc["startupMs"] = static_cast<double>(m_loadedAt);
-        doc["firstFrameMs"] = static_cast<double>(m_firstFrameAt);
-        QJsonArray warnings;
-        for (const QString& warning : std::as_const(m_warnings))
-            warnings.append(warning);
-        doc["qmlWarnings"] = warnings;
-        file.write(QJsonDocument(doc).toJson());
-    }
-    QCoreApplication::quit();
+    QJsonObject doc;
+    doc["steps"] = m_results;
+    doc["shell"] = QStringLiteral("launcher");
+    // From the moment the system created the process.
+    doc["startupMs"] = static_cast<double>(m_loadedAt);
+    doc["firstFrameMs"] = static_cast<double>(m_firstFrameAt);
+    if (timedOut)
+        doc["timedOut"] = true;
+    QJsonArray warnings;
+    for (const QString& warning : std::as_const(m_warnings))
+        warnings.append(warning);
+    doc["qmlWarnings"] = warnings;
+    writeResultsFile(doc);
+    // The scene is gone before the process ends, but a dialog that is open would
+    // keep a plain quit from returning, so a run that timed out leaves for good.
+    if (timedOut)
+        QTimer::singleShot(2000, [] { std::_Exit(2); });
+    QCoreApplication::exit(timedOut ? 2 : 0);
 }
 
 }  // namespace Portal

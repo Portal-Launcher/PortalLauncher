@@ -79,6 +79,8 @@ Dialog {
         collapsed = ({})
     }
 
+    SettingsFocusFollow {}
+
     Item {
         width: parent.width
         height: filterField.height
@@ -124,6 +126,44 @@ Dialog {
             model: review.rows
             reuseItems: true
             boundsBehavior: Flickable.StopAtBounds
+            activeFocusOnTab: true
+            keyNavigationEnabled: true
+            highlightMoveDuration: 0
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Changes sync will make")
+
+            // Up and Down move through the lines. Space ticks or unticks the line
+            // (or every change under an instance), Enter folds an instance, and
+            // Left and Right fold and unfold it.
+            function rowAt(index) {
+                return review.rows[index] ?? null
+            }
+            function toggleAt(index) {
+                const row = rowAt(index)
+                if (!row)
+                    return
+                if (row.kind === "instance")
+                    SettingsSync.setSkipped(row.ids, row.ids.every(id => SettingsSync.skipped[id] !== true))
+                else if (row.kind === "change")
+                    SettingsSync.setSkipped([row.change.changeId], SettingsSync.skipped[row.change.changeId] !== true)
+            }
+            function foldAt(index, fold) {
+                const row = rowAt(index)
+                if (row && row.kind === "instance" && row.folded !== fold)
+                    review.toggleFold(row.group.instanceId)
+            }
+            function activate(index) {
+                const row = rowAt(index)
+                if (row && row.kind === "instance")
+                    review.toggleFold(row.group.instanceId)
+                else
+                    toggleAt(index)
+            }
+            Keys.onSpacePressed: toggleAt(currentIndex)
+            Keys.onReturnPressed: activate(currentIndex)
+            Keys.onEnterPressed: activate(currentIndex)
+            Keys.onLeftPressed: foldAt(currentIndex, true)
+            Keys.onRightPressed: foldAt(currentIndex, false)
 
             SmoothWheel {
                 flickable: list
@@ -138,9 +178,39 @@ Dialog {
                 required property int index
 
                 readonly property string kind: modelData.kind
+                readonly property bool current: ListView.isCurrentItem && list.activeFocus
+                readonly property bool ticked: kind === "change" ? SettingsSync.skipped[modelData.change.changeId] !== true
+                                             : kind === "instance" ? modelData.ids.every(id => SettingsSync.skipped[id] !== true) : false
+                readonly property string noteText: kind !== "note" ? ""
+                    : (modelData.group.unsupported.length === 1
+                       ? qsTr("Left alone, because Minecraft %1 does not have it: %2").arg(modelData.group.mcVersion)
+                       : qsTr("Left alone, because Minecraft %1 does not have them: %2").arg(modelData.group.mcVersion)).arg(modelData.group.unsupported.join(", "))
 
                 width: list.width
                 height: kind === "instance" ? 46 : kind === "note" ? 38 : 34
+
+                Accessible.role: kind === "note" ? Accessible.StaticText : Accessible.CheckBox
+                Accessible.name: kind === "instance" ? qsTr("All changes for %1").arg(modelData.group.name)
+                               : kind === "change" ? qsTr("%1: %2 to %3").arg(modelData.change.label).arg(modelData.change.from).arg(modelData.change.to)
+                               : noteText
+                Accessible.description: kind === "instance" ? (modelData.folded ? qsTr("Collapsed") : qsTr("Expanded")) : ""
+                Accessible.checkable: kind !== "note"
+                Accessible.checked: ticked
+                Accessible.onPressAction: {
+                    list.currentIndex = line.index
+                    list.toggleAt(line.index)
+                }
+                Accessible.onToggleAction: {
+                    list.currentIndex = line.index
+                    list.toggleAt(line.index)
+                }
+
+                FocusRing {
+                    visible: line.current
+                    z: 3
+                    anchors.margins: 3
+                    ringRadius: 3
+                }
 
                 // Instance header
                 Loader {
@@ -170,17 +240,22 @@ Dialog {
                         }
                         TapHandler {
                             gesturePolicy: TapHandler.ReleaseWithinBounds
-                            onTapped: review.toggleFold(groupHead.group.instanceId)
+                            onTapped: {
+                                list.currentIndex = line.index
+                                review.toggleFold(groupHead.group.instanceId)
+                            }
                         }
 
                         CheckBox {
                             id: all
                             x: 12
                             anchors.verticalCenter: parent.verticalCenter
+                            focusPolicy: Qt.NoFocus
                             tristate: true
                             checkState: groupHead.off === 0 ? Qt.Checked : groupHead.off === line.modelData.count ? Qt.Unchecked : Qt.PartiallyChecked
                             nextCheckState: () => groupHead.off === 0 ? Qt.Unchecked : Qt.Checked
-                            Accessible.name: qsTr("All changes for %1").arg(groupHead.group.name)
+                            // The line itself is the control for assistive tools.
+                            Accessible.ignored: true
                             onClicked: {
                                 SettingsSync.setSkipped(line.modelData.ids, checkState === Qt.Unchecked)
                                 checkState = Qt.binding(() => groupHead.off === 0 ? Qt.Checked : groupHead.off === line.modelData.count ? Qt.Unchecked : Qt.PartiallyChecked)
@@ -259,7 +334,10 @@ Dialog {
                         }
                         TapHandler {
                             gesturePolicy: TapHandler.ReleaseWithinBounds
-                            onTapped: SettingsSync.setSkipped([changeLine.change.changeId], !changeLine.skipped)
+                            onTapped: {
+                                list.currentIndex = line.index
+                                SettingsSync.setSkipped([changeLine.change.changeId], !changeLine.skipped)
+                            }
                         }
                         Rectangle {
                             anchors.fill: parent
@@ -272,8 +350,9 @@ Dialog {
                         CheckBox {
                             x: 42
                             anchors.verticalCenter: parent.verticalCenter
+                            focusPolicy: Qt.NoFocus
                             checked: !changeLine.skipped
-                            Accessible.name: qsTr("%1: %2 to %3").arg(changeLine.change.label).arg(changeLine.change.from).arg(changeLine.change.to)
+                            Accessible.ignored: true
                             onClicked: {
                                 SettingsSync.setSkipped([changeLine.change.changeId], !checked)
                                 checked = Qt.binding(() => !changeLine.skipped)
@@ -356,9 +435,7 @@ Dialog {
                             x: 102
                             width: parent.width - x - 14
                             anchors.verticalCenter: parent.verticalCenter
-                            text: (line.modelData.group.unsupported.length === 1
-                                   ? qsTr("Left alone, because Minecraft %1 does not have it: %2").arg(line.modelData.group.mcVersion)
-                                   : qsTr("Left alone, because Minecraft %1 does not have them: %2").arg(line.modelData.group.mcVersion)).arg(line.modelData.group.unsupported.join(", "))
+                            text: line.noteText
                             role: "small"
                             color: Theme.textMuted
                         }

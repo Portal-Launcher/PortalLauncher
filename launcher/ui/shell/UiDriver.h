@@ -23,7 +23,10 @@ namespace Portal {
 // transparent and never focused, and it takes its input from the script.
 // Only built with Launcher_UI_DRIVER, and only active when PORTAL_UI_SCRIPT
 // (a JSON list of steps) and PORTAL_UI_OUT (a folder) are set. Writes
-// screenshots and results.json there, then quits the application.
+// screenshots and results.json there, then quits the application. A run that
+// does not finish in PORTAL_UI_TIMEOUT seconds (a dialog nobody can answer, a
+// window that never loads) is ended with exit code 2, and one that had to use
+// the classic window with 3.
 // The steps are the ones of the lab's host; see ui-lab/GUIDE.md.
 class UiDriver : public QObject {
     Q_OBJECT
@@ -33,6 +36,9 @@ class UiDriver : public QObject {
     // Stray widget windows (a wizard, a message box) must not reach the
     // screen either, so they are rendered off screen while a script runs.
     static void guardWidgets(QObject* application);
+    // The window fell back to the classic one, so there is no script to run. Writes
+    // what happened and ends the process with a code of its own (3).
+    static void finishAfterFallback(const QString& reason);
 
     explicit UiDriver(QQmlEngine* engine, QObject* parent = nullptr);
     ~UiDriver() override;
@@ -55,7 +61,7 @@ class UiDriver : public QObject {
 
     void run();
     void next();
-    void finish();
+    void finish(bool timedOut = false);
     void shot(const QString& name);
     void note(const QJsonObject& step, const QJsonObject& data);
     void drag(const QJsonObject& step, const std::function<void()>& proceed);

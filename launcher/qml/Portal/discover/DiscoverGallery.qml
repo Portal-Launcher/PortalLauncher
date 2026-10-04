@@ -34,10 +34,14 @@ GridView {
 
     Keys.onReturnPressed: if (currentIndex >= 0) opened(project.gallery, currentIndex)
     Keys.onEnterPressed: if (currentIndex >= 0) opened(project.gallery, currentIndex)
+    Keys.onSpacePressed: if (currentIndex >= 0) opened(project.gallery, currentIndex)
 
     SmoothWheel {
         flickable: gallery
     }
+
+    // Tabbing back in after scrolling with the wheel brings the current picture into view.
+    onActiveFocusChanged: if (activeFocus && currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
 
     ScrollBar.vertical: ScrollBar {}
 
@@ -73,6 +77,7 @@ GridView {
         Accessible.role: Accessible.Button
         Accessible.name: modelData.title
         Accessible.description: modelData.description
+        Accessible.onPressAction: gallery.opened(gallery.project.gallery, shot.index)
 
         HoverHandler {
             id: hover

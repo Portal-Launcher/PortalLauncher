@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import Portal
 import Portal.Backend
-import Portal.Skin
 
 // One saved skin in the library: the figure rendered once, its name underneath.
 Item {
@@ -29,6 +28,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: skin ? skin.name : ""
     Accessible.description: skin ? (wearing ? qsTr("Wearing now. ") : "") + (skin.slim ? qsTr("Slim arms") : qsTr("Classic arms")) : ""
+    Accessible.onPressAction: card.picked()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -98,27 +98,18 @@ Item {
         color: Theme.sunken
     }
 
-    // Drawn once and left alone. It only renders again while the card turns on hover.
-    SkinView {
+    // A picture drawn once. Turning on hover fades through a few more of the same figure.
+    StillFigure {
         id: figure
         x: 2
         y: 8
         width: parent.width - 4
         height: card.previewHeight - 10
-        source: card.skin ? card.skin.file : ""
+        file: card.skin ? card.skin.file : ""
         slim: card.skin ? card.skin.slim : false
-        capeSource: card.capeFile
-        pose: "stand"
-        paused: true
-        pitch: 7
-        yaw: card.hot ? -26 : 24
-        fadeDuration: Theme.reduceMotion ? 0 : 140
-        holdPrevious: false
-        shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.3)
-
-        Behavior on yaw {
-            NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
+        cape: card.capeFile
+        turnedYaw: -26
+        turned: card.hot
     }
 
     StatusPill {

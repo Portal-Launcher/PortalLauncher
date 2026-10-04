@@ -63,10 +63,39 @@ T.Popup {
     }
 
     contentItem: Item {
+        id: content
+
         implicitHeight: layout.implicitHeight
 
         Accessible.role: Accessible.Dialog
         Accessible.name: dialog.title
+
+        // Tabbing into a field below the fold scrolls it into view.
+        function reveal(item) {
+            if (!item)
+                return
+            let inside = item.parent
+            while (inside && inside !== bodyColumn)
+                inside = inside.parent
+            if (!inside || bodyColumn.height <= bodyFlick.height)
+                return
+            const top = item.mapToItem(bodyColumn, 0, 0).y
+            const bottom = top + item.height
+            const room = bodyColumn.height - bodyFlick.height
+            if (top < bodyFlick.contentY)
+                bodyFlick.contentY = Math.max(0, top - 12)
+            else if (bottom > bodyFlick.contentY + bodyFlick.height)
+                bodyFlick.contentY = Math.min(room, bottom - bodyFlick.height + 12)
+        }
+
+        readonly property var window: Window.window
+
+        Connections {
+            target: dialog.visible ? content.window : null
+            function onActiveFocusItemChanged() {
+                content.reveal(content.window.activeFocusItem)
+            }
+        }
 
         Column {
             id: layout

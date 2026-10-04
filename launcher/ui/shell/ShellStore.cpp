@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellStore.h"
 
+#include <QDateTime>
+#include <QDebug>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+
+#include <algorithm>
+#include <utility>
 
 namespace Portal {
 
@@ -12,7 +19,7 @@ Store::Store(const QString& path, QObject* parent) : QObject(parent), m_path(pat
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
-    connect(&m_saveTimer, &QTimer::timeout, this, &Store::flush);
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { flush(); });
     load();
 }
 
@@ -24,9 +31,53 @@ Store::~Store()
 void Store::load()
 {
     QFile file(m_path);
-    if (!file.open(QIODevice::ReadOnly))
+    if (!file.exists())
         return;
-    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+
+    QByteArray data;
+    const bool readable = file.open(QIODevice::ReadOnly);
+    if (readable)
+        data = file.readAll();
+    file.close();
+
+    if (!readable || !parse(data)) {
+        const QString why = readable ? QStringLiteral("it is not valid JSON") : file.errorString();
+        // Starting fresh would overwrite it on the next save, so it is moved out of the way first.
+        m_setAside = moveAside(false);
+        qWarning() << "The library settings" << m_path << "could not be read (" << why << "); starting fresh."
+                   << (m_setAside.isEmpty() ? "The old file could not be kept." : "The old file is kept as " + m_setAside);
+        m_pinned.clear();
+        m_covers.clear();
+        m_groups.clear();
+        m_details.clear();
+        m_misc = QJsonObject();
+        m_notices.append({ QStringLiteral("warning"), tr("Pins and covers could not be loaded"),
+                           m_setAside.isEmpty() ? tr("The settings file was damaged, so Portal started with a clean one.")
+                                                : tr("The settings file was damaged, so Portal started with a clean one. The old one is kept next to it as %1.")
+                                                      .arg(QFileInfo(m_setAside).fileName()) });
+    }
+}
+
+// False when the data is not a JSON object at all. A file with odd fields is
+// read as far as it makes sense.
+bool Store::parse(const QByteArray& data)
+{
+    QJsonParseError error;
+    const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
+    if (error.error != QJsonParseError::NoError || !doc.isObject())
+        return false;
+    const QJsonObject root = doc.object();
+
+    const int version = root["version"].toInt(0);
+    if (version > FormatVersion) {
+        // Written by a newer launcher. What is understood is used, but the next
+        // save would drop what is not, so the file is copied aside first.
+        m_setAside = moveAside(true);
+        qWarning() << "The library settings were saved by a newer version of the launcher (format" << version << ", this one knows"
+                   << FormatVersion << "). Kept a copy as" << m_setAside;
+        m_notices.append({ QStringLiteral("warning"), tr("These settings come from a newer Portal"),
+                           tr("Some of it may not show up here. A copy is kept next to the file.") });
+    }
 
     for (const auto& id : root["pinned"].toArray())
         m_pinned.insert(id.toString());
@@ -52,20 +103,44 @@ void Store::load()
         out.stamp = static_cast<qint64>(d["stamp"].toDouble());
         out.screenshot = d["shot"].toString();
         out.shotColor = d["shotColor"].toString();
+        out.unreadable = d["bad"].toBool();
         m_details.insert(it.key(), out);
     }
 
     m_misc = root["misc"].toObject();
+    return true;
 }
 
-void Store::flush()
+// Renames (or copies) the file to <path>.bad, or to a dated name when that is taken.
+QString Store::moveAside(bool copyOnly)
+{
+    QString target = m_path + QStringLiteral(".bad");
+    for (int attempt = 0; QFile::exists(target); attempt++) {
+        target = m_path + QLatin1Char('.') + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")) +
+                 (attempt > 0 ? QLatin1Char('-') + QString::number(attempt) : QString()) + QStringLiteral(".bad");
+    }
+    if (!copyOnly && QFile::rename(m_path, target))
+        return target;
+    if (QFile::copy(m_path, target)) {
+        // A copy is the next best thing; the original is replaced by the next save anyway.
+        return target;
+    }
+    return {};
+}
+
+QList<Store::Notice> Store::takeNotices()
+{
+    return std::exchange(m_notices, {});
+}
+
+bool Store::flush()
 {
     if (!m_dirty)
-        return;
-    m_dirty = false;
+        return true;
     m_saveTimer.stop();
 
     QJsonObject root;
+    root["version"] = FormatVersion;
 
     QJsonArray pinned;
     for (const QString& id : m_pinned)
@@ -84,28 +159,62 @@ void Store::flush()
 
     QJsonObject details;
     for (auto it = m_details.begin(); it != m_details.end(); ++it) {
-        details.insert(it.key(), QJsonObject{ { "mc", it->mcVersion },
-                                              { "loader", it->loader },
-                                              { "loaderVersion", it->loaderVersion },
-                                              { "mods", it->modCount },
-                                              { "stamp", static_cast<double>(it->stamp) },
-                                              { "shot", it->screenshot },
-                                              { "shotColor", it->shotColor } });
+        QJsonObject d{ { "mc", it->mcVersion },
+                       { "loader", it->loader },
+                       { "loaderVersion", it->loaderVersion },
+                       { "mods", it->modCount },
+                       { "stamp", static_cast<double>(it->stamp) },
+                       { "shot", it->screenshot },
+                       { "shotColor", it->shotColor } };
+        if (it->unreadable)
+            d["bad"] = true;
+        details.insert(it.key(), d);
     }
     root["details"] = details;
     root["misc"] = m_misc;
 
+    QDir().mkpath(QFileInfo(m_path).absolutePath());
     QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly))
-        return;
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
-    file.commit();
+    QString why;
+    if (!file.open(QIODevice::WriteOnly)) {
+        why = file.errorString();
+    } else {
+        file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+        if (!file.commit())
+            why = file.errorString();
+    }
+
+    if (!why.isEmpty()) {
+        m_failures++;
+        qWarning() << "Could not save the library settings to" << m_path << ":" << why << "(attempt" << m_failures << ", trying again later)";
+        if (m_failures == 1) {
+            m_notices.append({ QStringLiteral("error"), tr("Pins and covers could not be saved"),
+                               tr("Portal will keep trying. Check that the data folder can be written to.") });
+            emit noticesChanged();
+        }
+        retryLater();
+        return false;
+    }
+
+    if (m_failures > 0)
+        qInfo() << "Saved the library settings after" << m_failures << "failed attempt(s).";
+    m_failures = 0;
+    m_dirty = false;
+    return true;
+}
+
+// Two seconds, then longer, never more than a minute.
+void Store::retryLater()
+{
+    m_saveTimer.start(std::min(60000, 2000 << std::min(m_failures - 1, 5)));
 }
 
 void Store::touch()
 {
     m_dirty = true;
-    m_saveTimer.start();
+    // While saving keeps failing the retry timer is left alone, so typing does not postpone it forever.
+    if (m_failures == 0)
+        m_saveTimer.start(400);
 }
 
 void Store::setPinned(const QString& id, bool pinned)
@@ -162,6 +271,24 @@ void Store::forget(const QString& id)
     m_covers.remove(id);
     m_details.remove(id);
     touch();
+}
+
+Store::Entry Store::entry(const QString& id) const
+{
+    Entry out;
+    out.pinned = m_pinned.contains(id);
+    out.cover = m_covers.value(id);
+    out.hasDetails = m_details.contains(id);
+    out.details = m_details.value(id);
+    return out;
+}
+
+void Store::restore(const QString& id, const Entry& entry)
+{
+    setPinned(id, entry.pinned);
+    setCover(id, entry.cover);
+    if (entry.hasDetails)
+        setDetails(id, entry.details);
 }
 
 }  // namespace Portal

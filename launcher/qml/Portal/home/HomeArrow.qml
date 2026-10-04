@@ -19,6 +19,7 @@ T.Button {
 
     Accessible.role: Accessible.Button
     Accessible.name: tip
+    Accessible.onPressAction: clicked()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

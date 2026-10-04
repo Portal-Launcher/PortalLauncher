@@ -13,14 +13,33 @@ Item {
     property var instance: null
     property bool selected: false
     property bool menuOpen: false
+    // The list that holds the cards has keyboard focus, so the selected card shows a ring.
+    property bool focusRing: false
 
     signal opened()
     signal menuRequested(real x, real y)
 
+    // A card that moves to another place in the grid slides there from where it was:
+    // slideFrom(dx, dy) says how far away that was. One that was just made grows in.
+    property real glide: 0
+    property real glideX: 0
+    property real glideY: 0
+    property real born: 1
+
+    function slideFrom(dx, dy) {
+        glideX = dx
+        glideY = dy
+        glideAnimation.restart()
+    }
+
+    function popIn() {
+        bornAnimation.restart()
+    }
+
     readonly property bool hot: hover.hovered || menuOpen
     readonly property real coverHeight: Math.round(width * 9 / 16)
     readonly property bool active: instance !== null && (instance.running || instance.launching)
-    readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned)
+    readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned || instance.needsAttention)
     // Fixed place on every card, lower left of the cover: when it was last played,
     // or what the launch is doing while one is under way.
     readonly property string stampText: {
@@ -37,11 +56,35 @@ Item {
 
     implicitHeight: coverHeight + 64
     visible: instance !== null
-    scale: tap.pressed ? 0.985 : 1
+    scale: (tap.pressed ? 0.985 : 1) * (0.82 + 0.18 * born)
+    opacity: born
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : ""
+    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.selected: selected
+    Accessible.onPressAction: card.opened()
+
+    NumberAnimation {
+        id: glideAnimation
+        target: card
+        property: "glide"
+        from: 1
+        to: 0
+        duration: Theme.slow
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.emphasized
+    }
+    NumberAnimation {
+        id: bornAnimation
+        target: card
+        property: "born"
+        from: 0
+        to: 1
+        duration: Theme.slow
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Theme.emphasized
+    }
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -64,12 +107,18 @@ Item {
         onTapped: eventPoint => card.menuRequested(eventPoint.position.x, eventPoint.position.y)
     }
 
-    transform: Translate {
-        y: card.hot ? -3 : 0
-        Behavior on y {
-            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+    transform: [
+        Translate {
+            y: card.hot ? -3 : 0
+            Behavior on y {
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+        },
+        Translate {
+            x: card.glideX * card.glide
+            y: card.glideY * card.glide
         }
-    }
+    ]
 
     Loader {
         active: card.lift > 0
@@ -153,6 +202,12 @@ Item {
                 text: ""
                 tone: "#ffffff"
                 iconName: "pin"
+            }
+            StatusPill {
+                visible: card.instance !== null && card.instance.needsAttention
+                text: qsTr("Needs attention")
+                tone: Theme.warning
+                iconName: "triangle-alert"
             }
         }
     }
@@ -279,7 +334,7 @@ Item {
     }
 
     Loader {
-        active: card.activeFocus && card.selected
+        active: card.focusRing && card.selected
         anchors.fill: body
         sourceComponent: FocusRing {
             ringRadius: Theme.radiusLg

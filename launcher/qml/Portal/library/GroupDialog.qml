@@ -140,8 +140,10 @@ Dialog {
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData === "" ? qsTr("No color") : modelData
                     Accessible.checked: chosen
+                    Accessible.onPressAction: dialog.color = swatch.modelData
 
                     Keys.onSpacePressed: dialog.color = modelData
+                    Keys.onReturnPressed: dialog.color = modelData
 
                     HoverHandler {
                         cursorShape: Qt.PointingHandCursor

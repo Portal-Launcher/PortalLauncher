@@ -32,7 +32,7 @@ HomeRow {
     Accessible.role: Accessible.ListItem
     Accessible.name: !friend ? "" : playing ? qsTr("%1, playing %2").arg(friend.name).arg(friend.playing) : qsTr("%1, online").arg(friend.name)
 
-    Avatar {
+    HomeFace {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         size: 34
@@ -91,5 +91,6 @@ HomeRow {
         focusPolicy: Qt.NoFocus
         tip: row.friend && row.instance ? qsTr("Starts %1 and joins the server %2 is on").arg(row.instance.name).arg(row.friend.name) : ""
         onClicked: row.joinRequested()
+        Accessible.onPressAction: clicked()
     }
 }

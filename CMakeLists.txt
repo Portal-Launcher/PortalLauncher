@@ -322,6 +322,7 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             WebSockets
             Widgets
             Xml
+            GuiPrivate
         HINTS
             C:/Qt/*/*/lib/cmake
             /opt/qt/*/*/lib/cmake

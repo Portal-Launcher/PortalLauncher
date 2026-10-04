@@ -4,7 +4,8 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // One thing that wants a decision, with the one action that settles it.
-// item.kind: crash, crashes, invite, invites, updates, disk.
+// item.kind: crash, crashes, invite, invites, updates (mod updates), update and
+// updatePacks (a modpack has a newer version), disk.
 HomeRow {
     id: row
 
@@ -14,7 +15,7 @@ HomeRow {
 
     readonly property string kind: item ? item.kind : ""
     readonly property var invite: kind === "invite" ? item.invite : null
-    readonly property var instance: kind === "crash" ? Library.byId(item.instanceId) : null
+    readonly property var instance: kind === "crash" || kind === "update" ? Library.byId(item.instanceId) : null
     readonly property bool working: kind === "updates" ? Feed.updating : invite !== null && invite.state === "installing"
     readonly property real progress: kind === "updates" ? Feed.updateProgress : invite ? invite.progress : 0
 
@@ -27,7 +28,9 @@ HomeRow {
         case "crash":
         case "crashes": return "triangle-alert"
         case "invites": return "mail"
-        case "updates": return "arrow-up"
+        case "updates":
+        case "update":
+        case "updatePacks": return "arrow-up"
         case "disk": return "hard-drive"
         default: return "mail"
         }
@@ -48,6 +51,8 @@ HomeRow {
         case "updates": return item.instances === 1
                 ? Format.count(item.updates, qsTr("1 mod update"), qsTr("%1 mod updates"))
                 : qsTr("%1 in %2 instances").arg(Format.count(item.updates, qsTr("1 update"), qsTr("%1 updates"))).arg(item.instances)
+        case "update": return instance ? qsTr("%1 has a pack update").arg(instance.name) : ""
+        case "updatePacks": return qsTr("%1 packs have an update").arg(item.count)
         case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
         default: return ""
         }
@@ -66,7 +71,12 @@ HomeRow {
             return qsTr("%1 %2, %3").arg(invite.loader).arg(invite.mcVersion).arg(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
         case "invites": return item.names
         case "updates": return Feed.updating ? qsTr("Updating, %1%").arg(Math.round(Feed.updateProgress * 100)) : (item.names || "")
-        case "disk": return qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
+        case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
+        case "updatePacks": return item.names
+        case "disk":
+            // How much could be given back is only known when something measured it.
+            return item.reclaimableBytes > 0 ? qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
+                                             : qsTr("Find mods and packs stored twice and make room.")
         default: return ""
         }
     }
@@ -74,8 +84,10 @@ HomeRow {
         switch (kind) {
         case "crash": return qsTr("See what went wrong")
         case "crashes":
+        case "updatePacks":
         case "invites": return qsTr("Review")
         case "invite": return invite.state === "installed" ? qsTr("Open") : invite.state === "failed" ? qsTr("Try again") : qsTr("Join pack")
+        case "update": return qsTr("Update")
         case "updates": return qsTr("Update all")
         case "disk": return qsTr("Free up space")
         default: return ""
@@ -83,8 +95,10 @@ HomeRow {
     }
 
     implicitHeight: 60
+    // The row does not take clicks, its button does; assistive tools press the row.
     clickable: false
     inner: button
+    onActivated: row.acted()
 
     Accessible.role: Accessible.ListItem
     Accessible.name: title
@@ -99,7 +113,7 @@ HomeRow {
 
         Component {
             id: face
-            Avatar {
+            HomeFace {
                 size: 36
                 name: row.invite ? row.invite.from : ""
                 image: row.invite && row.invite.fromAvatar ? row.invite.fromAvatar : ""
@@ -162,5 +176,6 @@ HomeRow {
         enabled: !row.working
         focusPolicy: Qt.NoFocus
         onClicked: row.acted()
+        Accessible.onPressAction: clicked()
     }
 }

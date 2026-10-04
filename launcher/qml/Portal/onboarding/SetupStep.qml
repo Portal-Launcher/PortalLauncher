@@ -7,7 +7,9 @@ import Portal
 //
 // The heading and body are one block, centered between the top strip and the
 // footer. A step reports how tall its body wants to be in bodyNatural; the
-// block is centered on that, and bodyMax says how much there is to use.
+// block is centered on that, and bodyMax says how much there is to use. When
+// the block is taller than the room the whole step scrolls, and focus moving
+// to a control that is out of view scrolls it in.
 FocusScope {
     id: step
 
@@ -30,15 +32,22 @@ FocusScope {
     readonly property real bodyWidth: body.width
     readonly property real bodyHeight: body.height
 
-    // The band the block is centered in: below the top strip, above the footer.
-    readonly property real bandTop: 52 + (compact ? 10 : 18)
-    readonly property real bandBottom: height - (compact ? 20 : 28) - 42 - (compact ? 10 : 18)
+    // The strip between the top bar and the footer, and the band inside it
+    // that the block is centered in.
+    readonly property real stripTop: 52
+    readonly property real stripBottom: height - (compact ? 20 : 28) - 42
+    readonly property real edge: compact ? 10 : 18
+    readonly property real bandTop: stripTop + edge
+    readonly property real bandBottom: stripBottom - edge
     readonly property real headHeight: body.y
     readonly property real bodyMax: Math.max(0, bandBottom - bandTop - headHeight)
     readonly property real blockHeight: headHeight + bodyHeight
+    readonly property bool scrolls: !bare && blockHeight > bandBottom - bandTop
+    // Where the block starts in the scrolling strip, and in this step.
+    readonly property real blockTop: Math.round(edge + Math.max(0, (bandBottom - bandTop - blockHeight) / 2))
     // Where the body starts in this step, for a body that may grow past its
     // natural height and needs to know how far down it can go.
-    readonly property real bodyTop: frame.y + body.y
+    readonly property real bodyTop: stripTop + blockTop + body.y
 
     // Off while the step is being built, so it does not slide into place.
     property bool glide: false
@@ -49,47 +58,69 @@ FocusScope {
         onTriggered: step.glide = true
     }
 
-    Item {
-        id: frame
-        y: step.bare ? 0 : Math.round(step.bandTop + Math.max(0, (step.bandBottom - step.bandTop - step.blockHeight) / 2))
-        width: step.bare ? parent.width : step.column
-        height: step.bare ? parent.height : step.blockHeight
-        anchors.horizontalCenter: parent.horizontalCenter
+    Flickable {
+        id: scroller
+        y: step.bare ? 0 : step.stripTop
+        width: parent.width
+        height: step.bare ? step.height : Math.max(0, step.stripBottom - step.stripTop)
+        contentWidth: width
+        contentHeight: step.bare ? height : Math.max(height, 2 * step.edge + step.blockHeight)
+        interactive: step.scrolls
+        clip: step.scrolls
+        boundsBehavior: Flickable.StopAtBounds
 
-        // When the body changes size the block finds its new middle instead of jumping.
-        Behavior on y {
-            enabled: step.glide && !step.bare
-            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        ScrollBar.vertical: ScrollBar {}
+
+        SmoothWheel {
+            flickable: scroller
         }
 
-        Label {
-            id: titleLabel
-            visible: step.title.length > 0
-            width: parent.width
-            // Anton carries a lot of air above its caps; pull the line up so the
-            // caps sit on the top of the frame
-            y: step.compact ? -8 : -14
-            text: step.title
-            role: step.compact ? "display" : "hero"
-        }
-        Label {
-            id: leadLabel
-            visible: step.lead.length > 0
-            y: titleLabel.visible ? titleLabel.y + titleLabel.height + (step.compact ? 2 : 4) : 0
-            width: Math.min(parent.width, 660)
-            text: step.lead
-            role: "title"
-            font.weight: Font.Normal
-            color: Theme.textMuted
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-            lineHeight: 1.35
-        }
         Item {
-            id: body
-            y: step.bare || (!leadLabel.visible && !titleLabel.visible) ? 0 : leadLabel.y + leadLabel.height + (step.compact ? 18 : 30)
-            width: parent.width
-            height: step.bare ? parent.height : step.bodyNatural < 0 ? step.bodyMax : Math.min(step.bodyNatural, step.bodyMax)
+            id: frame
+            y: step.bare ? 0 : step.blockTop
+            width: step.bare ? parent.width : step.column
+            height: step.bare ? parent.height : step.blockHeight
+            anchors.horizontalCenter: parent.horizontalCenter
+
+            // When the body changes size the block finds its new middle instead of jumping.
+            Behavior on y {
+                enabled: step.glide && !step.bare
+                NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
+
+            Label {
+                id: titleLabel
+                visible: step.title.length > 0
+                width: parent.width
+                // Anton carries a lot of air above its caps; pull the line up so the
+                // caps sit on the top of the frame
+                y: step.compact ? -8 : -14
+                text: step.title
+                role: step.compact ? "display" : "hero"
+            }
+            Label {
+                id: leadLabel
+                visible: step.lead.length > 0
+                y: titleLabel.visible ? titleLabel.y + titleLabel.height + (step.compact ? 2 : 4) : 0
+                width: Math.min(parent.width, 660)
+                text: step.lead
+                role: "title"
+                font.weight: Font.Normal
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.35
+            }
+            Item {
+                id: body
+                y: step.bare || (!leadLabel.visible && !titleLabel.visible) ? 0 : leadLabel.y + leadLabel.height + (step.compact ? 18 : 30)
+                width: parent.width
+                height: step.bare ? parent.height : step.bodyNatural < 0 ? step.bodyMax : step.bodyNatural
+            }
         }
+    }
+
+    FocusScroll {
+        view: scroller
     }
 }

@@ -4,8 +4,8 @@ import "../Format.js" as Format
 import "SettingsText.js" as SettingsText
 
 // One instance, or one archive, in the storage lists: what it is, when it was
-// last played, how much room it takes, and what can be done with it. Deleting
-// asks first, in the row, so nothing is removed by a stray click.
+// last played, how much room it takes, and what can be done with it. Removing
+// goes to the recycle bin and can be undone, so it does not ask first.
 FocusScope {
     id: line
 
@@ -15,7 +15,6 @@ FocusScope {
     // The biggest size in the list, so the little bars compare across rows.
     property real maxBytes: 1
     property bool first: false
-    property bool confirming: false
     // The row the keyboard is on: drawn like a hovered one, with its buttons.
     property bool current: false
     // In a long list the buttons are only built for the row under the pointer
@@ -28,9 +27,7 @@ FocusScope {
 
     signal archive()
     signal restore()
-    signal remove()
-    signal confirmRemove()
-    signal cancelRemove()
+    signal recycle()
 
     readonly property bool compact: width < 600
     readonly property real actionsWidth: Math.max(compact ? 64 : 124, actionsLoader.width)
@@ -46,9 +43,10 @@ FocusScope {
     }
 
     implicitHeight: 58
-    Accessible.role: Accessible.Grouping
+    Accessible.role: Accessible.ListItem
     Accessible.name: row ? row.name : ""
     Accessible.description: row ? qsTr("%1, %2").arg(SettingsText.bytes(row.bytes)).arg(when) : ""
+    Accessible.selected: current
 
     HoverHandler {
         id: hover
@@ -97,7 +95,7 @@ FocusScope {
     Loader {
         id: actionsLoader
         active: !line.actionsOnHover || hover.hovered || line.current || line.activeFocus
-        visible: !line.working && !line.confirming
+        visible: !line.working
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
@@ -115,19 +113,18 @@ FocusScope {
                 onClicked: line.archived ? line.restore() : line.archive()
             }
             IconButton {
-                objectName: line.prefix + "Delete"
+                objectName: line.prefix + "Recycle"
                 extent: 28
                 iconName: "trash-2"
                 iconSize: 15
-                tip: line.archived ? qsTr("Delete this archive") : qsTr("Delete this instance")
-                onClicked: line.remove()
+                tip: line.archived ? qsTr("Move this archive to the recycle bin") : qsTr("Move this instance to the recycle bin")
+                onClicked: line.recycle()
             }
         }
     }
 
     Item {
         id: sizeColumn
-        visible: !line.confirming
         width: 78
         height: parent.height
         anchors.right: parent.right
@@ -154,14 +151,14 @@ FocusScope {
                 width: Math.max(3, parent.width * Math.min(1, line.row ? line.row.bytes / Math.max(1, line.maxBytes) : 0))
                 height: parent.height
                 radius: 1.5
-                color: Theme.textDim
+                color: line.archived ? SettingsUi.storageColors.archives : SettingsUi.storageColors.instances
             }
         }
     }
 
     Label {
         id: whenText
-        visible: !line.compact && !line.confirming && !line.working
+        visible: !line.compact && !line.working
         anchors.right: sizeColumn.left
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
@@ -176,7 +173,7 @@ FocusScope {
         id: names
         x: 60
         anchors.verticalCenter: parent.verticalCenter
-        width: (line.confirming ? confirmText.x : line.working ? progressBox.x : line.compact ? sizeColumn.x : whenText.x) - 14 - x
+        width: (line.working ? progressBox.x : line.compact ? sizeColumn.x : whenText.x) - 14 - x
         spacing: 2
 
         Label {
@@ -212,35 +209,6 @@ FocusScope {
             y: 20
             width: parent.width
             value: Math.max(0, line.progress)
-        }
-    }
-
-    Row {
-        id: confirmText
-        visible: line.confirming
-        anchors.right: parent.right
-        anchors.rightMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
-
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: line.archived ? qsTr("Delete this archive for good?") : qsTr("Delete for good? Frees %1.").arg(SettingsText.bytes(line.row ? line.row.bytes : 0))
-            role: "small"
-            color: Theme.textMuted
-        }
-        Button {
-            objectName: line.prefix + "DeleteConfirm"
-            variant: "danger"
-            size: "sm"
-            text: qsTr("Delete")
-            onClicked: line.confirmRemove()
-        }
-        Button {
-            variant: "ghost"
-            size: "sm"
-            text: qsTr("Keep")
-            onClicked: line.cancelRemove()
         }
     }
 }

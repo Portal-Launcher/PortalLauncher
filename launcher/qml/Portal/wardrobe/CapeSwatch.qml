@@ -20,6 +20,10 @@ T.AbstractButton {
     Accessible.role: Accessible.RadioButton
     Accessible.name: name
     Accessible.checked: selected
+    Accessible.onPressAction: swatch.click()
+
+    Keys.onReturnPressed: swatch.click()
+    Keys.onEnterPressed: swatch.click()
 
     background: Rectangle {
         radius: Theme.radius

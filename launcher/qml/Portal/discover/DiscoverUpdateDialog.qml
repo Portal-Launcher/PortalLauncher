@@ -173,8 +173,28 @@ Dialog {
         clip: true
         model: dialog.rows
         boundsBehavior: Flickable.StopAtBounds
+        // Plain rows: a tab stop of its own so the keyboard can read down them.
+        activeFocusOnTab: true
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("What changes")
+
+        Keys.onPressed: event => scroller.key(event)
+
+        DiscoverFocusScroll {
+            id: scroller
+            view: list
+            margin: 2
+        }
 
         ScrollBar.vertical: ScrollBar {}
+
+        FocusRing {
+            parent: list
+            anchors.margins: 2
+            ringRadius: Theme.radius
+            visible: list.activeFocus
+        }
 
         Label {
             visible: list.count === 0

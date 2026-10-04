@@ -10,6 +10,8 @@ SettingRow {
     // stays readable without every row shouting in the accent color.
     property bool quiet: false
     property alias switchName: toggleSwitch.objectName
+    // A few words beside the switch, for a cost worth seeing before flipping it.
+    property string sideText: ""
 
     // Emitted after the store was written, for rows that need to do more.
     signal flipped(bool on)
@@ -17,12 +19,19 @@ SettingRow {
     toggle: toggleSwitch
     defaultText: store !== null && store.defaults !== undefined && settingKey.length > 0 ? (store.defaults[settingKey] ? qsTr("on") : qsTr("off")) : ""
 
+    Label {
+        visible: row.sideText.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        text: row.sideText
+        role: "small"
+        color: Theme.textMuted
+    }
     Switch {
         id: toggleSwitch
         quiet: row.quiet
         checked: row.checked
         Accessible.name: row.label
-        Accessible.description: row.description
+        Accessible.description: row.sideText.length > 0 ? row.description + " " + row.sideText + "." : row.description
         onToggled: {
             const on = checked
             checked = Qt.binding(() => row.checked)

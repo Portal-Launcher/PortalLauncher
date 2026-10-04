@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 import Portal
 import Portal.Backend
-import Portal.Skin
 
 // A saved combination of skin, arm style and cape. One click wears it.
 Item {
@@ -41,6 +40,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: outfit ? qsTr("Wear outfit %1").arg(outfit.name) : ""
     Accessible.description: launchLine.length > 0 ? qsTr("Worn when you launch %1").arg(launchLine) : ""
+    Accessible.onPressAction: card.wearRequested()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -103,23 +103,16 @@ Item {
         radius: Theme.radius
         color: Theme.sunken
 
-        SkinView {
+        // Turning (on hover) shows the back, where the cape is.
+        StillFigure {
             anchors.fill: parent
             anchors.topMargin: 3
-            source: card.skin ? card.skin.file : ""
+            file: card.skin ? card.skin.file : ""
             slim: card.outfit ? card.outfit.slim : false
-            capeSource: card.capeFile
-            pose: "stand"
-            paused: true
-            pitch: 7
-            yaw: card.hot ? 150 : 24
+            cape: card.capeFile
             shadow: false
-            fadeDuration: Theme.reduceMotion ? 0 : 140
-            holdPrevious: false
-
-            Behavior on yaw {
-                NumberAnimation { duration: Theme.slow * 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-            }
+            turnedYaw: 150
+            turned: card.hot
         }
     }
 
@@ -148,6 +141,8 @@ Item {
             width: parent.width
             topPadding: 2
             spacing: 5
+            // Tying an outfit to an instance is only offered where the backend does it at launch.
+            visible: Wardrobe.canTieOutfits !== false
 
             Icon {
                 visible: card.launchLine.length > 0

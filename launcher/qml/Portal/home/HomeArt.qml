@@ -1,17 +1,17 @@
 import QtQuick
 import Portal
 
-// Wide artwork that fills its box, for the top of Home. It darkens toward the
-// lower left so a name and buttons can sit there, and it can be nudged a few
-// pixels with panX and panY to follow the cursor.
+// Wide artwork that fills its box, for the top of Home. It darkens only in the
+// lower left corner, where a name and buttons can sit, and it can be nudged a
+// few pixels with panX and panY to follow the cursor.
 Item {
     id: art
 
     property url source
     property real radius: Theme.radiusLg
     property real zoom: 1.04
-    property real scrim: 0.55
-    property real side: 0.52
+    property real scrim: 0.72
+    property real side: 0.2
     // Which part of a taller image to keep, 0 is the top and 1 the bottom.
     property real focusY: 0.5
     // -1 to 1 on each axis. `reach` is how many pixels a full push moves the art.

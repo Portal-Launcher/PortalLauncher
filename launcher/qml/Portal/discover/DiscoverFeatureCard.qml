@@ -23,9 +23,11 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: hit ? hit.title : ""
     Accessible.description: hit ? hit.summary : ""
+    Accessible.onPressAction: feature.opened()
 
     Keys.onReturnPressed: event => event.modifiers & Qt.ControlModifier ? feature.act() : feature.opened()
     Keys.onEnterPressed: event => event.modifiers & Qt.ControlModifier ? feature.act() : feature.opened()
+    Keys.onSpacePressed: feature.opened()
 
     function act() {
         if (card.kind === "installed")

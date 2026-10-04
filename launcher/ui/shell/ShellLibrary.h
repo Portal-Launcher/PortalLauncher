@@ -4,12 +4,14 @@
 #include <QColor>
 #include <QHash>
 #include <QObject>
-#include <QSet>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "ShellCovers.h"
+#include "ShellListed.h"
 #include "ShellStore.h"
 
 class BaseInstance;
@@ -21,7 +23,7 @@ class InstanceItem;
 // The library as the interface sees it: every instance, the groups they are
 // in, and the things you can do to them. Wraps InstanceList; owns nothing
 // but the InstanceItem objects.
-class Library : public QObject {
+class Library : public ItemSource {
     Q_OBJECT
     Q_PROPERTY(QVariantList all READ all NOTIFY changed)
     Q_PROPERTY(QVariantList groups READ groups NOTIFY changed)
@@ -38,7 +40,7 @@ class Library : public QObject {
     Store* store() const { return m_store; }
 
     QVariantList all() const;
-    QVariantList groups() const;
+    QVariantList groups() const override;
     QVariantList pinned() const;
     QVariantList running() const;
     int count() const { return static_cast<int>(m_items.size()); }
@@ -46,26 +48,37 @@ class Library : public QObject {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
 
-    const QList<InstanceItem*>& items() const { return m_items; }
+    const QList<InstanceItem*>& instances() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
 
-    // Default cover art. `step` moves along the list from the instance's own pick,
-    // which is how two neighbours are kept from showing the same picture.
+    // ItemSource
+    QList<Listed*> items() const override;
+    const CoverPicker& covers() const override { return m_covers; }
+
+    // Default cover art.
     QStringList artNames() const { return m_artNames; }
     QUrl artUrl(const QString& name) const;
-    QString defaultArtName(const QString& name, int step = 0) const;
-    QUrl defaultArtFor(const QString& name, int step = 0) const;
     QColor artColor(const QString& art) const { return m_artColors.value(art); }
     bool screenshotCovers() const;
 
+    // An instance has just read its version, loader or mod count; the view is told once things settle.
+    void detailsArrived();
+
     // The flat colour behind a default cover that has not loaded yet; transparent for any other url.
     Q_INVOKABLE QColor coverColorFor(const QUrl& cover) const;
+    // The picture and flat colour a new instance with this name would start with.
+    Q_INVOKABLE QUrl defaultCoverFor(const QString& name) const;
+    Q_INVOKABLE QColor defaultCoverColorFor(const QString& name) const;
     Q_INVOKABLE QObject* byId(const QString& id) const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
     Q_INVOKABLE void togglePinned(QObject* instance);
+    // To the recycle bin, so it can be undone. When the bin will not take it nothing
+    // is deleted: `removeBlocked` asks the person, and removeForGood is the answer.
     Q_INVOKABLE void remove(QObject* instance);
+    // Deletes for good. Only for after the person has been asked.
+    Q_INVOKABLE void removeForGood(QObject* instance);
     Q_INVOKABLE void undoRemove();
     Q_INVOKABLE void setGroup(QObject* instance, const QString& group);
     Q_INVOKABLE void rename(QObject* instance, const QString& name);
@@ -91,10 +104,14 @@ class Library : public QObject {
     void createFailed(const QString& reason);
     // `undoable` is true when the instance went to the recycle bin (undoRemove brings it back).
     void removed(const QString& name, bool undoable);
+    // The recycle bin would not take the instance, so it is still there.
+    void removeBlocked(const QString& instanceId, const QString& name);
+    void removeFailed(const QString& name);
 
    private:
     void rebuild();
     void touch();
+    void touchSoon();
     void finishCreating();
     InstanceItem* cast(QObject* object) const;
 
@@ -102,8 +119,18 @@ class Library : public QObject {
     QList<InstanceItem*> m_items;
     QHash<QString, InstanceItem*> m_byId;
     QStringList m_artNames;
+    CoverPicker m_covers;
     QHash<QString, QColor> m_artColors;
-    QSet<QString> m_recycled;
+    // What the store knew about instances sent to the recycle bin, newest last,
+    // for giving it back on undo. Matches the launcher's own undo stack.
+    struct Trashed {
+        QString id;
+        Store::Entry entry;
+    };
+    QList<Trashed> m_trashed;
+    QHash<QString, Store::Entry> m_restoring;
+    QTimer m_touchTimer;
+    QTimer m_detailsTimer;
     int m_revision = 0;
     bool m_creating = false;
     QString m_createdId;

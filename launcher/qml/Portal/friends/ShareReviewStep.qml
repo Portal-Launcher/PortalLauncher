@@ -201,7 +201,7 @@ Item {
         id: frame
 
         readonly property real rowHeight: step.manifest !== null && step.manifest.filter === "left" ? 54 : 40
-        readonly property real chrome: list.topMargin + list.bottomMargin + 2
+        readonly property real chrome: 10
         readonly property real room: footer.y - 16 - y
 
         y: caption.y + caption.height + 8
@@ -216,16 +216,22 @@ Item {
             id: list
             objectName: "shareList"
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: 5
             clip: true
             model: step.manifest ? step.manifest.rows : null
             reuseItems: true
             boundsBehavior: Flickable.StopAtBounds
-            topMargin: 4
-            bottomMargin: 4
 
             SmoothWheel {
+                id: wheel
                 flickable: list
+                step: frame.rowHeight * 2
+            }
+
+            ScrollGuard {
+                flickable: list
+                rowHeight: frame.rowHeight
+                wheel: wheel
             }
 
             ScrollBar.vertical: ScrollBar {

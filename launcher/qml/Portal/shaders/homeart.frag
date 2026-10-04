@@ -1,9 +1,11 @@
 #version 440
 
 // Wide cover art for the Home hero. Cropped to fill, panned a little so it can
-// follow the cursor, darkened toward the lower left where the name sits, with
-// rounded corners. Pixel art stays crisp at any scale and does not shimmer
-// while it moves. One draw call, no offscreen pass.
+// follow the cursor, with rounded corners. It is only darkened in a patch at the
+// lower left where the name and buttons sit; the rest keeps the art's own
+// colour. The patch is measured in pixels so it covers the same text on a wide
+// hero as on a narrow one. Pixel art stays crisp at any scale and does not
+// shimmer while it moves. One draw call, no offscreen pass.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -12,8 +14,8 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float zoom;
-    float scrim;   // darkening at the bottom edge
-    float side;    // extra darkening at the left edge
+    float scrim;   // darkening in the lower left corner
+    float side;    // extra darkening along the left edge, lower part only
     vec2 size;
     vec2 crop;
     vec2 offset;   // pan, in texture coordinates
@@ -44,9 +46,21 @@ void main()
     vec2 blend = (dist - clamp(dist, -calm, calm)) * perTexel + 0.5;
     vec4 c = texture(source, (floor(texel) + blend) / texSize);
 
-    float down = smoothstep(0.15, 1.0, qt_TexCoord0.y);
-    float left = 1.0 - smoothstep(0.0, 0.85, qt_TexCoord0.x);
-    c.rgb *= (1.0 - scrim * down) * (1.0 - side * left * mix(0.35, 1.0, down));
+    // The patch under the text: full strength over the name and buttons, then
+    // fading out toward the right and up.
+    vec2 px = qt_TexCoord0 * size;
+    float across = 1.0 - smoothstep(480.0, 1100.0, px.x);
+    float up = 1.0 - smoothstep(170.0, 360.0, size.y - px.y);
+
+    // The left edge a little further up, for what sits at the top left.
+    float edge = (1.0 - smoothstep(0.0, 520.0, px.x)) * smoothstep(0.1, 0.55, qt_TexCoord0.y);
+
+    // `ceiling` is how bright the art may be here. Dark art is hardly touched
+    // and keeps its colour; light art (snow, clouds) is pulled down until white
+    // text reads on it.
+    float ceiling = (1.0 - scrim * across * up) * (1.0 - side * edge);
+    float luma = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    c.rgb *= ceiling / (ceiling + luma * (1.0 - ceiling));
 
     float d = roundedBox((qt_TexCoord0 - 0.5) * size, size * 0.5, radii);
     float coverage = 1.0 - smoothstep(-0.7, 0.7, d);

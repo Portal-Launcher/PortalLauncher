@@ -96,8 +96,19 @@ Item {
                 width: strip.cellWidth
                 height: 48
 
+                activeFocusOnTab: true
+
                 Accessible.role: Accessible.ListItem
                 Accessible.name: friend ? friend.name : ""
+                Accessible.description: !friend ? "" : friend.presence === "playing" ? friend.playing : qsTr("Online")
+                Accessible.onPressAction: strip.openFriends()
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        strip.openFriends()
+                        event.accepted = true
+                    }
+                }
 
                 HoverHandler {
                     id: cellHover
@@ -110,10 +121,16 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radius
-                    color: cellHover.hovered ? Theme.raised : "transparent"
+                    color: cellHover.hovered || cell.activeFocus ? Theme.raised : "transparent"
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.instant }
+                    }
+
+                    FocusRing {
+                        visible: cell.activeFocus
+                        anchors.margins: 0
+                        ringRadius: Theme.radius - 3
                     }
                 }
                 FriendAvatar {

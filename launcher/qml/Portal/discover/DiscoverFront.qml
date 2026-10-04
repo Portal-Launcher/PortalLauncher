@@ -16,7 +16,6 @@ ListView {
 
     readonly property string type: host.type
     readonly property real rightGutter: host.gutter
-    readonly property real extraBottom: host.trayVisible ? 72 : 0
 
     signal opened(var hit)
     signal installRequested(var hit, Item anchor)
@@ -67,11 +66,15 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     spacing: 30
     cacheBuffer: 200
-    bottomMargin: 40 + extraBottom
+    bottomMargin: 40
     model: loading ? 2 : shelves.sections.length
 
     SmoothWheel {
         flickable: front
+    }
+
+    DiscoverFocusScroll {
+        view: front
     }
 
     ScrollBar.vertical: ScrollBar {}
