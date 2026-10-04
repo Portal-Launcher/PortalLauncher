@@ -57,6 +57,7 @@
 
 #include "SysInfo.h"
 #include "tasks/ConcurrentTask.h"
+#include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
@@ -250,7 +251,8 @@ bool FlameCreationTask::updateInstance()
                                                       "of the files to be duplicated. Do you want to continue?"),
                                                    QMessageBox::Warning, QMessageBox::Ok | QMessageBox::Cancel);
 
-        if (dialog->exec() == QDialog::DialogCode::Rejected) {
+        auto* prompts = Discovery::Prompts::active();
+        if (prompts ? !prompts->carryOn(dialog->windowTitle(), dialog->text()) : dialog->exec() == QDialog::DialogCode::Rejected) {
             m_abort = true;
             return false;
         }
@@ -541,7 +543,13 @@ void FlameCreationTask::idResolverSucceeded(QEventLoop& loop)
         }
     }
 
-    if (!optionalFiles.empty()) {
+    if (auto* prompts = Discovery::Prompts::active(); prompts && !optionalFiles.empty()) {
+        if (!prompts->chooseOptional(optionalFiles, &m_selectedOptionalMods)) {
+            emitAborted();
+            loop.quit();
+            return;
+        }
+    } else if (!optionalFiles.empty()) {
         OptionalModDialog optionalModDialog(m_parent, optionalFiles);
         if (optionalModDialog.exec() == QDialog::Rejected) {
             emitAborted();
@@ -589,7 +597,8 @@ void FlameCreationTask::idResolverSucceeded(QEventLoop& loop)
 
         message_dialog.setModal(true);
 
-        if (message_dialog.exec()) {
+        auto* prompts = Discovery::Prompts::active();
+        if (prompts ? prompts->blockedFiles(blocked_mods, QStringLiteral("sha1")) : message_dialog.exec() != 0) {
             qDebug() << "Post dialog blocked mods list:" << blocked_mods;
             copyBlockedMods(blocked_mods);
             setupDownloadJob(loop);

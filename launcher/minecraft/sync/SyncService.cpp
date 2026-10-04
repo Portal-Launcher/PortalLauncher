@@ -1,0 +1,864 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "minecraft/sync/SyncService.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMutexLocker>
+#include <QRandomGenerator>
+#include <QSaveFile>
+#include <QTemporaryDir>
+#include <QUrl>
+#include <QDebug>
+
+#include <algorithm>
+#include <exception>
+#include <mutex>
+
+#include "Application.h"
+#include "FileSystem.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "minecraft/sync/SyncRules.h"
+#include "settings/SettingsObject.h"
+
+namespace Sync {
+
+namespace {
+
+// How many copies the page remembers, and how many instance applies the engine keeps backups for.
+// A first copy touches every instance at once, so the engine's own limit has to be well above a library's size.
+constexpr int kBatchLimit = 60;
+constexpr int kHistoryLimit = 400;
+
+const char* const kOn = "SettingsSyncOn";
+const char* const kCategories = "SettingsSyncCategories";
+const char* const kScope = "SettingsSyncScope";
+const char* const kChosen = "SettingsSyncChosen";
+const char* const kRule = "SettingsSyncRule";
+const char* const kFixed = "SettingsSyncFixedSource";
+const char* const kFirst = "SettingsSyncFirstSource";
+const char* const kAutomatic = "SettingsSyncAutomatic";
+const char* const kOptOuts = "SettingsSyncOptOuts";
+
+// Ids go into one line of the launcher's settings file, so anything that could confuse it is escaped.
+QString pack(const QString& text)
+{
+    return QString::fromLatin1(QUrl::toPercentEncoding(text));
+}
+
+QString unpack(const QString& text)
+{
+    return QUrl::fromPercentEncoding(text.toLatin1());
+}
+
+QString packList(const QStringList& list)
+{
+    QStringList out;
+    for (const QString& item : list)
+        out.append(pack(item));
+    return out.join(QLatin1Char(','));
+}
+
+QStringList unpackList(const QString& text)
+{
+    QStringList out;
+    for (const QString& item : text.split(QLatin1Char(','), Qt::SkipEmptyParts))
+        out.append(unpack(item));
+    return out;
+}
+
+QString categoryList(Categories categories)
+{
+    QStringList ids;
+    for (const Category category : categoryOrder()) {
+        if (categories.testFlag(category))
+            ids.append(categoryId(category));
+    }
+    return ids.join(QLatin1Char(','));
+}
+
+Categories categoriesFrom(const QString& text)
+{
+    Categories out;
+    for (const QString& id : text.split(QLatin1Char(','), Qt::SkipEmptyParts))
+        out |= categoryFromId(id.trimmed());
+    return out;
+}
+
+QString packOptOuts(const QHash<QString, Categories>& optOuts)
+{
+    QStringList entries;
+    for (auto it = optOuts.constBegin(); it != optOuts.constEnd(); ++it) {
+        QString ids = categoryList(it.value());
+        if (!ids.isEmpty())
+            entries.append(pack(it.key()) + QLatin1Char('=') + ids.replace(QLatin1Char(','), QLatin1Char('|')));
+    }
+    entries.sort();
+    return entries.join(QLatin1Char(','));
+}
+
+QHash<QString, Categories> unpackOptOuts(const QString& text)
+{
+    QHash<QString, Categories> out;
+    for (const QString& entry : text.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        const qsizetype eq = entry.indexOf(QLatin1Char('='));
+        if (eq <= 0)
+            continue;
+        const Categories categories = categoriesFrom(QString(entry.mid(eq + 1)).replace(QLatin1Char('|'), QLatin1Char(',')));
+        if (categories.toInt() != 0)
+            out.insert(unpack(entry.left(eq)), categories);
+    }
+    return out;
+}
+
+QDateTime playedAtOf(const Facts& facts)
+{
+    return QFileInfo(QDir(facts.gameDir).filePath(Files::Options)).lastModified();
+}
+
+void copyTree(const QString& from, const QString& to)
+{
+    QDir().mkpath(to);
+    const QDir source(from);
+    for (const QFileInfo& info : source.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot)) {
+        const QString target = QDir(to).filePath(info.fileName());
+        if (info.isDir())
+            copyTree(info.absoluteFilePath(), target);
+        else
+            QFile::copy(info.absoluteFilePath(), target);
+    }
+}
+
+bool writeJson(const QString& path, const QJsonDocument& doc)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(doc.toJson(QJsonDocument::Compact)) >= 0 && file.commit();
+}
+
+QJsonDocument readJson(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll());
+}
+
+QString describeProblem(const Participant& instance, const QString& error)
+{
+    return QObject::tr("%1: %2").arg(instance.name.isEmpty() ? instance.id : instance.name, error);
+}
+
+}  // namespace
+
+Categories defaultCategories()
+{
+    return Category::Controls | Category::Video | Category::Audio | Category::Accessibility | Category::Skin | Category::ServerList;
+}
+
+Facts factsOf(BaseInstance* instance)
+{
+    Facts facts;
+    if (!instance)
+        return facts;
+    facts.id = instance->id();
+    facts.name = instance->name();
+    facts.gameDir = instance->gameRoot();
+    facts.busy = instance->isRunning();
+    if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance)) {
+        if (PackProfile* profile = minecraft->getPackProfile())
+            facts.minecraftVersion = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+    }
+    return facts;
+}
+
+Service::Service(SettingsObject* settings, const QString& dataDir, QObject* parent) : QObject(parent), m_settings(settings), m_dir(dataDir)
+{
+    const auto add = [this](const char* id, const QVariant& value) {
+        if (!m_settings->contains(QString::fromLatin1(id)))
+            m_settings->registerSetting(QString::fromLatin1(id), value);
+    };
+    add(kOn, false);
+    add(kCategories, categoryList(defaultCategories()));
+    add(kScope, QStringLiteral("all"));
+    add(kChosen, QString());
+    add(kRule, QStringLiteral("lastPlayed"));
+    add(kFixed, QString());
+    add(kFirst, QString());
+    add(kAutomatic, true);
+    add(kOptOuts, QString());
+    load();
+
+    // The engine keeps its shared values and baselines in the data folder, and the backups of
+    // replaced files with the instance they came from, so they go when the instance does.
+    m_sync = std::make_unique<SettingsSync>(m_dir, QString());
+    m_sync->setMergeHook(&m_merger);
+    m_sync->setBackupRootFor([](const Participant& instance) { return backupRootOf(instance); });
+    loadHolds();
+    loadBatches();
+    refreshBatches();
+}
+
+Service::~Service() = default;
+
+Service* Service::instance()
+{
+    static Service* service = nullptr;
+    if (!service && APPLICATION)
+        service = new Service(APPLICATION->settings(), FS::PathCombine(APPLICATION->dataRoot(), "sync"), APPLICATION);
+    return service;
+}
+
+QString Service::backupRootOf(const Participant& instance)
+{
+    // the game folder sits directly in the instance folder
+    return FS::PathCombine(QFileInfo(instance.gameDir).absoluteDir().absolutePath(), "backups", "settings-sync");
+}
+
+QString Service::changeId(const QString& instanceId, const Change& change)
+{
+    return change.key.isEmpty() ? instanceId + QLatin1Char('/') + change.file : instanceId + QLatin1Char('/') + change.file + QLatin1Char('/') + change.key;
+}
+
+// ---- options ------------------------------------------------------------
+
+void Service::load()
+{
+    Options options;
+    options.enabled = m_settings->get(QString::fromLatin1(kOn)).toBool();
+    options.categories = categoriesFrom(m_settings->get(QString::fromLatin1(kCategories)).toString());
+    const QString scope = m_settings->get(QString::fromLatin1(kScope)).toString();
+    options.scope = scope == QLatin1String("chosen") ? scope : QStringLiteral("all");
+    options.chosen = unpackList(m_settings->get(QString::fromLatin1(kChosen)).toString());
+    options.rule = m_settings->get(QString::fromLatin1(kRule)).toString() == QLatin1String("fixed") ? QStringLiteral("fixed") : QStringLiteral("lastPlayed");
+    options.fixedSource = m_settings->get(QString::fromLatin1(kFixed)).toString();
+    options.firstSource = m_settings->get(QString::fromLatin1(kFirst)).toString();
+    options.automatic = m_settings->get(QString::fromLatin1(kAutomatic)).toBool();
+    options.optOuts = unpackOptOuts(m_settings->get(QString::fromLatin1(kOptOuts)).toString());
+    QMutexLocker lock(&m_optionsLock);
+    m_options = options;
+}
+
+void Service::save() const
+{
+    const Options options = this->options();
+    SettingsObject::Lock lock(m_settings);
+    m_settings->set(QString::fromLatin1(kOn), options.enabled);
+    m_settings->set(QString::fromLatin1(kCategories), categoryList(options.categories));
+    m_settings->set(QString::fromLatin1(kScope), options.scope);
+    m_settings->set(QString::fromLatin1(kChosen), packList(options.chosen));
+    m_settings->set(QString::fromLatin1(kRule), options.rule);
+    m_settings->set(QString::fromLatin1(kFixed), options.fixedSource);
+    m_settings->set(QString::fromLatin1(kFirst), options.firstSource);
+    m_settings->set(QString::fromLatin1(kAutomatic), options.automatic);
+    m_settings->set(QString::fromLatin1(kOptOuts), packOptOuts(options.optOuts));
+}
+
+Options Service::options() const
+{
+    QMutexLocker lock(&m_optionsLock);
+    return m_options;
+}
+
+void Service::setOptions(const Options& options)
+{
+    Options clean = options;
+    if (clean.scope != QLatin1String("chosen"))
+        clean.scope = QStringLiteral("all");
+    if (clean.rule != QLatin1String("fixed"))
+        clean.rule = QStringLiteral("lastPlayed");
+    {
+        QMutexLocker lock(&m_optionsLock);
+        if (m_options == clean)
+            return;
+        m_options = clean;
+    }
+    save();
+    emit optionsChanged();
+}
+
+Config Service::configFor(const Options& options) const
+{
+    Config config;
+    config.enabled = options.categories;
+    // a fixed source that was never picked would leave everything out; the last played rule is the safer reading
+    const bool fixed = options.rule == QLatin1String("fixed") && !options.fixedSource.isEmpty();
+    config.policy = fixed ? ConflictPolicy::FixedSource : ConflictPolicy::LastPlayedWins;
+    config.fixedSourceId = options.fixedSource;
+    config.categoryOptOuts = options.optOuts;
+    config.historyLimit = kHistoryLimit;
+    return config;
+}
+
+Config Service::firstConfig(const Options& options) const
+{
+    Config config = configFor(options);
+    config.policy = ConflictPolicy::FixedSource;
+    config.fixedSourceId = options.firstSource;
+    return config;
+}
+
+// ---- the launch hooks -----------------------------------------------------
+
+namespace {
+
+QString countOf(int count, const QString& one, const QString& many)
+{
+    return count == 1 ? one : many.arg(count);
+}
+
+QString newSyncId()
+{
+    return QStringLiteral("s-") + QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMddHHmmsszzz")) + QLatin1Char('-') +
+           QString::number(QRandomGenerator::global()->bounded(0x10000), 16);
+}
+
+void logWarnings(const HookReport& report)
+{
+    for (const HookLine& line : report.lines) {
+        if (line.warning)
+            qWarning().noquote() << line.text;
+    }
+}
+
+}  // namespace
+
+HookReport Service::beforeLaunch(const Facts& instance)
+{
+    HookReport report;
+    const Options options = this->options();
+    // Sync off, an instance that sits out, copying on request only, or a first copy still waiting for its
+    // review: in none of these is anything done by itself.
+    if (!options.enabled || !options.takesPart(instance.id) || !options.automatic || !options.firstSource.isEmpty())
+        return report;
+
+    // a copy from the settings page may be writing; the launch must not wait for it
+    std::unique_lock<QMutex> lock(m_engineLock, std::try_to_lock);
+    if (!lock.owns_lock()) {
+        report.lines.append({ QObject::tr("Settings sync is busy copying from the settings page, so it skipped this launch."), true });
+        logWarnings(report);
+        return report;
+    }
+
+    const Participant participant = instance.participant();
+    m_sync->setConfig(configFor(options));
+    report.ran = true;
+    try {
+        LaunchStepResult step;
+        bool holds = false;
+        {
+            QMutexLocker held(&m_holdLock);
+            holds = m_holds.contains(instance.id);
+        }
+        if (!holds) {
+            step = m_sync->beforeLaunch(participant);
+        } else {
+            // the same two steps the engine takes, with the changes the person declined taken out of the plan
+            step.harvest = m_sync->harvest(participant, playedAtOf(instance));
+            if (step.harvest.outcome == Outcome::Failed) {
+                step.apply.outcome = Outcome::Failed;
+                step.apply.error = step.harvest.error;
+            } else {
+                Plan plan = m_sync->plan(participant);
+                if (plan.outcome == Outcome::Ok)
+                    settle(instance.id, plan.changes, {}, true);
+                step.apply = m_sync->apply(plan);
+            }
+        }
+
+        if (step.apply.outcome == Outcome::Failed || step.apply.outcome == Outcome::Conflict) {
+            report.lines.append({ QObject::tr("Settings sync did not change this instance: %1").arg(step.apply.error), true });
+        } else if (!step.apply.applied.isEmpty()) {
+            report.changed = int(step.apply.applied.size());
+            const QString source = sourceNameOf(step.apply.applied);
+            const QString what = countOf(report.changed, QObject::tr("1 setting"), QObject::tr("%1 settings"));
+            report.lines.append({ source.isEmpty() ? QObject::tr("Settings sync: %1 copied into this instance.").arg(what)
+                                                   : QObject::tr("Settings sync: %1 copied into this instance from %2.").arg(what, source),
+                                  false });
+            Batch batch;
+            batch.syncId = newSyncId();
+            batch.at = QDateTime::currentDateTimeUtc();
+            batch.source = source;
+            batch.changes = report.changed;
+            batch.instances = 1;
+            batch.automatic = true;
+            batch.entryIds.append(step.apply.historyId);
+            recordBatch(batch);
+        }
+    } catch (const std::exception& error) {
+        report.lines.append({ QObject::tr("Settings sync stopped on an error: %1").arg(QString::fromUtf8(error.what())), true });
+    } catch (...) {
+        report.lines.append({ QObject::tr("Settings sync stopped on an unknown error."), true });
+    }
+    lock.unlock();
+    logWarnings(report);
+    emit activity();
+    return report;
+}
+
+HookReport Service::afterExit(const Facts& instance)
+{
+    HookReport report;
+    const Options options = this->options();
+    const bool takesPart = options.enabled && options.takesPart(instance.id);
+    if (takesPart && (!options.automatic || !options.firstSource.isEmpty()))
+        return report;
+    // With sync off, or with this instance left out, the engine forgets what it knew of the instance, so that
+    // what the person changes meanwhile is not taken for a change when it joins again. It writes no game file.
+    if (!takesPart && !QDir(m_dir).exists())
+        return report;
+
+    std::unique_lock<QMutex> lock(m_engineLock, std::try_to_lock);
+    if (!lock.owns_lock()) {
+        if (takesPart) {
+            report.lines.append({ QObject::tr("Settings sync is busy copying from the settings page, so it did not collect this session's changes."), true });
+            logWarnings(report);
+        }
+        return report;
+    }
+
+    Config config = configFor(options);
+    if (!takesPart)
+        config.optedOut.insert(instance.id);
+    m_sync->setConfig(config);
+    report.ran = true;
+    try {
+        const HarvestResult result = m_sync->afterExit(instance.participant());
+        if (result.outcome == Outcome::Failed) {
+            report.lines.append({ QObject::tr("Settings sync could not collect this session's changes: %1").arg(result.error), true });
+        } else if (takesPart && !result.stored.isEmpty()) {
+            report.changed = int(result.stored.size());
+            report.lines.append({ QObject::tr("Settings sync: %1 changed in this session, shared with your other instances.")
+                                      .arg(countOf(report.changed, QObject::tr("1 setting"), QObject::tr("%1 settings"))),
+                                  false });
+        }
+    } catch (const std::exception& error) {
+        report.lines.append({ QObject::tr("Settings sync stopped on an error: %1").arg(QString::fromUtf8(error.what())), true });
+    } catch (...) {
+        report.lines.append({ QObject::tr("Settings sync stopped on an unknown error."), true });
+    }
+    lock.unlock();
+    logWarnings(report);
+    emit activity();
+    return report;
+}
+
+// ---- looking, copying, undoing ----------------------------------------------
+
+// Splits a plan in two. What stays in `planned` is written now. The rest is declined: either the
+// person unticked it just now (`declined`), or an earlier decline still stands (`honourHolds`).
+// Declines are remembered by value, so they lapse by themselves when the shared value moves on.
+void Service::settle(const QString& instanceId, QList<Change>& planned, const QSet<QString>& declined, bool honourHolds)
+{
+    QMutexLocker lock(&m_holdLock);
+    const QList<Hold> before = m_holds.value(instanceId);
+    QList<Change> keep;
+    QList<Hold> after;
+    for (const Change& change : std::as_const(planned)) {
+        const Hold hold{ change.file, change.key, change.to };
+        if (declined.contains(changeId(instanceId, change)) || (honourHolds && before.contains(hold)))
+            after.append(hold);
+        else
+            keep.append(change);
+    }
+    planned = keep;
+    if (after == before)
+        return;
+    if (after.isEmpty())
+        m_holds.remove(instanceId);
+    else
+        m_holds.insert(instanceId, after);
+    saveHolds();
+}
+
+bool Service::isHeld(const QString& instanceId, const Change& change) const
+{
+    QMutexLocker lock(&m_holdLock);
+    return m_holds.value(instanceId).contains(Hold{ change.file, change.key, change.to });
+}
+
+namespace {
+
+void collect(Review& review, const Plan& plan, const Service& service)
+{
+    if (plan.outcome == Outcome::Failed) {
+        review.problems.append(describeProblem(plan.instance, plan.error));
+        return;
+    }
+    // not started yet, left out, or the source itself: nothing to say about it
+    if (plan.outcome != Outcome::Ok || plan.changes.isEmpty())
+        return;
+    ReviewGroup group;
+    group.instance = plan.instance;
+    group.changes = plan.changes;
+    group.skipped = plan.skipped;
+    review.groups.append(group);
+    for (const Change& change : plan.changes) {
+        if (service.isHeld(plan.instance.id, change))
+            review.held.insert(Service::changeId(plan.instance.id, change));
+    }
+}
+
+}  // namespace
+
+Review Service::check(const QList<Facts>& instances)
+{
+    const Options options = this->options();
+    if (!options.firstSource.isEmpty())
+        return checkFirst(options, instances);
+
+    Review review;
+    std::lock_guard<QMutex> lock(m_engineLock);
+    m_sync->setConfig(configFor(options));
+    const bool fixed = m_sync->config().policy == ConflictPolicy::FixedSource;
+
+    QList<Facts> members;
+    for (const Facts& facts : instances) {
+        if (options.takesPart(facts.id) && !facts.busy)
+            members.append(facts);
+    }
+    // what the game saved since the last launch, which nobody collected (a crash, a killed launcher)
+    for (const Facts& facts : std::as_const(members)) {
+        if (fixed && facts.id != options.fixedSource)
+            continue;
+        const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
+        if (result.outcome == Outcome::Failed)
+            review.problems.append(describeProblem(facts.participant(), result.error));
+    }
+    for (const Facts& facts : std::as_const(members))
+        collect(review, m_sync->plan(facts.participant()), *this);
+    return review;
+}
+
+Review Service::checkFirst(const Options& options, const QList<Facts>& instances)
+{
+    Review review;
+    review.first = true;
+    review.sourceId = options.firstSource;
+
+    const auto source = std::find_if(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == options.firstSource; });
+    if (source == instances.cend()) {
+        review.problems.append(QObject::tr("The instance to start from is no longer there."));
+        return review;
+    }
+
+    // The first copy is worked out on a copy of the store: looking at it, or turning sync off
+    // again, must not leave the source's values behind as if they had been agreed to.
+    QTemporaryDir scratch;
+    if (!scratch.isValid()) {
+        review.problems.append(QObject::tr("There is no room to work out the first copy."));
+        return review;
+    }
+    std::lock_guard<QMutex> lock(m_engineLock);
+    const QString store = scratch.filePath(QStringLiteral("store"));
+    if (QDir(m_dir).exists())
+        copyTree(m_dir, store);
+    SettingsSync trial(store, scratch.filePath(QStringLiteral("backups")));
+    trial.setMergeHook(&m_merger);
+    trial.setConfig(firstConfig(options));
+
+    const HarvestResult taken = trial.harvest(source->participant(), QDateTime());
+    if (taken.outcome == Outcome::Failed) {
+        review.problems.append(describeProblem(source->participant(), taken.error));
+        return review;
+    }
+    if (taken.outcome == Outcome::NotStartedYet) {
+        review.problems.append(QObject::tr("%1 has not been played yet, so it has no settings to copy. Pick another instance to start from.").arg(source->name));
+        return review;
+    }
+    for (const Facts& facts : instances) {
+        if (facts.id == options.firstSource || !options.takesPart(facts.id) || facts.busy)
+            continue;
+        collect(review, trial.plan(facts.participant()), *this);
+    }
+    return review;
+}
+
+SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>& skipped, const std::function<void(double)>& progress)
+{
+    const Options options = this->options();
+    const bool first = !options.firstSource.isEmpty();
+    SyncOutcome outcome;
+
+    std::lock_guard<QMutex> lock(m_engineLock);
+    m_sync->setConfig(first ? firstConfig(options) : configFor(options));
+    const bool fixed = m_sync->config().policy == ConflictPolicy::FixedSource;
+    const QString sourceId = first ? options.firstSource : options.fixedSource;
+    const bool hasSource = first || fixed;
+
+    QList<Facts> members;
+    QString sourceName;
+    for (const Facts& facts : instances) {
+        if (facts.id == sourceId)
+            sourceName = facts.name;
+        if (options.takesPart(facts.id) && !facts.busy && !(hasSource && facts.id == sourceId))
+            members.append(facts);
+    }
+
+    // Take in what the game saved that nobody collected. With a source, that is the source's file only: its
+    // values become the shared ones, which for the first copy is the moment they really do.
+    if (hasSource) {
+        const auto source = std::find_if(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == sourceId; });
+        if (source == instances.cend()) {
+            outcome.problems.append(QObject::tr("The instance to copy from is no longer there."));
+            return outcome;
+        }
+        const HarvestResult taken = m_sync->harvest(source->participant(), first ? QDateTime() : playedAtOf(*source));
+        if (taken.outcome == Outcome::Failed) {
+            outcome.problems.append(describeProblem(source->participant(), taken.error));
+            return outcome;
+        }
+    } else {
+        for (const Facts& facts : std::as_const(members)) {
+            const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
+            if (result.outcome == Outcome::Failed)
+                outcome.problems.append(describeProblem(facts.participant(), result.error));
+        }
+    }
+
+    QStringList entries;
+    QList<Change> applied;
+    int done = 0;
+    for (const Facts& facts : std::as_const(members)) {
+        Plan plan = m_sync->plan(facts.participant());
+        if (plan.outcome == Outcome::Failed) {
+            outcome.problems.append(describeProblem(plan.instance, plan.error));
+        } else if (plan.outcome == Outcome::Ok) {
+            settle(facts.id, plan.changes, skipped, false);
+            // An empty plan is still applied: for an instance seen the first time that leaves its baseline.
+            const ApplyResult result = m_sync->apply(plan);
+            if (result.outcome != Outcome::Ok) {
+                outcome.problems.append(describeProblem(plan.instance, result.error));
+            } else if (!result.historyId.isEmpty()) {
+                entries.append(result.historyId);
+                applied.append(result.applied);
+                outcome.changes += int(result.applied.size());
+                outcome.instances += 1;
+            }
+        }
+        ++done;
+        if (progress)
+            progress(double(done) / double(members.size()));
+    }
+
+    outcome.firstDone = first;
+    outcome.source = first ? sourceName : sourceNameOf(applied);
+    if (!entries.isEmpty()) {
+        Batch batch;
+        batch.syncId = newSyncId();
+        batch.at = QDateTime::currentDateTimeUtc();
+        batch.source = outcome.source;
+        batch.changes = outcome.changes;
+        batch.instances = outcome.instances;
+        batch.first = first;
+        batch.entryIds = entries;
+        recordBatch(batch);
+        outcome.syncId = batch.syncId;
+    }
+    emit activity();
+    return outcome;
+}
+
+UndoOutcome Service::undo(const QString& syncId, bool force)
+{
+    UndoOutcome outcome;
+    std::lock_guard<QMutex> lock(m_engineLock);
+
+    Batch batch;
+    bool found = false;
+    {
+        QMutexLocker batches(&m_batchLock);
+        for (const Batch& candidate : std::as_const(m_batches)) {
+            if (candidate.syncId == syncId) {
+                batch = candidate;
+                found = true;
+            }
+        }
+    }
+    if (!found) {
+        outcome.problems.append(QObject::tr("That sync is no longer in the history."));
+        return outcome;
+    }
+
+    QHash<QString, HistoryEntry> history;
+    for (const HistoryEntry& entry : m_sync->history())
+        history.insert(entry.id, entry);
+
+    // the other way round from how they were written
+    for (auto it = batch.entryIds.crbegin(); it != batch.entryIds.crend(); ++it) {
+        const auto entry = history.constFind(*it);
+        if (entry == history.constEnd() || entry->undone)
+            continue;
+        const UndoResult result = m_sync->undo(*it, force);
+        if (result.outcome == Outcome::Ok) {
+            ++outcome.restored;
+            // The shared values are still what they were, so the next launch would copy them again.
+            // The person has just said they do not want them here, so they are held back.
+            QMutexLocker held(&m_holdLock);
+            QList<Hold> holds = m_holds.value(entry->instance.id);
+            for (const Change& change : entry->changes) {
+                const Hold hold{ change.file, change.key, change.to };
+                if (!holds.contains(hold))
+                    holds.append(hold);
+            }
+            m_holds.insert(entry->instance.id, holds);
+        } else {
+            if (result.outcome == Outcome::Conflict)
+                outcome.conflict = true;
+            outcome.problems.append(describeProblem(entry->instance, result.error));
+        }
+    }
+    {
+        QMutexLocker held(&m_holdLock);
+        saveHolds();
+    }
+    refreshBatches();
+    emit activity();
+    return outcome;
+}
+
+QString Service::sourceNameOf(const QList<Change>& changes) const
+{
+    // the instance that set the newest of these values
+    QString name;
+    QDateTime newest;
+    for (const Change& change : changes) {
+        const StoredValue* shared = m_sync->store().find(change.file, change.key.isEmpty() ? WholeFileKey : change.key);
+        if (shared && (!newest.isValid() || shared->updatedAt > newest)) {
+            newest = shared->updatedAt;
+            name = shared->sourceName.isEmpty() ? shared->sourceId : shared->sourceName;
+        }
+    }
+    return name;
+}
+
+// ---- the page's list of copies, and the declined changes ------------------------
+
+QList<Batch> Service::batches() const
+{
+    QMutexLocker lock(&m_batchLock);
+    return m_batches;
+}
+
+void Service::recordBatch(const Batch& batch)
+{
+    {
+        QMutexLocker lock(&m_batchLock);
+        m_batches.prepend(batch);
+        while (m_batches.size() > kBatchLimit)
+            m_batches.removeLast();
+    }
+    saveBatches();
+    refreshBatches();
+}
+
+// Whether a copy can still be undone depends on the engine's history, which prunes old backups by itself.
+void Service::refreshBatches()
+{
+    QHash<QString, HistoryEntry> history;
+    for (const HistoryEntry& entry : m_sync->history())
+        history.insert(entry.id, entry);
+
+    QMutexLocker lock(&m_batchLock);
+    for (Batch& batch : m_batches) {
+        int known = 0;
+        int undone = 0;
+        bool restorable = false;
+        for (const QString& id : std::as_const(batch.entryIds)) {
+            const auto entry = history.constFind(id);
+            if (entry == history.constEnd())
+                continue;
+            ++known;
+            if (entry->undone)
+                ++undone;
+            else if (QDir(entry->backupDir).exists())
+                restorable = true;
+        }
+        batch.undone = known > 0 && undone == known;
+        batch.canUndo = restorable;
+    }
+}
+
+void Service::loadBatches()
+{
+    const QJsonDocument doc = readJson(QDir(m_dir).filePath(QStringLiteral("batches.json")));
+    QMutexLocker lock(&m_batchLock);
+    m_batches.clear();
+    for (const QJsonValue& value : doc.array()) {
+        const QJsonObject object = value.toObject();
+        Batch batch;
+        batch.syncId = object.value(QStringLiteral("id")).toString();
+        batch.at = QDateTime::fromString(object.value(QStringLiteral("at")).toString(), Qt::ISODateWithMs);
+        batch.source = object.value(QStringLiteral("source")).toString();
+        batch.changes = object.value(QStringLiteral("changes")).toInt();
+        batch.instances = object.value(QStringLiteral("instances")).toInt();
+        batch.automatic = object.value(QStringLiteral("automatic")).toBool();
+        batch.first = object.value(QStringLiteral("first")).toBool();
+        for (const QJsonValue& id : object.value(QStringLiteral("entries")).toArray())
+            batch.entryIds.append(id.toString());
+        if (!batch.syncId.isEmpty() && batch.at.isValid())
+            m_batches.append(batch);
+    }
+}
+
+void Service::saveBatches() const
+{
+    QJsonArray array;
+    {
+        QMutexLocker lock(&m_batchLock);
+        for (const Batch& batch : m_batches) {
+            QJsonObject object;
+            object.insert(QStringLiteral("id"), batch.syncId);
+            object.insert(QStringLiteral("at"), batch.at.toUTC().toString(Qt::ISODateWithMs));
+            object.insert(QStringLiteral("source"), batch.source);
+            object.insert(QStringLiteral("changes"), batch.changes);
+            object.insert(QStringLiteral("instances"), batch.instances);
+            object.insert(QStringLiteral("automatic"), batch.automatic);
+            object.insert(QStringLiteral("first"), batch.first);
+            object.insert(QStringLiteral("entries"), QJsonArray::fromStringList(batch.entryIds));
+            array.append(object);
+        }
+    }
+    writeJson(QDir(m_dir).filePath(QStringLiteral("batches.json")), QJsonDocument(array));
+}
+
+void Service::loadHolds()
+{
+    const QJsonObject root = readJson(QDir(m_dir).filePath(QStringLiteral("holds.json"))).object();
+    QMutexLocker lock(&m_holdLock);
+    m_holds.clear();
+    for (auto it = root.constBegin(); it != root.constEnd(); ++it) {
+        QList<Hold> holds;
+        for (const QJsonValue& value : it.value().toArray()) {
+            const QJsonObject object = value.toObject();
+            holds.append(Hold{ object.value(QStringLiteral("file")).toString(), object.value(QStringLiteral("key")).toString(),
+                               object.value(QStringLiteral("value")).toString() });
+        }
+        if (!holds.isEmpty())
+            m_holds.insert(it.key(), holds);
+    }
+}
+
+// The caller holds m_holdLock.
+void Service::saveHolds() const
+{
+    QJsonObject root;
+    for (auto it = m_holds.constBegin(); it != m_holds.constEnd(); ++it) {
+        QJsonArray array;
+        for (const Hold& hold : it.value()) {
+            QJsonObject object;
+            object.insert(QStringLiteral("file"), hold.file);
+            object.insert(QStringLiteral("key"), hold.key);
+            object.insert(QStringLiteral("value"), hold.value);
+            array.append(object);
+        }
+        root.insert(it.key(), array);
+    }
+    writeJson(QDir(m_dir).filePath(QStringLiteral("holds.json")), QJsonDocument(root));
+}
+
+}  // namespace Sync

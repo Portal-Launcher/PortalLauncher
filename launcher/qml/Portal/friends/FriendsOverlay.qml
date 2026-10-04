@@ -18,10 +18,58 @@ Item {
                 overlay.navigate("friends", {})
                 return
             }
-            shareDialog.show(instance, view)
+            // A pack you joined is not yours to manage; it has the update window.
+            const joined = instance ? Sharing.packFor(instance) : null
+            if (joined && joined.role === "member")
+                updateDialog.show(joined)
+            else
+                shareDialog.show(instance, view)
         }
         function onUpdateRequested(pack) {
             updateDialog.show(pack)
+        }
+    }
+
+    // A link the launcher was started with, or handed by a second launcher process.
+    function openLink(kind, id) {
+        switch (kind) {
+        case "pack":
+            overlay.navigate("friends", {})
+            Friends.openInvite(id)
+            break
+        case "friend":
+            if (!Friends.signedIn)
+                App.toast("info", qsTr("Sign in with Modrinth to add %1").arg(id), qsTr("The request is ready as soon as you are signed in."))
+            ShareFlow.pendingFriend = id
+            overlay.navigate("friends", {})
+            break
+        case "instance":
+            if (Library.byId(id))
+                overlay.navigate("instance", { id: id })
+            else
+                App.toast("warning", qsTr("That instance is not in your library"), id)
+            break
+        default:
+            App.toast("info", qsTr("Portal cannot add a single mod from a link yet"), qsTr("Open an instance and add it from its Content tab."))
+        }
+    }
+
+    function drainLinks() {
+        for (const link of Friends.takeLinks())
+            openLink(link.kind, link.id)
+    }
+
+    Component.onCompleted: Qt.callLater(overlay.drainLinks)
+
+    Connections {
+        target: Friends
+        function onLinkReceived(kind, id) {
+            Qt.callLater(overlay.drainLinks)
+        }
+        // A friend link that waited for the sign-in.
+        function onSessionChanged() {
+            if (Friends.signedIn && ShareFlow.pendingFriend.length > 0)
+                overlay.navigate("friends", {})
         }
     }
 
@@ -51,19 +99,12 @@ Item {
         onOpenRequested: id => overlay.navigate("instance", { id: id })
     }
 
-    Loader {
-        id: preview
-        anchors.fill: parent
-    }
 
     // Hooks for scripted runs of the lab host. The launcher never calls this.
     function lab(c) {
         switch (c.cmd) {
         case "friends":
-            if (c.what === "preview")
-                preview.source = c.on ? App.labRoot + c.file : ""
-            else
-                Friends.lab(c)
+            Friends.lab(c)
             break
         case "sharing": Sharing.lab(c); break
         case "share": {

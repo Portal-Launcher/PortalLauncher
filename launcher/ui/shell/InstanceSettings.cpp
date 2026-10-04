@@ -10,6 +10,8 @@
 #include "BaseInstance.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
+#include "ShellWindow.h"
+#include "SyncBackend.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "settings/SettingsObject.h"
@@ -46,7 +48,24 @@ const QStringList kJavaArgKeys = { QStringLiteral("JvmArgs"), QStringLiteral("Op
 
 }  // namespace
 
-InstanceSettings::InstanceSettings(QObject* parent) : QObject(parent) {}
+InstanceSettings::InstanceSettings(QObject* parent) : QObject(parent)
+{
+    if (Window* window = Window::active(); window && window->sync())
+        connect(window->sync(), &SettingsSyncBackend::optionsChanged, this, &InstanceSettings::syncOptOutChanged);
+}
+
+QVariantMap InstanceSettings::syncOptOut() const
+{
+    Window* window = Window::active();
+    return window && window->sync() && m_item ? window->sync()->optOutsFor(m_item->instanceId()) : QVariantMap();
+}
+
+void InstanceSettings::setSyncOptOut(const QString& key, bool out)
+{
+    Window* window = Window::active();
+    if (window && window->sync() && m_item)
+        window->sync()->setOptOut(m_item->instanceId(), key, out);
+}
 
 QObject* InstanceSettings::instance() const
 {

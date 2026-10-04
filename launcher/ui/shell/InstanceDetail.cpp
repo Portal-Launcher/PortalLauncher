@@ -118,6 +118,7 @@ bool InstanceDetail::has(const QString& name) const
         "gc",             // the launcher's optimized garbage collector arguments
         "javaChoice",     // pick a Java installation
         "maximized",      // start the game maximized (the launcher has no exclusive fullscreen)
+        "sync",           // settings sync: leave this instance out of a kind of setting (SettingsSync)
     };
     return real.contains(name);
 }

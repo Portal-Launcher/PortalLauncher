@@ -1,0 +1,11 @@
+shaderPack=ComplementaryShaders_v4.zip
+oldLighting=default
+oldHandLight=default
+tweakBlockDamage=false
+cloudShadow=true
+shadowClipFrustrum=true
+renderResMul=1.0
+shadowResMul=1.0
+handDepthMul=0.125
+normalMapEnabled=true
+specularMapEnabled=true

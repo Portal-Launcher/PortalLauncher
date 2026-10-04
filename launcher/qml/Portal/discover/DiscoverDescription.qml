@@ -110,8 +110,11 @@ Flickable {
                     Item {
                         id: figure
                         width: desc.mainWidth
-                        height: shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
-                        activeFocusOnTab: true
+                        // A picture that could not be had arrives as a single clear pixel and takes no room.
+                        readonly property bool blank: shot.status === Image.Ready && shot.implicitWidth <= 1
+                        height: blank ? 0 : shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
+                        visible: !blank
+                        activeFocusOnTab: !blank
 
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("Open picture")

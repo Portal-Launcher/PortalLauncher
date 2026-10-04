@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "ShareNotes.h"
+
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+
+namespace PortalSocial {
+
+QString ShareNotes::filePath(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral("portal-share.json"));
+}
+
+QByteArray ShareNotes::toJson() const
+{
+    QJsonArray files;
+    for (const SnapshotFile& file : snapshot) {
+        files.append(QJsonObject{ { "rel", file.rel },
+                                  { "sha1", file.sha1 },
+                                  { "size", static_cast<double>(file.size) },
+                                  { "source", file.source },
+                                  { "projectId", file.projectId },
+                                  { "name", file.name },
+                                  { "version", file.version } });
+    }
+    const QJsonObject root{ { "format", 1 },
+                            { "link", link },
+                            { "linkMadeAt", linkMadeAt },
+                            { "linkDays", linkDays },
+                            { "linkMaxUses", linkMaxUses },
+                            { "lastPushAt", lastPushAt },
+                            { "snapshotVersion", snapshotVersion },
+                            { "snapshot", files } };
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
+}
+
+ShareNotes ShareNotes::fromJson(const QByteArray& json)
+{
+    ShareNotes notes;
+    const QJsonObject root = QJsonDocument::fromJson(json).object();
+    notes.link = root.value(QStringLiteral("link")).toString();
+    notes.linkMadeAt = root.value(QStringLiteral("linkMadeAt")).toDouble();
+    notes.linkDays = root.value(QStringLiteral("linkDays")).toInt();
+    notes.linkMaxUses = root.value(QStringLiteral("linkMaxUses")).toInt();
+    notes.lastPushAt = root.value(QStringLiteral("lastPushAt")).toDouble();
+    notes.snapshotVersion = root.value(QStringLiteral("snapshotVersion")).toInt(-1);
+    for (const QJsonValue& value : root.value(QStringLiteral("snapshot")).toArray()) {
+        const QJsonObject object = value.toObject();
+        SnapshotFile file;
+        file.rel = object.value(QStringLiteral("rel")).toString();
+        file.sha1 = object.value(QStringLiteral("sha1")).toString();
+        file.size = static_cast<qint64>(object.value(QStringLiteral("size")).toDouble(-1));
+        file.source = object.value(QStringLiteral("source")).toString();
+        file.projectId = object.value(QStringLiteral("projectId")).toString();
+        file.name = object.value(QStringLiteral("name")).toString();
+        file.version = object.value(QStringLiteral("version")).toString();
+        if (!file.rel.isEmpty())
+            notes.snapshot.append(file);
+    }
+    return notes;
+}
+
+ShareNotes ShareNotes::load(const QString& instanceRoot)
+{
+    QFile file(filePath(instanceRoot));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return fromJson(file.readAll());
+}
+
+bool ShareNotes::save(const QString& instanceRoot) const
+{
+    QSaveFile file(filePath(instanceRoot));
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(toJson());
+    return file.commit();
+}
+
+void ShareNotes::remove(const QString& instanceRoot)
+{
+    QFile::remove(filePath(instanceRoot));
+}
+
+QList<SnapshotFile> snapshotOf(const QList<ManifestRow>& rows)
+{
+    QList<SnapshotFile> out;
+    for (const ManifestRow& row : rows) {
+        if (row.rel.isEmpty() || row.source == QLatin1String("disabled") || row.source == QLatin1String("blocked"))
+            continue;
+        SnapshotFile file;
+        file.rel = row.rel;
+        file.sha1 = row.sha1;
+        file.size = static_cast<qint64>(row.fileSize);
+        file.source = row.versionId.isEmpty() ? QStringLiteral("external") : QStringLiteral("modrinth:") + row.versionId;
+        file.projectId = row.projectId;
+        file.name = row.name;
+        file.version = row.version;
+        out.append(file);
+    }
+    return out;
+}
+
+}  // namespace PortalSocial

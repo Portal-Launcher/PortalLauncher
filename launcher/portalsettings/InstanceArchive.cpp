@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceArchive.h"
+
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include <algorithm>
+
+#include "FileSystem.h"
+#include "MMCZip.h"
+#include "archive/ArchiveWriter.h"
+
+namespace PortalSettings {
+
+QString archiveFolder(const QString& dataRoot)
+{
+    return FS::PathCombine(dataRoot, QStringLiteral("archives"));
+}
+
+QString archiveIdFor(const QString& instanceId)
+{
+    return QStringLiteral("ar-") + instanceId;
+}
+
+bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std::function<void(qint64, qint64)>& progress,
+                  const std::atomic_bool* cancel, QString* error)
+{
+    const QDir root(instanceRoot);
+    const QString folderName = QFileInfo(instanceRoot).fileName();
+
+    qint64 total = 0;
+    QList<QFileInfo> files;
+    QDirIterator it(instanceRoot, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        // The lock file of an open world cannot be read, and the instance is not running anyway.
+        if (it.fileName() == QLatin1String("session.lock"))
+            continue;
+        files.append(it.fileInfo());
+        total += it.fileInfo().size();
+    }
+
+    if (!FS::ensureFolderPathExists(QFileInfo(zipPath).absolutePath())) {
+        if (error)
+            *error = QObject::tr("Could not create the archive folder");
+        return false;
+    }
+    const QString partPath = zipPath + QStringLiteral(".part");
+    QFile::remove(partPath);
+
+    bool ok = true;
+    {
+        MMCZip::ArchiveWriter writer(partPath);
+        if (!writer.open()) {
+            if (error)
+                *error = QObject::tr("Could not create %1").arg(partPath);
+            return false;
+        }
+        qint64 done = 0;
+        for (const QFileInfo& info : files) {
+            if (cancel && cancel->load()) {
+                ok = false;
+                if (error)
+                    *error = QObject::tr("Stopped");
+                break;
+            }
+            const QString inside = folderName + QLatin1Char('/') + root.relativeFilePath(info.absoluteFilePath());
+            if (!writer.addFile(info.absoluteFilePath(), inside)) {
+                ok = false;
+                if (error)
+                    *error = QObject::tr("Could not add %1").arg(root.relativeFilePath(info.absoluteFilePath()));
+                break;
+            }
+            done += info.size();
+            if (progress)
+                progress(done, total);
+        }
+        if (!writer.close() && ok) {
+            ok = false;
+            if (error)
+                *error = QObject::tr("Could not finish writing the archive");
+        }
+    }
+    if (!ok) {
+        QFile::remove(partPath);
+        return false;
+    }
+    QFile::remove(zipPath);
+    if (!QFile::rename(partPath, zipPath)) {
+        QFile::remove(partPath);
+        if (error)
+            *error = QObject::tr("Could not move the finished archive into place");
+        return false;
+    }
+    return true;
+}
+
+namespace {
+
+QString infoPath(const ArchiveInfo& info)
+{
+    return QFileInfo(info.zipPath).absolutePath() + QLatin1Char('/') + info.archiveId + QStringLiteral(".json");
+}
+
+}  // namespace
+
+bool saveInfo(const ArchiveInfo& info, QString* error)
+{
+    const QJsonObject json{ { "archiveId", info.archiveId },
+                            { "name", info.name },
+                            { "iconKey", info.iconKey },
+                            { "loader", info.loader },
+                            { "mcVersion", info.mcVersion },
+                            { "group", info.group },
+                            { "folderName", info.folderName },
+                            { "instancesDir", info.instancesDir },
+                            { "zip", QFileInfo(info.zipPath).fileName() },
+                            { "originalBytes", static_cast<double>(info.originalBytes) },
+                            { "archivedAt", static_cast<double>(info.archivedAtMs) } };
+    QFile file(infoPath(info));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        if (error)
+            *error = QObject::tr("Could not write %1").arg(file.fileName());
+        return false;
+    }
+    file.write(QJsonDocument(json).toJson(QJsonDocument::Indented));
+    return true;
+}
+
+QList<ArchiveInfo> listArchives(const QString& folder)
+{
+    QList<ArchiveInfo> found;
+    const QDir dir(folder);
+    for (const QFileInfo& entry : dir.entryInfoList({ QStringLiteral("*.json") }, QDir::Files)) {
+        QFile file(entry.absoluteFilePath());
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
+        ArchiveInfo info;
+        info.archiveId = json.value("archiveId").toString();
+        info.zipPath = dir.absoluteFilePath(json.value("zip").toString());
+        const QFileInfo zip(info.zipPath);
+        // A description without its zip is a leftover, not an archive.
+        if (info.archiveId.isEmpty() || !zip.isFile())
+            continue;
+        info.name = json.value("name").toString();
+        info.iconKey = json.value("iconKey").toString();
+        info.loader = json.value("loader").toString();
+        info.mcVersion = json.value("mcVersion").toString();
+        info.group = json.value("group").toString();
+        info.folderName = json.value("folderName").toString();
+        info.instancesDir = json.value("instancesDir").toString();
+        info.originalBytes = static_cast<qint64>(json.value("originalBytes").toDouble());
+        info.archivedAtMs = static_cast<qint64>(json.value("archivedAt").toDouble());
+        info.bytes = zip.size();
+        found.append(info);
+    }
+    std::sort(found.begin(), found.end(), [](const ArchiveInfo& a, const ArchiveInfo& b) { return a.archivedAtMs > b.archivedAtMs; });
+    return found;
+}
+
+QStringList filesOfArchive(const ArchiveInfo& info)
+{
+    return { info.zipPath, infoPath(info) };
+}
+
+bool restoreArchive(const ArchiveInfo& info, QString* error)
+{
+    const QString target = FS::PathCombine(info.instancesDir, info.folderName);
+    if (info.folderName.isEmpty() || info.folderName.contains(QLatin1Char('/')) || info.folderName.contains(QLatin1Char('\\')) ||
+        info.folderName == QLatin1String("..")) {
+        if (error)
+            *error = QObject::tr("The archive does not say where the instance belongs");
+        return false;
+    }
+    if (QFileInfo::exists(target)) {
+        if (error)
+            *error = QObject::tr("A folder named %1 is already there").arg(info.folderName);
+        return false;
+    }
+    if (!QDir(info.instancesDir).exists()) {
+        if (error)
+            *error = QObject::tr("The folder %1 is not there any more").arg(QDir::toNativeSeparators(info.instancesDir));
+        return false;
+    }
+    const auto extracted = MMCZip::extractDir(info.zipPath, info.instancesDir);
+    if (!extracted || !QFileInfo(target).isDir()) {
+        // Do not leave half an instance behind.
+        FS::deletePath(target);
+        if (error)
+            *error = QObject::tr("The archive could not be unpacked");
+        return false;
+    }
+    for (const QString& path : filesOfArchive(info))
+        QFile::remove(path);
+    return true;
+}
+
+}  // namespace PortalSettings

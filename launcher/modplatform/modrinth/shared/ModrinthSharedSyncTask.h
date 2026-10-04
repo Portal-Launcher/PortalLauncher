@@ -33,6 +33,8 @@ class ModrinthSharedSyncTask : public Task {
     ~ModrinthSharedSyncTask() override = default;
 
     bool updated() const { return m_updated; }
+    /** The caller already showed what the update adds and the user agreed, so the task does not ask again. */
+    void setExternalFilesConfirmed(bool confirmed) { m_externalConfirmed = confirmed; }
     QStringList changeLog() const { return m_changeLog; }
     bool abort() override;
 
@@ -69,6 +71,7 @@ class ModrinthSharedSyncTask : public Task {
 
     MinecraftInstance* m_instance = nullptr;
     bool m_soft = false;
+    bool m_externalConfirmed = false;
     bool m_updated = false;
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;

@@ -14,6 +14,10 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "ContentImageProvider.h"
+#include "DiscoverBackend.h"
+#include "DiscoverImageProvider.h"
+#include "DiscoverJob.h"
+#include "DiscoverList.h"
 #include "IconImageProvider.h"
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
@@ -26,9 +30,14 @@
 #include "ShellSetup.h"
 #include "ShellStore.h"
 #include "WardrobeBackend.h"
+#include "SyncBackend.h"
 #include "WindowFrame.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
+#include "SettingsBackend.h"
+#include "SettingsRuntime.h"
+#include "SettingsStorage.h"
+#include "FriendsBackend.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -74,6 +83,7 @@ void registerBackend()
     qmlRegisterSingletonType<Catalog>(uri, 1, 0, "Catalog", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->catalog() : nullptr); });
     qmlRegisterSingletonType<Setup>(uri, 1, 0, "Setup", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->setup() : nullptr); });
     qmlRegisterSingletonType<WardrobeBackend>(uri, 1, 0, "Wardrobe", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wardrobe() : nullptr); });
+    qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
@@ -82,6 +92,25 @@ void registerBackend()
     qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });
     // The skin viewer, the editor document and the stills the wardrobe page draws with (import Portal.Skin).
     SkinKit::registerTypes();
+    qmlRegisterSingletonType<Settings>(uri, 1, 0, "Settings", [](QQmlEngine* engine, QJSEngine*) -> QObject* {
+        Settings* settings = Window::active() ? Window::active()->settings() : nullptr;
+        // A new language has to reach the text in this engine.
+        if (settings)
+            settings->setEngine(engine);
+        return lend(settings);
+    });
+    qmlRegisterSingletonType<Storage>(uri, 1, 0, "Storage", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->storage() : nullptr); });
+    qmlRegisterSingletonType<Runtime>(uri, 1, 0, "Runtime", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->runtime() : nullptr); });
+    Friends::registerTypes(uri);
+    // Discover is made the first time something asks for it, and lives as long as its window.
+    qmlRegisterSingletonType<Discover>(uri, 1, 0, "Discover", [](QQmlEngine*, QJSEngine*) -> QObject* {
+        Window* window = Window::active();
+        if (window && window->app() && (!Discover::active() || Discover::active()->parent() != window))
+            new Discover(window->library(), window->app(), window);
+        return lend(Discover::active());
+    });
+    qmlRegisterUncreatableType<DiscoverJob>(uri, 1, 0, "DiscoverJob", QStringLiteral("Jobs come from Discover"));
+    qmlRegisterUncreatableType<DiscoverList>(uri, 1, 0, "DiscoverList", QStringLiteral("The results come from Discover"));
 }
 
 }  // namespace
@@ -125,6 +154,12 @@ bool Window::load()
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
     m_feed = new Feed(m_library, m_app, this);
+    m_settings = new Settings(m_app, m_library, this);
+    m_storage = new Storage(m_app, m_library, this);
+    m_runtime = new Runtime(this);
+    m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
+    connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
+    m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN
@@ -136,6 +171,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
+    m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

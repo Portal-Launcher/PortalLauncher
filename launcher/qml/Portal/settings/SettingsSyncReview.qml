@@ -30,7 +30,9 @@ Dialog {
             for (const change of changes)
                 out.push({ kind: "change", change: change })
             if (group.unsupported.length > 0)
-                out.push({ kind: "note", group: group })
+                out.push({ kind: "note", which: "unsupported", group: group })
+            if ((group.left ?? []).length > 0)
+                out.push({ kind: "note", which: "left", group: group })
         }
         return out
     }
@@ -182,6 +184,7 @@ Dialog {
                 readonly property bool ticked: kind === "change" ? SettingsSync.skipped[modelData.change.changeId] !== true
                                              : kind === "instance" ? modelData.ids.every(id => SettingsSync.skipped[id] !== true) : false
                 readonly property string noteText: kind !== "note" ? ""
+                    : modelData.which === "left" ? qsTr("Also left alone: %1").arg(modelData.group.left.join(" "))
                     : (modelData.group.unsupported.length === 1
                        ? qsTr("Left alone, because Minecraft %1 does not have it: %2").arg(modelData.group.mcVersion)
                        : qsTr("Left alone, because Minecraft %1 does not have them: %2").arg(modelData.group.mcVersion)).arg(modelData.group.unsupported.join(", "))

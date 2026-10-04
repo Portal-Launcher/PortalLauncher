@@ -2,6 +2,7 @@
 #include <QDir>
 
 #include "Application.h"
+#include "discover/DiscoverPrompts.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
@@ -9,6 +10,8 @@
 
 InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& old_name, const QString& new_name)
 {
+    if (auto* prompts = Discovery::Prompts::active())
+        return prompts->takeNewName(old_name, new_name) ? InstanceNameChange::ShouldChange : InstanceNameChange::ShouldKeep;
     auto dialog =
         CustomMessageBox::selectable(parent, QObject::tr("Change instance name"),
                                      QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\n"
@@ -25,6 +28,8 @@ InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& ol
 
 ShouldUpdate askIfShouldUpdate(QWidget* parent, QString original_version_name)
 {
+    if (auto* prompts = Discovery::Prompts::active())
+        return prompts->updateExisting(original_version_name) ? ShouldUpdate::Update : ShouldUpdate::SkipUpdating;
     if (APPLICATION->settings()->get("SkipModpackUpdatePrompt").toBool())
         return ShouldUpdate::SkipUpdating;
 
@@ -86,6 +91,9 @@ InstanceTask::InstanceTask() : Task(), InstanceName() {}
 
 ShouldDeleteSaves askIfShouldDeleteSaves(QWidget* parent)
 {
+    // An update started from Discover never takes worlds away.
+    if (Discovery::Prompts::active())
+        return ShouldDeleteSaves::No;
     auto dialog = CustomMessageBox::selectable(parent, QObject::tr("Delete Existing Save Files"),
                                                QObject::tr("An earlier version of this mod pack installed save files.\n"
                                                            "Would you like to remove those existing saves as part of this update?"),

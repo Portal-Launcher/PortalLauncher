@@ -157,14 +157,14 @@ Item {
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
             text: row.presence === "playing" ? row.playing
                 : row.presence === "online" ? qsTr("Online")
-                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : qsTr("Offline")
+                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
             role: "small"
             color: row.presence === "playing" ? Theme.textMuted : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
             id: timeLabel
-            visible: row.presence === "playing"
+            visible: row.presence === "playing" && Friends.capabilities.presenceSince
             text: Social.duration(row.since)
             role: "small"
             tabular: true

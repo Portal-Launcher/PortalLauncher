@@ -123,6 +123,7 @@ Item {
             Button {
                 id: copyButton
                 objectName: "shareCopy"
+                enabled: pane.pack !== null && pane.pack.link.length > 0
                 anchors.right: parent.right
                 anchors.rightMargin: 5
                 anchors.verticalCenter: parent.verticalCenter
@@ -137,8 +138,11 @@ Item {
         Item { width: 1; height: 8 }
         Label {
             width: parent.width
-            text: pane.linkChanged ? qsTr("This is a new link. The one you had before no longer works.")
-                : pane.pack ? qsTr("Anyone with the link can join until it runs out. Expires %1, used %2 of %3 times.").arg(Social.until(pane.pack.linkExpires)).arg(pane.pack.linkUses).arg(pane.pack.linkMaxUses) : ""
+            text: !pane.pack ? ""
+                : pane.pack.link.length === 0 ? qsTr("There is no link yet. Pick how long one should last and it is made.")
+                : pane.linkChanged ? qsTr("This is a new link. One you handed out before keeps working until it runs out.")
+                : pane.pack.linkExpires > 0 ? qsTr("Anyone with the link can join until it runs out. Expires %1, good for %2.").arg(Social.until(pane.pack.linkExpires)).arg(Format.count(pane.pack.linkMaxUses, qsTr("1 use"), qsTr("%1 uses")))
+                : qsTr("Anyone with the link can join until it runs out.")
             role: "small"
             color: pane.linkChanged ? Theme.accentText : Theme.textMuted
             wrapMode: Text.WordWrap
@@ -224,7 +228,7 @@ Item {
         Label {
             visible: pane.showJoined && pane.joined.length === 0
             width: parent.width
-            text: qsTr("Nobody yet. People appear here the moment they join.")
+            text: qsTr("Nobody yet. People appear here once they have joined.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "minecraft/sync/SyncStore.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QUrl>
+
+#include "minecraft/sync/SyncRules.h"
+
+namespace Sync {
+
+namespace {
+
+constexpr int FormatVersion = 1;
+
+enum class JsonRead { Missing, Ok, Damaged };
+
+QString timeText(const QDateTime& when)
+{
+    return when.toUTC().toString(Qt::ISODateWithMs);
+}
+
+QDateTime timeFrom(const QJsonValue& value)
+{
+    return QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
+}
+
+JsonRead readObject(const QString& path, QJsonObject& object)
+{
+    QFile file(path);
+    if (!file.exists())
+        return JsonRead::Missing;
+    if (!file.open(QIODevice::ReadOnly))
+        return JsonRead::Damaged;
+    QJsonParseError parse;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parse);
+    if (parse.error != QJsonParseError::NoError || !doc.isObject())
+        return JsonRead::Damaged;
+    object = doc.object();
+    // a file from a newer launcher may mean things we would get wrong, so it is not ours to read either
+    const int version = object.value(QLatin1String("formatVersion")).toInt(-1);
+    return version >= 1 && version <= FormatVersion ? JsonRead::Ok : JsonRead::Damaged;
+}
+
+bool writeObject(const QString& path, const QJsonObject& object, QString* error)
+{
+    QString problem;
+    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
+        problem = QStringLiteral("could not create the folder");
+    } else {
+        QSaveFile file(path);
+        const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Indented);
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+            problem = file.errorString();
+    }
+    if (problem.isEmpty())
+        return true;
+    if (error)
+        *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), problem);
+    return false;
+}
+
+// keep the evidence, but out of the way of the next save
+void setAside(const QString& path)
+{
+    const QString bad = path + QLatin1String(".bad");
+    QFile::remove(bad);
+    QFile::copy(path, bad);
+}
+
+QJsonObject toJson(const Participant& instance)
+{
+    return {
+        { QLatin1String("id"), instance.id },
+        { QLatin1String("name"), instance.name },
+        { QLatin1String("gameDir"), instance.gameDir },
+        { QLatin1String("minecraftVersion"), instance.minecraftVersion },
+    };
+}
+
+Participant participantFrom(const QJsonObject& object)
+{
+    Participant instance;
+    instance.id = object.value(QLatin1String("id")).toString();
+    instance.name = object.value(QLatin1String("name")).toString();
+    instance.gameDir = object.value(QLatin1String("gameDir")).toString();
+    instance.minecraftVersion = object.value(QLatin1String("minecraftVersion")).toString();
+    return instance;
+}
+
+QJsonObject toJson(const Change& change)
+{
+    QJsonObject object{
+        { QLatin1String("file"), change.file },
+        { QLatin1String("key"), change.key },
+        { QLatin1String("category"), categoryId(change.category) },
+        { QLatin1String("from"), change.from },
+        { QLatin1String("to"), change.to },
+    };
+    if (change.additions != 0)
+        object.insert(QLatin1String("additions"), change.additions);
+    return object;
+}
+
+Change changeFrom(const QJsonObject& object)
+{
+    Change change;
+    change.file = object.value(QLatin1String("file")).toString();
+    change.key = object.value(QLatin1String("key")).toString();
+    change.category = categoryFromId(object.value(QLatin1String("category")).toString());
+    change.from = object.value(QLatin1String("from")).toString();
+    change.to = object.value(QLatin1String("to")).toString();
+    change.additions = object.value(QLatin1String("additions")).toInt();
+    return change;
+}
+
+QJsonObject toJson(const HistoryEntry& entry)
+{
+    QJsonArray changes;
+    for (const Change& change : entry.changes)
+        changes.append(toJson(change));
+    QJsonArray files;
+    for (const BackedUpFile& file : entry.files) {
+        files.append(QJsonObject{
+            { QLatin1String("file"), file.file },
+            { QLatin1String("existedBefore"), file.existedBefore },
+            { QLatin1String("hashAfter"), QString::fromLatin1(file.hashAfter.toHex()) },
+        });
+    }
+    return {
+        { QLatin1String("id"), entry.id },
+        { QLatin1String("when"), timeText(entry.when) },
+        { QLatin1String("instance"), toJson(entry.instance) },
+        { QLatin1String("backupDir"), entry.backupDir },
+        { QLatin1String("undone"), entry.undone },
+        { QLatin1String("changes"), changes },
+        { QLatin1String("files"), files },
+    };
+}
+
+HistoryEntry historyFrom(const QJsonObject& object)
+{
+    HistoryEntry entry;
+    entry.id = object.value(QLatin1String("id")).toString();
+    entry.when = timeFrom(object.value(QLatin1String("when")));
+    entry.instance = participantFrom(object.value(QLatin1String("instance")).toObject());
+    entry.backupDir = object.value(QLatin1String("backupDir")).toString();
+    entry.undone = object.value(QLatin1String("undone")).toBool();
+    const QJsonArray changes = object.value(QLatin1String("changes")).toArray();
+    for (const QJsonValue& change : changes)
+        entry.changes.append(changeFrom(change.toObject()));
+    const QJsonArray files = object.value(QLatin1String("files")).toArray();
+    for (const QJsonValue& value : files) {
+        const QJsonObject file = value.toObject();
+        BackedUpFile backedUp;
+        backedUp.file = file.value(QLatin1String("file")).toString();
+        backedUp.existedBefore = file.value(QLatin1String("existedBefore")).toBool(true);
+        backedUp.hashAfter = QByteArray::fromHex(file.value(QLatin1String("hashAfter")).toString().toLatin1());
+        entry.files.append(backedUp);
+    }
+    return entry;
+}
+
+}  // namespace
+
+SyncStore::SyncStore(const QString& dir) : m_dir(dir) {}
+
+QString SyncStore::filePath() const
+{
+    return QDir(m_dir).filePath(QStringLiteral("settings-sync.json"));
+}
+
+QString SyncStore::blobPath(const QString& file) const
+{
+    return QDir(m_dir).filePath(QLatin1String("files/") + file);
+}
+
+QString SyncStore::snapshotPath(const QString& instanceId) const
+{
+    // Instance ids are folder names. Percent-encoding keeps them readable and
+    // legal as file names; anything unreasonably long gets a hash instead.
+    QString name = QString::fromLatin1(QUrl::toPercentEncoding(instanceId));
+    if (name.isEmpty() || name.size() > 100)
+        name = QString::fromLatin1(QCryptographicHash::hash(instanceId.toUtf8(), QCryptographicHash::Sha1).toHex());
+    return QDir(m_dir).filePath(QLatin1String("snapshots/instance-") + name + QLatin1String(".json"));
+}
+
+SyncStore::LoadState SyncStore::load()
+{
+    m_values.clear();
+    m_history.clear();
+
+    QJsonObject root;
+    switch (readObject(filePath(), root)) {
+        case JsonRead::Missing:
+            m_state = LoadState::Empty;
+            return m_state;
+        case JsonRead::Damaged:
+            setAside(filePath());
+            m_state = LoadState::Recovered;
+            return m_state;
+        case JsonRead::Ok:
+            break;
+    }
+
+    const QJsonObject files = root.value(QLatin1String("values")).toObject();
+    for (auto file = files.constBegin(); file != files.constEnd(); ++file) {
+        const QJsonObject keys = file.value().toObject();
+        QHash<QString, StoredValue>& target = m_values[file.key()];
+        target.reserve(keys.size());
+        for (auto key = keys.constBegin(); key != keys.constEnd(); ++key) {
+            const QJsonObject object = key.value().toObject();
+            StoredValue value;
+            value.value = object.value(QLatin1String("value")).toString();
+            value.sourceId = object.value(QLatin1String("sourceId")).toString();
+            value.sourceName = object.value(QLatin1String("sourceName")).toString();
+            value.sourceVersion = object.value(QLatin1String("sourceVersion")).toString();
+            value.updatedAt = timeFrom(object.value(QLatin1String("updatedAt")));
+            target.insert(key.key(), value);
+        }
+    }
+
+    const QJsonArray history = root.value(QLatin1String("history")).toArray();
+    for (const QJsonValue& entry : history)
+        m_history.append(historyFrom(entry.toObject()));
+
+    m_state = LoadState::Loaded;
+    return m_state;
+}
+
+bool SyncStore::save(QString* error) const
+{
+    QJsonObject files;
+    for (auto file = m_values.constBegin(); file != m_values.constEnd(); ++file) {
+        QJsonObject keys;
+        for (auto key = file->constBegin(); key != file->constEnd(); ++key) {
+            keys.insert(key.key(), QJsonObject{
+                                       { QLatin1String("value"), key->value },
+                                       { QLatin1String("sourceId"), key->sourceId },
+                                       { QLatin1String("sourceName"), key->sourceName },
+                                       { QLatin1String("sourceVersion"), key->sourceVersion },
+                                       { QLatin1String("updatedAt"), timeText(key->updatedAt) },
+                                   });
+        }
+        files.insert(file.key(), keys);
+    }
+
+    QJsonArray history;
+    for (const HistoryEntry& entry : m_history)
+        history.append(toJson(entry));
+
+    const QJsonObject root{
+        { QLatin1String("formatVersion"), FormatVersion },
+        { QLatin1String("values"), files },
+        { QLatin1String("history"), history },
+    };
+    return writeObject(filePath(), root, error);
+}
+
+const StoredValue* SyncStore::find(const QString& file, const QString& key) const
+{
+    const auto values = m_values.constFind(file);
+    if (values == m_values.constEnd())
+        return nullptr;
+    const auto value = values->constFind(key);
+    return value == values->constEnd() ? nullptr : &*value;
+}
+
+const QHash<QString, StoredValue>& SyncStore::valuesFor(const QString& file) const
+{
+    static const QHash<QString, StoredValue> none;
+    const auto values = m_values.constFind(file);
+    return values == m_values.constEnd() ? none : *values;
+}
+
+void SyncStore::put(const QString& file, const QString& key, const StoredValue& value)
+{
+    m_values[file].insert(key, value);
+}
+
+Snapshot SyncStore::loadSnapshot(const QString& instanceId) const
+{
+    Snapshot snapshot;
+    const QString path = snapshotPath(instanceId);
+    QJsonObject root;
+    switch (readObject(path, root)) {
+        case JsonRead::Missing:
+            return snapshot;
+        case JsonRead::Damaged:
+            // Without a baseline nothing this instance has counts as a change,
+            // so the worst a lost snapshot can do is drop one session's edits.
+            setAside(path);
+            return snapshot;
+        case JsonRead::Ok:
+            break;
+    }
+    const QJsonObject files = root.value(QLatin1String("values")).toObject();
+    for (auto file = files.constBegin(); file != files.constEnd(); ++file) {
+        const QJsonObject keys = file.value().toObject();
+        QHash<QString, QString>& target = snapshot[file.key()];
+        target.reserve(keys.size());
+        for (auto key = keys.constBegin(); key != keys.constEnd(); ++key)
+            target.insert(key.key(), key.value().toString());
+    }
+    return snapshot;
+}
+
+bool SyncStore::saveSnapshot(const QString& instanceId, const Snapshot& snapshot, QString* error) const
+{
+    QJsonObject files;
+    for (auto file = snapshot.constBegin(); file != snapshot.constEnd(); ++file) {
+        QJsonObject keys;
+        for (auto key = file->constBegin(); key != file->constEnd(); ++key)
+            keys.insert(key.key(), key.value());
+        files.insert(file.key(), keys);
+    }
+    const QJsonObject root{
+        { QLatin1String("formatVersion"), FormatVersion },
+        { QLatin1String("instanceId"), instanceId },
+        { QLatin1String("values"), files },
+    };
+    return writeObject(snapshotPath(instanceId), root, error);
+}
+
+void SyncStore::removeSnapshot(const QString& instanceId) const
+{
+    QFile::remove(snapshotPath(instanceId));
+}
+
+}  // namespace Sync

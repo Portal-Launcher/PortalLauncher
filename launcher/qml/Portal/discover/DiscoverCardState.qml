@@ -13,8 +13,9 @@ QtObject {
 
     readonly property bool pack: hit !== null && hit.type === "modpack"
     readonly property string target: pack ? "" : contextId
-    readonly property var job: hit ? Discover.jobFor(hit.id, target) : null
-    readonly property var info: hit ? Discover.status(hit.id, target) : ({ state: "available", count: 0 })
+    // The backend's answers are function calls; `queue` and `revision` say when to ask again.
+    readonly property var job: Discover.queue.length > 0 && hit ? Discover.jobFor(hit.id, target) : null
+    readonly property var info: Discover.revision >= 0 && hit ? Discover.status(hit.id, target) : ({ state: "available", count: 0 })
 
     // install, pick, installed, update, incompatible, queued, working, blocked, failed
     readonly property string kind: {
@@ -27,8 +28,8 @@ QtObject {
     readonly property bool actionable: kind === "install" || kind === "pick" || kind === "update"
     // Pressing the main button does something other than retry.
     readonly property bool primary: actionable || kind === "blocked"
-    readonly property var plan: hit !== null && actionable && !(pack && kind === "update") ? Discover.plan(hit.id, target, "") : null
-    readonly property var requires: plan ? plan.requires.map(r => r.title) : []
+    readonly property var plan: Discover.revision >= 0 && hit !== null && actionable && !(pack && kind === "update") ? Discover.plan(hit.id, target, "") : null
+    readonly property var requires: plan ? plan.requires.map(r => r.title).filter(t => t !== "") : []
     readonly property int ownedCount: info.count || 0
     readonly property bool justAdded: job !== null && job.phase === "done" && job.kind === "install" && !pack && contextId === ""
     readonly property bool packUpdate: pack && kind === "update"

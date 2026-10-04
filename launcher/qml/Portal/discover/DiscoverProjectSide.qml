@@ -67,6 +67,10 @@ Rectangle {
         color: Theme.line
     }
 
+    function known(state) {
+        return state === "required" || state === "optional" || state === "unsupported"
+    }
+
     function sideText(state) {
         return state === "required" ? qsTr("Required") : state === "optional" ? qsTr("Optional") : qsTr("Not used")
     }
@@ -109,12 +113,15 @@ Rectangle {
         Fact {
             iconName: "monitor"
             label: qsTr("On the client")
+            // CurseForge does not say which side a project runs on.
+            visible: side.hit !== null && side.known(side.hit.clientSide)
             value: side.hit ? side.sideText(side.hit.clientSide) : ""
             tone: side.hit && side.hit.clientSide === "unsupported" ? Theme.textDim : Theme.text
         }
         Fact {
             iconName: "server"
             label: qsTr("On a server")
+            visible: side.hit !== null && side.known(side.hit.serverSide)
             value: side.hit ? side.sideText(side.hit.serverSide) : ""
             tone: side.hit && side.hit.serverSide === "unsupported" ? Theme.textDim : Theme.text
         }
@@ -127,6 +134,7 @@ Rectangle {
         Fact {
             iconName: "scale"
             label: qsTr("License")
+            visible: side.hit !== null && side.hit.license !== ""
             value: side.hit ? side.hit.license : ""
         }
         Fact {
