@@ -45,7 +45,7 @@ Item {
                 : step.job.phase === "linking" || step.job.phase === "done" ? qsTr("Creating the invite link")
                 : step.failed ? qsTr("Upload stopped")
                 : step.job.phase === "cancelled" ? qsTr("Upload cancelled")
-                : Format.count(step.job.fileCount, qsTr("Uploading 1 file"), qsTr("Uploading %1 files"))
+                : step.job.fileCount === 0 ? qsTr("Publishing the pack") : Format.count(step.job.fileCount, qsTr("Uploading 1 file"), qsTr("Uploading %1 files"))
             role: "heading"
             color: step.failed ? Theme.danger : Theme.text
         }
@@ -72,16 +72,17 @@ Item {
 
         Label {
             y: 54
-            text: qsTr("%1 of %2").arg(Social.bytes(step.job.sent)).arg(Social.bytes(step.job.total)) + "  /  " + qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount)
+            text: qsTr("%1 of %2 files").arg(step.job.doneCount).arg(step.job.fileCount) + (step.job.total > 0 ? "  /  " + Social.bytes(step.job.total) : "")
             role: "small"
             tabular: true
             color: Theme.textMuted
         }
         Label {
-            visible: step.job.phase === "uploading"
+            visible: step.job.active
             anchors.right: parent.right
             y: 54
-            text: Social.speed(step.job.speed) + "  /  " + Social.timeLeft(step.job.secondsLeft)
+            // What the push itself says it is doing; it has no speed or time left to offer.
+            text: step.job.stage
             role: "small"
             tabular: true
             color: Theme.textMuted
@@ -124,8 +125,7 @@ Item {
             }
             Label {
                 width: parent.width
-                text: step.job.doneCount === 0 ? qsTr("Nothing was lost. Retry starts this file again.")
-                    : Format.count(step.job.doneCount, qsTr("1 file is already up and stays there. Retry carries on from where it stopped."), qsTr("%1 files are already up and stay there. Retry carries on from where it stopped."))
+                text: qsTr("Nothing is shared yet. Retry sends the files again.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
@@ -295,7 +295,7 @@ Item {
             anchors.right: cancel.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload carries on.")
+            text: (step.job.skippedDisabled > 0 ? Format.count(step.job.skippedDisabled, qsTr("1 disabled mod is left out."), qsTr("%1 disabled mods are left out.")) + " " : "") + (step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload carries on."))
             role: "small"
             color: Theme.textMuted
         }

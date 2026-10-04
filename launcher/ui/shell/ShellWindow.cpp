@@ -29,6 +29,7 @@
 #include "WindowFrame.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
+#include "FriendsBackend.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -82,6 +83,7 @@ void registerBackend()
     qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });
     // The skin viewer, the editor document and the stills the wardrobe page draws with (import Portal.Skin).
     SkinKit::registerTypes();
+    Friends::registerTypes(uri);
 }
 
 }  // namespace

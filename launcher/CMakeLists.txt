@@ -1369,6 +1369,45 @@ if (Launcher_UI_DRIVER)
     )
 endif()
 
+# Friends and sharing for the new window: what Modrinth's replies mean, the links the launcher is
+# started with, and the page's backend on top of the shared-instance code.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsocial/ManifestScan.cpp
+    portalsocial/ManifestScan.h
+    portalsocial/PackState.cpp
+    portalsocial/PackState.h
+    portalsocial/ShareNotes.cpp
+    portalsocial/ShareNotes.h
+    portalsocial/SocialApi.h
+    portalsocial/SocialApiLive.cpp
+    portalsocial/SocialJson.cpp
+    portalsocial/SocialJson.h
+    portalsocial/SocialLink.cpp
+    portalsocial/SocialLink.h
+    ui/shell/FriendsBackend.cpp
+    ui/shell/FriendsBackend.h
+    ui/shell/FriendsJoin.cpp
+    ui/shell/FriendsJoin.h
+    ui/shell/FriendsLinks.cpp
+    ui/shell/FriendsLinks.h
+    ui/shell/FriendsManifest.cpp
+    ui/shell/FriendsManifest.h
+    ui/shell/FriendsPackInvite.h
+    ui/shell/FriendsSharing.cpp
+    ui/shell/FriendsSharing.h
+    ui/shell/FriendsView.cpp
+    ui/shell/FriendsView.h
+)
+# The stand-in for Modrinth that answers from replies that were written down. Scripted runs only.
+if (Launcher_UI_DRIVER)
+    set(LAUNCHER_SOURCES
+        ${LAUNCHER_SOURCES}
+        portalsocial/SocialApiRecorded.cpp
+        portalsocial/SocialApiRecorded.h
+    )
+endif()
+
 if (NOT Apple)
     set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}

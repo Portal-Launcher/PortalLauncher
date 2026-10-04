@@ -178,6 +178,10 @@ void ModrinthSharedPublishTask::executeTask()
     }
     if (m_configSpecOverride)
         m_attachment.configSpec = *m_configSpecOverride;
+    if (m_optionalOverride) {
+        m_attachment.optionalProjects = m_optionalProjects;
+        m_attachment.optionalFiles = m_optionalFiles;
+    }
 
     auto profile = m_instance->getPackProfile();
     const ComponentPtr minecraft = profile->getComponent("net.minecraft");

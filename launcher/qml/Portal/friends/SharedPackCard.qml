@@ -17,11 +17,11 @@ Item {
 
     signal openRequested(string instanceId)
 
-    readonly property var instance: pack ? Library.byId(pack.instanceId) : null
+    readonly property var instance: Library.revision >= 0 && pack ? Library.byId(pack.instanceId) : null
     readonly property bool owner: pack !== null && pack.role === "owner"
     readonly property bool pending: pack !== null && (owner ? pack.changeCount > 0 : pack.updateAvailable)
     readonly property bool working: pack !== null && pack.busy.length > 0
-    readonly property bool showHealth: owner && pack !== null && pack.health.total > 0
+    readonly property bool showHealth: owner && pack !== null && Sharing.capabilities.memberVersions && pack.health.total > 0
     readonly property string healthTone: pack ? Social.healthTone(pack.health) : "good"
     readonly property color healthInk: healthTone === "crashed" ? Theme.danger : healthTone === "behind" ? Theme.warning : Theme.positive
 
@@ -40,7 +40,7 @@ Item {
 
     Accessible.role: Accessible.Grouping
     Accessible.name: pack ? pack.name : ""
-    Accessible.description: pack ? (owner ? qsTr("Shared by you") : qsTr("Shared by %1").arg(pack.ownerName)) : ""
+    Accessible.description: !pack ? "" : owner ? qsTr("Shared by you") : pack.ownerName.length > 0 ? qsTr("Shared by %1").arg(pack.ownerName) : qsTr("Shared with you")
     Accessible.onPressAction: card.manage()
 
     Keys.onPressed: event => {
@@ -121,9 +121,16 @@ Item {
                 if (!card.pack)
                     return ""
                 if (card.owner)
-                    return qsTr("Pushed %1").arg(Social.ago(card.pack.lastPush))
-                return card.pack.updateAvailable ? qsTr("%1 pushed %2").arg(card.pack.ownerName).arg(Social.ago(card.pack.update.pushedAt))
-                                                 : qsTr("By %1, %2").arg(card.pack.ownerName).arg(Social.ago(card.pack.lastPush))
+                    return card.pack.lastPush > 0 ? qsTr("Pushed %1").arg(Social.ago(card.pack.lastPush)) : qsTr("Version %1").arg(card.pack.version)
+                const by = card.pack.ownerName
+                if (card.pack.updateAvailable) {
+                    if (card.pack.update.firstInstall)
+                        return qsTr("Not downloaded yet")
+                    if (card.pack.update.pushedAt > 0)
+                        return by.length > 0 ? qsTr("%1 pushed %2").arg(by).arg(Social.ago(card.pack.update.pushedAt)) : qsTr("Pushed %1").arg(Social.ago(card.pack.update.pushedAt))
+                    return by.length > 0 ? qsTr("%1 pushed an update").arg(by) : qsTr("An update is waiting")
+                }
+                return by.length > 0 ? qsTr("By %1").arg(by) : qsTr("Joined")
             }
             role: "small"
             color: Theme.textDim
@@ -233,8 +240,8 @@ Item {
                 if (card.working)
                     return Math.round(card.pack.progress * 100) + "%"
                 if (card.owner)
-                    return card.pack.changeCount > 0 ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("All pushed")
-                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : qsTr("Up to date")
+                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
+                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"
             tabular: true
