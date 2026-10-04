@@ -5,7 +5,9 @@
 #include "ui/shell/InstanceDetail.h"
 #include "ui/shell/InstanceGame.h"
 #include "ui/shell/InstanceGoodSets.h"
+#include "minecraft/runtime/LaunchStore.h"
 #include "ui/shell/InstanceHealth.h"
+#include "ui/shell/InstancePerformance.h"
 #include "ui/shell/InstancePins.h"
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceSharing.h"
@@ -14,6 +16,7 @@
 using Portal::InstanceDetail;
 using Portal::InstanceGame;
 using Portal::InstanceHealth;
+using Portal::InstancePerformance;
 using Portal::InstanceSettings;
 using Portal::InstanceSharing;
 using Portal::InstanceTransfer;
@@ -395,6 +398,35 @@ class InstanceLeftoversTest : public QObject {
         QVERIFY(!InstanceSettings::environmentNameProblem("A=B").isEmpty());
         QVERIFY(!InstanceSettings::environmentNameProblem("TWO WORDS").isEmpty());
         QVERIFY(!InstanceSettings::environmentNameProblem("1ST").isEmpty());
+    }
+
+    // ---- the performance card
+
+    void theCardShowsWhatTheRuntimeTimed()
+    {
+        auto launch = [](qint64 millis, bool complete, int minutesAgo) {
+            Runtime::LaunchRecord record;
+            record.when = QDateTime::fromMSecsSinceEpoch(1790000000000LL - minutesAgo * 60000LL);
+            record.totalMillis = millis;
+            record.complete = complete;
+            return record;
+        };
+        // Nothing timed, nothing shown.
+        QCOMPARE(InstancePerformance::factsFrom({}), InstancePerformance::Facts());
+        QCOMPARE(InstancePerformance::factsFrom({ launch(9000, false, 5) }).startupSeconds, 0);
+
+        // One launch: its time, and nothing to call usual yet.
+        auto facts = InstancePerformance::factsFrom({ launch(18200, true, 5) });
+        QCOMPARE(facts.startupSeconds, 18);
+        QCOMPARE(facts.usualStartupSeconds, 0);
+        QCOMPARE(facts.launchCount, 1);
+        QCOMPARE(facts.measuredAt, 1790000000000.0 - 5 * 60000.0);
+
+        // Enough history: the newest against the median of the ones before, a launch that never got there left out.
+        facts = InstancePerformance::factsFrom({ launch(24000, true, 50), launch(90000, true, 40), launch(25000, true, 30), launch(4000, false, 20), launch(18400, true, 10) });
+        QCOMPARE(facts.startupSeconds, 18);
+        QCOMPARE(facts.usualStartupSeconds, 25);
+        QCOMPARE(facts.launchCount, 4);
     }
 
     // ---- sharing

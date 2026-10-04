@@ -47,6 +47,11 @@ const QStringList kCommandKeys = { QStringLiteral("PreLoadCommand"), QStringLite
                                    QStringLiteral("PostExitCommand") };
 const QStringList kJavaArgKeys = { QStringLiteral("JvmArgs"), QStringLiteral("OptimizedGcArgs"), QStringLiteral("OptimizedGcPreset") };
 const QStringList kEnvKeys = { QStringLiteral("Env") };
+// Everything Portal Runtime keeps per instance sits behind one gate.
+const QStringList kRuntimeKeys = { QStringLiteral("RuntimeBoost"),       QStringLiteral("RuntimeTunedJava"),
+                                   QStringLiteral("RuntimeLaunchTiming"), QStringLiteral("RuntimeHighPerformanceGpu"),
+                                   QStringLiteral("RuntimeProcessTuning"), QStringLiteral("RuntimeManagedMods"),
+                                   QStringLiteral("RuntimeModTier"),      QStringLiteral("RuntimeKeepReady") };
 
 }  // namespace
 
@@ -100,7 +105,7 @@ void InstanceSettings::put(const QString& key, const QVariant& value)
 bool InstanceSettings::has(const QString& name) const
 {
     // Everything else the page can ask about has no setting behind it here.
-    static const QSet<QString> real = { "notes", "memory", "java", "window", "gc", "commands", "worldBackups", "javaArguments", "environment" };
+    static const QSet<QString> real = { "notes", "memory", "java", "window", "gc", "commands", "worldBackups", "javaArguments", "environment", "boost" };
     return real.contains(name);
 }
 
@@ -312,6 +317,22 @@ void InstanceSettings::setBoostFrames(bool on)
         return;
     takeOver(inst->settings(), QStringLiteral("OverrideJavaArgs"), kJavaArgKeys);
     inst->settings()->set(QStringLiteral("OptimizedGcArgs"), on);
+    emit changed();
+}
+
+bool InstanceSettings::boost() const
+{
+    return base() && base()->settings()->get(QStringLiteral("RuntimeBoost")).toBool();
+}
+
+void InstanceSettings::setBoost(bool on)
+{
+    BaseInstance* inst = base();
+    if (!inst || on == boost())
+        return;
+    // The instance takes the runtime's switches over as they stand, then changes the one.
+    takeOver(inst->settings(), QStringLiteral("OverrideRuntime"), kRuntimeKeys);
+    inst->settings()->set(QStringLiteral("RuntimeBoost"), on);
     emit changed();
 }
 

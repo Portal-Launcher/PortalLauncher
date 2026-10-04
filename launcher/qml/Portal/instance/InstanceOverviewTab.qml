@@ -830,7 +830,8 @@ Item {
                         // Long enough to wrap in a narrow card; it is never cut off.
                         Label {
                             width: parent.width
-                            text: perfPanel.prefs.boost ? qsTr("On. Portal tunes Java for faster starts and steadier frames.") : qsTr("Off. The game runs with plain Java settings.")
+                            text: perfPanel.prefs.boost ? qsTr("On. Portal Runtime tunes Java, the game's process and which graphics card it uses, and times each launch.")
+                                                        : qsTr("Off. The game starts the way the launcher always started it.")
                             role: "small"
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
@@ -855,32 +856,44 @@ Item {
                     height: 14
                 }
                 Row {
+                    id: stats
                     width: parent.width
 
+                    // Frame rates need a benchmark, which this launcher cannot run yet.
+                    readonly property bool frames: tab.detail.has("benchmark")
+                    readonly property real each: width / (frames ? 3 : 2)
+
                     Stat {
-                        width: parent.width / 3
+                        width: stats.each
                         caption: qsTr("Memory")
                         value: tab.gigabytes(perfPanel.prefs.memoryMb)
                         sub: qsTr("of %1").arg(tab.gigabytes(perfPanel.prefs.systemMemoryMb))
                     }
                     Stat {
-                        width: parent.width / 3
+                        objectName: "startupStat"
+                        width: stats.each
                         caption: qsTr("Startup")
                         value: perfPanel.perf.startupSeconds > 0 ? qsTr("%1 s").arg(perfPanel.perf.startupSeconds) : "--"
-                        sub: perfPanel.perf.baselineStartupSeconds > 0 ? qsTr("%1 s unboosted").arg(perfPanel.perf.baselineStartupSeconds) : qsTr("not measured")
+                        // The time to the title screen of the last launch Portal Runtime timed, against the ones before it.
+                        sub: perfPanel.perf.usualStartupSeconds > 0 ? qsTr("usually %1 s").arg(perfPanel.perf.usualStartupSeconds)
+                           : perfPanel.perf.startupSeconds > 0 ? qsTr("to the title screen, %1").arg(Format.ago(perfPanel.perf.measuredAt).toLowerCase())
+                           : perfPanel.prefs.boost ? qsTr("timed on the next launch") : qsTr("timed while the boost is on")
                     }
                     Stat {
-                        width: parent.width / 3
+                        visible: stats.frames
+                        width: stats.each
                         caption: qsTr("Average FPS")
                         value: perfPanel.perf.averageFps > 0 ? perfPanel.perf.averageFps : "--"
                         sub: perfPanel.perf.baselineFps > 0 ? qsTr("%1 unboosted").arg(perfPanel.perf.baselineFps) : qsTr("not measured")
                     }
                 }
                 Item {
+                    visible: stats.frames
                     width: 1
                     height: 14
                 }
                 Item {
+                    visible: stats.frames
                     width: parent.width
                     height: 34
 

@@ -378,7 +378,7 @@ Item {
                     height: visible ? implicitHeight : 0
                     divider: false
                     title: qsTr("Runtime boost")
-                    detail: qsTr("Portal tunes how Java runs this instance. Turn it off to rule it out when a mod misbehaves.")
+                    detail: qsTr("Portal Runtime tunes how Java and the game's process run this instance, and times each launch. Turn it off to rule it out when a mod misbehaves.")
 
                     Switch {
 
@@ -393,7 +393,7 @@ Item {
                     }
                 }
                 InstanceSettingRow {
-                    visible: tab.host.detail.has("boost")
+                    visible: tab.host.detail.has("boostStartup")
                     height: visible ? implicitHeight : 0
                     title: qsTr("Faster startup")
                     detail: qsTr("Keeps a cache of loaded classes between launches.")
@@ -415,8 +415,10 @@ Item {
                     height: visible ? implicitHeight : 0
                     divider: tab.host.detail.has("boost")
                     title: qsTr("Steadier frames")
-                    detail: qsTr("A garbage collector set up for short pauses instead of raw throughput.")
-                    dimmed: tab.host.detail.has("boost") && !tab.prefs.boost
+                    detail: tab.prefs.boost ? qsTr("The boost picks the garbage collector itself while it is on.")
+                                            : qsTr("A garbage collector set up for short pauses instead of raw throughput.")
+                    // Portal Runtime's Java arguments take the place of this preset.
+                    dimmed: tab.host.detail.has("boost") && tab.prefs.boost
 
                     Switch {
 
@@ -430,7 +432,7 @@ Item {
                     }
                 }
                 InstanceSettingRow {
-                    visible: tab.host.detail.has("boost")
+                    visible: tab.host.detail.has("boostMemory")
                     height: visible ? implicitHeight : 0
                     title: qsTr("Give memory back")
                     detail: qsTr("Hands unused memory back to Windows while you play. Helps when RAM is tight.")

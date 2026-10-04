@@ -22,6 +22,11 @@ FocusScope {
         "datapack": { one: qsTr("1 data pack"), many: qsTr("%1 data packs"), search: qsTr("Search data packs") }
     })
 
+    // Set by the page once the tab is finished. A tab is built in the background, a little at a
+    // time; the list gets its rows only after that, because rows that leave while one of them is
+    // half made (the page moved to another instance) would be torn out from under it.
+    property bool built: false
+
     // Selection is by file, so it survives sorting and filtering.
     property var selection: ({})
     property int selectionCount: 0
@@ -243,9 +248,11 @@ FocusScope {
         visible: !tab.content.loading && view.count > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28 + (bulk.shown ? 60 : 0)
-        model: view
+        model: tab.built ? view : null
         reuseItems: true
-        cacheBuffer: 440
+        // No rows made ahead of the edge: those are made in the background too, with the same problem.
+        // Reused rows keep scrolling cheap without them.
+        cacheBuffer: 0
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false

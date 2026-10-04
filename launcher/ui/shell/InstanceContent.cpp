@@ -250,6 +250,11 @@ void InstanceContent::setInstance(QObject* instance)
     m_loading = true;
     // The views drop their rows first; only then are the old ones deleted.
     emit changed();
+    // Nothing may still point at a row that is about to go.
+    m_updatable.clear();
+    m_heldCount = 0;
+    m_updateCount = 0;
+    emit updateCountChanged();
     qDeleteAll(old);
     m_everything = true;
     m_dirty.clear();

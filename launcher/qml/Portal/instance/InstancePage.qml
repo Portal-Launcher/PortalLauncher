@@ -205,7 +205,8 @@ Item {
             game: { mcVersion: instance ? instance.mcVersion : "", loader: instance ? instance.loader : "", loaderVersion: info.loaderVersion, busy: info.game.busy },
             environment: info.settings.environment,
             jvmArgs: info.settings.jvmArgs,
-            transfer: info.transfer.busy
+            transfer: info.transfer.busy,
+            performance: { boost: info.settings.boost, startupSeconds: info.performance.startupSeconds, usualStartupSeconds: info.performance.usualStartupSeconds, launches: info.performance.launchCount }
         }
         if (currentTab && currentTab.probe)
             out.tabState = currentTab.probe()
@@ -305,6 +306,7 @@ Item {
         case "export": exportInstance(); break
         case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
         case "crashAction": runCrashAction(c.key); break
+        case "boost": info.settings.boost = c.on !== false; break
         // Scripted runs cannot start the game, so they ask for the set a clean exit would have saved.
         case "captureGood": if (info.content.lab) info.content.lab({ what: "captureGood", when: c.when || (info.health.crash ? info.health.crash.when - 3600000 : Date.now()) }); break
         case "importWorld": info.worlds.importFrom([c.file]); break
@@ -392,14 +394,33 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
-                onWantedChanged: {
+                // A tab is built when it is first wanted and let go when the page moves to another
+                // instance. One that is still being built is left to finish first: taking it away half
+                // made upsets the engine.
+                function settle() {
                     if (wanted && status === Loader.Null)
                         setSource(page.tabSources[key], { host: page })
-                    else if (!wanted && status !== Loader.Null)
+                    else if (!wanted && status === Loader.Ready)
+                        Qt.callLater(release)
+                }
+
+                function release() {
+                    if (!wanted && status === Loader.Ready)
                         source = ""
                 }
+
+                onWantedChanged: settle()
+                onStatusChanged: settle()
                 onCurrentChanged: if (current) enter.restart()
-                onLoaded: if (current) item.forceActiveFocus()
+                onLoaded: {
+                    if (current)
+                        item.forceActiveFocus()
+                    // Lists get their rows a turn after the tab is finished, never while it is being built.
+                    Qt.callLater(() => {
+                        if (slot.item && slot.item.built !== undefined)
+                            slot.item.built = true
+                    })
+                }
 
                 NumberAnimation {
                     id: enter

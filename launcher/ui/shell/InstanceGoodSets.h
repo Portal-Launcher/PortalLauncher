@@ -22,7 +22,7 @@ class Library;
 // crashing: the "last known good" sets. Every set is a small list plus hard
 // links to the jars it names (they cost no room on the same drive, and they
 // stay when a mod is updated or removed), so going back to a set can put the
-// very files back. Kept in `.portal-good` inside the instance folder.
+// very files back. Kept in `backups/good-sets` inside the instance folder.
 namespace GoodSets {
 
 struct Mod {

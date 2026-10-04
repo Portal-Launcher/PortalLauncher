@@ -146,6 +146,10 @@ FocusScope {
     // The log is only read while this tab exists and the page is on screen.
     readonly property bool reading: host.active
     onReadingChanged: log.active = reading
+    // Set by the page once the tab is finished: it is built in the background, and lines that
+    // leave while a row is half made would be torn out from under it.
+    property bool built: false
+    onBuiltChanged: if (built) toEnd()
     Component.onCompleted: {
         log.active = reading
         toEnd()
@@ -206,9 +210,9 @@ FocusScope {
         anchors.fill: parent
         visible: tab.log.lines.count > 0
         topMargin: tab.host.fullInset + tab.barHeight + 8
-        model: tab.log.lines
+        model: tab.built ? tab.log.lines : null
         reuseItems: true
-        cacheBuffer: 200
+        cacheBuffer: 0
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false

@@ -15,6 +15,7 @@
 #include "FileSystem.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
+#include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "MMCZip.h"
@@ -188,12 +189,18 @@ void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options
         }
         // The library hears about the new folder a moment after the task ends.
         QTimer::singleShot(250, this, [this, guard, before] {
-            QObject* made = nullptr;
+            InstanceItem* made = nullptr;
             if (guard) {
                 for (InstanceItem* item : guard->instances()) {
                     if (!before.contains(item->instanceId()))
                         made = item;
                 }
+            }
+            // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
+            // original and would be full files in the copy, which has not been played yet anyway.
+            if (made && made->instance()) {
+                const QString sets = GoodSets::rootFor(made->instance()->instanceRoot());
+                (void)QtConcurrent::run([sets] { QDir(sets).removeRecursively(); });
             }
             emit copied(made);
         });
@@ -229,7 +236,7 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
         const QLatin1String name(folder);
         return path == name || (path.startsWith(name) && path.size() > name.size() && path.at(name.size()) == QLatin1Char('/'));
     };
-    for (const char* always : { "logs", "crash-reports", ".cache", ".fabric", ".quilt", "mod-updates", ".portal-good" }) {
+    for (const char* always : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
         if (under(always))
             return true;
     }
@@ -292,9 +299,12 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
         const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
         auto excluded = [root, gamePrefix, worlds, screenshots, settings](const QFileInfo& info) {
             const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
-            if (relative == QLatin1String("shared-instance.json") || relative.startsWith(QLatin1String(".portal-good")))
+            if (relative == QLatin1String("shared-instance.json"))
                 return true;
-            // The launcher's world backups sit next to the game folder.
+            // The launcher's backups sit next to the game folder. The old mod files it keeps for undo are
+            // no use on another PC; the world backups go along with the worlds.
+            if (relative.startsWith(QLatin1String("backups/good-sets")) || relative.startsWith(QLatin1String("backups/mod-updates")))
+                return true;
             if (!worlds && (relative == QLatin1String("backups") || relative.startsWith(QLatin1String("backups/"))))
                 return true;
             if (relative == gamePrefix || !relative.startsWith(gamePrefix + QLatin1Char('/')))

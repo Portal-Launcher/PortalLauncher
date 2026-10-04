@@ -1490,6 +1490,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGame.h
     ui/shell/InstanceTransfer.cpp
     ui/shell/InstanceTransfer.h
+    ui/shell/InstancePerformance.cpp
+    ui/shell/InstancePerformance.h
 )
 
 if (APPLE)

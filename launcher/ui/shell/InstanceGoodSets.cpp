@@ -186,7 +186,8 @@ std::optional<Set> fromJson(const QByteArray& json)
 
 QString rootFor(const QString& instanceRoot)
 {
-    return QDir(instanceRoot).filePath(QStringLiteral(".portal-good"));
+    // Next to the launcher's other backups of the instance (worlds, mod updates).
+    return QDir(instanceRoot).filePath(QStringLiteral("backups/good-sets"));
 }
 
 QString storedFile(const QString& instanceRoot, const QString& setId, const QString& file)

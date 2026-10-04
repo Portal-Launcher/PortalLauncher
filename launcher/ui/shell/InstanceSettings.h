@@ -34,8 +34,9 @@ class InstanceSettings : public QObject {
     Q_PROPERTY(int windowWidth READ windowWidth WRITE setWindowWidth NOTIFY changed)
     Q_PROPERTY(int windowHeight READ windowHeight WRITE setWindowHeight NOTIFY changed)
     Q_PROPERTY(bool boostFrames READ boostFrames WRITE setBoostFrames NOTIFY changed)
-    // The launcher has no runtime boost; these are false so the page can read them without a branch.
-    Q_PROPERTY(bool boost READ no CONSTANT)
+    // Portal Runtime's master switch as this instance sees it: its own choice, or the launcher's.
+    Q_PROPERTY(bool boost READ boost WRITE setBoost NOTIFY changed)
+    // The runtime has no switches for these two; they are false so the page can read them without a branch.
     Q_PROPERTY(bool boostStartup READ no CONSTANT)
     Q_PROPERTY(bool boostMemory READ no CONSTANT)
     Q_PROPERTY(QString preLaunchCommand READ preLaunchCommand WRITE setPreLaunchCommand NOTIFY changed)
@@ -81,6 +82,8 @@ class InstanceSettings : public QObject {
     int windowHeight() const;
     void setWindowHeight(int height);
     bool no() const { return false; }
+    bool boost() const;
+    void setBoost(bool on);
     bool boostFrames() const;
     void setBoostFrames(bool on);
     QString preLaunchCommand() const;

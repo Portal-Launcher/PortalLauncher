@@ -22,32 +22,8 @@ class InstanceHealth;
 class InstanceSharing;
 class InstanceSettings;
 class InstanceGame;
+class InstancePerformance;
 class InstanceTransfer;
-
-// The launcher has no benchmark and no runtime boost, so there is nothing to
-// measure here. The object exists so the page can be written once;
-// has("performance") on the detail is false and the page does not draw it.
-class InstancePerformance : public QObject {
-    Q_OBJECT
-    Q_PROPERTY(double measuredAt READ zero CONSTANT)
-    Q_PROPERTY(int startupSeconds READ none CONSTANT)
-    Q_PROPERTY(int averageFps READ none CONSTANT)
-    Q_PROPERTY(int lowFps READ none CONSTANT)
-    Q_PROPERTY(int baselineStartupSeconds READ none CONSTANT)
-    Q_PROPERTY(int baselineFps READ none CONSTANT)
-    Q_PROPERTY(bool benchmarking READ no CONSTANT)
-    Q_PROPERTY(double progress READ zero CONSTANT)
-    Q_PROPERTY(QString stage READ stage CONSTANT)
-
-   public:
-    using QObject::QObject;
-    double zero() const { return 0; }
-    int none() const { return 0; }
-    bool no() const { return false; }
-    QString stage() const { return {}; }
-    Q_INVOKABLE void runBenchmark() {}
-    Q_INVOKABLE void cancelBenchmark() {}
-};
 
 // Everything the instance page needs about one instance beyond what the
 // library list holds: one object per concern, all of them created with the

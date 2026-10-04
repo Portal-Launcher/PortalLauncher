@@ -8,6 +8,7 @@
 #include "InstanceHealth.h"
 #include "InstanceItem.h"
 #include "InstanceLog.h"
+#include "InstancePerformance.h"
 #include "InstanceScreenshots.h"
 #include "InstanceServers.h"
 #include "InstanceSettings.h"
@@ -102,6 +103,8 @@ void InstanceDetail::setInstance(QObject* instance)
     m_sharing->setInstance(item);
     m_game->setInstance(item);
     m_transfer->setInstance(item);
+    // One small file, read off the GUI thread.
+    m_performance->setInstance(item);
 
     m_step.stop();
     m_bound.clear();
@@ -230,10 +233,11 @@ QObject* InstanceDetail::transfer() const
 bool InstanceDetail::has(const QString& name) const
 {
     // Real in this launcher. A name that is not here is not backed, and the page leaves it out.
-    // Not here on purpose: "performance" and "boost" (no benchmark, no runtime boost: they come with
-    // the runtime), "playtimeDaily" (one total is kept, not a day by day record), "tellOwner" (nothing
-    // carries a crash report to a pack's owner), "hunt" (needs launches the launcher does not script),
-    // "logUpload".
+    // Not here on purpose: "benchmark" (Portal Runtime has the model of a benchmark run, nothing that
+    // runs one, and an ordinary launch measures no frame rate), "boostStartup" and "boostMemory" (the
+    // runtime has no such switches), "playtimeDaily" (one total is kept, not a day by day record),
+    // "tellOwner" (nothing carries a crash report to a pack's owner), "hunt" (needs launches the
+    // launcher does not script), "logUpload".
     static const QSet<QString> real = {
         "health",          // duplicates, wrong game version or loader, the last crash
         "crash",           // the explanation of the last crash
@@ -256,6 +260,8 @@ bool InstanceDetail::has(const QString& name) const
         "gameVersion",     // change the Minecraft version, the loader and its build
         "advanced",        // Java arguments, starting memory, environment variables
         "transfer",        // duplicate and export
+        "boost",           // Portal Runtime's master switch, for this instance
+        "performance",     // the boost, the memory, and how long the launches Portal Runtime timed took
     };
     return real.contains(name);
 }
