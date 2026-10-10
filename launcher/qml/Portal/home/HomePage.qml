@@ -251,18 +251,29 @@ FocusScope {
         event.accepted = true
     }
 
+    // Whether the keyboard was inside the page the last time it moved.
+    property bool focusInside: false
+
     Connections {
         target: page.Window.window
         function onActiveFocusItemChanged() {
             const item = page.Window.window.activeFocusItem
-            if (!item || !page.visible || item.focusReason === Qt.MouseFocusReason)
-                return
-            for (let p = item.parent; p; p = p.parent) {
+            let inside = false
+            for (let p = item ? item.parent : null; p; p = p.parent) {
                 if (p === flick.contentItem) {
-                    page.reveal(page.focusTarget(item))
-                    return
+                    inside = true
+                    break
                 }
             }
+            const entered = inside && !page.focusInside
+            page.focusInside = inside
+            if (!inside || !page.visible || item.focusReason === Qt.MouseFocusReason)
+                return
+            // Coming back to the page hands the keyboard to whatever had it last. That
+            // is not somebody walking there with Tab, so the page stays where it was scrolled.
+            if (entered && item.focusReason !== Qt.TabFocusReason && item.focusReason !== Qt.BacktabFocusReason)
+                return
+            page.reveal(page.focusTarget(item))
         }
     }
 

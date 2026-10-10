@@ -274,6 +274,7 @@ Item {
         onPaletteRequested: commander.summon()
         onSidebarToggled: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen
         onOpenInstance: instance => shell.openInstance(instance)
+        onNavigate: (name, args) => shell.go(name, args)
     }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.

@@ -23,7 +23,9 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Theme.radius
-        color: item.current ? "transparent" : item.down ? Theme.hover : item.hovered ? Theme.raised : "transparent"
+        // A step towards the marker's own colour in both looks. On the light sidebar the
+        // raised tone is brighter than the marker, and a hovered row outshone the open one.
+        color: item.current ? "transparent" : item.down ? Theme.hover : item.hovered ? (Theme.dark ? Theme.raised : Theme.mix(Theme.sunken, Theme.hover, 0.55)) : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }

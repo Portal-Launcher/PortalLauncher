@@ -45,7 +45,9 @@ Item {
     // Where to land when the page is opened from somewhere else: on one friend
     // (Home, the command palette) or on the field that adds one.
     property var args: ({})
-    onArgsChanged: Qt.callLater(page.applyArgs)
+    // Two turns later: the shell hands the page the keyboard a turn after it shows it,
+    // and landing on a friend has to come after that.
+    onArgsChanged: Qt.callLater(() => Qt.callLater(page.applyArgs))
 
     function applyArgs() {
         const a = args || {}

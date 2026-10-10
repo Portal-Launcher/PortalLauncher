@@ -3,8 +3,9 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// What is waiting for you. For now that is pack updates: instances with
-// something newer available, each with a way to open it.
+// What is waiting for you: invites to a friend's pack, friend requests, and
+// instances with a pack update. Each row says what it is and opens the place
+// where it is answered.
 Popover {
     id: pop
 
@@ -12,8 +13,39 @@ Popover {
     property var updates: []
 
     signal openInstance(var instance)
+    signal navigate(string page, var args)
+
+    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
+    // One list, the things somebody else is waiting on first.
+    readonly property var notices: {
+        const out = []
+        if (friendsOn) {
+            for (const invite of Friends.invites) {
+                if (invite.state === "installing" || invite.state === "installed")
+                    continue
+                // Modrinth does not always say who sent it.
+                const from = String(invite.from || "")
+                out.push({ kind: "invite", key: "invite-" + invite.inviteId, title: invite.pack,
+                           detail: from.length > 0 ? qsTr("%1 invited you, %2").arg(from).arg(Format.ago(invite.sentAt).toLowerCase())
+                                                   : qsTr("Pack invite, %1").arg(Format.ago(invite.sentAt).toLowerCase()),
+                           image: invite.fromAvatar || "", name: from, icon: "package", target: null })
+            }
+            for (const request of Friends.requests) {
+                out.push({ kind: "request", key: "request-" + request.userId, title: request.name,
+                           detail: qsTr("Wants to be friends, %1").arg(Format.ago(request.sentAt).toLowerCase()),
+                           image: request.avatar || "", name: request.name, icon: "", target: null })
+            }
+        }
+        for (const instance of updates) {
+            out.push({ kind: "update", key: "update-" + instance.instanceId, title: instance.name,
+                       detail: Format.count(instance.updateCount, qsTr("1 update waiting"), qsTr("%1 updates waiting")), image: instance.icon, name: "", icon: "", target: instance })
+        }
+        return out
+    }
+    readonly property int count: notices.length
 
     title: qsTr("Notifications")
+    width: 372
 
     ListView {
         id: list
@@ -24,7 +56,8 @@ Popover {
         bottomMargin: 4
         clip: true
         interactive: contentHeight + topMargin + bottomMargin > height
-        model: pop.visible ? pop.updates : []
+        // Only built while the popover is open.
+        model: pop.visible ? pop.notices : []
 
         ScrollBar.vertical: ScrollBar {}
 
@@ -33,11 +66,19 @@ Popover {
 
             required property var modelData
 
+            function open() {
+                pop.close()
+                if (modelData.kind === "update")
+                    pop.openInstance(modelData.target)
+                else
+                    pop.navigate("friends", {})
+            }
+
             width: list.width
             height: 56
 
             Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(Format.count(modelData.updateCount, qsTr("1 update"), qsTr("%1 updates")))
+            Accessible.name: qsTr("%1, %2").arg(modelData.title).arg(modelData.detail)
 
             HoverHandler {
                 id: hover
@@ -50,21 +91,51 @@ Popover {
                 radius: Theme.radius
                 color: hover.hovered ? Theme.hover : "transparent"
             }
-            Rectangle {
+            // An instance shows its icon; a person their face, or their initial.
+            Loader {
                 x: 16
                 anchors.verticalCenter: parent.verticalCenter
                 width: 32
                 height: 32
-                radius: 8
-                color: Theme.sunken
+                sourceComponent: row.modelData.kind === "update" ? instanceMark : row.modelData.name.length > 0 ? personMark : plainMark
 
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    source: row.modelData.icon
-                    sourceSize: Qt.size(64, 64)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
+                Component {
+                    id: instanceMark
+                    Rectangle {
+                        radius: 8
+                        color: Theme.sunken
+
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            source: row.modelData.image
+                            sourceSize: Qt.size(64, 64)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
+                    }
+                }
+                Component {
+                    id: plainMark
+                    Rectangle {
+                        radius: 8
+                        color: Theme.accentWash
+
+                        Icon {
+                            anchors.centerIn: parent
+                            name: row.modelData.icon
+                            size: 16
+                            color: Theme.accentText
+                        }
+                    }
+                }
+                Component {
+                    id: personMark
+                    Avatar {
+                        name: row.modelData.name
+                        image: row.modelData.image
+                        size: 32
+                    }
                 }
             }
             Column {
@@ -75,12 +146,12 @@ Popover {
 
                 Label {
                     width: parent.width
-                    text: row.modelData.name
+                    text: row.modelData.title
                     role: "strong"
                 }
                 Label {
                     width: parent.width
-                    text: Format.count(row.modelData.updateCount, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
+                    text: row.modelData.detail
                     role: "small"
                     color: Theme.textMuted
                 }
@@ -91,11 +162,9 @@ Popover {
                 anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 size: "sm"
-                text: qsTr("Open")
-                onClicked: {
-                    pop.close()
-                    pop.openInstance(row.modelData)
-                }
+                text: row.modelData.kind === "update" ? qsTr("Open") : qsTr("Answer")
+                Accessible.name: qsTr("%1: %2").arg(text).arg(row.modelData.title)
+                onClicked: row.open()
             }
         }
     }
@@ -114,7 +183,7 @@ Popover {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 50
-            text: qsTr("Pack updates will show up here.")
+            text: pop.friendsOn ? qsTr("Invites, friend requests and pack updates show up here.") : qsTr("Pack updates show up here.")
             role: "small"
             color: Theme.textDim
         }
