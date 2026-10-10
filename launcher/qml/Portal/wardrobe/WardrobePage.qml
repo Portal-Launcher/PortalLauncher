@@ -191,6 +191,8 @@ Item {
             focusItem: String(Window.window ? Window.window.activeFocusItem : ""),
             pageFocus: activeFocus,
             stageResting: stage.view.resting,
+            stageYaw: stage.view.yaw,
+            stagePitch: stage.view.pitch,
             stageDrawing: stage.view.animating,
             // What the real backend holds and the last request its test double was handed (null with the lab's fake).
             backend: typeof Wardrobe.lab === "function" ? Wardrobe.lab({ op: "state" }) : null,

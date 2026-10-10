@@ -57,6 +57,7 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(qreal minimumZoom MEMBER m_minimumZoom NOTIFY homeChanged)
     Q_PROPERTY(qreal maximumZoom MEMBER m_maximumZoom NOTIFY homeChanged)
     Q_PROPERTY(bool interactive READ interactive WRITE setInteractive NOTIFY interactiveChanged)
+    Q_PROPERTY(bool horizontalOnly MEMBER m_horizontalOnly NOTIFY interactiveChanged)
     Q_PROPERTY(Qt::MouseButtons dragButtons READ dragButtons WRITE setDragButtons NOTIFY interactiveChanged)
     Q_PROPERTY(bool turntable READ turntable WRITE setTurntable NOTIFY turntableChanged)
     Q_PROPERTY(QPointF lookTarget READ lookTarget WRITE setLookTarget NOTIFY lookChanged)
@@ -260,6 +261,7 @@ class SkinView : public QQuickRhiItem {
     } m_glide;
 
     bool m_interactive = false;
+    bool m_horizontalOnly = false;
     Qt::MouseButtons m_dragButtons = Qt::LeftButton;
     bool m_turntable = false;
     bool m_dragging = false;

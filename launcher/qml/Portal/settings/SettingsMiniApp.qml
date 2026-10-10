@@ -122,7 +122,7 @@ Item {
                     height: Math.round(width * 9 / 16)
                     topRadius: 3 * mini.unit
                     bottomRadius: 0
-                    source: "qrc:/portal/covers/" + parent.modelData + ".png"
+                    source: ""
                     pixelated: true
                     decodeSize: Qt.size(96, 54)
                 }

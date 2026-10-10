@@ -161,62 +161,46 @@ Item {
 
         Item { width: 1; height: details.compact ? 8 : 10 }
 
-        Item {
+        Column {
             width: parent.width
-            height: 60
+            spacing: 8
 
-            Label {
-                id: capeLabel
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Cape")
-                color: Theme.textMuted
+            Row {
+                width: parent.width
+                spacing: 10
+                Label { text: qsTr("Cape"); color: Theme.textMuted }
+                Label {
+                    text: (details.capeChoices.find(c => c.capeId === details.capeId) || details.capeChoices[0]).name
+                    role: "small"
+                    color: Theme.textDim
+                    width: parent.width - 48
+                }
             }
-
-            ListView {
+            Flow {
                 id: capeList
                 objectName: "capePicker"
-                anchors.right: parent.right
-                width: Math.min(contentWidth, parent.width - capeLabel.width - 20)
-                height: 60
+                width: parent.width
+                spacing: 8
                 visible: !details.loading && Wardrobe.signedIn && details.skin !== null
-                orientation: ListView.Horizontal
-                spacing: 6
-                clip: contentWidth > width
-                boundsBehavior: Flickable.StopAtBounds
-                model: details.capeChoices
-
-                delegate: CapeSwatch {
-                    required property var modelData
-                    objectName: "cape-" + (modelData.capeId === "" ? "none" : modelData.capeId)
-                    file: modelData.file
-                    name: modelData.name
-                    selected: details.capeId === modelData.capeId
-                    onClicked: details.capePicked(modelData.capeId)
-                }
-            }
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                visible: details.loading
-
                 Repeater {
-                    model: 3
-                    Skeleton { width: 42; height: 60; radius: Theme.radius }
+                    model: details.capeChoices
+                    CapeSwatch {
+                        required property var modelData
+                        objectName: "cape-" + (modelData.capeId === "" ? "none" : modelData.capeId)
+                        file: modelData.file
+                        name: modelData.name
+                        selected: details.capeId === modelData.capeId
+                        onClicked: details.capePicked(modelData.capeId)
+                    }
                 }
             }
             Label {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - capeLabel.width - 20
+                width: parent.width
                 visible: !details.loading && !capeList.visible
-                horizontalAlignment: Text.AlignRight
-                text: !Wardrobe.signedIn ? qsTr("Capes belong to an account. Sign in to pick one.") : qsTr("Save this skin to pick a cape for it.")
+                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.25
             }
         }
 

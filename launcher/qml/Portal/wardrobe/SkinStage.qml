@@ -48,8 +48,6 @@ Item {
         switch (event.key) {
         case Qt.Key_Left: figure.turnBy(-20, 0); break
         case Qt.Key_Right: figure.turnBy(20, 0); break
-        case Qt.Key_Up: figure.turnBy(0, -8); break
-        case Qt.Key_Down: figure.turnBy(0, 8); break
         case Qt.Key_Plus: case Qt.Key_Equal: figure.zoomBy(1.2); break
         case Qt.Key_Minus: figure.zoomBy(1 / 1.2); break
         case Qt.Key_Home: figure.resetView(); break
@@ -97,6 +95,7 @@ Item {
         // The breathing stops a few seconds after the last touch and eases back when somebody returns.
         restAfter: 2000
         interactive: true
+        horizontalOnly: true
         floor: true
         yaw: 28
         pitch: 9

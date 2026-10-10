@@ -34,6 +34,7 @@
  */
 
 #include <iostream>
+#include <QtGlobal>
 
 #include "Application.h"
 
@@ -43,6 +44,12 @@
 
 int main(int argc, char* argv[])
 {
+#if QT_VERSION == QT_VERSION_CHECK(6, 10, 2)
+    // Incremental GC in this runtime can lose property storage while pages
+    // are created asynchronously. Complete passes keep those objects alive.
+    if (qEnvironmentVariableIsEmpty("QV4_GC_TIMELIMIT"))
+        qputenv("QV4_GC_TIMELIMIT", "0");
+#endif
 #if defined Q_OS_WIN32
     // used on Windows to attach the standard IO streams
     console::WindowsConsoleGuard _consoleGuard;

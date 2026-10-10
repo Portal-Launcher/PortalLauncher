@@ -59,6 +59,17 @@ T.AbstractButton {
             size: 16
             color: swatch.selected ? Theme.text : Theme.textDim
         }
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 3
+            width: 14
+            height: 14
+            radius: 7
+            color: Theme.accent
+            visible: swatch.selected && !swatch.none
+            Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.text }
+        }
     }
 
     Tip {

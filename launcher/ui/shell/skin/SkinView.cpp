@@ -843,7 +843,7 @@ void SkinView::turnTo(qreal yaw, qreal pitch)
     m_glide.yaw[0] = m_yaw;
     m_glide.yaw[1] = m_yaw + wrapDegrees(float(yaw) - m_yaw);
     m_glide.pitch[0] = m_pitch;
-    m_glide.pitch[1] = std::clamp(float(pitch), PitchLow, PitchHigh);
+    m_glide.pitch[1] = m_horizontalOnly ? m_pitch : std::clamp(float(pitch), PitchLow, PitchHigh);
     m_glide.zoom[0] = m_glide.zoom[1] = m_zoom;
     m_glide.pan[0] = m_glide.pan[1] = m_pan;
     m_spin = 0;
@@ -855,7 +855,8 @@ void SkinView::turnBy(qreal yaw, qreal pitch)
     m_quiet = 0;
     m_glide.active = false;
     m_goalYaw += float(yaw);
-    m_goalPitch = std::clamp(m_goalPitch + float(pitch), PitchLow, PitchHigh);
+    if (!m_horizontalOnly)
+        m_goalPitch = std::clamp(m_goalPitch + float(pitch), PitchLow, PitchHigh);
     wake();
 }
 
@@ -917,7 +918,8 @@ void SkinView::mouseMoveEvent(QMouseEvent* event)
         m_goalYaw += float(delta.x()) * 0.5f;
         // Past the limits the tilt still follows, but only a third as far.
         const bool beyond = (m_goalPitch > PitchHigh && delta.y() > 0) || (m_goalPitch < PitchLow && delta.y() < 0);
-        m_goalPitch += float(delta.y()) * (beyond ? 0.11f : 0.34f);
+        if (!m_horizontalOnly)
+            m_goalPitch += float(delta.y()) * (beyond ? 0.11f : 0.34f);
     }
 
     const qint64 now = m_dragClock.elapsed();
