@@ -14,6 +14,7 @@
 #include "ui/shell/skin/SkinBrush.h"
 #include "ui/shell/skin/SkinCloth.h"
 #include "ui/shell/skin/SkinDocument.h"
+#include "wardrobe/CapeTray.h"
 #include "wardrobe/SkinImports.h"
 #include "wardrobe/SkinNotes.h"
 #include "ui/shell/skin/SkinFrame.h"
@@ -85,13 +86,11 @@ int count(const Shell& shell, Kind kind)
     return n / 6;
 }
 
-QMatrix4x4 standingShoulders(float yaw = 0)
+Cloth::Input standing()
 {
-    RigInput input;
-    const Rig rig = buildRig(input);
-    QMatrix4x4 room;
-    room.rotate(yaw, 0, 1, 0);
-    return room * rig.shoulders;
+    Cloth::Input input;
+    input.rig = buildRig(RigInput());
+    return input;
 }
 
 }  // namespace
@@ -274,7 +273,7 @@ class SkinKitTest : public QObject {
     void capeHangsAtRest()
     {
         Cloth cloth;
-        cloth.reset(standingShoulders());
+        cloth.reset(standing());
         const auto& nodes = cloth.nodes();
         QCOMPARE(nodes[0], QVector3D(0, 24, -2));
         for (int i = 1; i < Cloth::Nodes; i++) {
@@ -282,59 +281,97 @@ class SkinKitTest : public QObject {
             QVERIFY(nodes[i].y() < nodes[i - 1].y());
             QVERIFY(nodes[i].z() < -2.0f);
         }
+        // A few degrees off the back, the way the game hangs it, and no more.
+        QVERIFY(cloth.angle() >= 5.0f && cloth.angle() <= 9.0f);
+        // Standing still: it says so at once and costs nothing.
+        QVERIFY(!cloth.step(standing(), 1.0f / 60));
     }
 
-    void capeSettlesAndStops()
+    void capeSwingsOnATurnAndSettlesWithoutBouncing()
     {
         Cloth cloth;
-        const QMatrix4x4 shoulders = standingShoulders();
-        cloth.reset(shoulders);
-        // Nothing moved: the cloth says so at once and costs nothing.
-        QVERIFY(!cloth.step(shoulders, 0, 1.0f / 60));
+        cloth.reset(standing());
+        Cloth::Input turning = standing();
+        turning.turnRate = 300;
+        float peak = 0;
+        for (int i = 0; i < 30; i++) {
+            QVERIFY(cloth.step(turning, 1.0f / 120));
+            peak = std::max(peak, cloth.angle());
+        }
+        QVERIFY(peak > 12.0f);
+        QVERIFY(std::abs(cloth.sway()) > 4.0f);
 
-        // A quarter turn of the figure swings it out, and then it comes to rest again.
-        const QMatrix4x4 turned = standingShoulders(90);
-        QVERIFY(cloth.step(turned, 0, 1.0f / 60));
-        float swing = 0;
-        bool moving = true;
+        // The turn ends. The cape comes back down and stops: it never dips under where it rests and climbs back.
+        const float rest = 6.5f;
+        float lowest = 100;
+        float before = cloth.angle();
+        int rises = 0;
         int frames = 0;
-        while (moving && frames < 60 * 20) {
-            moving = cloth.step(turned, 0, 1.0f / 60);
-            swing = std::max(swing, cloth.fastest());
+        while (cloth.step(standing(), 1.0f / 120) && frames < 120 * 5) {
+            lowest = std::min(lowest, cloth.angle());
+            if (cloth.angle() > before + 0.001f)
+                rises++;
+            before = cloth.angle();
             frames++;
         }
-        QVERIFY(swing > 5.0f);
-        QVERIFY2(!moving, "the cloth never came to rest");
-        QVERIFY(frames > 10);
-
-        const QMatrix4x4 toBody = turned.inverted();
-        const auto& nodes = cloth.nodes();
-        for (int i = 1; i < Cloth::Nodes; i++) {
-            // Links keep their length and the cloth stays behind the back.
-            QVERIFY(std::abs((nodes[i] - nodes[i - 1]).length() - Cloth::Segment) < 0.06f);
-            QVERIFY(toBody.map(nodes[i]).z() <= -2.0f + 0.001f);
-        }
-        // At rest it hangs straight down from the neck again, a little off the back.
-        const QVector3D hem = toBody.map(nodes[Cloth::Nodes - 1]);
-        QVERIFY(std::abs(hem.x()) < 0.2f);
-        QVERIFY(hem.y() < -15.5f);
+        QVERIFY2(frames < 120 * 2, "the cape took more than two seconds to come to rest");
+        QVERIFY(lowest > rest - 1.5f);
+        QVERIFY2(rises < 40, "the cape bounced on the way down");
+        QCOMPARE(cloth.sway(), 0.0f);
     }
 
     void capeLiftsWhenThePoseSaysSo()
     {
         Cloth still;
         Cloth running;
-        const QMatrix4x4 shoulders = standingShoulders();
-        still.reset(shoulders, 0);
-        running.reset(shoulders, 40);
+        still.reset(standing());
+        Cloth::Input run = standing();
+        run.lift = 40;
+        running.reset(run);
         QVERIFY(running.nodes()[Cloth::Nodes - 1].z() < still.nodes()[Cloth::Nodes - 1].z() - 4.0f);
         QVERIFY(running.nodes()[Cloth::Nodes - 1].y() > still.nodes()[Cloth::Nodes - 1].y());
+        // And it never rests while the wind is in it.
+        QVERIFY(running.step(run, 1.0f / 60));
+        run.wind = 0;
+        run.lift = 0;
+        int frames = 0;
+        while (running.step(run, 1.0f / 60) && frames < 600)
+            frames++;
+        QVERIFY(frames < 180);
     }
 
+    void capeStaysOutOfTheBodyInEveryPose()
+    {
+        for (const QString& name : poseNames()) {
+            const Pose pose = poseFromName(name);
+            Cloth cloth;
+            for (int frame = 0; frame < 240; frame++) {
+                RigInput rigged;
+                rigged.joints = evaluate(pose, float(frame) / 60);
+                Cloth::Input input;
+                input.rig = buildRig(rigged);
+                input.lift = rigged.joints.capeLift;
+                input.turnRate = frame % 80 < 20 ? 250.0f : 0.0f;
+                cloth.step(input, 1.0f / 60);
+
+                for (const QVector3D& node : cloth.nodes()) {
+                    QVERIFY2(std::isfinite(node.x()) && std::isfinite(node.y()) && std::isfinite(node.z()), qPrintable(name));
+                    // On or above the ground.
+                    QVERIFY2(node.y() >= FloorY - 0.001f, qPrintable(name));
+                    // Outside both legs and the torso.
+                    for (const Part part : { RightLeg, LeftLeg, Body }) {
+                        const QVector3D p = input.rig.parts[part].inverted().map(node);
+                        const bool inside = std::abs(p.x()) < 1.9f && p.y() > -11.9f && p.y() < -0.1f && std::abs(p.z()) < 1.9f;
+                        QVERIFY2(!inside, qPrintable(name + QStringLiteral(" frame %1").arg(frame)));
+                    }
+                }
+            }
+        }
+    }
     void capeMeshIsWhole()
     {
         Cloth cloth;
-        cloth.reset(standingShoulders());
+        cloth.reset(standing());
         std::vector<Vertex> mesh;
         buildCape(cloth.nodes(), QVector3D(1, 0, 0), mesh);
         QCOMPARE(int(mesh.size()), ((Cloth::Nodes - 1) * 4 + 2) * 6);
@@ -414,6 +451,112 @@ class SkinKitTest : public QObject {
         QVERIFY(seat > 0.0f && seat < 3.0f);
         // And the legs point forward.
         QVERIFY(rig.parts[LeftLeg].map(QVector3D(0, -12, 0)).z() > 10.0f);
+    }
+
+    void wingMeshIsWholeFoldedAndSpread()
+    {
+        for (const float spread : { 0.0f, 0.5f, 1.0f }) {
+            for (const bool left : { true, false }) {
+                std::vector<Vertex> mesh;
+                buildWing(left, spread, mesh);
+                QCOMPARE(int(mesh.size()), WingVertices);
+                QVERIFY(woundOutward(mesh));
+                for (const Vertex& v : mesh)
+                    QVERIFY(v.uv[0] >= 22 && v.uv[0] <= 46 && v.uv[1] >= 0 && v.uv[1] <= 22);
+            }
+        }
+        // Folded it is the box the game draws, to the texel.
+        std::vector<Vertex> folded;
+        buildWing(true, 0, folded);
+        for (const Vertex& v : folded) {
+            QVERIFY(v.position[0] >= -11.001f && v.position[0] <= 1.001f);
+            QVERIFY(v.position[1] >= -21.001f && v.position[1] <= 1.001f);
+            QVERIFY(v.position[2] >= -3.001f && v.position[2] <= 1.001f);
+        }
+    }
+
+    void theEyeStaysAboveTheFloor()
+    {
+        const QSizeF sizes[] = { { 550, 700 }, { 1000, 700 }, { 330, 560 } };
+        for (const QSizeF& size : sizes) {
+            for (const float zoom : { 0.8f, 1.0f, 2.5f, 4.0f }) {
+                Camera camera;
+                camera.zoom = zoom;
+                camera.bottom = 76;
+                camera.top = 46;
+                camera.tall = 39.5f;
+                const float low = lowestPitch(camera, size, 1.2f, -18.0f);
+                QVERIFY(low >= -18.0f && low < 0.0f);
+                camera.pitch = low;
+                QVERIFY(eyeHeight(camera, size) >= FloorY + 1.2f - 0.01f);
+                // A degree lower and it would be under: the limit is a limit, not a guess with slack.
+                if (low > -18.0f) {
+                    camera.pitch = low - 1.5f;
+                    QVERIFY(eyeHeight(camera, size) < FloorY + 1.2f);
+                }
+            }
+        }
+        // Dragged down by a pan, the limit rises to keep the eye up.
+        Camera panned;
+        panned.pan = QPointF(0, -12);
+        Camera centred;
+        QVERIFY(lowestPitch(panned, QSizeF(600, 700)) > lowestPitch(centred, QSizeF(600, 700)));
+    }
+
+    void capesGetEveryFaceAndAnimatedOnesTheirFirstFrame()
+    {
+        // Painted on the outside only, two frames tall.
+        QImage sheet(64, 64, QImage::Format_ARGB32);
+        sheet.fill(Qt::transparent);
+        for (int y = 1; y < 17; y++) {
+            for (int x = 1; x < 11; x++)
+                sheet.setPixel(x, y, qRgba(200, 20 * (x - 1), 0, 255));
+        }
+        for (int y = 33; y < 49; y++) {
+            for (int x = 1; x < 11; x++)
+                sheet.setPixel(x, y, qRgba(0, 0, 255, 255));
+        }
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        QVERIFY(sheet.save(&buffer, "PNG"));
+        const QImage cape = decodeCape(png);
+        QCOMPARE(cape.size(), QSize(64, 32));
+        // The inside is the outside seen from the other side: left and right change places.
+        QCOMPARE(cape.pixel(12, 5), cape.pixel(10, 5));
+        QCOMPARE(cape.pixel(21, 5), cape.pixel(1, 5));
+        QCOMPARE(qAlpha(cape.pixel(0, 5)), 255);
+        QCOMPARE(qAlpha(cape.pixel(5, 0)), 255);
+        // Nothing invented where the cape has no wings at all.
+        QCOMPARE(qAlpha(cape.pixel(28, 10)), 0);
+
+        // A cape that is not twice as wide as one frame is tall, in any multiple, is no cape.
+        QVERIFY(decodeCape(QByteArray("nonsense")).isNull());
+    }
+
+    void capeTrayRules()
+    {
+        using Wardrobe::CapeEntry;
+        const QList<CapeEntry> ordered = Wardrobe::orderCapes({ { "c", "vanilla" }, { "a", "Migrator" }, { "b", "cherry" }, { "d", "Birthday" } }, "c");
+        QCOMPARE(ordered[0].id, QStringLiteral("c"));
+        QCOMPARE(ordered[1].name, QStringLiteral("Birthday"));
+        QCOMPARE(ordered[2].name, QStringLiteral("cherry"));
+        QCOMPARE(ordered[3].name, QStringLiteral("Migrator"));
+        QCOMPARE(Wardrobe::orderCapes({ { "b", "B" }, { "a", "a" } }, QString())[0].id, QStringLiteral("a"));
+
+        // 42 wide tiles, 8 apart, in 330: six fit.
+        QCOMPARE(Wardrobe::tilesInRow(330, 42, 8, 0), 0);
+        QCOMPARE(Wardrobe::tilesInRow(330, 42, 8, 2), 2);
+        QCOMPARE(Wardrobe::tilesInRow(330, 42, 8, 6), 6);
+        // One more than fits: five show and the sixth place opens the rest.
+        QCOMPARE(Wardrobe::tilesInRow(330, 42, 8, 7), 5);
+        QCOMPARE(Wardrobe::tilesInRow(330, 42, 8, 47), 5);
+        QCOMPARE(Wardrobe::tilesInRow(20, 42, 8, 47), 1);
+
+        QVERIFY(Wardrobe::capeMatches("Cherry Blossom", "cher"));
+        QVERIFY(Wardrobe::capeMatches("Cherry Blossom", "blo che"));
+        QVERIFY(!Wardrobe::capeMatches("Cherry Blossom", "cherry pie"));
+        QVERIFY(Wardrobe::capeMatches("Anything", "  "));
     }
 
     void wingsSpread()

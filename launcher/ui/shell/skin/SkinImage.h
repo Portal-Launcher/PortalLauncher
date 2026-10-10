@@ -47,6 +47,8 @@ QImage decode(const QByteArray& data, Verdict* verdict = nullptr);
 // Capes are 2:1 and are not picky about resolution.
 QImage readCape(const QString& path);
 QImage decodeCape(const QByteArray& data);
+// The outside of a cape as a picture of its own, for a swatch: 10 by 16 at whatever scale the cape is drawn in.
+QImage capeFront(const QString& path);
 
 // What the renderer uploads: the base layer forced opaque the way the game
 // does, premultiplied RGBA.

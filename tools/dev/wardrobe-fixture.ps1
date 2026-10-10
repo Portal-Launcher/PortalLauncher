@@ -9,6 +9,8 @@
 #   -Extra N   N more skins, copies of the first ones under other names, for a long list
 #   -NoSkins   no skins at all, not even one on the account (the page's "no skins yet" state)
 #   -NoCapes   an account that owns no capes
+#   -CapeCount N  an account with N capes: the three drawn ones recolored over and over, one of them
+#              drawn at twice the size and one with two frames stacked, the way an animated cape is stored
 #
 # The pictures come from the UI lab's art folder; -Art points somewhere else.
 param(
@@ -16,7 +18,8 @@ param(
     [string]$Art = 'C:\Users\tinsl\OneDrive\Documents\PrisimUPDATE\ui-lab\art',
     [int]$Extra = 0,
     [switch]$NoSkins,
-    [switch]$NoCapes
+    [switch]$NoCapes,
+    [int]$CapeCount = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +54,51 @@ if (-not $NoCapes) {
             url   = 'https://textures.minecraft.net/texture/fixturecape-' + $cape[0]
             alias = $cape[1]
             data  = Get-Base64 (Join-Path $Art ('capes\' + $cape[0] + '.png'))
+        }
+    }
+    if ($CapeCount -ge 1 -and $CapeCount -lt 3) { $capes = @($capes[0..($CapeCount - 1)]) }
+    if ($CapeCount -gt 3) {
+        Add-Type -AssemblyName System.Drawing
+        $names = @('Migrator', 'Vanilla', 'Cherry Blossom', '15th Anniversary', 'Purple Heart', 'Follower', 'MCC 15th Year', 'Minecraft Experience',
+            'Mojang Office', 'Home', 'Menace', 'Yearn', 'Common', 'Pan', 'Founder', 'Copper', 'Zombie Horse', 'Snail', 'Frog', 'Mooshroom', 'Birthday',
+            'Translator', 'Scrolls Champion', 'Cobalt', 'Mojira Moderator', 'MapMaker', 'Turtle', 'Realms MapMaker', 'Millionth Customer', 'Prismarine',
+            'Spade', 'Bacon', 'dB', 'Snowman', 'Valentine', 'Oxeye', 'Field Day', 'Sniffer', 'Lantern', 'Harvest', 'Night Owl', 'Cartographer',
+            'A cape with a very long name indeed', 'Glacier', 'Meadow', 'Kiln', 'Tidewater', 'Ashfall')
+        $sources = @('vortex', 'ember', 'tide')
+        function Tint([string]$path, [single]$turn, [int]$scale, [int]$frames) {
+            $src = New-Object Drawing.Bitmap $path
+            $out = New-Object Drawing.Bitmap ($src.Width * $scale), ($src.Height * $scale * $frames)
+            for ($f = 0; $f -lt $frames; $f++) {
+                for ($y = 0; $y -lt $src.Height; $y++) {
+                    for ($x = 0; $x -lt $src.Width; $x++) {
+                        $c = $src.GetPixel($x, $y)
+                        if ($c.A -eq 0) { continue }
+                        # turn the hue: a cheap way to get a cape that looks like another one
+                        $h = ($c.GetHue() + $turn + 40 * $f) % 360; $s = $c.GetSaturation(); $l = $c.GetBrightness()
+                        $q = if ($l -lt 0.5) { $l * (1 + $s) } else { $l + $s - $l * $s }; $p = 2 * $l - $q
+                        $rgb = foreach ($t in @(($h / 360 + 1 / 3), ($h / 360), ($h / 360 - 1 / 3))) {
+                            $t = ($t + 1) % 1
+                            $v = if ($t -lt 1 / 6) { $p + ($q - $p) * 6 * $t } elseif ($t -lt 0.5) { $q } elseif ($t -lt 2 / 3) { $p + ($q - $p) * (2 / 3 - $t) * 6 } else { $p }
+                            [int][Math]::Round(255 * [Math]::Max(0, [Math]::Min(1, $v)))
+                        }
+                        $n = [Drawing.Color]::FromArgb($c.A, $rgb[0], $rgb[1], $rgb[2])
+                        for ($dy = 0; $dy -lt $scale; $dy++) { for ($dx = 0; $dx -lt $scale; $dx++) { $out.SetPixel($x * $scale + $dx, ($f * $src.Height + $y) * $scale + $dy, $n) } }
+                    }
+                }
+            }
+            $ms = New-Object IO.MemoryStream
+            $out.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $src.Dispose(); $out.Dispose()
+            [Convert]::ToBase64String($ms.ToArray())
+        }
+        for ($i = 3; $i -lt $CapeCount; $i++) {
+            $scale = if ($i -eq 5) { 2 } else { 1 }
+            $frames = if ($i -eq 7) { 2 } else { 1 }
+            $capes += [ordered]@{
+                id    = 'many-{0}' -f $i
+                url   = 'https://textures.minecraft.net/texture/fixturecape-many-{0}' -f $i
+                alias = $names[($i - 3) % $names.Count] + $(if ($i - 3 -ge $names.Count) { ' {0}' -f ($i - 2) } else { '' })
+                data  = Tint (Join-Path $Art ('capes\' + $sources[$i % 3] + '.png')) (23 * $i) $scale $frames
+            }
         }
     }
     $profile | Add-Member -NotePropertyName cape -NotePropertyValue 'vortex' -Force

@@ -345,6 +345,10 @@ class SkinView : public QQuickRhiItem {
     QVector2D m_lookSpeed;
 
     mutable SkinKit::Cloth m_cloth;
+    float m_turnRate = 0;
+    float m_turnWas = 0;
+    SkinKit::Cloth::Input clothInput() const;
+    float lowPitch() const;
     mutable SkinKit::Rig m_rig;
     float m_wings = 0;
     float m_wingsSpeed = 0;

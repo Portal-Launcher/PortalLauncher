@@ -680,7 +680,7 @@ float SkinView::unitsPerPixel(float zoom) const
     return height() > 0 ? 2.0f * (m_distance * m_zoom / zoom) * tanHalf / float(height()) : 0.0f;
 }
 
-SkinKit::Camera SkinView::camera(const QSizeF&, bool framed) const
+SkinKit::Camera SkinView::camera(const QSizeF& size, bool framed) const
 {
     SkinKit::Camera camera;
     camera.yaw = m_yaw + m_flourish;
@@ -703,6 +703,9 @@ SkinKit::Camera SkinView::camera(const QSizeF&, bool framed) const
         camera.top = float(m_insetTop);
         camera.bottom = float(m_insetBottom);
     }
+    // Whatever asked for the angle, a picture is never taken from under the floor.
+    if (m_floor || m_stage)
+        camera.pitch = std::max(camera.pitch, SkinKit::lowestPitch(camera, size, 1.2f, PitchLow));
     return camera;
 }
 
@@ -754,17 +757,16 @@ void SkinView::fillFrame(SkinFrame& frame) const
     frame.floorInner = float(m_floorInner);
 
     frame.cloth.clear();
+    frame.wings.clear();
     if (frame.cape && frame.figure) {
-        // The cloth lives in the room, where the figure is turned by the view's angle. Bring it back to the figure.
-        QMatrix4x4 room;
-        room.rotate(m_yaw + m_flourish, 0, 1, 0);
         if (!m_cloth.started())
-            m_cloth.reset(room * m_rig.shoulders, m_joints.capeLift);
-        const QMatrix4x4 home = room.inverted();
-        std::array<QVector3D, SkinKit::Cloth::Nodes> nodes = m_cloth.nodes();
-        for (QVector3D& node : nodes)
-            node = home.map(node);
-        SkinKit::buildCape(nodes, m_rig.shoulders.mapVector(QVector3D(1, 0, 0)).normalized(), frame.cloth);
+            m_cloth.reset(clothInput());
+        SkinKit::buildCape(m_cloth.nodes(), m_rig.shoulders.mapVector(QVector3D(1, 0, 0)).normalized(), frame.cloth);
+    }
+    if (frame.elytra && frame.figure) {
+        const float spread = std::clamp(std::max(m_wings, m_joints.wings), 0.0f, 1.0f);
+        SkinKit::buildWing(true, spread, frame.wings);
+        SkinKit::buildWing(false, spread, frame.wings);
     }
 }
 
@@ -786,25 +788,55 @@ void SkinView::takeFrame(SkinFrame& frame, SkinUploads& uploads)
     m_pending = {};
 }
 
+SkinKit::Cloth::Input SkinView::clothInput() const
+{
+    SkinKit::Cloth::Input input;
+    input.rig = m_rig;
+    input.slim = m_slim;
+    input.lift = m_joints.capeLift * m_rate;
+    input.turnRate = m_turnRate;
+    // A figure that has slowed to a stop has no wind in its cape either, so the cloth can come to rest.
+    input.wind = m_paused ? 0.0f : m_rate;
+    input.floor = m_floor || m_stage || m_shadow;
+    return input;
+}
+
 void SkinView::stepCloth(float seconds, bool& busy)
 {
+    // How fast the figure is being turned, smoothed so a jerky drag does not shake the cape.
+    const float turn = m_yaw + m_flourish;
+    m_turnRate = approach(m_turnRate, (turn - m_turnWas) / std::max(seconds, 0.001f), seconds, 0.09f);
+    m_turnWas = turn;
+    if (std::abs(m_turnRate) < 0.05f)
+        m_turnRate = 0;
+
     if (!m_showCape || wingsOut() || m_capeImage.isNull() || !m_figure) {
         if (m_cloth.started())
             m_cloth = SkinKit::Cloth();
         return;
     }
     rebuild();
-    QMatrix4x4 room;
-    room.rotate(m_yaw + m_flourish, 0, 1, 0);
     // With motion turned down the cape is a board again: it hangs where the pose puts it and nothing swings.
     if (m_paused || !m_cloth.started()) {
-        m_cloth.reset(room * m_rig.shoulders, m_joints.capeLift);
+        m_turnRate = 0;
+        m_cloth.reset(clothInput());
         return;
     }
-    // A figure that has slowed to a stop has no wind in its cape either, so the cloth can come to rest.
-    busy |= m_cloth.step(room * m_rig.shoulders, m_joints.capeLift * m_rate, seconds);
+    busy |= m_cloth.step(clothInput(), seconds);
+    busy |= m_turnRate != 0;
 }
 
+// The lowest the camera may go. With a floor under the figure the eye stays above it.
+float SkinView::lowPitch() const
+{
+    if (!m_floor && !m_stage)
+        return PitchLow;
+    const QSizeF size(width(), height());
+    SkinKit::Camera now = camera(size, true);
+    now.zoom = m_goalZoom;
+    now.pan = m_goalPan;
+    return SkinKit::lowestPitch(now, size, 1.2f, PitchLow);
+}
 void SkinView::takePhoto(int width, int height, const QString& purpose)
 {
     const QSize pixels(std::clamp(width, 16, 4096), std::clamp(height, 16, 4096));
@@ -865,7 +897,11 @@ void SkinView::advance(float seconds)
                 m_spin = 0;
             }
             // A tilt dragged past its limit eases back inside.
-            const float held = std::clamp(m_goalPitch, PitchLow, PitchHigh);
+            const float low = lowPitch();
+            // Under the floor is not somewhere the camera eases back from: it never gets there.
+            if (m_goalPitch < low && (m_floor || m_stage))
+                m_goalPitch = m_pitch = std::max(m_pitch, low);
+            const float held = std::clamp(m_goalPitch, low, PitchHigh);
             if (held != m_goalPitch) {
                 m_goalPitch = std::abs(held - m_goalPitch) < 0.05f ? held : approach(m_goalPitch, held, seconds, 0.09f);
                 busy = true;
@@ -1125,7 +1161,7 @@ void SkinView::turnTo(qreal yaw, qreal pitch)
     m_glide.yaw[0] = m_yaw;
     m_glide.yaw[1] = m_yaw + wrapDegrees(float(yaw) - m_yaw);
     m_glide.pitch[0] = m_pitch;
-    m_glide.pitch[1] = m_horizontalOnly ? m_pitch : std::clamp(float(pitch), PitchLow, PitchHigh);
+    m_glide.pitch[1] = m_horizontalOnly ? m_pitch : std::clamp(float(pitch), lowPitch(), PitchHigh);
     m_glide.zoom[0] = m_glide.zoom[1] = m_zoom;
     m_glide.pan[0] = m_glide.pan[1] = m_pan;
     m_spin = 0;
@@ -1138,7 +1174,7 @@ void SkinView::turnBy(qreal yaw, qreal pitch)
     m_glide.active = false;
     m_goalYaw += float(yaw);
     if (!m_horizontalOnly)
-        m_goalPitch = std::clamp(m_goalPitch + float(pitch), PitchLow, PitchHigh);
+        m_goalPitch = std::clamp(m_goalPitch + float(pitch), lowPitch(), PitchHigh);
     wake();
 }
 
@@ -1222,9 +1258,14 @@ void SkinView::mouseMoveEvent(QMouseEvent* event)
     } else {
         m_goalYaw += float(delta.x()) * 0.5f;
         // Past the limits the tilt still follows, but only a third as far.
-        const bool beyond = (m_goalPitch > PitchHigh && delta.y() > 0) || (m_goalPitch < PitchLow && delta.y() < 0);
+        const float low = lowPitch();
+        const bool floored = m_floor || m_stage;
+        const bool beyond = (m_goalPitch > PitchHigh && delta.y() > 0) || (m_goalPitch < low && delta.y() < 0);
         if (!m_horizontalOnly)
             m_goalPitch += float(delta.y()) * (beyond ? 0.11f : 0.34f);
+        // The pull past a limit is a courtesy at the top. At the floor there is no give: the eye stays above it.
+        if (floored)
+            m_goalPitch = std::max(m_goalPitch, low);
     }
 
     const qint64 now = m_dragClock.elapsed();
