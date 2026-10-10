@@ -220,6 +220,20 @@ QVariantList Catalog::loadersFor(const QString& mcVersion) const
     return out;
 }
 
+QStringList Catalog::loaderVersions(const QString& loader, const QString& mcVersion) const
+{
+    QStringList out;
+    const QString uid = loaderUid(loader);
+    if (uid.isEmpty())
+        return out;
+    const auto list = APPLICATION->metadataIndex()->get(uid);
+    for (const auto& version : list->versions()) {
+        if (loader == QLatin1String("Fabric") || loader == QLatin1String("Quilt") || requiresGame(version, mcVersion))
+            out.append(version->version());
+    }
+    return out;
+}
+
 QVariantList Catalog::icons() const
 {
     // The icons the launcher ships with that suit an instance, in the order they are offered.

@@ -147,6 +147,9 @@ Item {
         const out = {
             tab: tab,
             name: instance ? instance.name : "",
+            mcVersion: instance ? instance.mcVersion : "",
+            loader: instance ? instance.loader : "",
+            loaderVersion: instance ? instance.loaderVersion : "",
             cover: instance ? String(instance.cover) : "",
             tint: String(tint),
             content: { loading: info.content.loading, counts: info.content.counts, enabled: info.content.enabledCount, updates: info.content.updateCount },
@@ -154,7 +157,7 @@ Item {
             worlds: info.worlds.all.length,
             servers: info.servers.all.length,
             screenshots: info.screenshots.all.length,
-            log: { lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
+            log: { selected: info.log.selectedLog, available: info.log.logs, lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
             problems: info.health.problems.length,
             hero: heroHeight,
             active: active,

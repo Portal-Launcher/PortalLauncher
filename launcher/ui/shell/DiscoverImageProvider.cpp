@@ -29,8 +29,15 @@ QImage decode(const QString& path, const QSize& wanted)
     QImageReader reader(path);
     reader.setAutoTransform(true);
     const QSize natural = reader.size();
-    if (wanted.isValid() && natural.isValid() && (natural.width() > wanted.width() || natural.height() > wanted.height()))
-        reader.setScaledSize(natural.scaled(wanted, Qt::KeepAspectRatio));
+    if (natural.width() > 0 && natural.height() > 0) {
+        QSize limit = wanted;
+        if (limit.width() > 0 && limit.height() <= 0)
+            limit.setHeight(qMax(1, qRound(double(natural.height()) * limit.width() / natural.width())));
+        else if (limit.height() > 0 && limit.width() <= 0)
+            limit.setWidth(qMax(1, qRound(double(natural.width()) * limit.height() / natural.height())));
+        if (limit.width() > 0 && limit.height() > 0 && (natural.width() > limit.width() || natural.height() > limit.height()))
+            reader.setScaledSize(natural.scaled(limit, Qt::KeepAspectRatio));
+    }
     return reader.read();
 }
 

@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QImage>
 #include <QImageReader>
 #include <QJsonArray>
@@ -16,6 +17,9 @@
 #include "BaseInstance.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "ContentImageProvider.h"
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverParse.h"
 #include "launch/LaunchTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 
@@ -75,12 +79,10 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     const QString packPath = root + QStringLiteral("/mmc-pack.json");
     const QString modsPath = gameRoot + QStringLiteral("/mods");
     const QString shotsPath = gameRoot + QStringLiteral("/screenshots");
+    const QString sessionShot = gameRoot + QStringLiteral("/.portal/last-session.png");
 
-    const qint64 stamp = std::max({ stampOf(packPath), stampOf(modsPath), stampOf(shotsPath) });
-    // A cache from before screenshots had a colour is not complete.
-    const bool complete = cached.screenshot.isEmpty() || !cached.shotColor.isEmpty();
-    if (!force && cached.stamp == stamp && stamp != 0 && complete)
-        return cached;
+    const qint64 stamp = std::max({ stampOf(packPath), stampOf(modsPath), stampOf(shotsPath), stampOf(sessionShot) });
+    Q_UNUSED(force);
 
     Store::Details out;
     out.stamp = stamp;
@@ -95,6 +97,8 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
             const QJsonArray components = doc.object()["components"].toArray();
             for (const auto& value : components) {
                 const QJsonObject component = value.toObject();
+                if (component["disabled"].toBool())
+                    continue;
                 const QString uid = component["uid"].toString();
                 QString version = component["version"].toString();
                 if (version.isEmpty())
@@ -120,8 +124,11 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
         if (!newest.isEmpty())
             out.screenshot = newest.first().absoluteFilePath();
     }
+    if (QFileInfo::exists(sessionShot) &&
+        (out.screenshot.isEmpty() || stampOf(sessionShot) >= stampOf(out.screenshot)))
+        out.screenshot = sessionShot;
     if (!out.screenshot.isEmpty()) {
-        if (out.screenshot == cached.screenshot && !cached.shotColor.isEmpty()) {
+        if (out.screenshot == cached.screenshot && out.stamp == cached.stamp && !cached.shotColor.isEmpty()) {
             out.shotColor = cached.shotColor;
         } else {
             const QColor color = averageColor(out.screenshot);
@@ -141,6 +148,18 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     m_created = static_cast<double>(QFileInfo(instance->instanceRoot()).birthTime().toMSecsSinceEpoch());
     m_busy = instance->isRunning();
     refreshCoverColor();
+    refreshPackCover();
+    auto* watcher = new QFileSystemWatcher(this);
+    const QString packPath = instance->instanceRoot() + QStringLiteral("/mmc-pack.json");
+    watcher->addPath(instance->instanceRoot());
+    watcher->addPath(packPath);
+    const auto refresh = [this, watcher, packPath] {
+        if (!watcher->files().contains(packPath) && QFileInfo::exists(packPath))
+            watcher->addPath(packPath);
+        refreshDetails(true);
+    };
+    connect(watcher, &QFileSystemWatcher::directoryChanged, this, refresh);
+    connect(watcher, &QFileSystemWatcher::fileChanged, this, refresh);
 
     connect(instance, &BaseInstance::propertiesChanged, this, [this] { emit changed(); });
     connect(instance, &BaseInstance::runningStatusChanged, this, [this](bool running) {
@@ -197,13 +216,51 @@ QString InstanceItem::group() const
 
 // The art the person chose from the built-in set. A key that no longer exists
 // (a picture that was taken out) counts as no choice at all.
+void InstanceItem::refreshPackCover()
+{
+    if (!m_instance)
+        return;
+    const QString project = m_instance->getManagedPackID();
+    const QString type = m_instance->getManagedPackType();
+    if (project.isEmpty())
+        return;
+    const QString key = QStringLiteral("packArtwork:") + type + QLatin1Char(':') + project;
+    m_packCover = QUrl(m_library->store()->value(key).toString());
+    const bool modrinth = type == QLatin1String("modrinth");
+    if (!modrinth && type != QLatin1String("flame"))
+        return;
+    const QString endpoint = modrinth ? Discovery::modrinthBase() + QStringLiteral("/project/") + project
+                                     : Discovery::curseforgeBase() + QStringLiteral("/mods/") + project;
+    Discovery::fetch(this, QUrl(endpoint), [this, key, modrinth](const Discovery::Reply& reply) {
+        if (!reply.ok)
+            return;
+        QJsonObject pack = QJsonDocument::fromJson(reply.body).object();
+        if (!modrinth)
+            pack = pack.value(QStringLiteral("data")).toObject();
+        QString picture;
+        const QJsonArray gallery = pack.value(modrinth ? QStringLiteral("gallery") : QStringLiteral("screenshots")).toArray();
+        for (const QJsonValue& value : gallery) {
+            const QJsonObject image = value.toObject();
+            const QString url = image.value(QStringLiteral("url")).toString();
+            if (picture.isEmpty() || image.value(QStringLiteral("featured")).toBool())
+                picture = url;
+            if (image.value(QStringLiteral("featured")).toBool())
+                break;
+        }
+        if (picture.isEmpty())
+            picture = modrinth ? pack.value(QStringLiteral("icon_url")).toString()
+                               : pack.value(QStringLiteral("logo")).toObject().value(QStringLiteral("url")).toString();
+        if (picture.isEmpty())
+            return;
+        m_packCover = QUrl(Discovery::imageUrl(picture));
+        m_library->store()->setValue(key, m_packCover.toString());
+        emit coverChanged();
+    });
+}
+
 QString InstanceItem::chosenArt() const
 {
-    const QString chosen = m_library->store()->cover(m_id);
-    if (!chosen.startsWith(QLatin1String("art:")))
-        return {};
-    const QString key = chosen.mid(4);
-    return m_library->covers().contains(key) ? key : QString();
+    return {};
 }
 
 QString InstanceItem::chosenFile() const
@@ -221,14 +278,16 @@ QString InstanceItem::defaultArt() const
 
 QUrl InstanceItem::cover() const
 {
-    if (const QString art = chosenArt(); !art.isEmpty())
-        return m_library->artUrl(art);
     if (const QString file = chosenFile(); !file.isEmpty())
         return QUrl::fromLocalFile(file);
-    if (shotIsUsable())
-        return QUrl::fromLocalFile(m_details.screenshot);
-    const QString art = defaultArt();
-    return art.isEmpty() ? QUrl() : m_library->artUrl(art);
+    if (shotIsUsable()) {
+        QUrl url = ContentImageProvider::fileUrl(m_details.screenshot);
+        QUrlQuery query(url);
+        query.addQueryItem(QStringLiteral("stamp"), QString::number(stampOf(m_details.screenshot)));
+        url.setQuery(query);
+        return url;
+    }
+    return m_packCover.isEmpty() ? icon() : m_packCover;
 }
 
 bool InstanceItem::shotIsUsable() const
@@ -268,8 +327,7 @@ QColor InstanceItem::coverColor() const
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
-    const QColor art = m_library->artColor(defaultArt());
-    return art.isValid() ? art : QColor(Qt::transparent);
+    return QColor(Qt::transparent);
 }
 
 void InstanceItem::notifyCover()
@@ -305,11 +363,7 @@ void InstanceItem::refreshCoverColor()
 
 bool InstanceItem::coverPixelated() const
 {
-    if (!chosenArt().isEmpty())
-        return true;
-    if (!chosenFile().isEmpty())
-        return false;
-    return !shotIsUsable();
+    return false;
 }
 
 double InstanceItem::lastPlayed() const
@@ -457,8 +511,12 @@ void InstanceItem::attachLaunchTask(LaunchTask* task)
 
 void InstanceItem::refreshDetails(bool force)
 {
-    if (!m_instance || m_scanning)
+    if (!m_instance)
         return;
+    if (m_scanning) {
+        m_rescan = true;
+        return;
+    }
     m_scanning = true;
     const QString root = m_instance->instanceRoot();
     const QString gameRoot = m_instance->gameRoot();
@@ -497,6 +555,10 @@ void InstanceItem::applyDetails(const Store::Details& details)
     }
     if (!sameShot)
         emit coverChanged();
+    if (m_rescan) {
+        m_rescan = false;
+        refreshDetails(true);
+    }
 }
 
 }  // namespace Portal

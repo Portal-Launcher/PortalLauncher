@@ -237,6 +237,8 @@ class InstanceContent : public QObject {
     QHash<QString, int> rowsOf(ResourceFolderModel* model) const;
     bool refuseWhileRunning();
     void probeIcons();
+    void probeRemoteIcons();
+    void probeAuthors();
     ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, unsigned loaderFlags) const;
 
     QPointer<InstanceItem> m_item;
@@ -270,6 +272,10 @@ class InstanceContent : public QObject {
     // so every claim is checked once, off the GUI thread, before the page is asked to draw it.
     QHash<QString, bool> m_icons;
     QSet<QString> m_probing;
+    QHash<QString, QUrl> m_remoteIcons;
+    QSet<QString> m_iconRequests;
+    QHash<QString, QString> m_packAuthors;
+    QSet<QString> m_authorProbing;
     // What the last check found: the downloads that would install each newer version.
     std::unique_ptr<UpdatePlan> m_plan;
     // Update history read from the launcher's snapshots, by file name.

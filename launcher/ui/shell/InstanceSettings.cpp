@@ -10,6 +10,11 @@
 #include "BaseInstance.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
+#include "ShellCatalog.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "minecraft/Component.h"
+#include "meta/Index.h"
 #include "ShellWindow.h"
 #include "SyncBackend.h"
 #include "java/JavaInstall.h"
@@ -85,6 +90,70 @@ void InstanceSettings::setInstance(QObject* instance)
 BaseInstance* InstanceSettings::base() const
 {
     return m_item ? m_item->instance() : nullptr;
+}
+
+QString InstanceSettings::changeVersions(const QString& game, const QString& loader, const QString& version)
+{
+    auto* inst = qobject_cast<MinecraftInstance*>(base());
+    if (!inst || !m_item || m_item->running() || m_item->launching())
+        return tr("Stop the instance before changing versions.");
+    const auto index = APPLICATION->metadataIndex();
+    const QString uid = Catalog::loaderUid(loader);
+    if (loader != QLatin1String("Vanilla") && uid.isEmpty())
+        return tr("Choose a supported loader.");
+    if (!index->get(QStringLiteral("net.minecraft"))->hasVersion(game))
+        return tr("Choose a Minecraft version from the list.");
+    if (!uid.isEmpty()) {
+        const auto list = index->get(uid);
+        if (!list->hasVersion(version))
+            return tr("Choose a loader version from the list.");
+        if (loader == QLatin1String("Forge") || loader == QLatin1String("NeoForge")) {
+            bool matches = false;
+            for (const auto& requirement : list->getVersion(version)->requiredSet())
+                matches |= requirement.uid == QLatin1String("net.minecraft") && requirement.equalsVersion == game;
+            if (!matches)
+                return tr("That loader version does not support this Minecraft version.");
+        } else if (!index->get(QStringLiteral("net.fabricmc.intermediary"))->hasVersion(game)) {
+            return tr("This loader does not support that Minecraft version.");
+        }
+    }
+    auto profile = inst->getPackProfile();
+    if (profile->getCurrentTask())
+        return tr("Wait for the instance components to finish updating, then try again.");
+    const auto loaded = profile->reload(Net::Mode::Offline);
+    if (!loaded)
+        return loaded.error;
+    const QStringList loaderIds = { QStringLiteral("net.minecraftforge"), QStringLiteral("net.neoforged"),
+                                    QStringLiteral("net.fabricmc.fabric-loader"), QStringLiteral("org.quiltmc.quilt-loader"),
+                                    QStringLiteral("com.mumfrey.liteloader") };
+    for (const QString& id : loaderIds) {
+        const auto component = profile->getComponent(id);
+        if (component && (component->isCustom() || (id != uid && !component->isRemovable())))
+            return tr("This instance has customized loader components. Review them in Advanced settings first.");
+    }
+    const auto intermediary = profile->getComponent(QStringLiteral("net.fabricmc.intermediary"));
+    if (intermediary && intermediary->isCustom())
+        return tr("This instance has customized mappings. Review them in Advanced settings first.");
+    const auto minecraft = profile->getComponent(QStringLiteral("net.minecraft"));
+    if (minecraft && minecraft->isCustom())
+        return tr("This instance has a customized Minecraft component. Review it in Advanced settings first.");
+    if (!profile->setComponentVersion(QStringLiteral("net.minecraft"), game))
+        return tr("Could not change Minecraft. Check customized components in Advanced settings.");
+    if ((loader == QLatin1String("Fabric") || loader == QLatin1String("Quilt")) &&
+        !profile->setComponentVersion(QStringLiteral("net.fabricmc.intermediary"), game))
+        return tr("Could not change the loader mappings.");
+    if (!uid.isEmpty() && !profile->setComponentVersion(uid, version))
+        return tr("Could not change the loader. Check customized components in Advanced settings.");
+    for (const QString& other : loaderIds) {
+        if (other != uid && profile->getComponent(other))
+            profile->remove(other);
+    }
+    if (loader != QLatin1String("Fabric") && loader != QLatin1String("Quilt") && profile->getComponent(QStringLiteral("net.fabricmc.intermediary")))
+        profile->remove(QStringLiteral("net.fabricmc.intermediary"));
+    profile->saveNow();
+    profile->resolve(Net::Mode::Online);
+    m_item->refreshDetails(true);
+    return {};
 }
 
 void InstanceSettings::put(const QString& key, const QVariant& value)

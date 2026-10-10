@@ -72,10 +72,11 @@ Item {
 
         Loader {
             anchors.fill: parent
-            active: row.item !== null && String(row.item.icon).length === 0
-            sourceComponent: PixelGlyph {
-                name: row.item ? row.item.name : ""
-                cornerRadius: 7
+            active: row.item !== null && (!art.item || !art.item.ready)
+            sourceComponent: Icon {
+                name: "puzzle"
+                size: 18
+                color: Theme.textDim
             }
         }
         Loader {
@@ -85,7 +86,8 @@ Item {
             sourceComponent: Cover {
                 radius: 7
                 source: row.item ? row.item.icon : ""
-                decodeSize: Qt.size(96, 54)
+                decodeSize: Qt.size(64, 64)
+                placeholder: "transparent"
             }
         }
     }

@@ -61,6 +61,8 @@ class InstanceLog : public QObject {
     Q_PROPERTY(bool uploading READ uploading CONSTANT)
     // Nothing is read until the page says the console is on screen, and it is let go again when it is not.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    Q_PROPERTY(QVariantList logs READ logs NOTIFY logsChanged)
+    Q_PROPERTY(QString selectedLog READ selectedLog WRITE setSelectedLog NOTIFY selectedLogChanged)
 
    public:
     explicit InstanceLog(QObject* parent = nullptr);
@@ -77,6 +79,10 @@ class InstanceLog : public QObject {
     bool active() const { return m_active; }
     void setActive(bool on);
 
+    QVariantList logs() const { return m_logs; }
+    QString selectedLog() const { return m_selectedLog; }
+    void setSelectedLog(const QString& id);
+    Q_INVOKABLE void refreshLogs();
     Q_INVOKABLE void clear();
     Q_INVOKABLE QVariantList find(const QString& query) const;
     Q_INVOKABLE QVariantList atLevel(int level) const;
@@ -97,6 +103,8 @@ class InstanceLog : public QObject {
     void crashLineChanged();
     void trimmed(int removed);
     void activeChanged();
+    void logsChanged();
+    void selectedLogChanged();
 
    private:
     void start();
@@ -114,6 +122,8 @@ class InstanceLog : public QObject {
     int m_generation = 0;
     int m_previous = 0;
     bool m_active = false;
+    QVariantList m_logs;
+    QString m_selectedLog;
     QPointer<LogModel> m_source;
     QList<QMetaObject::Connection> m_links;
     QStringList m_pendingText;

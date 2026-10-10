@@ -13,7 +13,7 @@ FocusScope {
     readonly property var inst: host.instance
     readonly property var log: host.detail.log
     readonly property var health: host.detail.health
-    readonly property var crash: health.crash
+    readonly property var crash: log.selectedLog.length === 0 ? health.crash : null
     readonly property var content: host.detail.content
     readonly property var sharing: host.detail.sharing
     readonly property bool member: inst !== null && inst.shareRole === "member"
@@ -49,7 +49,7 @@ FocusScope {
     property var levelHits: []
     property int levelCursor: -1
 
-    readonly property int toolHeight: 58
+    readonly property int toolHeight: 108
     readonly property int barHeight: toolHeight + (crash ? banner.height + 14 : 0)
     readonly property int lineHeight: 18
 
@@ -293,14 +293,14 @@ FocusScope {
 
     EmptyState {
         anchors.fill: parent
-        anchors.topMargin: tab.host.inset
+        anchors.topMargin: tab.host.fullInset + tab.barHeight
         visible: tab.log.lines.count === 0
         iconName: "scroll-text"
-        title: tab.log.live ? qsTr("Waiting for the game to say something") : qsTr("Nothing logged yet")
+        title: tab.log.selectedLog.length > 0 ? qsTr("This log is empty or could not be read") : tab.log.live ? qsTr("Waiting for the game to say something") : qsTr("Nothing logged yet")
         detail: qsTr("Launch the game and its output shows up here as it happens. If it crashes, this is where you find out why.")
 
         Button {
-            visible: !tab.log.live
+            visible: !tab.log.live && tab.log.selectedLog.length === 0
             variant: "primary"
             iconName: "play"
             text: qsTr("Play")
@@ -314,7 +314,6 @@ FocusScope {
         y: tab.host.inset
         width: parent.width
         height: tab.barHeight
-        visible: list.visible
         color: Theme.window
 
         MouseArea {
@@ -488,11 +487,38 @@ FocusScope {
             }
         }
 
+        Row {
+            x: tab.host.gutter
+            y: bar.height - tab.toolHeight + 8
+            spacing: 8
+            Select {
+                objectName: "instanceLogPicker"
+                width: Math.min(440, tab.width - tab.host.gutter * 2 - 50)
+                searchable: true
+                model: tab.log.logs.map(l => l.name)
+                currentIndex: tab.log.logs.findIndex(l => l.id === tab.log.selectedLog)
+                onActivated: index => {
+                    tab.matches = []
+                    tab.matchSet = ({})
+                    tab.matchCursor = -1
+                    tab.levelCursor = -1
+                    tab.log.selectedLog = tab.log.logs[index].id
+                }
+                Accessible.name: qsTr("Choose log")
+            }
+            IconButton {
+                objectName: "refreshInstanceLogs"
+                iconName: "refresh-cw"
+                tip: qsTr("Refresh available logs")
+                onClicked: tab.log.refreshLogs()
+            }
+        }
+
         Item {
             id: tools
             anchors.bottom: parent.bottom
             width: parent.width
-            height: tab.toolHeight
+            height: 58
 
             Row {
                 x: tab.host.gutter

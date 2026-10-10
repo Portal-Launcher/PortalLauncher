@@ -139,13 +139,11 @@ Dialog {
                         }
                     }
                 }
-                TilePicker {
-                    width: parent.width
-                    wide: true
-                    pixelated: true
-                    items: Catalog.covers
-                    current: dialog.instance ? dialog.instance.cover : ""
-                    onPicked: url => Library.setCover(dialog.instance, url)
+                Button {
+                    size: "sm"
+                    variant: "ghost"
+                    text: qsTr("Use pack artwork or latest gameplay screenshot")
+                    onClicked: Library.setCover(dialog.instance, "")
                 }
             }
 

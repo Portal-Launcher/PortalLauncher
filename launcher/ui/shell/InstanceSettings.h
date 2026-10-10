@@ -87,6 +87,7 @@ class InstanceSettings : public QObject {
     int backupKeep() const;
     void setBackupKeep(int keep);
 
+    Q_INVOKABLE QString changeVersions(const QString& game, const QString& loader, const QString& version);
     QVariantMap syncOptOut() const;
     Q_INVOKABLE void setSyncOptOut(const QString& key, bool out);
 

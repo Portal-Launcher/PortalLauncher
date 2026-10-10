@@ -3,6 +3,8 @@
 
 #include <QClipboard>
 #include <QFile>
+#include <QDir>
+#include "GZip.h"
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QRegularExpression>
@@ -29,10 +31,26 @@ QStringList readTail(const QString& path)
     if (!file.open(QIODevice::ReadOnly))
         return {};
     constexpr qint64 window = 6 * 1024 * 1024;
-    const bool cut = file.size() > window;
-    if (cut)
-        file.seek(file.size() - window);
-    QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+    bool cut = false;
+    QByteArray bytes;
+    if (path.endsWith(QLatin1String(".gz"))) {
+        const QString error = GZip::readGzFileByBlocks(&file, [&bytes, &cut](const QByteArray& block) {
+            bytes.append(block);
+            if (bytes.size() > window) {
+                bytes = bytes.right(window);
+                cut = true;
+            }
+            return true;
+        });
+        if (!error.isEmpty())
+            return {};
+    } else {
+        cut = file.size() > window;
+        if (cut)
+            file.seek(file.size() - window);
+        bytes = file.readAll();
+    }
+    QStringList lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
     if (cut && !lines.isEmpty())
         lines.removeFirst();
     for (QString& line : lines) {
@@ -116,7 +134,7 @@ QObject* InstanceLog::instance() const
 
 bool InstanceLog::live() const
 {
-    return m_item && (m_item->running() || m_item->launching());
+    return m_selectedLog.isEmpty() && m_item && (m_item->running() || m_item->launching());
 }
 
 int InstanceLog::levelOf(const QString& line, int previous)
@@ -167,6 +185,9 @@ void InstanceLog::setInstance(QObject* instance)
         disconnect(m_item, nullptr, this, nullptr);
     m_source = nullptr;
     m_item = item;
+    m_selectedLog.clear();
+    refreshLogs();
+    emit selectedLogChanged();
     ++m_generation;
     emit instanceChanged();
     emit liveChanged();
@@ -176,15 +197,58 @@ void InstanceLog::setInstance(QObject* instance)
 
     BaseInstance* base = m_item->instance();
     connect(base, &BaseInstance::launchTaskChanged, this, [this](LaunchTask* task) {
-        if (m_active)
+        if (m_active && m_selectedLog.isEmpty())
             follow(task);
     });
     connect(m_item, &InstanceItem::activityChanged, this, [this] {
         emit liveChanged();
         // The first moment of a launch starts a fresh console.
-        if (m_active && m_item && m_item->launching() && !m_source)
+        if (m_active && m_selectedLog.isEmpty() && m_item && m_item->launching() && !m_source)
             clear();
     });
+    if (m_active)
+        start();
+}
+
+void InstanceLog::refreshLogs()
+{
+    QVariantList logs{ QVariantMap{ { "id", QString() }, { "name", tr("Current console / latest.log") } } };
+    if (m_item && m_item->instance()) {
+        const QString root = m_item->instance()->gameRoot();
+        for (const QString& folder : { QStringLiteral("logs"), QStringLiteral("crash-reports") }) {
+            const QDir dir(FS::PathCombine(root, folder));
+            const auto files = dir.entryInfoList({ QStringLiteral("*.log"), QStringLiteral("*.log.gz"), QStringLiteral("*.txt") }, QDir::Files, QDir::Time);
+            for (const QFileInfo& file : files) {
+                if (file.isSymLink())
+                    continue;
+                logs.append(QVariantMap{ { "id", folder + QLatin1Char('/') + file.fileName() },
+                                         { "name", folder + QLatin1Char('/') + file.fileName() } });
+            }
+        }
+    }
+    m_logs = logs;
+    emit logsChanged();
+}
+
+void InstanceLog::setSelectedLog(const QString& id)
+{
+    if (id == m_selectedLog)
+        return;
+    bool known = false;
+    for (const auto& entry : std::as_const(m_logs))
+        known |= entry.toMap().value("id").toString() == id;
+    if (!known)
+        return;
+    for (const auto& link : std::as_const(m_links))
+        disconnect(link);
+    m_links.clear();
+    m_source = nullptr;
+    m_flush.stop();
+    ++m_generation;
+    clear();
+    m_selectedLog = id;
+    emit selectedLogChanged();
+    emit liveChanged();
     if (m_active)
         start();
 }
@@ -193,7 +257,9 @@ void InstanceLog::start()
 {
     if (!m_item || !m_item->instance())
         return;
-    if (LaunchTask* task = m_item->instance()->getLaunchTask())
+    refreshLogs();
+    clear();
+    if (LaunchTask* task = m_item->instance()->getLaunchTask(); task && m_selectedLog.isEmpty())
         follow(task);
     else
         loadFromDisk();
@@ -330,7 +396,8 @@ void InstanceLog::loadFromDisk()
     if (!m_item || !m_item->instance())
         return;
     const int generation = ++m_generation;
-    const QString path = FS::PathCombine(m_item->instance()->gameRoot(), "logs", "latest.log");
+    const QString relative = m_selectedLog.isEmpty() ? QStringLiteral("logs/latest.log") : m_selectedLog;
+    const QString path = FS::PathCombine(m_item->instance()->gameRoot(), relative);
     QPointer<InstanceLog> self(this);
     (void)QtConcurrent::run([self, path, generation] {
         const QStringList lines = readTail(path);

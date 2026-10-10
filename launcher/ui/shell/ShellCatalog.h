@@ -50,6 +50,7 @@ class Catalog : public QObject {
     Q_INVOKABLE QVariantList loadersFor(const QString& mcVersion) const;
     // Fetches every list again, for the "try again" after a failure.
     Q_INVOKABLE void reload();
+    Q_INVOKABLE QStringList loaderVersions(const QString& loader, const QString& mcVersion) const;
 
     // The metadata uid behind a loader name ("Fabric", "NeoForge", ...), empty for Vanilla.
     static QString loaderUid(const QString& loader);

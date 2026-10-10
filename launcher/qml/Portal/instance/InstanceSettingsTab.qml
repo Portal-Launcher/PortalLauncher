@@ -127,6 +127,23 @@ Item {
             }
 
             Group {
+                title: qsTr("Minecraft and loader")
+                note: qsTr("Choose the Minecraft version, change the loader build, or replace the loader. Your mods and worlds stay in this instance; make sure they support your chosen version.")
+
+                InstanceSettingRow {
+                    divider: false
+                    title: tab.inst ? qsTr("Minecraft %1").arg(tab.inst.mcVersion) : qsTr("Minecraft")
+                    detail: tab.inst ? tab.inst.loader + (tab.inst.loaderVersion.length ? " " + tab.inst.loaderVersion : "") : ""
+                    Button {
+                        objectName: "changeInstanceVersions"
+                        text: qsTr("Change versions")
+                        enabled: tab.inst !== null && !tab.inst.running && !tab.inst.launching
+                        onClicked: versionsDialog.open()
+                    }
+                }
+            }
+
+            Group {
                 title: qsTr("General")
 
                 InstanceSettingRow {
@@ -589,11 +606,107 @@ Item {
                     anchors.leftMargin: 12
                     anchors.right: parent.right
                     anchors.verticalCenter: advanced.verticalCenter
-                    text: qsTr("Custom Java arguments, environment variables and loader components, in the classic window.")
+                    text: qsTr("Custom Java arguments, environment variables and customized components, in the classic window.")
                     role: "small"
                     color: Theme.textDim
                 }
             }
         }
     }
+    Dialog {
+        id: versionsDialog
+        objectName: "instanceVersionsDialog"
+        title: qsTr("Minecraft and loader")
+        subtitle: qsTr("Changing versions can make existing mods or worlds incompatible. Back up important worlds first.")
+        width: Math.min(580, parent.width - 48)
+        property string game: ""
+        property string loader: "Vanilla"
+        property string build: ""
+        property string error: ""
+        readonly property var games: Catalog.versions.map(v => v.id)
+        readonly property var choices: {
+            const loading = Catalog.loading
+            return Catalog.loadersFor(game).filter(l => l.available).map(l => l.loader)
+        }
+        readonly property var builds: {
+            const loading = Catalog.loading
+            return Catalog.loaderVersions(loader, game)
+        }
+        onAboutToShow: {
+            game = tab.inst.mcVersion
+            loader = tab.inst.loader
+            build = tab.inst.loaderVersion
+            error = ""
+        }
+        Column {
+            width: parent.width
+            spacing: 12
+            Label { text: qsTr("Minecraft version") }
+            Select {
+                objectName: "instanceMinecraftVersion"
+                searchable: true
+                width: parent.width
+                model: versionsDialog.games
+                currentIndex: versionsDialog.games.indexOf(versionsDialog.game)
+                onActivated: index => {
+                    versionsDialog.game = versionsDialog.games[index]
+                    versionsDialog.build = ""
+                }
+            }
+            Label { text: qsTr("Loader") }
+            Select {
+                objectName: "instanceLoader"
+                width: parent.width
+                model: versionsDialog.choices
+                currentIndex: versionsDialog.choices.indexOf(versionsDialog.loader)
+                onActivated: index => {
+                    versionsDialog.loader = versionsDialog.choices[index]
+                    versionsDialog.build = ""
+                }
+            }
+            Label { text: qsTr("Loader version"); visible: versionsDialog.loader !== "Vanilla" }
+            Select {
+                objectName: "instanceLoaderVersion"
+                searchable: true
+                visible: versionsDialog.loader !== "Vanilla"
+                width: parent.width
+                model: versionsDialog.builds
+                currentIndex: versionsDialog.builds.indexOf(versionsDialog.build)
+                onActivated: index => versionsDialog.build = versionsDialog.builds[index]
+            }
+            Label {
+                width: parent.width
+                visible: Catalog.loading || Catalog.error.length > 0 || versionsDialog.error.length > 0
+                text: versionsDialog.error || Catalog.error || qsTr("Loading versions…")
+                color: Theme.warning
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Button {
+                visible: Catalog.error.length > 0
+                text: qsTr("Retry")
+                onClicked: Catalog.reload()
+            }
+        }
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                variant: "ghost"
+                onClicked: versionsDialog.close()
+            },
+            Button {
+                objectName: "applyInstanceVersions"
+                text: qsTr("Apply")
+                enabled: !Catalog.loading && versionsDialog.games.includes(versionsDialog.game)
+                         && versionsDialog.choices.includes(versionsDialog.loader)
+                         && (versionsDialog.loader === "Vanilla" || versionsDialog.builds.includes(versionsDialog.build))
+                onClicked: {
+                    versionsDialog.error = tab.prefs.changeVersions(versionsDialog.game, versionsDialog.loader, versionsDialog.build)
+                    if (versionsDialog.error.length === 0)
+                        versionsDialog.close()
+                }
+            }
+        ]
+    }
+
 }

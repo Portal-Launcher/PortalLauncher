@@ -167,7 +167,7 @@ FocusScope {
             shown: view.count,
             all: view.filterCounts.all,
             selected: selectionCount,
-            first: first ? { name: first.name, version: first.version, enabled: first.enabled, fileName: first.fileName } : null
+            first: first ? { name: first.name, author: first.author, version: first.version, enabled: first.enabled, fileName: first.fileName } : null
         }
     }
 
@@ -465,6 +465,15 @@ FocusScope {
                     onUndoRequested: changeId => tab.keepScroll(() => tab.content.undo(changeId))
                     onGoBackRequested: snapshot => tab.keepScroll(() => tab.host.goBackToGood(snapshot))
                 }
+            }
+            Button {
+                objectName: "checkAllModUpdates"
+                visible: view.kind === "mod"
+                enabled: !tab.content.checking && !tab.content.loading && !tab.content.updating
+                iconName: "refresh-cw"
+                text: tab.width > 1100 ? (tab.content.checking ? qsTr("Checking...") : qsTr("Check updates")) : ""
+                tip: tab.content.checking ? qsTr("Checking all mods for updates") : qsTr("Check every mod for compatible updates")
+                onClicked: tab.content.check()
             }
             Button {
                 id: loadoutButton

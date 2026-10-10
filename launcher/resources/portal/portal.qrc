@@ -1,26 +1,5 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/portal">
-        <file>covers/ancient-forge.png</file>
-        <file>covers/badlands.png</file>
-        <file>covers/cherry-grove.png</file>
-        <file>covers/colors.json</file>
-        <file>covers/deep-dark.png</file>
-        <file>covers/frozen-peaks.png</file>
-        <file>covers/gateway.png</file>
-        <file>covers/jungle.png</file>
-        <file>covers/lush-cave.png</file>
-        <file>covers/mushroom-fields.png</file>
-        <file>covers/nether.png</file>
-        <file>covers/ocean.png</file>
-        <file>covers/plains.png</file>
-        <file>covers/redstone-lab.png</file>
-        <file>covers/savanna.png</file>
-        <file>covers/sky-islands.png</file>
-        <file>covers/snowy-taiga.png</file>
-        <file>covers/stronghold.png</file>
-        <file>covers/swamp.png</file>
-        <file>covers/the-end.png</file>
-        <file>covers/village.png</file>
     </qresource>
 </RCC>

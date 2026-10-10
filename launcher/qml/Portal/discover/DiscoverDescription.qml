@@ -135,7 +135,7 @@ Flickable {
                             width: parent.width
                             height: parent.height - 8
                             source: modelData.url
-                            sourceSize.width: 960
+                            sourceSize: Qt.size(960, 960)
                             fillMode: Image.PreserveAspectFit
                             horizontalAlignment: Image.AlignLeft
                             smooth: implicitWidth >= width

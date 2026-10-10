@@ -133,6 +133,7 @@ class InstanceItem : public QObject, public Listed {
     void setActivity(bool busy, bool gameUp);
     void applyDetails(const Store::Details& details);
     void refreshCoverColor();
+    void refreshPackCover();
     QString chosenArt() const;
     QString chosenFile() const;
     QString defaultArt() const;
@@ -148,12 +149,14 @@ class InstanceItem : public QObject, public Listed {
     QString m_stage;
     int m_iconRevision = 0;
     QString m_defaultArt;
+    QUrl m_packCover;
     // Set once the facts have been read, or came from the cache.
     bool m_ready = false;
     // Average colour of a cover the person picked from disk, worked out off the GUI thread.
     QString m_customColorPath;
     QColor m_customColor;
     bool m_scanning = false;
+    bool m_rescan = false;
 };
 
 }  // namespace Portal

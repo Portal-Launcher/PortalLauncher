@@ -43,18 +43,7 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
 
 Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(store)
 {
-    m_artNames = QDir(QStringLiteral(":/portal/covers")).entryList({ QStringLiteral("*.png") }, QDir::Files, QDir::Name);
-    for (QString& name : m_artNames)
-        name.chop(4);
-    m_covers = CoverPicker(m_artNames);
-
-    // Average colour of each cover, from tools/dev/cover-colors.ps1.
-    QFile colors(QStringLiteral(":/portal/covers/colors.json"));
-    if (colors.open(QIODevice::ReadOnly)) {
-        const QJsonObject table = QJsonDocument::fromJson(colors.readAll()).object();
-        for (auto it = table.begin(); it != table.end(); ++it)
-            m_artColors.insert(it.key(), QColor(it.value().toString()));
-    }
+    m_covers = CoverPicker(QStringList{});
 
     // A pile of instances changing in one turn (all icons reloading, details
     // arriving) is announced once.
@@ -229,14 +218,14 @@ QUrl Library::artUrl(const QString& name) const
 
 QUrl Library::defaultCoverFor(const QString& name) const
 {
-    const QString art = m_covers.baseName(name);
-    return art.isEmpty() ? QUrl() : artUrl(art);
+    Q_UNUSED(name);
+    return {};
 }
 
 QColor Library::defaultCoverColorFor(const QString& name) const
 {
-    const QColor color = artColor(m_covers.baseName(name));
-    return color.isValid() ? color : QColor(Qt::transparent);
+    Q_UNUSED(name);
+    return QColor(Qt::transparent);
 }
 
 QColor Library::coverColorFor(const QUrl& cover) const

@@ -2,10 +2,15 @@
 #include "InstanceContent.h"
 
 #include <QDateTime>
+#include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QUrlQuery>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -15,6 +20,8 @@
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverParse.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "ShellNotice.h"
@@ -254,6 +261,10 @@ void InstanceContent::attach()
 {
     if (!m_item || !minecraft())
         return;
+    m_links << connect(m_item, &InstanceItem::detailsChanged, this, [this] {
+        m_everything = true;
+        scheduleSync();
+    });
     for (const QString& kind : kKinds) {
         ResourceFolderModel* model = modelFor(kind);
         if (!model)
@@ -360,6 +371,8 @@ void InstanceContent::sync()
                 }
                 ContentItem::Data data = read(it.key(), row, model, QString(), active);
                 data.updating = item->updating();
+                if (item->author() != data.author)
+                    m_namesMoved = true;
                 item->assign(data);
             }
         }
@@ -406,6 +419,8 @@ void InstanceContent::sync()
             seen.insert(key);
             ContentItem::Data data = read(kind, row, model, QString(), active);
             data.updating = item->updating();
+            if (item->author() != data.author)
+                m_namesMoved = true;
             item->assign(data);
         }
     }
@@ -446,6 +461,8 @@ void InstanceContent::sync()
         emit settled();
     }
     probeIcons();
+    probeRemoteIcons();
+    probeAuthors();
 }
 
 ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFolderModel* model, const QString&, unsigned supported) const
@@ -461,6 +478,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     d.name = resource.name();
     d.version = resource.version();
     d.homepage = resource.homepage();
+    d.author = m_packAuthors.value(d.filePath);
 
     QStringList issues;
     // The game version the files say they were made for, against the instance's own.
@@ -486,6 +504,8 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     }
     if (!d.iconEntry.isEmpty() && m_icons.value(iconKey(d.filePath, d.iconEntry), false))
         d.icon = ContentImageProvider::entryUrl(d.filePath, d.iconEntry);
+    if (d.icon.isEmpty())
+        d.icon = m_remoteIcons.value(d.filePath);
     d.issue = issues.join(QLatin1Char(' '));
 
     if (const auto* found = m_plan ? &m_plan->found : nullptr; found && found->contains(d.fileName))
@@ -565,6 +585,285 @@ void InstanceContent::probeIcons()
                 self->scheduleSync();
             },
             Qt::QueuedConnection);
+    });
+}
+
+void InstanceContent::probeRemoteIcons()
+{
+    if (m_loading)
+        return;
+    for (ResourceFolderModel* model : models()) {
+        if (model->hasPendingParseTasks())
+            return;
+    }
+    QHash<QString, QStringList> known;
+    QStringList unknown;
+    for (ResourceFolderModel* model : models()) {
+        for (int row = 0; row < model->rowCount(); ++row) {
+            const Resource& resource = model->at(row);
+            const QString path = resource.fileinfo().absoluteFilePath();
+            ContentItem* item = nullptr;
+            for (ContentItem* candidate : std::as_const(m_all)) {
+                if (candidate->filePath() == path) { item = candidate; break; }
+            }
+            if (!item || !item->icon().isEmpty() || m_iconRequests.contains(path))
+                continue;
+            if (!item->iconEntry().isEmpty() && !m_icons.contains(iconKey(path, item->iconEntry())))
+                continue;
+            m_iconRequests.insert(path);
+            if (resource.metadata() && resource.metadata()->isValid()) {
+                const auto meta = resource.metadata();
+                const QString endpoint = meta->provider == ModPlatform::ResourceProvider::MODRINTH
+                    ? Discovery::modrinthBase() + QStringLiteral("/project/") + meta->project_id.toString()
+                    : Discovery::curseforgeBase() + QStringLiteral("/mods/") + meta->project_id.toString();
+                known[endpoint].append(path);
+            } else if (item->kind() == QLatin1String("mod") && resource.fileinfo().isFile()) {
+                unknown.append(path);
+            }
+        }
+    }
+    QPointer<InstanceContent> self(this);
+    const auto lookup = [self](const QString& endpoint, const QStringList& paths) {
+        Discovery::fetch(self, QUrl(endpoint), [self, paths](const Discovery::Reply& reply) {
+            if (!self || !reply.ok)
+                return;
+            QJsonObject project = QJsonDocument::fromJson(reply.body).object();
+            if (project.contains(QStringLiteral("data")))
+                project = project.value(QStringLiteral("data")).toObject();
+            QString picture = project.value(QStringLiteral("icon_url")).toString();
+            if (picture.isEmpty())
+                picture = project.value(QStringLiteral("logo")).toObject().value(QStringLiteral("url")).toString();
+            if (picture.isEmpty())
+                return;
+            const QUrl icon(Discovery::imageUrl(picture));
+            for (const QString& path : paths)
+                self->m_remoteIcons.insert(path, icon);
+            self->m_everything = true;
+            self->scheduleSync();
+        });
+    };
+    for (auto it = known.begin(); it != known.end(); ++it)
+        lookup(it.key(), it.value());
+    if (unknown.isEmpty())
+        return;
+    (void)QtConcurrent::run([self, unknown, lookup] {
+        QHash<QString, QStringList> hashes;
+        for (const QString& path : unknown) {
+            QFile file(path);
+            QCryptographicHash hash(QCryptographicHash::Sha1);
+            if (file.open(QIODevice::ReadOnly) && hash.addData(&file))
+                hashes[QString::fromLatin1(hash.result().toHex())].append(path);
+        }
+        QMetaObject::invokeMethod(qApp, [self, hashes, lookup] {
+            if (!self || hashes.isEmpty())
+                return;
+            QJsonArray values;
+            for (auto it = hashes.begin(); it != hashes.end(); ++it)
+                values.append(it.key());
+            const QByteArray body = QJsonDocument(QJsonObject{ { "hashes", values }, { "algorithm", "sha1" } }).toJson();
+            Discovery::fetchPost(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/version_files")), body,
+                [self, hashes, lookup](const Discovery::Reply& reply) {
+                    if (!self || !reply.ok)
+                        return;
+                    const QJsonObject versions = QJsonDocument::fromJson(reply.body).object();
+                    QHash<QString, QStringList> projects;
+                    for (auto it = versions.begin(); it != versions.end(); ++it) {
+                        const QString project = it.value().toObject().value(QStringLiteral("project_id")).toString();
+                        if (!project.isEmpty())
+                            projects[project].append(hashes.value(it.key()));
+                    }
+                    for (auto it = projects.begin(); it != projects.end(); ++it)
+                        lookup(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key(), it.value());
+                });
+        }, Qt::QueuedConnection);
+    });
+}
+
+void InstanceContent::probeAuthors()
+{
+    if (m_loading)
+        return;
+    if (ResourceFolderModel* mods = modelFor(QStringLiteral("mod")); mods && mods->hasPendingParseTasks())
+        return;
+    QStringList paths;
+    QHash<QString, QString> bundledBy;
+    QHash<QString, QString> indexedProjects;
+    for (ContentItem* item : std::as_const(m_all)) {
+        if (item->kind() == QLatin1String("mod") && !item->author().isEmpty())
+            bundledBy.insert(item->filePath(), item->author());
+        if (item->kind() == QLatin1String("mod") || m_packAuthors.contains(item->filePath()) || m_authorProbing.contains(item->filePath()))
+            continue;
+        paths.append(item->filePath());
+        m_authorProbing.insert(item->filePath());
+        ResourceFolderModel* model = modelFor(item->kind());
+        if (model) {
+            for (int row = 0; row < model->rowCount(); ++row) {
+                const Resource& resource = model->at(row);
+                if (resource.fileinfo().absoluteFilePath() != item->filePath() || !resource.metadata())
+                    continue;
+                const auto meta = resource.metadata();
+                if (meta->provider == ModPlatform::ResourceProvider::FLAME && meta->project_id.toInt() > 0)
+                    indexedProjects.insert(item->filePath(), meta->project_id.toString());
+                break;
+            }
+        }
+    }
+    if (paths.isEmpty())
+        return;
+    QPointer<InstanceContent> self(this);
+    (void)QtConcurrent::run([self, paths, bundledBy, indexedProjects] {
+        QHash<QString, QString> authors;
+        QHash<QString, QString> hashes;
+        for (const QString& path : paths) {
+            auto readEntry = [&path](const QString& entry) {
+                if (QFileInfo(path).isDir()) {
+                    QFile file(QDir(path).filePath(entry));
+                    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+                }
+                MMCZip::ArchiveReader zip(path);
+                auto file = zip.goToFile(entry);
+                return file ? file->readAll() : QByteArray();
+            };
+            const QJsonObject meta = QJsonDocument::fromJson(readEntry(QStringLiteral("pack.mcmeta"))).object();
+            const QJsonObject pack = meta.value(QStringLiteral("pack")).toObject();
+            QStringList names;
+            for (const QJsonObject& obj : { pack, meta }) {
+                for (const char* key : { "author", "authors" }) {
+                    const QJsonValue value = obj.value(QLatin1String(key));
+                    if (value.isString())
+                        names.append(value.toString());
+                    for (const QJsonValue& author : value.toArray()) {
+                        const QString name = author.isString() ? author.toString() : author.toObject().value(QStringLiteral("name")).toString();
+                        if (!name.isEmpty())
+                            names.append(name);
+                    }
+                }
+            }
+            names.removeDuplicates();
+            if (names.isEmpty()) {
+                QString description = pack.value(QStringLiteral("description")).toString();
+                description.remove(QRegularExpression(QStringLiteral("\u00a7.")));
+                static const QRegularExpression credit(QStringLiteral("(?:^|\\n)\\s*(?:made |created |authored )?by\\s+([^\\n]+)"), QRegularExpression::CaseInsensitiveOption);
+                const auto match = credit.match(description);
+                if (match.hasMatch())
+                    names.append(match.captured(1).trimmed());
+                else if (description.contains(QStringLiteral("vanillatweaks.net"), Qt::CaseInsensitive))
+                    names.append(QStringLiteral("Vanilla Tweaks"));
+            }
+            if (names.isEmpty()) {
+                const QString header = QString::fromUtf8(readEntry(QStringLiteral("shaders/lib/common.glsl"))).left(65536);
+                static const QRegularExpression shaderCredit(QStringLiteral("(?:^|\\n)\\s*//\\s*(?:developed |created )?by\\s+([^\\r\\n]+)"), QRegularExpression::CaseInsensitiveOption);
+                const auto match = shaderCredit.match(header);
+                if (match.hasMatch())
+                    names.append(match.captured(1).trimmed());
+                const QString license = QString::fromUtf8(readEntry(QStringLiteral("ComplementaryLicense.txt")));
+                static const QRegularExpression baseCredit(QStringLiteral("pack created by ([^\\r\\n]+?) that must"));
+                const auto base = baseCredit.match(license);
+                if (base.hasMatch())
+                    names.prepend(base.captured(1).trimmed());
+            }
+            authors.insert(path, names.join(QStringLiteral(", ")));
+            if (names.isEmpty() && QFileInfo(path).isFile()) {
+                QFile file(path);
+                QCryptographicHash hash(QCryptographicHash::Sha1);
+                if (file.open(QIODevice::ReadOnly) && hash.addData(&file))
+                    hashes.insert(QString::fromLatin1(hash.result().toHex()), path);
+            }
+        }
+        // An extracted pack can be credited to its mod only when its bytes match
+        // a bundled zip. Similar names alone do not prove who made a texture.
+        if (!hashes.isEmpty()) {
+            for (auto it = bundledBy.begin(); it != bundledBy.end(); ++it) {
+                MMCZip::ArchiveReader mod(it.key());
+                mod.parse([&](MMCZip::ArchiveReader::File* file) {
+                    if (!file->filename().endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
+                        file->skip();
+                        return true;
+                    }
+                    const QString hash = QString::fromLatin1(QCryptographicHash::hash(file->readAll(), QCryptographicHash::Sha1).toHex());
+                    if (hashes.contains(hash)) {
+                        authors.insert(hashes.value(hash), it.value());
+                        hashes.remove(hash);
+                    }
+                    return true;
+                });
+                if (hashes.isEmpty())
+                    break;
+            }
+        }
+        QMetaObject::invokeMethod(qApp, [self, authors, hashes, indexedProjects] {
+            if (!self)
+                return;
+            for (auto it = authors.begin(); it != authors.end(); ++it) {
+                self->m_packAuthors.insert(it.key(), it.value());
+                self->m_authorProbing.remove(it.key());
+            }
+            self->m_everything = true;
+            self->scheduleSync();
+            for (auto it = indexedProjects.begin(); it != indexedProjects.end(); ++it) {
+                if (!authors.value(it.key()).isEmpty())
+                    continue;
+                const QString path = it.key();
+                Discovery::fetch(self, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods/") + it.value()),
+                    [self, path](const Discovery::Reply& reply) {
+                        if (!self || !reply.ok)
+                            return;
+                        QStringList names;
+                        const QJsonObject project = QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toObject();
+                        for (const QJsonValue& author : project.value(QStringLiteral("authors")).toArray()) {
+                            const QString name = author.toObject().value(QStringLiteral("name")).toString();
+                            if (!name.isEmpty())
+                                names.append(name);
+                        }
+                        if (!names.isEmpty()) {
+                            self->m_packAuthors.insert(path, names.join(QStringLiteral(", ")));
+                            self->m_everything = true;
+                            self->scheduleSync();
+                        }
+                    });
+            }
+            if (hashes.isEmpty())
+                return;
+            QJsonArray values;
+            for (auto it = hashes.begin(); it != hashes.end(); ++it)
+                values.append(it.key());
+            const QByteArray body = QJsonDocument(QJsonObject{ { "hashes", values }, { "algorithm", "sha1" } }).toJson();
+            Discovery::fetchPost(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/version_files")), body,
+                [self, hashes](const Discovery::Reply& reply) {
+                    if (!self || !reply.ok)
+                        return;
+                    const QJsonObject versions = QJsonDocument::fromJson(reply.body).object();
+                    QHash<QString, QStringList> projects;
+                    for (auto it = versions.begin(); it != versions.end(); ++it) {
+                        const QString path = hashes.value(it.key());
+                        const QString project = it.value().toObject().value(QStringLiteral("project_id")).toString();
+                        if (!path.isEmpty() && !project.isEmpty())
+                            projects[project].append(path);
+                    }
+                    for (auto it = projects.begin(); it != projects.end(); ++it) {
+                        const QStringList files = it.value();
+                        Discovery::fetch(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key() + QStringLiteral("/members")),
+                            [self, files](const Discovery::Reply& members) {
+                                if (!self || !members.ok)
+                                    return;
+                                QStringList names;
+                                for (const QJsonValue& member : QJsonDocument::fromJson(members.body).array()) {
+                                    const QJsonObject obj = member.toObject();
+                                    if (!obj.value(QStringLiteral("accepted")).toBool())
+                                        continue;
+                                    const QString name = obj.value(QStringLiteral("user")).toObject().value(QStringLiteral("username")).toString();
+                                    if (!name.isEmpty())
+                                        names.append(name);
+                                }
+                                names.removeDuplicates();
+                                for (const QString& file : files)
+                                    self->m_packAuthors.insert(file, names.join(QStringLiteral(", ")));
+                                self->m_everything = true;
+                                self->scheduleSync();
+                            });
+                    }
+                });
+        }, Qt::QueuedConnection);
     });
 }
 
