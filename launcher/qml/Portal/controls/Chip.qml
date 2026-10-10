@@ -20,6 +20,12 @@ T.AbstractButton {
     implicitWidth: row.implicitWidth + 22
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    opacity: enabled ? 1 : 0.5
+    scale: down ? 0.97 : 1
+
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
 
     Accessible.role: Accessible.CheckBox
     Accessible.name: text

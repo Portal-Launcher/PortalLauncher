@@ -41,15 +41,17 @@ T.Button {
 
     // Enter presses a button that has the keyboard, as Space does.
     Keys.onReturnPressed: event => {
-        if (enabled)
+        if (enabled && !busy)
             click()
         event.accepted = true
     }
     Keys.onEnterPressed: event => {
-        if (enabled)
+        if (enabled && !busy)
             click()
         event.accepted = true
     }
+    // A busy button is still working on the last press, so it takes no other.
+    Keys.onSpacePressed: event => event.accepted = busy
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -112,6 +114,13 @@ T.Button {
         FocusRing {
             visible: control.visualFocus
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        visible: control.busy
+        hoverEnabled: false
+        Accessible.ignored: true
     }
 
     Tip {
