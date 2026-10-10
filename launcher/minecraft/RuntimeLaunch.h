@@ -2,10 +2,10 @@
 /*
  *  Portal Launcher - Minecraft Launcher
  *
- *  What Portal Runtime does for one launch of one instance. It exists only when the master switch
- *  is on for the instance. The RuntimePrepare launch step fills it in, the instance reads it when it
+ *  What Portal Runtime does for one launch of one instance. Player detection can use the agent
+ *  with runtime tuning turned off. The RuntimePrepare launch step fills it in, the instance reads it when it
  *  builds the Java command line, and LauncherPartLaunch feeds it the game's output and the process
- *  id. Nothing here changes an instance that does not have the switch on.
+ *  id. Tuning settings are inactive when the master switch is off.
  */
 #pragma once
 

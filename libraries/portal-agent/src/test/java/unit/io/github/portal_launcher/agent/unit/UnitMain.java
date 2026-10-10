@@ -38,6 +38,8 @@ public final class UnitMain {
         gameDir = new File(System.getProperty("unit.game.dir"));
 
         options();
+        players();
+        sessionCover();
         otherClassesAreLeftAlone();
         failureReturnsOriginalBytes();
         for (int version : new int[] {Opcodes.V1_5, Opcodes.V1_6, Opcodes.V1_7, Opcodes.V1_8}) {
@@ -106,7 +108,122 @@ public final class UnitMain {
 
     // ---- options ----
 
+    public static final class PlayerProfile {
+        private final java.util.UUID uuid;
+        private final String name;
+        PlayerProfile(String uuid, String name) { this.uuid = java.util.UUID.fromString(uuid); this.name = name; }
+        public java.util.UUID getId() { return uuid; }
+        public String getName() { return name; }
+    }
+    public static final class PlayerEntry {
+        private final PlayerProfile profile;
+        PlayerEntry(PlayerProfile profile) { this.profile = profile; }
+        public PlayerProfile getProfile() { return profile; }
+    }
+    public static final class PlayerSession {
+        public java.util.UUID getProfileId() { return java.util.UUID.fromString("00000000-0000-0000-0000-000000000001"); }
+    }
+    public static final class PlayerConnection {
+        public static String friendName = "Ramseyy_";
+        public java.util.Collection<PlayerEntry> getOnlinePlayers() {
+            return Arrays.asList(
+                new PlayerEntry(new PlayerProfile("00000000-0000-0000-0000-000000000001", "LocalPlayer")),
+                new PlayerEntry(new PlayerProfile("00000000-0000-0000-0000-000000000002", friendName)),
+                new PlayerEntry(new PlayerProfile("00000000-0000-0000-0000-000000000003", "bad name")));
+        }
+    }
+    public static final class PlayerClient {
+        public static PlayerClient getInstance() { return new PlayerClient(); }
+        public PlayerConnection getConnection() { return new PlayerConnection(); }
+        public PlayerSession getUser() { return new PlayerSession(); }
+    }
+    private static void players() throws Exception {
+        Class<?> type = Class.forName("io.github.portal_launcher.agent.Players");
+        java.lang.reflect.Constructor<?> constructor = type.getDeclaredConstructor(java.lang.instrument.Instrumentation.class);
+        constructor.setAccessible(true);
+        Runnable detector = (Runnable) constructor.newInstance(new Object[] {null});
+        java.lang.reflect.Field client = type.getDeclaredField("clientClass");
+        client.setAccessible(true);
+        client.set(detector, PlayerClient.class);
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        PrintStream old = System.out;
+        System.setOut(new PrintStream(captured, true));
+        try {
+            detector.run();
+            java.lang.reflect.Field next = type.getDeclaredField("next");
+            next.setAccessible(true);
+            next.setLong(detector, 0);
+            detector.run();
+        } finally { System.setOut(old); }
+        String output = captured.toString().trim();
+        check("players: UUID and Minecraft name, excluding self and invalid names, no repeated markers",
+            output.equals("PORTAL_PLAYER 00000000-0000-0000-0000-000000000002 Ramseyy_"), output);
+        captured.reset();
+        PlayerConnection.friendName = "NewName";
+        java.lang.reflect.Field timer = type.getDeclaredField("next");
+        timer.setAccessible(true);
+        timer.setLong(detector, 0);
+        System.setOut(new PrintStream(captured, true));
+        try { detector.run(); } finally { System.setOut(old); }
+        check("players: renamed account keeps its UUID",
+            captured.toString().trim().equals("PORTAL_PLAYER 00000000-0000-0000-0000-000000000002 NewName"), captured.toString());
+        check("players: explicit option, independent of timeline", Options.parse("timeline=off,players=on").players && !Options.parse("timeline=off").players, "");
+        client.set(detector, String.class);
+        java.lang.reflect.Field next = type.getDeclaredField("next");
+        next.setAccessible(true);
+        next.setLong(detector, 0);
+        detector.run();
+        check("players: unsupported mappings do not interrupt the game", true, "");
+    }
+
+    public static final class CoverClient {
+        static final CoverClient INSTANCE = new CoverClient();
+        public Object level = new Object();
+        public Object screen;
+        public static CoverClient getInstance() { return INSTANCE; }
+        public CoverBuffer getMainRenderTarget() { return new CoverBuffer(); }
+    }
+    public static final class CoverBuffer { }
+    public static final class CoverImage implements AutoCloseable {
+        static int captures;
+        static int closes;
+        public void writeToFile(java.nio.file.Path path) throws Exception {
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", path.toFile());
+        }
+        @Override public void close() { closes++; }
+    }
+    public static final class CoverScreenshots {
+        public static CoverImage capture(CoverBuffer buffer) { CoverImage.captures++; return new CoverImage(); }
+    }
+    private static void sessionCover() throws Exception {
+        Class<?> type = Class.forName("io.github.portal_launcher.agent.SessionCover");
+        java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(java.lang.instrument.Instrumentation.class, java.nio.file.Path.class);
+        ctor.setAccessible(true);
+        java.nio.file.Path folder = Files.createTempDirectory("portal-cover-test");
+        java.nio.file.Path target = folder.resolve("last-session.png");
+        Runnable cover = (Runnable) ctor.newInstance(null, target);
+        for (String name : new String[] {"clientClass", "screenshotClass"}) {
+            java.lang.reflect.Field field = type.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(cover, name.equals("clientClass") ? CoverClient.class : CoverScreenshots.class);
+        }
+        cover.run();
+        check("cover: captures gameplay without writing during play", CoverImage.captures == 1 && !Files.exists(target));
+        CoverClient.INSTANCE.screen = new Object();
+        cover.run();
+        check("cover: preserves gameplay while a menu is open", CoverImage.captures == 1);
+        CoverClient.INSTANCE.level = null;
+        cover.run();
+        long deadline = System.nanoTime() + 3_000_000_000L;
+        while ((!Files.exists(target) || CoverImage.closes == 0) && System.nanoTime() < deadline) Thread.sleep(10);
+        check("cover: logout saves a valid image and releases it", Files.exists(target) && javax.imageio.ImageIO.read(target.toFile()) != null && CoverImage.closes == 1);
+        Files.deleteIfExists(target);
+        Files.deleteIfExists(folder);
+    }
+
     private static void options() {
+        check("options: covers are opt-in", !Options.parse(null).covers && Options.parse("covers=on").covers
+                && !Options.parse("covers=off").covers && Options.parse("covers=bad").problems.size() == 1);
         Options defaults = Options.parse(null);
         check("options: defaults", defaults.timeline && !defaults.gateEnabled()
                 && defaults.gateTimeoutMillis == 600000L && !defaults.expireExit && defaults.problems.isEmpty());

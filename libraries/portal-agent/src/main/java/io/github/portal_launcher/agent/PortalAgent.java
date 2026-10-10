@@ -28,9 +28,7 @@ public final class PortalAgent {
         }
         boolean gateOn = options.gateEnabled();
         boolean framesOn = options.framesFile != null;
-        if (!gateOn && !options.timeline && !framesOn) {
-            return; // nothing to do, so nothing is touched
-        }
+        if (!gateOn && !options.timeline && !framesOn && !options.players && !options.covers) return;
         if (BridgeInstaller.alreadyInstalled()) {
             Console.warn("another Portal agent is already running in this JVM, this copy stays inactive");
             return;
@@ -44,6 +42,9 @@ public final class PortalAgent {
         // opened before anything is hooked: when the file is not writable the meter is simply not there
         final FrameMeter meter = framesOn ? FrameMeter.open(options.framesFile, timeline) : null;
 
+        final Players players = new Players(instrumentation);
+        final SessionCover cover = options.covers ? new SessionCover(instrumentation,
+                java.nio.file.Paths.get(System.getProperty("user.dir"), ".portal", "last-session.png")) : null;
         final Gate gate = gateOn
                 ? new Gate(timeline, options.gateToken, options.gatePort, options.gateTimeoutMillis, options.expireExit)
                 : null;
@@ -61,11 +62,18 @@ public final class PortalAgent {
             public void run() {
                 timeline.event(Timeline.FIRST_FRAME);
             }
-        }, meter);
+        }, new Runnable() {
+            @Override
+            public void run() {
+                if (meter != null) meter.run();
+                if (options.players) players.run();
+                if (cover != null) cover.run();
+            }
+        });
 
         // Not retransform-capable: the agent never asks for retransformation. The class name watching
-        // is part of the timeline only, the gate needs just the window hook, the meter the frame hook.
-        instrumentation.addTransformer(new Transformer(timeline, options.timeline, options.timeline || meter != null), false);
+        // is part of the timeline only; player detection and the meter use the frame hook.
+        instrumentation.addTransformer(new Transformer(timeline, options.timeline, options.timeline || meter != null || options.players || options.covers), false);
         if (gate != null) {
             gate.start();
         }

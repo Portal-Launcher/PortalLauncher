@@ -47,6 +47,8 @@ QHash<int, QByteArray> FriendsView::roleNames() const
              { UserIdRole, "userId" },
              { NameRole, "name" },
              { AvatarRole, "avatar" },
+             { MinecraftNameRole, "minecraftName" },
+             { MinecraftUuidRole, "minecraftUuid" },
              { PresenceRole, "presence" },
              { PlayingRole, "playing" },
              { InstanceIdRole, "instanceId" },
@@ -71,6 +73,8 @@ QVariant FriendsView::data(const QModelIndex& index, int role) const
         case UserIdRole: return row.userId;
         case NameRole: return row.name;
         case AvatarRole: return row.avatar;
+        case MinecraftNameRole: return row.minecraftName;
+        case MinecraftUuidRole: return row.minecraftUuid;
         case PresenceRole: return row.presence;
         case PlayingRole: return row.playing;
         case InstanceIdRole: return row.instanceId;
@@ -93,6 +97,8 @@ QVariantMap FriendsView::toMap(const Row& row)
                         { QStringLiteral("userId"), row.userId },
                         { QStringLiteral("name"), row.name },
                         { QStringLiteral("avatar"), row.avatar },
+                        { QStringLiteral("minecraftName"), row.minecraftName },
+                        { QStringLiteral("minecraftUuid"), row.minecraftUuid },
                         { QStringLiteral("presence"), row.presence },
                         { QStringLiteral("playing"), row.playing },
                         { QStringLiteral("instanceId"), row.instanceId },
@@ -162,7 +168,7 @@ QList<FriendsView::Row> FriendsView::wanted()
     if (m_source && m_source->signedIn()) {
         for (const QVariant& value : m_source->all()) {
             const QVariantMap person = value.toMap();
-            if (!matches(person.value(QStringLiteral("name")).toString(), person.value(QStringLiteral("playing")).toString()))
+            if (!matches(person.value(QStringLiteral("name")).toString() + QLatin1Char(' ') + person.value(QStringLiteral("minecraftName")).toString(), person.value(QStringLiteral("playing")).toString()))
                 continue;
             const QString presence = person.value(QStringLiteral("presence")).toString();
             (presence == QLatin1String("playing") ? playing : presence == QLatin1String("online") ? online : offline).append(person);
@@ -214,6 +220,8 @@ QList<FriendsView::Row> FriendsView::wanted()
             row.userId = row.key;
             row.name = person.value(QStringLiteral("name")).toString();
             row.avatar = person.value(QStringLiteral("avatar")).toString();
+            row.minecraftName = person.value(QStringLiteral("minecraftName")).toString();
+            row.minecraftUuid = person.value(QStringLiteral("minecraftUuid")).toString();
             row.presence = person.value(QStringLiteral("presence")).toString();
             row.playing = person.value(QStringLiteral("playing")).toString();
             row.instanceId = person.value(QStringLiteral("instanceId")).toString();
@@ -235,7 +243,7 @@ QList<FriendsView::Row> FriendsView::wanted()
 bool FriendsView::same(const Row& a, const Row& b)
 {
     return a.key == b.key && a.kind == b.kind && a.section == b.section && a.count == b.count && a.folded == b.folded && a.userId == b.userId &&
-           a.name == b.name && a.avatar == b.avatar && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
+           a.name == b.name && a.avatar == b.avatar && a.minecraftName == b.minecraftName && a.minecraftUuid == b.minecraftUuid && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
            a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt;
 }
 

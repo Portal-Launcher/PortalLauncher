@@ -1203,12 +1203,20 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     auto process = LaunchTask::create(this);
     auto pptr = process.get();
 
-    // Portal Runtime exists for a launch only when its master switch is on for this instance
+    // Player detection uses the agent even when runtime tuning is turned off.
     m_runtimeLaunch.reset();
     const bool warm = std::exchange(m_warmLaunchRequested, false);
-    if (const auto runtimeSwitches = RuntimeSwitches::read(settings()); runtimeSwitches.boost) {
-        m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm);
+    auto runtimeSwitches = RuntimeSwitches::read(settings());
+    if (!runtimeSwitches.boost) {
+        runtimeSwitches.tunedJava = false;
+        runtimeSwitches.launchTiming = false;
+        runtimeSwitches.highPerformanceGpu = false;
+        runtimeSwitches.processTuning = false;
+        runtimeSwitches.managedMods = false;
+        runtimeSwitches.keepReady = false;
+        runtimeSwitches.framesFile.clear();
     }
+    m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm && runtimeSwitches.boost);
 
     APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
 

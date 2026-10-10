@@ -19,6 +19,7 @@ Item {
     readonly property bool hasFriends: Friends.count > 0
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
+    property int recentLimit: 6
 
     // One violet action on the page, the one that matters most right now: join
     // the friend worth joining, answer a pack invite, send or apply an update,
@@ -79,10 +80,12 @@ Item {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
+        const minecraft = { profiles: Friends.all.map(f => ({ userId: f.userId, name: f.minecraftName || "", uuid: f.minecraftUuid || "" })), recent: Friends.recentPlayers, matches: view.matchCount }
         if (!item)
-            return { focus: "" }
+            return { focus: "", minecraft: minecraft }
         const at = item.mapToItem(page, 0, 0)
         return {
+            minecraft: minecraft,
             focus: item.objectName.length > 0 ? item.objectName : String(item.Accessible.name) + " " + String(item).split("(")[0],
             y: Math.round(at.y), h: Math.round(item.height), top: header.height, bottom: page.height,
             listY: Math.round(list.contentY), railY: Math.round(rail.contentY)
@@ -142,37 +145,47 @@ Item {
 
         property var friend: null
 
-        Menu {
-            id: packMenu
-            title: qsTr("Invite to a pack")
-
-            Instantiator {
-                model: Sharing.packs.filter(p => p.role === "owner")
-
-                delegate: MenuItem {
-                    required property var modelData
-                    readonly property bool joined: rowMenu.friend !== null && modelData.members.some(m => m.userId === rowMenu.friend.userId)
-                    readonly property bool asked: rowMenu.friend !== null && modelData.pending.some(m => m.userId === rowMenu.friend.userId)
-                    text: Social.clip(modelData.name, 34)
-                    iconName: joined ? "check" : "send"
-                    shortcut: joined ? qsTr("Joined") : asked ? qsTr("Invited") : ""
-                    enabled: !joined && !asked
-                    onTriggered: page.inviteTo(modelData, rowMenu.friend)
-                }
-                onObjectAdded: (index, object) => packMenu.insertItem(index, object)
-                onObjectRemoved: (index, object) => packMenu.removeItem(object)
+        MenuItem {
+            objectName: "friendInviteToPack"
+            text: qsTr("Invite to a pack...")
+            iconName: "send"
+            onTriggered: {
+                inviteMenu.friend = rowMenu.friend
+                inviteMenu.popup(rowMenu.parent, rowMenu.x, rowMenu.y)
             }
-            MenuSeparator {}
-            MenuItem {
-                text: qsTr("Share another instance")
-                iconName: "plus"
-                onTriggered: ShareFlow.share(null)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Modrinth profile")
+            iconName: "external-link"
+            onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(rowMenu.friend.name))
+        }
+        MenuItem {
+            text: rowMenu.friend && (rowMenu.friend.minecraftUuid || "").length > 0 ? qsTr("Change linked Minecraft account...") : qsTr("Link Minecraft account...")
+            iconName: "link"
+            onTriggered: {
+                minecraftDialog.friendId = rowMenu.friend.userId
+                minecraftDialog.playerName = ""
+                minecraftDialog.playerUuid = ""
+                minecraftName.text = rowMenu.friend.minecraftName || ""
+                minecraftDialog.open()
             }
         }
         MenuItem {
-            text: qsTr("Open Modrinth profile")
+            text: rowMenu.friend && rowMenu.friend.minecraftName ? qsTr("Minecraft profile (%1)").arg(rowMenu.friend.minecraftName) : qsTr("Minecraft profile")
+            visible: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            height: visible ? implicitHeight : 0
             iconName: "external-link"
-            onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(rowMenu.friend.name))
+            enabled: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            onTriggered: App.openExternal("https://namemc.com/profile/" + rowMenu.friend.minecraftUuid)
+        }
+        MenuItem {
+            text: qsTr("Unlink Minecraft account")
+            iconName: "unlink"
+            visible: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            height: visible ? implicitHeight : 0
+            enabled: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            onTriggered: Friends.unlinkMinecraft(rowMenu.friend.userId)
         }
         MenuSeparator {}
         MenuItem {
@@ -253,6 +266,47 @@ Item {
                     Friends.remove(removeDialog.friend.userId)
                     removeDialog.close()
                     App.toast("info", qsTr("Removed %1").arg(name), "")
+                }
+            }
+        ]
+    }
+
+    Dialog {
+        id: minecraftDialog
+        property string friendId: ""
+        property string playerName: ""
+        property string playerUuid: ""
+        title: qsTr("Link Minecraft profile")
+        onOpened: {
+            if (playerName.length > 0)
+                minecraftFriend.currentIndex = Friends.all.findIndex(f => f.userId === friendId)
+        }
+        subtitle: playerName.length > 0 ? qsTr("Choose the friend who plays as %1.").arg(playerName)
+                                       : qsTr("Enter this friend's Minecraft Java username. Portal remembers their UUID and skin.")
+        TextField {
+            id: minecraftName
+            width: parent.width
+            visible: minecraftDialog.playerName.length === 0
+            placeholderText: qsTr("Minecraft username")
+            maximumLength: 16
+        }
+        Select {
+            id: minecraftFriend
+            width: parent.width
+            visible: minecraftDialog.playerName.length > 0
+            model: Friends.all
+            textRole: "name"
+            displayText: currentIndex >= 0 ? currentText : qsTr("Choose a friend")
+        }
+        actions: [
+            Button { text: qsTr("Cancel"); onClicked: minecraftDialog.close() },
+            Button {
+                text: qsTr("Link profile")
+                enabled: minecraftDialog.playerName.length > 0 ? minecraftFriend.currentIndex >= 0 : minecraftName.text.trim().length > 0
+                onClicked: {
+                    const id = minecraftDialog.playerName.length > 0 ? Friends.all[minecraftFriend.currentIndex].userId : minecraftDialog.friendId
+                    Friends.linkMinecraft(id, minecraftDialog.playerName || minecraftName.text, minecraftDialog.playerUuid)
+                    minecraftDialog.close()
                 }
             }
         ]
@@ -491,6 +545,8 @@ Item {
             required property bool folded
             required property string userId
             required property string name
+            required property string minecraftName
+            required property string minecraftUuid
             required property string avatar
             required property string presence
             required property string playing
@@ -533,6 +589,7 @@ Item {
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
+                    minecraftName: slot.minecraftName
                     avatar: slot.avatar
                     presence: slot.presence
                     playing: slot.playing
@@ -658,6 +715,49 @@ Item {
                     primary: page.primaryKey === "invite:" + modelData.inviteId
                     onOpenRequested: id => page.navigate("instance", { id: id })
                 }
+            }
+
+            Label {
+                text: qsTr("Recently played with")
+                role: "title"
+            }
+            Label {
+                width: parent.width
+                text: Friends.recentPlayers.length === 0 ? qsTr("Players from supported multiplayer games appear here after you play together.")
+                                                       : qsTr("Minecraft players seen in your game. Select one to link them to a friend.")
+                wrapMode: Text.WordWrap
+                role: "small"
+                color: Theme.textDim
+            }
+            Repeater {
+                model: Friends.recentPlayers.slice(0, page.recentLimit)
+                delegate: FriendRow {
+                    required property var modelData
+                    width: railColumn.width
+                    objectName: "recent-player-" + modelData.uuid
+                    recentlyPlayed: true
+                    lastSeen: modelData.lastSeen
+                    name: modelData.name
+                    avatar: modelData.avatar
+                    playing: modelData.friendName.length > 0 ? qsTr("Friend: %1").arg(modelData.friendName) : modelData.instance
+                    presence: ""
+                    onActivated: linkPlayer()
+                    onPicked: linkPlayer()
+                    function linkPlayer() {
+                        minecraftDialog.friendId = modelData.friendId
+                        minecraftDialog.playerName = modelData.name
+                        minecraftDialog.playerUuid = modelData.uuid
+                        minecraftDialog.open()
+                    }
+                }
+            }
+
+            Button {
+                visible: Friends.recentPlayers.length > page.recentLimit
+                text: qsTr("Show more players")
+                variant: "ghost"
+                size: "sm"
+                onClicked: page.recentLimit += 10
             }
 
             Item {

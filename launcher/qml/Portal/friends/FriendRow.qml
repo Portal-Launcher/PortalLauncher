@@ -11,6 +11,8 @@ Item {
 
     property string userId
     property string name
+    property bool recentlyPlayed: false
+    property string minecraftName: ""
     property string avatar
     property string presence
     property string playing
@@ -114,7 +116,7 @@ Item {
         x: 58
         y: 10
         width: Math.max(40, actions.x - x - 12)
-        text: row.name
+        text: row.minecraftName.length > 0 ? row.name + "  \u00b7  " + row.minecraftName : row.name
         role: "strong"
         font.weight: Font.DemiBold
         color: row.presence === "offline" ? Theme.textMuted : Theme.text
@@ -155,7 +157,8 @@ Item {
         Label {
             id: statusLabel
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
-            text: row.presence === "playing" ? row.playing
+            text: row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
+                : row.presence === "playing" ? row.playing
                 : row.presence === "online" ? qsTr("Online")
                 : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
             role: "small"
@@ -184,12 +187,12 @@ Item {
         spacing: 6
 
         Item {
-            width: 62
+            width: row.recentlyPlayed ? 0 : 62
             height: 30
             anchors.verticalCenter: parent.verticalCenter
 
             Loader {
-                active: row.hot
+                active: row.hot && !row.recentlyPlayed
                 visible: active
                 anchors.fill: parent
                 sourceComponent: Row {

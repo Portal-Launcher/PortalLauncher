@@ -104,6 +104,7 @@ public final class TestMain {
             run(jdk, "vanilla: full timeline", this::vanillaTimeline);
             run(jdk, "vanilla: no agent argument means timeline on, bridge in temp", this::defaultOptions);
             run(jdk, "vanilla: timeline=off does nothing at all", this::timelineOff);
+            run(jdk, "players: detection hooks without timeline or meter", this::playersEnabled);
             run(jdk, "lwjgl 2: Display.create and Display.update", this::lwjgl2);
             run(jdk, "frame meter: one line a second, every swap counted", this::frameMeterLines);
             run(jdk, "frame meter: without the timeline", this::frameMeterWithoutTimeline);
@@ -502,6 +503,13 @@ public final class TestMain {
                     "gate-released", "window-create", "first-frame", "title-screen")), "events " + game.events() + "\n" + game.dump());
             expect(game.millis("gate-released") - game.millis("gate-waiting") < 500, "waited although released\n" + game.dump());
         }
+    }
+
+    private void playersEnabled(Jdk jdk) throws Exception {
+        Game game = game(jdk).agent(agentJar, "timeline=off,players=on").cp(gameDir).main(VANILLA_MAIN).start();
+        expect(game.exitCode(WAIT) == 0, "exit code\n" + game.dump());
+        expect(game.events().isEmpty(), "timeline must stay off\n" + game.dump());
+        expect(game.has("GAME bridge-on-bootstrap=true") && game.has("portal$frame"), "player hook missing\n" + game.dump());
     }
 
     private void gateTimeoutContinue(Jdk jdk) throws Exception {

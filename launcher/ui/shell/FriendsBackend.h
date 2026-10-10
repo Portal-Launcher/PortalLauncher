@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -29,14 +30,15 @@ class Window;
 
 // The Modrinth session, the friends list with who is online and what they play, the
 // requests that wait for an answer, and the pack invites. Wraps the launcher's existing
-// Modrinth client; everything it knows comes from Modrinth's replies through a SocialApi,
-// so a test or a scripted run can bring replies of its own.
+// Modrinth client through SocialApi. Minecraft identities come from confirmed profile
+// links and the running game's player list.
 class Friends : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
     Q_PROPERTY(bool signingIn READ signingIn NOTIFY sessionChanged)
     Q_PROPERTY(QVariantMap me READ me NOTIFY sessionChanged)
     Q_PROPERTY(QVariantList all READ all NOTIFY changed)
+    Q_PROPERTY(QVariantList recentPlayers READ recentPlayers NOTIFY changed)
     Q_PROPERTY(QVariantList online READ online NOTIFY changed)
     Q_PROPERTY(int onlineCount READ onlineCount NOTIFY changed)
     Q_PROPERTY(int playingCount READ playingCount NOTIFY changed)
@@ -72,6 +74,9 @@ class Friends : public QObject {
     bool signingIn() const { return m_signingIn; }
     QVariantMap me() const;
     QVariantList all() const { return m_all; }
+    QVariantList recentPlayers() const;
+    Q_INVOKABLE void linkMinecraft(const QString& userId, const QString& username, const QString& observedUuid = QString());
+    Q_INVOKABLE void unlinkMinecraft(const QString& userId);
     QVariantList online() const { return m_online; }
     int onlineCount() const { return static_cast<int>(m_online.size()); }
     int playingCount() const { return m_playingCount; }
@@ -89,8 +94,7 @@ class Friends : public QObject {
     Q_INVOKABLE QObject* inviteById(const QString& inviteId) const;
     Q_INVOKABLE bool canJoin(const QVariant& person) const;
     Q_INVOKABLE bool validName(const QString& username) const;
-    // The Minecraft skin to cut a head from for someone without a picture. The service has none,
-    // so this is empty and the page shows a letter.
+    // Unlinked people use their service picture or a letter. Never guess a Minecraft identity from a display name.
     Q_INVOKABLE QString skinFor(const QString& name) const;
 
     // Session
@@ -164,6 +168,10 @@ class Friends : public QObject {
     };
 
     void connectLive();
+    void watchGames();
+    void recordPlayer(const QString& uuid, const QString& name, const QString& instance);
+    QJsonObject minecraftLinks() const;
+    void saveMinecraftLink(const QString& userId, const QJsonObject& profile);
     void onSessionChanged();
     void startSession();
     void clearSession();
@@ -189,6 +197,9 @@ class Friends : public QObject {
     bool m_standIn = false;
     bool m_forcedSignedOut = false;
 
+    QSet<QObject*> m_watchedInstances;
+    QSet<QObject*> m_watchedLogs;
+    QHash<QString, int> m_linkRequests;
     QHash<QString, PortalSocial::UserInfo> m_users;
     QList<PortalSocial::FriendEntry> m_entries;
     QVariantList m_all;

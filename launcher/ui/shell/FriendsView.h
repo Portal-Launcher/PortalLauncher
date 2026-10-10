@@ -40,6 +40,8 @@ class FriendsView : public QAbstractListModel {
         UserIdRole,
         NameRole,
         AvatarRole,
+        MinecraftNameRole,
+        MinecraftUuidRole,
         PresenceRole,
         PlayingRole,
         InstanceIdRole,
@@ -92,6 +94,8 @@ class FriendsView : public QAbstractListModel {
         QString userId;
         QString name;
         QString avatar;
+        QString minecraftName;
+        QString minecraftUuid;
         QString presence;
         QString playing;
         QString instanceId;

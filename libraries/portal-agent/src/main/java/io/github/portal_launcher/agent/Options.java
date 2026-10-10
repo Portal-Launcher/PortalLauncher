@@ -13,6 +13,8 @@ public final class Options {
     private static final double MAX_GATE_TIMEOUT_SECONDS = 24 * 60 * 60;
 
     public final boolean timeline;
+    public final boolean players;
+    public final boolean covers;
     /** One-time token the launcher expects in the hello line, null when the gate is off. */
     public final String gateToken;
     public final int gatePort;
@@ -25,9 +27,11 @@ public final class Options {
     public final String framesFile;
     public final List<String> problems;
 
-    private Options(boolean timeline, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
+    private Options(boolean timeline, boolean players, boolean covers, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
                     String bridgeDir, String framesFile, List<String> problems) {
         this.timeline = timeline;
+        this.players = players;
+        this.covers = covers;
         this.gateToken = gateToken;
         this.gatePort = gatePort;
         this.gateTimeoutMillis = gateTimeoutMillis;
@@ -44,6 +48,8 @@ public final class Options {
     public static Options parse(String argument) {
         List<String> problems = new ArrayList<String>();
         boolean timeline = true;
+        boolean players = false;
+        boolean covers = false;
         String token = null;
         int port = 0;
         long timeoutMillis = DEFAULT_GATE_TIMEOUT_MILLIS;
@@ -73,6 +79,14 @@ public final class Options {
                     } else {
                         problems.add("timeline must be on or off, got '" + value + "'");
                     }
+                } else if (key.equals("players")) {
+                    if (value.equals("on")) players = true;
+                    else if (value.equals("off")) players = false;
+                    else problems.add("players must be on or off");
+                } else if (key.equals("covers")) {
+                    if (value.equals("on")) covers = true;
+                    else if (value.equals("off")) covers = false;
+                    else problems.add("covers must be on or off");
                 } else if (key.equals("gate")) {
                     token = value;
                 } else if (key.equals("gatePort")) {
@@ -110,7 +124,7 @@ public final class Options {
                 token = null;
             }
         }
-        return new Options(timeline, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, problems);
+        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, problems);
     }
 
     private static boolean validToken(String token) {

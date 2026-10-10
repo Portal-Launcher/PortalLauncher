@@ -2,6 +2,15 @@
 #include "FriendsBackend.h"
 
 #include <QDir>
+#include <QDateTime>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QUuid>
+#include "Application.h"
+#include "InstanceItem.h"
+#include "launch/LaunchTask.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -108,6 +117,10 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
         });
     }
 
+    if (m_library) {
+        connect(m_library, &Library::changed, this, &Friends::watchGames);
+        watchGames();
+    }
     connectLive();
     if (signedIn())
         startSession();
@@ -261,6 +274,169 @@ QString Friends::skinFor(const QString&) const
     return {};
 }
 
+QJsonObject Friends::minecraftLinks() const
+{
+    if (!m_library || !signedIn()) return {};
+    return m_library->store()->value(QStringLiteral("minecraftFriends")).toObject().value(myId()).toObject();
+}
+
+void Friends::saveMinecraftLink(const QString& userId, const QJsonObject& profile)
+{
+    if (!m_library || !signedIn()) return;
+    auto accounts = m_library->store()->value(QStringLiteral("minecraftFriends")).toObject();
+    auto links = accounts.value(myId()).toObject();
+    if (profile.isEmpty()) links.remove(userId);
+    else links.insert(userId, profile);
+    accounts.insert(myId(), links);
+    m_library->store()->setValue(QStringLiteral("minecraftFriends"), accounts);
+    rebuildPeople();
+}
+
+void Friends::unlinkMinecraft(const QString& userId)
+{
+    ++m_linkRequests[userId];
+    saveMinecraftLink(userId, {});
+}
+
+void Friends::linkMinecraft(const QString& userId, const QString& typed, const QString& observedUuid)
+{
+    const QString name = typed.trimmed();
+    static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_]{1,16}$"));
+    if (!signedIn() || !valid.match(name).hasMatch() || byId(userId).toMap().isEmpty()) {
+        toast(QStringLiteral("warning"), tr("Enter a Minecraft Java username"));
+        return;
+    }
+    if (!observedUuid.isEmpty()) {
+        for (const auto& value : recentPlayers()) {
+            const auto player = value.toMap();
+            if (player.value(QStringLiteral("uuid")).toString() == observedUuid && player.value(QStringLiteral("name")).toString() == name) {
+                ++m_linkRequests[userId];
+                saveMinecraftLink(userId, QJsonObject{ { "uuid", observedUuid }, { "name", name } });
+                toast(QStringLiteral("success"), tr("Minecraft profile linked"), name);
+                return;
+            }
+        }
+        return;
+    }
+    const int requestId = ++m_linkRequests[userId];
+    const QString accountId = myId();
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.minecraftservices.com/minecraft/profile/lookup/name/") + name));
+    request.setTransferTimeout(15000);
+    auto* reply = APPLICATION->network()->get(request);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, userId, accountId, requestId] {
+        const auto profile = QJsonDocument::fromJson(reply->readAll()).object();
+        const bool ok = reply->error() == QNetworkReply::NoError;
+        reply->deleteLater();
+        if (!signedIn() || accountId != myId() || requestId != m_linkRequests.value(userId) || byId(userId).toMap().isEmpty()) return;
+        QString rawUuid = profile.value(QStringLiteral("id")).toString();
+        if (rawUuid.size() == 32)
+            rawUuid = rawUuid.left(8) + QLatin1Char('-') + rawUuid.mid(8, 4) + QLatin1Char('-') + rawUuid.mid(12, 4) + QLatin1Char('-') + rawUuid.mid(16, 4) + QLatin1Char('-') + rawUuid.mid(20);
+        const QUuid uuid(rawUuid);
+        const QString name = profile.value(QStringLiteral("name")).toString();
+        if (!ok || uuid.isNull() || name.isEmpty()) {
+            toast(QStringLiteral("warning"), tr("Minecraft profile could not be found"), tr("Check the username and your connection, then try again."));
+            return;
+        }
+        saveMinecraftLink(userId, QJsonObject{ { "uuid", uuid.toString(QUuid::WithoutBraces) }, { "name", name } });
+        toast(QStringLiteral("success"), tr("Minecraft profile linked"), name);
+    });
+}
+
+QVariantList Friends::recentPlayers() const
+{
+    if (!m_library) return {};
+    QVariantList result = m_library->store()->value(QStringLiteral("recentMinecraftPlayers")).toArray().toVariantList();
+    const auto links = minecraftLinks();
+    for (auto& value : result) {
+        auto person = value.toMap();
+        const QString uuid = person.value(QStringLiteral("uuid")).toString();
+        person.insert(QStringLiteral("avatar"), QStringLiteral("https://mc-heads.net/avatar/") + uuid + QStringLiteral("/96"));
+        QString friendName;
+        QString friendId;
+        for (auto it = links.begin(); it != links.end(); ++it) {
+            if (it.value().toObject().value("uuid").toString() == uuid) {
+                friendName = m_users.value(it.key()).username;
+                friendId = it.key();
+                break;
+            }
+        }
+        person.insert(QStringLiteral("friendName"), friendName);
+        person.insert(QStringLiteral("friendId"), friendId);
+        value = person;
+    }
+    return result;
+}
+
+void Friends::recordPlayer(const QString& uuid, const QString& name, const QString& instance)
+{
+    if (!m_library) return;
+    const QUuid id(uuid);
+    static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_]{1,16}$"));
+    if (id.isNull() || !valid.match(name).hasMatch()) return;
+    const QString key = id.toString(QUuid::WithoutBraces);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    auto recent = m_library->store()->value(QStringLiteral("recentMinecraftPlayers")).toArray().toVariantList();
+    for (qsizetype i = 0; i < recent.size(); ++i) {
+        const auto old = recent.at(i).toMap();
+        if (old.value(QStringLiteral("uuid")).toString() != key) continue;
+        if (old.value(QStringLiteral("name")).toString() == name && old.value(QStringLiteral("instance")).toString() == instance &&
+            now - old.value(QStringLiteral("lastSeen")).toLongLong() < 60000) return;
+        recent.removeAt(i);
+        break;
+    }
+    recent.prepend(QVariantMap{ { "uuid", key }, { "name", name }, { "instance", instance }, { "lastSeen", now } });
+    while (recent.size() > 100) recent.removeLast();
+    m_library->store()->setValue(QStringLiteral("recentMinecraftPlayers"), QJsonArray::fromVariantList(recent));
+    auto accounts = m_library->store()->value(QStringLiteral("minecraftFriends")).toObject();
+    bool updated = false;
+    for (auto account = accounts.begin(); account != accounts.end(); ++account) {
+        auto links = account.value().toObject();
+        for (auto link = links.begin(); link != links.end(); ++link) {
+            auto profile = link.value().toObject();
+            if (profile.value("uuid").toString() == key) {
+                profile.insert("name", name);
+                profile.insert("lastPlayed", now);
+                link.value() = profile;
+                updated = true;
+            }
+        }
+        account.value() = links;
+    }
+    if (updated) m_library->store()->setValue(QStringLiteral("minecraftFriends"), accounts);
+    m_rebuildTimer.start();
+}
+
+void Friends::watchGames()
+{
+    for (auto* item : m_library->instances()) {
+        auto* instance = item->instance();
+        if (m_watchedInstances.contains(instance)) continue;
+        m_watchedInstances.insert(instance);
+        connect(instance, &QObject::destroyed, this, [this, instance] { m_watchedInstances.remove(instance); });
+        const auto watch = [this, instance](LaunchTask* task) {
+            if (!task) return;
+            auto* log = task->getLogModel().get();
+            if (m_watchedLogs.contains(log)) return;
+            m_watchedLogs.insert(log);
+            connect(log, &QObject::destroyed, this, [this, log] { m_watchedLogs.remove(log); });
+            const QString instanceName = instance->name();
+            const auto read = [this, log, instanceName](int first, int last) {
+                static const QRegularExpression marker(QStringLiteral("^PORTAL_PLAYER ([0-9a-fA-F-]{36}) ([A-Za-z0-9_]{1,16})$"));
+                for (int row = first; row <= last; ++row) {
+                    const auto match = marker.match(log->data(log->index(row, 0), Qt::DisplayRole).toString());
+                    if (match.hasMatch()) recordPlayer(match.captured(1), match.captured(2), instanceName);
+                }
+            };
+            connect(log, &QAbstractItemModel::rowsInserted, this, [read](const QModelIndex&, int first, int last) { read(first, last); });
+            read(0, log->rowCount() - 1);
+        };
+        connect(instance, &BaseInstance::launchTaskChanged, this, watch);
+        if (instance->isRunning())
+            watch(instance->getLaunchTask());
+    }
+}
+
 void Friends::toast(const QString& kind, const QString& title, const QString& detail)
 {
     if (m_app)
@@ -313,6 +489,8 @@ void Friends::startSession()
 
 void Friends::clearSession()
 {
+    for (auto request = m_linkRequests.begin(); request != m_linkRequests.end(); ++request)
+        ++request.value();
     ++m_generation;
     m_pollTimer.stop();
     m_rebuildTimer.stop();
@@ -554,6 +732,11 @@ void Friends::rebuildPeople()
                             // The socket does not say how long, or when they were last seen.
                             { QStringLiteral("since"), 0 },
                             { QStringLiteral("lastSeen"), 0 } };
+        const auto minecraft = minecraftLinks().value(entry.userId).toObject();
+        person.insert(QStringLiteral("minecraftName"), minecraft.value("name").toString());
+        person.insert(QStringLiteral("minecraftUuid"), minecraft.value("uuid").toString());
+        if (!minecraft.value("uuid").toString().isEmpty())
+            person.insert(QStringLiteral("avatar"), QStringLiteral("https://mc-heads.net/avatar/") + minecraft.value("uuid").toString() + QStringLiteral("/96"));
         if (presence == QLatin1String("playing"))
             playing++;
         presenceNow.insert(entry.userId, presence);
@@ -1005,6 +1188,12 @@ void Friends::lab(const QVariantMap& c)
                 m_presence->deleteLater();
         }
         useStandIn(api, presence);
+    } else if (what == QLatin1String("minecraftPlayer")) {
+        recordPlayer(c.value(QStringLiteral("uuid")).toString(), c.value(QStringLiteral("name")).toString(), c.value(QStringLiteral("instance")).toString());
+    } else if (what == QLatin1String("minecraftLink")) {
+        linkMinecraft(c.value(QStringLiteral("userId")).toString(), c.value(QStringLiteral("name")).toString(), c.value(QStringLiteral("uuid")).toString());
+    } else if (what == QLatin1String("minecraftUnlink")) {
+        unlinkMinecraft(c.value(QStringLiteral("userId")).toString());
     } else if (what == QLatin1String("signedIn")) {
         m_forcedSignedOut = !c.value(QStringLiteral("value")).toBool();
         if (m_forcedSignedOut)

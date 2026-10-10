@@ -32,6 +32,8 @@ set(PORTAL_AGENT_SRC
     ${PORTAL_AGENT_PKG}/Gate.java
     ${PORTAL_AGENT_PKG}/Options.java
     ${PORTAL_AGENT_PKG}/PortalAgent.java
+    ${PORTAL_AGENT_PKG}/Players.java
+    ${PORTAL_AGENT_PKG}/SessionCover.java
     ${PORTAL_AGENT_PKG}/Timeline.java
     ${PORTAL_AGENT_PKG}/Transformer.java
     ${PORTAL_AGENT_PKG}/bridge/Bridge.java

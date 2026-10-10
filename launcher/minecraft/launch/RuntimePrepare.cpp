@@ -163,7 +163,8 @@ void RuntimePrepare::executeTask()
         return;
     }
     const auto& sw = m_runtime->switches();
-    say(QStringLiteral("Portal Runtime is on for this launch%1.").arg(m_runtime->warm() ? QStringLiteral(" (the game is started held at its window)") : QString()));
+    if (sw.boost)
+        say(QStringLiteral("Portal Runtime is on for this launch%1.").arg(m_runtime->warm() ? QStringLiteral(" (the game is started held at its window)") : QString()));
 
     // nothing below may fail the launch: each part says what it did and the game goes on
     if (sw.tunedJava)
@@ -259,9 +260,6 @@ void RuntimePrepare::prepareGpu()
 void RuntimePrepare::prepareAgent()
 {
     const auto& sw = m_runtime->switches();
-    const bool wantsAgent = sw.launchTiming || !sw.framesFile.isEmpty() || m_runtime->warm();
-    if (!wantsAgent)
-        return;
     const QString jar = APPLICATION->getJarPath("portal-agent.jar");
     if (jar.isEmpty()) {
         say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) could not be found, so there is no launch timeline%1.")

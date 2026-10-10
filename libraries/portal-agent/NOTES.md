@@ -11,6 +11,19 @@ This copy lives in `libraries/portal-agent` of the launcher. The launcher's CMak
 `jars` folder (the `Shade` tool relocates ASM at build time, a Java program, no platform specific step) and installs
 it next to the other jars. `test.cmd` is the Windows test runner described below.
 
+## Multiplayer players
+
+The launcher adds `players=on` to its agent options. Player detection is independent of the runtime tuning switch.
+Every five seconds, on the render thread, it reads the connection's player list through named Mojang, Yarn/intermediary,
+or legacy MCP getters. It reports other players as `PORTAL_PLAYER <uuid> <name>`, once when their name changes
+and at most once a minute otherwise. The launcher's friends backend keeps the last 100 UUIDs and links a player
+only after the user chooses the matching friend. A name change updates an existing link by UUID.
+
+Detection skips clients whose class or method mappings are unavailable, including older obfuscated vanilla clients.
+It also skips a session when the local UUID is unavailable, rather than recording the local player as a stranger.
+It never opens a connection to the server or changes the world. An unsupported getter or reflection failure leaves
+Minecraft running normally. Profile lookup and skin images are handled by the launcher.
+
 ## Build and test
 
 ```
