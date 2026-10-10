@@ -72,8 +72,9 @@ Dialog {
     }
 
     onShownVersionsChanged: if (visible) syncVersion()
-    onLoaderChoicesChanged: if (visible) fixBuild()
-    onBuildsChanged: if (visible) fixBuild()
+    // A turn later: fixing the build can change the loader, which these two are worked out from.
+    onLoaderChoicesChanged: if (visible) Qt.callLater(fixBuild)
+    onBuildsChanged: if (visible) Qt.callLater(fixBuild)
 
     Connections {
         target: dialog.game

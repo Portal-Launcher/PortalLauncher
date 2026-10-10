@@ -40,6 +40,7 @@ T.Popup {
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", run: () => Theme.dark = !Theme.dark },
         { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", run: () => App.openLegacy("instancesFolder") },
         { title: qsTr("Check for launcher updates"), hint: "", icon: "refresh-cw", keys: "", run: () => App.openLegacy("update") },
+        { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", run: () => Settings.advanced = !Settings.advanced },
         { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, bring instances over, appearance"), icon: "sparkles", keys: "", run: () => Setup.begin("fresh") },
         { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", run: () => Setup.begin("returning") }
     ]

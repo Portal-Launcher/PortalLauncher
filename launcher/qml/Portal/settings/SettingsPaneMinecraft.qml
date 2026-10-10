@@ -8,7 +8,10 @@ SettingsSection {
 
     title: qsTr("Minecraft")
     intro: qsTr("Defaults for every instance. An instance can set its own value on its page, and that value wins.")
-    legacyPage: "minecraft-settings"
+
+    readonly property var more: SettingsUi.more
+    // Portal Runtime picks the garbage collector itself while its boost is on.
+    readonly property bool runtimeTunes: Runtime.available === true && Runtime.enabled === true && Runtime.tuneJava === true
 
     readonly property int total: Settings.systemMemoryMb
     readonly property int leftover: total - Settings.memoryMb
@@ -54,6 +57,36 @@ SettingsSection {
                     settingKey: "memoryMb"
                 }
             ]
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Memory to start with")
+            description: qsTr("What Java takes the moment the game starts, before it grows towards the amount above.")
+            keywords: "minimum memory xms initial heap starting ram"
+            store: pane.more
+            settingKey: "minMemoryMb"
+            from: 128
+            to: Math.max(128, Settings.memoryMb)
+            unit: qsTr("MB")
+        }
+
+        SettingsNumberRow {
+            label: qsTr("PermGen size")
+            description: qsTr("A second memory pool that only Java 7 and older have. Very old Minecraft versions with many mods can need more of it.")
+            keywords: "permgen permanent generation java 7 old legacy memory"
+            store: pane.more
+            settingKey: "permGenMb"
+            from: 64
+            to: 4096
+            unit: qsTr("MB")
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Warn when the PC is short on memory")
+            description: qsTr("Before a launch, Portal checks that the PC really has as much memory free as the game is given, and tells you when it does not.")
+            keywords: "low memory warning check available ram"
+            store: pane.more
+            settingKey: "lowMemoryWarning"
         }
     }
 
@@ -154,6 +187,16 @@ SettingsSection {
             ]
         }
 
+        SettingsToggleRow {
+            label: qsTr("Download Java when none fits")
+            description: Settings.javaAutomatic ? qsTr("Off, Portal only picks among the Java versions already on this PC, and a launch stops when none of them fits.")
+                                                : qsTr("Only matters while Portal manages Java.")
+            keywords: "java download automatic mojang runtime fetch"
+            store: pane.more
+            settingKey: "javaDownload"
+            dim: !Settings.javaAutomatic
+        }
+
         SettingsSelectRow {
             id: javaRow
 
@@ -161,21 +204,38 @@ SettingsSection {
 
             label: qsTr("Use this Java instead")
             description: Settings.javaAutomatic ? qsTr("Turn off the switch above to pick one yourself.")
-                       : chosen ? chosen.path
                        : qsTr("Every instance starts with the Java you pick here, whatever its Minecraft version.")
             keywords: "java path override custom javaw executable"
             store: Settings
             settingKey: "javaOverride"
             dim: Settings.javaAutomatic
-            selectWidth: 250
+            selectWidth: 210
             options: [{ value: "", label: qsTr("Not chosen") }].concat(Settings.javaInstalls.map(j => ({ value: j.id, label: [j.name, [j.vendor, j.version].filter(t => t.length > 0).join(" ")].filter(t => t.length > 0).join(", ") })))
 
-            notes: SettingsNote {
-                visible: !Settings.javaAutomatic && Settings.javaOverride.length === 0
-                tone: "warning"
-                text: qsTr("No Java is chosen, so instances cannot start. Pick one, or let Portal manage Java.")
-            }
+            notes: [
+                SettingsNote {
+                    visible: !Settings.javaAutomatic && Settings.javaOverride.length === 0
+                    tone: "warning"
+                    text: qsTr("No Java is chosen, so instances cannot start. Pick one, or let Portal manage Java.")
+                },
+                Label {
+                    visible: !Settings.javaAutomatic && javaRow.chosen !== null
+                    width: parent.width
+                    text: javaRow.chosen ? javaRow.chosen.path : ""
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: Theme.textDim
+                    elide: Text.ElideMiddle
+                }
+            ]
 
+            Button {
+                objectName: "javaFind"
+                iconName: "search"
+                busy: pane.more !== null && pane.more.javaSearching
+                tip: qsTr("Look for Java on this PC")
+                onClicked: pane.more.findJava()
+            }
             Button {
                 text: qsTr("Browse")
                 tip: qsTr("Point to a Java that is not in the list")
@@ -184,18 +244,80 @@ SettingsSection {
         }
 
         SettingRow {
-            label: qsTr("Java arguments")
-            description: qsTr("Extra arguments handed to Java, and the checks Portal runs on the Java it finds. Rarely needed.")
-            keywords: "jvm arguments flags args garbage collector advanced"
+            id: javaTestRow
+
+            readonly property string phase: pane.more ? pane.more.javaTestState : "idle"
+
+            label: qsTr("Test the chosen Java")
+            description: qsTr("Starts the Java picked above with the memory and the arguments set here, and says whether it runs. Catches a mistyped argument before a launch does.")
+            keywords: "java test check verify arguments works"
+            advanced: true
+            dim: Settings.javaOverride.length === 0
 
             Button {
-                variant: "ghost"
-                size: "sm"
-                text: qsTr("Open")
-                trailingIconName: "arrow-up-right"
-                tip: qsTr("In the classic settings window")
-                onClicked: App.openLegacy("settings", "java-settings")
+                objectName: "javaTestButton"
+                text: javaTestRow.phase === "idle" ? qsTr("Test") : qsTr("Test again")
+                busy: javaTestRow.phase === "running"
+                onClicked: pane.more.testJava(Settings.javaOverride)
             }
+
+            notes: [
+                SettingsNote {
+                    visible: Settings.javaOverride.length === 0
+                    text: qsTr("Pick a Java under \"Use this Java instead\" first. The Java versions Portal manages are tested when they are downloaded.")
+                },
+                SettingsNote {
+                    visible: javaTestRow.phase !== "idle" && Settings.javaOverride.length > 0
+                    busy: javaTestRow.phase === "running"
+                    tone: javaTestRow.phase === "good" ? "good" : javaTestRow.phase === "bad" ? "danger" : "plain"
+                    text: pane.more ? pane.more.javaTestText : ""
+                }
+            ]
+        }
+
+        SettingsTextRow {
+            label: qsTr("Java arguments")
+            description: qsTr("Extra options added to the command that starts the game, for every instance that has none of its own.")
+            keywords: "jvm arguments flags args options xx garbage collector"
+            store: pane.more
+            settingKey: "javaArguments"
+            fieldName: "javaArguments"
+            wide: true
+            mono: true
+            hint: qsTr("Memory is set above, so leave -Xmx and -Xms out. One wrong option here stops every game from starting.")
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Steadier frames")
+            description: pane.runtimeTunes ? qsTr("Runtime boost picks the garbage collector itself while it is on, so this waits.")
+                                           : qsTr("Sets Java's garbage collector up for short pauses, so the game hitches less while it tidies memory.")
+            keywords: "garbage collector gc g1 aikar flags stutter lag frames optimized"
+            store: pane.more
+            settingKey: "gcTuning"
+            switchName: "gcTuningSwitch"
+            dim: pane.runtimeTunes
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Garbage collector")
+            description: pane.more !== null && pane.more.gcPreset === "shenandoah" ? qsTr("Shenandoah keeps pauses shortest. It needs Java 11 or newer; older versions get G1 instead.")
+                                                                                   : qsTr("G1 with settings tuned for Minecraft. Works on every Java version.")
+            keywords: "garbage collector gc g1 shenandoah preset"
+            store: pane.more
+            settingKey: "gcPreset"
+            dim: pane.runtimeTunes || (pane.more !== null && !pane.more.gcTuning)
+            options: [
+                { value: "g1", label: "G1" },
+                { value: "shenandoah", label: "Shenandoah" }
+            ]
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Skip the Java version check")
+            description: qsTr("Lets a game start on a Java that its Minecraft version says it does not support. It usually crashes; some old modpacks need it.")
+            keywords: "java compatibility check ignore incompatible version"
+            store: pane.more
+            settingKey: "skipJavaCheck"
         }
     }
 
@@ -214,6 +336,277 @@ SettingsSection {
                 { value: "crash", label: qsTr("If the game crashes") },
                 { value: "always", label: qsTr("Always") }
             ]
+        }
+    
+        SettingsToggleRow {
+            label: qsTr("Close the log window when the game ends")
+            description: qsTr("Only after a clean exit. After a crash the window stays, so you can read what went wrong.")
+            keywords: "console log window close automatically exit"
+            store: pane.more
+            settingKey: "consoleAutoClose"
+        }
+
+        SettingsSelectRow {
+            label: qsTr("Log font")
+            description: qsTr("The typeface of the game log window. Fonts with letters of one width keep its columns straight.")
+            keywords: "console font typeface monospace log"
+            store: pane.more
+            settingKey: "consoleFont"
+            selectWidth: 250
+            searchable: true
+            searchPlaceholder: qsTr("Search fonts")
+            options: pane.more ? pane.more.fixedFonts.map(f => ({ value: f, label: f })) : []
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Log font size")
+            description: qsTr("In points.")
+            keywords: "console font size log text"
+            store: pane.more
+            settingKey: "consoleFontSize"
+            from: 5
+            to: 32
+            unit: qsTr("pt")
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Lines the log keeps")
+            description: qsTr("A long session can print millions of lines. Past this many, the rule below decides what happens.")
+            keywords: "console log limit lines maximum history buffer"
+            store: pane.more
+            settingKey: "consoleMaxLines"
+            from: 10000
+            to: 1000000
+            unit: qsTr("lines")
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Stop the log when it is full")
+            description: pane.more !== null && pane.more.consoleStopOnOverflow ? qsTr("New lines are no longer shown once the limit is reached. The game's own log file still has them.")
+                                                                               : qsTr("The oldest lines make room for new ones.")
+            keywords: "console log overflow stop full limit"
+            store: pane.more
+            settingKey: "consoleStopOnOverflow"
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Commands around a launch")
+        caption: qsTr("Run for every instance that has none of its own. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA and $INST_JAVA_ARGS are filled in.")
+
+        SettingsTextRow {
+            label: qsTr("Before the instance is read")
+            description: qsTr("Runs first of all, before Portal looks at the instance's files. For scripts that put those files in place.")
+            keywords: "pre-load preload command script before"
+            store: pane.more
+            settingKey: "preLoadCommand"
+            wide: true
+            mono: true
+        }
+
+        SettingsTextRow {
+            label: qsTr("Before the game starts")
+            description: qsTr("Runs once everything is ready, just before Java. The launch stops if the command fails.")
+            keywords: "pre-launch prelaunch command script before"
+            store: pane.more
+            settingKey: "preLaunchCommand"
+            fieldName: "preLaunchCommand"
+            wide: true
+            mono: true
+        }
+
+        SettingsTextRow {
+            label: qsTr("Wrapper")
+            description: qsTr("A program that starts Java in Portal's place and is handed the whole command, such as a profiler or a sandbox.")
+            keywords: "wrapper command prefix optirun gamemode profiler"
+            store: pane.more
+            settingKey: "wrapperCommand"
+            wide: true
+            mono: true
+        }
+
+        SettingsTextRow {
+            label: qsTr("After the game closes")
+            description: qsTr("Runs when Minecraft has exited, whether it closed cleanly or crashed.")
+            keywords: "post-exit postexit command script after"
+            store: pane.more
+            settingKey: "postExitCommand"
+            wide: true
+            mono: true
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Environment variables")
+
+        SettingRow {
+            label: qsTr("Variables set for the game")
+            description: qsTr("Added on top of the ones Windows already has, for the game and for the commands above. An instance can keep a list of its own.")
+            keywords: "environment variables env path java_home"
+            store: pane.more
+            settingKey: "environment"
+            defaultText: qsTr("none")
+
+            below: SettingsPairs {
+                width: parent.width
+                entries: pane.more ? pane.more.environment : []
+                save: (name, value) => pane.more.setEnvironment(name, value)
+                drop: name => pane.more.removeEnvironment(name)
+            }
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Compatibility")
+
+        SettingsToggleRow {
+            label: qsTr("Fix skins and sounds in very old versions")
+            description: qsTr("Minecraft from before 1.6 asks servers that are long gone for skins, capes and sounds. This sends those requests somewhere that still answers.")
+            keywords: "legacy online fixes old versions skins sounds beta alpha betacraft"
+            store: pane.more
+            settingKey: "onlineFixes"
+        }
+
+        SettingRow {
+            id: glfwRow
+            label: qsTr("Use the system's GLFW")
+            description: qsTr("Swaps the windowing library the game ships for one installed on this PC. The path can stay empty to let the system find it.")
+            keywords: "native glfw library workaround wayland"
+            store: pane.more
+            settingKeys: ["nativeGlfw", "glfwPath"]
+            advanced: true
+            toggle: glfwSwitch
+            defaultText: qsTr("off")
+
+            TextField {
+                visible: glfwSwitch.checked
+                width: 210
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                text: pane.more ? pane.more.glfwPath : ""
+                placeholderText: qsTr("Path to the library")
+                Accessible.name: qsTr("Path to GLFW")
+                onEditingFinished: {
+                    pane.more.glfwPath = text
+                    text = Qt.binding(() => pane.more ? pane.more.glfwPath : "")
+                }
+            }
+            Switch {
+                id: glfwSwitch
+                checked: pane.more !== null && pane.more.nativeGlfw
+                Accessible.name: glfwRow.label
+                onToggled: {
+                    pane.more.nativeGlfw = checked
+                    checked = Qt.binding(() => pane.more !== null && pane.more.nativeGlfw)
+                }
+            }
+        }
+
+        SettingRow {
+            id: openAlRow
+            label: qsTr("Use the system's OpenAL")
+            description: qsTr("The same for the sound library. Helps when the game has no sound with the one it ships.")
+            keywords: "native openal library sound audio workaround"
+            store: pane.more
+            settingKeys: ["nativeOpenAl", "openAlPath"]
+            advanced: true
+            toggle: openAlSwitch
+            defaultText: qsTr("off")
+
+            TextField {
+                visible: openAlSwitch.checked
+                width: 210
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                text: pane.more ? pane.more.openAlPath : ""
+                placeholderText: qsTr("Path to the library")
+                Accessible.name: qsTr("Path to OpenAL")
+                onEditingFinished: {
+                    pane.more.openAlPath = text
+                    text = Qt.binding(() => pane.more ? pane.more.openAlPath : "")
+                }
+            }
+            Switch {
+                id: openAlSwitch
+                checked: pane.more !== null && pane.more.nativeOpenAl
+                Accessible.name: openAlRow.label
+                onToggled: {
+                    pane.more.nativeOpenAl = checked
+                    checked = Qt.binding(() => pane.more !== null && pane.more.nativeOpenAl)
+                }
+            }
+        }
+
+        SettingRow {
+            id: sdlRow
+            label: qsTr("Use the system's SDL")
+            description: qsTr("The same for the input library the newest Minecraft versions use.")
+            keywords: "native sdl library input controller workaround"
+            store: pane.more
+            settingKeys: ["nativeSdl", "sdlPath"]
+            advanced: true
+            toggle: sdlSwitch
+            defaultText: qsTr("off")
+
+            TextField {
+                visible: sdlSwitch.checked
+                width: 210
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                text: pane.more ? pane.more.sdlPath : ""
+                placeholderText: qsTr("Path to the library")
+                Accessible.name: qsTr("Path to SDL")
+                onEditingFinished: {
+                    pane.more.sdlPath = text
+                    text = Qt.binding(() => pane.more ? pane.more.sdlPath : "")
+                }
+            }
+            Switch {
+                id: sdlSwitch
+                checked: pane.more !== null && pane.more.nativeSdl
+                Accessible.name: sdlRow.label
+                onToggled: {
+                    pane.more.nativeSdl = checked
+                    checked = Qt.binding(() => pane.more !== null && pane.more.nativeSdl)
+                }
+            }
+        }
+
+        // Linux only; the launcher has nothing behind these four anywhere else.
+        SettingsToggleRow {
+            label: qsTr("Feral GameMode")
+            description: qsTr("Asks the system to favour the game while it runs.")
+            keywords: "gamemode feral linux performance"
+            present: Qt.platform.os === "linux"
+            store: pane.more
+            settingKey: "gameMode"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("MangoHud")
+            description: qsTr("Draws frame rate and temperatures over the game.")
+            keywords: "mangohud overlay fps linux"
+            present: Qt.platform.os === "linux"
+            store: pane.more
+            settingKey: "mangoHud"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Run on the dedicated graphics card")
+            description: qsTr("For laptops with two graphics chips.")
+            keywords: "discrete gpu graphics card prime linux"
+            present: Qt.platform.os === "linux"
+            store: pane.more
+            settingKey: "discreteGpu"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Zink")
+            description: qsTr("Runs the game's OpenGL on top of Vulkan.")
+            keywords: "zink vulkan opengl mesa linux"
+            present: Qt.platform.os === "linux"
+            store: pane.more
+            settingKey: "zink"
         }
     }
 }

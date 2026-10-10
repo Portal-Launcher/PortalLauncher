@@ -1579,6 +1579,19 @@ if (APPLE)
     )
 endif()
 
+# Settings polish: one table for the plain settings, how an instance stands next to the launcher's
+# defaults, and the component list of an instance.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsettings/SettingsCatalog.cpp
+    portalsettings/SettingsCatalog.h
+    portalsettings/SettingsInherit.h
+    ui/shell/SettingsMore.cpp
+    ui/shell/SettingsMore.h
+    ui/shell/InstanceComponents.cpp
+    ui/shell/InstanceComponents.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h
