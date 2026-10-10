@@ -48,6 +48,52 @@ float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size)
     return distance;
 }
 
+namespace {
+
+struct Stand {
+    float distance;
+    float lower;
+};
+
+Stand standOf(const Camera& camera, const QSizeF& size)
+{
+    const float w = std::max(1.0f, float(size.width()));
+    const float h = std::max(1.0f, float(size.height()));
+    const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
+    const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * (w / h))) / camera.zoom;
+    return { distance, (camera.top - camera.bottom) / 2 * (2.0f * distance * tanHalf / h) };
+}
+
+}  // namespace
+
+float eyeHeight(const Camera& camera, const QSizeF& size)
+{
+    // Undo the view: the eye sits back along the line of sight, shifted by the pan, tilted by the pitch.
+    const Stand stand = standOf(camera, size);
+    const float pitch = qDegreesToRadians(camera.pitch);
+    return camera.mid + (float(camera.pan.y()) + stand.lower) * std::cos(pitch) + stand.distance * std::sin(pitch);
+}
+
+float lowestPitch(Camera camera, const QSizeF& size, float above, float least)
+{
+    const float floor = FloorY + above;
+    camera.pitch = least;
+    if (eyeHeight(camera, size) >= floor)
+        return least;
+    // The eye rises steadily as the camera tips down between here and level, so halving finds the angle.
+    float low = least;
+    float high = 30.0f;
+    for (int i = 0; i < 24; i++) {
+        camera.pitch = (low + high) / 2;
+        if (eyeHeight(camera, size) >= floor)
+            high = camera.pitch;
+        else
+            low = camera.pitch;
+    }
+    return high;
+}
+
 QImage plainWings(const QColor& tone)
 {
     QImage out(64, 32, QImage::Format_ARGB32);

@@ -26,134 +26,159 @@ namespace SkinKit {
 
 namespace {
 
-constexpr float Tick = 1.0f / 120.0f;
-constexpr float Gravity = 130.0f;   // texels per second squared; a little under real, it is cloth
-constexpr float Drag = 3.2f;        // per second
 constexpr float RestAngle = 6.0f;   // the game hangs a cape this far off the back
 constexpr float BackPlane = -2.0f;  // the back of the torso, in the body's space
-constexpr float StillSpeed = 0.35f; // texels per second
-constexpr float StillFor = 0.25f;
+constexpr float Room = 0.7f;        // kept between the cloth and whatever is behind the body
 
-// Where the cape is pinned, in the body's joint space: the nape of the neck.
-const QVector3D pin(0, 0, BackPlane);
-
-float slopeFor(float lift)
+float approach(float current, float goal, float seconds, float lag)
 {
-    return std::tan(qDegreesToRadians(std::clamp(RestAngle + lift * 0.55f, 0.0f, 80.0f)));
+    return current + (goal - current) * (1.0f - std::exp(-seconds / lag));
+}
+
+// One step of a damped spring. Returns true while it is still moving.
+bool spring(float& value, float& speed, float goal, float stiffness, float damping, float seconds)
+{
+    speed += (stiffness * (goal - value) - damping * speed) * seconds;
+    value += speed * seconds;
+    if (std::abs(goal - value) < 0.03f && std::abs(speed) < 0.25f) {
+        value = goal;
+        speed = 0;
+        return false;
+    }
+    return true;
 }
 
 }  // namespace
 
-void Cloth::reset(const QMatrix4x4& shoulders, float lift)
+float Cloth::clearance(const Input& in)
 {
-    const float slope = slopeFor(lift);
-    const QVector3D hang = QVector3D(0, -1, -slope).normalized();
-    for (int i = 0; i < Nodes; i++)
-        m_now[i] = m_before[i] = shoulders.map(pin + hang * (Segment * float(i)));
-    m_shoulders = shoulders;
-    m_lift = lift;
-    m_owed = 0;
-    m_still = StillFor;
-    m_fastest = 0;
-    m_started = true;
+    const QMatrix4x4 toHinge = in.rig.shoulders.inverted();
+    float need = 0;
+    for (const Box& box : boxes()) {
+        // The legs are what a cape can hit: they swing back under it. The arms hang beside it, and the head and
+        // torso are what it hangs from.
+        if (box.overlay || box.sheet != SkinSheet || (box.part != RightLeg && box.part != LeftLeg))
+            continue;
+        const QMatrix4x4 place = toHinge * in.rig.parts[box.part];
+        // Along every edge of the limb: the worst point is on an edge, and not always at a corner
+        // once the cape's own length cuts the limb off.
+        const QVector3D lo = box.min;
+        const QVector3D hi = box.max;
+        for (int axis = 0; axis < 3; axis++) {
+            for (int corner = 0; corner < 4; corner++) {
+                QVector3D from = lo;
+                from[(axis + 1) % 3] = (corner & 1) ? hi[(axis + 1) % 3] : lo[(axis + 1) % 3];
+                from[(axis + 2) % 3] = (corner & 2) ? hi[(axis + 2) % 3] : lo[(axis + 2) % 3];
+                QVector3D to = from;
+                to[axis] = hi[axis];
+                for (int k = 0; k <= 6; k++) {
+                    const QVector3D p = place.map(from + (to - from) * (float(k) / 6.0f));
+                    const float down = -p.y();
+                    if (std::abs(p.x()) > 5.4f || down < 2.0f || down > Length + 0.6f)
+                        continue;
+                    // Room grows down the cape: at the neck the cloth lies on the back, at the hem it stands clear.
+                    const float behind = std::max(BackPlane - p.z(), 0.0f) + Room * std::min(down / 10.0f, 1.0f);
+                    need = std::max(need, qRadiansToDegrees(std::atan2(behind, down)));
+                }
+            }
+        }
+    }
+    return std::min(need, 84.0f);
 }
 
-bool Cloth::step(const QMatrix4x4& shoulders, float lift, float seconds)
+void Cloth::aim(const Input& in, float& angle, float& sway) const
+{
+    // Speed throws it back, a turn swings it out, and whatever is behind the body holds it off.
+    angle = RestAngle + std::max(in.lift, -5.0f) + std::min(std::abs(in.turnRate) * 0.045f, 30.0f);
+    angle = std::clamp(std::max(angle, m_clear + 1.5f), 0.0f, 86.0f);
+    sway = std::clamp(in.turnRate * 0.04f, -20.0f, 20.0f);
+}
+
+void Cloth::reset(const Input& in)
+{
+    m_clear = clearance(in);
+    aim(in, m_angle, m_sway);
+    m_angleSpeed = m_swaySpeed = 0;
+    m_curl = -(m_angle - RestAngle) * 0.42f;
+    m_started = true;
+    shape(in);
+}
+
+bool Cloth::step(const Input& in, float seconds)
 {
     if (!m_started) {
-        reset(shoulders, lift);
+        reset(in);
         return false;
     }
-    const bool moved = !qFuzzyCompare(shoulders, m_shoulders) || std::abs(lift - m_lift) > 0.01f;
-    if (!moved && m_still >= StillFor)
-        return false;
+    seconds = std::min(seconds, 0.05f);
+    m_clear = clearance(in);
+    float angle;
+    float sway;
+    aim(in, angle, sway);
 
-    const QMatrix4x4 from = m_shoulders;
-    const float liftFrom = m_lift;
-    m_owed += std::min(seconds, 0.1f);
-    const int ticks = int(m_owed / Tick);
-    m_owed -= float(ticks) * Tick;
-    for (int i = 0; i < ticks; i++) {
-        // The body gets to where it is going over the frame, not in one jump at its start.
-        const float t = float(i + 1) / float(ticks);
-        QMatrix4x4 between;
-        for (int k = 0; k < 16; k++)
-            between.data()[k] = from.constData()[k] + (shoulders.constData()[k] - from.constData()[k]) * t;
-        tick(between, between.inverted(), liftFrom + (lift - liftFrom) * t, Tick);
+    // A little under critical damping: it arrives firmly, with the faintest carry past, never a bounce.
+    bool moving = spring(m_angle, m_angleSpeed, angle, 62.0f, 14.6f, seconds);
+    moving |= spring(m_sway, m_swaySpeed, sway, 46.0f, 12.6f, seconds);
+    if (m_angle < m_clear) {
+        m_angle = m_clear;
+        m_angleSpeed = std::max(m_angleSpeed, 0.0f);
     }
-    if (ticks > 0) {
-        m_shoulders = shoulders;
-        m_lift = lift;
-        m_still = m_fastest < StillSpeed ? m_still + float(ticks) * Tick : 0.0f;
+
+    // The hem trails whatever the panel is doing, and a cape held out sags toward its hem.
+    const float curl = std::clamp(-m_angleSpeed * 0.1f, -26.0f, 26.0f) - (m_angle - RestAngle) * 0.42f;
+    const float before = m_curl;
+    m_curl = approach(m_curl, curl, seconds, 0.09f);
+    moving |= std::abs(m_curl - before) > 0.002f;
+
+    const float air = std::clamp((in.lift - RestAngle) / 34.0f, 0.0f, 1.0f) * in.wind;
+    if (air > 0.01f) {
+        m_clock += seconds;
+        moving = true;
     }
-    return m_still < StillFor;
+    shape(in);
+    return moving;
 }
 
-void Cloth::tick(const QMatrix4x4& shoulders, const QMatrix4x4& toBody, float lift, float dt)
+void Cloth::shape(const Input& in)
 {
-    m_clock += dt;
-    const float keep = std::exp(-Drag * dt);
-    const QVector3D fall(0, -Gravity * dt * dt, 0);
-    // A pose that throws the cape back does it with wind, so the cloth ripples instead of hanging at an angle like a board.
-    const float gust = std::max(0.0f, lift - 4.0f);
-    const QVector3D behind = shoulders.mapVector(QVector3D(0, 0, -1));
-
-    const std::array<QVector3D, Nodes> was = m_now;
+    const float air = std::clamp((in.lift - RestAngle) / 34.0f, 0.0f, 1.0f) * in.wind;
+    const float lean = qDegreesToRadians(m_sway);
+    QVector3D at(0, 0, BackPlane);
+    std::array<QVector3D, Nodes> local;
+    local[0] = at;
     for (int i = 1; i < Nodes; i++) {
-        const QVector3D speed = (m_now[i] - m_before[i]) * keep;
-        const float ripple = 1.0f + 0.35f * std::sin(m_clock * 9.0f - float(i) * 0.9f);
-        m_before[i] = m_now[i];
-        m_now[i] += speed + fall + behind * (gust * 3.0f * ripple * dt * dt);
+        const float s = float(i) / float(Nodes - 1);
+        // A slow wave runs down a cape that is flying, larger toward the hem.
+        const float ripple = air * 4.5f * s * std::sin(m_clock * 6.5f - s * 3.4f);
+        const float a = qDegreesToRadians(std::max(m_angle + m_curl * std::pow(s, 1.25f) + ripple, m_clear));
+        // The whole panel leans with the sway, the hem a little further, and a cape in the wind wanders from side to side.
+        const float side = lean * (0.75f + 0.5f * s) + air * 0.05f * s * std::sin(m_clock * 2.9f);
+        at += QVector3D(std::sin(side) * std::cos(a), -std::cos(a) * std::cos(side), -std::sin(a)) * Segment;
+        local[i] = at;
     }
 
-    const float slope = slopeFor(lift);
-    m_now[0] = shoulders.map(pin);
-    for (int pass = 0; pass < 6; pass++) {
-        // Each link keeps its length. The pinned end does not give.
-        for (int i = 1; i < Nodes; i++) {
-            QVector3D link = m_now[i] - m_now[i - 1];
-            const float length = link.length();
-            if (length < 1e-5f)
-                continue;
-            link *= (length - Segment) / length;
-            if (i == 1) {
-                m_now[i] -= link;
-            } else {
-                m_now[i - 1] += link * 0.5f;
-                m_now[i] -= link * 0.5f;
+    const QVector3D behind = in.rig.shoulders.mapVector(QVector3D(0, 0, -1));
+    QVector3D flat(behind.x(), 0, behind.z());
+    flat = flat.lengthSquared() > 1e-6f ? flat.normalized() : QVector3D(0, 0, -1);
+    const float ground = FloorY + 0.4f;
+    m_nodes[0] = in.rig.shoulders.map(local[0]);
+    for (int i = 1; i < Nodes; i++) {
+        QVector3D p = in.rig.shoulders.map(local[i]);
+        if (in.floor) {
+            // Keep the link's length from wherever the one above ended up, then lay it on the ground if it would go under.
+            QVector3D link = p - in.rig.shoulders.map(local[i - 1]);
+            p = m_nodes[i - 1] + link;
+            if (p.y() < ground) {
+                const float dy = std::max(ground - m_nodes[i - 1].y(), -Segment);
+                const float along = std::sqrt(std::max(Segment * Segment - dy * dy, 0.0f));
+                QVector3D out(link.x(), 0, link.z());
+                out = out.lengthSquared() > 0.04f ? out.normalized() : flat;
+                p = m_nodes[i - 1] + out * along + QVector3D(0, dy, 0);
             }
         }
-        // Cloth does not fold flat: every other point stays most of two links apart.
-        for (int i = 2; i < Nodes; i++) {
-            QVector3D span = m_now[i] - m_now[i - 2];
-            const float length = span.length();
-            const float least = Segment * 1.86f;
-            if (length >= least || length < 1e-5f)
-                continue;
-            span *= (least - length) / length;
-            if (i == 2) {
-                m_now[i] += span;
-            } else {
-                m_now[i - 2] -= span * 0.5f;
-                m_now[i] += span * 0.5f;
-            }
-        }
-        // And it cannot pass through the back or the legs: it stays behind a plane that leans out from the neck.
-        for (int i = 1; i < Nodes; i++) {
-            QVector3D local = toBody.map(m_now[i]);
-            const float limit = BackPlane + std::min(local.y(), 0.0f) * slope;
-            if (local.z() > limit) {
-                local.setZ(limit);
-                m_now[i] = shoulders.map(local);
-            }
-        }
+        m_nodes[i] = p;
     }
-
-    m_fastest = 0;
-    for (int i = 1; i < Nodes; i++)
-        m_fastest = std::max(m_fastest, (m_now[i] - was[i]).length() / dt);
 }
-
 namespace {
 
 struct Corner {
@@ -163,7 +188,7 @@ struct Corner {
     float v;
 };
 
-void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facing, const QRectF& rect)
+void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facing, const QRectF& rect, Part part = Cape)
 {
     const QVector3D lie = QVector3D::crossProduct(c[1].position - c[0].position, c[3].position - c[0].position);
     static const int same[6] = { 0, 1, 2, 0, 2, 3 };
@@ -184,7 +209,7 @@ void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facin
         v.rect[1] = float(rect.top());
         v.rect[2] = float(rect.right());
         v.rect[3] = float(rect.bottom());
-        v.info[0] = float(Cape);
+        v.info[0] = float(part);
         v.info[1] = float(ClothKind);
         v.info[2] = 1.0f;
         out.push_back(v);
@@ -277,4 +302,96 @@ void buildCape(const std::array<QVector3D, Cloth::Nodes>& nodes, const QVector3D
     addQuad(out, hem, down, bottom);
 }
 
+void buildWing(bool left, float spread, std::vector<Vertex>& out)
+{
+    // The wing box of the game: 10 wide, 20 long, 2 thick, grown by 1 all round. It hangs from y = 1 down to -21.
+    constexpr int rings = 6;
+    constexpr float x0 = -11.0f;
+    constexpr float x1 = 1.0f;
+    constexpr float z0 = -3.0f;
+    constexpr float z1 = 1.0f;
+    const float heights[rings] = { 1.0f, -4.0f, -8.0f, -12.0f, -16.0f, -21.0f };
+    const float side = left ? 1.0f : -1.0f;
+    const Part part = left ? LeftWing : RightWing;
+
+    // Each stretch of the wing turns a little further than the one before: back toward the trailing edge,
+    // and cupped out of its own plane. Folded, every turn is nothing and the wing is the plain board.
+    QMatrix4x4 frames[rings];
+    for (int i = 1; i < rings; i++) {
+        frames[i] = frames[i - 1];
+        frames[i].translate(0, heights[i] - heights[i - 1], 0);
+        frames[i].translate(-5, 0, 0);
+        frames[i].rotate(-spread * 4.5f, 0, 0, 1);
+        frames[i].rotate(spread * 5.5f, 1, 0, 0);
+        frames[i].translate(5, 0, 0);
+    }
+    frames[0].translate(0, heights[0], 0);
+    for (int i = 1; i < rings; i++) {
+        QMatrix4x4 lifted;
+        lifted.translate(0, heights[0], 0);
+        frames[i] = lifted * frames[i];
+    }
+
+    auto at = [&](int ring, float x, float z) {
+        const QVector3D p = frames[ring].map(QVector3D(x, 0, z));
+        return QVector3D(p.x() * side, p.y(), p.z());
+    };
+    auto row = [&](int ring) { return 2.0f + (heights[0] - heights[ring]) / 22.0f * 20.0f; };
+
+    const QRectF front(24, 2, 10, 20);
+    const QRectF back(36, 2, 10, 20);
+    const QRectF outer(22, 2, 2, 20);
+    const QRectF inner(34, 2, 2, 20);
+    const QRectF top(24, 0, 10, 2);
+    const QRectF bottom(34, 0, 10, 2);
+
+    auto quad = [&](const QVector3D p[4], const float uv[4][2], const QRectF& rect, const QVector3D& middle) {
+        const QVector3D centre = (p[0] + p[1] + p[2] + p[3]) / 4;
+        QVector3D normal = QVector3D::crossProduct(p[1] - p[0], p[3] - p[0]).normalized();
+        if (QVector3D::dotProduct(normal, centre - middle) < 0)
+            normal = -normal;
+        const Corner c[4] = { { p[0], normal, uv[0][0], uv[0][1] },
+                              { p[1], normal, uv[1][0], uv[1][1] },
+                              { p[2], normal, uv[2][0], uv[2][1] },
+                              { p[3], normal, uv[3][0], uv[3][1] } };
+        addQuad(out, c, normal, rect, part);
+    };
+
+    for (int i = 0; i + 1 < rings; i++) {
+        const QVector3D middle = (at(i, -5, -1) + at(i + 1, -5, -1)) / 2;
+        const float v0 = row(i);
+        const float v1 = row(i + 1);
+        {
+            const QVector3D p[4] = { at(i, x0, z1), at(i, x1, z1), at(i + 1, x1, z1), at(i + 1, x0, z1) };
+            const float uv[4][2] = { { 24, v0 }, { 34, v0 }, { 34, v1 }, { 24, v1 } };
+            quad(p, uv, front, middle);
+        }
+        {
+            const QVector3D p[4] = { at(i, x1, z0), at(i, x0, z0), at(i + 1, x0, z0), at(i + 1, x1, z0) };
+            const float uv[4][2] = { { 36, v0 }, { 46, v0 }, { 46, v1 }, { 36, v1 } };
+            quad(p, uv, back, middle);
+        }
+        {
+            const QVector3D p[4] = { at(i, x0, z0), at(i, x0, z1), at(i + 1, x0, z1), at(i + 1, x0, z0) };
+            const float uv[4][2] = { { 22, v0 }, { 24, v0 }, { 24, v1 }, { 22, v1 } };
+            quad(p, uv, outer, middle);
+        }
+        {
+            const QVector3D p[4] = { at(i, x1, z1), at(i, x1, z0), at(i + 1, x1, z0), at(i + 1, x1, z1) };
+            const float uv[4][2] = { { 34, v0 }, { 36, v0 }, { 36, v1 }, { 34, v1 } };
+            quad(p, uv, inner, middle);
+        }
+    }
+    {
+        const QVector3D p[4] = { at(0, x0, z0), at(0, x1, z0), at(0, x1, z1), at(0, x0, z1) };
+        const float uv[4][2] = { { 24, 0 }, { 34, 0 }, { 34, 2 }, { 24, 2 } };
+        quad(p, uv, top, at(1, -5, -1));
+    }
+    {
+        const int last = rings - 1;
+        const QVector3D p[4] = { at(last, x0, z0), at(last, x1, z0), at(last, x1, z1), at(last, x0, z1) };
+        const float uv[4][2] = { { 34, 0 }, { 44, 0 }, { 44, 2 }, { 34, 2 } };
+        quad(p, uv, bottom, at(last - 1, -5, -1));
+    }
+}
 }  // namespace SkinKit

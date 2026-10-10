@@ -1423,6 +1423,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    wardrobe/CapeTray.cpp
+    wardrobe/CapeTray.h
     wardrobe/SkinImports.cpp
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp

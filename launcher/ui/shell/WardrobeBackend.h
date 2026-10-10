@@ -97,6 +97,9 @@ class WardrobeBackend : public QObject {
     // Lookups the page uses.
     Q_INVOKABLE QVariant skinById(const QString& id) const;
     Q_INVOKABLE QVariant capeById(const QString& id) const;
+    // The cape picker's arithmetic and search (wardrobe/CapeTray.h).
+    Q_INVOKABLE int capeTilesInRow(int width, int tile, int gap, int count) const;
+    Q_INVOKABLE bool capeMatches(const QString& name, const QString& words) const;
     Q_INVOKABLE QVariant outfitById(const QString& id) const;
     Q_INVOKABLE QVariant outfitForInstance(const QString& instanceId) const;
 

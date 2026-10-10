@@ -311,6 +311,7 @@ Item {
         case "dropPreview": dropPreview = c.on !== false; break
         case "pose": stage.pose = c.name; break
         case "wide": wide = c.on !== false; break
+        case "capeTray": details.capes.openTray(); break
         case "sort": sortBy = c.by; break
         case "favorites": favoritesOnly = c.on !== false; break
         case "zoom": stage.view.zoomBy(c.by || 1.5); break

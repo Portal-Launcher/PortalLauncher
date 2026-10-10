@@ -87,6 +87,13 @@ class SkinStillProvider : public QQuickAsyncImageProvider {
     QQuickImageResponse* requestImageResponse(const QString& id, const QSize& requestedSize) override;
 };
 
+// `image://capeface/<file address>`: the outside face of a cape, whatever its resolution, first frame if it has several.
+class SkinCapeProvider : public QQuickImageProvider {
+   public:
+    SkinCapeProvider() : QQuickImageProvider(QQuickImageProvider::Image) {}
+    QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
+};
+
 // The invisible item that gives the stills a place on the render thread.
 class SkinStillHost : public QQuickRhiItem {
     Q_OBJECT

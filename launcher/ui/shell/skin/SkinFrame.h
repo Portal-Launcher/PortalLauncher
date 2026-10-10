@@ -72,6 +72,8 @@ struct SkinFrame {
 
     // The cape for this frame, already bent by its cloth. Empty when there is none.
     std::vector<SkinKit::Vertex> cloth;
+    // The elytra for this frame, both wings, shaped by how far they are spread.
+    std::vector<SkinKit::Vertex> wings;
 };
 
 // What changed since the last frame. A null look or image means no change.
@@ -102,6 +104,13 @@ struct Camera {
 
 // Fills in the projection and view of a frame and returns the distance from the figure.
 float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size);
+
+// How high the eye is above the figure's feet for this camera, in the figure's units.
+float eyeHeight(const Camera& camera, const QSizeF& size);
+
+// The lowest pitch the camera may take so the eye stays `above` the top of the floor: looking along
+// the ground is the limit, looking up at it from underneath is not allowed. Never lower than `least`.
+float lowestPitch(Camera camera, const QSizeF& size, float above = 1.2f, float least = -18.0f);
 
 // A wing texture for an elytra shown without a cape to take its pattern from.
 QImage plainWings(const QColor& tone);

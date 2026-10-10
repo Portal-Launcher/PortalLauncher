@@ -46,6 +46,7 @@ void registerTypes(const char* uri)
 void registerProviders(QQmlEngine* engine)
 {
     engine->addImageProvider(QStringLiteral("skinstill"), new SkinStillProvider);
+    engine->addImageProvider(QStringLiteral("capeface"), new SkinCapeProvider);
 }
 
 }  // namespace SkinKit

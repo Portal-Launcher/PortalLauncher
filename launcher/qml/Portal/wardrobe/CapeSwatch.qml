@@ -9,6 +9,9 @@ T.AbstractButton {
     property url file
     property string name
     property bool selected: false
+    property bool worn: false        // the cape on the account right now
+    property bool current: false     // where the keyboard is, in a grid that moves it for us
+    property bool showTip: true
 
     readonly property bool none: file.toString().length === 0
 
@@ -18,7 +21,7 @@ T.AbstractButton {
     focusPolicy: Qt.StrongFocus
 
     Accessible.role: Accessible.RadioButton
-    Accessible.name: name
+    Accessible.name: worn ? qsTr("%1, on your account").arg(name) : name
     Accessible.checked: selected
     Accessible.onPressAction: swatch.click()
 
@@ -36,7 +39,7 @@ T.AbstractButton {
         }
 
         FocusRing {
-            visible: swatch.visualFocus
+            visible: swatch.visualFocus || swatch.current
         }
     }
 
@@ -47,9 +50,10 @@ T.AbstractButton {
             width: 30
             height: 48
             visible: !swatch.none
-            source: swatch.file
-            sourceClipRect: Qt.rect(1, 1, 10, 16)
+            // The outside of the cape, cut out for us at whatever size the cape was drawn, hard pixels kept.
+            source: swatch.none ? "" : "image://capeface/" + encodeURIComponent(swatch.file)
             smooth: false
+            mipmap: false
             asynchronous: true
         }
         Icon {
@@ -68,12 +72,26 @@ T.AbstractButton {
             radius: 7
             color: Theme.accent
             visible: swatch.selected && !swatch.none
-            Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.text }
+            Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.accentInk }
+        }
+        // A small mark for the cape the account wears, whether or not it is the one picked here.
+        Rectangle {
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.margins: 3
+            width: 14
+            height: 14
+            radius: 7
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.lineStrong
+            visible: swatch.worn
+            Icon { anchors.centerIn: parent; name: "shirt"; size: 9; color: Theme.text }
         }
     }
 
     Tip {
-        text: swatch.name
-        shown: swatch.hovered && !swatch.down
+        text: swatch.worn ? qsTr("%1, on your account").arg(swatch.name) : swatch.name
+        shown: swatch.showTip && swatch.hovered && !swatch.down
     }
 }

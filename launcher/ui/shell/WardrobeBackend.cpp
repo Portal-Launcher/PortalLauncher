@@ -35,6 +35,7 @@
 #include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QMimeData>
+#include "wardrobe/CapeTray.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -370,11 +371,22 @@ void WardrobeBackend::refreshCapes()
             const bool have = QFileInfo::exists(path);
             if (!have && !cape.url.isEmpty())
                 fetchCape(cape.id, QUrl(cape.url));
-            next.append(QVariantMap{ { "capeId", cape.id }, { "name", cape.alias }, { "file", have ? fileUrl(path) : QUrl() } });
+            next.append(QVariantMap{ { "capeId", cape.id },
+                                     { "name", cape.alias.isEmpty() ? cape.id : cape.alias },
+                                     { "file", have ? fileUrl(path) : QUrl() },
+                                     { "worn", cape.id == m_account->accountData()->minecraftProfile.currentCape } });
         }
-        std::sort(next.begin(), next.end(), [](const QVariant& a, const QVariant& b) {
-            return a.toMap().value("name").toString().localeAwareCompare(b.toMap().value("name").toString()) < 0;
-        });
+        // The one on the account leads, the rest go by name.
+        QList<Wardrobe::CapeEntry> entries;
+        QHash<QString, QVariant> byId;
+        for (const QVariant& cape : std::as_const(next)) {
+            const QVariantMap map = cape.toMap();
+            entries.append({ map.value("capeId").toString(), map.value("name").toString() });
+            byId.insert(map.value("capeId").toString(), cape);
+        }
+        next.clear();
+        for (const Wardrobe::CapeEntry& entry : Wardrobe::orderCapes(entries, m_account->accountData()->minecraftProfile.currentCape))
+            next.append(byId.value(entry.id));
     }
     if (next != m_capes) {
         m_capes = next;
@@ -492,6 +504,16 @@ QVariant WardrobeBackend::capeById(const QString& id) const
             return cape;
     }
     return none();
+}
+
+int WardrobeBackend::capeTilesInRow(int width, int tile, int gap, int count) const
+{
+    return Wardrobe::tilesInRow(width, tile, gap, count);
+}
+
+bool WardrobeBackend::capeMatches(const QString& name, const QString& words) const
+{
+    return Wardrobe::capeMatches(name, words);
 }
 
 QVariant WardrobeBackend::outfitById(const QString& id) const

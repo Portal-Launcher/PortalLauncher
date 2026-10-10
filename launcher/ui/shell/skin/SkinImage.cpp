@@ -18,6 +18,8 @@
 #include "SkinImage.h"
 
 #include <QBuffer>
+
+#include <algorithm>
 #include <QCoreApplication>
 #include <QFile>
 #include <QImageReader>
@@ -129,11 +131,77 @@ QImage finish(QImageReader& reader, const Verdict& verdict)
     return verdict.legacy ? upgradeLegacy(image) : image;
 }
 
+// Copies `from` over `to` wherever `to` has nothing painted, turned left to right when asked.
+void fillEmpty(QImage& image, const QRect& to, const QRect& from, bool turned)
+{
+    for (int y = 0; y < to.height(); y++) {
+        QRgb* line = reinterpret_cast<QRgb*>(image.scanLine(to.top() + y));
+        for (int x = 0; x < to.width(); x++) {
+            if (qAlpha(line[to.left() + x]) > 8)
+                continue;
+            const int sx = from.left() + std::min(from.width() - 1, (turned ? to.width() - 1 - x : x) * from.width() / to.width());
+            const int sy = from.top() + std::min(from.height() - 1, y * from.height() / to.height());
+            line[to.left() + x] = image.pixel(sx, sy);
+        }
+    }
+}
+
+bool anyPaint(const QImage& image, const QRect& area)
+{
+    for (int y = area.top(); y <= area.bottom(); y++) {
+        const QRgb* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = area.left(); x <= area.right(); x++) {
+            if (qAlpha(line[x]) > 8)
+                return true;
+        }
+    }
+    return false;
+}
+
 QImage normalizeCape(QImage cape)
 {
-    if (cape.isNull() || cape.width() < 64 || cape.width() != cape.height() * 2)
+    if (cape.isNull() || cape.width() < 64 || cape.height() < cape.width() / 2)
         return {};
-    return cape.convertToFormat(QImage::Format_ARGB32);
+    // An animated cape is its frames stacked one under the other. The first one is shown.
+    const int frame = cape.width() / 2;
+    if (cape.height() != frame) {
+        if (cape.height() % frame != 0)
+            return {};
+        cape = cape.copy(0, 0, cape.width(), frame);
+    }
+    cape = cape.convertToFormat(QImage::Format_ARGB32);
+
+    // Many capes are only painted on the outside. A cape and a wing still have an inside and edges,
+    // so whatever was left empty takes its paint from the outside: no face of either is ever nothing.
+    const int s = cape.width() / 64;
+    auto area = [s](int x, int y, int w, int h) { return QRect(x * s, y * s, w * s, h * s); };
+    const QRect outside = area(1, 1, 10, 16);
+    if (anyPaint(cape, outside)) {
+        fillEmpty(cape, area(12, 1, 10, 16), outside, true);
+        fillEmpty(cape, area(0, 1, 1, 16), area(1, 1, 1, 16), false);
+        fillEmpty(cape, area(11, 1, 1, 16), area(10, 1, 1, 16), false);
+        fillEmpty(cape, area(1, 0, 10, 1), area(1, 1, 10, 1), false);
+        fillEmpty(cape, area(11, 0, 10, 1), area(1, 16, 10, 1), false);
+    }
+    const QRect wing = area(24, 2, 10, 20);
+    if (anyPaint(cape, wing) || anyPaint(cape, area(36, 2, 10, 20))) {
+        fillEmpty(cape, wing, area(36, 2, 10, 20), true);
+        fillEmpty(cape, area(36, 2, 10, 20), wing, true);
+        fillEmpty(cape, area(22, 2, 2, 20), area(24, 2, 1, 20), false);
+        fillEmpty(cape, area(34, 2, 2, 20), area(33, 2, 1, 20), false);
+        fillEmpty(cape, area(24, 0, 10, 2), area(24, 2, 10, 1), false);
+        fillEmpty(cape, area(34, 0, 10, 2), area(24, 21, 10, 1), false);
+    }
+    return cape;
+}
+
+QImage capeFace(const QImage& cape)
+{
+    const QImage whole = normalizeCape(cape);
+    if (whole.isNull())
+        return {};
+    const int s = whole.width() / 64;
+    return whole.copy(1 * s, 1 * s, 10 * s, 16 * s);
 }
 
 }  // namespace
@@ -172,6 +240,11 @@ QImage decode(const QByteArray& data, Verdict* verdict)
     if (verdict)
         *verdict = v;
     return finish(reader, v);
+}
+
+QImage capeFront(const QString& path)
+{
+    return capeFace(QImage(path));
 }
 
 QImage readCape(const QString& path)

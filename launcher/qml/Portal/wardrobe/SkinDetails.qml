@@ -57,8 +57,8 @@ Item {
             return qsTr("Sign in to see and change your skin")
         return qsTr("Add a skin to get started")
     }
-    readonly property var capeChoices: [{ capeId: "", name: qsTr("No cape"), file: "" }].concat(Wardrobe.capes)
-    readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null
+    readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
+    readonly property alias capes: capeList
 
     implicitHeight: column.implicitHeight + pad * 2
 
@@ -184,24 +184,23 @@ Item {
                 text: qsTr("Cape")
                 color: Theme.textMuted
             }
-            Row {
+            CapePicker {
                 id: capeList
-                objectName: "capePicker"
                 x: details.labelWidth
-                spacing: 8
+                width: parent.width - x
                 visible: details.canPickCape
-
-                Repeater {
-                    model: details.capeChoices
-                    CapeSwatch {
-                        required property var modelData
-                        objectName: "cape-" + (modelData.capeId === "" ? "none" : modelData.capeId)
-                        file: modelData.file
-                        name: modelData.name
-                        selected: details.capeId === modelData.capeId
-                        onClicked: details.capePicked(modelData.capeId)
-                    }
-                }
+                capes: Wardrobe.capes
+                capeId: details.capeId
+                onPicked: capeId => details.capePicked(capeId)
+            }
+            Label {
+                x: details.labelWidth
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !details.loading && Wardrobe.signedIn && details.skin !== null && Wardrobe.capes.length === 0
+                text: qsTr("This account has no capes.")
+                role: "small"
+                color: Theme.textDim
             }
             Label {
                 x: details.labelWidth

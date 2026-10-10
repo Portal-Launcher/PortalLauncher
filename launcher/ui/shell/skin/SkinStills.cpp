@@ -585,7 +585,10 @@ class StillRenderer : public QQuickRhiItemRenderer {
             frame.rimColor = spec.rimColor;
             if (frame.cape) {
                 SkinKit::Cloth cloth;
-                cloth.reset(rig.shoulders);
+                SkinKit::Cloth::Input still;
+                still.rig = rig;
+                still.slim = spec.slim;
+                cloth.reset(still);
                 SkinKit::buildCape(cloth.nodes(), QVector3D(1, 0, 0), frame.cloth);
             }
         }
@@ -666,6 +669,15 @@ QUrl SkinStills::url(const QVariantMap& options) const
     spec.floorSide = color("floorSideColor", spec.floorSide);
     spec.floorLine = color("floorLineColor", spec.floorLine);
     return QUrl(QStringLiteral("image://skinstill/") + spec.id());
+}
+
+QImage SkinCapeProvider::requestImage(const QString& id, QSize* size, const QSize&)
+{
+    // The id is the cape file's address, percent encoded by whoever asked.
+    const QImage face = SkinKit::capeFront(SkinKit::localPath(QUrl(QUrl::fromPercentEncoding(id.toUtf8()))));
+    if (size)
+        *size = face.size();
+    return face;
 }
 
 QQuickImageResponse* SkinStillProvider::requestImageResponse(const QString& id, const QSize& requestedSize)

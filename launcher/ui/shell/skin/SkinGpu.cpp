@@ -301,6 +301,7 @@ void SkinPainter::release()
     for (auto& texture : m_capeTexture)
         texture.reset();
     m_cloth.reset();
+    m_wings.reset();
     m_gpu.reset();
 }
 
@@ -324,6 +325,8 @@ void SkinPainter::create(QRhi* rhi, QRhiCommandBuffer* cb)
     }
     m_cloth.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, ClothVertices * sizeof(SkinKit::Vertex)));
     m_cloth->create();
+    m_wings.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, 2 * SkinKit::WingVertices * sizeof(SkinKit::Vertex)));
+    m_wings->create();
 
     const auto stages = QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
     const auto fragment = QRhiShaderResourceBinding::FragmentStage;
@@ -391,7 +394,7 @@ bool SkinPainter::shown(const SkinKit::Box& box, const SkinFrame& frame, bool sl
     if (!box.usedWith(slim))
         return false;
     if (box.sheet == SkinKit::CapeSheet)
-        return box.part != SkinKit::Cape && frame.elytra;
+        return false;  // the cape and the wings are meshes of their own, made for each frame
     if (frame.hidden[box.part])
         return false;
     if (!box.overlay)
@@ -517,6 +520,10 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
     if (cloth)
         batch->updateDynamicBuffer(m_cloth.get(), 0, quint32(frame.cloth.size() * sizeof(SkinKit::Vertex)), frame.cloth.data());
 
+    const bool wings = frame.figure && frame.elytra && int(frame.wings.size()) == 2 * SkinKit::WingVertices;
+    if (wings)
+        batch->updateDynamicBuffer(m_wings.get(), 0, quint32(frame.wings.size() * sizeof(SkinKit::Vertex)), frame.wings.data());
+
     cb->beginPass(target, QColor(0, 0, 0, 0), { 1.0f, 0 }, batch);
     const QSize size = target->pixelSize();
     cb->setViewport(QRhiViewport(0, 0, float(size.width()), float(size.height())));
@@ -566,21 +573,12 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
 
     // Everything that can be see-through goes last: cape or wings, then the glass of the outer layer.
     cb->setGraphicsPipeline(m_pipelines->blended.get());
-    if (cloth || frame.elytra) {
+    if (cloth || wings) {
         cb->setShaderResources(front.capeBindings[m_capeFront].get());
-        if (frame.elytra) {
-            cb->setVertexInput(0, 1, &body);
-            for (int i = 0; i < int(table.size()); i++) {
-                if (table[i].sheet == SkinKit::CapeSheet && shown(table[i], frame, front.slim))
-                    cb->draw(SkinKit::VerticesPerBox, 1, i * SkinKit::VerticesPerBox);
-            }
-        } else {
-            const QRhiCommandBuffer::VertexInput input(m_cloth.get(), 0);
-            cb->setVertexInput(0, 1, &input);
-            cb->draw(ClothVertices, 1, 0);
-        }
+        const QRhiCommandBuffer::VertexInput input(wings ? m_wings.get() : m_cloth.get(), 0);
+        cb->setVertexInput(0, 1, &input);
+        cb->draw(wings ? 2 * SkinKit::WingVertices : ClothVertices, 1, 0);
     }
-
     auto drawGlass = [&](Dressed& look) {
         if (!look.mesh || !look.shell || look.mesh->glassTexels == 0)
             return;

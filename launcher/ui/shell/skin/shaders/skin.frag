@@ -130,6 +130,12 @@ void main()
             lit = 0.0;
     }
     crowd = clamp(crowd, 0.0, 1.0);
+    // Cloth and wings lie against the body by nature. Their inner side is a lit surface too, only a dimmer one:
+    // seen from below or behind it has to read as cloth, not as a hole.
+    if (cape) {
+        crowd *= 0.3;
+        lit = mix(1.0, lit, 0.45);
+    }
 
     // The body under the edge of a hat or a sleeve.
     float under = 0.0;
