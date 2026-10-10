@@ -262,7 +262,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
-                            width: Math.min(implicitWidth, Math.max(80, updateColumn.width - 480))
+                            width: Math.min(implicitWidth, Math.max(80, updateColumn.width - 330))
                             text: panel.item ? panel.item.updateVersion : ""
                             role: "meta"
                             font.capitalization: Font.MixedCase
