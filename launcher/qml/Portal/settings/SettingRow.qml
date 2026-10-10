@@ -55,7 +55,7 @@ FocusScope {
     readonly property bool stacked: !locked && slot.width > 0 && width - 32 - side.width - 16 < textMinimum
     readonly property bool keyboardInside: activeFocus && Window.activeFocusItem !== null && Window.activeFocusItem.visualFocus === true
     readonly property string markColor: String(Theme.mix(Theme.surface, Theme.accent, Theme.dark ? 0.42 : 0.3))
-    readonly property real fullHeight: Math.max(minimumHeight, (belowSlot.visible && belowSlot.children.length > 0 ? belowSlot.y + belowSlot.height : head.y + head.height) + 13)
+    readonly property real fullHeight: Math.max(minimumHeight, (belowSlot.visible && belowSlot.height > 0 ? belowSlot.y + belowSlot.height : head.y + head.height) + 13)
     // 0 to 1: how far the row has arrived. Only the Advanced settings switch animates it.
     property real reveal: shown ? 1 : 0
 
@@ -272,6 +272,7 @@ FocusScope {
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: Button {
+                    objectName: "showInPlace-" + row.settingKeys.join("-")
                     size: "sm"
                     iconName: "wrench"
                     text: qsTr("Show in place")

@@ -25,13 +25,20 @@ struct InheritStore {
     std::function<void(const QString& id, const QVariant& value)> put;
 };
 
+// Values come back from the settings file as text and from the defaults as what they are,
+// so 512 and "512" have to count as the same.
+inline bool sameValue(const QVariant& a, const QVariant& b)
+{
+    return a == b || a.toString() == b.toString();
+}
+
 // A row is the instance's own when its gate is on and one of its values really differs.
 inline bool isOwn(const InheritStore& store, const QString& gate, const QStringList& rowIds)
 {
     if (gate.isEmpty() || !store.own(gate).toBool())
         return false;
     for (const QString& id : rowIds) {
-        if (store.own(id) != store.base(id))
+        if (!sameValue(store.own(id), store.base(id)))
             return true;
     }
     return false;
@@ -43,7 +50,7 @@ inline void settle(const InheritStore& store, const QString& gate, const QString
     if (gate.isEmpty() || !store.own(gate).toBool())
         return;
     for (const QString& id : gateIds) {
-        if (store.own(id) != store.base(id))
+        if (!sameValue(store.own(id), store.base(id)))
             return;
     }
     store.put(gate, false);

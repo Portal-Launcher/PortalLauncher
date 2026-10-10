@@ -91,6 +91,9 @@ void InstanceComponents::watch()
     // The library does not open an instance's component list; the classic window does when it opens one.
     if (list->rowCount() == 0)
         list->reload(Net::Mode::Offline);
+    // Reads the descriptions already on this PC, so the rows can say what each one allows.
+    if (m_item && !m_item->running() && !m_item->launching() && !list->getCurrentTask())
+        list->resolve(Net::Mode::Offline);
     connect(list, &QAbstractItemModel::modelReset, this, &InstanceComponents::changed);
     connect(list, &QAbstractItemModel::rowsInserted, this, &InstanceComponents::changed);
     connect(list, &QAbstractItemModel::rowsRemoved, this, &InstanceComponents::changed);
@@ -109,8 +112,10 @@ QVariantList InstanceComponents::all() const
         const ComponentPtr component = list->getComponent(static_cast<size_t>(row));
         if (!component)
             continue;
+        // Until its description has been read, the component itself reports that as a problem. It is not one.
+        const bool loaded = component->getVersionFile() != nullptr;
         QString problem;
-        if (component->getProblemSeverity() != ProblemSeverity::None) {
+        if (loaded && component->getProblemSeverity() != ProblemSeverity::None) {
             const auto problems = component->getProblems();
             problem = problems.isEmpty() ? tr("Something is wrong with this component.") : problems.first().m_description;
         }
@@ -125,6 +130,7 @@ QVariantList InstanceComponents::all() const
                                 { "canCustomize", component->isCustomizable() },
                                 { "canRevert", component->isRevertible() },
                                 { "canChangeVersion", component->isVersionChangeable(false) },
+                                { "loaded", loaded },
                                 { "problem", problem } });
     }
     return out;

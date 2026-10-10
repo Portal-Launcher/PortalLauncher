@@ -409,7 +409,11 @@ QString InstanceSettings::javaDefaultText() const
     if (launcher->get("AutomaticJavaSwitch").toBool())
         return tr("managed by Portal");
     const QString path = launcher->get("JavaPath").toString();
-    return path.isEmpty() ? tr("not chosen") : QDir::toNativeSeparators(path);
+    if (path.isEmpty())
+        return tr("not chosen");
+    // The version says more than a long path does; the path is in Settings for whoever wants it.
+    const QString version = launcher->get("JavaVersion").toString();
+    return version.isEmpty() ? QFileInfo(path).fileName() : tr("Java %1").arg(version);
 }
 
 QString InstanceSettings::javaPath() const

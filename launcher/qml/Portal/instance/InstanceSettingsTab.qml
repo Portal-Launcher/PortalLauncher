@@ -81,7 +81,7 @@ Item {
             memoryDefaultMb: prefs.memoryDefaultMb,
             consoleMode: prefs.consoleMode,
             joinKind: prefs.joinKind,
-            components: parts.all.map(p => p.uid + "@" + p.version + (p.custom ? "*" : "")),
+            components: SettingsUi.advanced ? parts.all.map(p => p.uid + "@" + p.version + (p.custom ? "*" : "")) : [],
             contentHeight: Math.round(flick.contentHeight)
         }
     }
@@ -190,10 +190,21 @@ Item {
         }
     }
 
+    // The page scrolls under the banner, and a banner whose cover does not span it lets
+    // whatever is underneath show. Nothing of this tab is drawn above the tab strip.
+    Item {
+        id: view
+        y: tab.host.inset
+        width: parent.width
+        height: Math.max(0, parent.height - y)
+        clip: true
+
     Flickable {
         id: flick
         objectName: "settingsScroll"
-        anchors.fill: parent
+        y: -view.y
+        width: tab.width
+        height: tab.height
         topMargin: tab.host.fullInset + 18
         bottomMargin: 36
         contentWidth: width
@@ -372,7 +383,8 @@ Item {
                         spacing: 4
 
                         Repeater {
-                            model: tab.parts.all
+                            // Read only while the row is there: asking for the list opens the instance's components.
+                            model: partsRow.shown ? tab.parts.all : []
 
                             Rectangle {
                                 id: part
@@ -418,6 +430,13 @@ Item {
                                             visible: !part.modelData.enabled
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: qsTr("Off")
+                                            role: "small"
+                                            color: Theme.textDim
+                                        }
+                                        Label {
+                                            visible: !part.modelData.loaded
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: qsTr("Details not fetched yet")
                                             role: "small"
                                             color: Theme.textDim
                                         }
@@ -524,7 +543,7 @@ Item {
                         }
 
                         Label {
-                            visible: tab.parts.all.length === 0
+                            visible: partsRow.shown && tab.parts.all.length === 0
                             width: parent.width
                             text: qsTr("This instance has no component list the launcher can read.")
                             role: "small"
@@ -1257,6 +1276,8 @@ Item {
                 }
             }
         }
+    }
+
     }
 
     // One version of one component, picked from the list its maker publishes.

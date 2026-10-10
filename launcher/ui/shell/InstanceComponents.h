@@ -24,7 +24,7 @@ class InstanceItem;
 class InstanceComponents : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
-    // [{ uid, name, version, enabled, custom, canDisable, canMove, canRemove, canCustomize, canRevert, canChangeVersion, problem }], in load order.
+    // [{ uid, name, version, enabled, loaded, custom, canDisable, canMove, canRemove, canCustomize, canRevert, canChangeVersion, problem }], in load order.
     Q_PROPERTY(QVariantList all READ all NOTIFY changed)
     // The versions one component can be set to, once `wantVersions` has fetched them.
     Q_PROPERTY(QString versionsFor READ versionsFor NOTIFY versionsChanged)

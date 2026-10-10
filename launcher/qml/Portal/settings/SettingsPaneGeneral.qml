@@ -423,14 +423,14 @@ SettingsSection {
         }
 
         SettingsNumberRow {
-            label: qsTr("Tries after a failed download")
+            label: qsTr("Retries for a failed download")
             description: qsTr("How often Portal asks again before it gives up on a file and says so.")
             keywords: "retry retries failed download attempts"
             store: pane.more
             settingKey: "downloadRetries"
             from: 0
             to: 10
-            unit: qsTr("more")
+            unit: qsTr("times")
         }
 
         SettingsNumberRow {

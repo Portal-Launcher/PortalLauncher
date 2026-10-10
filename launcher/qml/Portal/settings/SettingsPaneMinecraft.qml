@@ -204,20 +204,30 @@ SettingsSection {
 
             label: qsTr("Use this Java instead")
             description: Settings.javaAutomatic ? qsTr("Turn off the switch above to pick one yourself.")
-                       : chosen ? chosen.path
                        : qsTr("Every instance starts with the Java you pick here, whatever its Minecraft version.")
             keywords: "java path override custom javaw executable"
             store: Settings
             settingKey: "javaOverride"
             dim: Settings.javaAutomatic
-            selectWidth: 250
+            selectWidth: 210
             options: [{ value: "", label: qsTr("Not chosen") }].concat(Settings.javaInstalls.map(j => ({ value: j.id, label: [j.name, [j.vendor, j.version].filter(t => t.length > 0).join(" ")].filter(t => t.length > 0).join(", ") })))
 
-            notes: SettingsNote {
-                visible: !Settings.javaAutomatic && Settings.javaOverride.length === 0
-                tone: "warning"
-                text: qsTr("No Java is chosen, so instances cannot start. Pick one, or let Portal manage Java.")
-            }
+            notes: [
+                SettingsNote {
+                    visible: !Settings.javaAutomatic && Settings.javaOverride.length === 0
+                    tone: "warning"
+                    text: qsTr("No Java is chosen, so instances cannot start. Pick one, or let Portal manage Java.")
+                },
+                Label {
+                    visible: !Settings.javaAutomatic && javaRow.chosen !== null
+                    width: parent.width
+                    text: javaRow.chosen ? javaRow.chosen.path : ""
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: Theme.textDim
+                    elide: Text.ElideMiddle
+                }
+            ]
 
             Button {
                 objectName: "javaFind"
@@ -367,7 +377,6 @@ SettingsSection {
             settingKey: "consoleMaxLines"
             from: 10000
             to: 1000000
-            fieldWidth: 100
             unit: qsTr("lines")
         }
 

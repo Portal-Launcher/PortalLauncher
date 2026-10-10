@@ -259,6 +259,22 @@ class SettingsPolishTest : public QObject {
         QCOMPARE(pair.instance.value("OverrideMemory").toBool(), false);
     }
 
+    void textFromTheFileEqualsTheNumberItStandsFor()
+    {
+        Pair pair = memoryPair();
+        const InheritStore store = pair.store();
+        const QStringList gate = gateIds(instanceCatalog(), "OverrideMemory");
+        setOwn(store, "OverrideMemory", gate, "MaxMemAlloc", 8192);
+        // What a settings file hands back after a restart.
+        pair.instance["MinMemAlloc"] = QStringLiteral("512");
+        pair.instance["LowMemWarning"] = QStringLiteral("true");
+        QVERIFY(sameValue(512, QStringLiteral("512")));
+        QVERIFY(!isOwn(store, "OverrideMemory", { "MinMemAlloc" }));
+        QVERIFY(!isOwn(store, "OverrideMemory", { "LowMemWarning" }));
+        resetOwn(store, "OverrideMemory", gate, { "MaxMemAlloc" });
+        QCOMPARE(pair.instance.value("OverrideMemory").toBool(), false);
+    }
+
     void aRowOfTwoValuesIsOwnWhenEitherDiffers()
     {
         Pair pair;

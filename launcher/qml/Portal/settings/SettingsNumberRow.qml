@@ -9,7 +9,7 @@ SettingRow {
     property int from: 0
     property int to: 999999
     property string unit: ""
-    property real fieldWidth: 84
+    property real fieldWidth: 64
     property alias fieldName: field.objectName
 
     defaultText: store !== null && store.defaults !== undefined && settingKey.length > 0
@@ -17,8 +17,9 @@ SettingRow {
 
     TextField {
         id: field
-        width: row.fieldWidth
-        horizontalAlignment: TextInput.AlignHCenter
+        width: row.fieldWidth + (row.unit.length > 0 ? suffix.width + 8 : 0)
+        rightPadding: row.unit.length > 0 ? suffix.width + 19 : 11
+        horizontalAlignment: row.unit.length > 0 ? TextInput.AlignRight : TextInput.AlignHCenter
         text: row.value
         validator: IntValidator { bottom: row.from; top: row.to }
         invalid: !acceptableInput
@@ -31,16 +32,21 @@ SettingRow {
             text = Qt.binding(() => row.value)
         }
 
+        // The unit sits inside the field, so every number row ends on the same edge.
+        Label {
+            id: suffix
+            visible: row.unit.length > 0
+            anchors.right: parent.right
+            anchors.rightMargin: 11
+            anchors.verticalCenter: parent.verticalCenter
+            text: row.unit
+            role: "small"
+            color: Theme.textDim
+        }
+
         Tip {
             text: qsTr("A whole number from %1 to %2").arg(row.from).arg(row.to)
             shown: field.invalid && (field.hovered || field.activeFocus)
         }
-    }
-    Label {
-        visible: row.unit.length > 0
-        anchors.verticalCenter: parent.verticalCenter
-        text: row.unit
-        role: "small"
-        color: Theme.textMuted
     }
 }

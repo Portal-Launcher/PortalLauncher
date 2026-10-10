@@ -59,11 +59,11 @@ T.AbstractButton {
             id: words
             x: 35
             y: control.explain ? 10 : Math.round((parent.height - height) / 2)
-            width: parent.width - x - knob.width - 20
+            width: parent.width - x - 10
             spacing: 2
 
             Label {
-                width: parent.width
+                width: parent.width - knob.width - 10
                 text: qsTr("Advanced settings")
                 role: "strong"
                 color: SettingsUi.advanced || control.hovered ? Theme.text : Theme.textMuted
@@ -72,8 +72,8 @@ T.AbstractButton {
                 id: note
                 visible: control.explain
                 width: parent.width
-                text: SettingsUi.advanced ? qsTr("Showing what a guide or a pack author asks for.")
-                                          : qsTr("Options a guide or a pack author asks for.")
+                text: SettingsUi.advanced ? qsTr("Showing what guides and pack authors ask you to change.")
+                                          : qsTr("What guides and pack authors ask you to change.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap

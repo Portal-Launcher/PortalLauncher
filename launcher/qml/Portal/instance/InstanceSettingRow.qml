@@ -323,8 +323,9 @@ FocusScope {
             TextField {
                 id: numberField
                 objectName: "set-" + row.key
-                width: 84
-                horizontalAlignment: TextInput.AlignHCenter
+                width: 64 + (row.unit.length > 0 ? numberUnit.width + 8 : 0)
+                rightPadding: row.unit.length > 0 ? numberUnit.width + 19 : 11
+                horizontalAlignment: row.unit.length > 0 ? TextInput.AlignRight : TextInput.AlignHCenter
                 text: row.value !== undefined ? row.value : ""
                 validator: IntValidator { bottom: row.from; top: row.to }
                 invalid: !acceptableInput
@@ -336,17 +337,21 @@ FocusScope {
                     text = Qt.binding(() => row.value !== undefined ? row.value : "")
                 }
 
+                Label {
+                    id: numberUnit
+                    visible: row.unit.length > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: row.unit
+                    role: "small"
+                    color: Theme.textDim
+                }
+
                 Tip {
                     text: qsTr("A whole number from %1 to %2").arg(row.from).arg(row.to)
                     shown: numberField.invalid && (numberField.hovered || numberField.activeFocus)
                 }
-            }
-            Label {
-                visible: row.unit.length > 0
-                anchors.verticalCenter: parent.verticalCenter
-                text: row.unit
-                role: "small"
-                color: Theme.textMuted
             }
         }
     }
