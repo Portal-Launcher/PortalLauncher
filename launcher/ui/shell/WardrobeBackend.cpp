@@ -28,6 +28,13 @@
 #include "settings/SettingsObject.h"
 #include "skin/SkinDocument.h"
 #include "skin/SkinImage.h"
+#include "skin/SkinPhoto.h"
+
+#include <QBuffer>
+#include <QClipboard>
+#include <QCryptographicHash>
+#include <QGuiApplication>
+#include <QMimeData>
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -79,6 +86,8 @@ QString say(const char* text)
 WardrobeBackend::WardrobeBackend(App* app, QObject* parent) : QObject(parent), m_app(app)
 {
     m_store = new Wardrobe::OutfitStore(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe.json"), this);
+    m_notes = new Wardrobe::SkinNotes(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-notes.json"), this);
+    connect(m_notes, &Wardrobe::SkinNotes::changed, this, [this] { scheduleRefresh(); });
     m_skinsDir = QDir(APPLICATION->dataRoot()).absoluteFilePath(APPLICATION->settings()->get("SkinsDir").toString());
     m_blank = MinecraftAccount::createBlankMSA();
     m_current = QVariantMap{ { "skinId", QString() }, { "file", QUrl() }, { "slim", false }, { "capeId", QString() } };
@@ -298,6 +307,8 @@ QVariantMap WardrobeBackend::skinMap(const SkinModel& model) const
                         { "slim", model.getModel() == SkinModel::SLIM },
                         { "capeId", model.getCapeId() },
                         { "origin", origin },
+                        { "favorite", m_notes->favourite(name) },
+                        { "worn", static_cast<double>(m_notes->worn(name)) },
                         { "added", static_cast<double>(born.toMSecsSinceEpoch()) } };
 }
 
@@ -675,6 +686,7 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
     if (row < 0 || !m_list->setData(m_list->index(row), wanted, Qt::EditRole))
         return refuse(tr("The file could not be renamed. Another program may have it open."));
     m_store->skinRenamed(skinId, wanted);
+    m_notes->skinRenamed(skinId, wanted);
     if (m_editSkin == skinId) {
         m_editSkin = wanted;
         m_editName = wanted;
@@ -738,7 +750,302 @@ void WardrobeBackend::remove(const QString& skinId)
         return;
     }
     m_store->skinRemoved(skinId);
+    m_notes->take(skinId);
     refreshAll();
+}
+
+void WardrobeBackend::setFavorite(const QString& skinId, bool on)
+{
+    if (!m_skinAt.contains(skinId))
+        return;
+    m_notes->setFavourite(skinId, on);
+    refreshSkins();
+}
+
+int WardrobeBackend::removeMany(const QStringList& skinIds)
+{
+    QList<Removed> gone;
+    QStringList names;
+    for (const QString& skinId : skinIds) {
+        const SkinModel* model = m_list->skin(skinId);
+        // The one on the account stays, for the reason remove() gives.
+        if (!model || m_current.value("skinId").toString() == skinId)
+            continue;
+        Removed kept;
+        kept.name = skinId;
+        QFile file(model->getPath());
+        if (file.open(QIODevice::ReadOnly))
+            kept.png = file.readAll();
+        file.close();
+        kept.slim = model->getModel() == SkinModel::SLIM;
+        kept.capeId = model->getCapeId();
+        kept.url = model->getURL();
+        kept.origin = m_store->origin(skinId);
+        for (const Wardrobe::Outfit& outfit : m_store->outfits()) {
+            if (outfit.skin == skinId)
+                kept.outfits.append(outfit);
+        }
+        const bool removed = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
+        if (!removed)
+            continue;
+        kept.note = m_notes->take(skinId);
+        m_store->skinRemoved(skinId);
+        names.append(skinId);
+        if (!kept.png.isEmpty())
+            gone.append(kept);
+    }
+    if (names.isEmpty())
+        return 0;
+    const int token = ++m_removeToken;
+    m_removed.insert(token, gone);
+    // Only the last few can be brought back; older ones are in the recycle bin.
+    m_removed.remove(token - 3);
+    refreshAll();
+    emit skinsRemoved(token, names);
+    return int(names.size());
+}
+
+void WardrobeBackend::undoRemove(int token)
+{
+    const QList<Removed> back = m_removed.take(token);
+    for (const Removed& kept : back) {
+        QString problem;
+        const QVariant skin = keep(
+            kept.name,
+            [&kept](const QString& target) {
+                QFile out(target);
+                return out.open(QIODevice::WriteOnly) && out.write(kept.png) == kept.png.size();
+            },
+            kept.slim, kept.capeId, kept.url, kept.origin, &problem);
+        if (isNone(skin)) {
+            note(QStringLiteral("error"), tr("%1 could not be brought back").arg(kept.name), problem);
+            continue;
+        }
+        const QString name = skin.toMap().value("skinId").toString();
+        m_notes->restore(name, kept.note);
+        for (const Wardrobe::Outfit& outfit : kept.outfits) {
+            const Wardrobe::Outfit again = m_store->add(outfit.name, name, outfit.slim, outfit.capeId);
+            if (!outfit.instances.isEmpty())
+                m_store->assign(again.id, outfit.instances);
+        }
+    }
+    refreshAll();
+}
+
+// ---- the clipboard and dropped text
+
+QString WardrobeBackend::takeText(const QString& text)
+{
+    const QString word = text.trimmed();
+    if (word.isEmpty() || word.contains(QLatin1Char('\n')))
+        return {};
+    if (word.startsWith(QLatin1String("http://")) || word.startsWith(QLatin1String("https://"))) {
+        addFromUrl(word);
+        return QStringLiteral("link");
+    }
+    if (Wardrobe::isPlayerName(word))
+        return QStringLiteral("name:") + word;
+    return {};
+}
+
+QString WardrobeBackend::addFromText(const QString& text)
+{
+    return takeText(text);
+}
+
+QString WardrobeBackend::paste()
+{
+    QImage image;
+    QString text;
+    QList<QUrl> files;
+    bool real = true;
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run never looks at the clipboard of whoever is using the PC.
+    if (UiDriver::requested()) {
+        real = false;
+        const QString picture = m_clipboard.value("image").toString();
+        if (!picture.isEmpty())
+            image = QImage(picture);
+        text = m_clipboard.value("text").toString();
+    }
+#endif
+    if (real) {
+        const QMimeData* data = QGuiApplication::clipboard()->mimeData();
+        if (data) {
+            if (data->hasUrls())
+                files = data->urls();
+            if (data->hasImage())
+                image = qvariant_cast<QImage>(data->imageData());
+            text = data->text();
+        }
+    }
+
+    for (const QUrl& file : std::as_const(files)) {
+        if (file.isLocalFile() && file.toLocalFile().endsWith(QLatin1String(".png"), Qt::CaseInsensitive)) {
+            addFromFile(file);
+            return QStringLiteral("file");
+        }
+    }
+    if (!image.isNull()) {
+        const QString what = tr("The picture on the clipboard");
+        if (image.size() != QSize(64, 64) && image.size() != QSize(64, 32)) {
+            fail(what, tr("Skins are 64 by 64 pixels. This picture is %1 by %2.").arg(image.width()).arg(image.height()));
+            return QStringLiteral("image");
+        }
+        QString problem;
+        const QVariant skin = keep(
+            tr("Pasted skin"), [&image](const QString& target) { return image.save(target, "PNG"); }, false, QString(), QString(),
+            QStringLiteral("file"), &problem);
+        if (isNone(skin))
+            fail(what, problem);
+        return QStringLiteral("image");
+    }
+    return takeText(text);
+}
+
+// ---- skins other launchers keep
+
+void WardrobeBackend::scanOtherLaunchers()
+{
+    QString roaming = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+#ifdef Q_OS_WIN
+    roaming = QDir::fromNativeSeparators(qEnvironmentVariable("APPDATA"));
+#endif
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run is pointed at a made-up folder, or looks nowhere at all.
+    if (UiDriver::requested())
+        roaming = m_importRoot;
+#endif
+    const int serial = ++m_scanSerial;
+    m_scanning = true;
+    emit foundChanged();
+    QPointer<WardrobeBackend> self(this);
+    (void)QtConcurrent::run([self, serial, roaming, own = m_skinsDir] {
+        const QList<Wardrobe::FoundSkin> skins = Wardrobe::findLauncherSkins(roaming, own);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, serial, skins] {
+                if (self)
+                    self->foundRead(serial, skins);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void WardrobeBackend::foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins)
+{
+    if (serial != m_scanSerial)
+        return;
+    // Which pictures are in the wardrobe already.
+    QSet<QString> mine;
+    for (int i = 0; i < m_list->rowCount(); i++) {
+        const SkinModel* model = m_list->skin(m_list->index(i).data(Qt::UserRole).toString());
+        QFile file(model ? model->getPath() : QString());
+        if (file.open(QIODevice::ReadOnly))
+            mine.insert(Wardrobe::pictureDigest(file.readAll()));
+    }
+    if (m_tempDir.isEmpty()) {
+        m_tempDir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
+        QDir().mkpath(m_tempDir);
+    }
+    m_found.clear();
+    m_foundSkins.clear();
+    for (const Wardrobe::FoundSkin& skin : skins) {
+        // The page shows each one from a copy of ours, so nothing of ours holds the other launcher's file open.
+        const QString path = QDir(m_tempDir).filePath(QStringLiteral("found-") + skin.digest + QStringLiteral(".png"));
+        QFile out(path);
+        if (!QFileInfo::exists(path) && out.open(QIODevice::WriteOnly))
+            out.write(skin.png);
+        out.close();
+        m_foundSkins.insert(skin.digest, skin);
+        m_found.append(QVariantMap{ { "key", skin.digest },
+                                    { "name", skin.name },
+                                    { "launcher", skin.launcher },
+                                    { "file", QUrl::fromLocalFile(path) },
+                                    { "slim", skin.slim },
+                                    { "have", mine.contains(skin.digest) } });
+    }
+    m_scanning = false;
+    emit foundChanged();
+}
+
+int WardrobeBackend::importFound(const QStringList& keys)
+{
+    int added = 0;
+    for (const QString& key : keys) {
+        const auto it = m_foundSkins.constFind(key);
+        if (it == m_foundSkins.constEnd())
+            continue;
+        const Wardrobe::FoundSkin skin = it.value();
+        QString problem;
+        const QVariant kept = keep(
+            skin.name,
+            [&skin](const QString& target) {
+                QFile out(target);
+                return out.open(QIODevice::WriteOnly) && out.write(skin.png) == skin.png.size();
+            },
+            skin.slim, QString(), QString(), QStringLiteral("file"), &problem);
+        if (isNone(kept))
+            fail(skin.name, problem);
+        else
+            added++;
+    }
+    if (added > 0) {
+        for (int i = 0; i < m_found.size(); i++) {
+            QVariantMap row = m_found.at(i).toMap();
+            if (keys.contains(row.value("key").toString())) {
+                row["have"] = true;
+                m_found[i] = row;
+            }
+        }
+        emit foundChanged();
+    }
+    return added;
+}
+
+// ---- photos
+
+QString WardrobeBackend::savePhoto(const QImage& image, const QString& skinName, const QString& pose)
+{
+    const QImage photo = SkinKit::finishPhoto(image);
+    if (photo.isNull()) {
+        note(QStringLiteral("error"), tr("The photo could not be taken"), tr("The picture came back empty. Try a smaller size."));
+        return {};
+    }
+    QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)).filePath(QStringLiteral("Portal Launcher"));
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
+        dir = m_exportTo.isEmpty() ? FS::PathCombine(APPLICATION->dataRoot(), "exports") : m_exportTo;
+#endif
+    FS::ensureFolderPathExists(dir);
+    QString path;
+    for (int number = 0; number < 10000; number++) {
+        path = QDir(dir).filePath(SkinKit::photoFileName(skinName, pose, number == 0 ? 0 : number + 1));
+        if (!QFileInfo::exists(path))
+            break;
+    }
+    if (!photo.save(path, "PNG")) {
+        note(QStringLiteral("error"), tr("The photo was not saved"), tr("The file could not be written to %1.").arg(QDir::toNativeSeparators(path)));
+        return {};
+    }
+    emit photoSaved(QDir::toNativeSeparators(path));
+    return path;
+}
+
+bool WardrobeBackend::copyPhoto(const QImage& image)
+{
+    const QImage photo = SkinKit::finishPhoto(image);
+    if (photo.isNull())
+        return false;
+#ifdef LAUNCHER_UI_DRIVER
+    // The clipboard belongs to whoever is at the PC; a scripted run only notes what it would have put there.
+    if (UiDriver::requested()) {
+        m_lastCopy = QVariantMap{ { "width", photo.width() }, { "height", photo.height() } };
+        return true;
+    }
+#endif
+    QGuiApplication::clipboard()->setImage(photo);
+    return true;
 }
 
 void WardrobeBackend::exportSkin(const QString& skinId)
@@ -1264,6 +1571,7 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
             m_list->updateSkin(model);
         }
     }
+    m_notes->markWorn(job.skinId, QDateTime::currentMSecsSinceEpoch());
     setApplying(false);
     if (m_pendingAccountUpdate) {
         m_pendingAccountUpdate = false;
@@ -1304,6 +1612,12 @@ QVariant WardrobeBackend::lab(const QVariantMap& command)
         m_nextFile = asUrl(command.value("file").toString());
     } else if (op == QLatin1String("exportTo")) {
         m_exportTo = command.value("path").toString();
+    } else if (op == QLatin1String("importRoot")) {
+        m_importRoot = command.value("path").toString();
+    } else if (op == QLatin1String("clipboard")) {
+        m_clipboard = QVariantMap{ { "image", command.value("image") }, { "text", command.value("text") } };
+    } else if (op == QLatin1String("lastCopy")) {
+        return m_lastCopy;
     } else if (op == QLatin1String("addFile")) {
         addFromFile(asUrl(command.value("file").toString()));
     } else if (op == QLatin1String("wear")) {

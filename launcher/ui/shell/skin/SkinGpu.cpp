@@ -429,17 +429,17 @@ void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame&
     const QVector3D key = QVector3D(-0.52f, 0.66f, 0.54f).normalized();
     const QVector3D fill = QVector3D(0.8f, 0.05f, 0.45f).normalized();
     const QVector3D back = QVector3D(0.6f, 0.42f, -0.68f).normalized();
-    put(u.key, key, 0.6f);
+    put(u.key, key, 0.58f);
     put(u.fill, fill, 0.12f);
     put(u.back, back, 0);
-    u.ambient[0] = 0.5f;
-    u.ambient[1] = 0.497f;
-    u.ambient[2] = 0.525f;
-    u.ambient[3] = 0.68f;
+    u.ambient[0] = 0.57f;
+    u.ambient[1] = 0.565f;
+    u.ambient[2] = 0.6f;
+    u.ambient[3] = 0.7f;
     put(u.rim, f.rimColor);
     u.rim[3] = 0.42f;
     // The view only turns and moves, so its inverse takes a direction back to the figure.
-    put(u.keyWorld, f.view.inverted().mapVector(key).normalized(), 0.78f);
+    put(u.keyWorld, f.view.inverted().mapVector(key).normalized(), 0.62f);
 
     u.sheet[0][0] = 64;
     u.sheet[0][1] = 64;

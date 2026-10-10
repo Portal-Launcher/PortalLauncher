@@ -39,7 +39,7 @@ const QVector3D pin(0, 0, BackPlane);
 
 float slopeFor(float lift)
 {
-    return std::tan(qDegreesToRadians(std::clamp(RestAngle + lift, 0.0f, 80.0f)));
+    return std::tan(qDegreesToRadians(std::clamp(RestAngle + lift * 0.55f, 0.0f, 80.0f)));
 }
 
 }  // namespace
@@ -103,7 +103,7 @@ void Cloth::tick(const QMatrix4x4& shoulders, const QMatrix4x4& toBody, float li
         const QVector3D speed = (m_now[i] - m_before[i]) * keep;
         const float ripple = 1.0f + 0.35f * std::sin(m_clock * 9.0f - float(i) * 0.9f);
         m_before[i] = m_now[i];
-        m_now[i] += speed + fall + behind * (gust * 2.4f * ripple * dt * dt);
+        m_now[i] += speed + fall + behind * (gust * 3.0f * ripple * dt * dt);
     }
 
     const float slope = slopeFor(lift);

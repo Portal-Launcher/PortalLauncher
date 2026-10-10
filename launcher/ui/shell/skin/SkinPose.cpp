@@ -281,7 +281,7 @@ Joints evaluate(Pose pose, float t)
             j.head = { -52.0f, std::sin(t * 0.5f) * 8.0f, 0 };
             j.capeLift = 4.0f;
             j.tall = 34.0f;
-            j.wide = 50.0f;
+            j.wide = 62.0f;
             j.mid = 18.0f;
             break;
     }
