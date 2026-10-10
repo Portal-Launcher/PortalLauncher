@@ -10,6 +10,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QTextDocumentFragment>
 #include <QUrlQuery>
 #include <QtConcurrentRun>
 
@@ -128,6 +130,29 @@ QString indexFileOf(const Resource& resource, const QDir& indexDir)
     return {};
 }
 
+// What a file says about itself, fit for one line: no colour codes, no line breaks.
+QString oneLine(QString text)
+{
+    static const QRegularExpression codes(QStringLiteral("\u00a7."));
+    text.remove(codes);
+    return text.simplified();
+}
+
+// Release notes come as Markdown from one site and as HTML from the other. The page shows plain words.
+QString plainNotes(QString notes)
+{
+    if (notes.contains(QLatin1Char('<')) && notes.contains(QLatin1Char('>')))
+        notes = QTextDocumentFragment::fromHtml(notes).toPlainText();
+    static const QRegularExpression marks(QStringLiteral("(?m)^\\s{0,3}#{1,6}\\s*|\\*\\*|__|`"));
+    notes.remove(marks);
+    static const QRegularExpression gaps(QStringLiteral("\\n{3,}"));
+    notes.replace(gaps, QStringLiteral("\n\n"));
+    notes = notes.trimmed();
+    if (notes.size() > 2400)
+        notes = notes.left(2400).trimmed() + QStringLiteral(" ...");
+    return notes;
+}
+
 bool moveBack(const QString& from, const QString& to)
 {
     if (QFile::rename(from, to))
@@ -150,6 +175,28 @@ bool ContentItem::assign(const Data& next)
     m_d = next;
     emit changed();
     return true;
+}
+
+bool ContentItem::setTies(const Ties& next)
+{
+    if (next == m_t)
+        return false;
+    m_t = next;
+    emit changed();
+    return true;
+}
+
+QString ContentItem::state() const
+{
+    if (!m_d.enabled)
+        return QStringLiteral("off");
+    if (m_d.cannotRun)
+        return QStringLiteral("broken");
+    if (m_t.trouble == QLatin1String("duplicate"))
+        return QStringLiteral("duplicate");
+    if (!m_t.trouble.isEmpty() || !m_d.issue.isEmpty())
+        return QStringLiteral("warning");
+    return QStringLiteral("on");
 }
 
 void ContentItem::setEnabledNow(bool on)
@@ -253,6 +300,12 @@ void InstanceContent::setInstance(QObject* instance)
     m_goodKept.clear();
     m_goodGeneration++;
     m_pins = Pins();
+    m_pack = {};
+    m_packSource.clear();
+    m_order.clear();
+    m_orderKnown = false;
+    m_shader.clear();
+    m_surroundings++;
     m_updated = false;
     m_loading = true;
     // The views drop their rows first; only then are the old ones deleted.
@@ -271,6 +324,7 @@ void InstanceContent::setInstance(QObject* instance)
     emit loadingChanged();
     emit snapshotsChanged();
     emit versionsChanged();
+    emit factsChanged();
     attach();
     recount();
 }
@@ -311,6 +365,12 @@ void InstanceContent::attach()
         m_everything = true;
         scheduleSync();
     });
+    // The game rewrites its options when it closes: which resource packs are selected may have changed.
+    m_links << connect(m_item, &InstanceItem::activityChanged, this, [this] {
+        if (m_item && !m_item->running() && !m_item->launching())
+            loadSurroundings();
+    });
+    loadSurroundings();
     for (const QString& kind : kKinds) {
         ResourceFolderModel* model = modelFor(kind);
         if (!model)
@@ -437,6 +497,7 @@ void InstanceContent::sync()
             scheduleSync();
             return;
         }
+        relink();
         recount();
         if (m_loading && m_updated && waiting == 0)
             finishLoading();
@@ -505,6 +566,7 @@ void InstanceContent::sync()
         m_itemsVariant = list;
         emit itemsChanged();
     }
+    relink();
     recount();
     refreshLoadouts();
 
@@ -535,6 +597,34 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     d.version = resource.version();
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
+    if (const auto meta = resource.metadata()) {
+        d.source = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
+        d.project = meta->project_id.toString();
+        if (meta->side == ModPlatform::SideType::ClientSide)
+            d.side = QStringLiteral("client");
+        else if (meta->side == ModPlatform::SideType::ServerSide)
+            d.side = QStringLiteral("server");
+        const QString channel = meta->releaseType.toString().toLower();
+        if (channel == QLatin1String("beta") || channel == QLatin1String("alpha"))
+            d.channel = channel;
+        QStringList made;
+        if (const QString loaders = nameOfLoader(static_cast<unsigned>(meta->loaders.toInt())); !loaders.isEmpty())
+            made.append(loaders);
+        if (!meta->mcVersions.isEmpty()) {
+            const QStringList sorted = Discovery::sortedNewestFirst(meta->mcVersions);
+            made.append(sorted.size() == 1 ? sorted.first() : sorted.size() <= 3 ? sorted.join(QLatin1String(", ")) : tr("%1 to %2").arg(sorted.last(), sorted.first()));
+        }
+        d.madeFor = made.join(QLatin1String("  /  "));
+    }
+    if (m_pack.known && m_item) {
+        const QString relative = QDir(minecraft()->gameRoot()).relativeFilePath(d.filePath);
+        d.origin = ContentFacts::fromPack(m_pack, relative, d.source == m_packSource ? d.project : QString()) ? QStringLiteral("pack") : QStringLiteral("added");
+    }
+    // A file with nothing in it is never going to load, whatever it is called.
+    if (info.isFile() && info.size() == 0) {
+        d.cannotRun = true;
+        d.issue = tr("This file is empty.");
+    }
 
     QStringList issues;
     // The game version the files say they were made for, against the instance's own.
@@ -546,26 +636,44 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         const auto& mod = static_cast<const Mod&>(resource);
         d.author = mod.authors().join(QLatin1String(", "));
         d.modId = mod.mod_id();
+        d.description = oneLine(mod.description());
+        d.website = mod.details().homeurl;
+        d.issuesPage = mod.issueTracker();
+        d.wants = mod.dependencies();
+        QStringList licenses;
+        for (const ModLicense& license : mod.licenses()) {
+            const QString name = license.name.isEmpty() ? license.id : license.name;
+            if (!name.isEmpty())
+                licenses.append(name);
+        }
+        d.license = licenses.join(QLatin1String(", "));
         if (d.homepage.isEmpty())
             d.homepage = mod.homepage();
         d.iconEntry = mod.iconPath();
         d.group = static_cast<ModFolderModel*>(model)->groupOf(row);
         if (resource.metadata()) {
             const QString wrong = loaderMismatch(static_cast<unsigned>(resource.metadata()->loaders.toInt()), supported);
-            if (!wrong.isEmpty())
+            if (!wrong.isEmpty()) {
                 issues.append(wrong);
+                d.cannotRun = true;
+            }
         }
     } else if (kind == QLatin1String("resourcepack") || kind == QLatin1String("datapack")) {
         d.iconEntry = QStringLiteral("pack.png");
+        if (const auto* pack = dynamic_cast<const DataPack*>(&resource))
+            d.description = oneLine(pack->description());
     }
     if (!d.iconEntry.isEmpty() && m_icons.value(iconKey(d.filePath, d.iconEntry), false))
         d.icon = ContentImageProvider::entryUrl(d.filePath, d.iconEntry);
     if (d.icon.isEmpty())
         d.icon = m_remoteIcons.value(d.filePath);
-    d.issue = issues.join(QLatin1Char(' '));
+    if (!issues.isEmpty())
+        d.issue = issues.join(QLatin1Char(' '));
 
-    if (const auto* found = m_plan ? &m_plan->found : nullptr; found && found->contains(d.fileName))
+    if (const auto* found = m_plan ? &m_plan->found : nullptr; found && found->contains(d.fileName)) {
         d.updateVersion = found->value(d.fileName)->newVersion;
+        d.changelog = plainNotes(found->value(d.fileName)->changelog);
+    }
     const auto before = m_before.value(d.fileName);
     d.previousVersion = before.first;
     d.lastUpdated = before.second;
@@ -928,15 +1036,251 @@ void InstanceContent::probeAuthors()
     });
 }
 
-void InstanceContent::recount()
+// Works out what only the whole folder can say: which mods need which, which file is the same mod
+// twice, and which packs the game has selected.
+void InstanceContent::relink()
 {
+    QList<ContentFacts::Mod> mods;
+    for (ContentItem* item : std::as_const(m_all)) {
+        if (item->kind() == QLatin1String("mod"))
+            mods.append({ item->fileId(), item->modId(), item->wants(), item->enabled() });
+    }
+    const ContentFacts::Links links = ContentFacts::link(mods);
+    auto nameOf = [this](const QString& key) {
+        const ContentItem* other = m_byKey.value(key);
+        return other ? other->name() : key;
+    };
+    for (ContentItem* item : std::as_const(m_all)) {
+        ContentItem::Ties ties;
+        const QString key = item->fileId();
+        if (item->kind() == QLatin1String("mod")) {
+            ties.needs = links.needs.value(key);
+            ties.neededBy = links.neededBy.value(key);
+            ties.elsewhere = links.elsewhere.value(key);
+            if (const QString twin = links.sameAs.value(key); !twin.isEmpty()) {
+                const ContentItem* other = m_byKey.value(twin);
+                ties.trouble = QStringLiteral("duplicate");
+                ties.troubleText = tr("The same mod as %1, and both are on.").arg(other ? other->fileName() : twin);
+            } else if (const QStringList off = links.needsOff.value(key); !off.isEmpty()) {
+                QStringList names;
+                for (const QString& other : off)
+                    names.append(nameOf(other));
+                ties.trouble = QStringLiteral("needsOff");
+                ties.troubleText = names.size() == 1 ? tr("Needs %1, which is switched off.").arg(names.first())
+                                                     : tr("Needs %1, which are switched off.").arg(names.join(QLatin1String(", ")));
+            }
+        } else if (item->kind() == QLatin1String("resourcepack")) {
+            ties.order = item->enabled() ? static_cast<int>(m_order.indexOf(item->fileName())) : -1;
+            ties.inUse = ties.order >= 0;
+        } else if (item->kind() == QLatin1String("shaderpack")) {
+            ties.inUse = item->enabled() && !m_shader.isEmpty() && item->fileName() == m_shader;
+        }
+        item->setTies(ties);
+    }
+}
+
+// What surrounds the files: the list of what the pack brought, and what the game has selected.
+// Small files, read on another thread all the same so binding the page stays one cheap step.
+void InstanceContent::loadSurroundings()
+{
+    MinecraftInstance* inst = minecraft();
+    if (!inst)
+        return;
+    const int generation = ++m_surroundings;
+    const QString root = inst->instanceRoot();
+    const QString game = inst->gameRoot();
+    const QString type = m_item->packType();
+    struct Found {
+        ContentFacts::PackFiles pack;
+        QStringList order;
+        bool orderKnown = false;
+        QString shader;
+    };
+    QPointer<InstanceContent> self(this);
+    (void)QtConcurrent::run([self, generation, root, game, type] {
+        auto bytes = [](const QString& path) {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+        };
+        Found found;
+        if (type == QLatin1String("modrinth"))
+            found.pack = ContentFacts::modrinthPack(bytes(root + QStringLiteral("/mrpack/modrinth.index.json")), bytes(root + QStringLiteral("/mrpack/overrides.txt")) + '\n' + bytes(root + QStringLiteral("/mrpack/client-overrides.txt")));
+        else if (type == QLatin1String("flame"))
+            found.pack = ContentFacts::flamePack(bytes(root + QStringLiteral("/flame/manifest.json")), bytes(root + QStringLiteral("/flame/overrides.txt")));
+        const QString options = game + QStringLiteral("/options.txt");
+        if (QFileInfo::exists(options)) {
+            const QString text = QString::fromUtf8(bytes(options));
+            found.orderKnown = text.contains(QLatin1String("resourcePacks:"));
+            found.order = ContentFacts::resourcePackOrder(text);
+        }
+        found.shader = ContentFacts::irisShader(QString::fromUtf8(bytes(game + QStringLiteral("/config/iris.properties"))));
+        if (found.shader.isEmpty())
+            found.shader = ContentFacts::optifineShader(QString::fromUtf8(bytes(game + QStringLiteral("/optionsshaders.txt"))));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, generation, found, type] {
+                if (!self || self->m_surroundings != generation)
+                    return;
+                const bool facts = found.pack.known != self->m_pack.known || found.orderKnown != self->m_orderKnown;
+                self->m_pack = found.pack;
+                self->m_packSource = type == QLatin1String("flame") ? QStringLiteral("curseforge") : type;
+                self->m_order = found.order;
+                self->m_orderKnown = found.orderKnown;
+                self->m_shader = found.shader;
+                if (facts)
+                    emit self->factsChanged();
+                self->m_everything = true;
+                self->scheduleSync();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+QObject* InstanceContent::byId(const QString& fileId) const
+{
+    return m_byKey.value(fileId);
+}
+
+QVariantList InstanceContent::related(QObject* object, const QString& which) const
+{
+    QVariantList out;
+    const auto* item = qobject_cast<ContentItem*>(object);
+    if (!item)
+        return out;
+    const QStringList keys = which == QLatin1String("neededBy") ? item->ties().neededBy : item->ties().needs;
+    for (const QString& key : keys) {
+        if (const ContentItem* other = m_byKey.value(key))
+            out.append(QVariantMap{ { "fileId", key }, { "name", other->name() }, { "enabled", other->enabled() } });
+    }
+    return out;
+}
+
+bool InstanceContent::accepts(const QString& fileName, const QString& kind)
+{
+    QString name = fileName.toLower();
+    if (name.endsWith(QLatin1String(".disabled")))
+        name.chop(9);
+    if (kind == QLatin1String("mod"))
+        return name.endsWith(QLatin1String(".jar")) || name.endsWith(QLatin1String(".litemod"));
+    return name.endsWith(QLatin1String(".zip"));
+}
+
+int InstanceContent::addFiles(const QVariantList& urls, const QString& kind)
+{
+    ResourceFolderModel* model = modelFor(kind);
+    if (!model || refuseWhileRunning())
+        return 0;
+    QStringList added;
+    for (const QVariant& value : urls) {
+        const QUrl url = value.toUrl();
+        const QString path = url.isLocalFile() ? url.toLocalFile() : value.toString();
+        const QFileInfo info(path);
+        if (!info.isFile() || !accepts(info.fileName(), kind))
+            continue;
+        // A file that is already in the folder under that name stays as it is.
+        if (QFileInfo::exists(model->dir().filePath(info.fileName())))
+            continue;
+        if (model->installResource(path))
+            added.append(model->dir().filePath(info.fileName()));
+    }
+    if (added.isEmpty())
+        return 0;
+    model->update();
+    QStringList names;
+    for (const QString& path : std::as_const(added))
+        names.append(QFileInfo(path).fileName());
+    record(added.size() == 1 ? tr("Added %1").arg(names.first()) : tr("Added %1 files").arg(added.size()), names.mid(0, 3).join(QLatin1String(", ")), [this, added] {
+        for (const QString& path : added)
+            FS::trash(path, nullptr);
+        for (ResourceFolderModel* each : models())
+            each->update();
+    });
+    return static_cast<int>(added.size());
+}
+
+void InstanceContent::setInUse(QObject* object, bool on)
+{
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!item || item->kind() != QLatin1String("resourcepack") || !m_orderKnown)
+        return;
+    QStringList files = m_order;
+    if (on == files.contains(item->fileName()))
+        return;
+    // A pack that is selected goes on top of the others, which is last in the game's list.
+    if (on)
+        files.append(item->fileName());
+    else
+        files.removeAll(item->fileName());
+    writeOrder(files, on ? tr("Selected %1 in the game").arg(item->name()) : tr("Took %1 out of the game's selection").arg(item->name()));
+}
+
+void InstanceContent::moveInOrder(QObject* object, int to)
+{
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!item || !m_orderKnown)
+        return;
+    QStringList files = m_order;
+    const qsizetype from = files.indexOf(item->fileName());
+    if (from < 0 || files.isEmpty())
+        return;
+    to = std::clamp(to, 0, static_cast<int>(files.size()) - 1);
+    if (to == from)
+        return;
+    files.move(from, to);
+    writeOrder(files, tr("Moved %1 in the resource pack order").arg(item->name()));
+}
+
+// One line of the game's options changes; everything else in the file is written back as it was.
+void InstanceContent::writeOrder(const QStringList& files, const QString& title)
+{
+    MinecraftInstance* inst = minecraft();
+    if (!inst || refuseWhileRunning())
+        return;
+    const QString path = inst->gameRoot() + QStringLiteral("/options.txt");
+    auto write = [path](const QStringList& order) {
+        QFile source(path);
+        if (!source.open(QIODevice::ReadOnly))
+            return false;
+        const QString before = QString::fromUtf8(source.readAll());
+        source.close();
+        const QString after = ContentFacts::withResourcePackOrder(before, order);
+        if (after == before)
+            return true;
+        QSaveFile target(path);
+        if (!target.open(QIODevice::WriteOnly))
+            return false;
+        target.write(after.toUtf8());
+        return target.commit();
+    };
+    const QStringList before = m_order;
+    if (!write(files)) {
+        say(QStringLiteral("error"), tr("Could not change the resource packs"), tr("The game's options file could not be written."));
+        return;
+    }
+    m_order = files;
+    relink();
+    emit settled();
+    record(title, QString(), [this, write, before] {
+        if (write(before)) {
+            m_order = before;
+            relink();
+            emit settled();
+        }
+    });
+}
+
+void InstanceContent::recount(){
     QVariantMap counts{ { "mod", 0 }, { "resourcepack", 0 }, { "shaderpack", 0 }, { "datapack", 0 } };
     int enabled = 0;
     int updates = 0;
     int held = 0;
+    int trouble = 0;
     QVariantList updatable;
     QSet<QString> tags;
     for (ContentItem* item : std::as_const(m_all)) {
+        const QString state = item->state();
+        if (state != QLatin1String("on") && state != QLatin1String("off"))
+            trouble++;
         counts[item->kind()] = counts.value(item->kind()).toInt() + 1;
         if (item->kind() == QLatin1String("mod") && item->enabled())
             enabled++;
@@ -956,6 +1300,10 @@ void InstanceContent::recount()
     if (enabled != m_enabledCount) {
         m_enabledCount = enabled;
         emit enabledCountChanged();
+    }
+    if (trouble != m_troubleCount) {
+        m_troubleCount = trouble;
+        emit troubleCountChanged();
     }
     if (updates != m_updateCount || held != m_heldCount || updatable != m_updatable) {
         const bool moved = updates != m_updateCount;
@@ -2085,7 +2433,11 @@ InstanceContentView::InstanceContentView(QObject* parent) : QAbstractListModel(p
 
 QVariant InstanceContentView::data(const QModelIndex& index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size() || role != ItemRole)
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size())
+        return {};
+    if (role == SectionRole)
+        return index.row() < m_heads.size() ? m_heads.at(index.row()) : QString();
+    if (role != ItemRole)
         return {};
     return QVariant::fromValue(static_cast<QObject*>(m_rows.at(index.row())));
 }
@@ -2093,12 +2445,17 @@ QVariant InstanceContentView::data(const QModelIndex& index, int role) const
 QHash<int, QByteArray> InstanceContentView::roleNames() const
 {
     // `modelData` is what the delegates already ask for.
-    return { { ItemRole, "modelData" } };
+    return { { ItemRole, "modelData" }, { SectionRole, "section" } };
 }
 
 QObject* InstanceContentView::itemAt(int row) const
 {
     return row >= 0 && row < m_rows.size() ? m_rows.at(row) : nullptr;
+}
+
+int InstanceContentView::rowOf(QObject* item) const
+{
+    return static_cast<int>(m_rows.indexOf(qobject_cast<ContentItem*>(item)));
 }
 
 QObject* InstanceContentView::source() const
@@ -2123,6 +2480,7 @@ void InstanceContentView::setSource(QObject* source)
         connect(m_source, &InstanceContent::enabledCountChanged, this, &InstanceContentView::recount);
         connect(m_source, &InstanceContent::updateCountChanged, this, &InstanceContentView::recount);
         connect(m_source, &InstanceContent::countsChanged, this, &InstanceContentView::recount);
+        connect(m_source, &InstanceContent::troubleCountChanged, this, &InstanceContentView::recount);
     }
     emit sourceChanged();
     schedule();
@@ -2161,6 +2519,15 @@ void InstanceContentView::setSort(const QString& sort)
         return;
     m_query.sort = sort;
     emit sortChanged();
+    schedule();
+}
+
+void InstanceContentView::setGroupBy(const QString& groupBy)
+{
+    if (m_query.groupBy == groupBy)
+        return;
+    m_query.groupBy = groupBy;
+    emit groupByChanged();
     schedule();
 }
 
@@ -2216,6 +2583,33 @@ int InstanceContentView::naturalCompare(const QString& a, const QString& b)
     return restA == restB ? 0 : (restA < restB ? -1 : 1);
 }
 
+QString InstanceContentView::sectionOf(const Entry& entry, const QString& groupBy)
+{
+    if (groupBy == QLatin1String("origin"))
+        return entry.origin == QLatin1String("pack") ? QStringLiteral("pack") : QStringLiteral("added");
+    if (groupBy == QLatin1String("source"))
+        return entry.source.isEmpty() ? QStringLiteral("local") : entry.source;
+    if (groupBy == QLatin1String("enabled"))
+        return entry.enabled ? QStringLiteral("on") : QStringLiteral("off");
+    if (groupBy == QLatin1String("group"))
+        return entry.group;
+    return {};
+}
+
+int InstanceContentView::sectionRank(const QString& groupBy, const QString& section)
+{
+    if (groupBy == QLatin1String("origin"))
+        return section == QLatin1String("added") ? 0 : 1;  // what the person added themselves is the short, interesting part
+    if (groupBy == QLatin1String("source"))
+        return section == QLatin1String("modrinth") ? 0 : section == QLatin1String("curseforge") ? 1 : 2;
+    if (groupBy == QLatin1String("enabled"))
+        return section == QLatin1String("on") ? 0 : 1;
+    // Tags go by name; files without one come last.
+    if (groupBy == QLatin1String("group"))
+        return section.isEmpty() ? 1 : 0;
+    return 0;
+}
+
 InstanceContentView::Result InstanceContentView::arrange(const QList<Entry>& entries, const Query& query)
 {
     Result result;
@@ -2224,7 +2618,13 @@ InstanceContentView::Result InstanceContentView::arrange(const QList<Entry>& ent
     const bool byAuthor = query.sort == QLatin1String("author");
     const bool byGroup = query.sort == QLatin1String("group");
     const bool byAdded = query.sort == QLatin1String("added");
+    const bool byUpdated = query.sort == QLatin1String("updated");
     const bool bySize = query.sort == QLatin1String("size");
+    const bool bySource = query.sort == QLatin1String("source");
+    const bool byOrigin = query.sort == QLatin1String("origin");
+    const bool byEnabled = query.sort == QLatin1String("enabled");
+    const bool byOrder = query.sort == QLatin1String("order");
+    const bool grouped = !query.groupBy.isEmpty();
 
     for (int i = 0; i < entries.size(); i++) {
         const Entry& entry = entries.at(i);
@@ -2235,11 +2635,15 @@ InstanceContentView::Result InstanceContentView::arrange(const QList<Entry>& ent
             result.disabled++;
         if (entry.hasUpdate)
             result.updates++;
+        if (entry.trouble)
+            result.trouble++;
         if ((query.filter == QLatin1String("enabled") && !entry.enabled) || (query.filter == QLatin1String("disabled") && entry.enabled) ||
-            (query.filter == QLatin1String("updates") && !entry.hasUpdate))
+            (query.filter == QLatin1String("updates") && !entry.hasUpdate) || (query.filter == QLatin1String("trouble") && !entry.trouble))
             continue;
         if (!words.isEmpty()) {
-            const QString hay = (entry.name + QLatin1Char(' ') + entry.author + QLatin1Char(' ') + entry.fileName + QLatin1Char(' ') + entry.group).toLower();
+            const QString hay = (entry.name + QLatin1Char(' ') + entry.author + QLatin1Char(' ') + entry.fileName + QLatin1Char(' ') + entry.group +
+                                 QLatin1Char(' ') + entry.description + QLatin1Char(' ') + entry.source)
+                                    .toLower();
             bool all = true;
             for (const QString& word : words) {
                 if (!hay.contains(word)) {
@@ -2253,12 +2657,26 @@ InstanceContentView::Result InstanceContentView::arrange(const QList<Entry>& ent
         result.order.append(i);
     }
 
+    QList<QString> heads;
+    if (grouped) {
+        heads.reserve(entries.size());
+        for (const Entry& entry : entries)
+            heads.append(sectionOf(entry, query.groupBy));
+    }
+
     std::stable_sort(result.order.begin(), result.order.end(), [&](int x, int y) {
         const Entry& a = entries.at(x);
         const Entry& b = entries.at(y);
-        if (byAuthor || byGroup) {
-            const QString& textA = byAuthor ? a.author : a.group;
-            const QString& textB = byAuthor ? b.author : b.group;
+        if (grouped && heads.at(x) != heads.at(y)) {
+            const int rankA = sectionRank(query.groupBy, heads.at(x));
+            const int rankB = sectionRank(query.groupBy, heads.at(y));
+            if (rankA != rankB)
+                return rankA < rankB;
+            return naturalCompare(heads.at(x), heads.at(y)) < 0;
+        }
+        if (byAuthor || byGroup || bySource || byOrigin) {
+            const QString& textA = byAuthor ? a.author : byGroup ? a.group : bySource ? a.source : a.origin;
+            const QString& textB = byAuthor ? b.author : byGroup ? b.group : bySource ? b.source : b.origin;
             // Files with nothing to show go last.
             if (textA.isEmpty() != textB.isEmpty())
                 return textB.isEmpty();
@@ -2267,14 +2685,34 @@ InstanceContentView::Result InstanceContentView::arrange(const QList<Entry>& ent
                 return c < 0;
         } else if (byAdded && a.added != b.added) {
             return a.added > b.added;  // newest first
+        } else if (byUpdated && a.updated != b.updated) {
+            return a.updated > b.updated;  // most recently updated first; never updated last
         } else if (bySize && a.size != b.size) {
             return a.size > b.size;  // biggest first
+        } else if (byEnabled && a.enabled != b.enabled) {
+            return a.enabled;
+        } else if (byOrder && a.order != b.order) {
+            // The way the game lists them: the pack that wins on top, the ones it has not selected below.
+            if ((a.order < 0) != (b.order < 0))
+                return b.order < 0;
+            return a.order > b.order;
         }
         return naturalCompare(a.name, b.name) < 0;
     });
+
+    if (grouped) {
+        result.heads.reserve(result.order.size());
+        for (int index : std::as_const(result.order)) {
+            const QString& head = heads.at(index);
+            result.heads.append(head);
+            if (result.sections.isEmpty() || result.sections.last().first != head)
+                result.sections.append({ head, 1 });
+            else
+                result.sections.last().second++;
+        }
+    }
     return result;
 }
-
 void InstanceContentView::rebuild()
 {
     QList<ContentItem*> items;
@@ -2284,7 +2722,10 @@ void InstanceContentView::rebuild()
             if (item->kind() != m_kind)
                 continue;
             items.append(item);
-            entries.append({ item->name(), item->author(), item->fileName(), item->group(), item->size(), item->added(), item->enabled(), item->hasUpdate() });
+            const QString state = item->state();
+            entries.append({ item->name(), item->author(), item->fileName(), item->group(), item->size(), item->added(), item->enabled(), item->hasUpdate(),
+                             item->description(), item->source(), item->origin(), state != QLatin1String("on") && state != QLatin1String("off"),
+                             item->lastUpdated(), item->order() });
         }
     }
     const Result result = arrange(entries, m_query);
@@ -2292,13 +2733,30 @@ void InstanceContentView::rebuild()
     wanted.reserve(result.order.size());
     for (int index : result.order)
         wanted.append(items.at(index));
-    const QVariantMap counts{ { "all", result.all }, { "enabled", result.enabled }, { "disabled", result.disabled }, { "updates", result.updates } };
+    const QVariantMap counts{ { "all", result.all }, { "enabled", result.enabled }, { "disabled", result.disabled }, { "updates", result.updates }, { "trouble", result.trouble } };
     if (counts != m_counts) {
         m_counts = counts;
         emit filterCountsChanged();
     }
-    if (wanted == m_rows)
+    QVariantList sections;
+    for (const auto& section : result.sections)
+        sections.append(QVariantMap{ { "key", section.first }, { "count", section.second } });
+    if (sections != m_sections) {
+        m_sections = sections;
+        emit sectionsChanged();
+    }
+    if (wanted == m_rows) {
+        // The same rows in the same places, under other headings.
+        if (result.heads != m_heads) {
+            m_heads = result.heads;
+            if (!m_rows.isEmpty())
+                emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1), { SectionRole });
+        }
         return;
+    }
+    // While rows come and go one run at a time the headings are looked up by row, so they are settled first
+    // for the rows that stay and filled in for the rest at the end.
+    m_heads.clear();
 
     const int before = static_cast<int>(m_rows.size());
     auto key = [](ContentItem* item) { return reinterpret_cast<quintptr>(item); };
@@ -2360,6 +2818,9 @@ void InstanceContentView::rebuild()
             m_rows.insert(at, wanted.at(at));
         endInsertRows();
     }
+    m_heads = result.heads;
+    if (!m_heads.isEmpty() && !m_rows.isEmpty())
+        emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1), { SectionRole });
     if (static_cast<int>(m_rows.size()) != before)
         emit countChanged();
     emit arranged();
@@ -2405,6 +2866,7 @@ void InstanceContentView::recount()
     int all = 0;
     int enabled = 0;
     int updates = 0;
+    int trouble = 0;
     for (ContentItem* item : m_source->all()) {
         if (item->kind() != m_kind)
             continue;
@@ -2413,8 +2875,11 @@ void InstanceContentView::recount()
             enabled++;
         if (item->hasUpdate())
             updates++;
+        const QString state = item->state();
+        if (state != QLatin1String("on") && state != QLatin1String("off"))
+            trouble++;
     }
-    const QVariantMap counts{ { "all", all }, { "enabled", enabled }, { "disabled", all - enabled }, { "updates", updates } };
+    const QVariantMap counts{ { "all", all }, { "enabled", enabled }, { "disabled", all - enabled }, { "updates", updates }, { "trouble", trouble } };
     if (counts != m_counts) {
         m_counts = counts;
         emit filterCountsChanged();
