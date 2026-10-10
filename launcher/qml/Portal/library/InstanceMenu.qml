@@ -112,6 +112,13 @@ Item {
                 iconName: "package"
                 onTriggered: LibraryFlow.exportInstance(actions.instance)
             }
+            MenuItem {
+                objectName: "menuDownloadFiles"
+                enabled: actions.instance !== null && !actions.instance.fetching && !actions.busy
+                text: actions.instance && actions.instance.fetching ? qsTr("Downloading the game files") : qsTr("Download all game files now")
+                iconName: "download"
+                onTriggered: Library.downloadGameFiles(actions.instance)
+            }
             MenuSeparator {}
             MenuItem {
                 objectName: "menuDelete"

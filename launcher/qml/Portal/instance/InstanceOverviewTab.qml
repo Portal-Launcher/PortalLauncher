@@ -31,8 +31,35 @@ Item {
     readonly property var crashWays: detail.health.crashActions
     readonly property string crashWay: crashWays.length > 0 ? crashWays[0].key : ""
 
+    // Until the files have been read and looked over once, nothing is said about problems either way.
+    readonly property bool healthKnown: detail.ready.health === true && !detail.content.loading && detail.health.lastChecked > 0
+    // The pack this instance was made from, as its site describes it; empty for any other instance.
+    readonly property var pack: inst ? inst.pack : ({})
+    readonly property bool fromPack: pack.project !== undefined && String(pack.project).length > 0
+
     function probe() {
-        return { crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length, members: detail.sharing.members.length }
+        return { crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length, members: detail.sharing.members.length,
+                 healthKnown: healthKnown, pack: pack, packNotes: { state: packNotes.state, version: packNotes.version, forUpdate: packNotes.forUpdate, update: packNotes.updateVersion, length: packNotes.notes.length } }
+    }
+
+    function openPackInDiscover() {
+        if (packNotes.projectKey.length > 0)
+            host.navigate("discover", { projectId: packNotes.projectKey })
+    }
+
+    // Another instance starts at the top, not where the last one was left.
+    Connections {
+        target: tab.host
+        function onInstanceChanged() {
+            flick.contentY = flick.originY - flick.topMargin
+        }
+    }
+
+    InstancePackNotes {
+        id: packNotes
+        instance: tab.inst
+        // The site is only asked while this tab is the one on screen.
+        active: tab.fromPack && tab.host.active && tab.host.tab === "overview"
     }
 
     function gigabytes(mb) {
@@ -71,6 +98,172 @@ Item {
             width: tab.leftWidth
             spacing: tab.gap
 
+            // The pack: what it is, who makes it, which version this is and what that version changed.
+            InstancePanel {
+                id: packPanel
+                objectName: "packPanel"
+                visible: tab.fromPack
+                width: parent.width
+                title: tab.fromPack ? tab.pack.title : ""
+                iconName: "package"
+                iconTone: tab.host.tint
+                note: packPanel.width > 520 ? (tab.pack.site ? qsTr("Modpack from %1").arg(tab.pack.site) : qsTr("Modpack")) : ""
+                trailing: [
+                    Button {
+                        visible: tab.fromPack && String(tab.pack.page).length > 0
+                        variant: "ghost"
+                        size: "sm"
+                        iconName: "external-link"
+                        text: packPanel.width > 440 ? qsTr("Its page") : ""
+                        tip: tab.pack.site ? qsTr("Open the pack on %1").arg(tab.pack.site) : qsTr("Open the pack in the browser")
+                        onClicked: App.openExternal(tab.pack.page)
+                    },
+                    Button {
+                        objectName: "packInDiscover"
+                        visible: packNotes.projectKey.length > 0 && App.pages.indexOf("discover") >= 0
+                        variant: "ghost"
+                        size: "sm"
+                        iconName: "compass"
+                        text: packPanel.width > 440 ? qsTr("In Discover") : ""
+                        tip: qsTr("Versions, gallery and description")
+                        onClicked: tab.openPackInDiscover()
+                    }
+                ]
+                spacing: 12
+
+                Label {
+                    visible: text.length > 0
+                    width: parent.width
+                    text: tab.fromPack ? tab.pack.summary : ""
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    lineHeight: 1.3
+                }
+                Row {
+                    spacing: 18
+
+                    Row {
+                        visible: tab.fromPack && String(tab.pack.version).length > 0
+                        spacing: 6
+                        Label {
+                            text: qsTr("Version")
+                            role: "small"
+                            color: Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            text: tab.fromPack ? tab.pack.version : ""
+                            role: "meta"
+                            font.capitalization: Font.MixedCase
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    Row {
+                        visible: tab.fromPack && String(tab.pack.author).length > 0
+                        spacing: 6
+                        Label {
+                            text: qsTr("By")
+                            role: "small"
+                            color: Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            width: Math.min(implicitWidth, packPanel.width - 260)
+                            text: tab.fromPack ? tab.pack.author : ""
+                            role: "small"
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+
+                // A newer version of the pack is out: say so plainly, with the one button that gets it.
+                Rectangle {
+                    objectName: "packUpdate"
+                    visible: packNotes.updateVersion.length > 0
+                    width: parent.width
+                    height: 52
+                    radius: Theme.radius
+                    color: Theme.alpha(tab.host.tint, Theme.dark ? 0.12 : 0.1)
+
+                    Icon {
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "arrow-up"
+                        size: 16
+                        color: tab.host.tint
+                    }
+                    Column {
+                        x: 38
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x - packUpdateButton.width - 22
+                        spacing: 1
+
+                        Label {
+                            width: parent.width
+                            text: qsTr("Version %1 is out").arg(packNotes.updateVersion)
+                            role: "strong"
+                        }
+                        Label {
+                            width: parent.width
+                            text: qsTr("Your worlds and settings stay. Updating shows what changes first.")
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                    }
+                    Button {
+                        id: packUpdateButton
+                        objectName: "packUpdateButton"
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "primary"
+                        iconName: "arrow-up"
+                        text: qsTr("Update")
+                        // Discover has the whole step (what changes, what stays, the way back). Without it, the older dialog.
+                        onClicked: App.pages.indexOf("discover") >= 0 ? tab.openPackInDiscover() : App.openLegacy("updatePack", tab.inst.instanceId)
+                    }
+                }
+
+                Column {
+                    visible: packNotes.state === "ready" || packNotes.state === "loading"
+                    width: parent.width
+                    spacing: 6
+
+                    Label {
+                        text: packNotes.forUpdate ? qsTr("What %1 changes").arg(packNotes.version) : qsTr("What changed in %1").arg(packNotes.version)
+                        role: "caption"
+                        color: Theme.textDim
+                    }
+                    Column {
+                        visible: packNotes.state === "loading"
+                        spacing: 8
+                        Skeleton { width: Math.min(360, packPanel.width - 60); height: 9 }
+                        Skeleton { width: Math.min(280, packPanel.width - 100); height: 9 }
+                        Skeleton { width: Math.min(320, packPanel.width - 80); height: 9 }
+                    }
+                    Label {
+                        id: packNotesText
+                        property bool all: false
+                        visible: packNotes.state === "ready"
+                        width: parent.width
+                        text: packNotes.notes
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: all ? 60 : 6
+                        lineHeight: 1.3
+                    }
+                    Button {
+                        visible: packNotes.state === "ready" && (packNotesText.truncated || packNotesText.all)
+                        variant: "ghost"
+                        size: "sm"
+                        text: packNotesText.all ? qsTr("Show less") : qsTr("Show all of it")
+                        onClicked: packNotesText.all = !packNotesText.all
+                    }
+                }
+            }
+
             // Health
             InstancePanel {
                 id: healthPanel
@@ -78,13 +271,13 @@ Item {
                 width: parent.width
                 title: qsTr("Health")
                 iconName: "heart-pulse"
-                iconTone: tab.detail.health.problems.length > 0 ? Theme.danger : Theme.positive
-                note: tab.detail.health.problems.length > 0 ? Format.count(tab.detail.health.problems.length, qsTr("1 problem"), qsTr("%1 problems")) : ""
+                iconTone: !tab.healthKnown ? Theme.textDim : tab.detail.health.problems.length > 0 ? Theme.danger : Theme.positive
+                note: tab.healthKnown && tab.detail.health.problems.length > 0 ? Format.count(tab.detail.health.problems.length, qsTr("1 problem"), qsTr("%1 problems")) : ""
                 trailing: [
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: healthPanel.width > 380
-                        text: tab.detail.health.checking ? qsTr("Checking") : qsTr("Checked %1").arg(Format.ago(tab.detail.health.lastChecked).toLowerCase())
+                        text: tab.detail.health.checking || !tab.healthKnown ? qsTr("Checking") : qsTr("Checked %1").arg(Format.ago(tab.detail.health.lastChecked).toLowerCase())
                         role: "small"
                         color: Theme.textDim
                     },
@@ -98,8 +291,35 @@ Item {
                     }
                 ]
 
+                // The place of the answer while the files are still being read: the same height as "no problems",
+                // so nothing moves when that turns out to be the answer.
+                Item {
+                    visible: !tab.healthKnown
+                    width: parent.width
+                    height: 44
+
+                    Skeleton {
+                        y: 4
+                        width: 17
+                        height: 17
+                        radius: 9
+                    }
+                    Skeleton {
+                        x: 29
+                        y: 5
+                        width: 150
+                        height: 10
+                    }
+                    Skeleton {
+                        x: 29
+                        y: 24
+                        width: Math.min(300, parent.width - 40)
+                        height: 8
+                    }
+                }
+
                 Repeater {
-                    model: tab.detail.health.problems
+                    model: tab.healthKnown ? tab.detail.health.problems : []
 
                     Item {
                         id: problem
@@ -207,7 +427,7 @@ Item {
                 }
 
                 Item {
-                    visible: tab.detail.health.problems.length === 0
+                    visible: tab.healthKnown && tab.detail.health.problems.length === 0
                     width: parent.width
                     height: 44
 

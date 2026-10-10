@@ -20,6 +20,7 @@ class BaseInstance;
 namespace Portal {
 
 class InstanceItem;
+class PackArt;
 
 // The library as the interface sees it: every instance, the groups they are
 // in, and the things you can do to them. Wraps InstanceList; owns nothing
@@ -40,6 +41,8 @@ class Library : public ItemSource {
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
+    Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -56,6 +59,7 @@ class Library : public ItemSource {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
     bool loaded() const;
+    int looks() const { return m_looks; }
 
     const QList<InstanceItem*>& instances() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
@@ -70,6 +74,16 @@ class Library : public ItemSource {
     QColor artColor(const QString& art) const { return m_artColors.value(art); }
     bool screenshotCovers() const;
 
+    // What an icon is like, for the cover that is composed from it: its own size in pixels and the
+    // colours it is made of. Drawing an icon to find out can take a while, so it is done on another
+    // thread the first time a card asks and written down; until the answer is in, the facts are empty.
+    struct IconFacts {
+        int native = 0;
+        QList<QColor> swatches;
+    };
+    const IconFacts& iconFacts(const QString& key);
+    PackArt* packArt() const { return m_packArt; }
+
     // An instance has just read its version, loader or mod count; the view is told once things settle.
     void detailsArrived();
 
@@ -78,10 +92,20 @@ class Library : public ItemSource {
     // The picture and flat colour a new instance with this name would start with.
     Q_INVOKABLE QUrl defaultCoverFor(const QString& name) const;
     Q_INVOKABLE QColor defaultCoverColorFor(const QString& name) const;
+    // The composed cover an instance with this name and icon gets while it has no picture:
+    // { ground, accent, plate, iconNative }. `icon` is an icon's address or its key.
+    Q_INVOKABLE QVariantMap posterFor(const QString& name, const QString& icon);
+    // Small choices about how the library and the instance page look (a density, a way of grouping),
+    // kept with the rest of what the interface remembers.
+    Q_INVOKABLE QVariant pref(const QString& key, const QVariant& fallback = QVariant()) const;
+    Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
     Q_INVOKABLE QObject* byId(const QString& id) const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
+    // Fetches everything the instance needs to start (the game, its libraries, its assets, the loader)
+    // now, so the first launch does not wait for it. The instance says how far along it is.
+    Q_INVOKABLE void downloadGameFiles(QObject* instance);
     Q_INVOKABLE void togglePinned(QObject* instance);
     // To the recycle bin, so it can be undone. When the bin will not take it nothing
     // is deleted: `removeBlocked` asks the person, and removeForGood is the answer.
@@ -126,6 +150,7 @@ class Library : public ItemSource {
     // The recycle bin did not give the instance back.
     void undoFailed(const QString& name);
     void loadedChanged();
+    void looksChanged();
 
    private:
     struct Leaving;
@@ -135,6 +160,9 @@ class Library : public ItemSource {
     void leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts);
     void touch();
     void touchSoon();
+    void announce();
+    // How long to wait before the next announcement, at least `least` ms.
+    int breather(int least) const;
     void finishCreating();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
@@ -145,6 +173,11 @@ class Library : public ItemSource {
     QStringList m_artNames;
     CoverPicker m_covers;
     QHash<QString, QColor> m_artColors;
+    QHash<QString, IconFacts> m_iconFacts;
+    QSet<QString> m_iconAsked;
+    PackArt* m_packArt;
+    // Runs a little after the instances are in: asks about the packs whose answer has gone stale.
+    QTimer m_packTimer;
     // What the store knew about instances sent to the recycle bin, newest last,
     // for giving it back on undo. Matches the launcher's own undo stack.
     struct Trashed {
@@ -168,6 +201,9 @@ class Library : public ItemSource {
     QTimer m_touchTimer;
     QTimer m_detailsTimer;
     int m_revision = 0;
+    // What the last `changed` took everybody who listens, in ms.
+    int m_changeCostMs = 0;
+    int m_looks = 0;
     bool m_creating = false;
     QString m_createdId;
     // What the instance being made gets once it exists.

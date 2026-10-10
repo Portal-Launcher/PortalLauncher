@@ -204,11 +204,21 @@ void InstanceScreenshots::remove(const QVariant& shot)
     const QString file = pathOf(shot);
     if (file.isEmpty())
         return;
-    // To the recycle bin, so it can still be fetched back from there.
-    if (!FS::trash(file) && !QFile::remove(file)) {
-        say(QStringLiteral("error"), tr("Could not delete the screenshot"));
-        return;
+    // To the recycle bin, so it can be fetched back; the message that follows offers to.
+    QString inBin;
+    if (FS::trash(file, &inBin) && !inBin.isEmpty()) {
+        m_lastRemoved = file;
+        m_lastInBin = inBin;
+    } else {
+        m_lastRemoved.clear();
+        m_lastInBin.clear();
+        if (QFileInfo::exists(file) && !QFile::remove(file)) {
+            say(QStringLiteral("error"), tr("Could not delete the screenshot"));
+            return;
+        }
     }
+    const bool undoable = !m_lastInBin.isEmpty();
+    const QString name = QFileInfo(file).fileName();
     const QString id = shot.toMap().value(QStringLiteral("shotId")).toString();
     QVariantList next;
     for (const QVariant& value : std::as_const(m_all)) {
@@ -217,6 +227,24 @@ void InstanceScreenshots::remove(const QVariant& shot)
     }
     m_all = next;
     emit allChanged();
+    emit removed(name, undoable);
+}
+
+bool InstanceScreenshots::undoRemove()
+{
+    if (m_lastInBin.isEmpty() || m_lastRemoved.isEmpty())
+        return false;
+    const QString from = m_lastInBin;
+    const QString to = m_lastRemoved;
+    m_lastInBin.clear();
+    m_lastRemoved.clear();
+    // The bin may be on another drive, where a rename is not enough.
+    if (!QFile::rename(from, to) && !(QFile::copy(from, to) && QFile::remove(from))) {
+        say(QStringLiteral("error"), tr("Could not bring the screenshot back"), tr("It may still be in the recycle bin."));
+        return false;
+    }
+    reload();
+    return true;
 }
 
 }  // namespace Portal

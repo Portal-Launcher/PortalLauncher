@@ -8,7 +8,28 @@ Item {
     id: page
 
     property string view: "grid"   // grid, list
-    property var selected: null
+    // The view the rows are drawn in. It follows `view` with one step in between. A row that stays
+    // where it is keeps the item it was drawn with, and the list keeps spare items to hand out again;
+    // either way a row of cards would live on in the list view. So the list lets go of every row and
+    // every spare first, then the kind of row changes, then it draws them again.
+    property string shownView: "grid"
+    property bool swapping: false
+    onViewChanged: {
+        if (view === shownView)
+            return
+        rememberPlace()
+        list.reuseItems = false
+        swapping = true
+        shownView = view
+        swapping = false
+        spares.restart()
+        Qt.callLater(restorePlace)
+    }
+    Timer {
+        id: spares
+        interval: 400
+        onTriggered: list.reuseItems = true
+    }    property var selected: null
     // Set by the shell: false while another page is open, or while a game is
     // running and the launcher is in the background.
     property bool active: true
@@ -197,7 +218,7 @@ Item {
 
     LibraryView {
         id: lib
-        columns: page.view === "grid" ? page.gridColumns : 1
+        columns: page.shownView === "grid" ? page.gridColumns : 1
         search: search.text
         onInputsChanged: page.rememberPlace()
         onShownChanged: {
@@ -284,11 +305,11 @@ Item {
     }
 
     Keys.onPressed: event => {
-        const step = page.view === "grid" ? page.gridColumns : 1
+        const step = page.shownView === "grid" ? page.gridColumns : 1
         if (event.key === Qt.Key_Right) {
-            moveSelection(page.view === "grid" ? 1 : 0)
+            moveSelection(page.shownView === "grid" ? 1 : 0)
         } else if (event.key === Qt.Key_Left) {
-            moveSelection(page.view === "grid" ? -1 : 0)
+            moveSelection(page.shownView === "grid" ? -1 : 0)
         } else if (event.key === Qt.Key_Down) {
             moveSelection(step)
         } else if (event.key === Qt.Key_Up) {
@@ -314,7 +335,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: page.empty ? 92 : page.view === "list" && lib.rowTotal > 0 ? 166 : 138
+        height: page.empty ? 92 : page.shownView === "list" && lib.rowTotal > 0 ? 166 : 138
         z: 2
 
         Rectangle {
@@ -334,7 +355,7 @@ Item {
         }
 
         ListHeader {
-            visible: !page.empty && page.view === "list" && lib.rowTotal > 0
+            visible: !page.empty && page.shownView === "list" && lib.rowTotal > 0
             x: page.gutter - 10
             width: page.usable + 20
             anchors.bottom: parent.bottom
@@ -672,7 +693,7 @@ Item {
             const row = children[i]
             if (row.objectName !== "cardRow" || !row.visible)
                 continue
-            const count = view === "grid" ? gridColumns : 1
+            const count = shownView === "grid" ? gridColumns : 1
             for (let c = 0; c < count; c++) {
                 const card = row.cardAt(c)
                 if (card && card.instance)
@@ -782,7 +803,7 @@ Item {
 
             Loader {
                 anchors.fill: parent
-                sourceComponent: page.view === "grid" ? ghostCardView : ghostRowView
+                sourceComponent: page.shownView === "grid" ? ghostCardView : ghostRowView
             }
             Component {
                 id: ghostCardView
@@ -812,7 +833,7 @@ Item {
         clip: true
         topMargin: 6
         bottomMargin: 28
-        model: lib.rows
+        model: page.swapping ? null : lib.rows
         reuseItems: true
         cacheBuffer: 600
         boundsBehavior: Flickable.StopAtBounds
@@ -840,7 +861,7 @@ Item {
             }
             DelegateChoice {
                 roleValue: "cards"
-                delegate: page.view === "grid" ? cardRow : listRow
+                delegate: page.shownView === "grid" ? cardRow : listRow
             }
         }
     }

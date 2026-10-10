@@ -70,12 +70,19 @@ Dialog {
         : from === "file" ? (fileName.length > 0 ? fileName.replace(/\.(zip|mrpack)$/i, "") : qsTr("New instance"))
         : suggestedName.length > 0 ? suggestedName : qsTr("New instance")
     readonly property bool sourced: from === "instance" && source !== null
+    // A new instance has no picture yet, so its card is the one composed from its icon and version.
+    readonly property var poster: Library.looks >= 0 ? Library.posterFor(shownName, String(sourced ? source.icon : icon)) : ({})
     readonly property var preview: ({
         instanceId: "preview",
         name: shownName,
         icon: sourced ? source.icon : icon,
-        cover: Library.defaultCoverFor(shownName),
-        coverColor: Library.defaultCoverColorFor(shownName),
+        cover: "",
+        coverColor: poster.ground,
+        posterMark: "",
+        posterGround: poster.ground,
+        posterAccent: poster.accent,
+        posterPlate: poster.plate,
+        iconNative: poster.iconNative,
         mcVersion: sourced ? source.mcVersion : from === "file" ? qsTr("From the file") : from === "instance" ? qsTr("From the instance") : mcVersion.length > 0 ? mcVersion : qsTr("Loading"),
         loader: sourced ? source.loader : scratch ? loader : "",
         versionKnown: sourced ? source.versionKnown : true,

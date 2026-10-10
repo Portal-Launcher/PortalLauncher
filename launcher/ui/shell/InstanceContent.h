@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 
+#include "InstanceContentFacts.h"
 #include "InstanceGoodSets.h"
 #include "InstancePins.h"
 #include "ShellNull.h"
@@ -60,10 +61,48 @@ class ContentItem : public QObject {
     Q_PROPERTY(QString previousVersion READ previousVersion NOTIFY changed)
     Q_PROPERTY(double lastUpdated READ lastUpdated NOTIFY changed)
     Q_PROPERTY(bool hasUpdate READ hasUpdate NOTIFY changed)
+    // What the file says it is, in a sentence. Empty when it does not say.
+    Q_PROPERTY(QString description READ description NOTIFY changed)
+    // Where it came from: "modrinth", "curseforge", or "" for a file no site keeps track of.
+    Q_PROPERTY(QString source READ source NOTIFY changed)
+    // "client" or "server" for a mod its site lists for one side only, else "".
+    Q_PROPERTY(QString side READ side NOTIFY changed)
+    // In an instance made from a pack: "pack" for what the pack brought, "added" for what came later. Else "".
+    Q_PROPERTY(QString origin READ origin NOTIFY changed)
+    Q_PROPERTY(QString modId READ modId NOTIFY changed)
+    // The mod's own site and where its problems are reported, when the file names them.
+    Q_PROPERTY(QString website READ website NOTIFY changed)
+    Q_PROPERTY(QString issuesPage READ issuesPage NOTIFY changed)
+    Q_PROPERTY(QString license READ license NOTIFY changed)
+    // "beta" or "alpha" for a version its site does not call a release, else "".
+    Q_PROPERTY(QString channel READ channel NOTIFY changed)
+    // The loaders and game versions its site lists it for, as text. Empty when unknown.
+    Q_PROPERTY(QString madeFor READ madeFor NOTIFY changed)
+    // What the newer version changes, as its author wrote it. Known after a check found one.
+    Q_PROPERTY(QString changelog READ changelog NOTIFY changed)
+    // How many other mods here it needs, and how many need it.
+    Q_PROPERTY(int needsCount READ needsCount NOTIFY changed)
+    Q_PROPERTY(int neededByCount READ neededByCount NOTIFY changed)
+    // Ids it asks for that no file here calls itself (libraries a mod carries inside itself are not listed).
+    Q_PROPERTY(QStringList elsewhere READ elsewhere NOTIFY changed)
+    // Something that will go wrong as things stand: "duplicate" (the same mod is on twice) or
+    // "needsOff" (a mod it needs is switched off), with a sentence that says which.
+    Q_PROPERTY(QString trouble READ trouble NOTIFY changed)
+    Q_PROPERTY(QString troubleText READ troubleText NOTIFY changed)
+    // One word for how the row is drawn: "on", "off", "broken" (cannot run here), "duplicate" or "warning".
+    Q_PROPERTY(QString state READ state NOTIFY changed)
+    // A resource pack the game has selected, or the shader pack that is in use.
+    Q_PROPERTY(bool inUse READ inUse NOTIFY changed)
+    // A selected resource pack's place in the order the game applies them, 0 first; -1 otherwise.
+    Q_PROPERTY(int order READ order NOTIFY changed)
 
    public:
     struct Data {
         QString name, author, version, fileName, filePath, updateVersion, group, issue, homepage, previousVersion;
+        QString description, source, side, origin, website, issuesPage, license, channel, madeFor, changelog;
+        // The site's own id of the project, and the ids the mod says it depends on.
+        QString project;
+        QStringList wants;
         // The id the mod gives itself (not shown); a crash report names mods by it.
         QString modId;
         // The picture inside the file that serves as its logo, when it says it has one.
@@ -74,10 +113,26 @@ class ContentItem : public QObject {
         bool enabled = true;
         bool updating = false;
         bool pinned = false;
+        // Built for another loader, or an empty file: it is not going to load.
+        bool cannotRun = false;
+        // Nothing in the file at all.
+        bool empty = false;
         double size = 0;
         double added = 0;
         double lastUpdated = 0;
         bool operator==(const Data&) const = default;
+    };
+
+    // What is worked out from the whole folder rather than read from the one file.
+    struct Ties {
+        QStringList needs;     // file ids
+        QStringList neededBy;  // file ids
+        QStringList elsewhere;
+        QString trouble;
+        QString troubleText;
+        bool inUse = false;
+        int order = -1;
+        bool operator==(const Ties&) const = default;
     };
 
     ContentItem(const QString& kind, const QString& id, QObject* parent) : QObject(parent), m_kind(kind), m_id(id) {}
@@ -107,7 +162,29 @@ class ContentItem : public QObject {
     double lastUpdated() const { return m_d.lastUpdated; }
     // A newer version exists and nobody asked to hold this one back.
     bool hasUpdate() const { return !m_d.updateVersion.isEmpty() && !m_d.pinned; }
+    QString description() const { return m_d.description; }
+    QString source() const { return m_d.source; }
+    QString side() const { return m_d.side; }
+    QString origin() const { return m_d.origin; }
+    QString website() const { return m_d.website; }
+    QString issuesPage() const { return m_d.issuesPage; }
+    QString license() const { return m_d.license; }
+    QString channel() const { return m_d.channel; }
+    QString madeFor() const { return m_d.madeFor; }
+    QString changelog() const { return m_d.changelog; }
+    QString project() const { return m_d.project; }
+    QStringList wants() const { return m_d.wants; }
+    int needsCount() const { return static_cast<int>(m_t.needs.size()); }
+    int neededByCount() const { return static_cast<int>(m_t.neededBy.size()); }
+    QStringList elsewhere() const { return m_t.elsewhere; }
+    QString trouble() const { return m_t.trouble; }
+    QString troubleText() const { return m_t.troubleText; }
+    QString state() const;
+    bool inUse() const { return m_t.inUse; }
+    int order() const { return m_t.order; }
     const Data& data() const { return m_d; }
+    const Ties& ties() const { return m_t; }
+    bool setTies(const Ties& next);
 
     // Returns true when something changed.
     bool assign(const Data& next);
@@ -122,6 +199,7 @@ class ContentItem : public QObject {
     QString m_kind;
     QString m_id;
     Data m_d;
+    Ties m_t;
 };
 
 // Every mod, resource pack, shader pack and data pack of one instance, the
@@ -152,6 +230,13 @@ class InstanceContent : public QObject {
     Q_PROPERTY(QVariantList snapshots READ snapshots NOTIFY snapshotsChanged)
     // The version list last asked for with versionsFor: "", "loading", "ready", "failed", or "untracked" for a file no site knows.
     Q_PROPERTY(QString versionsState READ versionsState NOTIFY versionsChanged)
+    // True in an instance made from a pack whose file list the launcher still has: rows then say
+    // whether the pack brought them or they were added later.
+    Q_PROPERTY(bool originKnown READ originKnown NOTIFY factsChanged)
+    // True when the game's own list of selected resource packs could be read, so their order can be shown and changed.
+    Q_PROPERTY(bool orderKnown READ orderKnown NOTIFY factsChanged)
+    // How many files have something wrong with them as things stand (cannot run here, on twice, needs a mod that is off).
+    Q_PROPERTY(int troubleCount READ troubleCount NOTIFY troubleCountChanged)
 
    public:
     explicit InstanceContent(QObject* parent = nullptr);
@@ -178,6 +263,9 @@ class InstanceContent : public QObject {
     QVariantList history() const;
     QVariantList snapshots() const;
     QString versionsState() const { return m_versionsState; }
+    bool originKnown() const { return m_pack.known; }
+    bool orderKnown() const { return m_orderKnown; }
+    int troubleCount() const { return m_troubleCount; }
 
     const QList<ContentItem*>& all() const { return m_all; }
 
@@ -189,6 +277,18 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void removeLoadout(const QString& loadoutId);
     Q_INVOKABLE void undo(const QString& changeId);
     Q_INVOKABLE QObject* find(const QString& name) const;
+    Q_INVOKABLE QObject* byId(const QString& fileId) const;
+    // The mods a mod needs ("needs") or the ones that need it ("neededBy"): [{ fileId, name, enabled }].
+    Q_INVOKABLE QVariantList related(QObject* item, const QString& which) const;
+    // Copies files somebody dropped on the page into the folder of `kind`. Returns how many were taken;
+    // the ones that are not that kind of file are left alone. History can undo it.
+    Q_INVOKABLE int addFiles(const QVariantList& urls, const QString& kind);
+    // Whether a dropped file could be content of this kind at all, by its name.
+    Q_INVOKABLE static bool accepts(const QString& fileName, const QString& kind);
+    // Resource packs: selects one in the game (or takes it out), and moves a selected one to another
+    // place in the order the game applies them. Both rewrite one line of options.txt and nothing else.
+    Q_INVOKABLE void setInUse(QObject* item, bool on);
+    Q_INVOKABLE void moveInOrder(QObject* item, int to);
     // Looks for newer versions of the mods that came from Modrinth or CurseForge,
     // then installs the ones asked for. Without a list, everything with an update.
     Q_INVOKABLE void check();
@@ -222,6 +322,8 @@ class InstanceContent : public QObject {
     std::optional<GoodSets::Set> goodSetBefore(double when) const;
     QList<GoodSets::Step> stepsTo(const QString& snapshotId) const;
 
+    // Release notes as plain words: one site writes them in Markdown, the other in HTML.
+    static QString plainNotes(const QString& notes);
     // The parts of the loading that do not need the launcher, for tests.
     static QString loaderMismatch(unsigned loaderFlags, unsigned instanceFlags);
     // The loaders a mod may be built for to run on this loader, as ModPlatform flags.
@@ -245,6 +347,8 @@ class InstanceContent : public QObject {
     void settled();
     void snapshotsChanged();
     void versionsChanged();
+    void factsChanged();
+    void troubleCountChanged();
     // Something the person should hear about, in plain words.
     void notice(const QString& kind, const QString& title, const QString& detail);
 
@@ -283,6 +387,9 @@ class InstanceContent : public QObject {
     void probeIcons();
     void probeRemoteIcons();
     void probeAuthors();
+    void relink();
+    void loadSurroundings();
+    void writeOrder(const QStringList& files, const QString& title);
     ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, unsigned loaderFlags) const;
 
     QPointer<InstanceItem> m_item;
@@ -335,6 +442,16 @@ class InstanceContent : public QObject {
     QList<GoodSets::Set> m_goodSets;
     QHash<QString, QSet<QString>> m_goodKept;
     int m_goodGeneration = 0;
+    // What the pack brought, the resource packs the game has selected (in its order) and the shader in use:
+    // read off the GUI thread when the instance is bound, and again after the game was open.
+    ContentFacts::PackFiles m_pack;
+    // The site the pack is from, as rows name their source.
+    QString m_packSource;
+    QStringList m_order;
+    bool m_orderKnown = false;
+    QString m_shader;
+    int m_surroundings = 0;
+    int m_troubleCount = 0;
 };
 
 // A filtered, sorted view of one kind of content, for a ListView to show. It
@@ -348,12 +465,20 @@ class InstanceContentView : public QAbstractListModel {
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
     Q_PROPERTY(QString sort READ sort WRITE setSort NOTIFY sortChanged)
+    // Rows under headings: "" for none, or "origin" (from the pack, added by you), "source" (the site
+    // it came from), "enabled" or "group" (the tags). Each row then carries its heading in the role `section`.
+    Q_PROPERTY(QString groupBy READ groupBy WRITE setGroupBy NOTIFY groupByChanged)
+    // The headings shown, in order: [{ key, count }].
+    Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+    // True when some files of this kind came with the pack and some were added later. Only then is
+    // "added by you" worth a mark on a row; when every row would carry it, it says nothing.
+    Q_PROPERTY(bool originVaries READ originVaries NOTIFY originVariesChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int matchCount READ count NOTIFY countChanged)
     Q_PROPERTY(QVariantMap filterCounts READ filterCounts NOTIFY filterCountsChanged)
 
    public:
-    enum Roles { ItemRole = Qt::UserRole + 1 };
+    enum Roles { ItemRole = Qt::UserRole + 1, SectionRole };
 
     struct Entry {
         QString name, author, fileName, group;
@@ -361,11 +486,18 @@ class InstanceContentView : public QAbstractListModel {
         double added = 0;
         bool enabled = true;
         bool hasUpdate = false;
+        QString description;
+        QString source;  // modrinth, curseforge or empty
+        QString origin;  // pack, added or empty
+        bool trouble = false;
+        double updated = 0;
+        int order = -1;
     };
     struct Query {
         QString filter = QStringLiteral("all");
         QString search;
         QString sort = QStringLiteral("name");
+        QString groupBy;
     };
     struct Result {
         QList<int> order;  // indexes into the entries, in the order to show them
@@ -373,7 +505,14 @@ class InstanceContentView : public QAbstractListModel {
         int enabled = 0;
         int disabled = 0;
         int updates = 0;
+        int trouble = 0;
+        // The heading of each row in `order`, and the headings with how many rows each has. Empty without grouping.
+        QStringList heads;
+        QList<QPair<QString, int>> sections;
     };
+    // The heading a row goes under for a way of grouping, and where that heading sorts.
+    static QString sectionOf(const Entry& entry, const QString& groupBy);
+    static int sectionRank(const QString& groupBy, const QString& section);
     // Names the way people sort them: case is ignored and numbers count as numbers. -1, 0 or 1.
     static int naturalCompare(const QString& a, const QString& b);
     // The whole filter and sort, on plain values.
@@ -408,7 +547,13 @@ class InstanceContentView : public QAbstractListModel {
     void setSearch(const QString& search);
     QString sort() const { return m_query.sort; }
     void setSort(const QString& sort);
+    QString groupBy() const { return m_query.groupBy; }
+    void setGroupBy(const QString& groupBy);
+    QVariantList sections() const { return m_sections; }
+    bool originVaries() const { return m_originVaries; }
     QVariantMap filterCounts() const { return m_counts; }
+    // The row a file is on, or -1.
+    Q_INVOKABLE int rowOf(QObject* item) const;
 
    signals:
     void sourceChanged();
@@ -416,6 +561,9 @@ class InstanceContentView : public QAbstractListModel {
     void filterChanged();
     void searchChanged();
     void sortChanged();
+    void groupByChanged();
+    void sectionsChanged();
+    void originVariesChanged();
     void countChanged();
     // The rows were reshuffled, added to or cut: whatever the page remembers by position is stale.
     void arranged();
@@ -430,6 +578,9 @@ class InstanceContentView : public QAbstractListModel {
     QString m_kind = QStringLiteral("mod");
     Query m_query;
     QList<ContentItem*> m_rows;
+    QStringList m_heads;
+    QVariantList m_sections;
+    bool m_originVaries = false;
     QVariantMap m_counts;
     QTimer m_timer;
 };

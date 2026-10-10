@@ -22,6 +22,8 @@ Panel {
 
     Row {
         id: heading
+        // What the title and the note may take: the width of the card less the icon and whatever sits on the right.
+        readonly property real room: panel.width - panel.pad * 2 - (panel.iconName.length > 0 ? 24 : 0) - (trailingRow.width > 0 ? trailingRow.width + 12 : 0)
         x: panel.pad
         y: panel.pad
         height: 20
@@ -35,12 +37,17 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
+            id: titleLabel
+            // A long title gives way to the controls on the right, never runs under them.
+            width: Math.min(implicitWidth, Math.max(60, heading.room))
             text: panel.title
             role: "title"
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            visible: panel.note.length > 0
+            id: noteLabel
+            // The note is the first thing to go when the heading is short of room.
+            visible: panel.note.length > 0 && titleLabel.implicitWidth + implicitWidth + 8 <= heading.room
             text: panel.note
             role: "small"
             color: Theme.textDim

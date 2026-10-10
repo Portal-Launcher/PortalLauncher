@@ -20,11 +20,18 @@ QString keyOf(const QString& id)
 
 }  // namespace
 
+QMutex& iconLock()
+{
+    static QMutex lock;
+    return lock;
+}
+
 IconImageProvider::IconImageProvider() : QQuickImageProvider(QQuickImageProvider::Pixmap) {}
 
 QPixmap IconImageProvider::requestPixmap(const QString& id, QSize* size, const QSize& requestedSize)
 {
     const int side = requestedSize.isValid() ? std::max(requestedSize.width(), requestedSize.height()) : 64;
+    const QMutexLocker locked(&iconLock());
     const QIcon icon = APPLICATION->icons()->getIcon(keyOf(id));
     QPixmap pixmap = icon.pixmap(QSize(side, side));
     // Small pixel art icons should stay crisp when shown larger than they are.
