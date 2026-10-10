@@ -271,6 +271,10 @@ void InstanceSettings::resetOwn(const QStringList& keys)
             PortalSettings::resetOwn(s, gate, PortalSettings::gateIds(instanceCatalog(), gate), { QString::fromLatin1(entry->id) });
         }
     }
+    // The most memory going back to the default can leave the instance's own starting memory above it.
+    const int most = stored(QStringLiteral("MaxMemAlloc")).toInt();
+    if (most > 0 && stored(QStringLiteral("MinMemAlloc")).toInt() > most)
+        putOwn(QStringLiteral("MinMemAlloc"), most);
     touch();
 }
 
