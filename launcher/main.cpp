@@ -54,7 +54,8 @@ int main(int argc, char* argv[])
     // When the driver is told not to wait for the display (vsync forced off in the
     // graphics panel) frames come faster than that and every animation runs fast.
     // This one follows the wall clock instead.
-    if (qEnvironmentVariableIsEmpty("QSG_USE_SIMPLE_ANIMATION_DRIVER"))
+    // PORTAL_STOCK_ANIMATION_CLOCK leaves the stock one in, for measuring the difference.
+    if (qEnvironmentVariableIsEmpty("QSG_USE_SIMPLE_ANIMATION_DRIVER") && !qEnvironmentVariableIsSet("PORTAL_STOCK_ANIMATION_CLOCK"))
         qputenv("QSG_USE_SIMPLE_ANIMATION_DRIVER", "1");
 #if defined Q_OS_WIN32
     // used on Windows to attach the standard IO streams

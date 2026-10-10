@@ -183,6 +183,8 @@ class SkinView : public QQuickRhiItem {
     Q_INVOKABLE void poke();
     // How many pictures this view has drawn so far. A view at rest stops counting.
     Q_INVOKABLE int framesDrawn() const { return m_framesDrawn; }
+    // How far the pose has run, in seconds of its own time. A walk cycle is 2 pi / 7.2 of them.
+    Q_INVOKABLE qreal poseClock() const { return m_time; }
     // Draws what the view shows now (skin, pose, angle and zoom, no floor) into a picture
     // of this size with nothing behind the figure. Answers with photoTaken.
     Q_INVOKABLE void takePhoto(int width, int height, const QString& purpose = QString());
@@ -233,6 +235,7 @@ class SkinView : public QQuickRhiItem {
     friend class SkinTicker;
 
     void advance(float seconds);
+    bool tick(float seconds);
     void wake();
     void sleep();
     void refresh();
@@ -346,6 +349,7 @@ class SkinView : public QQuickRhiItem {
 
     mutable SkinKit::Cloth m_cloth;
     float m_turnRate = 0;
+    float m_owed = 0;
     float m_turnWas = 0;
     SkinKit::Cloth::Input clothInput() const;
     float lowPitch() const;

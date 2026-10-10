@@ -242,6 +242,27 @@ QImage decode(const QByteArray& data, Verdict* verdict)
     return finish(reader, v);
 }
 
+bool hasElytraArt(const QImage& cape)
+{
+    if (cape.isNull() || cape.depth() != 32 || cape.width() < 64)
+        return false;
+    const int s = cape.width() / 64;
+    auto share = [&cape, s](int x, int y, int w, int h) {
+        const QRect area = QRect(x * s, y * s, w * s, h * s).intersected(cape.rect());
+        int painted = 0;
+        for (int py = area.top(); py <= area.bottom(); py++) {
+            const uchar* line = cape.constScanLine(py);
+            for (int px = area.left(); px <= area.right(); px++)
+                painted += line[px * 4 + 3] > 8;
+        }
+        return area.isEmpty() ? 0.0 : double(painted) / (double(area.width()) * area.height());
+    };
+    // Both broad faces of the wing have paint, and the part of the sheet nothing uses was left alone.
+    const bool wings = share(24, 2, 10, 20) > 0.4 || share(36, 2, 10, 20) > 0.4;
+    const bool spare = share(48, 0, 16, 32) < 0.25;
+    return wings && spare;
+}
+
 QImage capeFront(const QString& path)
 {
     return capeFace(QImage(path));

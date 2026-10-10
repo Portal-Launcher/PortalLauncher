@@ -25,6 +25,36 @@ Item {
     property var marked: ({})            // skinId: true for cards picked for a shared action
     property string markAnchor: ""
     property int lastRemoved: 0          // what Undo brings back
+    // For scripted runs that check the clocks: how far an ordinary animation and the figure's pose
+    // have run since a moment that was also read off the wall clock.
+    property real clockRun: 0
+    property double clockWall: 0
+    property real clockPose: 0
+
+    NumberAnimation {
+        id: clockAnimation
+        target: page
+        property: "clockRun"
+        from: 0
+        to: 3600000
+        duration: 3600000
+    }
+    // The same for the kind of animation that runs beside the renderer, which is what turns a Spinner.
+    // Where it got to is only written back when it is stopped.
+    property double clockStopWall: 0
+    Item {
+        id: clockMark
+        width: 1
+        height: 1
+
+        XAnimator on x {
+            id: clockAnimator
+            running: false
+            from: 0
+            to: 3600000
+            duration: 3600000
+        }
+    }
 
     readonly property bool tight: height < 660
     readonly property int gutter: tight ? 18 : 24
@@ -278,6 +308,8 @@ Item {
             stagePitch: stage.view.pitch,
             stageDrawing: stage.view.animating,
             stageFrames: stage.view.framesDrawn(),
+            clock: { wallMs: Date.now() - clockWall, animationMs: clockRun, poseMs: (stage.view.poseClock() - clockPose) * 1000,
+                     animatorMs: clockMark.x, animatorWallMs: clockStopWall },
             paintCost: editor.painter.cost(),
             wide: wide,
             marked: markedCount,
@@ -311,7 +343,20 @@ Item {
         case "dropPreview": dropPreview = c.on !== false; break
         case "pose": stage.pose = c.name; break
         case "wide": wide = c.on !== false; break
+        case "clock":
+            if (c.on === false) {
+                clockStopWall = Date.now() - clockWall
+                clockAnimator.stop()
+                clockAnimation.stop()
+            } else {
+                clockWall = Date.now()
+                clockPose = stage.view.poseClock()
+                clockAnimation.restart()
+                clockAnimator.restart()
+            }
+            break
         case "capeTray": details.capes.openTray(); break
+        case "cape": lookCapeId = c.id; break
         case "sort": sortBy = c.by; break
         case "favorites": favoritesOnly = c.on !== false; break
         case "zoom": stage.view.zoomBy(c.by || 1.5); break

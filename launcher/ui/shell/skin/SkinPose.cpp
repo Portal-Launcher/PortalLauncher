@@ -233,7 +233,7 @@ Joints evaluate(Pose pose, float t)
             j.rightArm.setX(j.rightArm.x() - 23.0f);
             j.leftArm.setX(j.leftArm.x() - 23.0f);
             j.head = { 4.0f + std::sin(t * 0.7f) * 2.0f, std::sin(t * 0.45f) * 14.0f, 0 };
-            j.capeLift = 22.0f;
+            j.capeLift = 3.0f;
             j.tall = 35.0f;
             j.mid = 15.0f;
             break;

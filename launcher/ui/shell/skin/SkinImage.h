@@ -49,6 +49,9 @@ QImage readCape(const QString& path);
 QImage decodeCape(const QByteArray& data);
 // The outside of a cape as a picture of its own, for a swatch: 10 by 16 at whatever scale the cape is drawn in.
 QImage capeFront(const QString& path);
+// Whether a cape sheet carries wings of its own. A sheet painted edge to edge is somebody's picture
+// laid over the whole file, not a cape with an elytra drawn on it, and does not count.
+bool hasElytraArt(const QImage& cape);
 
 // What the renderer uploads: the base layer forced opaque the way the game
 // does, premultiplied RGBA.

@@ -31,19 +31,22 @@ namespace SkinKit {
 // The cape: a heavy panel of cloth hinged at the shoulders, the way the game
 // hangs one, with enough give along its length to read as cloth.
 //
-// It is not a free simulation. Two springs carry everything that moves: how far
-// the panel stands off the back, and how far it leans to one side. Both are
-// damped so they arrive without bouncing. What they aim for comes from the
-// pose (speed throws the cape back), from how fast the figure is being turned,
-// and from the body itself: the panel is never allowed nearer than the legs and
-// arms behind it. The bend along the length follows from how fast the panel is
-// moving, so the hem trails. Nothing here can jitter, and it comes to a dead
-// stop a moment after the body does.
+// It is the game's cape, done with more care: one sheet that reads as rigid, lifted by
+// forward speed, bobbing with the stride, swung to the side by a turn, all of it
+// heavily smoothed. Two springs carry that, damped so they arrive without a bounce.
+// On top comes only what makes it cloth and not a board: a shallow curve along its
+// length that grows as it lifts, a hem that follows a change of direction a moment
+// late, a breath of movement when standing, and the legs behind it holding it off.
+// It never flaps and never curls.
+//
+// It moves in steps of one fixed length whatever the frame rate, so it looks the
+// same at 60 frames a second, at 240, and with frames running free.
 class Cloth {
    public:
     static constexpr int Nodes = 9;
     static constexpr float Length = 16.0f;
     static constexpr float Segment = Length / (Nodes - 1);
+    static constexpr float Tick = 1.0f / 240.0f;
 
     struct Input {
         Rig rig;              // where every body part is, in the figure's space
@@ -65,12 +68,18 @@ class Cloth {
     float angle() const { return m_angle; }
     float sway() const { return m_sway; }
 
-    // The least angle, in degrees off the back, at which the panel clears the legs and arms behind it.
-    static float clearance(const Input& input);
+    // Points along the edges of both legs, in the space the cape hangs in (the body's), as down and back
+    // from the neck. Only those the cape could touch.
+    struct Behind {
+        float down;
+        float back;
+    };
+    static std::vector<Behind> behind(const Input& input);
 
    private:
     void aim(const Input& input, float& angle, float& sway) const;
     void shape(const Input& input);
+    bool tick(const Input& input);
 
     std::array<QVector3D, Nodes> m_nodes;
     float m_angle = 6;
@@ -78,7 +87,10 @@ class Cloth {
     float m_sway = 0;
     float m_swaySpeed = 0;
     float m_curl = 0;
-    float m_clear = 0;
+    float m_hem = 0;      // the sway of the bottom edge, which follows the top a moment late
+    float m_owed = 0;
+    bool m_moving = false;
+    std::vector<Behind> m_behind;
     float m_clock = 0;
     bool m_started = false;
 };
