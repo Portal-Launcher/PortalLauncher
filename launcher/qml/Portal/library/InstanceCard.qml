@@ -45,7 +45,7 @@ Item {
     readonly property string stampText: {
         if (instance === null)
             return ""
-        if (instance.launching && instance.stage.length > 0)
+        if ((instance.launching || instance.fetching === true) && instance.stage.length > 0)
             return instance.stage
         return instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("New")
     }
@@ -219,7 +219,7 @@ Item {
 
     // Launch progress along the bottom edge of the cover
     Loader {
-        active: card.instance !== null && card.instance.launching
+        active: card.instance !== null && (card.instance.launching || card.instance.fetching === true)
         x: 1
         y: card.coverHeight - 2
         sourceComponent: Rectangle {

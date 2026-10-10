@@ -556,6 +556,7 @@ FocusScope {
                 tint: tab.host.tint
                 compact: tab.compact
                 metric: tab.metric
+                showOrigin: view.originVaries && view.groupBy !== "origin"
                 expanded: tab.openId === slot.modelData.fileId
                 selected: tab.selection[slot.modelData.fileId] === true
                 selecting: tab.selectionCount > 0
@@ -566,6 +567,11 @@ FocusScope {
                 onExpandRequested: tab.toggleOpen(slot.index)
                 onJumpRequested: fileId => tab.reveal(fileId)
                 onVersionRequested: tab.changeVersion(slot.modelData)
+                onRemoveRequested: {
+                    tab.clearSelection()
+                    tab.cursor = slot.index
+                    tab.removeSelected()
+                }
                 onMenuRequested: (x, y) => tab.showMenu(slot.index, rowItem, x, y)
                 onUpdateRequested: tab.content.update([slot.modelData])
                 onSwitched: on => tab.content.setEnabled([slot.modelData], on)

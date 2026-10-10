@@ -23,6 +23,7 @@
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
+#include "InstancePackNotes.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
 #include "ShellApp.h"
@@ -90,6 +91,7 @@ void registerBackend()
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
+    qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
     qmlRegisterSingletonType<Feed>(uri, 1, 0, "Feed", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->feed() : nullptr); });

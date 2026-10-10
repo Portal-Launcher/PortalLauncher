@@ -10,6 +10,7 @@
 #include <cmath>
 
 #include "ui/shell/InstancePackArt.h"
+#include "ui/shell/InstancePackNotes.h"
 #include "ui/shell/InstancePoster.h"
 
 using Portal::PackArt;
@@ -255,8 +256,21 @@ class InstancePolishTest : public QObject {
         QCOMPARE(found.author, QStringLiteral("ATMTeam, whatthedrunk"));
         QCOMPARE(found.page, QStringLiteral("https://www.curseforge.com/minecraft/modpacks/all-the-mods-10"));
     }
+    void packNotesFindTheFileOfAVersion()
+    {
+        QJsonArray files;
+        files.append(QJsonObject{ { "id", 7001 }, { "displayName", "Homestead 1.4.0" }, { "fileName", "Homestead-1.4.0.zip" } });
+        files.append(QJsonObject{ { "id", 6990 }, { "displayName", "Homestead 1.3.7" }, { "fileName", "Homestead-1.3.7.zip" } });
+        files.append(QJsonObject{ { "id", 6800 }, { "displayName", "Server pack" }, { "fileName", "Homestead-Server-1.3.7.zip" } });
+        const QByteArray listing = QJsonDocument(QJsonObject{ { "data", files } }).toJson();
+        QCOMPARE(Portal::InstancePackNotes::flameFileFor(listing, QStringLiteral("1.4.0")), 7001);
+        // The newest file that carries the name, which is the pack itself rather than its server files.
+        QCOMPARE(Portal::InstancePackNotes::flameFileFor(listing, QStringLiteral("1.3.7")), 6990);
+        QCOMPARE(Portal::InstancePackNotes::flameFileFor(listing, QStringLiteral("2.0")), 0);
+        QCOMPARE(Portal::InstancePackNotes::flameFileFor(listing, QString()), 0);
+        QCOMPARE(Portal::InstancePackNotes::flameFileFor("not json", QStringLiteral("1.4.0")), 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(InstancePolishTest)
-
 #include "InstancePolish_test.moc"

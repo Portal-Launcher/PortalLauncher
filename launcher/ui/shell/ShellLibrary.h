@@ -71,8 +71,9 @@ class Library : public ItemSource {
     QColor artColor(const QString& art) const { return m_artColors.value(art); }
     bool screenshotCovers() const;
 
-    // What an icon is like, for the cover that is composed from it: its own size in
-    // pixels and the colours it is made of. Read once per icon, the first time a card asks.
+    // What an icon is like, for the cover that is composed from it: its own size in pixels and the
+    // colours it is made of. Drawing an icon to find out can take a while, so it is done on another
+    // thread the first time a card asks and written down; until the answer is in, the facts are empty.
     struct IconFacts {
         int native = 0;
         QList<QColor> swatches;
@@ -99,6 +100,9 @@ class Library : public ItemSource {
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
+    // Fetches everything the instance needs to start (the game, its libraries, its assets, the loader)
+    // now, so the first launch does not wait for it. The instance says how far along it is.
+    Q_INVOKABLE void downloadGameFiles(QObject* instance);
     Q_INVOKABLE void togglePinned(QObject* instance);
     // To the recycle bin, so it can be undone. When the bin will not take it nothing
     // is deleted: `removeBlocked` asks the person, and removeForGood is the answer.
@@ -152,6 +156,9 @@ class Library : public ItemSource {
     void leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts);
     void touch();
     void touchSoon();
+    void announce();
+    // How long to wait before the next announcement, at least `least` ms.
+    int breather(int least) const;
     void finishCreating();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
@@ -163,6 +170,7 @@ class Library : public ItemSource {
     CoverPicker m_covers;
     QHash<QString, QColor> m_artColors;
     QHash<QString, IconFacts> m_iconFacts;
+    QSet<QString> m_iconAsked;
     PackArt* m_packArt;
     // Runs a little after the instances are in: asks about the packs whose answer has gone stale.
     QTimer m_packTimer;
@@ -189,6 +197,8 @@ class Library : public ItemSource {
     QTimer m_touchTimer;
     QTimer m_detailsTimer;
     int m_revision = 0;
+    // What the last `changed` took everybody who listens, in ms.
+    int m_changeCostMs = 0;
     bool m_creating = false;
     QString m_createdId;
     // What the instance being made gets once it exists.

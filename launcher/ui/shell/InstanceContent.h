@@ -320,6 +320,8 @@ class InstanceContent : public QObject {
     std::optional<GoodSets::Set> goodSetBefore(double when) const;
     QList<GoodSets::Step> stepsTo(const QString& snapshotId) const;
 
+    // Release notes as plain words: one site writes them in Markdown, the other in HTML.
+    static QString plainNotes(const QString& notes);
     // The parts of the loading that do not need the launcher, for tests.
     static QString loaderMismatch(unsigned loaderFlags, unsigned instanceFlags);
     // The loaders a mod may be built for to run on this loader, as ModPlatform flags.
@@ -466,6 +468,9 @@ class InstanceContentView : public QAbstractListModel {
     Q_PROPERTY(QString groupBy READ groupBy WRITE setGroupBy NOTIFY groupByChanged)
     // The headings shown, in order: [{ key, count }].
     Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+    // True when some files of this kind came with the pack and some were added later. Only then is
+    // "added by you" worth a mark on a row; when every row would carry it, it says nothing.
+    Q_PROPERTY(bool originVaries READ originVaries NOTIFY originVariesChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int matchCount READ count NOTIFY countChanged)
     Q_PROPERTY(QVariantMap filterCounts READ filterCounts NOTIFY filterCountsChanged)
@@ -543,6 +548,7 @@ class InstanceContentView : public QAbstractListModel {
     QString groupBy() const { return m_query.groupBy; }
     void setGroupBy(const QString& groupBy);
     QVariantList sections() const { return m_sections; }
+    bool originVaries() const { return m_originVaries; }
     QVariantMap filterCounts() const { return m_counts; }
     // The row a file is on, or -1.
     Q_INVOKABLE int rowOf(QObject* item) const;
@@ -555,6 +561,7 @@ class InstanceContentView : public QAbstractListModel {
     void sortChanged();
     void groupByChanged();
     void sectionsChanged();
+    void originVariesChanged();
     void countChanged();
     // The rows were reshuffled, added to or cut: whatever the page remembers by position is stale.
     void arranged();
@@ -571,6 +578,7 @@ class InstanceContentView : public QAbstractListModel {
     QList<ContentItem*> m_rows;
     QStringList m_heads;
     QVariantList m_sections;
+    bool m_originVaries = false;
     QVariantMap m_counts;
     QTimer m_timer;
 };

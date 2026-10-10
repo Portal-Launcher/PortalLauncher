@@ -2,6 +2,7 @@
 #include "ShellLibrary.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
@@ -36,6 +37,8 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "ShellNotice.h"
+#include "tasks/SequentialTask.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -146,10 +149,14 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     });
 
     connect(APPLICATION->icons(), &IconList::iconUpdated, this, [this](const QString& key) {
-        if (key.isEmpty())
-            m_iconFacts.clear();
-        else
-            m_iconFacts.remove(key);
+        // What was worked out about the old picture goes, here and in what is kept between runs.
+        const QStringList gone = key.isEmpty() ? m_iconFacts.keys() : QStringList{ key };
+        for (const QString& each : gone) {
+            m_iconFacts.remove(each);
+            m_iconAsked.remove(each);
+            if (!m_store->value(QStringLiteral("iconFacts:") + each).isUndefined())
+                m_store->setValue(QStringLiteral("iconFacts:") + each, QJsonValue());
+        }
         // An empty key means "everything changed".
         for (InstanceItem* item : m_items) {
             if (key.isEmpty() || item->iconKey() == key)
@@ -222,7 +229,7 @@ void Library::rebuild()
     if (!added.isEmpty())
         m_packTimer.start();
     m_revision++;
-    emit changed();
+    announce();
     emit runningChanged();
 }
 
@@ -233,7 +240,7 @@ void Library::rowsArrived()
     if (loaded())
         rebuild();
     else if (!m_fillTimer.isActive())
-        m_fillTimer.start();
+        m_fillTimer.start(breather(120));
 }
 
 bool Library::loaded() const
@@ -241,21 +248,40 @@ bool Library::loaded() const
     return APPLICATION->instances()->isLoaded();
 }
 
+// Tells everybody the library changed, and notes what that cost. Whoever listens decides the cost
+// (a page that lists every instance redoes its list), and with a thousand instances it can be a
+// large part of a second. The next announcements are spaced by what the last one took, so however
+// many changes arrive, listening to them never takes more than a fifth of the time.
+void Library::announce()
+{
+    QElapsedTimer cost;
+    cost.start();
+    emit changed();
+    m_changeCostMs = static_cast<int>(std::min<qint64>(cost.elapsed(), 2000));
+}
+
+int Library::breather(int least) const
+{
+    return std::max(least, m_changeCostMs * 4);
+}
+
 void Library::touch()
 {
     m_revision++;
-    emit changed();
+    announce();
     emit invalidated();
 }
 
 void Library::touchSoon()
 {
-    m_touchTimer.start();
+    // Not restarted while it runs: a stream of changes must not push the announcement away for ever.
+    if (!m_touchTimer.isActive())
+        m_touchTimer.start(breather(0));
 }
 
 void Library::detailsArrived()
 {
-    m_detailsTimer.start();
+    m_detailsTimer.start(breather(150));
 }
 
 QList<Listed*> Library::items() const
@@ -368,16 +394,47 @@ const Library::IconFacts& Library::iconFacts(const QString& key)
     const auto known = m_iconFacts.constFind(key);
     if (known != m_iconFacts.constEnd())
         return known.value();
-    IconFacts facts;
-    const QMutexLocker locked(&iconLock());
-    const QIcon icon = APPLICATION->icons()->getIcon(key);
-    for (const QSize& size : icon.availableSizes())
-        facts.native = std::max(facts.native, std::max(size.width(), size.height()));
-    if (facts.native <= 0)
-        facts.native = icon.actualSize(QSize(256, 256)).width();
-    const int side = std::clamp(facts.native, 16, 64);
-    facts.swatches = Poster::swatches(icon.pixmap(QSize(side, side)).toImage());
-    return *m_iconFacts.insert(key, facts);
+    // Written down by an earlier run.
+    const QString storeKey = QStringLiteral("iconFacts:") + key;
+    const QJsonObject saved = m_store->value(storeKey).toObject();
+    if (saved.contains(QLatin1String("sw"))) {
+        IconFacts facts;
+        facts.native = saved.value(QLatin1String("native")).toInt();
+        facts.swatches = Poster::decode(saved.value(QLatin1String("sw")).toString());
+        return *m_iconFacts.insert(key, facts);
+    }
+    static const IconFacts none;
+    if (m_iconAsked.contains(key))
+        return none;
+    m_iconAsked.insert(key);
+    QPointer<Library> self(this);
+    (void)QtConcurrent::run([self, key, storeKey] {
+        IconFacts facts;
+        {
+            const QMutexLocker locked(&iconLock());
+            const QIcon icon = APPLICATION->icons()->getIcon(key);
+            for (const QSize& size : icon.availableSizes())
+                facts.native = std::max(facts.native, std::max(size.width(), size.height()));
+            if (facts.native <= 0)
+                facts.native = icon.actualSize(QSize(256, 256)).width();
+            const int side = std::clamp(facts.native, 16, 64);
+            facts.swatches = Poster::swatches(icon.pixmap(QSize(side, side)).toImage());
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, key, storeKey, facts] {
+                if (!self || !self->m_iconAsked.remove(key))
+                    return;
+                self->m_iconFacts.insert(key, facts);
+                self->m_store->setValue(storeKey, QJsonObject{ { QStringLiteral("native"), facts.native }, { QStringLiteral("sw"), Poster::encode(facts.swatches) } });
+                for (InstanceItem* item : std::as_const(self->m_items)) {
+                    if (item->iconKey() == key)
+                        item->iconFactsArrived();
+                }
+            },
+            Qt::QueuedConnection);
+    });
+    return none;
 }
 
 QVariantMap Library::posterFor(const QString& name, const QString& icon)
@@ -420,6 +477,53 @@ InstanceItem* Library::cast(QObject* object) const
 QObject* Library::byId(const QString& id) const
 {
     return m_byId.value(id);
+}
+
+void Library::downloadGameFiles(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item || !item->instance() || item->fetching())
+        return;
+    if (item->running() || item->launching()) {
+        say(QStringLiteral("info"), tr("%1 is starting").arg(item->name()), tr("Its files are fetched as part of that."));
+        return;
+    }
+    // The same rule the launcher has always had: Mojang's files are for people with an account.
+    if (!APPLICATION->accounts()->anyAccountIsValid()) {
+        say(QStringLiteral("warning"), tr("Sign in first"), tr("The game files can only be downloaded with a Microsoft account added."));
+        return;
+    }
+    const QList<Task::Ptr> steps = item->instance()->createUpdateTask();
+    if (steps.isEmpty()) {
+        say(QStringLiteral("success"), tr("Nothing to download"), tr("%1 has everything it needs.").arg(item->name()));
+        return;
+    }
+    auto* job = new SequentialTask(tr("Downloading the game files"));
+    for (const Task::Ptr& step : steps)
+        job->addTask(step);
+    QPointer<InstanceItem> guard(item);
+    const QString name = item->name();
+    item->setFetching(true, 0, tr("Getting ready"));
+    connect(job, &Task::progress, this, [guard](qint64 current, qint64 total) {
+        if (guard && guard->fetching())
+            guard->setFetching(true, total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0, guard->stage());
+    });
+    connect(job, &Task::status, this, [guard](const QString& status) {
+        if (guard && guard->fetching())
+            guard->setFetching(true, guard->progress(), status);
+    });
+    connect(job, &Task::finished, this, [job, guard, name] {
+        const bool ok = job->wasSuccessful();
+        const QString reason = job->failReason();
+        job->deleteLater();
+        if (guard)
+            guard->setFetching(false);
+        if (ok)
+            say(QStringLiteral("success"), tr("%1 is ready to play").arg(name), tr("Every game file it needs is on this PC."));
+        else
+            say(QStringLiteral("error"), tr("Could not download the files of %1").arg(name), reason.isEmpty() ? tr("Check the connection and try again.") : reason);
+    });
+    job->start();
 }
 
 void Library::launch(QObject* object, const QVariantMap& target)

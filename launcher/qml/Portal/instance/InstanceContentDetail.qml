@@ -19,6 +19,7 @@ Item {
     signal updateRequested()
     signal versionRequested()
     signal switched(bool on)
+    signal removeRequested()
 
     readonly property bool wide: width > 700
     readonly property real factsWidth: wide ? 300 : width - 32
@@ -203,9 +204,11 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     visible: panel.item !== null && (panel.item.trouble === "needsOff" || panel.item.trouble === "duplicate" || panel.look === "broken")
-                    text: panel.item && panel.item.trouble === "needsOff" ? qsTr("Turn it on") : qsTr("Turn this one off")
+                    text: panel.item && panel.item.trouble === "needsOff" ? qsTr("Turn it on") : panel.item && panel.item.trouble === "empty" ? qsTr("Remove it") : qsTr("Turn this one off")
                     onClicked: {
-                        if (panel.item.trouble === "needsOff") {
+                        if (panel.item.trouble === "empty") {
+                            panel.removeRequested()
+                        } else if (panel.item.trouble === "needsOff") {
                             const off = panel.needs.filter(n => !n.enabled).map(n => panel.content.byId(n.fileId))
                             panel.content.setEnabled(off, true)
                         } else {
@@ -245,8 +248,10 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
+                            width: Math.min(implicitWidth, 150)
                             text: panel.item ? panel.item.version : ""
                             role: "meta"
+                            font.capitalization: Font.MixedCase
                             color: Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -257,8 +262,10 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
+                            width: Math.min(implicitWidth, Math.max(80, updateColumn.width - 480))
                             text: panel.item ? panel.item.updateVersion : ""
                             role: "meta"
+                            font.capitalization: Font.MixedCase
                             color: panel.tint
                             anchors.verticalCenter: parent.verticalCenter
                         }

@@ -181,6 +181,13 @@ Item {
             tone: Theme.positive
             pulsing: true
         }
+        StatusPill {
+            visible: hero.instance !== null && hero.instance.fetching
+            anchors.verticalCenter: parent.verticalCenter
+            text: hero.instance ? qsTr("Downloading %1%").arg(Math.round(hero.instance.progress * 100)) : ""
+            tone: "#ffffff"
+            iconName: "download"
+        }
         Label {
             anchors.verticalCenter: parent.verticalCenter
             text: hero.instance ? hero.instance.mcVersion : ""
@@ -278,6 +285,13 @@ Item {
                     text: qsTr("Change version or loader")
                     iconName: "git-branch"
                     onTriggered: hero.changeGameRequested()
+                }
+                MenuItem {
+                    objectName: "instanceDownloadFiles"
+                    enabled: hero.instance !== null && !hero.instance.fetching && !hero.instance.running && !hero.instance.launching
+                    text: hero.instance && hero.instance.fetching ? qsTr("Downloading the game files") : qsTr("Download all game files now")
+                    iconName: "download"
+                    onTriggered: Library.downloadGameFiles(hero.instance)
                 }
                 MenuSeparator {}
                 MenuItem {

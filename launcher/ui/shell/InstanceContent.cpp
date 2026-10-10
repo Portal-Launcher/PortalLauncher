@@ -138,6 +138,8 @@ QString oneLine(QString text)
     return text.simplified();
 }
 
+}  // namespace
+
 // Release notes come as Markdown from one site and as HTML from the other. The page shows plain words.
 QString plainNotes(QString notes)
 {
@@ -152,6 +154,8 @@ QString plainNotes(QString notes)
         notes = notes.left(2400).trimmed() + QStringLiteral(" ...");
     return notes;
 }
+
+namespace {
 
 bool moveBack(const QString& from, const QString& to)
 {
@@ -221,6 +225,11 @@ void ContentItem::setUpdateVersion(const QString& version)
         return;
     m_d.updateVersion = version;
     emit changed();
+}
+
+QString InstanceContent::plainNotes(const QString& notes)
+{
+    return Portal::plainNotes(notes);
 }
 
 InstanceContent::InstanceContent(QObject* parent) : QObject(parent)
@@ -627,10 +636,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.origin = ContentFacts::fromPack(m_pack, relative, d.source == m_packSource ? d.project : QString()) ? QStringLiteral("pack") : QStringLiteral("added");
     }
     // A file with nothing in it is never going to load, whatever it is called.
-    if (info.isFile() && info.size() == 0) {
-        d.cannotRun = true;
-        d.issue = tr("This file is empty.");
-    }
+    d.cannotRun = info.isFile() && info.size() == 0;
 
     QStringList issues;
     // The game version the files say they were made for, against the instance's own.
@@ -673,8 +679,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.icon = ContentImageProvider::entryUrl(d.filePath, d.iconEntry);
     if (d.icon.isEmpty())
         d.icon = m_remoteIcons.value(d.filePath);
-    if (!issues.isEmpty())
-        d.issue = issues.join(QLatin1Char(' '));
+    d.issue = issues.join(QLatin1Char(' '));
 
     if (const auto* found = m_plan ? &m_plan->found : nullptr; found && found->contains(d.fileName)) {
         d.updateVersion = found->value(d.fileName)->newVersion;
@@ -1059,7 +1064,10 @@ void InstanceContent::relink()
     for (ContentItem* item : std::as_const(m_all)) {
         ContentItem::Ties ties;
         const QString key = item->fileId();
-        if (item->kind() == QLatin1String("mod")) {
+        if (item->size() == 0 && QFileInfo(item->filePath()).isFile()) {
+            ties.trouble = QStringLiteral("empty");
+            ties.troubleText = tr("The file is empty: its download did not finish. Remove it and add it again.");
+        } else if (item->kind() == QLatin1String("mod")) {
             ties.needs = links.needs.value(key);
             ties.neededBy = links.neededBy.value(key);
             ties.elsewhere = links.elsewhere.value(key);
@@ -2733,6 +2741,16 @@ void InstanceContentView::rebuild()
                              item->description(), item->source(), item->origin(), state != QLatin1String("on") && state != QLatin1String("off"),
                              item->lastUpdated(), item->order() });
         }
+    }
+    bool fromPack = false;
+    bool added = false;
+    for (const Entry& entry : std::as_const(entries)) {
+        fromPack = fromPack || entry.origin == QLatin1String("pack");
+        added = added || entry.origin == QLatin1String("added");
+    }
+    if ((fromPack && added) != m_originVaries) {
+        m_originVaries = fromPack && added;
+        emit originVariesChanged();
     }
     const Result result = arrange(entries, m_query);
     QList<ContentItem*> wanted;

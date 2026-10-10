@@ -61,6 +61,8 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(bool launching READ launching NOTIFY activityChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
+    // True while the game files are being fetched ahead of a launch; progress and stage then speak for that.
+    Q_PROPERTY(bool fetching READ fetching NOTIFY activityChanged)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
     Q_PROPERTY(QString shareRole READ shareRole NOTIFY changed)
     Q_PROPERTY(bool broken READ broken NOTIFY changed)
@@ -100,6 +102,8 @@ class InstanceItem : public QObject, public Listed {
     QString packProject() const;
     // The site has said something new about the pack.
     void packAnswered();
+    // The colours and size of the icon have been worked out.
+    void iconFactsArrived();
     // True while the cover is one of the default pictures rather than something chosen or a screenshot.
     bool usesDefaultCover() const override;
     // There are no stock pictures any more, so there is nothing to pick between.
@@ -117,6 +121,9 @@ class InstanceItem : public QObject, public Listed {
     bool pinned() const override;
     bool running() const { return m_gameUp; }
     bool launching() const { return m_busy && !m_gameUp; }
+    bool fetching() const { return m_fetching; }
+    // Called by Library while it downloads the game files: how far along, and when it is over.
+    void setFetching(bool on, double progress = 0, const QString& stage = QString());
     double progress() const { return m_progress; }
     QString stage() const { return m_stage; }
     int updateCount() const;
@@ -184,6 +191,7 @@ class InstanceItem : public QObject, public Listed {
     double m_created = 0;
     bool m_busy = false;
     bool m_gameUp = false;
+    bool m_fetching = false;
     double m_progress = 0;
     QString m_stage;
     int m_iconRevision = 0;

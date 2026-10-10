@@ -324,6 +324,22 @@ void InstanceHealth::rebuild()
                 continue;
             if (!item->name().isEmpty())
                 byName[item->name().toLower()].append(item);
+            // What the content list itself found wrong with one file: a mod it needs is off, or the file is empty.
+            if (item->trouble() == QLatin1String("needsOff")) {
+                problems.append(QVariantMap{ { "problemId", QStringLiteral("needs:") + item->fileId() },
+                                             { "kind", "needs" },
+                                             { "severity", "warning" },
+                                             { "title", tr("%1 will not load").arg(item->name()) },
+                                             { "detail", item->troubleText() },
+                                             { "fixLabel", tr("Turn it on") } });
+            } else if (item->trouble() == QLatin1String("empty")) {
+                problems.append(QVariantMap{ { "problemId", QStringLiteral("empty:") + item->fileId() },
+                                             { "kind", "empty" },
+                                             { "severity", "error" },
+                                             { "title", tr("%1 is an empty file").arg(item->fileName()) },
+                                             { "detail", item->troubleText() },
+                                             { "fixLabel", tr("Remove it") } });
+            }
             if (!item->issue().isEmpty())
                 wrong.append(item);
         }
@@ -429,6 +445,23 @@ void InstanceHealth::fix(const QString& problemId)
             say(QStringLiteral("success"), tr("%1 is turned off").arg(name), tr("Turn it back on from the Content tab, or undo it from History."));
             dismissCrash();
         }
+        return;
+    }
+    if (problemId.startsWith(QLatin1String("needs:")) || problemId.startsWith(QLatin1String("empty:"))) {
+        QObject* item = m_content->byId(problemId.mid(6));
+        if (!item)
+            return;
+        if (problemId.startsWith(QLatin1String("empty:"))) {
+            m_content->remove({ QVariant::fromValue(item) });
+        } else {
+            QVariantList off;
+            for (const QVariant& needed : m_content->related(item, QStringLiteral("needs"))) {
+                if (!needed.toMap().value(QStringLiteral("enabled")).toBool())
+                    off.append(QVariant::fromValue(m_content->byId(needed.toMap().value(QStringLiteral("fileId")).toString())));
+            }
+            m_content->setEnabled(off, true);
+        }
+        m_soon.start();
         return;
     }
     if (!problemId.startsWith(QLatin1String("duplicate:")))

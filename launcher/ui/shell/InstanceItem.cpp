@@ -261,6 +261,12 @@ void InstanceItem::packAnswered()
         coverMoved();
 }
 
+void InstanceItem::iconFactsArrived()
+{
+    emit changed();
+    coverMoved();
+}
+
 QString InstanceItem::packType() const
 {
     return m_instance && m_instance->isManagedPack() ? m_instance->getManagedPackType() : QString();
@@ -394,7 +400,8 @@ QColor InstanceItem::coverColor() const
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
-    return m_pack.swatches.isEmpty() ? QColor(Qt::transparent) : m_pack.swatches.first();
+    // Shown while the picture loads, with white text already on it: the picture's colour, deepened.
+    return m_pack.swatches.isEmpty() ? QColor(Qt::transparent) : poster().ground;
 }
 
 void InstanceItem::coverMoved()
@@ -541,6 +548,17 @@ void InstanceItem::markLaunchOver()
     if (m_instance && m_instance->isRunning())
         return;
     setActivity(false, false);
+}
+
+void InstanceItem::setFetching(bool on, double progress, const QString& stage)
+{
+    const bool moved = m_fetching != on;
+    m_fetching = on;
+    m_progress = on ? progress : 0;
+    m_stage = on ? stage : QString();
+    emit progressChanged();
+    if (moved)
+        emit activityChanged();
 }
 
 void InstanceItem::bumpIcon()

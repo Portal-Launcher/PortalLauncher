@@ -1602,6 +1602,8 @@ set(LAUNCHER_SOURCES
     ui/shell/InstancePackArt.h
     ui/shell/InstanceContentFacts.cpp
     ui/shell/InstanceContentFacts.h
+    ui/shell/InstancePackNotes.cpp
+    ui/shell/InstancePackNotes.h
 )
 
 if(WIN32)

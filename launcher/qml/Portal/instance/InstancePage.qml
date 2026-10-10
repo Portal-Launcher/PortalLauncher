@@ -33,7 +33,9 @@ Item {
     // Tabs lay their content out below fullInset and pin their toolbars at inset.
     readonly property real fullInset: heroFull + tabsHeight
     readonly property real inset: heroHeight + tabsHeight
-    readonly property Item currentTab: slots.itemFor(tab)
+    // `built` is read so that this is asked again when a tab finishes loading: looking a tab up goes
+    // through the repeater, which does not say when one of its loaders gets its item.
+    readonly property Item currentTab: slots.built >= 0 ? slots.itemFor(tab) : null
     readonly property real scrollY: currentTab ? Math.max(0, currentTab.scrollY) : 0
     property real heroHeight: Math.max(heroCompact, heroFull - scrollY)
     property bool settling: false
@@ -372,6 +374,8 @@ Item {
         anchors.fill: parent
         // Long lists scroll under the banner; nothing may show above the page.
         clip: true
+        // Counts every tab that comes or goes.
+        property int built: 0
 
         function itemFor(key) {
             for (let i = 0; i < repeater.count; i++) {
@@ -414,6 +418,7 @@ Item {
 
                 onWantedChanged: settle()
                 onStatusChanged: settle()
+                onItemChanged: slots.built++
                 onCurrentChanged: if (current) enter.restart()
                 onLoaded: {
                     if (current)
@@ -432,6 +437,97 @@ Item {
                     from: 0
                     to: 1
                     duration: Theme.normal
+                }
+            }
+        }
+    }
+
+    // What stands in for a tab that is still being built: the shape of what is coming, so the page
+    // under the banner is never an empty sheet, and what arrives lands where its stand-in was.
+    Loader {
+        id: standIn
+        y: page.fullInset + 20
+        x: page.gutter
+        width: page.usable
+        active: page.instance !== null && page.currentTab === null
+        sourceComponent: page.tab === "overview" ? overviewShape : listShape
+    }
+    Component {
+        id: overviewShape
+
+        Item {
+            readonly property bool wide: page.usable >= 780
+            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.58) : page.usable
+
+            Column {
+                width: parent.mainWidth
+                spacing: 16
+
+                Repeater {
+                    model: [108, 106, 134]
+
+                    Rectangle {
+                        required property int modelData
+                        width: parent.width
+                        height: modelData
+                        radius: Theme.radiusLg
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.line
+
+                        Skeleton { x: 16; y: 18; width: 16; height: 16; radius: 8 }
+                        Skeleton { x: 40; y: 21; width: 96; height: 10 }
+                        Skeleton { x: 16; y: 56; width: Math.min(280, parent.width - 60); height: 9 }
+                        Skeleton { x: 16; y: 76; width: Math.min(200, parent.width - 90); height: 8 }
+                    }
+                }
+            }
+            Column {
+                visible: parent.wide
+                x: parent.mainWidth + 16
+                width: page.usable - x
+                spacing: 16
+
+                Repeater {
+                    model: [102, 152, 180]
+
+                    Rectangle {
+                        required property int modelData
+                        width: parent.width
+                        height: modelData
+                        radius: Theme.radiusLg
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.line
+
+                        Skeleton { x: 16; y: 18; width: 16; height: 16; radius: 8 }
+                        Skeleton { x: 40; y: 21; width: 80; height: 10 }
+                        Skeleton { x: 16; y: 56; width: Math.min(160, parent.width - 60); height: 12 }
+                    }
+                }
+            }
+        }
+    }
+    Component {
+        id: listShape
+
+        Column {
+            y: 40
+            spacing: 20
+
+            Repeater {
+                model: 7
+
+                Row {
+                    required property int index
+                    spacing: 12
+                    Skeleton { width: 36; height: 36; radius: 8 }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 7
+                        Skeleton { width: 150 + (index * 53) % 130; height: 10 }
+                        Skeleton { width: 220 + (index * 71) % 180; height: 8 }
+                    }
                 }
             }
         }
@@ -505,6 +601,16 @@ Item {
     InstanceLightbox {
         id: lightbox
         shots: info.screenshots
+    }
+    // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
+    Connections {
+        target: info.screenshots
+        function onRemoved(name, undoable) {
+            if (undoable)
+                page.offerUndo(qsTr("Deleted %1").arg(name), () => info.screenshots.undoRemove())
+            else
+                App.toast("success", qsTr("Deleted %1").arg(name), "")
+        }
     }
 
     component LazyDialog: Loader {

@@ -22,6 +22,8 @@ Item {
     property bool expanded: false
     // Which fact the right-hand column follows: "added", "updated", "size" or "" for none.
     property string metric: ""
+    // Whether "added by you" is worth saying on this list (see the view).
+    property bool showOrigin: false
     property color tint: Theme.accentText
 
     signal picked(int modifiers)
@@ -32,6 +34,7 @@ Item {
     signal expandRequested()
     signal jumpRequested(string fileId)
     signal versionRequested()
+    signal removeRequested()
 
     readonly property int rowHeight: compact ? 34 : 56
     readonly property bool hot: hover.hovered || menuOpen
@@ -222,7 +225,7 @@ Item {
         Loader {
             id: marks
             anchors.verticalCenter: parent.verticalCenter
-            active: row.item !== null && (row.look === "broken" || row.look === "duplicate" || row.look === "warning" || row.item.pinned || row.item.origin === "added"
+            active: row.item !== null && (row.look === "broken" || row.look === "duplicate" || row.look === "warning" || row.item.pinned || (row.showOrigin && row.item.origin === "added")
                                           || row.item.side.length > 0 || row.item.channel.length > 0 || row.item.inUse || row.item.neededByCount > 0)
             visible: active
             width: active && item ? item.implicitWidth : 0
@@ -234,7 +237,7 @@ Item {
                     strong: true
                     iconName: "triangle-alert"
                     tone: row.look === "warning" ? Theme.warning : Theme.danger
-                    text: row.look === "broken" ? qsTr("Cannot run here") : row.look === "duplicate" ? qsTr("On twice")
+                    text: row.look === "broken" ? (row.item && row.item.trouble === "empty" ? qsTr("Empty file") : qsTr("Cannot run here")) : row.look === "duplicate" ? qsTr("On twice")
                         : row.item && row.item.trouble === "needsOff" ? qsTr("Missing a mod it needs") : qsTr("Other game version")
                 }
                 Mark {
@@ -245,7 +248,7 @@ Item {
                     text: row.item && row.item.kind === "shaderpack" ? qsTr("In use") : row.item && row.item.order >= 0 && row.compact === false ? qsTr("Selected in game") : qsTr("Selected")
                 }
                 Mark {
-                    visible: row.item !== null && row.item.origin === "added"
+                    visible: row.showOrigin && row.item !== null && row.item.origin === "added"
                     lifted: row.hot || row.expanded
                     iconName: "user-plus"
                     text: row.compact ? "" : qsTr("Added by you")
@@ -376,7 +379,8 @@ Item {
                         }
                         Label {
                             width: Math.min(implicitWidth, chip.width - 30)
-                            text: row.item ? row.item.updateVersion : ""
+                            // CurseForge names a version with a whole title; that goes in the tip and the details.
+                            text: !row.item ? "" : row.item.updateVersion.length <= 14 && row.item.updateVersion.indexOf(" ") < 0 ? row.item.updateVersion : qsTr("Update")
                             role: "meta"
                             color: row.tint
                             anchors.verticalCenter: parent.verticalCenter
@@ -458,6 +462,7 @@ Item {
             item.updateRequested.connect(row.updateRequested)
             item.versionRequested.connect(row.versionRequested)
             item.switched.connect(row.switched)
+            item.removeRequested.connect(row.removeRequested)
         }
     }
 }
