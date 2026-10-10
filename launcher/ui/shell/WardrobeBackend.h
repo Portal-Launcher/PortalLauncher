@@ -19,6 +19,8 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/skins/SkinList.h"
 #include "wardrobe/OutfitStore.h"
+#include "wardrobe/SkinImports.h"
+#include "wardrobe/SkinNotes.h"
 #include "wardrobe/WearTransport.h"
 
 class SkinDocument;
@@ -62,6 +64,9 @@ class WardrobeBackend : public QObject {
     // The skin the account wears is always among the saved ones (the skins list brings it back
     // if it is removed), so the page does not offer to delete it.
     Q_PROPERTY(bool accountSkinStays READ accountSkinStays CONSTANT)
+    // Skins found in other launchers on this PC, after scanOtherLaunchers(): { key, name, launcher, file, slim, have }.
+    Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)
+    Q_PROPERTY(bool scanning READ scanning NOTIFY foundChanged)
 
    public:
     explicit WardrobeBackend(App* app, QObject* parent = nullptr);
@@ -86,6 +91,8 @@ class WardrobeBackend : public QObject {
     QString unsavedSkinName() const { return m_editName; }
     bool canTieOutfits() const { return false; }
     bool accountSkinStays() const { return true; }
+    QVariantList found() const { return m_found; }
+    bool scanning() const { return m_scanning; }
 
     // Lookups the page uses.
     Q_INVOKABLE QVariant skinById(const QString& id) const;
@@ -103,6 +110,8 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE void discardUnsavedEdits();
     Q_INVOKABLE bool saveEdited(const QString& skinId, QObject* document);
     Q_INVOKABLE QVariant saveAsNew(QObject* document, const QString& name);
+    // Writes what is in the editor to a file of the person's choosing, without saving the skin itself.
+    Q_INVOKABLE void exportEdited(QObject* document, const QString& name);
 
     // Putting things on the account. Progress is in applying, applyProgress and applyStage.
     Q_INVOKABLE void wear(const QString& skinId, bool slim, const QString& capeId);
@@ -124,6 +133,25 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE QVariant duplicate(const QString& skinId);
     Q_INVOKABLE void remove(const QString& skinId);
     Q_INVOKABLE void exportSkin(const QString& skinId);
+    Q_INVOKABLE void setFavorite(const QString& skinId, bool on);
+    // Deletes several at once. They can be brought back with undoRemove while the launcher runs;
+    // skinsRemoved carries the token for that. Returns how many went.
+    Q_INVOKABLE int removeMany(const QStringList& skinIds);
+    Q_INVOKABLE void undoRemove(int token);
+
+    // Whatever is on the clipboard, if it can be a skin: a picture, a PNG file, a link or a player name.
+    // Returns "image", "file", "link", "name:<the name>" or "" when there was nothing to use.
+    Q_INVOKABLE QString paste();
+    // Text dropped on the page: a link is fetched, a player name is handed back as "name:<the name>".
+    Q_INVOKABLE QString addFromText(const QString& text);
+
+    // Looks for skins other launchers keep on this PC. Reads only. The answer lands in `found`.
+    Q_INVOKABLE void scanOtherLaunchers();
+    Q_INVOKABLE int importFound(const QStringList& keys);
+
+    // A picture of the figure, from SkinView.takePhoto.
+    Q_INVOKABLE QString savePhoto(const QImage& image, const QString& skinName, const QString& pose);
+    Q_INVOKABLE bool copyPhoto(const QImage& image);
 
     Q_INVOKABLE QVariant saveOutfit(const QString& name, const QString& skinId, bool slim, const QString& capeId);
     Q_INVOKABLE void renameOutfit(const QString& outfitId, const QString& name);
@@ -164,6 +192,9 @@ class WardrobeBackend : public QObject {
     void exported(const QVariant& skin, const QString& path);
     void editSaved(const QVariant& skin);
     void editsDiscarded();
+    void foundChanged();
+    void skinsRemoved(int token, const QStringList& names);
+    void photoSaved(const QString& path);
 
    private:
     struct WearJob {
@@ -212,8 +243,28 @@ class WardrobeBackend : public QObject {
     QNetworkReply* download(const QUrl& url, qint64 limit);
     bool scripted() const;
 
+    struct Removed {
+        QString name;
+        QByteArray png;
+        bool slim = false;
+        QString capeId;
+        QString url;
+        QString origin;
+        Wardrobe::SkinNotes::Note note;
+        QList<Wardrobe::Outfit> outfits;
+    };
+    QString takeText(const QString& text);
+    void foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins);
+
     App* m_app;
     Wardrobe::OutfitStore* m_store;
+    Wardrobe::SkinNotes* m_notes;
+    QHash<int, QList<Removed>> m_removed;
+    int m_removeToken = 0;
+    QVariantList m_found;
+    QHash<QString, Wardrobe::FoundSkin> m_foundSkins;
+    bool m_scanning = false;
+    int m_scanSerial = 0;
     MinecraftAccountPtr m_account;
     MinecraftAccountPtr m_blank;  // stands in for an account while there is none, so the skins still show
     bool m_hasAccount = false;
@@ -267,6 +318,9 @@ class WardrobeBackend : public QObject {
     Wardrobe::RecordingWear* m_double = nullptr;
     QVariantMap m_lastWear;
     QVariantMap m_lastLaunch;
+    QString m_importRoot;      // stands in for %APPDATA% when looking for other launchers
+    QVariantMap m_clipboard;   // stands in for the clipboard: { image } or { text }
+    QVariantMap m_lastCopy;
 #endif
 };
 

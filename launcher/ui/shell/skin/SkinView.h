@@ -17,9 +17,12 @@
 
 #pragma once
 
+#include "SkinBrush.h"
+#include "SkinCloth.h"
 #include "SkinDocument.h"
 #include "SkinFrame.h"
 #include "SkinPose.h"
+#include "SkinShell.h"
 
 #include <QElapsedTimer>
 #include <QPointer>
@@ -42,11 +45,15 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(SkinDocument* document READ document WRITE setDocument NOTIFY documentChanged)
     Q_PROPERTY(QUrl capeSource READ capeSource WRITE setCapeSource NOTIFY capeSourceChanged)
+    // With a brush, a press on the figure paints instead of turning it, and the brush is told what the pointer is over.
+    Q_PROPERTY(SkinBrush* brush READ brush WRITE setBrush NOTIFY brushChanged)
     Q_PROPERTY(bool slim READ slim WRITE setSlim NOTIFY slimChanged)
     Q_PROPERTY(QString pose READ pose WRITE setPose NOTIFY poseChanged)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(int restAfter READ restAfter WRITE setRestAfter NOTIFY restAfterChanged)
     Q_PROPERTY(bool resting READ resting NOTIFY restingChanged)
+    // Somebody is looking: the pointer is over the figure. Its motion does not settle while this holds.
+    Q_PROPERTY(bool attended READ attended WRITE setAttended NOTIFY attendedChanged)
     Q_PROPERTY(QStringList poses READ poses CONSTANT)
 
     Q_PROPERTY(qreal yaw READ yaw WRITE setYaw NOTIFY orbitChanged)
@@ -68,8 +75,21 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(bool showSleeves MEMBER m_showSleeves NOTIFY appearanceChanged)
     Q_PROPERTY(bool showPants MEMBER m_showPants NOTIFY appearanceChanged)
     Q_PROPERTY(bool showCape MEMBER m_showCape NOTIFY appearanceChanged)
-    Q_PROPERTY(bool showElytra MEMBER m_showElytra NOTIFY appearanceChanged)
-    Q_PROPERTY(bool floor MEMBER m_floor NOTIFY appearanceChanged)
+    Q_PROPERTY(bool showElytra READ showElytra WRITE setShowElytra NOTIFY elytraChanged)
+    Q_PROPERTY(bool elytraSpread READ elytraSpread WRITE setElytraSpread NOTIFY elytraChanged)
+    Q_PROPERTY(QColor wingColor READ wingColor WRITE setWingColor NOTIFY elytraChanged)
+    // Body parts taken off the figure, by key: head, body, rightArm, leftArm, rightLeg, leftLeg.
+    Q_PROPERTY(QStringList hiddenParts READ hiddenParts WRITE setHiddenParts NOTIFY hiddenPartsChanged)
+    Q_PROPERTY(bool floor MEMBER m_floor NOTIFY framingChanged)
+    // A wide, low floor in two steps instead of the small pedestal.
+    Q_PROPERTY(bool stage MEMBER m_stage NOTIFY framingChanged)
+    Q_PROPERTY(qreal floorRadius MEMBER m_floorRadius NOTIFY appearanceChanged)
+    Q_PROPERTY(qreal floorInner MEMBER m_floorInner NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor floorStepColor MEMBER m_floorStepColor NOTIFY appearanceChanged)
+    Q_PROPERTY(QColor glowColor MEMBER m_glowColor NOTIFY appearanceChanged)
+    // Pixels at the top and bottom of the item that other things sit on. The figure is framed in what is left.
+    Q_PROPERTY(qreal insetTop MEMBER m_insetTop NOTIFY framingChanged)
+    Q_PROPERTY(qreal insetBottom MEMBER m_insetBottom NOTIFY framingChanged)
     Q_PROPERTY(bool shadow MEMBER m_shadow NOTIFY appearanceChanged)
     Q_PROPERTY(QColor floorColor MEMBER m_floorColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor floorSideColor MEMBER m_floorSideColor NOTIFY appearanceChanged)
@@ -104,6 +124,8 @@ class SkinView : public QQuickRhiItem {
     void setSource(const QUrl& source);
     SkinDocument* document() const { return m_document; }
     void setDocument(SkinDocument* document);
+    SkinBrush* brush() const { return m_brush; }
+    void setBrush(SkinBrush* brush);
     QUrl capeSource() const { return m_capeSource; }
     void setCapeSource(const QUrl& source);
     bool slim() const { return m_slim; }
@@ -115,6 +137,16 @@ class SkinView : public QQuickRhiItem {
     int restAfter() const { return m_restAfter; }
     void setRestAfter(int milliseconds);
     bool resting() const { return m_resting; }
+    bool attended() const { return m_attended; }
+    void setAttended(bool attended);
+    bool showElytra() const { return m_showElytra; }
+    void setShowElytra(bool show);
+    bool elytraSpread() const { return m_elytraSpread; }
+    void setElytraSpread(bool spread);
+    QColor wingColor() const { return m_wingColor; }
+    void setWingColor(const QColor& color);
+    QStringList hiddenParts() const { return m_hiddenParts; }
+    void setHiddenParts(const QStringList& parts);
     QStringList poses() const { return SkinKit::poseNames(); }
 
     qreal yaw() const { return m_yaw; }
@@ -149,16 +181,27 @@ class SkinView : public QQuickRhiItem {
     Q_INVOKABLE void zoomBy(qreal factor);
     // Tells the view somebody is here: ambient motion that had settled starts again.
     Q_INVOKABLE void poke();
+    // How many pictures this view has drawn so far. A view at rest stops counting.
+    Q_INVOKABLE int framesDrawn() const { return m_framesDrawn; }
+    // Draws what the view shows now (skin, pose, angle and zoom, no floor) into a picture
+    // of this size with nothing behind the figure. Answers with photoTaken.
+    Q_INVOKABLE void takePhoto(int width, int height, const QString& purpose = QString());
 
    signals:
     void sourceChanged();
     void documentChanged();
     void capeSourceChanged();
+    void brushChanged();
     void slimChanged();
     void poseChanged();
     void pausedChanged();
     void restAfterChanged();
     void restingChanged();
+    void attendedChanged();
+    void elytraChanged();
+    void hiddenPartsChanged();
+    void framingChanged();
+    void photoTaken(const QImage& image, const QString& purpose);
     void orbitChanged();
     void homeChanged();
     void interactiveChanged();
@@ -179,6 +222,8 @@ class SkinView : public QQuickRhiItem {
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseUngrabEvent() override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void hoverMoveEvent(QHoverEvent* event) override;
+    void hoverLeaveEvent(QHoverEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry) override;
     void itemChange(ItemChange change, const ItemChangeData& value) override;
@@ -195,10 +240,24 @@ class SkinView : public QQuickRhiItem {
     void rebuild() const;
     void takeFrame(SkinFrame& frame, SkinUploads& uploads);
 
+    struct Hit {
+        int box = -1;
+        SkinKit::Face face = SkinKit::Front;
+        QPoint texel;
+    };
+    bool hitAt(qreal x, qreal y, int target, Hit& hit) const;
+    int brushTarget(bool pickOnly) const;
+    void brushOver(const QPointF& position);
+
     void loadSkin();
     void loadCape();
-    void showSkin(const QImage& image, bool crossFade);
+    void showSkin(const QImage& image, bool arrive);
     void showCape(const QImage& image);
+    void dressBack();
+    void stepCloth(float seconds, bool& busy);
+    void fillFrame(SkinFrame& frame) const;
+    SkinKit::Camera camera(const QSizeF& size, bool framed) const;
+    bool wingsOut() const;
     void documentEdited();
     void setStatus(Status status);
     void endDrag(bool fling);
@@ -211,8 +270,15 @@ class SkinView : public QQuickRhiItem {
     QUrl m_source;
     QUrl m_capeSource;
     QPointer<SkinDocument> m_document;
+    QPointer<SkinBrush> m_brush;
+    bool m_brushDown = false;
+    int m_cursorShown = -1;
     QImage m_skinImage;
     QImage m_capeImage;
+    SkinKit::LookPtr m_wearing;
+    bool m_figure = false;       // there is something to draw yet
+    bool m_wingsPlain = false;   // the wings wear the made-up texture, not the cape's
+    bool m_wingsWereOut = false;
     SkinUploads m_pending;
     int m_skinSerial = 0;
     int m_capeSerial = 0;
@@ -248,7 +314,6 @@ class SkinView : public QQuickRhiItem {
     qreal m_minimumZoom = 0.8;
     qreal m_maximumZoom = 2.5;
     float m_spin = 0;  // degrees per second, carried after a release
-    float m_turnRate = 0;
 
     struct Glide {
         bool active = false;
@@ -279,12 +344,15 @@ class SkinView : public QQuickRhiItem {
     QVector2D m_look;
     QVector2D m_lookSpeed;
 
-    float m_capeLift = 6;
-    float m_capeLiftSpeed = 0;
-    float m_capeSide = 0;
-    float m_capeSideSpeed = 0;
+    mutable SkinKit::Cloth m_cloth;
+    mutable SkinKit::Rig m_rig;
+    float m_wings = 0;
+    float m_wingsSpeed = 0;
+    // A small turn the figure makes as a new skin arrives, and the spring that brings it back.
+    float m_flourish = 0;
+    float m_flourishSpeed = 0;
 
-    float m_skinFade = 1;
+    float m_arrival = 1;
     float m_capeFade = 1;
     int m_fadeDuration = 160;
     // Off for views that get handed a different skin while recycled in a list:
@@ -297,7 +365,20 @@ class SkinView : public QQuickRhiItem {
     bool m_showPants = true;
     bool m_showCape = true;
     bool m_showElytra = false;
+    bool m_elytraSpread = false;
+    QColor m_wingColor = QColor(0x8a, 0x86, 0x9c);
+    QStringList m_hiddenParts;
+    std::array<bool, 6> m_hidden{};
+    bool m_attended = false;
+    int m_framesDrawn = 0;
     bool m_floor = false;
+    bool m_stage = false;
+    qreal m_floorRadius = 12.5;
+    qreal m_floorInner = 10.8;
+    qreal m_insetTop = 0;
+    qreal m_insetBottom = 0;
+    QColor m_floorStepColor = QColor(0x15, 0x12, 0x1e);
+    QColor m_glowColor = QColor(255, 255, 255, 200);
     bool m_shadow = true;
     bool m_grid = false;
     QColor m_floorColor = QColor(0x1b, 0x17, 0x26);

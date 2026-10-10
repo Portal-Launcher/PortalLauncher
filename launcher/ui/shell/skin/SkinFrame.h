@@ -18,6 +18,7 @@
 #pragma once
 
 #include "SkinGeometry.h"
+#include "SkinShell.h"
 
 #include <QColor>
 #include <QImage>
@@ -25,31 +26,33 @@
 #include <QPointF>
 #include <QRectF>
 #include <QSizeF>
-#include <QVector4D>
 
 #include <array>
+#include <vector>
 
 // Everything the render thread needs to draw one frame. The view fills it in
 // on the GUI thread; the renderer only ever sees its own copy.
 struct SkinFrame {
+    enum Floor { NoFloor, Pedestal, Stage };
+
     QMatrix4x4 projection;
     QMatrix4x4 view;
     std::array<QMatrix4x4, SkinKit::PartCount> parts;
-    QVector4D feet;
-    float planted[2] = { 1, 1 };
 
-    bool slim = false;
     bool hat = true;
     bool jacket = true;
     bool sleeves = true;
     bool pants = true;
     bool cape = false;
     bool elytra = false;
-    bool floor = false;
     bool shadow = true;
-    bool figure = true;  // false draws the pedestal and shadow alone
+    bool figure = true;  // false draws the floor and shadow alone
+    // Body parts taken off so a brush can reach what is behind them. Head, body, arms, legs.
+    std::array<bool, 6> hidden{};
+    int floor = NoFloor;
 
-    float skinFade = 1;
+    // A change of skin: 0 as the new one starts to arrive, 1 once it is all there.
+    float arrival = 1;
     float capeFade = 1;
     float grid = 0;
     QRectF cursor;
@@ -57,18 +60,24 @@ struct SkinFrame {
     QRectF highlight;
 
     QColor floorTop;
+    QColor floorStep;
     QColor floorSide;
     QColor floorLine;
     QColor shadowColor;
     QColor rimColor;
+    QColor glowColor = QColor(255, 255, 255);
     float floorRadius = 12.5f;
+    float floorInner = 10.8f;
     float floorThickness = 1.6f;
+
+    // The cape for this frame, already bent by its cloth. Empty when there is none.
+    std::vector<SkinKit::Vertex> cloth;
 };
 
-// Textures that changed since the last frame. Null images mean no change.
+// What changed since the last frame. A null look or image means no change.
 struct SkinUploads {
-    QImage skin;
-    bool skinCrossFade = false;
+    SkinKit::LookPtr look;
+    bool dissolve = false;  // the look replaces the one showing, a texel at a time
     QImage cape;
     bool capeCrossFade = false;
 };
@@ -77,18 +86,24 @@ namespace SkinKit {
 
 constexpr float FieldOfView = 30.0f;
 
-// Where the camera stands. Distances are chosen so the whole figure, and its
-// pedestal when there is one, fits both ways at zoom 1.
+// Where the camera stands. The distance is chosen so a figure `tall` by `wide`
+// fits both ways at zoom 1, inside whatever the insets leave of the picture.
 struct Camera {
     float yaw = 0;
     float pitch = 0;
     float zoom = 1;
     QPointF pan;
-    bool floor = false;
-    bool spread = false;  // arms held out, which is half again as wide
+    float tall = 36.5f;
+    float wide = 19.5f;
+    float mid = 16.1f;   // the height the camera looks at
+    float top = 0;       // pixels at the top and bottom that belong to something else
+    float bottom = 0;
 };
 
 // Fills in the projection and view of a frame and returns the distance from the figure.
 float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size);
+
+// A wing texture for an elytra shown without a cape to take its pattern from.
+QImage plainWings(const QColor& tone);
 
 }  // namespace SkinKit

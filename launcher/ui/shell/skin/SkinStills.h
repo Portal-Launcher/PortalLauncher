@@ -26,6 +26,10 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <functional>
+
+#include "SkinFrame.h"
+
 // Skins as pictures. A list of hundreds of figures cannot each be a live 3D
 // view, so each one is drawn once by the same renderer into an image at the
 // size it is shown, kept by what the skin looks like, and handed to an
@@ -58,6 +62,11 @@ struct StillSpec {
     QString id() const;
     static StillSpec fromId(const QString& id);
 };
+
+// Draws one frame exactly as given into a picture of `pixels`, off screen, and hands it
+// to `done` on the GUI thread (a null image when it could not be drawn). `back` is the
+// cape or wing texture the frame needs, null for none.
+void drawPhoto(const SkinFrame& frame, const LookPtr& look, const QImage& back, const QSize& pixels, std::function<void(const QImage&)> done);
 
 }  // namespace SkinKit
 

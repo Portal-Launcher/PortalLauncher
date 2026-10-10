@@ -132,7 +132,6 @@ T.Popup {
                 id: elytraBox
                 objectName: "layerElytra"
                 width: parent.width
-                enabled: popup.owner ? popup.owner.hasCape : false
                 text: qsTr("Elytra")
                 checked: popup.owner ? popup.owner.showElytra : false
                 onToggled: {
@@ -143,10 +142,18 @@ T.Popup {
                     popup.rebind()
                 }
             }
+            CheckBox {
+                objectName: "layerWings"
+                width: parent.width
+                enabled: popup.owner ? popup.owner.showElytra : false
+                text: qsTr("Wings spread")
+                checked: popup.owner ? popup.owner.spreadWings : false
+                onToggled: popup.owner.spreadWings = checked
+            }
             Label {
                 visible: popup.owner ? !popup.owner.hasCape : false
                 width: parent.width
-                text: qsTr("Pick a cape to see it here. An elytra takes its pattern from the cape.")
+                text: qsTr("Pick a cape to see it here. An elytra takes its pattern from the cape, and is plain without one.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap

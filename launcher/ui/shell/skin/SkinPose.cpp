@@ -24,6 +24,17 @@ namespace SkinKit {
 
 namespace {
 
+struct Named {
+    Pose pose;
+    const char* name;
+};
+
+const Named names[] = {
+    { Pose::Stand, "stand" }, { Pose::Idle, "idle" },     { Pose::Walk, "walk" }, { Pose::Run, "run" },
+    { Pose::Wave, "wave" },   { Pose::Look, "look" },     { Pose::Crouch, "crouch" }, { Pose::Sit, "sit" },
+    { Pose::Swim, "swim" },   { Pose::Fly, "fly" },       { Pose::Spread, "spread" },
+};
+
 float lerp(float a, float b, float t)
 {
     return a + (b - a) * t;
@@ -55,6 +66,18 @@ void breathe(Joints& j, float t)
     j.leftArm.setX(-std::sin(t * 1.27f) * 2.2f);
 }
 
+// The weight moving from one foot to the other. The hips go across and the legs
+// lean the other way by just enough to leave both feet where they are.
+void shiftWeight(Joints& j, float t)
+{
+    const float across = std::sin(t * 0.57f) * 0.42f + std::sin(t * 0.23f + 1.3f) * 0.18f;
+    const float keep = -qRadiansToDegrees(std::atan2(across, 12.0f));
+    j.sway = across;
+    j.rightLeg.setZ(keep);
+    j.leftLeg.setZ(keep);
+    j.body.setZ(-across * 1.6f);
+}
+
 void stride(Joints& j, float phase, float legs, float arms)
 {
     const float swing = std::cos(phase);
@@ -64,45 +87,39 @@ void stride(Joints& j, float phase, float legs, float arms)
     j.leftArm.setX(swing * arms);
 }
 
+// A sine that lingers at its ends, for a look that holds before it comes back.
+float linger(float phase)
+{
+    const float s = std::sin(phase);
+    return s * (1.5f - 0.5f * s * s);
+}
+
 }  // namespace
 
 Pose poseFromName(const QString& name)
 {
-    if (name == QLatin1String("idle"))
-        return Pose::Idle;
-    if (name == QLatin1String("walk"))
-        return Pose::Walk;
-    if (name == QLatin1String("run"))
-        return Pose::Run;
-    if (name == QLatin1String("wave"))
-        return Pose::Wave;
-    if (name == QLatin1String("spread"))
-        return Pose::Spread;
+    for (const Named& known : names) {
+        if (name == QLatin1String(known.name))
+            return known.pose;
+    }
     return Pose::Stand;
 }
 
 QString poseName(Pose pose)
 {
-    switch (pose) {
-        case Pose::Idle:
-            return QStringLiteral("idle");
-        case Pose::Walk:
-            return QStringLiteral("walk");
-        case Pose::Run:
-            return QStringLiteral("run");
-        case Pose::Wave:
-            return QStringLiteral("wave");
-        case Pose::Spread:
-            return QStringLiteral("spread");
-        default:
-            return QStringLiteral("stand");
+    for (const Named& known : names) {
+        if (known.pose == pose)
+            return QString::fromLatin1(known.name);
     }
+    return QStringLiteral("stand");
 }
 
 QStringList poseNames()
 {
-    return { QStringLiteral("stand"), QStringLiteral("idle"), QStringLiteral("walk"),
-             QStringLiteral("run"),   QStringLiteral("wave"), QStringLiteral("spread") };
+    QStringList out;
+    for (const Named& known : names)
+        out.append(QString::fromLatin1(known.name));
+    return out;
 }
 
 bool poseMoves(Pose pose)
@@ -120,9 +137,18 @@ Joints Joints::mix(const Joints& a, const Joints& b, float t)
     out.rightLeg = lerp(a.rightLeg, b.rightLeg, t);
     out.leftLeg = lerp(a.leftLeg, b.leftLeg, t);
     out.rise = lerp(a.rise, b.rise, t);
+    out.sway = lerp(a.sway, b.sway, t);
     out.breath = lerp(a.breath, b.breath, t);
     out.lean = lerp(a.lean, b.lean, t);
+    out.tip = lerp(a.tip, b.tip, t);
+    out.stoop = lerp(a.stoop, b.stoop, t);
+    out.drop = lerp(a.drop, b.drop, t);
+    out.legsBack = lerp(a.legsBack, b.legsBack, t);
     out.capeLift = lerp(a.capeLift, b.capeLift, t);
+    out.wings = lerp(a.wings, b.wings, t);
+    out.tall = lerp(a.tall, b.tall, t);
+    out.wide = lerp(a.wide, b.wide, t);
+    out.mid = lerp(a.mid, b.mid, t);
     return out;
 }
 
@@ -139,10 +165,12 @@ Joints evaluate(Pose pose, float t)
             j.leftArm.setZ(26);
             j.rightLeg.setZ(-7);
             j.leftLeg.setZ(7);
+            j.wide = 29.0f;
             break;
 
         case Pose::Idle:
             breathe(j, t);
+            shiftWeight(j, t);
             j.head = { std::sin(t * 0.83f) * 1.5f, std::sin(t * 0.41f) * 3.0f, 0 };
             j.body.setY(std::sin(t * 0.41f - 0.7f) * 1.8f);
             j.capeLift = 1.5f * std::sin(t * 1.9f - 1.4f);
@@ -170,15 +198,91 @@ Joints evaluate(Pose pose, float t)
             j.head = { -5.0f, -std::sin(phase) * 3.5f, 0 };
             j.lean = 9.0f;
             j.capeLift = 40.0f + std::cos(phase * 2) * 5.0f;
+            j.wide = 22.0f;
             break;
         }
 
         case Pose::Wave:
             breathe(j, t);
+            shiftWeight(j, t);
             j.rightArm = { -8.0f, 0, -(148.0f + std::sin(t * 8.5f) * 17.0f) };
             j.head = { -2.0f, std::sin(t * 0.5f) * 2.0f, 5.0f };
             j.body.setZ(1.4f);
             j.capeLift = 1.5f * std::sin(t * 1.9f - 1.4f);
+            j.wide = 23.0f;
+            break;
+
+        case Pose::Look: {
+            // A slow look over one shoulder, then the other. The head leads and the chest follows late.
+            const float phase = t * 0.95f;
+            breathe(j, t);
+            j.head = { -5.0f + 4.0f * std::sin(phase * 2.0f + 0.4f), linger(phase) * 46.0f, linger(phase) * 3.0f };
+            j.body.setY(linger(phase - 0.55f) * 15.0f);
+            j.rightArm.setX(linger(phase - 0.55f) * 6.0f);
+            j.leftArm.setX(-linger(phase - 0.55f) * 6.0f);
+            j.capeLift = 2.0f;
+            break;
+        }
+
+        case Pose::Crouch:
+            breathe(j, t);
+            j.stoop = 28.6f;
+            j.drop = 3.2f;
+            j.legsBack = 4.0f;
+            // The arms hang straight down from a bent back.
+            j.rightArm.setX(j.rightArm.x() - 23.0f);
+            j.leftArm.setX(j.leftArm.x() - 23.0f);
+            j.head = { 4.0f + std::sin(t * 0.7f) * 2.0f, std::sin(t * 0.45f) * 14.0f, 0 };
+            j.capeLift = 22.0f;
+            j.tall = 35.0f;
+            j.mid = 15.0f;
+            break;
+
+        case Pose::Sit:
+            breathe(j, t);
+            j.rise = -10.0f;
+            j.rightLeg = { -81.0f, 14.0f, 0 };
+            j.leftLeg = { -81.0f, -14.0f, 0 };
+            j.rightArm.setX(j.rightArm.x() - 34.0f);
+            j.leftArm.setX(j.leftArm.x() - 34.0f);
+            j.head = { -4.0f + std::sin(t * 0.6f) * 2.5f, std::sin(t * 0.37f) * 12.0f, 0 };
+            j.capeLift = -4.0f;
+            j.tall = 31.0f;
+            j.wide = 24.0f;
+            j.mid = 10.5f;
+            break;
+
+        case Pose::Swim: {
+            const float phase = t * 4.6f;
+            j.tip = 74.0f;
+            j.rise = 1.5f + std::sin(t * 1.7f) * 0.7f;
+            j.rightArm = { -172.0f + 46.0f * std::sin(phase), 0, -(10.0f + 12.0f * std::cos(phase)) };
+            j.leftArm = { -172.0f + 46.0f * std::sin(phase + 3.14159f), 0, 10.0f + 12.0f * std::cos(phase + 3.14159f) };
+            j.rightLeg.setX(17.0f * std::sin(phase * 1.5f));
+            j.leftLeg.setX(-17.0f * std::sin(phase * 1.5f));
+            j.body.setZ(std::sin(phase) * 5.0f);
+            j.head = { -58.0f, 0, -std::sin(phase) * 4.0f };
+            j.capeLift = 8.0f;
+            j.tall = 30.0f;
+            j.wide = 30.0f;
+            j.mid = 16.5f;
+            break;
+        }
+
+        case Pose::Fly:
+            j.tip = 68.0f;
+            j.rise = 3.0f + std::sin(t * 1.6f) * 0.9f;
+            j.wings = 1.0f;
+            j.body.setZ(std::sin(t * 0.8f) * 5.0f);
+            j.rightArm = { 14.0f, 0, -7.0f };
+            j.leftArm = { 14.0f, 0, 7.0f };
+            j.rightLeg.setX(std::sin(t * 2.1f) * 3.0f + 4.0f);
+            j.leftLeg.setX(-std::sin(t * 2.1f) * 3.0f + 4.0f);
+            j.head = { -52.0f, std::sin(t * 0.5f) * 8.0f, 0 };
+            j.capeLift = 4.0f;
+            j.tall = 34.0f;
+            j.wide = 62.0f;
+            j.mid = 18.0f;
             break;
     }
     return j;
@@ -190,7 +294,12 @@ Rig buildRig(const RigInput& in)
     Rig rig;
 
     QMatrix4x4 root;
-    root.translate(0, j.rise, 0);
+    root.translate(j.sway, j.rise, 0);
+    if (j.tip != 0) {
+        root.translate(0, 16, 0);
+        root.rotate(j.tip, 1, 0, 0);
+        root.translate(0, -16, 0);
+    }
 
     // Everything above the hips leans and twists together.
     QMatrix4x4 upper = root;
@@ -198,41 +307,44 @@ Rig buildRig(const RigInput& in)
     upper.rotate(j.lean, 1, 0, 0);
     upper.rotate(j.body.z(), 0, 0, 1);
     upper.rotate(j.body.y(), 0, 1, 0);
-    upper.translate(0, -12 + j.breath, 0);
+    upper.translate(0, -12 + j.breath - j.drop, 0);
 
-    rig.parts[Head] = hinge(upper, joint(Head, in.slim), j.head + QVector3D(in.lookPitch, in.lookYaw, 0));
-    rig.parts[Body] = hinge(upper, joint(Body, in.slim), {});
-    rig.parts[RightArm] = hinge(upper, joint(RightArm, in.slim), j.rightArm);
-    rig.parts[LeftArm] = hinge(upper, joint(LeftArm, in.slim), j.leftArm);
-    rig.parts[RightLeg] = hinge(root, joint(RightLeg, in.slim), j.rightLeg);
-    rig.parts[LeftLeg] = hinge(root, joint(LeftLeg, in.slim), j.leftLeg);
+    // A crouch bends the torso from the neck and leaves the head level.
+    QMatrix4x4 torso = upper;
+    if (j.stoop != 0) {
+        torso.translate(0, 24, 0);
+        torso.rotate(j.stoop, 1, 0, 0);
+        torso.translate(0, -24, 0);
+    }
+    QMatrix4x4 neck = upper;
+    neck.translate(0, -j.drop * 0.3f, 0);
 
-    // The cape hangs from the shoulders, turned around so its face looks backward.
-    QMatrix4x4 cape = upper;
-    cape.translate(joint(Cape, in.slim));
-    cape.rotate(in.capeLift, 1, 0, 0);
-    cape.rotate(in.capeSide, 0, 0, 1);
-    cape.rotate(180, 0, 1, 0);
-    rig.parts[Cape] = cape;
+    const QVector3D back(0, 0, -j.legsBack);
+    rig.parts[Head] = hinge(neck, joint(Head, in.slim), j.head + QVector3D(in.lookPitch, in.lookYaw, 0));
+    rig.parts[Body] = hinge(torso, joint(Body, in.slim), {});
+    rig.parts[RightArm] = hinge(torso, joint(RightArm, in.slim), j.rightArm);
+    rig.parts[LeftArm] = hinge(torso, joint(LeftArm, in.slim), j.leftArm);
+    rig.parts[RightLeg] = hinge(root, joint(RightLeg, in.slim) + back, j.rightLeg);
+    rig.parts[LeftLeg] = hinge(root, joint(LeftLeg, in.slim) + back, j.leftLeg);
+    rig.shoulders = rig.parts[Body];
 
-    const float open = 15.0f + std::max(0.0f, in.capeLift - 6.0f) * 0.5f;
-    const float tilt = 15.0f + std::max(0.0f, in.capeLift - 6.0f) * 0.35f;
-    QMatrix4x4 left = upper;
+    // The cape is cloth and is built in the figure's own space, so its matrix does nothing.
+    rig.parts[Cape] = QMatrix4x4();
+
+    // Folded, the wings hang down the back in a narrow V, the way the game holds them. Spread, they reach out level.
+    const float spread = std::clamp(std::max(j.wings, in.wings), 0.0f, 1.0f);
+    const float open = lerp(15.0f, 88.0f, spread);
+    const float tilt = lerp(15.0f, 20.0f, spread);
+    QMatrix4x4 left = torso;
     left.translate(joint(LeftWing, in.slim));
     left.rotate(open, 0, 0, 1);
     left.rotate(tilt, 1, 0, 0);
     rig.parts[LeftWing] = left;
-    QMatrix4x4 right = upper;
+    QMatrix4x4 right = torso;
     right.translate(joint(RightWing, in.slim));
     right.rotate(-open, 0, 0, 1);
     right.rotate(tilt, 1, 0, 0);
     rig.parts[RightWing] = right;
-
-    const QVector3D rightSole = rig.parts[RightLeg].map(QVector3D(0, -12, 0));
-    const QVector3D leftSole = rig.parts[LeftLeg].map(QVector3D(0, -12, 0));
-    rig.feet = { rightSole.x(), rightSole.z(), leftSole.x(), leftSole.z() };
-    rig.planted[0] = std::clamp(1.0f - rightSole.y() / 3.0f, 0.0f, 1.0f);
-    rig.planted[1] = std::clamp(1.0f - leftSole.y() / 3.0f, 0.0f, 1.0f);
     return rig;
 }
 

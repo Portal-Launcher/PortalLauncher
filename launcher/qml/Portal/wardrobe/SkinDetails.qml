@@ -3,8 +3,8 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// Everything about the skin on the stage: its name, arm style, cape, and the
-// button that puts it on the account.
+// Everything about the skin on the stage: its name, arm style, cape, which
+// layers show, and the button that puts it on the account.
 Item {
     id: details
 
@@ -15,6 +15,7 @@ Item {
     property string wearState: "idle"
     property bool compact: false
     property string wearLabel: qsTr("Wear this skin")
+    property Item stage: null          // the SkinStage whose layers these switches turn on and off
 
     signal armStylePicked(bool slim)
     signal capePicked(string capeId)
@@ -23,8 +24,11 @@ Item {
     signal menuRequested(Item item, real x, real y)
     signal saveCurrentRequested()
     signal signInRequested()
+    signal favoriteToggled()
 
     readonly property bool loading: wearState === "loading"
+    readonly property int pad: 16
+    readonly property int labelWidth: 62
     readonly property string heading: {
         if (skin)
             return skin.name
@@ -44,7 +48,7 @@ Item {
                 "editor": qsTr("Made in the editor"),
                 "copy": qsTr("A copy")
             })[skin.origin] || ""
-            const when = qsTr("Added %1").arg(Format.ago(skin.added))
+            const when = skin.worn > 0 ? qsTr("Worn %1").arg(Format.ago(skin.worn)) : qsTr("Added %1").arg(Format.ago(skin.added))
             return from.length > 0 ? from + "  /  " + when : when
         }
         if (wearState === "unsaved")
@@ -54,22 +58,34 @@ Item {
         return qsTr("Add a skin to get started")
     }
     readonly property var capeChoices: [{ capeId: "", name: qsTr("No cape"), file: "" }].concat(Wardrobe.capes)
+    readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null
 
-    implicitHeight: column.implicitHeight
+    implicitHeight: column.implicitHeight + pad * 2
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.line
+    }
 
     Column {
         id: column
-        width: parent.width
+        x: details.pad
+        y: details.pad
+        width: parent.width - details.pad * 2
+        spacing: details.compact ? 8 : 10
 
         Item {
             width: parent.width
-            height: Math.max(38, names.implicitHeight)
+            height: 40
 
             Column {
                 id: names
                 anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.rightMargin: actions.visible ? actions.width + 12 : 0
+                anchors.right: actions.left
+                anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 visible: !details.loading
@@ -79,22 +95,11 @@ Item {
                     text: details.heading
                     role: "title"
                 }
-                // One line when it fits. When it does not, the origin and the date take a line each.
                 Label {
                     width: parent.width
-                    text: captionWidth.implicitWidth <= width ? details.caption : details.caption.replace("  /  ", "\n")
+                    text: details.caption
                     role: "meta"
                     color: Theme.textDim
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-
-                    Label {
-                        id: captionWidth
-                        visible: false
-                        text: details.caption
-                        role: "meta"
-                        elide: Text.ElideNone
-                    }
                 }
             }
             Column {
@@ -110,9 +115,16 @@ Item {
                 id: actions
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: 2
                 visible: details.skin !== null
 
+                IconButton {
+                    objectName: "detailsFavorite"
+                    iconName: "star"
+                    active: details.skin ? details.skin.favorite === true : false
+                    tip: active ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    onClicked: details.favoriteToggled()
+                }
                 Button {
                     objectName: "detailsEdit"
                     iconName: "pencil"
@@ -130,7 +142,11 @@ Item {
             }
         }
 
-        Item { width: 1; height: details.compact ? 8 : 14 }
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.line
+        }
 
         Item {
             width: parent.width
@@ -138,13 +154,13 @@ Item {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Arm style")
+                text: qsTr("Arms")
                 color: Theme.textMuted
             }
             Segmented {
                 id: arms
                 objectName: "armStyle"
-                anchors.right: parent.right
+                x: details.labelWidth
                 enabled: details.skin !== null
                 opacity: enabled ? 1 : 0.5
                 value: details.slim
@@ -159,29 +175,22 @@ Item {
             }
         }
 
-        Item { width: 1; height: details.compact ? 8 : 10 }
-
-        Column {
+        Item {
             width: parent.width
-            spacing: 8
+            height: details.canPickCape ? capeList.height : Theme.controlHeight
 
-            Row {
-                width: parent.width
-                spacing: 10
-                Label { text: qsTr("Cape"); color: Theme.textMuted }
-                Label {
-                    text: (details.capeChoices.find(c => c.capeId === details.capeId) || details.capeChoices[0]).name
-                    role: "small"
-                    color: Theme.textDim
-                    width: parent.width - 48
-                }
+            Label {
+                y: details.canPickCape ? 18 : 8
+                text: qsTr("Cape")
+                color: Theme.textMuted
             }
-            Flow {
+            Row {
                 id: capeList
                 objectName: "capePicker"
-                width: parent.width
+                x: details.labelWidth
                 spacing: 8
-                visible: !details.loading && Wardrobe.signedIn && details.skin !== null
+                visible: details.canPickCape
+
                 Repeater {
                     model: details.capeChoices
                     CapeSwatch {
@@ -195,8 +204,10 @@ Item {
                 }
             }
             Label {
-                width: parent.width
-                visible: !details.loading && !capeList.visible
+                x: details.labelWidth
+                width: parent.width - x
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !details.loading && !details.canPickCape
                 text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
                 role: "small"
                 color: Theme.textDim
@@ -204,13 +215,49 @@ Item {
             }
         }
 
-        Item { width: 1; height: details.compact ? 10 : 14 }
+        // Which parts of the outer layer the stage draws. Looking only: the skin itself is not changed.
+        Item {
+            width: parent.width
+            height: Theme.controlHeightSm
+            visible: details.stage !== null && !details.compact
 
-        // One slot, always the same height, so the stage above never jumps.
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Show")
+                color: Theme.textMuted
+            }
+            Row {
+                x: details.labelWidth
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { key: "showHat", label: qsTr("Hat") },
+                        { key: "showJacket", label: qsTr("Jacket") },
+                        { key: "showSleeves", label: qsTr("Sleeves") },
+                        { key: "showPants", label: qsTr("Trousers") }
+                    ]
+
+                    Chip {
+                        required property var modelData
+                        objectName: "show-" + modelData.key
+                        quiet: true
+                        text: modelData.label
+                        checked: details.stage ? details.stage[modelData.key] : true
+                        onClicked: {
+                            details.stage[modelData.key] = !details.stage[modelData.key]
+                            checked = Qt.binding(() => details.stage ? details.stage[modelData.key] : true)
+                        }
+                    }
+                }
+            }
+        }
+
+        // One slot, always the same height, so nothing under it jumps.
         Item {
             id: slot
             width: parent.width
-            height: 46
+            height: 44
 
             Button {
                 objectName: "wearButton"
@@ -239,7 +286,7 @@ Item {
 
                 Label {
                     x: 14
-                    y: 10
+                    y: 9
                     width: parent.width - 80
                     text: Wardrobe.applyStage
                     role: "strong"
@@ -247,7 +294,7 @@ Item {
                 Label {
                     anchors.right: parent.right
                     anchors.rightMargin: 14
-                    y: 11
+                    y: 10
                     text: Math.round(Wardrobe.applyProgress * 100) + "%"
                     role: "small"
                     tabular: true
@@ -257,7 +304,7 @@ Item {
                     x: 14
                     width: parent.width - 28
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 9
+                    anchors.bottomMargin: 8
                     value: Wardrobe.applyProgress
                 }
             }
@@ -356,6 +403,14 @@ Item {
                 anchors.fill: parent
                 visible: details.wearState === "loading"
                 radius: Theme.radius
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: details.wearState === "none"
+                text: qsTr("Add a skin and it shows up on the stage")
+                role: "small"
+                color: Theme.textDim
             }
         }
     }

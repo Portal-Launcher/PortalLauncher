@@ -20,6 +20,13 @@ Dialog {
     onOpened: field.forceActiveFocus()
     onClosed: Wardrobe.clearLookup()
 
+    // Opens with a name already typed and looks it up.
+    function lookFor(name) {
+        open()
+        field.text = name
+        find()
+    }
+
     function find() {
         if (validName && phase !== "searching")
             Wardrobe.lookupPlayer(wanted)

@@ -17,8 +17,11 @@
 
 #include "SkinGpu.h"
 
+#include "SkinCloth.h"
+
 #include <QFile>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <mutex>
@@ -26,30 +29,39 @@
 
 namespace {
 
+constexpr int BodyParts = 6;
+
 // Mirrors the uniform block in the shaders (std140, only mat4 and vec4).
 struct Uniforms {
     float projection[16];
     float view[16];
     float part[SkinKit::PartCount][16];
+    float partInv[BodyParts][16];
+    float boxLo[BodyParts][4];
+    float boxHi[BodyParts][4];
     float key[4];
     float fill[4];
+    float back[4];
     float ambient[4];
     float rim[4];
+    float keyWorld[4];
     float sheet[2][4];
     float fade[4];
+    float glow[4];
     float cursor[2][4];
     float highlight[4];
     float floorTop[4];
+    float floorStep[4];
     float floorSide[4];
     float floorLine[4];
     float shadow[4];
-    float feet[4];
-    float planted[4];
     float ground[4];
 };
-static_assert(sizeof(Uniforms) == 11 * 64 + 17 * 16, "uniform block layout drifted from the shaders");
+static_assert(sizeof(Uniforms) == 17 * 64 + 31 * 16, "uniform block layout drifted from the shaders");
 
-constexpr int GroundSegments = 72;
+constexpr int GroundSegments = 96;
+// Every strip of the cape plus its top and bottom.
+constexpr int ClothVertices = ((SkinKit::Cloth::Nodes - 1) * 4 + 2) * 6;
 
 QShader loadShader(const QString& name)
 {
@@ -82,6 +94,14 @@ void put(float out[4], const QRectF& r)
     out[3] = float(r.bottom());
 }
 
+void put(float out[4], const QVector3D& v, float w)
+{
+    out[0] = v.x();
+    out[1] = v.y();
+    out[2] = v.z();
+    out[3] = w;
+}
+
 // A unit disc, the wall under its rim, and a square for the shadow alone.
 std::vector<float> groundMesh(int& discCount, int& wallCount)
 {
@@ -107,7 +127,7 @@ std::vector<float> groundMesh(int& discCount, int& wallCount)
         add(std::cos(a), -1, std::sin(a), 1);
     }
     wallCount = GroundSegments * 6;
-    const float reach = 1.5f;
+    const float reach = 2.2f;
     add(-reach, 0, -reach, 2);
     add(-reach, 0, reach, 2);
     add(reach, 0, reach, 2);
@@ -126,6 +146,15 @@ QRhiGraphicsPipeline::TargetBlend premultiplied()
     blend.srcAlpha = QRhiGraphicsPipeline::One;
     blend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
     return blend;
+}
+
+const SkinKit::Box* bodyBox(int part, bool slim)
+{
+    for (const SkinKit::Box& box : SkinKit::boxes()) {
+        if (!box.overlay && box.sheet == SkinKit::SkinSheet && int(box.part) == part && box.usedWith(slim))
+            return &box;
+    }
+    return nullptr;
 }
 
 // One SkinGpu per device. The map only watches: a SkinGpu lives as long as a painter holds it.
@@ -177,18 +206,20 @@ void SkinGpu::create(QRhiCommandBuffer* cb)
     batch->uploadStaticBuffer(m_groundVertices.get(), ground.data());
     cb->resourceUpdate(batch);
 
-    // Pipelines are made against these. Views bring their own buffer and textures with the same layout.
+    // Pipelines are made against these. Painters bring their own buffer and textures with the same layout.
     m_layoutBuffer.reset(m_rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Uniforms)));
     m_layoutBuffer->create();
     m_layoutTexture.reset(m_rhi->newTexture(QRhiTexture::RGBA8, QSize(1, 1)));
     m_layoutTexture->create();
 
     const auto stages = QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
+    const auto fragment = QRhiShaderResourceBinding::FragmentStage;
     m_skinLayout.reset(m_rhi->newShaderResourceBindings());
     m_skinLayout->setBindings({
         QRhiShaderResourceBinding::uniformBuffer(0, stages, m_layoutBuffer.get()),
-        QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage, m_layoutTexture.get(), m_sampler.get()),
-        QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::FragmentStage, m_layoutTexture.get(), m_sampler.get()),
+        QRhiShaderResourceBinding::sampledTexture(1, fragment, m_layoutTexture.get(), m_sampler.get()),
+        QRhiShaderResourceBinding::sampledTexture(2, fragment, m_layoutTexture.get(), m_sampler.get()),
+        QRhiShaderResourceBinding::sampledTexture(3, fragment, m_layoutTexture.get(), m_sampler.get()),
     });
     m_skinLayout->create();
     m_groundLayout.reset(m_rhi->newShaderResourceBindings());
@@ -220,6 +251,7 @@ const SkinGpu::Pipelines* SkinGpu::pipelinesFor(QRhiRenderTarget* target)
         { 0, 4, QRhiVertexInputAttribute::Float3, offsetof(SkinKit::Vertex, info) },
     });
 
+    // Every surface is closed and has its own back, so nothing is ever drawn from behind.
     auto skinPipeline = [&](bool blended) {
         QRhiGraphicsPipeline* p = m_rhi->newGraphicsPipeline();
         p->setShaderStages({ { QRhiShaderStage::Vertex, m_skinVertex }, { QRhiShaderStage::Fragment, m_skinFragment } });
@@ -229,8 +261,7 @@ const SkinGpu::Pipelines* SkinGpu::pipelinesFor(QRhiRenderTarget* target)
         p->setSampleCount(samples);
         p->setDepthTest(true);
         p->setDepthWrite(true);
-        // Overlay layers are drawn from both sides, the way the game shows the inside of a hat.
-        p->setCullMode(blended ? QRhiGraphicsPipeline::None : QRhiGraphicsPipeline::Back);
+        p->setCullMode(QRhiGraphicsPipeline::Back);
         if (blended)
             p->setTargetBlends({ premultiplied() });
         p->create();
@@ -265,14 +296,11 @@ SkinPainter::~SkinPainter() = default;
 void SkinPainter::release()
 {
     m_pipelines = nullptr;
-    m_groundBindings.reset();
-    for (int i = 0; i < 2; i++) {
-        m_skinBindings[i].reset();
-        m_capeBindings[i].reset();
-        m_skinTexture[i].reset();
-        m_capeTexture[i].reset();
-    }
-    m_uniforms.reset();
+    for (Dressed& look : m_looks)
+        look = Dressed();
+    for (auto& texture : m_capeTexture)
+        texture.reset();
+    m_cloth.reset();
     m_gpu.reset();
 }
 
@@ -280,47 +308,55 @@ void SkinPainter::create(QRhi* rhi, QRhiCommandBuffer* cb)
 {
     release();
     m_gpu = SkinGpu::acquire(rhi, cb);
-    m_skinFront = 0;
+    m_front = 0;
     m_capeFront = 0;
     m_capeSize = QSize(64, 32);
-
-    m_uniforms.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Uniforms)));
-    m_uniforms->create();
 
     QRhiResourceUpdateBatch* batch = rhi->nextResourceUpdateBatch();
     QImage blankSkin(64, 64, QImage::Format_RGBA8888_Premultiplied);
     blankSkin.fill(Qt::transparent);
     QImage blankCape(m_capeSize, QImage::Format_RGBA8888_Premultiplied);
     blankCape.fill(Qt::transparent);
-    for (int i = 0; i < 2; i++) {
-        m_skinTexture[i].reset(rhi->newTexture(QRhiTexture::RGBA8, QSize(64, 64)));
-        m_skinTexture[i]->create();
-        batch->uploadTexture(m_skinTexture[i].get(), blankSkin);
-        m_capeTexture[i].reset(rhi->newTexture(QRhiTexture::RGBA8, m_capeSize));
-        m_capeTexture[i]->create();
-        batch->uploadTexture(m_capeTexture[i].get(), blankCape);
+    for (auto& texture : m_capeTexture) {
+        texture.reset(rhi->newTexture(QRhiTexture::RGBA8, m_capeSize));
+        texture->create();
+        batch->uploadTexture(texture.get(), blankCape);
     }
-    cb->resourceUpdate(batch);
+    m_cloth.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, ClothVertices * sizeof(SkinKit::Vertex)));
+    m_cloth->create();
 
     const auto stages = QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
-    auto bind = [&](QRhiTexture* from, QRhiTexture* to) {
-        QRhiShaderResourceBindings* srb = rhi->newShaderResourceBindings();
-        srb->setBindings({
-            QRhiShaderResourceBinding::uniformBuffer(0, stages, m_uniforms.get()),
-            QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage, from, m_gpu->sampler()),
-            QRhiShaderResourceBinding::sampledTexture(2, QRhiShaderResourceBinding::FragmentStage, to, m_gpu->sampler()),
-        });
-        srb->create();
-        return srb;
-    };
-    // Index is the texture being faded to.
-    for (int i = 0; i < 2; i++) {
-        m_skinBindings[i].reset(bind(m_skinTexture[1 - i].get(), m_skinTexture[i].get()));
-        m_capeBindings[i].reset(bind(m_capeTexture[1 - i].get(), m_capeTexture[i].get()));
+    const auto fragment = QRhiShaderResourceBinding::FragmentStage;
+    for (Dressed& look : m_looks) {
+        look.uniforms.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(Uniforms)));
+        look.uniforms->create();
+        look.skin.reset(rhi->newTexture(QRhiTexture::RGBA8, QSize(64, 64)));
+        look.skin->create();
+        batch->uploadTexture(look.skin.get(), blankSkin);
+        look.shade.reset(rhi->newTexture(QRhiTexture::RGBA8, QSize(64, 64)));
+        look.shade->create();
+        batch->uploadTexture(look.shade.get(), blankSkin);
+
+        auto bind = [&](QRhiTexture* from, QRhiTexture* to) {
+            QRhiShaderResourceBindings* srb = rhi->newShaderResourceBindings();
+            srb->setBindings({
+                QRhiShaderResourceBinding::uniformBuffer(0, stages, look.uniforms.get()),
+                QRhiShaderResourceBinding::sampledTexture(1, fragment, from, m_gpu->sampler()),
+                QRhiShaderResourceBinding::sampledTexture(2, fragment, to, m_gpu->sampler()),
+                QRhiShaderResourceBinding::sampledTexture(3, fragment, look.shade.get(), m_gpu->sampler()),
+            });
+            srb->create();
+            return srb;
+        };
+        look.skinBindings.reset(bind(look.skin.get(), look.skin.get()));
+        // Index is the cape texture being faded to.
+        for (int i = 0; i < 2; i++)
+            look.capeBindings[i].reset(bind(m_capeTexture[1 - i].get(), m_capeTexture[i].get()));
+        look.groundBindings.reset(rhi->newShaderResourceBindings());
+        look.groundBindings->setBindings({ QRhiShaderResourceBinding::uniformBuffer(0, stages, look.uniforms.get()) });
+        look.groundBindings->create();
     }
-    m_groundBindings.reset(rhi->newShaderResourceBindings());
-    m_groundBindings->setBindings({ QRhiShaderResourceBinding::uniformBuffer(0, stages, m_uniforms.get()) });
-    m_groundBindings->create();
+    cb->resourceUpdate(batch);
 }
 
 void SkinPainter::useTarget(QRhiRenderTarget* target)
@@ -328,12 +364,36 @@ void SkinPainter::useTarget(QRhiRenderTarget* target)
     m_pipelines = m_gpu ? m_gpu->pipelinesFor(target) : nullptr;
 }
 
-bool SkinPainter::shown(const SkinKit::Box& box, const SkinFrame& frame) const
+void SkinPainter::dress(QRhiResourceUpdateBatch* batch, Dressed& look, const SkinKit::LookPtr& from)
 {
-    if (!box.usedWith(frame.slim))
+    batch->uploadTexture(look.skin.get(), from->skin);
+    look.slim = from->slim;
+    look.filled = true;
+    if (look.mesh == from->shell)
+        return;
+
+    batch->uploadTexture(look.shade.get(), from->shade);
+    look.mesh = from->shell;
+    const quint32 bytes = quint32(from->shell->vertices.size() * sizeof(SkinKit::Vertex));
+    if (bytes == 0)
+        return;
+    if (bytes > look.shellRoom) {
+        // Room to grow, so painting a hat on texel by texel does not make a new buffer for each one.
+        look.shellRoom = std::max<quint32>(bytes + bytes / 2, 4096 * sizeof(SkinKit::Vertex));
+        look.shell.reset(m_gpu->rhi()->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, look.shellRoom));
+        look.shell->create();
+    }
+    batch->updateDynamicBuffer(look.shell.get(), 0, bytes, from->shell->vertices.data());
+}
+
+bool SkinPainter::shown(const SkinKit::Box& box, const SkinFrame& frame, bool slim) const
+{
+    if (!box.usedWith(slim))
         return false;
     if (box.sheet == SkinKit::CapeSheet)
-        return box.part == SkinKit::Cape ? frame.cape : frame.elytra;
+        return box.part != SkinKit::Cape && frame.elytra;
+    if (frame.hidden[box.part])
+        return false;
     if (!box.overlay)
         return true;
     switch (box.part) {
@@ -349,7 +409,7 @@ bool SkinPainter::shown(const SkinKit::Box& box, const SkinFrame& frame) const
     }
 }
 
-void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& f)
+void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& f, const Dressed& look, float role)
 {
     QRhi* rhi = m_gpu->rhi();
     Uniforms u{};
@@ -357,23 +417,29 @@ void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame&
     put(u.view, f.view);
     for (int i = 0; i < SkinKit::PartCount; i++)
         put(u.part[i], f.parts[i]);
+    for (int i = 0; i < BodyParts; i++) {
+        put(u.partInv[i], f.parts[i].inverted());
+        const SkinKit::Box* box = bodyBox(i, look.slim);
+        const bool there = box && f.figure && !f.hidden[i];
+        put(u.boxLo[i], box ? box->min : QVector3D(), there ? 1.0f : 0.0f);
+        put(u.boxHi[i], box ? box->max : QVector3D(), SkinKit::joint(static_cast<SkinKit::Part>(i), look.slim).y());
+    }
 
-    // A studio setup fixed to the camera: key from the upper left, weak fill from the right.
-    const QVector3D key = QVector3D(-0.46f, 0.62f, 0.64f).normalized();
-    const QVector3D fill = QVector3D(0.74f, 0.1f, 0.5f).normalized();
-    u.key[0] = key.x();
-    u.key[1] = key.y();
-    u.key[2] = key.z();
-    u.key[3] = 0.6f;
-    u.fill[0] = fill.x();
-    u.fill[1] = fill.y();
-    u.fill[2] = fill.z();
-    u.fill[3] = 0.14f;
-    u.ambient[0] = 0.56f;
-    u.ambient[1] = 0.555f;
-    u.ambient[2] = 0.585f;
-    u.ambient[3] = 0.22f;
+    // A studio set fixed to the camera: key from the upper left, weak fill from the right, a rim from behind.
+    const QVector3D key = QVector3D(-0.52f, 0.66f, 0.54f).normalized();
+    const QVector3D fill = QVector3D(0.8f, 0.05f, 0.45f).normalized();
+    const QVector3D back = QVector3D(0.6f, 0.42f, -0.68f).normalized();
+    put(u.key, key, 0.58f);
+    put(u.fill, fill, 0.12f);
+    put(u.back, back, 0);
+    u.ambient[0] = 0.57f;
+    u.ambient[1] = 0.565f;
+    u.ambient[2] = 0.6f;
+    u.ambient[3] = 0.7f;
     put(u.rim, f.rimColor);
+    u.rim[3] = 0.42f;
+    // The view only turns and moves, so its inverse takes a direction back to the figure.
+    put(u.keyWorld, f.view.inverted().mapVector(key).normalized(), 0.62f);
 
     u.sheet[0][0] = 64;
     u.sheet[0][1] = 64;
@@ -383,30 +449,28 @@ void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame&
     u.sheet[1][1] = float(m_capeSize.height());
     u.sheet[1][2] = 64;
     u.sheet[1][3] = 32;
-    u.fade[0] = f.skinFade;
+    u.fade[0] = f.arrival;
     u.fade[1] = f.capeFade;
     u.fade[2] = f.grid;
+    u.fade[3] = role;
+    put(u.glow, f.glowColor);
     put(u.cursor[0], f.cursor);
     put(u.cursor[1], f.mirrorCursor);
     put(u.highlight, f.highlight);
 
     put(u.floorTop, f.floorTop);
+    put(u.floorStep, f.floorStep);
     put(u.floorSide, f.floorSide);
     put(u.floorLine, f.floorLine);
     put(u.shadow, f.shadowColor);
     if (!f.shadow)
         u.shadow[3] = 0;
-    u.feet[0] = f.feet.x();
-    u.feet[1] = f.feet.y();
-    u.feet[2] = f.feet.z();
-    u.feet[3] = f.feet.w();
-    u.planted[0] = f.planted[0];
-    u.planted[1] = f.planted[1];
     u.ground[0] = f.floorRadius;
     u.ground[1] = f.floorThickness;
     u.ground[2] = SkinKit::FloorY;
+    u.ground[3] = f.floorInner;
 
-    batch->updateDynamicBuffer(m_uniforms.get(), 0, sizeof(Uniforms), &u);
+    batch->updateDynamicBuffer(look.uniforms.get(), 0, sizeof(Uniforms), &u);
 }
 
 void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const SkinFrame& frame, SkinUploads& uploads,
@@ -417,11 +481,12 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
     QRhi* rhi = m_gpu->rhi();
     QRhiResourceUpdateBatch* batch = rhi->nextResourceUpdateBatch();
 
-    if (!uploads.skin.isNull()) {
-        if (uploads.skinCrossFade)
-            m_skinFront = 1 - m_skinFront;
-        batch->uploadTexture(m_skinTexture[m_skinFront].get(), uploads.skin);
-        uploads.skin = {};
+    if (uploads.look) {
+        // A skin that replaces another goes into the spare look, and the two trade places.
+        if (uploads.dissolve && m_looks[m_front].filled)
+            m_front = 1 - m_front;
+        dress(batch, m_looks[m_front], uploads.look);
+        uploads.look.reset();
     }
     if (!uploads.cape.isNull()) {
         if (uploads.cape.size() != m_capeSize) {
@@ -439,53 +504,114 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
         }
         uploads.cape = {};
     }
-    writeUniforms(batch, frame);
+
+    Dressed& front = m_looks[m_front];
+    Dressed& leaving = m_looks[1 - m_front];
+    const bool changing = frame.arrival < 1.0f;
+    const bool both = changing && leaving.filled;
+    writeUniforms(batch, frame, front, changing ? 1.0f : 0.0f);
+    if (both)
+        writeUniforms(batch, frame, leaving, -1.0f);
+
+    const bool cloth = frame.figure && frame.cape && int(frame.cloth.size()) == ClothVertices;
+    if (cloth)
+        batch->updateDynamicBuffer(m_cloth.get(), 0, quint32(frame.cloth.size() * sizeof(SkinKit::Vertex)), frame.cloth.data());
 
     cb->beginPass(target, QColor(0, 0, 0, 0), { 1.0f, 0 }, batch);
     const QSize size = target->pixelSize();
     cb->setViewport(QRhiViewport(0, 0, float(size.width()), float(size.height())));
 
-    if (frame.floor || frame.shadow) {
+    if (frame.floor != SkinFrame::NoFloor || frame.shadow) {
         cb->setGraphicsPipeline(m_pipelines->ground.get());
-        cb->setShaderResources(m_groundBindings.get());
+        cb->setShaderResources(front.groundBindings.get());
         const QRhiCommandBuffer::VertexInput input(m_gpu->groundVertices(), 0);
         cb->setVertexInput(0, 1, &input);
-        if (frame.floor)
+        if (frame.floor != SkinFrame::NoFloor)
             cb->draw(m_gpu->groundVertexCount(), 1, 0);
         else
             cb->draw(6, 1, m_gpu->groundVertexCount());
     }
 
-    const auto& table = SkinKit::boxes();
-    const QRhiCommandBuffer::VertexInput input(m_gpu->vertices(), 0);
-    auto drawBoxes = [&](bool overlay, SkinKit::Sheet sheet) {
-        for (int i = 0; i < int(table.size()); i++) {
-            const SkinKit::Box& box = table[i];
-            if (box.overlay == overlay && box.sheet == sheet && shown(box, frame))
-                cb->draw(SkinKit::VerticesPerBox, 1, i * SkinKit::VerticesPerBox);
-        }
-    };
-
-    if (!frame.figure) {
+    if (!frame.figure || !front.filled) {
         cb->endPass(after);
         return;
     }
 
-    cb->setGraphicsPipeline(m_pipelines->solid.get());
-    cb->setShaderResources(m_skinBindings[m_skinFront].get());
-    cb->setVertexInput(0, 1, &input);
-    drawBoxes(false, SkinKit::SkinSheet);
+    const auto& table = SkinKit::boxes();
+    const QRhiCommandBuffer::VertexInput body(m_gpu->vertices(), 0);
 
-    // Everything that can be see-through goes last: cape or wings, then the overlay layers.
+    // Solid things first: the body, then every block of the outer layer that is not glass.
+    cb->setGraphicsPipeline(m_pipelines->solid.get());
+    auto drawSolid = [&](Dressed& look) {
+        cb->setShaderResources(look.skinBindings.get());
+        cb->setVertexInput(0, 1, &body);
+        for (int i = 0; i < int(table.size()); i++) {
+            const SkinKit::Box& box = table[i];
+            if (!box.overlay && box.sheet == SkinKit::SkinSheet && shown(box, frame, look.slim))
+                cb->draw(SkinKit::VerticesPerBox, 1, i * SkinKit::VerticesPerBox);
+        }
+        if (!look.mesh || !look.shell)
+            return;
+        const QRhiCommandBuffer::VertexInput shell(look.shell.get(), 0);
+        cb->setVertexInput(0, 1, &shell);
+        for (int i = 0; i < int(table.size()); i++) {
+            const SkinKit::ShellRange& range = look.mesh->ranges[i];
+            if (range.solidCount > 0 && shown(table[i], frame, look.slim))
+                cb->draw(range.solidCount, 1, range.solidFirst);
+        }
+    };
+    if (both)
+        drawSolid(leaving);
+    drawSolid(front);
+
+    // Everything that can be see-through goes last: cape or wings, then the glass of the outer layer.
     cb->setGraphicsPipeline(m_pipelines->blended.get());
-    if (frame.cape || frame.elytra) {
-        cb->setShaderResources(m_capeBindings[m_capeFront].get());
-        cb->setVertexInput(0, 1, &input);
-        drawBoxes(true, SkinKit::CapeSheet);
+    if (cloth || frame.elytra) {
+        cb->setShaderResources(front.capeBindings[m_capeFront].get());
+        if (frame.elytra) {
+            cb->setVertexInput(0, 1, &body);
+            for (int i = 0; i < int(table.size()); i++) {
+                if (table[i].sheet == SkinKit::CapeSheet && shown(table[i], frame, front.slim))
+                    cb->draw(SkinKit::VerticesPerBox, 1, i * SkinKit::VerticesPerBox);
+            }
+        } else {
+            const QRhiCommandBuffer::VertexInput input(m_cloth.get(), 0);
+            cb->setVertexInput(0, 1, &input);
+            cb->draw(ClothVertices, 1, 0);
+        }
     }
-    cb->setShaderResources(m_skinBindings[m_skinFront].get());
-    cb->setVertexInput(0, 1, &input);
-    drawBoxes(true, SkinKit::SkinSheet);
+
+    auto drawGlass = [&](Dressed& look) {
+        if (!look.mesh || !look.shell || look.mesh->glassTexels == 0)
+            return;
+        // Far boxes first. Each box is convex and drawn without its back, so its own panes never overlap.
+        struct Pane {
+            float depth;
+            int box;
+        };
+        Pane panes[16];
+        int count = 0;
+        for (int i = 0; i < int(table.size()) && count < 16; i++) {
+            const SkinKit::ShellRange& range = look.mesh->ranges[i];
+            if (range.glassCount == 0 || !shown(table[i], frame, look.slim))
+                continue;
+            const QVector3D centre = (table[i].min + table[i].max) / 2;
+            panes[count++] = { (frame.view * frame.parts[table[i].part]).map(centre).z(), i };
+        }
+        if (count == 0)
+            return;
+        std::sort(panes, panes + count, [](const Pane& a, const Pane& b) { return a.depth < b.depth; });
+        cb->setShaderResources(look.skinBindings.get());
+        const QRhiCommandBuffer::VertexInput shell(look.shell.get(), 0);
+        cb->setVertexInput(0, 1, &shell);
+        for (int i = 0; i < count; i++) {
+            const SkinKit::ShellRange& range = look.mesh->ranges[panes[i].box];
+            cb->draw(range.glassCount, 1, range.glassFirst);
+        }
+    };
+    if (both)
+        drawGlass(leaving);
+    drawGlass(front);
 
     cb->endPass(after);
 }

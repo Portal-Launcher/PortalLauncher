@@ -12,19 +12,23 @@ Item {
     property string menuSkinId: ""    // the card whose menu is open
     property bool keyNav: false       // the selection is being moved with the keyboard
     property bool pointerFocus: false
+    property var marked: ({})         // skinId: true for every card picked for a shared action
+    readonly property int markedCount: Object.keys(marked).length
 
-    signal picked(var skin)
+    signal picked(var skin, int modifiers)
+    signal favoriteToggled(var skin)
+    signal deleteMarkedRequested()
     signal wearRequested(var skin)
     signal menuRequested(var skin, Item item, real x, real y)
     signal renameRequested(var skin)
     signal deleteRequested(var skin)
 
     readonly property int bleed: 16   // room around the cards for their lift and shadow
-    readonly property int gap: 14
-    readonly property int minCard: 146
+    readonly property int gap: 12
+    readonly property int minCard: 128
     readonly property int columns: Math.max(1, Math.floor((width + gap) / (minCard + gap)))
     readonly property real cardWidth: Math.floor((width - (columns - 1) * gap) / columns)
-    readonly property real cardHeight: Math.round(cardWidth * 1.14) + 54
+    readonly property real cardHeight: Math.round(cardWidth * 1.26) + 50
     readonly property var rows: {
         const out = []
         for (let i = 0; i < skins.length; i += columns)
@@ -64,7 +68,7 @@ Item {
             return
         const at = indexOfSelected()
         const next = at < 0 ? 0 : Math.max(0, Math.min(skins.length - 1, at + delta))
-        picked(skins[next])
+        picked(skins[next], 0)
         list.positionViewAtIndex(Math.floor(next / columns), ListView.Contain)
     }
 
@@ -115,6 +119,8 @@ Item {
                 shelf.wearRequested(here)
             } else if (event.key === Qt.Key_F2 && here) {
                 shelf.renameRequested(here)
+            } else if (event.key === Qt.Key_Delete && shelf.markedCount > 0) {
+                shelf.deleteMarkedRequested()
             } else if (event.key === Qt.Key_Delete && here) {
                 shelf.deleteRequested(here)
             } else if (event.key === Qt.Key_Menu && here) {
@@ -153,13 +159,16 @@ Item {
                         skin: rowItem.modelData[index] ?? null
                         capeFile: cape ? cape.file : ""
                         capeName: cape ? cape.name : ""
-                        selected: skin !== null && shelf.selectedId === skin.skinId
+                        selected: skin !== null && shelf.selectedId === skin.skinId && shelf.markedCount === 0
+                        marked: skin !== null && shelf.marked[skin.skinId] === true
+                        marking: shelf.markedCount > 0
+                        onFavoriteToggled: shelf.favoriteToggled(skin)
                         wearing: skin !== null && !Wardrobe.loading && Wardrobe.current.skinId === skin.skinId
                         menuOpen: skin !== null && shelf.menuSkinId === skin.skinId
                         keyboardFocus: list.activeFocus && shelf.keyNav
-                        onPicked: {
+                        onPicked: modifiers => {
                             shelf.focusQuietly()
-                            shelf.picked(skin)
+                            shelf.picked(skin, modifiers)
                         }
                         onWearRequested: shelf.wearRequested(skin)
                         onMenuRequested: (x, y) => shelf.menuRequested(skin, cardItem, x, y)

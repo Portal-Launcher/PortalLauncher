@@ -79,10 +79,16 @@ Item {
         panY = held(py - ty * next, viewHeight, 64 * next)
     }
 
-    function texelAt(px, py) {
+    // The texel column and row under a point, or -1 off the sheet. Plain numbers: this runs on every pointer move.
+    function texelX(px, py) {
         const x = Math.floor((px - sheet.x) / sheet.scaleNow)
         const y = Math.floor((py - sheet.y) / sheet.scaleNow)
-        return x >= 0 && y >= 0 && x < 64 && y < 64 ? Qt.point(x, y) : Qt.point(-1, -1)
+        return x >= 0 && y >= 0 && x < 64 && y < 64 ? x : -1
+    }
+    function texelY(px, py) {
+        const x = Math.floor((px - sheet.x) / sheet.scaleNow)
+        const y = Math.floor((py - sheet.y) / sheet.scaleNow)
+        return x >= 0 && y >= 0 && x < 64 && y < 64 ? y : -1
     }
 
     Behavior on zoom {
@@ -176,30 +182,42 @@ Item {
                 }
             }
 
-            Repeater {
-                model: [flat.mirrorCursor, flat.cursor]
+            // The brush outline and, fainter, its twin on the other side when mirroring.
+            Rectangle {
+                visible: flat.mirrorCursor.width > 0
+                x: Math.round(flat.mirrorCursor.x * flat.zoom) - 1
+                y: Math.round(flat.mirrorCursor.y * flat.zoom) - 1
+                width: Math.round((flat.mirrorCursor.x + flat.mirrorCursor.width) * flat.zoom) - x + 1
+                height: Math.round((flat.mirrorCursor.y + flat.mirrorCursor.height) * flat.zoom) - y + 1
+                color: "transparent"
+                border.width: 1
+                border.color: "#000000"
+                opacity: 0.55
 
                 Rectangle {
-                    required property rect modelData
-                    required property int index
-
-                    visible: modelData.width > 0
-                    x: Math.round(modelData.x * flat.zoom) - 1
-                    y: Math.round(modelData.y * flat.zoom) - 1
-                    width: Math.round((modelData.x + modelData.width) * flat.zoom) - x + 1
-                    height: Math.round((modelData.y + modelData.height) * flat.zoom) - y + 1
+                    anchors.fill: parent
+                    anchors.margins: 1
                     color: "transparent"
                     border.width: 1
-                    border.color: "#000000"
-                    opacity: index === 0 ? 0.55 : 1
+                    border.color: "#ffffff"
+                }
+            }
+            Rectangle {
+                visible: flat.cursor.width > 0
+                x: Math.round(flat.cursor.x * flat.zoom) - 1
+                y: Math.round(flat.cursor.y * flat.zoom) - 1
+                width: Math.round((flat.cursor.x + flat.cursor.width) * flat.zoom) - x + 1
+                height: Math.round((flat.cursor.y + flat.cursor.height) * flat.zoom) - y + 1
+                color: "transparent"
+                border.width: 1
+                border.color: "#000000"
 
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        color: "transparent"
-                        border.width: 1
-                        border.color: "#ffffff"
-                    }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    color: "transparent"
+                    border.width: 1
+                    border.color: "#ffffff"
                 }
             }
         }
@@ -223,9 +241,9 @@ Item {
                     flat.fitted = false
                     return
                 }
-                const t = flat.texelAt(mouse.x, mouse.y)
-                if (t.x >= 0)
-                    flat.texelPressed(t.x, t.y, mouse.modifiers)
+                const tx = flat.texelX(mouse.x, mouse.y)
+                if (tx >= 0)
+                    flat.texelPressed(tx, flat.texelY(mouse.x, mouse.y), mouse.modifiers)
             }
             onPositionChanged: mouse => {
                 if (panning) {
@@ -233,10 +251,11 @@ Item {
                     flat.panY = flat.held(mouse.y - grab.y, flat.viewHeight, 64 * flat.zoom)
                     return
                 }
-                const t = flat.texelAt(mouse.x, mouse.y)
-                flat.texelHovered(t.x, t.y)
-                if (pressed && t.x >= 0)
-                    flat.texelDragged(t.x, t.y)
+                const tx = flat.texelX(mouse.x, mouse.y)
+                const ty = flat.texelY(mouse.x, mouse.y)
+                flat.texelHovered(tx, ty)
+                if (pressed && tx >= 0)
+                    flat.texelDragged(tx, ty)
             }
             onReleased: mouse => {
                 if (panning) {
@@ -256,8 +275,7 @@ Item {
             }
             onWheel: wheel => {
                 flat.zoomAt(Math.pow(1.25, wheel.angleDelta.y / 120), wheel.x, wheel.y)
-                const t = flat.texelAt(wheel.x, wheel.y)
-                flat.texelHovered(t.x, t.y)
+                flat.texelHovered(flat.texelX(wheel.x, wheel.y), flat.texelY(wheel.x, wheel.y))
             }
         }
     }
