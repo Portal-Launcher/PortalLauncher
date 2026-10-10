@@ -30,6 +30,30 @@ QtObject {
     property bool changedOnly: false
     readonly property bool filtering: searching || changedOnly
 
+    // Advanced settings: one switch for the whole launcher. Off, the rows marked
+    // advanced are not on the page at all. A search or the Changed filter still
+    // finds them, and such a row offers to switch this on and take you to it.
+    readonly property bool advanced: Settings.advanced === true
+    // The settings that are one plain value each, by key. Null where the backend has none.
+    readonly property var more: Settings.more ?? null
+    // True for a moment after the switch moved: rows glide in or out instead of jumping.
+    property bool revealing: false
+    property Timer revealDone: Timer {
+        interval: Theme.normal + 80
+        onTriggered: ui.revealing = false
+    }
+
+    function setAdvanced(on) {
+        if (on === advanced)
+            return
+        revealing = !Theme.reduceMotion
+        Settings.advanced = on
+        revealDone.restart()
+    }
+
+    // A row found by a search while Advanced settings is off asks to be shown in its place.
+    signal showRow(Item row)
+
     // One pending undo at a time; the bar at the bottom of the page shows it.
     property string undoText: ""
     property var undoAction: null

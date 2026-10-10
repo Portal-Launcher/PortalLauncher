@@ -287,13 +287,7 @@ Item {
                     onTriggered: hero.exportRequested()
                 }
                 MenuSeparator {}
-                // The one door left to the old window: the component list (custom jars, agents, loader internals) has no page here.
-                MenuItem {
-                    objectName: "instanceClassic"
-                    text: qsTr("Open the classic editor")
-                    iconName: "square-pen"
-                    onTriggered: App.openLegacy("edit", hero.instance.instanceId)
-                }
+
                 MenuItem {
                     text: qsTr("Delete")
                     iconName: "trash-2"

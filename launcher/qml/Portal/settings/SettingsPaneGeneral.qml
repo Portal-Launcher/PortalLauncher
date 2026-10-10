@@ -9,7 +9,9 @@ SettingsSection {
 
     title: qsTr("General")
     intro: qsTr("How Portal itself behaves: its language, its updates, and where it keeps your instances.")
-    legacyPage: "launcher-settings"
+
+    readonly property var more: SettingsUi.more
+    readonly property bool proxyByHand: more !== null && (pane.more.proxyType === "socks5" || pane.more.proxyType === "http")
 
     function languageName(code) {
         const hit = Settings.languages.find(l => l.code === code)
@@ -111,22 +113,6 @@ SettingsSection {
             ]
         }
 
-        // A copy built from source updates through its own script, which still asks in the classic dialogs.
-        SettingRow {
-            label: qsTr("Check for updates")
-            description: qsTr("You have Portal %1. This copy was built from source and updates through its own script.").arg(App.version)
-            keywords: "update version new release install check"
-            present: Settings.has.updateClassic === true
-
-            Button {
-                objectName: "updateClassicButton"
-                text: qsTr("Check now")
-                trailingIconName: "arrow-up-right"
-                tip: qsTr("Opens the classic update check")
-                onClicked: App.openLegacy("update")
-            }
-        }
-
         SettingsToggleRow {
             label: qsTr("Check for updates by itself")
             description: qsTr("Looks for a new version once a day while Portal is open. Nothing is installed without asking you.")
@@ -161,6 +147,96 @@ SettingsSection {
             store: Settings
             settingKey: "closeWhenGameStarts"
             switchName: "closeOnLaunchSwitch"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Close Portal when the game ends")
+            description: qsTr("Portal quits by itself once you leave Minecraft, so nothing is left running in the background.")
+            keywords: "quit exit stop game closed after"
+            store: pane.more
+            settingKey: "quitWhenGameEnds"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Keep track of play time")
+            description: qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")
+            keywords: "playtime hours time played record statistics"
+            store: pane.more
+            settingKey: "recordPlayTime"
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Mods and modpacks")
+
+        SettingsToggleRow {
+            label: qsTr("Look for modpack updates")
+            description: qsTr("Portal asks Modrinth and CurseForge whether an installed modpack has a newer version, and says so on the pack's page.")
+            keywords: "modpack pack update check new version modrinth curseforge"
+            store: pane.more
+            settingKey: "checkPackUpdates"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Offer to update a pack I already have")
+            description: qsTr("When you install a modpack that is already in your library, Portal offers to update that instance instead of making a second one.")
+            keywords: "modpack pack update existing instance duplicate prompt ask"
+            store: pane.more
+            settingKey: "askPackUpdates"
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Mod updates to offer")
+            description: pane.more === null ? "" : pane.more.modUpdateTypes === "release" ? qsTr("Only finished releases of a mod count as an update.")
+                       : pane.more.modUpdateTypes === "beta" ? qsTr("Beta versions count as updates too. They arrive sooner and can be rougher.")
+                       : qsTr("Every version a mod author publishes counts, alpha builds included.")
+            keywords: "mod update release beta alpha channel versions"
+            store: pane.more
+            settingKey: "modUpdateTypes"
+            choiceName: "modUpdateTypes"
+            options: [
+                { value: "release", label: qsTr("Releases") },
+                { value: "beta", label: qsTr("And betas") },
+                { value: "all", label: qsTr("Everything") }
+            ]
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Install what a mod needs")
+            description: qsTr("When a mod depends on other mods or libraries, Portal finds them, installs them and keeps them updated along with it.")
+            keywords: "dependencies dependency required library automatic"
+            store: pane.more
+            settingKey: "modDependencies"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Remember where mods came from")
+            description: qsTr("Portal keeps a small note beside each mod saying which site and version it is. Updates, version changes and health checks all read it.")
+            keywords: "metadata index packwiz toml mod tracking"
+            store: pane.more
+            settingKey: "modMetadata"
+
+            notes: SettingsNote {
+                visible: pane.more !== null && pane.more.modMetadata === false
+                tone: "warning"
+                text: qsTr("Without the notes, Portal cannot offer updates for mods or say which version one is.")
+            }
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Find blocked CurseForge mods on Modrinth")
+            description: qsTr("Some authors do not let launchers download their mods from CurseForge. Portal looks for the same file on Modrinth before it asks you to fetch it by hand.")
+            keywords: "blocked mods curseforge modrinth fallback third party download"
+            store: pane.more
+            settingKey: "blockedModsFallback"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Download game files when an instance is made")
+            description: qsTr("Off, a new instance appears at once and Minecraft's own files are fetched the first time you press Play.")
+            keywords: "download game files create instance assets libraries first launch"
+            store: pane.more
+            settingKey: "fetchGameFilesOnCreate"
         }
     }
 
@@ -253,6 +329,230 @@ SettingsSection {
                 text: qsTr("Add folder")
                 onClicked: Settings.addInstanceFolder()
             }
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Other folders")
+        caption: qsTr("Where Portal keeps the rest. A path that does not start with a drive letter is inside Portal's own data folder.")
+
+        SettingsTextRow {
+            label: qsTr("Icons")
+            description: qsTr("Instance icons you add yourself are copied here.")
+            keywords: "folder path icons directory"
+            store: pane.more
+            settingKey: "iconsDir"
+            browse: "folder"
+            mono: true
+            fieldWidth: 330
+        }
+
+        SettingsTextRow {
+            label: qsTr("Java")
+            description: qsTr("The Java versions Portal downloads are unpacked here. A change counts from the next start.")
+            keywords: "folder path java jre directory runtime"
+            store: pane.more
+            settingKey: "javaDir"
+            browse: "folder"
+            mono: true
+            fieldWidth: 330
+        }
+
+        SettingsTextRow {
+            label: qsTr("Skins")
+            description: qsTr("The skins in your wardrobe. A change counts from the next start, and skins already saved stay in the old folder.")
+            keywords: "folder path skins wardrobe directory"
+            store: pane.more
+            settingKey: "skinsDir"
+            browse: "folder"
+            mono: true
+            fieldWidth: 330
+        }
+
+        SettingsTextRow {
+            label: qsTr("Browser downloads")
+            description: qsTr("Where your browser saves files. When a mod has to be downloaded by hand, Portal watches this folder and picks the file up.")
+            keywords: "folder path downloads browser blocked mods curseforge watch"
+            store: pane.more
+            settingKey: "downloadsDir"
+            browse: "folder"
+            mono: true
+            fieldWidth: 330
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Look in its subfolders too")
+            description: qsTr("For browsers that sort downloads into folders of their own.")
+            keywords: "downloads subfolders recursive blocked mods"
+            store: pane.more
+            settingKey: "downloadsRecursive"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Move picked-up files instead of copying them")
+            description: qsTr("The file leaves the downloads folder once it is in the instance.")
+            keywords: "downloads move copy blocked mods"
+            store: pane.more
+            settingKey: "moveBlockedMods"
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Network")
+
+        SettingsNumberRow {
+            label: qsTr("Downloads at once")
+            description: qsTr("How many files are fetched side by side. Lower it when downloads fail or the connection is shaky.")
+            keywords: "concurrent downloads parallel limit connection speed"
+            store: pane.more
+            settingKey: "concurrentDownloads"
+            from: 1
+            to: 32
+            unit: qsTr("files")
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Jobs at once")
+            description: qsTr("How many other jobs, such as checking and unpacking files, run side by side.")
+            keywords: "concurrent tasks parallel limit threads"
+            store: pane.more
+            settingKey: "concurrentTasks"
+            from: 1
+            to: 32
+            unit: qsTr("jobs")
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Tries after a failed download")
+            description: qsTr("How often Portal asks again before it gives up on a file and says so.")
+            keywords: "retry retries failed download attempts"
+            store: pane.more
+            settingKey: "downloadRetries"
+            from: 0
+            to: 10
+            unit: qsTr("more")
+        }
+
+        SettingsNumberRow {
+            label: qsTr("Wait for a server")
+            description: qsTr("How long a site may stay silent before Portal stops waiting for it.")
+            keywords: "timeout http request seconds slow connection"
+            store: pane.more
+            settingKey: "requestTimeout"
+            from: 5
+            to: 600
+            unit: qsTr("seconds")
+        }
+
+        SettingsSelectRow {
+            label: qsTr("Proxy")
+            description: pane.more === null ? "" : pane.more.proxyType === "system" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.")
+                       : pane.more.proxyType === "none" ? qsTr("Portal talks to the internet directly, whatever Windows says.")
+                       : qsTr("Everything Portal downloads goes through the server below. The game makes its own connections.")
+            keywords: "proxy socks5 http network vpn connection"
+            store: pane.more
+            settingKey: "proxyType"
+            selectName: "proxyType"
+            selectWidth: 190
+            options: [
+                { value: "system", label: qsTr("The one Windows uses") },
+                { value: "none", label: qsTr("None") },
+                { value: "socks5", label: "SOCKS5" },
+                { value: "http", label: "HTTP" }
+            ]
+        }
+
+        SettingRow {
+            id: proxyServerRow
+            label: qsTr("Proxy server")
+            description: pane.proxyByHand ? qsTr("Its address and port.") : qsTr("Only used with a SOCKS5 or HTTP proxy.")
+            keywords: "proxy address host port server"
+            store: pane.more
+            settingKeys: ["proxyAddress", "proxyPort"]
+            advanced: true
+            defaultText: "127.0.0.1 : 8080"
+            dim: !pane.proxyByHand
+
+            TextField {
+                objectName: "proxyAddress"
+                width: 170
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                text: pane.more ? pane.more.proxyAddress : ""
+                placeholderText: "127.0.0.1"
+                Accessible.name: qsTr("Proxy address")
+                onEditingFinished: {
+                    pane.more.proxyAddress = text
+                    text = Qt.binding(() => pane.more ? pane.more.proxyAddress : "")
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: ":"
+                color: Theme.textDim
+            }
+            TextField {
+                width: 72
+                horizontalAlignment: TextInput.AlignHCenter
+                text: pane.more ? pane.more.proxyPort : ""
+                validator: IntValidator { bottom: 1; top: 65535 }
+                invalid: !acceptableInput
+                Accessible.name: qsTr("Proxy port")
+                onEditingFinished: {
+                    if (acceptableInput)
+                        pane.more.proxyPort = parseInt(text)
+                    text = Qt.binding(() => pane.more ? pane.more.proxyPort : "")
+                }
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Proxy sign-in")
+            description: qsTr("Leave both empty when the proxy asks for none. The password is kept in Portal's settings file as it is typed.")
+            keywords: "proxy user username password login authentication"
+            store: pane.more
+            settingKeys: ["proxyUser", "proxyPassword"]
+            advanced: true
+            defaultText: qsTr("empty")
+            dim: !pane.proxyByHand
+
+            TextField {
+                width: 130
+                text: pane.more ? pane.more.proxyUser : ""
+                placeholderText: qsTr("User name")
+                Accessible.name: qsTr("Proxy user name")
+                onEditingFinished: {
+                    pane.more.proxyUser = text
+                    text = Qt.binding(() => pane.more ? pane.more.proxyUser : "")
+                }
+            }
+            TextField {
+                width: 130
+                text: pane.more ? pane.more.proxyPassword : ""
+                placeholderText: qsTr("Password")
+                echoMode: activeFocus ? TextInput.Normal : TextInput.Password
+                Accessible.name: qsTr("Proxy password")
+                onEditingFinished: {
+                    pane.more.proxyPassword = text
+                    text = Qt.binding(() => pane.more ? pane.more.proxyPassword : "")
+                }
+            }
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("External tools")
+
+        SettingsTextRow {
+            label: qsTr("Editor for component files")
+            description: qsTr("The program that opens when you edit a customized component of an instance. Empty uses whatever Windows opens .json files with.")
+            keywords: "json editor text external tool notepad code component"
+            store: pane.more
+            settingKey: "jsonEditor"
+            browse: "program"
+            mono: true
+            fieldWidth: 330
+            placeholder: qsTr("The Windows default")
         }
     }
 }

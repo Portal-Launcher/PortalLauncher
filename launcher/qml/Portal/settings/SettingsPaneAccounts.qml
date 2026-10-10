@@ -7,8 +7,6 @@ SettingsSection {
 
     title: qsTr("Accounts")
     intro: qsTr("Who you play as, and who your friends see.")
-    legacyPage: "accounts"
-    legacyLabel: qsTr("Offline and other accounts")
 
     readonly property bool waiting: Accounts.signInState === "waiting"
     readonly property bool failed: Accounts.signInState === "failed"
@@ -199,6 +197,54 @@ SettingsSection {
     }
 
     SettingsGroup {
+        title: qsTr("Offline")
+
+        SettingRow {
+            id: offlineRow
+
+            property string problem: ""
+
+            function add() {
+                problem = SettingsUi.more.addOfflineAccount(offlineName.text)
+                if (problem.length > 0)
+                    return
+                App.toast("success", qsTr("%1 added as an offline account").arg(offlineName.text.trim()), "")
+                offlineName.clear()
+            }
+
+            label: qsTr("Add an offline account")
+            description: qsTr("A name with no sign-in behind it, for playing alone, on a LAN, or on a test server that does not check accounts. It cannot join ordinary servers.")
+            keywords: "offline account name lan cracked test local username"
+            advanced: true
+
+            TextField {
+                id: offlineName
+                objectName: "offlineName"
+                width: 170
+                maximumLength: 16
+                placeholderText: qsTr("Player name")
+                invalid: offlineRow.problem.length > 0
+                Accessible.name: qsTr("Name for the offline account")
+                onTextEdited: offlineRow.problem = ""
+                onAccepted: offlineRow.add()
+            }
+            Button {
+                objectName: "offlineAdd"
+                iconName: "plus"
+                text: qsTr("Add")
+                enabled: offlineName.text.trim().length > 0
+                onClicked: offlineRow.add()
+            }
+
+            notes: SettingsNote {
+                visible: offlineRow.problem.length > 0
+                tone: "danger"
+                text: offlineRow.problem
+            }
+        }
+    }
+
+    SettingsGroup {
         title: qsTr("Modrinth")
         caption: qsTr("Used for friends and for sharing packs. It is separate from your Minecraft account.")
 
@@ -228,6 +274,18 @@ SettingsSection {
                 text: qsTr("Cancel")
                 onClicked: Accounts.modrinthCancelSignIn()
             }
+        }
+    
+        SettingsTextRow {
+            label: qsTr("Sign in with a token")
+            description: qsTr("A personal access token made on Modrinth's site, for when the browser sign-in cannot be used. Emptying the field signs you out.")
+            keywords: "modrinth token pat personal access api key"
+            store: SettingsUi.more
+            settingKey: "modrinthToken"
+            secret: true
+            mono: true
+            fieldWidth: 250
+            placeholder: qsTr("No token")
         }
     }
 }
