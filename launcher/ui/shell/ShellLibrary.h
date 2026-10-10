@@ -91,6 +91,10 @@ class Library : public ItemSource {
     // The composed cover an instance with this name and icon gets while it has no picture:
     // { ground, accent, plate, iconNative }. `icon` is an icon's address or its key.
     Q_INVOKABLE QVariantMap posterFor(const QString& name, const QString& icon);
+    // Small choices about how the library and the instance page look (a density, a way of grouping),
+    // kept with the rest of what the interface remembers.
+    Q_INVOKABLE QVariant pref(const QString& key, const QVariant& fallback = QVariant()) const;
+    Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
     Q_INVOKABLE QObject* byId(const QString& id) const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());

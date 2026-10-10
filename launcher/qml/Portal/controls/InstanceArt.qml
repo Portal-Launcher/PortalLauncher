@@ -153,7 +153,10 @@ Item {
 
             readonly property var inst: art.instance
             readonly property bool placed: inst !== null && String(inst.posterMark).length > 0
-            readonly property real show: Math.max(0, 1 - art.quiet * 1.6)
+            // The large type shrinks with the strip and is gone before the strip is half its height,
+            // so it never ends up behind the name.
+            readonly property real show: Math.max(0, 1 - art.quiet * 2.6)
+            readonly property real big: Math.round(Math.min(132, height * 0.57))
 
             Rectangle {
                 anchors.fill: parent
@@ -171,7 +174,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 28
                 y: 22
-                width: active ? Math.round(Math.min(112, strip.inst.posterMarkSize.height > 0 ? strip.inst.posterMarkSize.height : 112)) : 0
+                width: active ? Math.round(Math.min(strip.height * 0.48, strip.inst.posterMarkSize.height > 0 ? strip.inst.posterMarkSize.height : 112)) : 0
                 height: width
                 opacity: strip.show
                 sourceComponent: Cover {
@@ -188,11 +191,11 @@ Item {
                 opacity: strip.show
                 anchors.right: mark.active ? mark.left : parent.right
                 anchors.rightMargin: mark.active ? 24 : 26
-                y: -6
+                y: -Math.round(strip.big * 0.045)
                 text: strip.inst && strip.inst.versionKnown ? strip.inst.mcVersion : ""
                 color: strip.inst ? strip.inst.posterAccent : Theme.textDim
                 font.family: Theme.fontDisplay
-                font.pixelSize: 132
+                font.pixelSize: strip.big
                 renderType: Text.CurveRendering
                 textFormat: Text.PlainText
             }
@@ -205,7 +208,7 @@ Item {
                 text: strip.inst ? strip.inst.loader : ""
                 color: strip.inst ? strip.inst.posterAccent : Theme.textDim
                 font.family: Theme.fontDisplay
-                font.pixelSize: 44
+                font.pixelSize: Math.round(strip.big / 3)
                 font.capitalization: Font.AllUppercase
                 renderType: Text.CurveRendering
                 textFormat: Text.PlainText

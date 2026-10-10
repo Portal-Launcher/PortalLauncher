@@ -594,16 +594,22 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     d.size = static_cast<double>(resource.sizeInfo());
     d.added = static_cast<double>(resource.dateTimeChanged().toMSecsSinceEpoch());
     d.name = resource.name();
-    d.version = resource.version();
+    // A pack that no site keeps track of has no version to speak of, and the row says nothing rather than "Unknown".
+    if (kind == QLatin1String("mod") || resource.metadata())
+        d.version = resource.version();
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
     if (const auto meta = resource.metadata()) {
         d.source = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
         d.project = meta->project_id.toString();
-        if (meta->side == ModPlatform::SideType::ClientSide)
-            d.side = QStringLiteral("client");
-        else if (meta->side == ModPlatform::SideType::ServerSide)
-            d.side = QStringLiteral("server");
+        // Modrinth says which side a mod is for. CurseForge only has tags its authors tick as they
+        // please (plenty of client mods carry "Server" alone), which is not something to repeat as fact.
+        if (meta->provider == ModPlatform::ResourceProvider::MODRINTH) {
+            if (meta->side == ModPlatform::SideType::ClientSide)
+                d.side = QStringLiteral("client");
+            else if (meta->side == ModPlatform::SideType::ServerSide)
+                d.side = QStringLiteral("server");
+        }
         const QString channel = meta->releaseType.toString().toLower();
         if (channel == QLatin1String("beta") || channel == QLatin1String("alpha"))
             d.channel = channel;

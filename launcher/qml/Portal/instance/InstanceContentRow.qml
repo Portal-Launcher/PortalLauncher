@@ -2,18 +2,26 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
-// One mod, resource pack, shader pack or data pack in the content list.
-// Kept light: anything that only shows on hover sits behind a Loader.
+// One mod, resource pack, shader pack or data pack in the content list: what
+// it is, where it came from and whether it is on, with its details underneath
+// when the row is open. Kept light: a row at rest is a picture, two lines of
+// text and a switch; everything else is behind a Loader.
 Item {
     id: row
 
     property var item: null              // InstanceContentItem
+    property var content: null           // InstanceContent, for the details
     property bool selected: false
     property bool selecting: false       // something is selected, so checkboxes stay up
     property bool current: false         // keyboard cursor
     property bool menuOpen: false
+    property bool compact: false
+    property bool expanded: false
+    // Which fact the right-hand column follows: "added", "updated", "size" or "" for none.
+    property string metric: ""
     property color tint: Theme.accentText
 
     signal picked(int modifiers)
@@ -21,40 +29,119 @@ Item {
     signal menuRequested(real x, real y)
     signal updateRequested()
     signal switched(bool on)
+    signal expandRequested()
+    signal jumpRequested(string fileId)
+    signal versionRequested()
 
+    readonly property int rowHeight: compact ? 34 : 56
     readonly property bool hot: hover.hovered || menuOpen
-    readonly property bool off: item !== null && !item.enabled
-    readonly property bool broken: item !== null && item.issue.length > 0
-    readonly property bool wide: width > 760
+    readonly property string look: item ? item.state : "on"
+    readonly property bool off: look === "off"
+    readonly property bool wrong: look === "broken" || look === "duplicate"
+    readonly property bool wide: width > 860
     readonly property bool picking: row.hot || row.selected || row.selecting
+    readonly property int tileSize: compact ? 22 : 36
+    readonly property real textX: compact ? 44 : 60
+    // What the second line says: what is wrong when something is, else what the file is.
+    readonly property string note: {
+        const it = row.item
+        if (!it)
+            return ""
+        if (!row.off && it.troubleText.length > 0)
+            return it.troubleText
+        if (it.issue.length > 0)
+            return it.issue
+        if (it.description.length > 0)
+            return it.description
+        return it.author.length > 0 ? qsTr("By %1").arg(it.author) : it.fileName
+    }
+    readonly property color noteColor: row.off ? Theme.textDisabled : row.wrong ? Theme.danger : row.look === "warning" ? Theme.warning : Theme.textDim
+    readonly property string metricText: {
+        const it = row.item
+        if (!it || metric === "")
+            return ""
+        if (metric === "size")
+            return InstanceWords.bytes(it.size)
+        if (metric === "updated")
+            return it.lastUpdated > 0 ? Format.ago(it.lastUpdated) : ""
+        return it.added > 0 ? Format.ago(it.added) : ""
+    }
 
-    implicitHeight: 44
+    implicitHeight: rowHeight + (detail.item ? detail.item.implicitHeight + 10 : 0)
 
     Accessible.role: Accessible.ListItem
     Accessible.name: item ? item.name : ""
-    Accessible.description: item ? (broken ? item.issue : qsTr("Version %1").arg(item.version)) : ""
+    Accessible.description: item ? (row.note.length > 0 ? row.note + ". " : "") + qsTr("Version %1").arg(item.version) : ""
     Accessible.selected: selected
+
+    // A small word beside a name. `lifted` is for a row that is hovered or open, so the mark stays a step above it.
+    component Mark: Rectangle {
+        id: mark
+
+        property string text
+        property string iconName: ""
+        property color tone: Theme.textMuted
+        property bool strong: false
+        property bool lifted: false
+        property string tip: ""
+
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        implicitWidth: markRow.implicitWidth + 12
+        implicitHeight: 18
+        radius: 5
+        color: strong ? Theme.alpha(tone, Theme.dark ? 0.16 : 0.12) : lifted ? Theme.hover : Theme.raised
+
+        Row {
+            id: markRow
+            anchors.centerIn: parent
+            spacing: 4
+
+            Icon {
+                visible: mark.iconName.length > 0
+                name: mark.iconName
+                size: 10
+                color: mark.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                visible: mark.text.length > 0
+                text: mark.text
+                role: "caption"
+                color: mark.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        HoverHandler {
+            id: markHover
+        }
+        Tip {
+            text: mark.tip
+            shown: markHover.hovered && mark.tip.length > 0
+        }
+    }
 
     HoverHandler {
         id: hover
-    }
-    MouseArea {
-        anchors.fill: parent
+    }    MouseArea {
+        width: parent.width
+        height: row.rowHeight
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 row.menuRequested(mouse.x, mouse.y)
-            else
+            else if (mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
                 row.picked(mouse.modifiers)
+            else
+                row.expandRequested()
         }
     }
 
     Rectangle {
-        anchors.fill: parent
-        anchors.topMargin: 1
-        anchors.bottomMargin: 1
+        y: 1
+        width: parent.width
+        height: row.rowHeight - 2
         radius: Theme.radius
-        color: row.selected ? Theme.alpha(row.tint, 0.16) : row.hot ? Theme.raised : "transparent"
+        color: row.selected ? Theme.alpha(row.tint, 0.16) : row.hot || row.expanded ? Theme.raised : "transparent"
         border.width: row.current ? 1 : 0
         border.color: Theme.alpha(row.tint, 0.5)
     }
@@ -62,11 +149,11 @@ Item {
     // The picture and the checkbox share one slot, so the list keeps a single left edge.
     Rectangle {
         id: tile
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        width: 28
-        height: 28
-        radius: 7
+        x: 12
+        y: Math.round((row.rowHeight - height) / 2)
+        width: row.tileSize
+        height: row.tileSize
+        radius: row.compact ? 6 : 8
         color: Theme.raised
         opacity: row.picking ? 0 : row.off ? 0.45 : 1
 
@@ -74,8 +161,8 @@ Item {
             anchors.fill: parent
             active: row.item !== null && (!art.item || !art.item.ready)
             sourceComponent: Icon {
-                name: "puzzle"
-                size: 18
+                name: row.item && row.item.kind === "mod" ? "puzzle" : row.item && row.item.kind === "shaderpack" ? "sun" : row.item && row.item.kind === "datapack" ? "braces" : "brush"
+                size: row.compact ? 13 : 18
                 color: Theme.textDim
             }
         }
@@ -84,16 +171,16 @@ Item {
             anchors.fill: parent
             active: row.item !== null && String(row.item.icon).length > 0
             sourceComponent: Cover {
-                radius: 7
+                radius: tile.radius
                 source: row.item ? row.item.icon : ""
-                decodeSize: Qt.size(64, 64)
+                decodeSize: Qt.size(72, 72)
                 placeholder: "transparent"
             }
         }
     }
     Loader {
         x: tile.x + Math.round((tile.width - width) / 2)
-        anchors.verticalCenter: parent.verticalCenter
+        y: Math.round((row.rowHeight - height) / 2)
         active: row.picking
         sourceComponent: CheckBox {
             checked: row.selected
@@ -106,95 +193,161 @@ Item {
         }
     }
 
-    Label {
-        id: nameLabel
-        x: 50
-        y: 6
-        width: Math.min(implicitWidth, row.width - x - cluster.width - 28)
-        text: row.item ? row.item.name : ""
-        role: "strong"
-        color: row.off ? Theme.textDim : Theme.text
+    // Name, and beside it the few things worth a mark: who made it, what is wrong, what is unusual.
+    Row {
+        id: head
+        x: row.textX
+        y: row.compact ? Math.round((row.rowHeight - height) / 2) : 9
+        width: row.width - x - cluster.width - 26
+        height: 20
+        spacing: 8
+
+        Label {
+            id: nameLabel
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, Math.max(60, head.width - marks.width - (byline.visible ? Math.min(byline.implicitWidth, 150) + 8 : 0) - 8))
+            text: row.item ? row.item.name : ""
+            role: "strong"
+            color: row.off ? Theme.textDim : Theme.text
+        }
+        Label {
+            id: byline
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !row.compact && row.wide && row.item !== null && row.item.author.length > 0 && row.item.description.length > 0
+            width: Math.min(implicitWidth, 150)
+            text: row.item ? row.item.author : ""
+            role: "small"
+            color: row.off ? Theme.textDisabled : Theme.textDim
+        }
+        Loader {
+            id: marks
+            anchors.verticalCenter: parent.verticalCenter
+            active: row.item !== null && (row.look === "broken" || row.look === "duplicate" || row.look === "warning" || row.item.pinned || row.item.origin === "added"
+                                          || row.item.side.length > 0 || row.item.channel.length > 0 || row.item.inUse || row.item.neededByCount > 0)
+            visible: active
+            width: active && item ? item.implicitWidth : 0
+            sourceComponent: Row {
+                spacing: 6
+
+                Mark {
+                    visible: row.look === "broken" || row.look === "duplicate" || row.look === "warning"
+                    strong: true
+                    iconName: "triangle-alert"
+                    tone: row.look === "warning" ? Theme.warning : Theme.danger
+                    text: row.look === "broken" ? qsTr("Cannot run here") : row.look === "duplicate" ? qsTr("On twice")
+                        : row.item && row.item.trouble === "needsOff" ? qsTr("Missing a mod it needs") : qsTr("Other game version")
+                }
+                Mark {
+                    visible: row.item !== null && row.item.inUse
+                    strong: true
+                    tone: Theme.positive
+                    iconName: "check"
+                    text: row.item && row.item.kind === "shaderpack" ? qsTr("In use") : row.item && row.item.order >= 0 && row.compact === false ? qsTr("Selected in game") : qsTr("Selected")
+                }
+                Mark {
+                    visible: row.item !== null && row.item.origin === "added"
+                    lifted: row.hot || row.expanded
+                    iconName: "user-plus"
+                    text: row.compact ? "" : qsTr("Added by you")
+                    tip: qsTr("Not part of the pack this instance was made from")
+                }
+                Mark {
+                    visible: row.item !== null && row.item.side.length > 0 && row.wide
+                    lifted: row.hot || row.expanded
+                    text: row.item && row.item.side === "client" ? qsTr("Client") : qsTr("Server")
+                    tip: row.item && row.item.side === "client" ? qsTr("Only needed on your side; a server does not need it") : qsTr("Only does something on a server")
+                }
+                Mark {
+                    visible: row.item !== null && row.item.channel.length > 0
+                    text: row.item ? InstanceWords.channel(row.item.channel) : ""
+                    tone: Theme.warning
+                    tip: qsTr("Its author does not call this version finished")
+                }
+                Mark {
+                    visible: row.item !== null && row.item.neededByCount > 0 && row.wide && !row.compact
+                    iconName: "link"
+                    lifted: row.hot || row.expanded
+                    text: row.item ? String(row.item.neededByCount) : ""
+                    tip: row.item ? Format.count(row.item.neededByCount, qsTr("1 other mod here needs it"), qsTr("%1 other mods here need it")) : ""
+                }
+                Mark {
+                    visible: row.item !== null && row.item.pinned
+                    iconName: "pin"
+                    lifted: row.hot || row.expanded
+                    text: ""
+                    tip: qsTr("Pinned. Update all skips it.")
+                }
+            }
+        }
     }
-    Label {
-        x: 50
-        y: 24
-        width: row.width - x - cluster.width - 28
-        role: "small"
-        color: row.broken ? Theme.danger : Theme.textDim
-        text: {
-            const it = row.item
-            if (!it)
-                return ""
-            if (row.broken)
-                return it.issue
-            const who = it.author.length > 0 ? it.author : qsTr("Unknown author")
-            return row.hot ? who + "  /  " + it.fileName + "  /  " + InstanceWords.bytes(it.size) : who
+    Loader {
+        x: row.textX
+        y: 30
+        width: row.width - x - cluster.width - 26
+        active: !row.compact
+        sourceComponent: Label {
+            role: "small"
+            color: row.noteColor
+            text: row.note
         }
     }
 
-    // Everything about the file's state sits together at the right edge, so the
-    // name has the room and nothing floats in the middle.
+    // Everything about the file's state sits together at the right edge, in columns
+    // that line up down the list.
     Row {
         id: cluster
         anchors.right: parent.right
         anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
+        y: Math.round((row.rowHeight - height) / 2)
+        height: 28
         spacing: 12
 
-        Rectangle {
-            visible: row.wide && row.item !== null && row.item.group.length > 0
+        Loader {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(104, tagLabel.implicitWidth + 14)
-            height: 20
-            radius: 5
-            color: row.hot || row.selected ? Theme.hover : Theme.raised
-
-            Label {
-                id: tagLabel
-                anchors.centerIn: parent
-                width: Math.min(implicitWidth, 90)
-                text: row.item ? row.item.group : ""
-                role: "caption"
-                color: Theme.textMuted
-            }
-        }
-
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Label {
-                width: Math.min(implicitWidth, row.item !== null && row.item.pinned ? 98 : 118)
-                anchors.verticalCenter: parent.verticalCenter
-                text: row.item ? row.item.version : ""
-                role: "meta"
-                color: row.off ? Theme.textDisabled : Theme.textMuted
-            }
-            Icon {
-                visible: row.item !== null && row.item.pinned
-                anchors.verticalCenter: parent.verticalCenter
-                name: "pin"
-                size: 12
-                color: Theme.textMuted
-
-                HoverHandler {
-                    id: pinHover
-                }
-                Tip {
-                    text: qsTr("Pinned. Update all skips it.")
-                    shown: pinHover.hovered
-                }
+            active: row.metric.length > 0 && row.wide
+            visible: active
+            sourceComponent: Label {
+                width: 86
+                horizontalAlignment: Text.AlignRight
+                text: row.metricText
+                role: "small"
+                tabular: true
+                color: row.off ? Theme.textDisabled : Theme.textDim
             }
         }
 
         Loader {
+            anchors.verticalCenter: parent.verticalCenter
+            active: row.wide && row.item !== null && row.item.kind === "mod"
+            visible: active
+            sourceComponent: Label {
+                width: 78
+                text: !row.item ? "" : row.item.source === "modrinth" ? "Modrinth" : row.item.source === "curseforge" ? "CurseForge" : qsTr("Local file")
+                role: "caption"
+                color: row.off ? Theme.textDisabled : row.item && row.item.source.length > 0 ? Theme.textMuted : Theme.textDim
+            }
+        }
+
+        Label {
+            width: row.wide ? 124 : 88
+            horizontalAlignment: Text.AlignRight
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !update.active
+            text: row.item ? row.item.version : ""
+            role: "meta"
+            elide: Text.ElideLeft
+            color: row.off ? Theme.textDisabled : Theme.textMuted
+        }
+
+        Loader {
+            id: update
             visible: active
             anchors.verticalCenter: parent.verticalCenter
             active: row.item !== null && (row.item.hasUpdate || row.item.updating)
             sourceComponent: T.AbstractButton {
                 id: chip
-                implicitHeight: 22
-                implicitWidth: Math.min(112, chipRow.implicitWidth + 14)
+                implicitHeight: 24
+                implicitWidth: row.wide ? 124 : 88
                 hoverEnabled: true
                 focusPolicy: Qt.NoFocus
                 enabled: row.item !== null && !row.item.updating
@@ -222,7 +375,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
-                            width: Math.min(implicitWidth, 80)
+                            width: Math.min(implicitWidth, chip.width - 30)
                             text: row.item ? row.item.updateVersion : ""
                             role: "meta"
                             color: row.tint
@@ -262,7 +415,21 @@ Item {
             width: 28
             height: 28
 
+            Icon {
+                anchors.centerIn: parent
+                visible: !more.active
+                name: "chevron-down"
+                size: 14
+                color: Theme.textDim
+                rotation: row.expanded ? 180 : 0
+                opacity: row.expanded ? 1 : 0.55
+
+                Behavior on rotation {
+                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                }
+            }
             Loader {
+                id: more
                 anchors.fill: parent
                 active: row.hot
                 sourceComponent: IconButton {
@@ -270,9 +437,27 @@ Item {
                     iconName: "ellipsis"
                     tip: qsTr("More")
                     focusPolicy: Qt.NoFocus
-                    onClicked: row.menuRequested(row.width - 38, row.height)
+                    onClicked: row.menuRequested(row.width - 38, row.rowHeight)
                 }
             }
+        }
+    }
+
+    Loader {
+        id: detail
+        x: row.textX
+        y: row.rowHeight + 2
+        width: row.width - x - 10
+        active: row.expanded && row.item !== null
+        source: "InstanceContentDetail.qml"
+        onLoaded: {
+            item.item = Qt.binding(() => row.item)
+            item.content = Qt.binding(() => row.content)
+            item.tint = Qt.binding(() => row.tint)
+            item.jumpRequested.connect(row.jumpRequested)
+            item.updateRequested.connect(row.updateRequested)
+            item.versionRequested.connect(row.versionRequested)
+            item.switched.connect(row.switched)
         }
     }
 }

@@ -14,7 +14,15 @@ FocusScope {
     readonly property var content: host.detail.content
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
-    readonly property int barHeight: 100
+    // The toolbar grows by a strip while updates are waiting, and the list starts below it.
+    readonly property int barHeight: 100 + (updates.shown ? 52 : 0)
+    // How tall a row is: the two densities, kept between runs like the way of grouping.
+    property bool compact: Library.pref("content.compact", false) === true
+    readonly property int rowHeight: compact ? 34 : 56
+    // The file whose details are open under its row; one at a time.
+    property string openId: ""
+    // What the sort is by decides which fact gets the spare column.
+    readonly property string metric: view.sort === "added" || view.sort === "size" || view.sort === "updated" ? view.sort : ""
     readonly property var kindWords: ({
         "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
         "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
@@ -35,6 +43,95 @@ FocusScope {
 
     function selectedItems() {
         return content.items.filter(it => selection[it.fileId] === true)
+    }
+
+    // What a key or a menu acts on: the selection, or the row the cursor is on when nothing is selected.
+    function actionItems() {
+        if (selectionCount > 0)
+            return selectedItems()
+        const at = view.itemAt(cursor)
+        return at ? [at] : []
+    }
+
+    function setCompact(on) {
+        compact = on
+        Library.setPref("content.compact", on)
+    }
+
+    function setGrouping(key) {
+        view.groupBy = key
+        Library.setPref("content.groupBy." + view.kind, key)
+    }
+
+    function setSort(key) {
+        view.sort = key
+        Library.setPref("content.sort." + view.kind, key)
+    }
+
+    // Each kind keeps its own order and headings: resource packs are read in the game's order, mods by name.
+    function recallView() {
+        const kind = view.kind
+        view.sort = Library.pref("content.sort." + kind, kind === "resourcepack" && content.orderKnown ? "order" : "name")
+        const grouping = Library.pref("content.groupBy." + kind, "")
+        view.groupBy = kind === "mod" && (grouping !== "origin" || content.originKnown) ? grouping : ""
+    }
+
+    function toggleOpen(index) {
+        const it = view.itemAt(index)
+        if (!it)
+            return
+        list.forceActiveFocus()
+        cursor = index
+        anchorIndex = index
+        openId = openId === it.fileId ? "" : it.fileId
+    }
+
+    // Goes to another file of the list (a mod this one needs, say) and opens it.
+    function reveal(fileId) {
+        const target = content.byId(fileId)
+        if (!target)
+            return
+        if (view.rowOf(target) < 0) {
+            search.clear()
+            view.filter = "all"
+        }
+        Qt.callLater(() => {
+            const at = view.rowOf(target)
+            if (at < 0)
+                return
+            cursor = at
+            anchorIndex = at
+            openId = fileId
+            list.positionViewAtIndex(at, ListView.Center)
+        })
+    }
+
+    // A change to many files at once is announced with a way to take it back.
+    function withUndo(message, action) {
+        const before = content.history.length > 0 ? content.history[0].changeId : ""
+        action()
+        const after = content.history.length > 0 ? content.history[0].changeId : ""
+        if (after !== "" && after !== before)
+            host.offerUndo(message, () => keepScroll(() => content.undo(after)))
+    }
+
+    function switchMany(items, on) {
+        const moved = items.filter(it => it.enabled !== on)
+        if (moved.length === 0)
+            return
+        const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
+        withUndo(on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what), () => content.setEnabled(moved, on))
+    }
+
+    function addDropped(urls) {
+        const taken = content.addFiles(urls, view.kind)
+        if (taken > 0) {
+            const changeId = content.history[0].changeId
+            host.offerUndo(Format.count(taken, qsTr("Added 1 file"), qsTr("Added %1 files")), () => keepScroll(() => content.undo(changeId)))
+        } else {
+            App.toast("info", qsTr("Nothing was added"), view.kind === "mod" ? qsTr("Mods are .jar files. Files that are already here are left as they are.")
+                                                                             : qsTr("Packs are .zip files. Files that are already here are left as they are."))
+        }
     }
 
     function setSelection(next) {
@@ -101,10 +198,10 @@ FocusScope {
             selectOnly(to)
         list.positionViewAtIndex(to, ListView.Contain)
         // Rows hide under the pinned toolbar; nudge so the cursor clears it.
+        const at = list.itemAtIndex(to)
         const top = list.contentY + tab.host.inset + tab.barHeight
-        const rowY = list.originY + to * 44
-        if (rowY < top)
-            list.contentY = rowY - tab.host.inset - tab.barHeight
+        if (at && at.y < top)
+            list.contentY = at.y - tab.host.inset - tab.barHeight
     }
 
     // Changes that add or remove rows rebuild the list; keep the scroll position.
@@ -115,7 +212,9 @@ FocusScope {
     }
 
     function removeSelected() {
-        const gone = selectedItems()
+        const gone = actionItems()
+        if (gone.length === 0)
+            return
         keepScroll(() => content.remove(gone))
         const changeId = content.history.length > 0 ? content.history[0].changeId : ""
         clearSelection()
@@ -123,8 +222,10 @@ FocusScope {
     }
 
     function showMenu(index, item, x, y) {
+        // The menu speaks for the selection when the row is part of one, and for the row alone otherwise.
         if (selection[view.itemAt(index).fileId] !== true)
-            selectOnly(index)
+            clearSelection()
+        cursor = index
         rowMenu.target = view.itemAt(index)
         rowMenu.popup(item, x, y)
     }
@@ -150,6 +251,15 @@ FocusScope {
         versionDialog.show(item)
     }
 
+    function sectionTitle(key) {
+        switch (view.groupBy) {
+        case "origin": return key === "pack" ? qsTr("From the pack") : qsTr("Added by you")
+        case "source": return key === "modrinth" ? "Modrinth" : key === "curseforge" ? "CurseForge" : qsTr("Files added by hand")
+        case "enabled": return key === "on" ? qsTr("On") : qsTr("Off")
+        default: return key.length > 0 ? key : qsTr("No tag")
+        }
+    }
+
     function showUpdates() {
         view.kind = "mod"
         view.filter = "updates"
@@ -167,11 +277,21 @@ FocusScope {
 
     function probe() {
         const first = view.itemAt(0)
+        const open = openId.length > 0 ? content.byId(openId) : null
         return {
             kind: view.kind,
             shown: view.count,
             all: view.filterCounts.all,
+            trouble: view.filterCounts.trouble,
             selected: selectionCount,
+            sort: view.sort,
+            groupBy: view.groupBy,
+            sections: view.sections,
+            compact: compact,
+            originKnown: content.originKnown,
+            orderKnown: content.orderKnown,
+            open: open ? { name: open.name, state: open.state, source: open.source, origin: open.origin, side: open.side, needs: open.needsCount, neededBy: open.neededByCount,
+                           elsewhere: open.elsewhere, description: open.description, order: open.order, inUse: open.inUse } : null,
             first: first ? { name: first.name, author: first.author, version: first.version, enabled: first.enabled, fileName: first.fileName } : null
         }
     }
@@ -184,6 +304,28 @@ FocusScope {
             setSelection(next)
         } else if (c.what === "filter") {
             view.filter = c.name
+        } else if (c.what === "group") {
+            setGrouping(c.name || "")
+        } else if (c.what === "sort") {
+            setSort(c.name)
+        } else if (c.what === "compact") {
+            setCompact(c.on !== false)
+        } else if (c.what === "open") {
+            const target = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
+            if (target)
+                reveal(target.fileId)
+        } else if (c.what === "close") {
+            openId = ""
+        } else if (c.what === "drop") {
+            addDropped(c.files.map(f => Qt.resolvedUrl("file:///" + f)))
+        } else if (c.what === "use") {
+            const pack = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
+            if (pack)
+                content.setInUse(pack, c.on !== false)
+        } else if (c.what === "move") {
+            const pack = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
+            if (pack)
+                content.moveInOrder(pack, pack.order + (c.by || 1))
         } else if (c.what === "kind") {
             view.kind = c.name
         } else if (c.what === "history") {
@@ -195,7 +337,7 @@ FocusScope {
         } else if (c.what === "menu") {
             const row = view.itemAt(c.index || 0)
             if (row)
-                showMenu(c.index || 0, list, tab.host.gutter + 200, tab.host.fullInset + tab.barHeight + 20 + (c.index || 0) * 44)
+                showMenu(c.index || 0, list, tab.host.gutter + 200, tab.host.fullInset + tab.barHeight + 20 + (c.index || 0) * tab.rowHeight)
         } else if (c.what === "pin") {
             // The version list has to have been asked for and answered first (the "versions" step).
             const held = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
@@ -231,7 +373,22 @@ FocusScope {
             tab.cursor = -1
             tab.anchorIndex = -1
         }
+        onKindChanged: {
+            tab.openId = ""
+            tab.recallView()
+        }
     }
+    // Whether the pack's list or the game's order can be read is known a moment after the instance is.
+    Connections {
+        target: tab.content
+        function onFactsChanged() {
+            tab.recallView()
+        }
+        function onInstanceChanged() {
+            tab.openId = ""
+        }
+    }
+    Component.onCompleted: recallView()
 
     Keys.onShortcutOverride: event => event.accepted = (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier))
     Keys.onPressed: event => {
@@ -270,7 +427,7 @@ FocusScope {
 
         Keys.onPressed: event => {
             const shift = event.modifiers & Qt.ShiftModifier
-            const page = Math.max(1, Math.floor((list.height - tab.host.inset - tab.barHeight) / 44) - 1)
+            const page = Math.max(1, Math.floor((list.height - tab.host.inset - tab.barHeight) / tab.rowHeight) - 1)
             switch (event.key) {
             case Qt.Key_Down: tab.moveCursor(1, shift); break
             case Qt.Key_Up: tab.moveCursor(-1, shift); break
@@ -278,28 +435,43 @@ FocusScope {
             case Qt.Key_PageUp: tab.moveCursor(-page, shift); break
             case Qt.Key_Home: tab.moveCursor(-view.count, shift); break
             case Qt.Key_End: tab.moveCursor(view.count, shift); break
-            case Qt.Key_Space:
-            case Qt.Key_Return:
-            case Qt.Key_Enter: {
-                const picked = tab.selectedItems()
+            case Qt.Key_Space: {
+                const picked = tab.actionItems()
                 if (picked.length > 0)
-                    tab.content.setEnabled(picked, !picked.every(it => it.enabled))
+                    tab.switchMany(picked, !picked.every(it => it.enabled))
                 break
             }
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                if (tab.cursor < 0)
+                    return
+                tab.toggleOpen(tab.cursor)
+                break
+            case Qt.Key_Right:
+                if (tab.cursor < 0)
+                    return
+                tab.openId = view.itemAt(tab.cursor).fileId
+                break
+            case Qt.Key_Left:
+                tab.openId = ""
+                break
             case Qt.Key_A:
                 if (!(event.modifiers & Qt.ControlModifier))
                     return
                 tab.selectAll()
                 break
             case Qt.Key_Delete:
-                if (tab.selectionCount === 0)
+                if (tab.selectionCount === 0 && tab.cursor < 0)
                     return
                 tab.removeSelected()
                 break
             case Qt.Key_Escape:
-                if (tab.selectionCount === 0)
+                if (tab.selectionCount > 0)
+                    tab.clearSelection()
+                else if (tab.openId.length > 0)
+                    tab.openId = ""
+                else
                     return
-                tab.clearSelection()
                 break
             case Qt.Key_Menu:
                 if (tab.cursor < 0)
@@ -307,9 +479,61 @@ FocusScope {
                 tab.showMenu(tab.cursor, list, tab.host.gutter + 60, tab.host.inset + tab.barHeight + 20)
                 break
             default:
+                // Typing with the list in hand starts a search: no need to find the field first.
+                if (event.text.length === 1 && event.text.trim().length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                    search.forceActiveFocus()
+                    search.text = search.text + event.text
+                    break
+                }
                 return
             }
             event.accepted = true
+        }
+
+        section.property: view.groupBy.length > 0 ? "section" : ""
+        section.criteria: ViewSection.FullString
+        section.delegate: Item {
+            id: heading
+
+            required property string section
+            // Asked again when the headings change, since the count belongs to them.
+            readonly property int size: {
+                const all = view.sections
+                for (let i = 0; i < all.length; i++) {
+                    if (all[i].key === heading.section)
+                        return all[i].count
+                }
+                return 0
+            }
+
+            width: list.width
+            height: 38
+
+            Row {
+                x: tab.host.gutter
+                y: 14
+                spacing: 8
+
+                Label {
+                    text: tab.sectionTitle(heading.section)
+                    role: "strong"
+                    font.weight: Font.DemiBold
+                    color: Theme.textMuted
+                }
+                Label {
+                    text: InstanceWords.count(heading.size)
+                    role: "small"
+                    tabular: true
+                    color: Theme.textDim
+                }
+            }
+            Rectangle {
+                x: tab.host.gutter
+                y: parent.height - 1
+                width: tab.host.usable
+                height: 1
+                color: Theme.line
+            }
         }
 
         // A list gives its rows no x of their own, so the row sits inside a full width slot.
@@ -320,7 +544,7 @@ FocusScope {
             required property int index
 
             width: list.width
-            height: 44
+            height: rowItem.implicitHeight
 
             InstanceContentRow {
                 id: rowItem
@@ -328,16 +552,72 @@ FocusScope {
                 width: tab.host.usable + 20
                 height: parent.height
                 item: slot.modelData
+                content: tab.content
                 tint: tab.host.tint
+                compact: tab.compact
+                metric: tab.metric
+                expanded: tab.openId === slot.modelData.fileId
                 selected: tab.selection[slot.modelData.fileId] === true
                 selecting: tab.selectionCount > 0
                 current: tab.cursor === slot.index && list.activeFocus
                 menuOpen: rowMenu.opened && rowMenu.target === slot.modelData
                 onPicked: modifiers => tab.pick(slot.index, modifiers)
                 onToggled: tab.toggle(slot.index)
+                onExpandRequested: tab.toggleOpen(slot.index)
+                onJumpRequested: fileId => tab.reveal(fileId)
+                onVersionRequested: tab.changeVersion(slot.modelData)
                 onMenuRequested: (x, y) => tab.showMenu(slot.index, rowItem, x, y)
                 onUpdateRequested: tab.content.update([slot.modelData])
                 onSwitched: on => tab.content.setEnabled([slot.modelData], on)
+            }
+        }
+    }
+
+    // Files dragged in from a folder are added to the kind that is showing.
+    DropArea {
+        id: drop
+        anchors.fill: parent
+        anchors.topMargin: tab.host.inset
+        keys: ["text/uri-list"]
+        onDropped: event => {
+            if (event.hasUrls) {
+                tab.addDropped(event.urls)
+                event.accept(Qt.CopyAction)
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 16
+            anchors.topMargin: tab.barHeight + 8
+            visible: drop.containsDrag
+            radius: Theme.radiusLg
+            color: Theme.alpha(Theme.window, 0.92)
+            border.width: 2
+            border.color: Theme.alpha(tab.host.tint, 0.7)
+
+            Column {
+                anchors.centerIn: parent
+                spacing: 8
+
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: "download"
+                    size: 26
+                    color: tab.host.tint
+                }
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: view.kind === "mod" ? qsTr("Drop to add to the mods") : view.kind === "resourcepack" ? qsTr("Drop to add to the resource packs")
+                        : view.kind === "shaderpack" ? qsTr("Drop to add to the shader packs") : qsTr("Drop to add to the data packs")
+                    role: "title"
+                }
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: view.kind === "mod" ? qsTr(".jar files are copied into this instance") : qsTr(".zip files are copied into this instance")
+                    role: "small"
+                    color: Theme.textMuted
+                }
             }
         }
     }
@@ -347,20 +627,21 @@ FocusScope {
         visible: tab.content.loading
         x: tab.host.gutter
         y: tab.host.fullInset + tab.barHeight + 8
-        spacing: 16
+        spacing: tab.compact ? 12 : 20
 
         Repeater {
-            model: 9
+            model: tab.compact ? 14 : 9
 
             Row {
                 required property int index
-                spacing: 12
-                Skeleton { width: 28; height: 28; radius: 7 }
+                x: 2
+                spacing: tab.compact ? 10 : 12
+                Skeleton { width: tab.compact ? 22 : 36; height: width; radius: tab.compact ? 6 : 8 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    spacing: 7
                     Skeleton { width: 150 + (index * 53) % 130; height: 10 }
-                    Skeleton { width: 90 + (index * 31) % 60; height: 8 }
+                    Skeleton { visible: !tab.compact; width: 220 + (index * 71) % 180; height: 8 }
                 }
             }
         }
@@ -406,7 +687,7 @@ FocusScope {
         visible: !tab.content.loading && view.count === 0 && view.filterCounts.all > 0
         iconName: "search-x"
         title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here")
-        detail: search.text.length > 0 ? qsTr("Search looks at names, authors, file names and groups.") : qsTr("No file fits this filter.")
+        detail: search.text.length > 0 ? qsTr("Search looks at names, descriptions, authors, file names and tags.") : qsTr("No file fits this filter.")
 
         Button {
             iconName: "x"
@@ -565,12 +846,15 @@ FocusScope {
                     { key: "all", label: qsTr("All") },
                     { key: "enabled", label: qsTr("Enabled") },
                     { key: "disabled", label: qsTr("Disabled") },
-                    { key: "updates", label: qsTr("Updates") }
+                    { key: "updates", label: qsTr("Updates") },
+                    { key: "trouble", label: qsTr("Problems") }
                 ]
 
                 InstanceFilterChip {
                     required property var modelData
                     anchors.verticalCenter: parent.verticalCenter
+                    // Nothing wrong, nothing to filter by. It stays while it is the filter that is on.
+                    visible: modelData.key !== "trouble" || view.filterCounts.trouble > 0 || view.filter === "trouble"
                     text: modelData.label
                     count: modelData.key === "all" ? -1 : view.filterCounts[modelData.key]
                     checked: view.filter === modelData.key
@@ -599,9 +883,10 @@ FocusScope {
             }
             Button {
                 id: sortButton
+                objectName: "contentSort"
                 variant: "ghost"
                 iconName: "arrow-down-up"
-                text: sortMenu.labels[view.sort]
+                text: sortMenu.labels[view.sort] || sortMenu.labels.name
                 tip: qsTr("Sort by")
                 onClicked: sortMenu.popup(sortButton, sortButton.width - sortMenu.width, sortButton.height + 6)
 
@@ -609,24 +894,195 @@ FocusScope {
                     id: sortMenu
                     readonly property var labels: ({
                         "name": qsTr("Name"),
+                        "order": qsTr("Game order"),
                         "added": qsTr("Recently added"),
+                        "updated": qsTr("Recently updated"),
+                        "source": qsTr("Source"),
+                        "origin": qsTr("Pack or added"),
+                        "enabled": qsTr("On first"),
                         "author": qsTr("Author"),
                         "size": qsTr("File size"),
-                        "group": qsTr("Group")
+                        "group": qsTr("Tag")
                     })
+                    // Only the orders this kind of file can be put in: the game keeps an order for resource
+                    // packs alone, and only mods have a site, a pack and tags to go by.
+                    readonly property var keys: {
+                        const mod = view.kind === "mod"
+                        const out = ["name"]
+                        if (view.kind === "resourcepack" && tab.content.orderKnown)
+                            out.push("order")
+                        out.push("added")
+                        if (mod)
+                            out.push("updated", "source")
+                        if (mod && tab.content.originKnown)
+                            out.push("origin")
+                        out.push("enabled", "author", "size")
+                        if (mod)
+                            out.push("group")
+                        return out
+                    }
                     Instantiator {
-                        model: ["name", "added", "author", "size", "group"]
+                        model: sortMenu.keys
                         delegate: MenuItem {
                             required property string modelData
                             text: sortMenu.labels[modelData]
                             checkable: true
                             checked: view.sort === modelData
-                            onTriggered: view.sort = modelData
+                            onTriggered: tab.setSort(modelData)
                         }
                         onObjectAdded: (index, object) => sortMenu.insertItem(index, object)
                         onObjectRemoved: (index, object) => sortMenu.removeItem(object)
                     }
                 }
+            }
+            IconButton {
+                id: viewButton
+                objectName: "contentView"
+                iconName: "sliders-horizontal"
+                tip: qsTr("Headings and row height")
+                active: view.groupBy.length > 0 || tab.compact
+                quiet: true
+                onClicked: viewMenu.popup(viewButton, viewButton.width - viewMenu.width, viewButton.height + 6)
+
+                Menu {
+                    id: viewMenu
+                    width: 232
+
+                    MenuItem {
+                        text: qsTr("No headings")
+                        checkable: true
+                        checked: view.groupBy === ""
+                        onTriggered: tab.setGrouping("")
+                    }
+                    MenuItem {
+                        visible: view.kind === "mod" && tab.content.originKnown
+                        text: qsTr("From the pack, added by you")
+                        checkable: true
+                        checked: view.groupBy === "origin"
+                        onTriggered: tab.setGrouping("origin")
+                    }
+                    MenuItem {
+                        visible: view.kind === "mod"
+                        text: qsTr("By source")
+                        checkable: true
+                        checked: view.groupBy === "source"
+                        onTriggered: tab.setGrouping("source")
+                    }
+                    MenuItem {
+                        text: qsTr("On and off")
+                        checkable: true
+                        checked: view.groupBy === "enabled"
+                        onTriggered: tab.setGrouping("enabled")
+                    }
+                    MenuItem {
+                        visible: view.kind === "mod" && tab.content.groups.length > 0
+                        text: qsTr("By tag")
+                        checkable: true
+                        checked: view.groupBy === "group"
+                        onTriggered: tab.setGrouping("group")
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        objectName: "densityComfortable"
+                        text: qsTr("Comfortable rows")
+                        iconName: "rows-2"
+                        checkable: true
+                        checked: !tab.compact
+                        onTriggered: tab.setCompact(false)
+                    }
+                    MenuItem {
+                        objectName: "densityCompact"
+                        text: qsTr("Compact rows")
+                        iconName: "rows-3"
+                        checkable: true
+                        checked: tab.compact
+                        onTriggered: tab.setCompact(true)
+                    }
+                }
+            }
+        }
+    }
+
+    // Updates that are waiting: what a check found, the way to look at it, and the way to take all of it.
+    // It belongs to the toolbar, so it stays put while the list scrolls.
+    Item {
+        id: updates
+
+        readonly property bool shown: view.kind === "mod" && !tab.content.loading && (tab.content.updateCount > 0 || tab.content.updating)
+        readonly property bool reviewing: view.filter === "updates"
+
+        objectName: "updatesStrip"
+        visible: shown
+        x: tab.host.gutter
+        y: tab.host.inset + 100
+        width: tab.host.usable
+        height: 44
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.radius
+            color: Theme.alpha(tab.host.tint, Theme.dark ? 0.1 : 0.08)
+        }
+        Row {
+            x: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+
+            Loader {
+                anchors.verticalCenter: parent.verticalCenter
+                active: tab.content.updating
+                visible: active
+                sourceComponent: Spinner {
+                    size: 14
+                }
+            }
+            Icon {
+                visible: !tab.content.updating
+                anchors.verticalCenter: parent.verticalCenter
+                name: "arrow-up"
+                size: 15
+                color: tab.host.tint
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                role: "strong"
+                text: tab.content.updating ? qsTr("Installing updates")
+                                           : Format.count(tab.content.updateCount, qsTr("1 mod has a newer version"), qsTr("%1 mods have a newer version"))
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: tab.width > 980
+                width: Math.min(implicitWidth, updates.width - 560)
+                role: "small"
+                color: Theme.textMuted
+                text: tab.content.updating ? qsTr("The old files are kept, so this can be undone.")
+                    : updates.reviewing ? qsTr("Open a row to read what its update changes.")
+                    : tab.content.heldCount > 0 ? Format.count(tab.content.heldCount, qsTr("1 more is held back by a pin."), qsTr("%1 more are held back by pins."))
+                    : qsTr("The old files are kept, so an update can be undone.")
+            }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            Button {
+                objectName: "reviewUpdates"
+                size: "sm"
+                variant: "ghost"
+                visible: !tab.content.updating
+                text: updates.reviewing ? qsTr("Show all mods") : qsTr("Review")
+                onClicked: view.filter = updates.reviewing ? "all" : "updates"
+            }
+            Button {
+                objectName: "updateAllMods"
+                size: "sm"
+                variant: "primary"
+                iconName: "arrow-up"
+                enabled: !tab.content.updating && tab.content.updateCount > 0
+                text: tab.content.updateCount > 1 ? qsTr("Update all %1").arg(tab.content.updateCount) : qsTr("Update")
+                onClicked: tab.content.updateAll()
             }
         }
     }
@@ -693,13 +1149,14 @@ FocusScope {
                 variant: "ghost"
                 iconName: "toggle-right"
                 text: qsTr("Enable")
-                onClicked: tab.content.setEnabled(bulk.picked, true)
+                onClicked: tab.switchMany(bulk.picked, true)
             }
             Button {
+                objectName: "bulkDisable"
                 variant: "ghost"
                 iconName: "toggle-left"
                 text: qsTr("Disable")
-                onClicked: tab.content.setEnabled(bulk.picked, false)
+                onClicked: tab.switchMany(bulk.picked, false)
             }
             Button {
                 variant: "ghost"
@@ -713,7 +1170,7 @@ FocusScope {
                 visible: view.kind === "mod"
                 variant: "ghost"
                 iconName: "tag"
-                text: tab.width > 900 ? qsTr("Move to group") : qsTr("Group")
+                text: qsTr("Tag")
                 onClicked: groupMenu.popup(groupButton, 0, -groupMenu.height - 8)
 
                 Menu {
@@ -728,12 +1185,12 @@ FocusScope {
                     MenuSeparator {}
                     MenuItem {
                         objectName: "newGroup"
-                        text: qsTr("New group...")
+                        text: qsTr("New tag...")
                         iconName: "plus"
                         onTriggered: newGroup.open()
                     }
                     MenuItem {
-                        text: qsTr("No group")
+                        text: qsTr("No tag")
                         iconName: "x"
                         onTriggered: tab.content.setGroup(tab.selectedItems(), "")
                     }
@@ -771,14 +1228,22 @@ FocusScope {
             text: rowMenu.target && rowMenu.target.enabled ? qsTr("Disable") : qsTr("Enable")
             iconName: rowMenu.target && rowMenu.target.enabled ? "toggle-left" : "toggle-right"
             shortcut: "Space"
-            onTriggered: tab.content.setEnabled(tab.selectedItems(), !rowMenu.target.enabled)
+            onTriggered: tab.switchMany(tab.actionItems(), !rowMenu.target.enabled)
+        }
+        MenuItem {
+            objectName: "rowDetails"
+            enabled: !rowMenu.many
+            text: rowMenu.target !== null && tab.openId === rowMenu.target.fileId ? qsTr("Hide details") : qsTr("Show details")
+            iconName: "chevron-down"
+            shortcut: "Enter"
+            onTriggered: tab.openId = tab.openId === rowMenu.target.fileId ? "" : rowMenu.target.fileId
         }
         MenuItem {
             visible: rowMenu.target !== null && rowMenu.target.hasUpdate
             height: visible ? implicitHeight : 0
             text: rowMenu.target ? qsTr("Update to %1").arg(rowMenu.target.updateVersion) : ""
             iconName: "arrow-up"
-            onTriggered: tab.content.update(tab.selectedItems())
+            onTriggered: tab.content.update(tab.actionItems())
         }
         MenuItem {
             objectName: "changeVersion"
@@ -794,26 +1259,39 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: qsTr("Unpin")
             iconName: "pin-off"
-            onTriggered: tab.content.unpin(tab.selectedItems())
+            onTriggered: tab.content.unpin(tab.actionItems())
         }
         Menu {
             id: rowGroupMenu
             property int dynamic: 0
             enabled: view.kind === "mod"
-            title: qsTr("Move to group")
+            title: qsTr("Tag")
             onAboutToShow: tab.fillMenu(rowGroupMenu, tab.content.groups, g => ({
                 text: g,
                 checkable: true,
                 checked: rowMenu.target !== null && rowMenu.target.group === g,
-                run: () => tab.content.setGroup(tab.selectedItems(), g)
-            }), { text: qsTr("No groups yet"), enabled: false })
+                run: () => tab.content.setGroup(tab.actionItems(), g)
+            }), { text: qsTr("No tags yet"), enabled: false })
 
             MenuSeparator {}
             MenuItem {
-                text: qsTr("New group...")
+                text: qsTr("New tag...")
                 iconName: "plus"
                 onTriggered: newGroup.open()
             }
+            MenuItem {
+                visible: rowMenu.target !== null && rowMenu.target.group.length > 0
+                text: qsTr("Remove the tag")
+                iconName: "x"
+                onTriggered: tab.content.setGroup(tab.actionItems(), "")
+            }
+        }
+        MenuItem {
+            visible: rowMenu.target !== null && rowMenu.target.kind === "resourcepack" && tab.content.orderKnown && rowMenu.target.enabled
+            enabled: !rowMenu.many
+            text: rowMenu.target !== null && rowMenu.target.inUse ? qsTr("Take out of the game's selection") : qsTr("Select in the game")
+            iconName: rowMenu.target !== null && rowMenu.target.inUse ? "circle-x" : "circle-check"
+            onTriggered: tab.content.setInUse(rowMenu.target, !rowMenu.target.inUse)
         }
         MenuSeparator {}
         MenuItem {
@@ -833,6 +1311,7 @@ FocusScope {
         MenuSeparator {}
         MenuItem {
             text: rowMenu.many ? qsTr("Remove %1 files").arg(tab.selectionCount) : qsTr("Remove")
+            objectName: "rowRemove"
             iconName: "trash-2"
             destructive: true
             shortcut: "Del"
@@ -849,8 +1328,8 @@ FocusScope {
 
     Dialog {
         id: newGroup
-        title: qsTr("New group")
-        subtitle: qsTr("A tag for the mods you have selected. It shows on their rows and in search.")
+        title: qsTr("New tag")
+        subtitle: qsTr("A word of your own for these mods, such as Performance. Search finds it, and the list can be put under headings by it.")
         onOpened: {
             groupName.text = ""
             groupName.forceActiveFocus()
@@ -868,7 +1347,7 @@ FocusScope {
             const name = groupName.text.trim()
             if (name.length === 0)
                 return
-            tab.content.setGroup(tab.selectedItems(), name)
+            tab.content.setGroup(tab.actionItems(), name)
             close()
         }
 
@@ -880,7 +1359,7 @@ FocusScope {
             },
             Button {
                 variant: "primary"
-                text: qsTr("Create group")
+                text: qsTr("Add tag")
                 enabled: groupName.text.trim().length > 0
                 onClicked: newGroup.commit()
             }

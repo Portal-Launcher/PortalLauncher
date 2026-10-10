@@ -395,6 +395,17 @@ QVariantMap Library::posterFor(const QString& name, const QString& icon)
     return { { "ground", made.ground }, { "accent", made.accent }, { "plate", made.plate }, { "iconNative", facts.native } };
 }
 
+QVariant Library::pref(const QString& key, const QVariant& fallback) const
+{
+    const QJsonValue value = m_store->value(QStringLiteral("pref:") + key);
+    return value.isUndefined() || value.isNull() ? fallback : value.toVariant();
+}
+
+void Library::setPref(const QString& key, const QVariant& value)
+{
+    m_store->setValue(QStringLiteral("pref:") + key, QJsonValue::fromVariant(value));
+}
+
 bool Library::screenshotCovers() const
 {
     const QJsonValue value = m_store->value(QStringLiteral("screenshotCovers"));
