@@ -33,9 +33,10 @@ SettingsSection {
 
                 label: modelData.name
                 description: renewing ? qsTr("Signing in again. The code is just below.")
+                           : modelData.checking ? qsTr("Checking the sign-in with Microsoft.")
                            : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")
                            : qsTr("%1 account").arg(modelData.kind)
-                keywords: "account microsoft minecraft sign in out default " + modelData.kind
+                keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
                 textMinimum: 200
 
                 lead: Avatar {
@@ -87,6 +88,67 @@ SettingsSection {
                         Accounts.signOut(account.accountId)
                         SettingsUi.offerUndo(qsTr("Signed out of %1").arg(account.name), () => Accounts.restore(account, at))
                     }
+                }
+                // The things done once in a while: checking the sign-in, and the order the
+                // accounts are offered in.
+                IconButton {
+                    id: moreButton
+                    objectName: "accountMore-" + accountRow.index
+                    extent: Theme.controlHeightSm
+                    iconName: "ellipsis"
+                    tip: qsTr("More for %1").arg(accountRow.modelData.name)
+                    showTip: !accountMenu.visible
+                    onClicked: accountMenu.popup(moreButton, moreButton.width - accountMenu.width, moreButton.height + 4)
+
+                    Menu {
+                        id: accountMenu
+
+                        MenuItem {
+                            objectName: "accountRefresh-" + accountRow.index
+                            visible: accountRow.modelData.microsoft
+                            enabled: !accountRow.modelData.checking && !pane.waiting
+                            iconName: "refresh-cw"
+                            text: qsTr("Check sign-in now")
+                            onTriggered: Accounts.refresh(accountRow.modelData.accountId)
+                        }
+                        MenuItem {
+                            objectName: "accountUp-" + accountRow.index
+                            enabled: accountRow.index > 0
+                            iconName: "arrow-up"
+                            text: qsTr("Move up")
+                            onTriggered: Accounts.move(accountRow.modelData.accountId, -1)
+                        }
+                        MenuItem {
+                            objectName: "accountDown-" + accountRow.index
+                            enabled: accountRow.index < Accounts.count - 1
+                            iconName: "arrow-down"
+                            text: qsTr("Move down")
+                            onTriggered: Accounts.move(accountRow.modelData.accountId, 1)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            present: Accounts.count > 0
+            label: qsTr("Ask who is playing at every start")
+            description: Accounts.hasDefault ? qsTr("Off, a game starts with the default account unless its instance picks another.")
+                                             : qsTr("No account is the default. Portal asks which one to use each time a game starts.")
+            keywords: "no default account ask every time choose which profile start none"
+            iconName: "circle-help"
+
+            Switch {
+                id: askSwitch
+                objectName: "noDefaultSwitch"
+                checked: !Accounts.hasDefault
+                Accessible.name: qsTr("Ask who is playing at every start")
+                onToggled: {
+                    if (checked)
+                        Accounts.clearDefault()
+                    else
+                        Accounts.setDefault(Accounts.all[0].accountId)
+                    checked = Qt.binding(() => !Accounts.hasDefault)
                 }
             }
         }

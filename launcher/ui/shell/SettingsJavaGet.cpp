@@ -1,0 +1,287 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "SettingsJavaGet.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
+
+#include <algorithm>
+
+#include "Application.h"
+#include "FileSystem.h"
+#include "ShellApp.h"
+#include "SysInfo.h"
+#include "java/download/ArchiveDownloadTask.h"
+#include "java/download/ManifestDownloadTask.h"
+#include "meta/Index.h"
+#include "meta/Version.h"
+#include "meta/VersionList.h"
+#include "minecraft/VersionFile.h"
+
+namespace Portal {
+
+namespace {
+
+const QString temurin = QStringLiteral("net.adoptium.java");
+const QString zulu = QStringLiteral("com.azul.java");
+
+}  // namespace
+
+JavaGet::JavaGet(App* app, QObject* parent) : QObject(parent), m_app(app), m_vendor(temurin) {}
+
+JavaGet::~JavaGet()
+{
+    // A download that is cut off leaves half a folder; it goes with it.
+    if (m_download && m_download->isRunning()) {
+        m_download->disconnect(this);
+        m_download->abort();
+        FS::deletePath(m_target);
+    }
+}
+
+JavaGet* JavaGet::of(QObject* window, App* app)
+{
+    if (!window)
+        return nullptr;
+    if (auto* there = window->findChild<JavaGet*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new JavaGet(app, window);
+}
+
+// The launcher's own automatic download uses Mojang's builds, so those are not
+// offered again here; these two publish every version for every kind of PC.
+QVariantList JavaGet::vendors() const
+{
+    return { QVariantMap{ { "value", temurin }, { "label", tr("Eclipse Temurin") } }, QVariantMap{ { "value", zulu }, { "label", tr("Azul Zulu") } } };
+}
+
+int JavaGet::majorOf(const QString& id)
+{
+    static const QRegularExpression digits(QStringLiteral("^java(\\d+)$"));
+    const QRegularExpressionMatch match = digits.match(id);
+    return match.hasMatch() ? match.captured(1).toInt() : 0;
+}
+
+QString JavaGet::labelOf(const QString& id)
+{
+    const int major = majorOf(id);
+    return major > 0 ? tr("Java %1").arg(major) : id;
+}
+
+Java::MetadataPtr JavaGet::newestFor(const QList<Java::MetadataPtr>& all, const QString& system)
+{
+    Java::MetadataPtr best;
+    for (const Java::MetadataPtr& one : all) {
+        if (!one || one->runtimeOS != system)
+            continue;
+        // A JRE is all the game needs; a JDK of the same build is only taken when there is no JRE.
+        if (!best) {
+            best = one;
+            continue;
+        }
+        const bool newer = *best < *one;
+        const bool same = !newer && !(*one < *best);
+        if (newer || (same && one->packageType == QLatin1String("jre") && best->packageType != QLatin1String("jre")))
+            best = one;
+    }
+    return best;
+}
+
+void JavaGet::setState(const QString& state, const QString& error)
+{
+    m_state = state;
+    m_error = error;
+    emit changed();
+}
+
+void JavaGet::setVendor(const QString& vendor)
+{
+    if (vendor == m_vendor || m_state == QLatin1String("downloading"))
+        return;
+    m_vendor = vendor;
+    m_major.clear();
+    m_majors.clear();
+    m_build.reset();
+    load();
+}
+
+void JavaGet::setMajor(const QString& major)
+{
+    if (major == m_major || m_state == QLatin1String("downloading"))
+        return;
+    m_major = major;
+    m_build.reset();
+    emit changed();
+    loadBuild();
+}
+
+QString JavaGet::build() const
+{
+    return m_build ? m_build->version.toString() : QString();
+}
+
+bool JavaGet::present() const
+{
+    return m_build && QFileInfo::exists(FS::PathCombine(APPLICATION->javaPath(), m_build->m_name));
+}
+
+void JavaGet::load()
+{
+    if (m_state == QLatin1String("downloading"))
+        return;
+    const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(m_vendor);
+    const int run = ++m_run;
+    m_build.reset();
+    setState(QStringLiteral("listing"));
+    m_listTask = list->getLoadTask(true);
+    if (!m_listTask) {
+        listArrived(run);
+        return;
+    }
+    connect(m_listTask.get(), &Task::finished, this, [this, run] { listArrived(run); });
+    if (!m_listTask->isRunning())
+        m_listTask->start();
+}
+
+void JavaGet::listArrived(int run)
+{
+    if (run != m_run)
+        return;
+    const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(m_vendor);
+    struct Entry {
+        int major;
+        QString id;
+    };
+    QList<Entry> found;
+    for (const Meta::Version::Ptr& version : list->versions()) {
+        const QString id = version->descriptor();
+        if (majorOf(id) > 0)
+            found.append({ majorOf(id), id });
+    }
+    std::sort(found.begin(), found.end(), [](const Entry& a, const Entry& b) { return a.major > b.major; });
+
+    m_majors.clear();
+    for (const Entry& entry : std::as_const(found))
+        m_majors.append(QVariantMap{ { "value", entry.id }, { "label", labelOf(entry.id) }, { "major", entry.major } });
+    if (m_majors.isEmpty()) {
+        setState(QStringLiteral("failed"), tr("The list of Java versions could not be read. Check your connection and try again."));
+        return;
+    }
+
+    // What current Minecraft runs on is the likeliest thing to be after.
+    const bool keeps = std::any_of(found.cbegin(), found.cend(), [this](const Entry& e) { return e.id == m_major; });
+    if (!keeps) {
+        const auto usual = std::find_if(found.cbegin(), found.cend(), [](const Entry& e) { return e.major == 21; });
+        m_major = usual != found.cend() ? usual->id : found.first().id;
+    }
+    emit changed();
+    loadBuild();
+}
+
+void JavaGet::loadBuild()
+{
+    if (m_major.isEmpty())
+        return;
+    const int run = ++m_run;
+    setState(QStringLiteral("listing"));
+    m_buildTask = APPLICATION->metadataIndex()->loadVersion(m_vendor, m_major, Net::Mode::Online, false);
+    if (!m_buildTask) {
+        buildArrived(run);
+        return;
+    }
+    connect(m_buildTask.get(), &Task::finished, this, [this, run] { buildArrived(run); });
+    if (!m_buildTask->isRunning())
+        m_buildTask->start();
+}
+
+void JavaGet::buildArrived(int run)
+{
+    if (run != m_run)
+        return;
+    const Meta::Version::Ptr version = APPLICATION->metadataIndex()->get(m_vendor, m_major);
+    m_build.reset();
+    if (version && version->data())
+        m_build = newestFor(version->data()->runtimes, SysInfo::getSupportedJavaArchitecture());
+    if (!m_build) {
+        const bool read = version && version->data();
+        setState(QStringLiteral("failed"), read ? tr("%1 is not published for this kind of PC. Try another version or maker.").arg(labelOf(m_major))
+                                                : tr("The builds of %1 could not be read. Check your connection and try again.").arg(labelOf(m_major)));
+        return;
+    }
+    setState(QStringLiteral("ready"));
+}
+
+void JavaGet::download()
+{
+    if (!m_build || m_state == QLatin1String("downloading") || present())
+        return;
+    m_target = FS::PathCombine(APPLICATION->javaPath(), m_build->m_name);
+    switch (m_build->downloadType) {
+        case Java::DownloadType::Manifest:
+            m_download = makeShared<Java::ManifestDownloadTask>(m_build->url, m_target, m_build->checksumType, m_build->checksumHash);
+            break;
+        case Java::DownloadType::Archive:
+            m_download = makeShared<Java::ArchiveDownloadTask>(m_build->url, m_target, m_build->checksumType, m_build->checksumHash);
+            break;
+        case Java::DownloadType::Unknown:
+            setState(QStringLiteral("failed"), tr("This build is packed in a way Portal does not know how to unpack."));
+            return;
+    }
+    m_step = tr("Starting");
+    m_progress = -1;
+    emit progressChanged();
+    setState(QStringLiteral("downloading"));
+
+    connect(m_download.get(), &Task::progress, this, [this](qint64 current, qint64 total) {
+        const double now = total > 0 ? std::clamp(static_cast<double>(current) / static_cast<double>(total), 0.0, 1.0) : -1;
+        // A step of half a percent is as fine as the bar can show.
+        if (now >= 0 && m_progress >= 0 && std::abs(now - m_progress) < 0.005)
+            return;
+        m_progress = now;
+        emit progressChanged();
+    });
+    connect(m_download.get(), &Task::status, this, [this](const QString& status) {
+        m_step = status;
+        emit progressChanged();
+    });
+    connect(m_download.get(), &Task::succeeded, this, [this] { finish(true, QString()); });
+    connect(m_download.get(), &Task::failed, this, [this](const QString& reason) { finish(false, reason); });
+    connect(m_download.get(), &Task::aborted, this, [this] { finish(false, QString()); });
+    QMetaObject::invokeMethod(m_download.get(), &Task::start, Qt::QueuedConnection);
+}
+
+void JavaGet::finish(bool ok, const QString& reason)
+{
+    if (!m_download)
+        return;
+    m_download->disconnect(this);
+    m_download.reset();
+    const QString name = m_build ? labelOf(m_major) + QStringLiteral(" (") + build() + QLatin1Char(')') : QString();
+    if (ok) {
+        setState(QStringLiteral("done"));
+        emit installed(name);
+        // Said as a message too: a download takes a while, and the page may not be open any more.
+        m_app->toast(QStringLiteral("success"), tr("%1 is ready").arg(name), tr("It is in the list under \"Use this Java instead\"."));
+        return;
+    }
+    // Nothing half-unpacked is left behind for the Java list to trip over.
+    FS::deletePath(m_target);
+    if (reason.isEmpty())
+        setState(QStringLiteral("ready"));
+    else
+        setState(QStringLiteral("failed"), tr("The download did not finish: %1").arg(reason.trimmed()));
+}
+
+void JavaGet::cancel()
+{
+    if (m_download && m_download->isRunning())
+        m_download->abort();
+}
+
+void JavaGet::acknowledge()
+{
+    if (m_state == QLatin1String("done") || (m_state == QLatin1String("failed") && m_build))
+        setState(QStringLiteral("ready"));
+}
+
+}  // namespace Portal

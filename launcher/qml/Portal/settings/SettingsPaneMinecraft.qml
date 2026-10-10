@@ -243,6 +243,157 @@ SettingsSection {
             }
         }
 
+        // One particular Java, fetched by hand. Nothing is asked of the network
+        // until the row is opened.
+        SettingRow {
+            id: getJavaRow
+            objectName: "javaGetRow"
+
+            property bool open: false
+            readonly property string phase: open ? JavaGet.state : "idle"
+            readonly property bool working: phase === "downloading"
+            readonly property string wanted: open && JavaGet.build.length > 0 ? qsTr("%1, build %2").arg(pickedLabel).arg(JavaGet.build) : ""
+            readonly property string pickedLabel: {
+                if (!open)
+                    return ""
+                const one = JavaGet.majors.find(m => m.value === JavaGet.major)
+                return one ? one.label : ""
+            }
+
+            label: qsTr("Get another Java")
+            description: qsTr("Downloads one particular Java into Portal's own folder, for a pack that asks for a version or a maker Portal would not pick by itself.")
+            keywords: "java download install get another temurin adoptium zulu azul jre jdk version specific manual"
+
+            Button {
+                objectName: "javaGetOpen"
+                visible: !getJavaRow.open
+                text: qsTr("Choose one")
+                onClicked: {
+                    getJavaRow.open = true
+                    JavaGet.load()
+                }
+            }
+            Button {
+                objectName: "javaGetClose"
+                visible: getJavaRow.open && !getJavaRow.working
+                variant: "ghost"
+                text: qsTr("Close")
+                onClicked: {
+                    JavaGet.acknowledge()
+                    getJavaRow.open = false
+                }
+            }
+
+            Connections {
+                target: getJavaRow.open ? JavaGet : null
+                function onInstalled(name) {
+                    // The list above reads the Java folder again, so the new one can be picked.
+                    if (pane.more)
+                        pane.more.findJava()
+                    Settings.changed()
+                }
+            }
+
+            notes: [
+                SettingsNote {
+                    visible: getJavaRow.phase === "listing"
+                    busy: true
+                    text: qsTr("Reading what is available.")
+                },
+                SettingsNote {
+                    visible: getJavaRow.phase === "failed"
+                    tone: "danger"
+                    text: getJavaRow.open ? JavaGet.error : ""
+                    actionText: qsTr("Try again")
+                    actionName: "javaGetRetry"
+                    onTriggered: JavaGet.build.length > 0 ? JavaGet.download() : JavaGet.load()
+                },
+                SettingsNote {
+                    visible: getJavaRow.phase === "done"
+                    tone: "good"
+                    text: qsTr("%1 is on this PC now. Pick it under \"Use this Java instead\", or in an instance's own settings.").arg(getJavaRow.wanted)
+                },
+                SettingsNote {
+                    visible: getJavaRow.phase === "ready" && JavaGet.present
+                    iconName: "circle-check"
+                    text: qsTr("%1 is already on this PC.").arg(getJavaRow.wanted)
+                }
+            ]
+
+            below: Column {
+                visible: getJavaRow.open
+                width: parent ? parent.width : 0
+                spacing: 10
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Select {
+                        id: vendorSelect
+                        objectName: "javaGetVendor"
+                        width: 180
+                        enabled: !getJavaRow.working
+                        model: getJavaRow.open ? JavaGet.vendors : []
+                        textRole: "label"
+                        currentIndex: getJavaRow.open ? JavaGet.vendors.findIndex(v => v.value === JavaGet.vendor) : -1
+                        Accessible.name: qsTr("Who makes it")
+                        onActivated: index => {
+                            JavaGet.vendor = JavaGet.vendors[index].value
+                            currentIndex = Qt.binding(() => getJavaRow.open ? JavaGet.vendors.findIndex(v => v.value === JavaGet.vendor) : -1)
+                        }
+                    }
+                    Select {
+                        id: majorSelect
+                        objectName: "javaGetMajor"
+                        width: 130
+                        enabled: !getJavaRow.working && count > 0
+                        model: getJavaRow.open ? JavaGet.majors : []
+                        textRole: "label"
+                        currentIndex: getJavaRow.open ? JavaGet.majors.findIndex(m => m.value === JavaGet.major) : -1
+                        Accessible.name: qsTr("Java version")
+                        onActivated: index => {
+                            JavaGet.major = JavaGet.majors[index].value
+                            currentIndex = Qt.binding(() => getJavaRow.open ? JavaGet.majors.findIndex(m => m.value === JavaGet.major) : -1)
+                        }
+                    }
+                    Button {
+                        objectName: "javaGetDownload"
+                        visible: !getJavaRow.working
+                        variant: "primary"
+                        iconName: "download"
+                        enabled: getJavaRow.phase === "ready" && !JavaGet.present
+                        text: getJavaRow.wanted.length > 0 && getJavaRow.phase === "ready" ? qsTr("Download build %1").arg(JavaGet.build) : qsTr("Download")
+                        onClicked: JavaGet.download()
+                    }
+                    Button {
+                        objectName: "javaGetCancel"
+                        visible: getJavaRow.working
+                        text: qsTr("Stop")
+                        onClicked: JavaGet.cancel()
+                    }
+                }
+
+                Column {
+                    visible: getJavaRow.working
+                    width: Math.min(parent.width, 420)
+                    spacing: 6
+
+                    ProgressBar {
+                        width: parent.width
+                        indeterminate: getJavaRow.working && JavaGet.progress < 0
+                        value: getJavaRow.working ? Math.max(0, JavaGet.progress) : 0
+                    }
+                    Label {
+                        width: parent.width
+                        text: getJavaRow.working ? (JavaGet.progress >= 0 ? qsTr("%1, %2%").arg(JavaGet.step).arg(Math.round(JavaGet.progress * 100)) : JavaGet.step) : ""
+                        role: "small"
+                        color: Theme.textMuted
+                    }
+                }
+            }
+        }
+
         SettingRow {
             id: javaTestRow
 

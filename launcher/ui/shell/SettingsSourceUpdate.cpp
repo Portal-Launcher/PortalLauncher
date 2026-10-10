@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "SettingsSourceUpdate.h"
+
+#include <QTimer>
+
+#include "Application.h"
+#include "BuildConfig.h"
+#include "UiDriver.h"
+#include "updater/ForkUpdater.h"
+
+namespace Portal {
+
+namespace {
+
+// Scripted runs only: PORTAL_SOURCE_UPDATE=current, available or failed stands in
+// for the upgrade script and for GitHub's answer, so the row can be looked at on a
+// PC that has neither. Nothing is started and nobody is asked.
+QString pretend()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
+        return qEnvironmentVariable("PORTAL_SOURCE_UPDATE");
+#endif
+    return {};
+}
+
+}  // namespace
+
+SourceUpdate::SourceUpdate(QObject* parent) : QObject(parent) {}
+
+SourceUpdate* SourceUpdate::of(QObject* window)
+{
+    if (!window)
+        return nullptr;
+    if (auto* there = window->findChild<SourceUpdate*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new SourceUpdate(window);
+}
+
+bool SourceUpdate::offered() const
+{
+    if (!pretend().isEmpty())
+        return true;
+    // A build with the updater program checks through that, in the row above.
+    return !APPLICATION->updaterEnabled() && ForkUpdater::available();
+}
+
+QString SourceUpdate::running() const
+{
+    return BuildConfig.printableVersionString().section(QLatin1Char('-'), 0, 0);
+}
+
+void SourceUpdate::set(const QString& state, const QString& latest, const QString& error)
+{
+    m_state = state;
+    m_latest = latest;
+    m_error = error;
+    emit changed();
+}
+
+void SourceUpdate::check()
+{
+    if (m_state == QLatin1String("checking"))
+        return;
+    const int run = ++m_run;
+    set(QStringLiteral("checking"));
+
+    const QString stood = pretend();
+    if (!stood.isEmpty()) {
+        QTimer::singleShot(700, this, [this, run, stood] {
+            if (run != m_run)
+                return;
+            if (stood == QLatin1String("available"))
+                set(QStringLiteral("available"), QStringLiteral("99.0.0"));
+            else if (stood == QLatin1String("failed"))
+                set(QStringLiteral("failed"), QString(), tr("GitHub could not be reached: the connection timed out."));
+            else
+                set(QStringLiteral("current"), running());
+        });
+        return;
+    }
+
+    ForkUpdater::ask(this, [this, run](const ForkUpdater::Answer& answer) {
+        if (run != m_run)
+            return;
+        if (!answer.ok)
+            set(QStringLiteral("failed"), QString(), answer.error);
+        else
+            set(answer.newer ? QStringLiteral("available") : QStringLiteral("current"), answer.latest);
+    });
+}
+
+void SourceUpdate::rebuild()
+{
+    if (m_state != QLatin1String("available") || !pretend().isEmpty())
+        return;
+    const QString problem = ForkUpdater::startUpgrade();
+    if (!problem.isEmpty())
+        set(QStringLiteral("failed"), m_latest, problem);
+}
+
+}  // namespace Portal
