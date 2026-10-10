@@ -42,6 +42,8 @@
 #include "LibraryJobs.h"
 #include "ShellPalette.h"
 #include "settings/SettingsObject.h"
+#include "SettingsJavaGet.h"
+#include "SettingsSourceUpdate.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -116,6 +118,9 @@ void registerBackend()
     qmlRegisterUncreatableType<DiscoverList>(uri, 1, 0, "DiscoverList", QStringLiteral("The results come from Discover"));
     qmlRegisterSingletonType<PaletteBackend>(uri, 1, 0, "Palette", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->palette() : nullptr); });
     qmlRegisterSingletonType<LibraryJobs>(uri, 1, 0, "LibraryJobs", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->jobs() : nullptr); });
+    // Two small things the settings page asks for, each made when the page first names it.
+    qmlRegisterSingletonType<JavaGet>(uri, 1, 0, "JavaGet", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JavaGet::of(Window::active(), Window::active() ? Window::active()->app() : nullptr)); });
+    qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
 }
 
 }  // namespace

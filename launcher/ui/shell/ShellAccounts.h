@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QVariant>
 #include <QVariantList>
@@ -30,6 +31,8 @@ class Accounts : public QObject {
     Q_PROPERTY(QVariantList all READ all NOTIFY changed)
     Q_PROPERTY(QVariant active READ active NOTIFY changed)
     Q_PROPERTY(int count READ count NOTIFY changed)
+    // False when no account is the default: the launcher then asks who is playing at each start.
+    Q_PROPERTY(bool hasDefault READ hasDefault NOTIFY changed)
 
     // Adding an account, or signing in again to one that expired.
     // signInState: idle, waiting, failed. signInAccount is the account being renewed, or
@@ -51,11 +54,13 @@ class Accounts : public QObject {
     explicit Accounts(App* app, QObject* parent = nullptr);
     ~Accounts() override;
 
-    // [{ accountId, name, profileId, head, kind, active, online, status }], status is "ok" or "expired"; head is an image url
+    // [{ accountId, name, profileId, head, kind, active, online, status, checking, microsoft }], status is "ok" or
+    // "expired"; head is an image url; checking is true while the account's sign-in is being renewed
     QVariantList all() const;
     // The default account, or null when there is none.
     QVariant active() const;
     int count() const;
+    bool hasDefault() const;
 
     QString signInState() const { return m_signInState; }
     QString signInAccount() const { return m_signInAccount; }
@@ -69,6 +74,13 @@ class Accounts : public QObject {
     bool modrinthSigningIn() const { return m_modrinthTask != nullptr; }
 
     Q_INVOKABLE void setDefault(const QString& accountId);
+    // No default account: every start asks which one to use.
+    Q_INVOKABLE void clearDefault();
+    // One place up (-1) or down (1) in the list. The order is the order they are offered in.
+    Q_INVOKABLE void move(const QString& accountId, int delta);
+    // Renews the account's sign-in with Microsoft now, ahead of the launcher's own schedule,
+    // and says in a message how it went.
+    Q_INVOKABLE void refresh(const QString& accountId);
     // Asks Microsoft for a code and waits for the person to enter it in their browser.
     // With an accountId the row of that account shows the waiting; the sign-in itself is the same.
     Q_INVOKABLE void beginSignIn(const QString& accountId = QString());
@@ -101,6 +113,7 @@ class Accounts : public QObject {
     void finishSignIn(bool succeeded);
     void dropFlow();
     void setSignIn(const QString& state, const QString& error = QString());
+    void refreshEnded(const QString& accountId);
 
     App* m_app;
 
@@ -115,6 +128,8 @@ class Accounts : public QObject {
     shared_qobject_ptr<AuthFlow> m_flow;
 
     QHash<QString, SignedOut> m_signedOut;
+    // Accounts somebody asked to have checked, until the answer is in.
+    QSet<QString> m_checking;
     QPointer<ModrinthSignInTask> m_modrinthTask;
 };
 

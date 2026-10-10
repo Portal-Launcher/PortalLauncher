@@ -42,6 +42,54 @@ Item {
     }
     readonly property string requestPrimary: primaryKey.startsWith("request:") ? primaryKey.substring(8) : ""
 
+    // Where to land when the page is opened from somewhere else: on one friend
+    // (Home, the command palette) or on the field that adds one.
+    property var args: ({})
+    // Two turns later: the shell hands the page the keyboard a turn after it shows it,
+    // and landing on a friend has to come after that.
+    onArgsChanged: Qt.callLater(() => Qt.callLater(page.applyArgs))
+
+    function applyArgs() {
+        const a = args || {}
+        if (!Friends.signedIn)
+            return
+        if (a.add === true) {
+            if (page.hasFriends)
+                addPopup.open()
+            else
+                lonelyForm.focusField()
+        } else if (a.userId !== undefined) {
+            landOn(String(a.userId), true)
+        }
+    }
+
+    // Puts the keyboard on a friend's row and brings it into view. A friend in a
+    // folded group is found by unfolding the groups once.
+    function landOn(userId, unfold) {
+        for (let i = 0; i < view.rows.count; i++) {
+            const r = view.rows.get(i)
+            if (r.kind === "friend" && r.userId === userId) {
+                list.currentIndex = i
+                list.positionViewAtIndex(i, ListView.Contain)
+                page.keyNav = true
+                list.forceActiveFocus()
+                return
+            }
+        }
+        if (!unfold)
+            return
+        let opened = false
+        for (let i = 0; i < view.rows.count; i++) {
+            const r = view.rows.get(i)
+            if (r.kind === "header" && r.folded) {
+                view.setFolded(r.section, false)
+                opened = true
+            }
+        }
+        if (opened)
+            Qt.callLater(() => page.landOn(userId, false))
+    }
+
     onVisibleChanged: ShareFlow.friendsVisible = visible
     Component.onCompleted: {
         ShareFlow.friendsVisible = visible

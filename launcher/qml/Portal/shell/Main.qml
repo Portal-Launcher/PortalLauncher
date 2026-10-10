@@ -57,6 +57,8 @@ Item {
 
     function show(name, args) {
         ask(name)
+        if (name !== page)
+            pages.askedAt = Date.now()
         pageArgs = args || {}
         // The page gets its arguments before it is shown, so a kept page never
         // flashes what it showed last time.
@@ -172,7 +174,7 @@ Item {
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: toasts.hasAction && (toasts.current.actionKey === "library.undoRemove" || toasts.current.actionKey.startsWith("instance.undo:"))
+        enabled: toasts.hasAction && (toasts.actionKey === "library.undoRemove" || toasts.actionKey.startsWith("instance.undo:"))
         onActivated: toasts.runAction()
     }
     Shortcut {
@@ -274,6 +276,7 @@ Item {
         onPaletteRequested: commander.summon()
         onSidebarToggled: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen
         onOpenInstance: instance => shell.openInstance(instance)
+        onNavigate: (name, args) => shell.go(name, args)
     }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.
@@ -303,6 +306,42 @@ Item {
 
             // Commands for a scripted run that arrive before the page exists wait here.
             property var waiting: ({})
+
+            // The page on screen, and the one kept up under a page that is still being built.
+            property string showing: ""
+            property string holding: ""
+            // The page asked for has taken longer than a blink: its skeleton is up.
+            property bool late: true
+            // True once the first page has been shown; what is not needed for that waits for it.
+            property bool started: false
+
+            function turn() {
+                const next = slotFor(shell.page)
+                if (!next || next.ready)
+                    return
+                if (showing === "") {
+                    // The window has just opened: the first frame already has the page's shape.
+                    late = true
+                    return
+                }
+                holding = showing
+                late = false
+                lateTimer.restart()
+            }
+
+            function arrived() {
+                lateTimer.stop()
+                holding = ""
+                late = false
+                showing = shell.page
+                started = true
+                tookMs = Date.now() - askedAt
+            }
+
+            // When the page now open was asked for, and how long it was until it stood
+            // there whole. A scripted run reads it to say what a click costs.
+            property double askedAt: Date.now()
+            property int tookMs: -1
 
             function itemFor(name) {
                 for (let i = 0; i < repeater.count; i++) {
@@ -366,10 +405,8 @@ Item {
                     readonly property bool current: shell.page === name
                     readonly property bool ready: status === Loader.Ready
                     readonly property bool shown: current && ready
-                    // When this page was asked for and was not there yet, so one that
-                    // arrives at once does not fade in, and one that takes long shows its skeleton.
-                    property double askedAt: 0
-                    property bool late: false
+                    // The page that was open stays up, inert, while the one asked for is built.
+                    readonly property bool held: pages.holding === name && ready
 
                     // A page that is not on screen keeps the size it had, so the window being
                     // resized does not lay out every page that was built ahead. It takes the
@@ -391,36 +428,17 @@ Item {
 
                     enabled: current
                     asynchronous: true
-                    visible: current
+                    // Never while it is being built: a page put together over several frames
+                    // would show its parts arriving.
+                    visible: shown || held
+                    z: current ? 1 : 0
                     source: shell.visited[name] === true ? shell.sources[name] : ""
-                    Component.onCompleted: if (current && !ready) askedAt = Date.now()
-                    onCurrentChanged: {
-                        late = false
-                        if (current && !ready) {
-                            askedAt = Date.now()
-                            lateTimer.restart()
-                        } else {
-                            lateTimer.stop()
-                        }
-                    }
+                    // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
                             return
-                        if (askedAt > 0 && Date.now() - askedAt > 100) {
-                            enter.restart()
-                        } else {
-                            // It was ready as soon as it was asked for: no fade.
-                            enter.stop()
-                            opacity = 1
-                            rise.y = 0
-                        }
-                        askedAt = 0
-                    }
-
-                    Timer {
-                        id: lateTimer
-                        interval: 100
-                        onTriggered: slot.late = true
+                        pages.arrived()
+                        enter.restart()
                     }
 
                     // What the page needs to know about where it is now: who it is
@@ -477,49 +495,86 @@ Item {
                         }
                     }
 
-                    PageSkeleton {
-                        anchors.fill: parent
-                        page: slot.name
-                        visible: slot.current && !slot.ready && slot.late
-                    }
-
                     ParallelAnimation {
                         id: enter
-                        NumberAnimation { target: slot; property: "opacity"; from: 0; to: 1; duration: Theme.normal }
-                        NumberAnimation { target: rise; property: "y"; from: 10; to: 0; duration: Theme.page; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                        NumberAnimation { target: slot; property: "opacity"; from: 0.3; to: 1; duration: Theme.fast }
+                        NumberAnimation { target: rise; property: "y"; from: 6; to: 0; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                     }
                     transform: Translate { id: rise }
+                }
+            }
+
+            // Shown in place of a page that takes longer than a blink to build. Until then
+            // the page before it stays, so a click never leads to an empty frame.
+            Loader {
+                anchors.fill: parent
+                active: pages.late
+                source: active ? "PageSkeleton.qml" : ""
+                onLoaded: item.page = Qt.binding(() => shell.page)
+            }
+            Timer {
+                id: lateTimer
+                interval: 100
+                onTriggered: {
+                    pages.holding = ""
+                    pages.late = true
+                }
+            }
+            Connections {
+                target: shell
+                function onPageChanged() {
+                    pages.turn()
                 }
             }
         }
     }
 
-    // Over the page, when the instance it was asked for is not there.
-    MissingInstance {
+    // Over the page, when the instance it was asked for is not there. Built the
+    // first time that happens.
+    Loader {
         id: missing
         anchors.left: parent.left
         anchors.leftMargin: sidebar.targetWidth
         anchors.top: topBar.bottom
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        shown: shell.instanceGone
-        canGoBack: shell.trailIndex > 0
-        onLibraryRequested: shell.go("library")
-        onBackRequested: shell.back()
+        active: false
+        source: active ? "MissingInstance.qml" : ""
+
+        function takeFocus() {
+            if (item)
+                item.takeFocus()
+        }
+        onLoaded: {
+            item.shown = Qt.binding(() => shell.instanceGone)
+            item.canGoBack = Qt.binding(() => shell.trailIndex > 0)
+            item.libraryRequested.connect(() => shell.go("library"))
+            item.backRequested.connect(shell.back)
+        }
+        Connections {
+            target: shell
+            function onInstanceGoneChanged() {
+                if (shell.instanceGone)
+                    missing.active = true
+            }
+        }
     }
 
     // Pages nobody has opened yet are built one at a time while nothing else is
     // going on, so the first click on one finds it ready.
     Timer {
         id: warmer
-        interval: 900
+        // Short, so the whole round is over a few seconds after the window opens.
+        interval: 350
         repeat: true
         running: shell.warmPages && !shell.asleep
         onTriggered: {
             const slot = pages.slotFor(shell.page)
             if (!slot || !slot.ready || pages.loading() || !Pace.quiet(800))
                 return
-            for (const name of ["home", "discover", "settings", "friends", "wardrobe", "instance"]) {
+            // Every page, the likeliest next click first. The Library was missing from this
+            // round, so the first click on it was the one click that had to wait for a build.
+            for (const name of ["library", "home", "discover", "settings", "friends", "wardrobe", "instance"]) {
                 if (shell.available(name) && shell.visited[name] !== true) {
                     shell.ask(name)
                     return
@@ -532,57 +587,143 @@ Item {
     // The palette is built once the first page is up and the window is quiet, so
     // Ctrl+K never has to build it.
     Timer {
-        interval: 1800
+        interval: 600
         repeat: true
-        running: !commander.warmed
+        running: !commander.warmed && !warmer.running
         onTriggered: {
             const slot = pages.slotFor(shell.page)
-            if (shell.asleep || !slot || !slot.ready || pages.loading() || commander.visible || !Pace.quiet(800))
+            if (shell.asleep || !slot || !slot.ready || pages.loading() || commander.showing || !Pace.quiet(800))
                 return
             commander.warm()
         }
     }
 
-    Toasts {
+    // What follows is not part of the first frame, so none of it is read from disk
+    // until it is wanted: each is named by its file, and built the first time.
+
+    // Messages. The first one builds the lane.
+    Loader {
         id: toasts
-        laneX: topBar.x + topBar.laneX
-        laneY: topBar.y + 4
-        laneWidth: topBar.laneWidth
-        laneHeight: topBar.height - 8
+        readonly property bool hasAction: item !== null && item.hasAction
+        readonly property string actionKey: item !== null && item.current ? item.current.actionKey : ""
+
+        function runAction() {
+            if (item)
+                item.runAction()
+        }
+
+        active: false
+        source: active ? "Toasts.qml" : ""
+        onLoaded: {
+            item.laneX = Qt.binding(() => topBar.x + topBar.laneX)
+            item.laneY = Qt.binding(() => topBar.y + 4)
+            item.laneWidth = Qt.binding(() => topBar.laneWidth)
+            item.laneHeight = Qt.binding(() => topBar.height - 8)
+        }
+    }
+    Connections {
+        target: App
+        enabled: toasts.item === null
+        function onToastRequested(kind, title, detail) {
+            toasts.active = true
+            toasts.item.show(kind, title, detail)
+        }
+        function onToastActionRequested(kind, title, detail, actionLabel, actionKey) {
+            toasts.active = true
+            toasts.item.show(kind, title, detail, actionLabel, actionKey)
+        }
     }
 
-    DeleteForGoodDialog {
+    Loader {
         id: forGood
+        property var asked: null
+
+        function ask(instanceId, name) {
+            if (item) {
+                item.ask(instanceId, name)
+            } else {
+                asked = { id: instanceId, name: name }
+                active = true
+            }
+        }
+
+        active: false
+        source: active ? "DeleteForGoodDialog.qml" : ""
+        onLoaded: item.ask(asked.id, asked.name)
     }
 
     Loader {
         id: creator
         property var preset: ({})
         active: false
-        sourceComponent: CreateInstanceDialog {
-            onCreated: instance => {
-                const library = pages.itemFor("library")
-                if (library)
-                    library.selected = instance
-                App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
-            }
-        }
+        source: active ? "../library/CreateInstanceDialog.qml" : ""
         onLoaded: item.start(preset)
+    }
+    Connections {
+        target: creator.item
+        ignoreUnknownSignals: true
+        function onCreated(instance) {
+            const library = pages.itemFor("library")
+            if (library)
+                library.selected = instance
+            App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
+        }
     }
     Loader {
         id: exporter
         property var target: null
         active: false
-        sourceComponent: ExportDialog {}
+        source: active ? "../library/ExportDialog.qml" : ""
         onLoaded: item.show(target)
     }
 
-    CommandPalette {
+    // The command palette. A quiet moment after start builds it (see below), so
+    // Ctrl+K finds it ready; asked for before that, it is built on the spot.
+    Loader {
         id: commander
-        onNavigate: (name, args) => shell.go(name, args)
-        onOpenInstance: instance => shell.openInstance(instance)
-        onNewInstanceRequested: shell.newInstance()
-        onAccountsRequested: shell.showAccounts()
+        readonly property bool warmed: item !== null && item.warmed
+        readonly property bool warming: item !== null && item.warming
+        readonly property bool showing: item !== null && item.visible
+        readonly property var results: item ? item.results : []
+
+        function summon() {
+            active = true
+            // Its rows are what the palette searches for settings; null until that page is built.
+            item.settingsPage = pages.itemFor("settings")
+            item.summon()
+        }
+        function close() {
+            if (item)
+                item.close()
+        }
+        function warm() {
+            active = true
+            item.settingsPage = pages.itemFor("settings")
+            item.warm()
+        }
+        function bench(words, runs) {
+            active = true
+            return item.bench(words, runs)
+        }
+
+        active: false
+        source: active ? "CommandPalette.qml" : ""
+        onLoaded: {
+            item.navigate.connect((name, args) => shell.go(name, args))
+            item.openInstance.connect(shell.openInstance)
+            item.newInstanceRequested.connect(() => shell.newInstance())
+            item.accountsRequested.connect(shell.showAccounts)
+            item.sidebarToggled.connect(() => shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen)
+            item.backRequested.connect(shell.back)
+        }
+    }
+    Connections {
+        target: commander.item
+        enabled: onboarding.item !== null
+        function onOpened() {
+            if (!commander.warming)
+                onboarding.item.paletteOpened()
+        }
     }
 
     // Sharing dialogs and friend notifications, reachable from any page.
@@ -590,8 +731,9 @@ Item {
         id: social
         anchors.fill: parent
         z: 49
-        active: shell.available("friends")
-        // Built after the first frame: nothing in it is needed to draw the window.
+        // Built once the first page is up: nothing in it is needed to draw the window,
+        // and read any earlier it would be read ahead of that page.
+        active: shell.available("friends") && pages.started
         asynchronous: true
         source: active ? "../friends/FriendsOverlay.qml" : ""
         onLoaded: item.navigate.connect((name, args) => shell.go(name, args))
@@ -605,14 +747,6 @@ Item {
         active: Setup.needed
         source: active ? "../onboarding/OnboardingFlow.qml" : ""
         onLoaded: item.forceActiveFocus()
-    }
-    Connections {
-        target: commander
-        enabled: onboarding.item !== null
-        function onOpened() {
-            if (!commander.warming)
-                onboarding.item.paletteOpened()
-        }
     }
 
     // Scripted runs only (see lab): never running otherwise.
@@ -716,7 +850,9 @@ Item {
         case "trash": Library.trashWorks = c.on; break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
-        case "where": return JSON.stringify({ page: page, pages: App.pages })
+        // tookMs: from the click to the page standing there whole. warm: the pages and the
+        // palette that are built ahead in quiet moments are all built.
+        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running && commander.warmed && !commander.warming })
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "prop": {

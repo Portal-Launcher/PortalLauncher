@@ -27,7 +27,7 @@ T.TextField {
 
     background: Rectangle {
         radius: Theme.radius
-        color: field.activeFocus ? Theme.surface : field.hovered ? Theme.hover : Theme.raised
+        color: !field.enabled ? Theme.window : field.activeFocus ? Theme.surface : field.hovered ? Theme.hover : Theme.raised
         border.width: 1
         border.color: field.invalid ? Theme.danger : field.activeFocus ? Theme.accentLine : Theme.line
 

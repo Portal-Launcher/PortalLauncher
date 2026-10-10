@@ -21,7 +21,7 @@ T.Switch {
         width: 38
         height: 22
         radius: 11
-        color: !control.enabled ? Theme.raised : control.checked ? (control.quiet ? Theme.mix(Theme.pressed, Theme.accent, control.hovered ? 0.6 : 0.42) : Theme.accent) : control.hovered ? Theme.pressed : Theme.hover
+        color: !control.enabled ? (control.checked ? Theme.mix(Theme.raised, Theme.accent, 0.35) : Theme.raised) : control.checked ? (control.quiet ? Theme.mix(Theme.pressed, Theme.accent, control.hovered ? 0.6 : 0.42) : Theme.accent) : control.hovered ? Theme.pressed : Theme.hover
         border.width: control.checked ? 0 : 1
         border.color: Theme.lineStrong
 

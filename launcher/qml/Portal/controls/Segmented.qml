@@ -54,6 +54,8 @@ Rectangle {
             model: seg.options
 
             IconButton {
+                id: segment
+
                 required property var modelData
                 required property int index
 
@@ -77,8 +79,12 @@ Rectangle {
                             visible: !!modelData.icon
                             name: modelData.icon || ""
                             size: 15
-                            color: seg.currentIndex === index ? Theme.text : Theme.textDim
+                            color: seg.currentIndex === index || segment.hovered ? Theme.text : Theme.textDim
                             anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.fast }
+                            }
                         }
                         Label {
                             id: labelText
@@ -86,7 +92,11 @@ Rectangle {
                             text: modelData.label || ""
                             role: "small"
                             font.weight: Font.Medium
-                            color: seg.currentIndex === index ? Theme.text : Theme.textMuted
+                            color: seg.currentIndex === index || segment.hovered ? Theme.text : Theme.textMuted
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.fast }
+                            }
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         // Optional: options may carry a count, shown dimmer after the label.

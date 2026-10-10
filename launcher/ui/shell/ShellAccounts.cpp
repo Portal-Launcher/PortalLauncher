@@ -7,6 +7,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <memory>
+
 #include "Application.h"
 #include "ShellApp.h"
 #include "minecraft/auth/AccountList.h"
@@ -37,7 +39,7 @@ bool hasFace(const MinecraftAccountPtr& account)
     return !account->profileId().isEmpty() && !account->getFace(8, 8).isNull();
 }
 
-QVariantMap describe(const MinecraftAccountPtr& account, bool active)
+QVariantMap describe(const MinecraftAccountPtr& account, bool active, bool checking)
 {
     const AccountState state = account->accountState();
     // Anything that needs the person to sign in again, or that cannot be used, reads as expired.
@@ -51,6 +53,8 @@ QVariantMap describe(const MinecraftAccountPtr& account, bool active)
                         { "kind", account->accountType() == AccountType::MSA ? QObject::tr("Microsoft") : QObject::tr("Offline") },
                         { "active", active },
                         { "online", state == AccountState::Online },
+                        { "checking", checking },
+                        { "microsoft", account->accountType() == AccountType::MSA },
                         { "status", broken ? QStringLiteral("expired") : QStringLiteral("ok") } };
 }
 
@@ -98,7 +102,7 @@ QVariantList Accounts::all() const
     const MinecraftAccountPtr preferred = list->defaultAccount();
     QVariantList out;
     for (int i = 0; i < list->count(); i++)
-        out.append(describe(list->at(i), list->at(i) == preferred));
+        out.append(describe(list->at(i), list->at(i) == preferred, m_checking.contains(list->at(i)->internalId())));
     return out;
 }
 
@@ -111,7 +115,12 @@ QVariant Accounts::active() const
         account = list->at(0);
     if (!account)
         return {};
-    return describe(account, true);
+    return describe(account, true, m_checking.contains(account->internalId()));
+}
+
+bool Accounts::hasDefault() const
+{
+    return APPLICATION->accounts()->defaultAccount() != nullptr;
 }
 
 int Accounts::count() const
@@ -123,6 +132,76 @@ void Accounts::setDefault(const QString& accountId)
 {
     if (const MinecraftAccountPtr account = byId(accountId))
         APPLICATION->accounts()->setDefaultAccount(account);
+}
+
+void Accounts::clearDefault()
+{
+    APPLICATION->accounts()->setDefaultAccount(nullptr);
+}
+
+void Accounts::move(const QString& accountId, int delta)
+{
+    const MinecraftAccountPtr account = byId(accountId);
+    if (!account || delta == 0)
+        return;
+    AccountList* list = APPLICATION->accounts();
+    const int row = rowOf(account);
+    const int to = qBound(0, row + (delta < 0 ? -1 : 1), list->count() - 1);
+    if (to != row)
+        list->moveAccount(list->index(row), to - row);
+}
+
+// ---- Checking a sign-in now
+
+void Accounts::refresh(const QString& accountId)
+{
+    const MinecraftAccountPtr account = byId(accountId);
+    if (!account || account->accountType() != AccountType::MSA || m_checking.contains(accountId))
+        return;
+    m_checking.insert(accountId);
+    emit changed();
+
+    if (scripted()) {
+        // Nothing is asked of Microsoft in a scripted run; the answer is whatever the account already says.
+        QTimer::singleShot(900, this, [this, accountId] { refreshEnded(accountId); });
+        return;
+    }
+    // The account says when its sign-in task is over, however it went. It may not start
+    // at once (another account can be ahead of it), so only the end counts.
+    auto link = std::make_shared<QMetaObject::Connection>();
+    *link = connect(account.get(), &MinecraftAccount::activityChanged, this, [this, accountId, link](bool active) {
+        if (active)
+            return;
+        disconnect(*link);
+        refreshEnded(accountId);
+    });
+    APPLICATION->accounts()->requestRefresh(accountId);
+}
+
+void Accounts::refreshEnded(const QString& accountId)
+{
+    if (!m_checking.remove(accountId))
+        return;
+    emit changed();
+    const MinecraftAccountPtr account = byId(accountId);
+    if (!account)
+        return;
+    const QString name = account->profileName();
+    switch (account->accountState()) {
+        case AccountState::Online:
+            m_app->toast(QStringLiteral("success"), tr("%1 is signed in").arg(name), tr("Microsoft confirmed the account just now."));
+            break;
+        case AccountState::Offline:
+            m_app->toast(QStringLiteral("warning"), tr("Microsoft could not be reached"),
+                         tr("%1 can still play offline. Check your connection and try again.").arg(name));
+            break;
+        case AccountState::Unchecked:
+        case AccountState::Working:
+            break;
+        default:
+            m_app->toast(QStringLiteral("warning"), tr("%1 needs to sign in again").arg(name), tr("Microsoft no longer accepts the saved sign-in."));
+            break;
+    }
 }
 
 // ---- Signing out

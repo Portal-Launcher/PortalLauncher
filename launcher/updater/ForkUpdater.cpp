@@ -56,6 +56,57 @@ static void launchUpgradeAndQuit(QWidget* parent)
     QMetaObject::invokeMethod(APPLICATION, &QApplication::quit, Qt::QueuedConnection);
 }
 
+bool isNewer(const QString& latest, const QString& current)
+{
+    QString tag = latest.trimmed();
+    if (tag.startsWith(QLatin1Char('v')))
+        tag.remove(0, 1);
+    const QVersionNumber wanted = QVersionNumber::fromString(tag);
+    const QVersionNumber have = QVersionNumber::fromString(current.section(QLatin1Char('-'), 0, 0));
+    return !wanted.isNull() && wanted > have;
+}
+
+void ask(QObject* context, std::function<void(const Answer&)> done)
+{
+    const QString repoPath = QUrl(BuildConfig.UPDATER_GITHUB_REPO).path();
+    QNetworkRequest request(QUrl("https://api.github.com/repos" + repoPath + "/releases/latest"));
+    request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
+    request.setTransferTimeout(20000);
+    QNetworkReply* reply = APPLICATION->network()->get(request);
+    QObject::connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    QObject::connect(reply, &QNetworkReply::finished, context, [reply, done = std::move(done)] {
+        Answer answer;
+        answer.current = BuildConfig.printableVersionString().section('-', 0, 0);
+        if (reply->error() != QNetworkReply::NoError) {
+            answer.error = QObject::tr("GitHub could not be reached: %1").arg(reply->errorString());
+            done(answer);
+            return;
+        }
+        QString tag = QJsonDocument::fromJson(reply->readAll()).object().value("tag_name").toString();
+        if (tag.startsWith('v'))
+            tag.remove(0, 1);
+        if (QVersionNumber::fromString(tag).isNull()) {
+            answer.error = QObject::tr("GitHub answered with something that is not a release.");
+            done(answer);
+            return;
+        }
+        answer.ok = true;
+        answer.latest = tag;
+        answer.newer = isNewer(tag, answer.current);
+        done(answer);
+    });
+}
+
+QString startUpgrade()
+{
+    if (!APPLICATION->updatesAreAllowed())
+        return QObject::tr("A game is running. Close it first: updating quits Portal, and the game would go down with it.");
+    if (!QProcess::startDetached("powershell.exe", { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath(), "-WaitForExit", "-Relaunch" }))
+        return QObject::tr("The upgrade script would not start: %1").arg(scriptPath());
+    QMetaObject::invokeMethod(APPLICATION, &QApplication::quit, Qt::QueuedConnection);
+    return {};
+}
+
 void check(QWidget* parent, bool silent)
 {
     if (silent) {

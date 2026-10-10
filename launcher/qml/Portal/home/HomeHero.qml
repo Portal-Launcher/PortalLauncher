@@ -77,6 +77,9 @@ FocusScope {
     }
 
     implicitHeight: 360
+    // What the pills, the name and the buttons need. Home gives the hero at least
+    // this, so a long name on a short window never runs into the pills.
+    readonly property real neededHeight: pad + 22 + 14 + block.height + pad
 
     // A different instance fades in instead of popping.
     onInstanceChanged: appear.restart()

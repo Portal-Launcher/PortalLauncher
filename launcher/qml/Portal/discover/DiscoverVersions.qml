@@ -14,7 +14,9 @@ Item {
     property var project: null
     property int gutter: 28
     property string channel: "all"
-    property bool fitsOnly: false
+    // Adding to an instance, the list starts with what that instance can run, as the
+    // results did. When nothing fits, everything is shown so the page is not empty.
+    property bool fitsOnly: hasContext && all.some(v => v.compatible)
 
     readonly property bool hasContext: host.context !== null
     readonly property var status: Discover.revision >= 0 && hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })

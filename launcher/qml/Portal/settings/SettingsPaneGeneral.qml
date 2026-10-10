@@ -113,6 +113,55 @@ SettingsSection {
             ]
         }
 
+        // A build made from source on this PC has no updater program. It asks GitHub
+        // what the newest release is, and updating means running the upgrade script.
+        SettingRow {
+            id: sourceRow
+            objectName: "sourceUpdateRow"
+
+            readonly property string phase: SourceUpdate.state
+
+            present: SourceUpdate.offered
+            label: phase === "available" ? qsTr("Portal %1 is out").arg(SourceUpdate.latest) : qsTr("Check for a newer release")
+            description: qsTr("This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.").arg(SourceUpdate.running)
+            keywords: "update source build rebuild upgrade script github release check developer version new"
+
+            Button {
+                objectName: "sourceUpdateButton"
+                variant: sourceRow.phase === "available" ? "primary" : "secondary"
+                busy: sourceRow.phase === "checking"
+                enabled: sourceRow.phase !== "checking"
+                iconName: sourceRow.phase === "available" ? "hammer" : ""
+                text: sourceRow.phase === "available" ? qsTr("Rebuild now")
+                    : sourceRow.phase === "failed" ? qsTr("Try again")
+                    : qsTr("Check now")
+                onClicked: sourceRow.phase === "available" ? SourceUpdate.rebuild() : SourceUpdate.check()
+            }
+
+            notes: [
+                SettingsNote {
+                    visible: sourceRow.phase === "checking"
+                    busy: true
+                    text: qsTr("Asking GitHub for the newest release.")
+                },
+                SettingsNote {
+                    visible: sourceRow.phase === "current"
+                    tone: "good"
+                    text: qsTr("You are on the newest release. Checked just now.")
+                },
+                SettingsNote {
+                    visible: sourceRow.phase === "available"
+                    iconName: "info"
+                    text: qsTr("Rebuilding closes Portal and takes roughly 5 to 20 minutes. Portal opens again by itself when the new build is ready. Your instances are not touched.")
+                },
+                SettingsNote {
+                    visible: sourceRow.phase === "failed"
+                    tone: "danger"
+                    text: SourceUpdate.error
+                }
+            ]
+        }
+
         SettingsToggleRow {
             label: qsTr("Check for updates by itself")
             description: qsTr("Looks for a new version once a day while Portal is open. Nothing is installed without asking you.")

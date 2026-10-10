@@ -27,31 +27,31 @@ Item {
         border.color: Theme.line
     }
 
-    // The page title every page starts with.
+    // The page title most pages start with. Home starts with its hero instead.
     Block {
-        visible: skeleton.page !== "instance"
+        visible: skeleton.page !== "instance" && skeleton.page !== "home"
         x: skeleton.gutter
-        y: 32
-        width: skeleton.page === "home" ? 220 : 150
-        height: 26
+        y: 34
+        width: 124
+        height: 30
         radius: Theme.radiusSm
     }
 
-    // Library and Discover: a search field, chips, and cards or rows.
+    // Library: a search field, chips and cards.
     Block {
-        visible: skeleton.page === "library" || skeleton.page === "discover"
+        visible: skeleton.page === "library"
         x: skeleton.gutter
         y: 86
-        width: skeleton.page === "discover" ? Math.min(420, skeleton.width - skeleton.gutter * 2) : 250
+        width: 250
         height: Theme.controlHeight
     }
     Repeater {
-        model: skeleton.page === "library" || skeleton.page === "discover" ? 4 : 0
+        model: skeleton.page === "library" ? 4 : 0
 
         Block {
             required property int index
 
-            x: skeleton.gutter + (skeleton.page === "discover" ? 436 : 266) + index * 84
+            x: skeleton.gutter + 266 + index * 84
             y: 89
             width: 72
             height: 28
@@ -72,39 +72,104 @@ Item {
             visible: y < skeleton.height
         }
     }
+    // Discover: the search field beside the title, the kinds under it, filters down
+    // the side of a wide window, and the featured cards over a grid.
+    readonly property bool discoverWide: width >= 980
+    readonly property real discoverX: discoverWide ? gutter + 236 : gutter
+    readonly property real discoverWidth: Math.max(240, width - discoverX - gutter)
+
+    Block {
+        visible: skeleton.page === "discover"
+        x: skeleton.gutter + 136
+        y: 22
+        width: Math.max(120, skeleton.width - x - skeleton.gutter - 220)
+        height: 44
+        radius: Theme.radiusLg
+    }
     Repeater {
-        model: skeleton.page === "discover" ? 6 : 0
+        model: skeleton.page === "discover" ? 5 : 0
+
+        Block {
+            required property int index
+
+            x: skeleton.gutter + 8 + index * 112
+            y: 88
+            width: 92
+            height: 20
+            radius: Theme.radiusSm
+            visible: x + width < skeleton.width - skeleton.gutter
+        }
+    }
+    Repeater {
+        model: skeleton.page === "discover" && skeleton.discoverWide ? 9 : 0
+
+        Block {
+            required property int index
+
+            x: skeleton.gutter
+            y: 172 + index * 28
+            width: 120 + (index * 37) % 60
+            height: 16
+            radius: Theme.radiusSm
+            visible: y < skeleton.height
+        }
+    }
+    Repeater {
+        model: skeleton.page === "discover" ? 2 : 0
 
         Panel {
             required property int index
 
-            x: skeleton.gutter
-            y: 140 + index * 92
-            width: skeleton.width - skeleton.gutter * 2
-            height: 80
+            x: skeleton.discoverX + index * 470
+            y: 188
+            width: 454
+            height: 254
+            visible: x < skeleton.width
+        }
+    }
+    Repeater {
+        model: skeleton.page === "discover" ? 4 : 0
+
+        Panel {
+            required property int index
+            readonly property real cell: Math.floor((skeleton.discoverWidth - 12) / 2)
+
+            x: skeleton.discoverX + (index % 2) * (cell + 12)
+            y: 519 + Math.floor(index / 2) * 118
+            width: cell
+            height: 106
             visible: y < skeleton.height
         }
     }
 
-    // Home: a wide hero, then a shelf of cards.
+    // Home: the hero, then the row of cards under its heading.
+    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
+
     Panel {
         visible: skeleton.page === "home"
         x: skeleton.gutter
-        y: 84
+        y: 24
         width: skeleton.width - skeleton.gutter * 2
-        height: Math.min(300, Math.max(160, skeleton.height * 0.38))
-        radius: Theme.radiusXl
+        height: skeleton.heroHeight
+    }
+    Block {
+        visible: skeleton.page === "home"
+        x: skeleton.gutter
+        y: 24 + skeleton.heroHeight + 34
+        width: 132
+        height: 22
+        radius: Theme.radiusSm
     }
     Repeater {
-        model: skeleton.page === "home" ? skeleton.columns : 0
+        model: skeleton.page === "home" ? Math.ceil(skeleton.width / 241) : 0
 
         Panel {
             required property int index
 
-            x: skeleton.gutter + index * (skeleton.cardWidth + skeleton.gap)
-            y: Math.min(300, Math.max(160, skeleton.height * 0.38)) + 124
-            width: skeleton.cardWidth
-            height: skeleton.cardHeight
+            x: skeleton.gutter + index * 241
+            y: 24 + skeleton.heroHeight + 75
+            width: 225
+            height: 190
             visible: y < skeleton.height
         }
     }
@@ -134,31 +199,59 @@ Item {
         }
     }
 
-    // Friends: a strip of faces, then rows.
-    Repeater {
-        model: skeleton.page === "friends" ? 6 : 0
+    // Friends: the filter field, people down the left, packs on the right.
+    readonly property real friendsRail: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
 
-        Block {
+    Block {
+        visible: skeleton.page === "friends"
+        x: skeleton.gutter
+        y: 86
+        width: 280
+        height: Theme.controlHeight
+    }
+    Repeater {
+        model: skeleton.page === "friends" ? 8 : 0
+
+        Item {
             required property int index
 
-            x: skeleton.gutter + index * 64
-            y: 86
-            width: 48
-            height: 48
-            radius: 14
+            x: skeleton.gutter
+            y: 152 + index * 56
+            width: skeleton.width - skeleton.gutter * 3 - skeleton.friendsRail
+            height: 56
+            visible: y < skeleton.height
+
+            Block {
+                y: 10
+                width: 36
+                height: 36
+            }
+            Block {
+                x: 48
+                y: 12
+                width: 96 + (index * 53) % 70
+                height: 13
+                radius: Theme.radiusSm
+            }
+            Block {
+                x: 48
+                y: 32
+                width: 150 + (index * 31) % 90
+                height: 11
+                radius: Theme.radiusSm
+            }
         }
     }
     Repeater {
-        model: skeleton.page === "friends" ? 7 : 0
+        model: skeleton.page === "friends" ? 2 : 0
 
         Panel {
             required property int index
 
-            x: skeleton.gutter
-            y: 160 + index * 68
-            width: skeleton.width - skeleton.gutter * 2
-            height: 56
-            visible: y < skeleton.height
+            x: skeleton.width - skeleton.gutter - skeleton.friendsRail
+            y: 138 + index * 118
+            width: skeleton.friendsRail
+            height: 104
         }
     }
 
@@ -169,10 +262,10 @@ Item {
         Block {
             required property int index
 
-            x: skeleton.gutter
-            y: 88 + index * 44
-            width: 180
-            height: 34
+            x: skeleton.gutter + 8
+            y: 138 + index * 34
+            width: 196
+            height: 26
         }
     }
     Repeater {
@@ -181,9 +274,9 @@ Item {
         Panel {
             required property int index
 
-            x: skeleton.gutter + 204
+            x: skeleton.gutter + 256
             y: 88 + index * 96
-            width: Math.min(640, skeleton.width - skeleton.gutter * 2 - 204)
+            width: Math.max(200, skeleton.width - skeleton.gutter * 2 - 256)
             height: 84
             visible: y < skeleton.height
         }

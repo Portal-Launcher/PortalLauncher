@@ -16,6 +16,8 @@ T.Popup {
     signal openInstance(var instance)
     signal newInstanceRequested()
     signal accountsRequested()
+    signal sidebarToggled()
+    signal backRequested()
 
     property var results: []
     property real listHeight: 0
@@ -29,21 +31,38 @@ T.Popup {
     property bool warming: false
     property bool warmed: false
 
+    // The settings page, when it has been built: its rows are what the palette
+    // searches, so every row is found, the advanced ones too. The shell hands it over.
+    property Item settingsPage: null
+    property var settingsRows: []
+    property Item settingsRead: null
+
+    readonly property bool canUpdate: available("settings") && (Settings.has.updates === true || SourceUpdate.offered)
+
     readonly property var commands: [
-        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", run: () => commander.newInstanceRequested() },
-        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth, CurseForge and more"), icon: "compass", keys: "", run: () => available("discover") ? commander.navigate("discover", {}) : App.openLegacy("browse") },
-        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", run: () => App.openLegacy("import") },
-        { title: qsTr("Bring in from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
-        { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", run: () => commander.accountsRequested() },
-        { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", run: () => App.openLegacy("join") },
-        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
-        { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", run: () => Theme.dark = !Theme.dark },
-        { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", run: () => App.openLegacy("instancesFolder") },
-        { title: qsTr("Check for launcher updates"), hint: "", icon: "refresh-cw", keys: "", run: () => App.openLegacy("update") },
-        { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", run: () => Settings.advanced = !Settings.advanced },
-        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, bring instances over, appearance"), icon: "sparkles", keys: "", run: () => Setup.begin("fresh") },
-        { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", run: () => Setup.begin("returning") }
-    ]
+        { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", more: "add make", run: () => commander.newInstanceRequested() },
+        { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: "install pack discover", run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
+        { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: "install discover", shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
+        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open", run: () => App.openLegacy("import") },
+        { title: qsTr("Bring in from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
+        { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
+        { title: qsTr("Add a friend"), hint: qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
+        { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", more: "code invite", run: () => App.openLegacy("join") },
+        { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
+        { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: "theme mode look", run: () => Theme.dark = !Theme.dark },
+        { title: Theme.reduceMotion ? qsTr("Turn motion back on") : qsTr("Reduce motion"), hint: qsTr("Animations in Portal"), icon: "zap", keys: "", more: "animation accessibility", shown: available("settings"), run: () => Settings.reduceMotion = !Settings.reduceMotion },
+        { title: qsTr("Fold or unfold the sidebar"), hint: "", icon: "panel-left-close", keys: "Ctrl B", more: "collapse expand hide navigation", run: () => commander.sidebarToggled() },
+        { title: qsTr("Go back"), hint: "", icon: "arrow-left", keys: "Alt Left", more: "previous page history", run: () => commander.backRequested() },
+        { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", more: "explorer files directory", run: () => App.openLegacy("instancesFolder") },
+        { title: qsTr("Open the logs folder"), hint: qsTr("Portal's own logs"), icon: "folder-open", keys: "", more: "explorer files directory launcher log", run: () => App.openLegacy("logsFolder") },
+        { title: qsTr("Check for a newer Portal"), hint: qsTr("In Settings, General"), icon: "refresh-cw", keys: "", more: "update launcher version upgrade", shown: canUpdate, run: () => commander.navigate("settings", { query: qsTr("Check for") }) },
+        { title: qsTr("Free up disk space"), hint: qsTr("Storage, in Settings"), icon: "hard-drive", keys: "", more: "clean cache reclaim delete size", shown: available("settings"), run: () => commander.navigate("settings", { section: "storage" }) },
+        { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", more: "expert developer", run: () => Settings.advanced = !Settings.advanced },
+        { title: qsTr("Report a problem"), hint: qsTr("Opens the issue tracker in your browser"), icon: "bug", keys: "", more: "bug feedback issue github", run: () => App.openLegacy("reportBug") },
+        { title: qsTr("About Portal"), hint: qsTr("Version and credits"), icon: "info", keys: "", more: "license", shown: available("settings"), run: () => commander.navigate("settings", { section: "about" }) },
+        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, bring instances over, appearance"), icon: "sparkles", keys: "", more: "onboarding wizard", run: () => Setup.begin("fresh") },
+        { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", more: "intro", run: () => Setup.begin("returning") }
+    ].filter(c => c.shown !== false)
 
     readonly property var pageEntries: [
         { page: "home", title: qsTr("Home"), icon: "house", keys: "Ctrl 1" },
@@ -53,27 +72,66 @@ T.Popup {
         { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
         { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
     ]
-    readonly property var settingsList: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, text: e.text, hay: e.text.toLowerCase() }))
+    // Until the settings page has been built, a short list of its sections and main rows stands in.
+    readonly property var settingsFallback: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, query: "", hay: e.title.toLowerCase(), more: e.text.toLowerCase() }))
+    readonly property var settingsList: settingsRows.length > 0 ? settingsRows : settingsFallback
     // The same for what is searched on every key: made when the commands change, not per key.
-    readonly property var commandHay: commands.map(c => (c.title + " " + c.hint).toLowerCase())
+    readonly property var commandHay: commands.map(c => c.title.toLowerCase())
+    readonly property var commandMore: commands.map(c => (c.hint + " " + c.more).toLowerCase())
     readonly property var pageHay: pageEntries.map(p => p.title.toLowerCase())
+
+    // What Enter does on each kind of result, said beside the row that has the keyboard.
+    readonly property string verbPlay: qsTr("Play")
+    readonly property string verbOpen: qsTr("Open")
+    readonly property string verbRun: qsTr("Run")
+    readonly property string verbSearch: qsTr("Search")
 
     // Pages without a backend yet (App.pages) are not offered here.
     function available(page) {
         return App.pages.indexOf(page) >= 0
     }
 
-    // Every word typed must appear somewhere; earlier and tighter matches rank higher.
-    // `hay` is already lower case (so are the words), which is why nothing here changes case.
-    function score(hay, words) {
+    // How well `hay` answers the words typed, or -1 when a word is not in it at all.
+    // A name that starts with the word beats a later word that does, which beats the
+    // word turning up inside one; "atm" finds "All the Mods" by its initials. `more`
+    // is the small print (a hint, keywords): a match there counts, but for less.
+    // Both are already lower case, and so are the words.
+    function rank(hay, words, more) {
         let total = 0
-        for (const w of words) {
+        for (let k = 0; k < words.length; k++) {
+            const w = words[k]
             const at = hay.indexOf(w)
-            if (at < 0)
+            if (at === 0) {
+                total += 100
+            } else if (at > 0) {
+                const before = hay.charCodeAt(at - 1)
+                total += before === 32 || before === 45 || before === 95 || before === 46 ? 60 : 25
+            } else if (w.length >= 2 && initials(hay).indexOf(w) === 0) {
+                total += 50
+            } else if (more !== undefined && more.length > 0 && more.indexOf(w) >= 0) {
+                total += 12
+            } else {
                 return -1
-            total += at === 0 ? 3 : hay.charAt(at - 1) === " " ? 2 : 1
+            }
         }
-        return total
+        // The whole of what was typed being the whole name is as good as it gets; a
+        // shorter name is a tighter answer than a long one that happens to contain it.
+        if (words.length === 1 && hay === words[0])
+            total += 60
+        return total + Math.max(0, 16 - (hay.length >> 2))
+    }
+
+    function initials(hay) {
+        let out = ""
+        let start = true
+        for (let i = 0; i < hay.length; i++) {
+            const c = hay.charCodeAt(i)
+            const gap = c === 32 || c === 45 || c === 95
+            if (start && !gap)
+                out += hay.charAt(i)
+            start = gap
+        }
+        return out
     }
 
     // Reads the library once and puts it in the order it was last played.
@@ -84,37 +142,64 @@ T.Popup {
         const entries = []
         for (let i = 0; i < all.length; i++) {
             const inst = all[i]
-            entries.push({ inst: inst, hay: (inst.name + " " + inst.mcVersion + " " + inst.loader).toLowerCase(), last: inst.lastPlayed })
+            entries.push({ inst: inst, hay: inst.name.toLowerCase(), more: (inst.mcVersion + " " + inst.loader + " " + (inst.group || "")).toLowerCase(), last: inst.lastPlayed })
         }
         entries.sort((a, b) => b.last - a.last)
         index = entries
         indexRevision = Library.revision
     }
 
+    // Walks the settings page that is there and notes every row: what it is called,
+    // the words it answers to, the section it is in. Done once per page.
+    function readSettings() {
+        if (settingsPage === null || settingsPage === settingsRead)
+            return
+        const rows = []
+        const seen = {}
+        const walk = (item, section) => {
+            if (!item)
+                return
+            if (item.intro !== undefined && item.title !== undefined && String(item.title).length > 0)
+                section = String(item.title)
+            if (item.isSettingRow === true) {
+                const label = String(item.label || "")
+                if (label.length > 0 && item.present !== false && seen[section + "/" + label] !== true) {
+                    seen[section + "/" + label] = true
+                    rows.push({
+                        title: label,
+                        hint: item.advanced === true ? qsTr("Advanced, in %1").arg(section) : qsTr("Settings, %1").arg(section),
+                        section: "",
+                        query: label,
+                        hay: label.toLowerCase(),
+                        more: (String(item.keywords || "") + " " + section + " " + String(item.description || "")).toLowerCase()
+                    })
+                }
+                return
+            }
+            const kids = item.children
+            if (!kids)
+                return
+            for (let i = 0; i < kids.length; i++)
+                walk(kids[i], section)
+        }
+        walk(settingsPage, "")
+        if (rows.length === 0)
+            return
+        // The sections themselves stay findable by name.
+        const sections = settingsFallback.filter(e => e.section.length > 0 && e.more.endsWith("settings"))
+        settingsRows = sections.concat(rows)
+        settingsRead = settingsPage
+    }
+
     // The best few matches in the index. It is already in recency order, so a
     // tie goes to whatever was played last.
     function topInstances(words, limit) {
         if (words.length === 0)
-            return index.slice(0, limit)
+            return index.slice(0, limit).map((e, i) => ({ s: -i, e: e }))
         const best = []
-        const count = words.length
-        const first = words[0]
         for (let i = 0; i < index.length; i++) {
             const entry = index[i]
-            const hay = entry.hay
-            // The first word is the one that turns most entries away, so it is looked at first.
-            let at = hay.indexOf(first)
-            if (at < 0)
-                continue
-            let s = at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
-            for (let k = 1; k < count; k++) {
-                at = hay.indexOf(words[k])
-                if (at < 0) {
-                    s = -1
-                    break
-                }
-                s += at === 0 ? 3 : hay.charCodeAt(at - 1) === 32 ? 2 : 1
-            }
+            const s = rank(entry.hay, words, entry.more)
             if (s < 0 || (best.length === limit && s <= best[best.length - 1].s))
                 continue
             let place = best.length
@@ -124,112 +209,153 @@ T.Popup {
             if (best.length > limit)
                 best.pop()
         }
-        return best.map(b => b.e)
+        return best
     }
 
     function refresh() {
-        const words = input.text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
+        const text = input.text.trim()
+        const words = text.toLowerCase().split(/\s+/).filter(w => w.length > 0)
         const typed = words.length > 0
-        const out = []
-        // Mods come after the pages and actions: a word like "create" is more often one of those.
-        const mods = []
+        // One list per kind of thing, each with the score of its best row. With something
+        // typed the kinds are shown best first, so the likeliest answer is under the cursor.
+        const groups = []
+        const add = (order, name, limit, rows) => {
+            if (rows.length === 0)
+                return
+            rows.sort((a, b) => b.s - a.s)
+            const kept = rows.slice(0, limit)
+            for (const r of kept)
+                r.section = name
+            groups.push({ order: order, best: kept[0].s, rows: kept })
+        }
 
-        for (const e of topInstances(words, typed ? 6 : 4)) {
-            const inst = e.inst
-            out.push({
-                section: typed ? qsTr("Instances") : qsTr("Jump back in"),
-                title: inst.name,
-                hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed),
-                icon: "",
-                image: inst.icon,
-                keys: qsTr("Play"),
+        add(0, typed ? qsTr("Instances") : qsTr("Jump back in"), typed ? 6 : 4, topInstances(words, typed ? 6 : 4).map(b => {
+            const inst = b.e.inst
+            return {
+                s: b.s, title: inst.name, hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
+                keys: "", verb: verbPlay, altVerb: qsTr("Open its page"),
                 run: () => Library.launch(inst),
                 alt: () => commander.openInstance(inst)
-            })
-        }
+            }
+        }))
 
         // Inside the instances: worlds and servers start the game there, a mod opens where it lives.
         if (typed) {
-            for (const hit of Palette.find(input.text, 4)) {
+            const worlds = []
+            const servers = []
+            const mods = []
+            for (const hit of Palette.find(text, 5)) {
                 const inst = Library.byId(hit.instanceId)
                 if (!inst)
                     continue
+                const s = Math.max(0, rank(hit.name.toLowerCase(), words, hit.key.toLowerCase()))
                 if (hit.kind === "world") {
-                    out.push({
-                        section: qsTr("Worlds"), title: hit.name, hint: qsTr("in %1").arg(hit.instanceName), icon: "earth", image: "", keys: qsTr("Play"),
+                    worlds.push({
+                        s: s, title: hit.name, hint: qsTr("in %1").arg(hit.instanceName), icon: "earth", image: "", keys: "", verb: verbPlay, altVerb: qsTr("Show in its instance"),
                         run: () => Feed.play({ instanceId: hit.instanceId, kind: "world", name: hit.name, folder: hit.key }),
                         alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "worlds" })
                     })
                 } else if (hit.kind === "server") {
-                    out.push({
-                        section: qsTr("Servers"), title: hit.name, hint: hit.name === hit.key ? qsTr("in %1").arg(hit.instanceName) : qsTr("%1, in %2").arg(hit.key).arg(hit.instanceName),
-                        icon: "server", image: "", keys: qsTr("Play"),
+                    servers.push({
+                        s: s, title: hit.name, hint: hit.name === hit.key ? qsTr("in %1").arg(hit.instanceName) : qsTr("%1, in %2").arg(hit.key).arg(hit.instanceName),
+                        icon: "server", image: "", keys: "", verb: qsTr("Join"), altVerb: qsTr("Show in its instance"),
                         run: () => Feed.play({ instanceId: hit.instanceId, kind: "server", name: hit.name, address: hit.key }),
                         alt: () => commander.navigate("instance", { id: hit.instanceId, tab: "servers" })
                     })
                 } else {
+                    // A notch under an instance, a page or an action of the same name: a word like
+                    // "create" is more often one of those.
                     mods.push({
-                        section: qsTr("Mods"), title: hit.name, hint: hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName),
-                        icon: "package", image: "", keys: "",
+                        s: s - 8, title: hit.name, hint: hit.off ? qsTr("switched off, in %1").arg(hit.instanceName) : qsTr("in %1").arg(hit.instanceName),
+                        icon: "package", image: "", keys: "", verb: verbOpen, altVerb: "",
                         run: () => commander.navigate("instance", { id: hit.instanceId, tab: "content" }),
                         alt: null
                     })
                 }
             }
+            add(1, qsTr("Worlds"), 4, worlds)
+            add(2, qsTr("Servers"), 4, servers)
+            add(6, qsTr("Mods"), 5, mods)
         }
 
-        let count = 0
-        for (const p of pageEntries) {
+        const pageRows = []
+        for (let pi = 0; pi < pageEntries.length; pi++) {
+            const p = pageEntries[pi]
             // Settings can always be asked for: until it is rebuilt the shell opens the older dialog.
-            if ((!available(p.page) && p.page !== "settings") || (typed && score(pageHay[pageEntries.indexOf(p)], words) < 0))
+            if (!available(p.page) && p.page !== "settings")
                 continue
-            if (++count > (typed ? 4 : 6))
-                break
-            out.push({ section: qsTr("Pages"), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, run: () => commander.navigate(p.page, {}), alt: null })
+            const s = typed ? rank(pageHay[pi], words) : 0
+            if (s < 0)
+                continue
+            pageRows.push({ s: s + (typed ? 6 : -pi), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, verb: verbOpen, altVerb: "", run: () => commander.navigate(p.page, {}), alt: null })
         }
+        add(3, qsTr("Pages"), typed ? 4 : 6, pageRows)
 
-        count = 0
+        const actionRows = []
         for (let ci = 0; ci < commands.length; ci++) {
             const c = commands[ci]
-            if (typed && score(commandHay[ci], words) < 0)
+            const s = typed ? rank(commandHay[ci], words, commandMore[ci]) : 0
+            if (s < 0)
                 continue
-            if (++count > (typed ? 5 : 5))
-                break
-            out.push({ section: qsTr("Actions"), title: c.title, hint: c.hint, icon: c.icon, image: "", keys: c.keys, run: c.run, alt: null })
+            actionRows.push({ s: s - (typed ? 0 : ci), title: c.title, hint: c.hint, icon: c.icon, image: "", keys: c.keys, verb: verbRun, altVerb: "", run: c.run, alt: null })
         }
+        // A game that is up can be stopped from here. With nothing typed it leads the actions.
+        for (const inst of Library.running) {
+            const title = qsTr("Stop %1").arg(inst.name)
+            const s = typed ? rank(title.toLowerCase(), words, "quit kill end close exit game running") : 1
+            if (s < 0)
+                continue
+            actionRows.push({
+                s: s, title: title, hint: inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "square", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
+                run: () => Library.stop(inst), alt: null
+            })
+        }
+        add(4, qsTr("Actions"), typed ? 6 : 5, actionRows)
 
         if (typed && available("settings")) {
-            count = 0
-            for (const s of settingsList) {
-                if (score(s.hay, words) < 0)
+            const rows = []
+            const list = settingsList
+            for (let si = 0; si < list.length; si++) {
+                const e = list[si]
+                const s = rank(e.hay, words, e.more)
+                if (s < 0)
                     continue
-                if (++count > 5)
-                    break
-                out.push({ section: qsTr("Settings"), title: s.title, hint: s.hint, icon: "settings", image: "", keys: "", run: () => commander.navigate("settings", { section: s.section }), alt: null })
-            }
-        }
-
-        for (const m of mods)
-            out.push(m)
-
-        if (typed && available("friends")) {
-            count = 0
-            for (const f of Friends.all) {
-                if (score(f.name.toLowerCase(), words) < 0)
-                    continue
-                if (++count > 4)
-                    break
-                out.push({
-                    section: qsTr("Friends"),
-                    title: f.name,
-                    hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
-                    icon: "user-round",
-                    image: f.avatar,
-                    keys: "",
-                    run: () => commander.navigate("friends", {}),
-                    alt: null
+                rows.push({
+                    s: s - 4, title: e.title, hint: e.hint, icon: "settings", image: "", keys: "", verb: verbOpen, altVerb: "",
+                    run: () => commander.navigate("settings", e.query.length > 0 ? { query: e.query } : { section: e.section }), alt: null
                 })
             }
+            add(5, qsTr("Settings"), 6, rows)
+        }
+
+        if (typed && available("friends")) {
+            const rows = []
+            for (const f of Friends.all) {
+                const s = rank(f.name.toLowerCase(), words)
+                if (s < 0)
+                    continue
+                rows.push({
+                    s: s, title: f.name,
+                    hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
+                    icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: "",
+                    run: () => commander.navigate("friends", { userId: f.userId }), alt: null
+                })
+            }
+            add(7, qsTr("Friends"), 4, rows)
+        }
+
+        groups.sort((a, b) => typed && a.best !== b.best ? b.best - a.best : a.order - b.order)
+        const out = []
+        for (const g of groups) {
+            for (const r of g.rows)
+                out.push(r)
+        }
+
+        // Always last, whatever else matched: the same words, looked for among what can be installed.
+        if (typed && available("discover")) {
+            const shown = text.length > 28 ? text.slice(0, 27) + "\u2026" : text
+            out.push({ s: 0, section: qsTr("Discover"), title: qsTr("Find mods called \"%1\"").arg(shown), hint: "", icon: "puzzle", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => commander.navigate("discover", { type: "mod", query: text }), alt: null })
+            out.push({ s: 0, section: qsTr("Discover"), title: qsTr("Find modpacks called \"%1\"").arg(shown), hint: "", icon: "compass", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => commander.navigate("discover", { type: "modpack", query: text }), alt: null })
         }
 
         let h = 12
@@ -241,6 +367,41 @@ T.Popup {
         list.positionViewAtBeginning()
     }
 
+    // Up and Down go round the ends; Tab jumps to the first row of the next kind.
+    function step(by) {
+        const n = results.length
+        if (n === 0)
+            return
+        list.currentIndex = (list.currentIndex + by + n) % n
+    }
+
+    function stepGroup(by) {
+        const n = results.length
+        if (n === 0)
+            return
+        let i = list.currentIndex
+        const here = results[i].section
+        if (by > 0) {
+            while (i < n && results[i].section === here)
+                i++
+            if (i >= n)
+                i = 0
+        } else {
+            // To the top of this kind, or from there to the top of the one before.
+            let top = i
+            while (top > 0 && results[top - 1].section === here)
+                top--
+            if (top < i) {
+                i = top
+            } else {
+                i = top === 0 ? n - 1 : top - 1
+                const before = results[i].section
+                while (i > 0 && results[i - 1].section === before)
+                    i--
+            }
+        }
+        list.currentIndex = i
+    }
     // For scripted runs: the average cost, in milliseconds, of working out the results for each
     // of `texts`, `runs` times over. The list that shows them is not part of it.
     function bench(texts, runs) {
@@ -288,6 +449,7 @@ T.Popup {
             return
         warmed = true
         buildIndex()
+        readSettings()
         Palette.refresh()
         input.clear()
         refresh()
@@ -324,6 +486,7 @@ T.Popup {
             return
         input.clear()
         buildIndex()
+        readSettings()
         Palette.refresh()
         refresh()
         input.forceActiveFocus()
@@ -402,14 +565,33 @@ T.Popup {
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Search or run a command")
 
-            Keys.onDownPressed: list.incrementCurrentIndex()
-            Keys.onUpPressed: list.decrementCurrentIndex()
+            Keys.onDownPressed: commander.step(1)
+            Keys.onUpPressed: commander.step(-1)
+            Keys.onTabPressed: commander.stepGroup(1)
+            Keys.onBacktabPressed: commander.stepGroup(-1)
             Keys.onReturnPressed: event => commander.runCurrent(event.modifiers & Qt.ControlModifier)
             Keys.onEnterPressed: event => commander.runCurrent(event.modifiers & Qt.ControlModifier)
+            Keys.onPressed: event => {
+                // A page at a time, and straight to either end. Home and End stay with
+                // the text while there is any.
+                const page = Math.max(1, Math.floor(list.height / 44) - 1)
+                if (event.key === Qt.Key_PageDown)
+                    list.currentIndex = Math.min(commander.results.length - 1, list.currentIndex + page)
+                else if (event.key === Qt.Key_PageUp)
+                    list.currentIndex = Math.max(0, list.currentIndex - page)
+                else if (event.key === Qt.Key_Home && input.text.length === 0)
+                    list.currentIndex = 0
+                else if (event.key === Qt.Key_End && input.text.length === 0)
+                    list.currentIndex = Math.max(0, commander.results.length - 1)
+                else
+                    return
+                event.accepted = true
+            }
 
             Label {
                 visible: input.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
                 text: qsTr("Search instances, worlds, servers, mods, settings and actions")
                 font.pixelSize: 16
                 color: Theme.textDim
@@ -535,7 +717,8 @@ T.Popup {
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.current && row.modelData.keys === qsTr("Play") ? qsTr("Enter to play") : row.modelData.keys
+                        // The row with the keyboard says what Enter does; the others their shortcut, if they have one.
+                        text: row.current ? qsTr("Enter  %1").arg(row.modelData.verb) : row.modelData.keys
                         role: "meta"
                         color: row.current ? Theme.textMuted : Theme.textDim
                     }
@@ -550,7 +733,7 @@ T.Popup {
             height: parent.height - 63 - 40
             iconName: "search-x"
             title: qsTr("No matches")
-            detail: qsTr("Try a different word, or the name of an instance.")
+            detail: qsTr("Nothing here goes by that name. Try fewer letters, or the start of a word.")
         }
 
         Rectangle {
@@ -567,12 +750,18 @@ T.Popup {
             spacing: 18
 
             Repeater {
-                model: [
-                    { keys: "Up Down", what: qsTr("Move") },
-                    { keys: "Enter", what: qsTr("Run") },
-                    { keys: "Ctrl Enter", what: qsTr("Open in its instance") },
-                    { keys: "Esc", what: qsTr("Close") }
-                ]
+                // What the keys do for the row the keyboard is on. Ctrl Enter is only
+                // listed where it does something.
+                model: {
+                    const now = commander.results[list.currentIndex]
+                    const keys = [{ keys: "Up Down", what: qsTr("Move") }, { keys: "Tab", what: qsTr("Next group") }]
+                    if (now)
+                        keys.push({ keys: "Enter", what: now.verb })
+                    if (now && now.alt)
+                        keys.push({ keys: "Ctrl Enter", what: now.altVerb })
+                    keys.push({ keys: "Esc", what: qsTr("Close") })
+                    return keys
+                }
 
                 Row {
                     required property var modelData

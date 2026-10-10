@@ -1602,6 +1602,10 @@ set(LAUNCHER_SOURCES
     ui/shell/SettingsMore.h
     ui/shell/InstanceComponents.cpp
     ui/shell/InstanceComponents.h
+    ui/shell/SettingsJavaGet.cpp
+    ui/shell/SettingsJavaGet.h
+    ui/shell/SettingsSourceUpdate.cpp
+    ui/shell/SettingsSourceUpdate.h
 )
 
 if(WIN32)

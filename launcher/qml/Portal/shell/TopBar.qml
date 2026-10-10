@@ -15,14 +15,19 @@ Item {
     // and the activity buttons, which is kept free whether or not a message is showing.
     // The search button gets what is left, and where that is too little it is its icon.
     // Nothing here depends on a message being up, so one arriving moves nothing.
-    readonly property real laneMin: 320
+    readonly property real laneMin: 380
     readonly property real room: bar.width - 122 - controls.width - 24
     readonly property real searchWidth: room - 12 - laneMin >= 200 ? Math.min(460, room - 12 - laneMin) : Theme.controlHeight
     readonly property real laneX: 122 + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
-    // Instances with a pack update waiting; the bell and its list come from this.
+    // Instances with a pack update waiting, and what friends are waiting on: the
+    // bell's dot and its list come from these.
     readonly property var pending: Library.updates
+    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
+    readonly property int waiting: pending.length + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
+
+    signal navigate(string page, var args)
 
     signal back()
     signal forward()
@@ -164,9 +169,9 @@ Item {
                     objectName: "activityButton"
                     iconName: Library.running.length > 0 ? "activity" : "download"
                     tip: qsTr("Activity")
-                    showTip: !activityPopover.visible
+                    showTip: !activityPopover.showing
                     Accessible.description: Library.running.length > 0 ? qsTr("Something is running") : qsTr("Nothing running")
-                    onClicked: activityPopover.opened ? activityPopover.close() : activityPopover.open()
+                    onClicked: activityPopover.toggle()
 
                     // Green means running, here as everywhere else.
                     Rectangle {
@@ -181,10 +186,13 @@ Item {
                         border.color: Theme.sunken
                     }
 
-                    ActivityPopover {
+                    PopoverSlot {
                         id: activityPopover
-                        objectName: "activityPopover"
-                        onOpenInstance: instance => bar.openInstance(instance)
+                        file: "ActivityPopover.qml"
+                        onLoaded: {
+                            item.objectName = "activityPopover"
+                            item.openInstance.connect(bar.openInstance)
+                        }
                     }
                 }
                 IconButton {
@@ -192,13 +200,13 @@ Item {
                     objectName: "notificationsButton"
                     iconName: "bell"
                     tip: qsTr("Notifications")
-                    showTip: !notificationsPopover.visible
-                    Accessible.description: bar.pending.length > 0 ? Format.count(bar.pending.length, qsTr("1 update waiting"), qsTr("%1 updates waiting")) : qsTr("You're all caught up")
-                    onClicked: notificationsPopover.opened ? notificationsPopover.close() : notificationsPopover.open()
+                    showTip: !notificationsPopover.showing
+                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("You're all caught up")
+                    onClicked: notificationsPopover.toggle()
 
                     // Only there when something is waiting.
                     Rectangle {
-                        visible: bar.pending.length > 0
+                        visible: bar.waiting > 0
                         x: 20
                         y: 7
                         width: 7
@@ -209,11 +217,15 @@ Item {
                         border.color: Theme.sunken
                     }
 
-                    NotificationsPopover {
+                    PopoverSlot {
                         id: notificationsPopover
-                        objectName: "notificationsPopover"
-                        updates: bar.pending
-                        onOpenInstance: instance => bar.openInstance(instance)
+                        file: "NotificationsPopover.qml"
+                        onLoaded: {
+                            item.objectName = "notificationsPopover"
+                            item.updates = Qt.binding(() => bar.pending)
+                            item.openInstance.connect(bar.openInstance)
+                            item.navigate.connect(bar.navigate)
+                        }
                     }
                 }
             }

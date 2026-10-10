@@ -20,9 +20,18 @@ T.CheckBox {
         width: 18
         height: 18
         radius: 5
-        color: control.checkState !== Qt.Unchecked ? Theme.accent : control.hovered ? Theme.hover : Theme.raised
+        // Off, on, held down and switched off each read differently, and a box that is
+        // ticked but cannot be changed still shows its tick.
+        color: !control.enabled ? (control.checkState !== Qt.Unchecked ? Theme.mix(Theme.raised, Theme.accent, 0.35) : Theme.raised)
+             : control.checkState !== Qt.Unchecked ? (control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent)
+             : control.down ? Theme.pressed : control.hovered ? Theme.hover : Theme.raised
         border.width: control.checkState !== Qt.Unchecked ? 0 : 1
-        border.color: Theme.lineStrong
+        border.color: control.enabled ? Theme.lineStrong : Theme.line
+        scale: control.down ? 0.92 : 1
+
+        Behavior on scale {
+            NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+        }
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -32,7 +41,7 @@ T.CheckBox {
             anchors.centerIn: parent
             name: control.checkState === Qt.PartiallyChecked ? "minus" : "check"
             size: 13
-            color: Theme.accentInk
+            color: control.enabled ? Theme.accentInk : Theme.textMuted
             visible: control.checkState !== Qt.Unchecked
         }
 

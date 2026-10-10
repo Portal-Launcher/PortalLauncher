@@ -178,8 +178,10 @@ FocusScope {
     }
 
     function showMenu(instance, anchor, x, y) {
-        instanceMenu.instance = instance
-        instanceMenu.popup(anchor, x, y)
+        // The menu and what it opens are read from disk the first time one is asked for.
+        menuSlot.active = true
+        menuSlot.item.instance = instance
+        menuSlot.item.popup(anchor, x, y)
     }
 
     // Brings an item into view when the keyboard lands on it. A control can
@@ -249,18 +251,29 @@ FocusScope {
         event.accepted = true
     }
 
+    // Whether the keyboard was inside the page the last time it moved.
+    property bool focusInside: false
+
     Connections {
         target: page.Window.window
         function onActiveFocusItemChanged() {
             const item = page.Window.window.activeFocusItem
-            if (!item || !page.visible || item.focusReason === Qt.MouseFocusReason)
-                return
-            for (let p = item.parent; p; p = p.parent) {
+            let inside = false
+            for (let p = item ? item.parent : null; p; p = p.parent) {
                 if (p === flick.contentItem) {
-                    page.reveal(page.focusTarget(item))
-                    return
+                    inside = true
+                    break
                 }
             }
+            const entered = inside && !page.focusInside
+            page.focusInside = inside
+            if (!inside || !page.visible || item.focusReason === Qt.MouseFocusReason)
+                return
+            // Coming back to the page hands the keyboard to whatever had it last. That
+            // is not somebody walking there with Tab, so the page stays where it was scrolled.
+            if (entered && item.focusReason !== Qt.TabFocusReason && item.focusReason !== Qt.BacktabFocusReason)
+                return
+            page.reveal(page.focusTarget(item))
         }
     }
 
@@ -273,10 +286,19 @@ FocusScope {
         easing.bezierCurve: Theme.emphasized
     }
 
-    InstanceMenu {
-        id: instanceMenu
-        onOpenRequested: instance => page.openInstance(instance)
-        onPersonalizeRequested: instance => {
+    Loader {
+        id: menuSlot
+        readonly property var shownFor: item !== null && item.opened ? item.instance : null
+        active: false
+        source: active ? "../library/InstanceMenu.qml" : ""
+    }
+    Connections {
+        target: menuSlot.item
+        ignoreUnknownSignals: true
+        function onOpenRequested(instance) {
+            page.openInstance(instance)
+        }
+        function onPersonalizeRequested(instance) {
             if (personalize.item) {
                 personalize.item.show(instance)
             } else {
@@ -284,7 +306,7 @@ FocusScope {
                 personalize.active = true
             }
         }
-        onNewGroupRequested: instance => {
+        function onNewGroupRequested(instance) {
             groupMaker.target = instance
             if (groupMaker.item)
                 groupMaker.item.create()
@@ -394,7 +416,7 @@ FocusScope {
                     objectName: "homeHero"
                     x: page.gutter
                     width: page.usable
-                    height: page.heroHeight
+                    height: Math.max(page.heroHeight, neededHeight)
                     visible: page.heroInstance !== null
                     focus: true
                     instance: page.heroInstance
@@ -418,7 +440,7 @@ FocusScope {
                     gutter: page.gutter
                     instances: page.shelfInstances
                     friends: page.friends
-                    menuInstance: instanceMenu.opened ? instanceMenu.instance : null
+                    menuInstance: menuSlot.shownFor
                     onOpened: instance => page.openInstance(instance)
                     onMenuRequested: (instance, anchor, x, y) => page.showMenu(instance, anchor, x, y)
                     onLibraryRequested: page.navigate("library", {})
