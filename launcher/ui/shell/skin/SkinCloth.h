@@ -68,8 +68,13 @@ class Cloth {
     float angle() const { return m_angle; }
     float sway() const { return m_sway; }
 
-    // The least angle, in degrees off the back, at which the panel clears the legs and arms behind it.
-    static float clearance(const Input& input);
+    // Points along the edges of both legs, in the space the cape hangs in (the body's), as down and back
+    // from the neck. Only those the cape could touch.
+    struct Behind {
+        float down;
+        float back;
+    };
+    static std::vector<Behind> behind(const Input& input);
 
    private:
     void aim(const Input& input, float& angle, float& sway) const;
@@ -85,7 +90,7 @@ class Cloth {
     float m_hem = 0;      // the sway of the bottom edge, which follows the top a moment late
     float m_owed = 0;
     bool m_moving = false;
-    float m_clear = 0;
+    std::vector<Behind> m_behind;
     float m_clock = 0;
     bool m_started = false;
 };

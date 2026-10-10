@@ -329,6 +329,7 @@ class SkinKitTest : public QObject {
         still.reset(standing());
         Cloth::Input run = standing();
         run.lift = 40;
+        run.wind = 1;
         running.reset(run);
         QVERIFY(running.nodes()[Cloth::Nodes - 1].z() < still.nodes()[Cloth::Nodes - 1].z() - 4.0f);
         QVERIFY(running.nodes()[Cloth::Nodes - 1].y() > still.nodes()[Cloth::Nodes - 1].y());
