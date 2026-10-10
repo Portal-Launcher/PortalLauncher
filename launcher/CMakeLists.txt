@@ -1423,6 +1423,16 @@ SET(LAUNCHER_SOURCES
     wardrobe/WearPlan.h
     wardrobe/WearTransport.cpp
     wardrobe/WearTransport.h
+    wardrobe/SkinImports.cpp
+    wardrobe/SkinImports.h
+    wardrobe/SkinNotes.cpp
+    wardrobe/SkinNotes.h
+    ui/shell/skin/SkinCloth.cpp
+    ui/shell/skin/SkinCloth.h
+    ui/shell/skin/SkinPhoto.cpp
+    ui/shell/skin/SkinPhoto.h
+    ui/shell/skin/SkinShell.cpp
+    ui/shell/skin/SkinShell.h
     # Settings page backend: the logic first, then the objects the page talks to
     portalsettings/AppearanceValues.cpp
     portalsettings/AppearanceValues.h

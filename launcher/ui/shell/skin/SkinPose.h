@@ -23,7 +23,6 @@
 #include <QString>
 #include <QStringList>
 #include <QVector3D>
-#include <QVector4D>
 
 #include <array>
 
@@ -31,7 +30,7 @@
 // joint angles; the rig turns those into one matrix per body part.
 namespace SkinKit {
 
-enum class Pose { Stand, Idle, Walk, Run, Wave, Spread };
+enum class Pose { Stand, Idle, Walk, Run, Wave, Look, Crouch, Sit, Swim, Fly, Spread };
 
 Pose poseFromName(const QString& name);
 QString poseName(Pose pose);
@@ -48,9 +47,19 @@ struct Joints {
     QVector3D rightLeg;
     QVector3D leftLeg;
     float rise = 0;      // whole figure, up
+    float sway = 0;      // whole figure, to its left
     float breath = 0;    // chest and everything above the hips, up
     float lean = 0;      // forward from the hips
+    float tip = 0;       // the whole figure tipped forward about its middle, for swimming and flying
+    float stoop = 0;     // the torso bent forward from the neck, the way the game crouches
+    float drop = 0;      // and lowered by this much
+    float legsBack = 0;  // the legs moved back under a stooped torso
     float capeLift = 0;  // how far the pose alone throws the cape back
+    float wings = 0;     // elytra, 0 folded to 1 spread
+    // What the camera has to fit: height, width, and the height it looks at.
+    float tall = 36.5f;
+    float wide = 19.5f;
+    float mid = 16.1f;
 
     static Joints mix(const Joints& a, const Joints& b, float t);
 };
@@ -61,15 +70,14 @@ struct RigInput {
     Joints joints;
     float lookYaw = 0;
     float lookPitch = 0;
-    float capeLift = 6;
-    float capeSide = 0;
+    float wings = 0;  // spread asked for from outside the pose, 0 to 1
     bool slim = false;
 };
 
 struct Rig {
     std::array<QMatrix4x4, PartCount> parts;
-    QVector4D feet;       // right x, right z, left x, left z
-    float planted[2]{};   // how firmly each foot is on the ground, 0 to 1
+    // Where the cape hangs from: the body's joint space, whatever the pose did to the torso.
+    QMatrix4x4 shoulders;
 };
 
 Rig buildRig(const RigInput& input);

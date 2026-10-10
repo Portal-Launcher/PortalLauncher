@@ -17,6 +17,8 @@
 
 #include "SkinFrame.h"
 
+#include <QPainter>
+
 #include <algorithm>
 #include <cmath>
 
@@ -29,19 +31,39 @@ float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size)
     const float aspect = w / h;
     const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
 
-    const float tall = camera.floor ? 41.0f : 36.5f;
-    const float wide = camera.floor ? 31.0f : camera.spread ? 29.0f : 19.5f;
-    const float distance = std::max(tall / 2 / tanHalf, wide / 2 / (tanHalf * aspect)) / camera.zoom;
+    // The figure is fitted into what the insets leave, and centred there.
+    const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * aspect)) / camera.zoom;
+    const float unitsPerPixel = 2.0f * distance * tanHalf / h;
+    const float lower = (camera.top - camera.bottom) / 2 * unitsPerPixel;
 
     frame.projection.setToIdentity();
-    frame.projection.perspective(FieldOfView, aspect, std::max(1.0f, distance - 48.0f), distance + 96.0f);
+    frame.projection.perspective(FieldOfView, aspect, std::max(1.0f, distance - 64.0f), distance + 128.0f);
 
     frame.view.setToIdentity();
-    frame.view.translate(-float(camera.pan.x()), -float(camera.pan.y()), -distance);
+    frame.view.translate(-float(camera.pan.x()), -float(camera.pan.y()) - lower, -distance);
     frame.view.rotate(camera.pitch, 1, 0, 0);
-    frame.view.translate(0, camera.floor ? -15.3f : -16.1f, 0);
+    frame.view.translate(0, -camera.mid, 0);
     frame.view.rotate(camera.yaw, 0, 1, 0);
     return distance;
+}
+
+QImage plainWings(const QColor& tone)
+{
+    QImage out(64, 32, QImage::Format_ARGB32);
+    out.fill(Qt::transparent);
+    QPainter p(&out);
+    p.setCompositionMode(QPainter::CompositionMode_Source);
+    // The whole unwrapped wing box: 10 wide, 20 tall, 2 deep, at 22, 0.
+    p.fillRect(QRect(22, 0, 24, 22), tone.darker(118));
+    // Its two broad faces, lighter toward the leading edge the way a real pair is banded.
+    for (const int left : { 24, 36 }) {
+        p.fillRect(QRect(left, 2, 10, 20), tone);
+        p.fillRect(QRect(left, 2, 10, 3), tone.lighter(118));
+        p.fillRect(QRect(left, 16, 10, 6), tone.darker(108));
+    }
+    p.end();
+    return out;
 }
 
 }  // namespace SkinKit

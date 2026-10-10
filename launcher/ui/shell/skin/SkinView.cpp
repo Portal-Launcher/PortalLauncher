@@ -19,6 +19,7 @@
 
 #include "SkinImage.h"
 #include "SkinRenderer.h"
+#include "SkinStills.h"
 
 #include <QAbstractAnimation>
 #include <QCache>
@@ -57,6 +58,32 @@ float wrapDegrees(float angle)
     if (angle < 0)
         angle += 360.0f;
     return angle - 180.0f;
+}
+
+// Does this cape sheet have anything painted where the game looks for elytra wings?
+bool hasWingArt(const QImage& cape)
+{
+    if (cape.isNull() || cape.depth() != 32)
+        return false;
+    const int scale = std::max(1, cape.width() / 64);
+    const QRect wings = QRect(22 * scale, 0, 24 * scale, 22 * scale).intersected(cape.rect());
+    for (int y = wings.top(); y <= wings.bottom(); y++) {
+        const uchar* line = cape.constScanLine(y);
+        for (int x = wings.left(); x <= wings.right(); x++) {
+            if (line[x * 4 + 3] > 8)
+                return true;
+        }
+    }
+    return false;
+}
+
+int partIndex(const QString& key)
+{
+    for (int part = SkinKit::Head; part <= SkinKit::LeftLeg; part++) {
+        if (SkinKit::partKey(static_cast<SkinKit::Part>(part)) == key)
+            return part;
+    }
+    return -1;
 }
 
 // The curve the rest of the shell uses for things that travel: fast out, long settle.
@@ -148,6 +175,7 @@ SkinView::SkinView(QQuickItem* parent) : QQuickRhiItem(parent)
     // A brush outline or a color moves nothing: one more picture is all it needs, not the clock.
     connect(this, &SkinView::appearanceChanged, this, &SkinView::redraw);
     connect(this, &SkinView::homeChanged, this, &SkinView::redraw);
+    connect(this, &SkinView::framingChanged, this, &SkinView::redraw);
     connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow* window) {
         if (!window)
             return;
@@ -238,7 +266,77 @@ void SkinView::setSlim(bool slim)
         return;
     m_slim = slim;
     emit slimChanged();
+    // The arms are another shape now, and so is the layer over them.
+    if (m_wearing && !m_skinImage.isNull()) {
+        const bool arrive = m_fadeDuration > 0 && m_shownOnce && !m_document;
+        m_wearing = SkinKit::makeLook(m_skinImage, m_slim);
+        m_pending.look = m_wearing;
+        m_pending.dissolve = arrive;
+        m_arrival = arrive ? 0.0f : 1.0f;
+    }
     refresh();
+}
+
+void SkinView::setAttended(bool attended)
+{
+    if (m_attended == attended)
+        return;
+    m_attended = attended;
+    emit attendedChanged();
+    poke();
+}
+
+void SkinView::setShowElytra(bool show)
+{
+    if (m_showElytra == show)
+        return;
+    m_showElytra = show;
+    emit elytraChanged();
+    m_wingsWereOut = wingsOut();
+    dressBack();
+    m_quiet = 0;
+    refresh();
+}
+
+void SkinView::setElytraSpread(bool spread)
+{
+    if (m_elytraSpread == spread)
+        return;
+    m_elytraSpread = spread;
+    emit elytraChanged();
+    m_quiet = 0;
+    refresh();
+}
+
+void SkinView::setWingColor(const QColor& color)
+{
+    if (m_wingColor == color)
+        return;
+    m_wingColor = color;
+    emit elytraChanged();
+    if (m_wingsPlain)
+        dressBack();
+    redraw();
+}
+
+void SkinView::setHiddenParts(const QStringList& parts)
+{
+    if (m_hiddenParts == parts)
+        return;
+    m_hiddenParts = parts;
+    m_hidden.fill(false);
+    for (const QString& key : parts) {
+        const int part = partIndex(key);
+        if (part >= 0)
+            m_hidden[part] = true;
+    }
+    emit hiddenPartsChanged();
+    redraw();
+}
+
+bool SkinView::wingsOut() const
+{
+    return m_showElytra || m_joints.wings > 0.01f;
 }
 
 void SkinView::setPose(const QString& pose)
@@ -366,7 +464,7 @@ void SkinView::setPlaceholderColor(const QColor& color)
         return;
     m_placeholderColor = color;
     emit placeholderColorChanged();
-    if (m_status != Ready)
+    if (m_status == Empty || m_status == Failed)
         showSkin(SkinKit::mannequin(m_placeholderColor), false);
 }
 
@@ -388,7 +486,7 @@ void SkinView::loadSkin()
         return;
     }
     if (m_source.isEmpty()) {
-        showSkin(SkinKit::mannequin(m_placeholderColor), m_shownOnce);
+        showSkin(SkinKit::mannequin(m_placeholderColor), m_shownOnce && m_holdPrevious);
         setStatus(Empty);
         return;
     }
@@ -398,14 +496,18 @@ void SkinView::loadSkin()
     if (!path.isEmpty()) {
         const Decoded* known = decodedSkins().object(path);
         if (known && known->stamp == stamp) {
-            showSkin(known->image, m_shownOnce && m_holdPrevious);
+            showSkin(known->image, m_holdPrevious);
             setStatus(Ready);
             return;
         }
     }
 
-    if (!m_shownOnce || !m_holdPrevious)
-        showSkin(SkinKit::mannequin(m_placeholderColor), false);
+    // Nothing stands in for a skin that is on its way. What was there stays until the
+    // new one can take its place, and a view with nothing yet shows the empty floor.
+    if (!m_shownOnce || !m_holdPrevious) {
+        m_figure = false;
+        redraw();
+    }
     setStatus(Loading);
 
     // Decoding and the legacy conversion happen on a pool thread. The GUI
@@ -424,7 +526,7 @@ void SkinView::loadSkin()
                 setStatus(Failed);
                 return;
             }
-            showSkin(image, true);
+            showSkin(image, m_holdPrevious);
             setStatus(Ready);
         });
         watcher->setFuture(future);
@@ -459,6 +561,8 @@ void SkinView::loadCape()
     const int serial = ++m_capeSerial;
     if (m_capeSource.isEmpty()) {
         m_capeImage = {};
+        m_cloth = SkinKit::Cloth();
+        dressBack();
         refresh();
         return;
     }
@@ -492,13 +596,18 @@ void SkinView::loadCape()
     deliver(QtConcurrent::run([path] { return SkinKit::capeForDisplay(SkinKit::readCape(path)); }));
 }
 
-void SkinView::showSkin(const QImage& image, bool crossFade)
+void SkinView::showSkin(const QImage& image, bool arrive)
 {
-    const bool fade = crossFade && m_fadeDuration > 0;
+    const bool dissolve = arrive && m_fadeDuration > 0;
     m_skinImage = image;
-    m_pending.skin = image;
-    m_pending.skinCrossFade = fade;
-    m_skinFade = fade ? 0.0f : 1.0f;
+    m_wearing = SkinKit::makeLook(image, m_slim);
+    m_pending.look = m_wearing;
+    m_pending.dissolve = dissolve;
+    m_arrival = dissolve ? 0.0f : 1.0f;
+    // The figure turns its shoulder a little as the new skin goes on, and comes back.
+    if (dissolve && m_figure && !m_paused)
+        m_flourishSpeed = -150.0f;
+    m_figure = true;
     m_shownOnce = true;
     m_quiet = 0;
     refresh();
@@ -506,14 +615,29 @@ void SkinView::showSkin(const QImage& image, bool crossFade)
 
 void SkinView::showCape(const QImage& image)
 {
-    const bool fade = !m_capeImage.isNull() && !image.isNull() && m_fadeDuration > 0;
+    const bool fade = !m_capeImage.isNull() && !image.isNull() && m_fadeDuration > 0 && !m_wingsPlain;
     m_capeImage = image;
-    if (!image.isNull()) {
-        m_pending.cape = image;
+    dressBack();
+    if (!m_pending.cape.isNull()) {
         m_pending.capeCrossFade = fade;
         m_capeFade = fade ? 0.0f : 1.0f;
     }
+    m_quiet = 0;
     refresh();
+}
+
+// Decides what the texture on the figure's back holds: the cape, or wings of
+// our own making when an elytra is shown and the cape has none painted on it.
+void SkinView::dressBack()
+{
+    const bool plain = wingsOut() && !hasWingArt(m_capeImage);
+    const QImage wanted = plain ? SkinKit::capeForDisplay(SkinKit::plainWings(m_wingColor)) : m_capeImage;
+    m_wingsPlain = plain;
+    if (wanted.isNull())
+        return;
+    m_pending.cape = wanted;
+    m_pending.capeCrossFade = false;
+    m_capeFade = 1;
 }
 
 void SkinView::documentEdited()
@@ -521,17 +645,45 @@ void SkinView::documentEdited()
     if (!m_document)
         return;
     // Edits go straight into the texture that is showing. No fade: paint has to land under the brush at once.
+    // The outer layer is only rebuilt when a texel of it appeared or went.
     m_skinImage = SkinKit::forDisplay(m_document->image());
-    m_pending.skin = m_skinImage;
-    m_pending.skinCrossFade = false;
-    m_skinFade = 1;
+    m_wearing = SkinKit::remakeLook(m_wearing, m_skinImage, m_slim);
+    m_pending.look = m_wearing;
+    m_pending.dissolve = false;
+    m_arrival = 1;
+    m_figure = true;
     update();
 }
-
 float SkinView::unitsPerPixel(float zoom) const
 {
     const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
     return height() > 0 ? 2.0f * (m_distance * m_zoom / zoom) * tanHalf / float(height()) : 0.0f;
+}
+
+SkinKit::Camera SkinView::camera(const QSizeF&, bool framed) const
+{
+    SkinKit::Camera camera;
+    camera.yaw = m_yaw + m_flourish;
+    camera.pitch = m_pitch;
+    camera.zoom = m_zoom;
+    camera.pan = m_pan;
+    camera.tall = m_joints.tall;
+    camera.wide = m_joints.wide;
+    camera.mid = m_joints.mid;
+    if (wingsOut())
+        camera.wide = std::max(camera.wide, 26.0f + 24.0f * m_wings);
+    if (framed && (m_floor || m_stage)) {
+        // Room under the feet for the floor to be seen as a floor.
+        camera.tall += m_stage ? 3.0f : 4.5f;
+        camera.mid -= m_stage ? 0.9f : 0.8f;
+        if (m_floor && !m_stage)
+            camera.wide = std::max(camera.wide, float(m_floorRadius) * 2 + 6.0f);
+    }
+    if (framed) {
+        camera.top = float(m_insetTop);
+        camera.bottom = float(m_insetBottom);
+    }
+    return camera;
 }
 
 void SkinView::rebuild() const
@@ -540,57 +692,71 @@ void SkinView::rebuild() const
         return;
     m_stale = false;
 
-    SkinKit::Camera camera;
-    camera.yaw = m_yaw;
-    camera.pitch = m_pitch;
-    camera.zoom = m_zoom;
-    camera.pan = m_pan;
-    camera.floor = m_floor;
-    camera.spread = m_pose == SkinKit::Pose::Spread;
-    m_distance = SkinKit::placeCamera(m_frame, camera, QSizeF(width(), height()));
+    const QSizeF size(width(), height());
+    m_distance = SkinKit::placeCamera(m_frame, camera(size, true), size);
 
     SkinKit::RigInput input;
     input.joints = m_joints;
     input.lookYaw = m_look.x();
     input.lookPitch = m_look.y();
-    input.capeLift = m_capeLift;
-    input.capeSide = m_capeSide;
+    input.wings = m_wings;
     input.slim = m_slim;
-    const SkinKit::Rig rig = SkinKit::buildRig(input);
-    m_frame.parts = rig.parts;
-    m_frame.feet = rig.feet;
-    m_frame.planted[0] = rig.planted[0];
-    m_frame.planted[1] = rig.planted[1];
+    m_rig = SkinKit::buildRig(input);
+    m_frame.parts = m_rig.parts;
+}
+
+void SkinView::fillFrame(SkinFrame& frame) const
+{
+    frame.hat = m_showHat;
+    frame.jacket = m_showJacket;
+    frame.sleeves = m_showSleeves;
+    frame.pants = m_showPants;
+    frame.elytra = wingsOut();
+    frame.cape = m_showCape && !frame.elytra && !m_capeImage.isNull();
+    frame.hidden = m_hidden;
+    frame.figure = m_figure;
+    frame.floor = m_stage ? SkinFrame::Stage : m_floor ? SkinFrame::Pedestal : SkinFrame::NoFloor;
+    frame.shadow = m_shadow;
+    frame.arrival = m_arrival;
+    frame.capeFade = m_capeFade;
+    frame.grid = m_grid ? 1.0f : 0.0f;
+    frame.cursor = m_cursorRect;
+    frame.mirrorCursor = m_mirrorCursorRect;
+    frame.highlight = m_highlightRect;
+    frame.floorTop = m_floorColor;
+    frame.floorStep = m_floorStepColor;
+    frame.floorSide = m_floorSideColor;
+    frame.floorLine = m_floorLineColor;
+    frame.shadowColor = m_shadowColor;
+    frame.rimColor = m_rimColor;
+    frame.glowColor = m_glowColor;
+    frame.floorRadius = float(m_floorRadius);
+    frame.floorInner = float(m_floorInner);
+
+    frame.cloth.clear();
+    if (frame.cape && frame.figure) {
+        // The cloth lives in the room, where the figure is turned by the view's angle. Bring it back to the figure.
+        QMatrix4x4 room;
+        room.rotate(m_yaw + m_flourish, 0, 1, 0);
+        if (!m_cloth.started())
+            m_cloth.reset(room * m_rig.shoulders, m_joints.capeLift);
+        const QMatrix4x4 home = room.inverted();
+        std::array<QVector3D, SkinKit::Cloth::Nodes> nodes = m_cloth.nodes();
+        for (QVector3D& node : nodes)
+            node = home.map(node);
+        SkinKit::buildCape(nodes, m_rig.shoulders.mapVector(QVector3D(1, 0, 0)).normalized(), frame.cloth);
+    }
 }
 
 void SkinView::takeFrame(SkinFrame& frame, SkinUploads& uploads)
 {
     rebuild();
-    m_frame.slim = m_slim;
-    m_frame.hat = m_showHat;
-    m_frame.jacket = m_showJacket;
-    m_frame.sleeves = m_showSleeves;
-    m_frame.pants = m_showPants;
-    m_frame.cape = m_showCape && !m_showElytra && !m_capeImage.isNull();
-    m_frame.elytra = m_showElytra && !m_capeImage.isNull();
-    m_frame.floor = m_floor;
-    m_frame.shadow = m_shadow;
-    m_frame.skinFade = m_skinFade;
-    m_frame.capeFade = m_capeFade;
-    m_frame.grid = m_grid ? 1.0f : 0.0f;
-    m_frame.cursor = m_cursorRect;
-    m_frame.mirrorCursor = m_mirrorCursorRect;
-    m_frame.highlight = m_highlightRect;
-    m_frame.floorTop = m_floorColor;
-    m_frame.floorSide = m_floorSideColor;
-    m_frame.floorLine = m_floorLineColor;
-    m_frame.shadowColor = m_shadowColor;
-    m_frame.rimColor = m_rimColor;
+    fillFrame(m_frame);
     frame = m_frame;
 
-    if (!m_pending.skin.isNull()) {
-        uploads.skin = m_pending.skin;
-        uploads.skinCrossFade = m_pending.skinCrossFade;
+    if (m_pending.look) {
+        uploads.look = m_pending.look;
+        uploads.dissolve = m_pending.dissolve;
     }
     if (!m_pending.cape.isNull()) {
         uploads.cape = m_pending.cape;
@@ -599,6 +765,54 @@ void SkinView::takeFrame(SkinFrame& frame, SkinUploads& uploads)
     m_pending = {};
 }
 
+void SkinView::stepCloth(float seconds, bool& busy)
+{
+    if (!m_showCape || wingsOut() || m_capeImage.isNull() || !m_figure) {
+        if (m_cloth.started())
+            m_cloth = SkinKit::Cloth();
+        return;
+    }
+    rebuild();
+    QMatrix4x4 room;
+    room.rotate(m_yaw + m_flourish, 0, 1, 0);
+    // With motion turned down the cape is a board again: it hangs where the pose puts it and nothing swings.
+    if (m_paused || !m_cloth.started()) {
+        m_cloth.reset(room * m_rig.shoulders, m_joints.capeLift);
+        return;
+    }
+    busy |= m_cloth.step(room * m_rig.shoulders, m_joints.capeLift, seconds);
+}
+
+void SkinView::takePhoto(int width, int height, const QString& purpose)
+{
+    const QSize pixels(std::clamp(width, 16, 4096), std::clamp(height, 16, 4096));
+    if (!m_wearing || !m_figure) {
+        emit photoTaken(QImage(), purpose);
+        return;
+    }
+    m_stale = true;
+    rebuild();
+    SkinFrame frame = m_frame;
+    SkinKit::placeCamera(frame, camera(QSizeF(pixels), false), QSizeF(pixels));
+    fillFrame(frame);
+    frame.floor = SkinFrame::NoFloor;
+    frame.shadow = false;
+    frame.arrival = 1;
+    frame.capeFade = 1;
+    frame.grid = 0;
+    frame.cursor = frame.mirrorCursor = frame.highlight = QRectF();
+
+    QImage back;
+    if (frame.elytra && m_wingsPlain)
+        back = SkinKit::capeForDisplay(SkinKit::plainWings(m_wingColor));
+    else if (frame.cape || frame.elytra)
+        back = m_capeImage;
+    QPointer<SkinView> self(this);
+    SkinKit::drawPhoto(frame, m_wearing, back, pixels, [self, purpose](const QImage& image) {
+        if (self)
+            emit self->photoTaken(image, purpose);
+    });
+}
 void SkinView::advance(float seconds)
 {
     seconds = std::min(seconds, 0.05f);
@@ -664,8 +878,8 @@ void SkinView::advance(float seconds)
 
     // The idle pose settles when nothing has touched the view for a while: its
     // pace eases to zero, so the figure slows to a stop instead of freezing mid-breath.
-    m_quiet += seconds;
-    const bool settle = m_restAfter > 0 && m_pose == SkinKit::Pose::Idle && !m_dragging && m_quiet * 1000.0f >= float(m_restAfter);
+    m_quiet = m_attended ? 0.0f : m_quiet + seconds;
+    const bool settle = m_restAfter > 0 && SkinKit::poseMoves(m_pose) && !m_dragging && m_quiet * 1000.0f >= float(m_restAfter);
     m_rate = settle ? std::max(0.0f, m_rate - seconds / RestEase) : std::min(1.0f, m_rate + seconds / WakeEase);
     const bool resting = settle && m_rate == 0;
     if (resting != m_resting) {
@@ -677,7 +891,7 @@ void SkinView::advance(float seconds)
         busy |= !resting;
     }
     if (m_blend < 1) {
-        m_blend = std::min(1.0f, m_blend + seconds / 0.32f);
+        m_blend = std::min(1.0f, m_blend + seconds / (m_paused ? 0.001f : 0.4f));
         busy = true;
     }
     const SkinKit::Joints live = SkinKit::evaluate(m_pose, m_time);
@@ -688,25 +902,28 @@ void SkinView::advance(float seconds)
     busy |= spring(m_look[0], m_lookSpeed[0], look.x(), 120, 20, seconds);
     busy |= spring(m_look[1], m_lookSpeed[1], look.y(), 120, 20, seconds);
 
-    // The cape trails the turn: it lifts with speed and swings to the outside.
-    m_turnRate = approach(m_turnRate, (m_yaw - yawBefore) / std::max(seconds, 0.001f), seconds, 0.07f);
-    if ((m_showCape || m_showElytra) && !m_capeImage.isNull()) {
-        const float lift = 6.0f + m_joints.capeLift + std::min(std::abs(m_turnRate) * 0.05f, 34.0f);
-        const float side = std::clamp(m_turnRate * 0.04f, -24.0f, 24.0f);
-        busy |= spring(m_capeLift, m_capeLiftSpeed, lift, 70, 9, seconds);
-        busy |= spring(m_capeSide, m_capeSideSpeed, side, 70, 9, seconds);
-    }
+    busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? 1.0f : 0.0f, 60, 11, seconds);
+    if (m_flourish != 0 || m_flourishSpeed != 0)
+        busy |= spring(m_flourish, m_flourishSpeed, 0, 95, 13, seconds);
 
-    const float fadeStep = m_fadeDuration > 0 ? seconds * 1000.0f / float(m_fadeDuration) : 1.0f;
-    if (m_skinFade < 1) {
-        m_skinFade = std::min(1.0f, m_skinFade + fadeStep);
+    const float step = m_fadeDuration > 0 ? seconds * 1000.0f / float(m_fadeDuration) : 1.0f;
+    if (m_arrival < 1) {
+        m_arrival = std::min(1.0f, m_arrival + step);
         busy = true;
     }
     if (m_capeFade < 1) {
-        m_capeFade = std::min(1.0f, m_capeFade + fadeStep);
+        // A cape is one flat sheet, so it simply fades. It takes a third of the time a skin does.
+        m_capeFade = std::min(1.0f, m_capeFade + step * 3.0f);
         busy = true;
     }
 
+    m_stale = true;
+    // Flying brings the wings out whether or not they were asked for, and they need their texture.
+    if (wingsOut() != m_wingsWereOut) {
+        m_wingsWereOut = wingsOut();
+        dressBack();
+    }
+    stepCloth(seconds, busy);
     m_stale = true;
     update();
     if (!busy)
@@ -772,7 +989,7 @@ QVariantMap SkinView::pick(qreal x, qreal y, int target) const
 
     for (int i = 0; i < int(table.size()); i++) {
         const SkinKit::Box& box = table[i];
-        if (box.sheet != SkinKit::SkinSheet || !box.usedWith(m_slim))
+        if (box.sheet != SkinKit::SkinSheet || !box.usedWith(m_slim) || m_hidden[box.part])
             continue;
         if (box.overlay ? (target == PickBase || !layerShown(box)) : target == PickOverlay)
             continue;

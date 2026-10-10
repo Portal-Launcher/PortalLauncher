@@ -17,6 +17,7 @@
 
 #include "SkinStills.h"
 
+#include "SkinCloth.h"
 #include "SkinFrame.h"
 #include "SkinGpu.h"
 #include "SkinImage.h"
@@ -125,6 +126,7 @@ namespace {
 constexpr int SlotCount = 4;               // pictures drawn in one frame, at most
 constexpr qint64 FrameBudgetNs = 3500000;  // and no more than this long spent on them
 constexpr int MaxPixels = 2048;
+constexpr int MaxPhotoPixels = 4096;
 
 // Set when the application starts to quit: nothing is answered after that, so a late
 // picture never reaches a view that is being taken down.
@@ -191,9 +193,13 @@ struct Job {
     QByteArray key;
     StillSpec spec;
     QSize pixels;
-    QImage skin;
+    SkinKit::LookPtr look;
     QImage cape;
     std::vector<std::shared_ptr<Ticket>> waiters;
+    // A photo: a frame somebody else posed, and where the picture goes.
+    bool posed = false;
+    SkinFrame frame;
+    std::function<void(const QImage&)> done;
 };
 
 struct Decoded {
@@ -272,7 +278,8 @@ class Hub : public QObject {
                 job->key = key;
                 job->spec = spec;
                 job->pixels = pixels;
-                job->skin = skin;
+                if (!skin.isNull())
+                    job->look = SkinKit::makeLook(skin, spec.slim);
                 job->cape = cape;
                 job->waiters.push_back(ticket);
                 m_known.insert(key, job);
@@ -282,6 +289,18 @@ class Hub : public QObject {
         if (!kept.isNull()) {
             answer(ticket, kept, QString());
             return;
+        }
+        wake();
+    }
+
+    // Any thread: a photo to draw. Nothing is kept of it and nobody shares it.
+    void submit(const std::shared_ptr<Job>& job)
+    {
+        if (quitting)
+            return;
+        {
+            std::lock_guard<std::mutex> lock(m_lock);
+            m_queue.push_back(job);
         }
         wake();
     }
@@ -296,7 +315,7 @@ class Hub : public QObject {
             std::shared_ptr<Job> job = m_queue.back();
             m_queue.pop_back();
             const bool any = std::any_of(job->waiters.begin(), job->waiters.end(), [](const auto& t) { return wanted(t); });
-            if (any)
+            if (any || job->done)
                 return job;
             m_known.remove(job->key);
         }
@@ -314,6 +333,11 @@ class Hub : public QObject {
     // Render thread: a picture came back from the card.
     void finish(const std::shared_ptr<Job>& job, const QImage& image)
     {
+        if (job->done) {
+            if (!quitting)
+                QMetaObject::invokeMethod(this, [job, image] { job->done(image); }, Qt::QueuedConnection);
+            return;
+        }
         std::vector<std::shared_ptr<Ticket>> waiters;
         {
             std::lock_guard<std::mutex> lock(m_lock);
@@ -527,42 +551,52 @@ class StillRenderer : public QQuickRhiItemRenderer {
 
         const StillSpec& spec = job->spec;
         SkinFrame frame;
-        SkinKit::Camera camera;
-        camera.yaw = spec.yaw;
-        camera.pitch = spec.pitch;
-        camera.zoom = spec.zoom;
-        camera.floor = spec.floor;
-        SkinKit::placeCamera(frame, camera, QSizeF(job->pixels));
+        if (job->posed) {
+            frame = job->frame;
+        } else {
+            SkinKit::Camera camera;
+            camera.yaw = spec.yaw;
+            camera.pitch = spec.pitch;
+            camera.zoom = spec.zoom;
+            if (spec.floor) {
+                camera.tall = 41.0f;
+                camera.wide = 31.0f;
+                camera.mid = 15.3f;
+            }
+            SkinKit::placeCamera(frame, camera, QSizeF(job->pixels));
 
-        // Standing still, as a card shows it: no pose, the cape hanging at rest.
-        SkinKit::RigInput input;
-        input.joints = SkinKit::evaluate(SkinKit::Pose::Stand, 0);
-        input.slim = spec.slim;
-        const SkinKit::Rig rig = SkinKit::buildRig(input);
-        frame.parts = rig.parts;
-        frame.feet = rig.feet;
-        frame.planted[0] = rig.planted[0];
-        frame.planted[1] = rig.planted[1];
-        frame.slim = spec.slim;
-        frame.cape = !job->cape.isNull();
-        frame.floor = spec.pedestal;
-        frame.shadow = spec.shadow;
-        frame.figure = spec.figure;
-        frame.floorTop = spec.floorTop;
-        frame.floorSide = spec.floorSide;
-        frame.floorLine = spec.floorLine;
-        frame.shadowColor = spec.shadowColor;
-        frame.rimColor = spec.rimColor;
+            // Standing still, as a card shows it: no pose, the cape hanging at rest.
+            SkinKit::RigInput input;
+            input.joints = SkinKit::evaluate(SkinKit::Pose::Stand, 0);
+            input.slim = spec.slim;
+            const SkinKit::Rig rig = SkinKit::buildRig(input);
+            frame.parts = rig.parts;
+            frame.cape = !job->cape.isNull();
+            frame.floor = spec.pedestal ? SkinFrame::Pedestal : SkinFrame::NoFloor;
+            frame.shadow = spec.shadow;
+            frame.figure = spec.figure && job->look;
+            frame.floorTop = spec.floorTop;
+            frame.floorStep = QColor(0, 0, 0, 0);
+            frame.floorSide = spec.floorSide;
+            frame.floorLine = spec.floorLine;
+            frame.shadowColor = spec.shadowColor;
+            frame.rimColor = spec.rimColor;
+            if (frame.cape) {
+                SkinKit::Cloth cloth;
+                cloth.reset(rig.shoulders);
+                SkinKit::buildCape(cloth.nodes(), QVector3D(1, 0, 0), frame.cloth);
+            }
+        }
 
         SkinUploads uploads;
-        uploads.skin = job->skin;
+        uploads.look = job->look;
         uploads.cape = job->cape;
 
         auto* back = new Readback;
         back->job = job;
         back->busy = slot.busy;
         back->flip = r->isYUpInFramebuffer();
-        back->ratio = spec.size.width() > 0 ? qreal(job->pixels.width()) / spec.size.width() : 1;
+        back->ratio = !job->posed && spec.size.width() > 0 ? qreal(job->pixels.width()) / spec.size.width() : 1;
         back->result.completed = [back] {
             Hub::instance().finish(back->job, picture(*back));
             back->busy->store(false);
@@ -580,6 +614,26 @@ class StillRenderer : public QQuickRhiItemRenderer {
 };
 
 }  // namespace
+
+namespace SkinKit {
+
+void drawPhoto(const SkinFrame& frame, const LookPtr& look, const QImage& back, const QSize& pixels, std::function<void(const QImage&)> done)
+{
+    if (!look || pixels.isEmpty() || pixels.width() > MaxPhotoPixels || pixels.height() > MaxPhotoPixels) {
+        done(QImage());
+        return;
+    }
+    auto job = std::make_shared<Job>();
+    job->pixels = pixels;
+    job->look = look;
+    job->cape = back;
+    job->posed = true;
+    job->frame = frame;
+    job->done = std::move(done);
+    Hub::instance().submit(job);
+}
+
+}  // namespace SkinKit
 
 QUrl SkinStills::url(const QVariantMap& options) const
 {
