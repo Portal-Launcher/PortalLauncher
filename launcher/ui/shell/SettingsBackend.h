@@ -21,6 +21,7 @@ namespace Portal {
 
 class App;
 class Library;
+class SettingsMore;
 
 // The launcher's global settings as the settings page sees them. Each property
 // reads and writes one stored value (or a few), writing saves it and applies it
@@ -94,6 +95,11 @@ class Settings : public QObject {
     Q_PROPERTY(QVariantList javaInstalls READ javaInstalls NOTIFY changed)
     Q_PROPERTY(QVariantList instanceFolders READ instanceFolders NOTIFY foldersChanged)
     Q_PROPERTY(QVariantMap overrides READ overrides WRITE setOverrides NOTIFY overridesChanged)
+
+    // One switch for the whole launcher: whether the rows only a guide or a pack author asks for are on the page.
+    Q_PROPERTY(bool advanced READ advanced WRITE setAdvanced NOTIFY advancedChanged)
+    // Every setting that is one plain value, by key. See SettingsMore.
+    Q_PROPERTY(QObject* more READ more CONSTANT)
 
     // Updates. state: idle, checking, current, available, failed
     Q_PROPERTY(QString updateState READ updateState NOTIFY updateChanged)
@@ -203,6 +209,10 @@ class Settings : public QObject {
     QVariantMap overrides() const;
     void setOverrides(const QVariantMap& map);
 
+    bool advanced() const;
+    void setAdvanced(bool on);
+    QObject* more() const;
+
     QString updateState() const { return m_updateState; }
     QString updateVersion() const { return m_updateVersion; }
     QString updateSummary() const { return m_updateSummary; }
@@ -239,11 +249,14 @@ class Settings : public QObject {
     Q_INVOKABLE void checkForUpdates();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void restart();
+    // The license Portal is released under, as Markdown.
+    Q_INVOKABLE QString licenseText() const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    signals:
     void changed();
+    void advancedChanged();
     void languagesChanged();
     // The language in use changed, so the names made here read differently now.
     void retranslated();
@@ -271,13 +284,13 @@ class Settings : public QObject {
 
     App* m_app;
     Library* m_library;
+    SettingsMore* m_more = nullptr;
     QPointer<QQmlEngine> m_engine;
     QVariantMap m_defaults;
     int m_systemMemoryMb = 0;
     bool m_dark = true;
     // Decided once: both look at the disk.
     bool m_updaterThere = false;
-    bool m_classicUpdater = false;
 
     QString m_updateState = QStringLiteral("idle");
     QString m_updateVersion;

@@ -14,6 +14,7 @@
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "settings/SettingsObject.h"
 
 namespace Portal {
 
@@ -152,6 +153,29 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
     if (steps.nothing()) {
         emit finished(true);
         return;
+    }
+
+    // A component whose description was edited by hand keeps its version whatever is asked of it.
+    for (const Component& component : steps.set) {
+        const ComponentPtr there = profile->getComponent(component.uid);
+        if (there && there->isCustom()) {
+            say(QStringLiteral("warning"), tr("%1 is customized").arg(there->getName()),
+                tr("Its version cannot change while its description is edited by hand. Revert it in the component list under Settings first."));
+            emit finished(false);
+            return;
+        }
+    }
+    if (std::any_of(steps.set.begin(), steps.set.end(), [](const Component& component) { return component.uid == kGame; })) {
+        // The same two steps the classic page takes: the Java picked for the old version may
+        // not fit the new one, and a version chosen by hand is no longer "always the newest".
+        SettingsObject* settings = inst->settings();
+        if (APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() && settings->get("AutomaticJava").toBool() &&
+            settings->get("OverrideJavaLocation").toBool()) {
+            settings->set("OverrideJavaLocation", false);
+            settings->set("JavaPath", QString());
+        }
+        if (settings->get("UseLatestMinecraftVersion").toBool())
+            settings->set("UseLatestMinecraftVersion", false);
     }
 
     for (const QString& uid : steps.remove) {

@@ -35,6 +35,7 @@
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "java/JavaInstall.h"
@@ -48,7 +49,6 @@
 #include "translations/TranslationsModel.h"
 #include "ui/themes/ThemeManager.h"
 #include "updater/ExternalUpdater.h"
-#include "updater/ForkUpdater.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -115,7 +115,8 @@ const QStringList kWatched = { "Language",
                                "OptimizeSharedPacks",
                                "InstanceDir",
                                "AdditionalInstanceDirs",
-                               "ApplicationTheme" };
+                               "ApplicationTheme",
+                               "MinMemAlloc" };
 
 // The properties with a stored value behind them: the ones that can differ from their default.
 const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts",
@@ -189,9 +190,14 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     initDocuments();
     m_systemMemoryMb = static_cast<int>(HardwareInfo::totalRamMiB());
     m_updaterThere = APPLICATION->updaterEnabled();
-    m_classicUpdater = !m_updaterThere && ForkUpdater::available();
     registerKeys();
     watchKeys();
+    m_more = new SettingsMore(this);
+    // A search for Java found something: the list of installations reads differently now.
+    connect(m_more, &SettingsMore::javaFound, this, [this] {
+        m_javaStamp = 0;
+        emit changed();
+    });
 
     // The look follows the system while the theme is "system".
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { applyLook(); });
@@ -245,6 +251,7 @@ void Settings::registerKeys()
     s->getOrRegisterSetting("PortalReduceMotion", false);
     s->getOrRegisterSetting("PortalLibraryView", QStringLiteral("grid"));
     s->getOrRegisterSetting("PortalSidebarCollapsed", false);
+    s->getOrRegisterSetting("PortalAdvancedSettings", false);
 
     // The launcher's own defaults are the defaults here: "reset" means what a fresh install has.
     auto def = [this](const char* id) {
@@ -268,7 +275,7 @@ void Settings::registerKeys()
                               { "windowMode", def("LaunchMaximized").toBool() ? QStringLiteral("maximized") : QStringLiteral("windowed") },
                               { "windowWidth", def("MinecraftWinWidth").toInt() },
                               { "windowHeight", def("MinecraftWinHeight").toInt() },
-                              { "javaAutomatic", def("AutomaticJavaDownload").toBool() },
+                              { "javaAutomatic", def("AutomaticJavaSwitch").toBool() },
                               { "javaOverride", QString() },
                               { "consoleMode", def("ShowConsole").toBool()          ? QStringLiteral("always")
                                                : def("ShowConsoleOnError").toBool() ? QStringLiteral("crash")
@@ -561,7 +568,7 @@ void Settings::setWindowHeight(int height)
 
 bool Settings::javaAutomatic() const
 {
-    return value("AutomaticJavaDownload").toBool();
+    return value("AutomaticJavaSwitch").toBool();
 }
 
 void Settings::setJavaAutomatic(bool on)
@@ -723,6 +730,26 @@ void Settings::setOptimizeResourcePacks(bool on)
     put("OptimizeSharedPacks", on);
 }
 
+// ---- Advanced settings
+
+bool Settings::advanced() const
+{
+    return value("PortalAdvancedSettings").toBool();
+}
+
+void Settings::setAdvanced(bool on)
+{
+    if (on == advanced())
+        return;
+    put("PortalAdvancedSettings", on);
+    emit advancedChanged();
+}
+
+QObject* Settings::more() const
+{
+    return m_more;
+}
+
 // ---- Defaults
 
 QStringList Settings::changedKeys() const
@@ -759,8 +786,6 @@ QVariantMap Settings::has() const
     return QVariantMap{ { "updates", updates },
                         // The updater checks by itself once a day; only it can be told not to.
                         { "updateAuto", APPLICATION->updater() != nullptr },
-                        // A build made from source updates through its own script, which still asks in the classic dialogs.
-                        { "updateClassic", !updates && m_classicUpdater },
                         { "uiScale", true },
                         { "doubleClick", kLibraryReadsSettings },
                         { "libraryView", kLibraryReadsSettings },
@@ -1208,6 +1233,12 @@ QVariantList Settings::credits() const
             add(section.title, section.names.join(QStringLiteral(", ")), QString());
     }
     return list;
+}
+
+QString Settings::licenseText() const
+{
+    QFile file(QStringLiteral(":/documents/COPYING.md"));
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
 }
 
 QVariantList Settings::links() const
