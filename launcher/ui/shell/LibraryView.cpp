@@ -267,17 +267,19 @@ void LibraryView::layout()
 
         // Covers: each card keeps the picture its name picks unless that would sit
         // next to the same picture, or repeat inside its group.
+        // With no stock pictures there is nothing to hand out, and asking every card what it shows is not free.
         QList<CoverPicker::Card> cards;
-        cards.reserve(flat.size());
+        const bool pictures = m_source->covers().count() > 0;
+        cards.reserve(pictures ? flat.size() : 0);
         int group = 0;
-        for (qsizetype i = 0; i < flat.size(); i++) {
+        for (qsizetype i = 0; pictures && i < flat.size(); i++) {
             while (group + 1 < groupAt.size() && i >= groupAt.at(group + 1))
                 group++;
             cards.append({ names.at(i), flat.at(i).item->usesDefaultCover(), group });
         }
         const QList<int> picks = m_source->covers().assign(cards, m_columns);
         const QStringList art = m_source->covers().names();
-        for (qsizetype i = 0; i < flat.size(); i++) {
+        for (qsizetype i = 0; i < picks.size(); i++) {
             if (picks.at(i) >= 0 && flat.at(i).alive())
                 flat.at(i).item->setDefaultArt(art.at(picks.at(i)));
         }

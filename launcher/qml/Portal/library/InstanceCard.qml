@@ -153,18 +153,18 @@ Item {
         }
     }
 
-    Cover {
+    InstanceArt {
         id: cover
         x: 1
         y: 1
         width: parent.width - 2
         height: card.coverHeight
-        topRadius: Theme.radiusLg - 1
+        topLeftRadius: Theme.radiusLg - 1
+        topRightRadius: Theme.radiusLg - 1
         bottomRadius: 0
-        source: card.instance ? card.instance.cover : ""
-        placeholder: card.instance && card.instance.coverColor.a > 0 ? card.instance.coverColor : Theme.raised
-        pixelated: true
-        decodeSize: Qt.size(384, 216)
+        instance: card.instance
+        // Enough pixels for a card on a scaled display, in two steps so cards share what is decoded.
+        decodeSize: Screen.devicePixelRatio > 1.25 ? Qt.size(768, 432) : Qt.size(384, 216)
         zoom: card.hot ? 1.06 : 1.0
         scrim: card.hot ? 0.55 : 0.12
 

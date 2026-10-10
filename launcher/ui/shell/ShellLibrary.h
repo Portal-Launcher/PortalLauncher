@@ -20,6 +20,7 @@ class BaseInstance;
 namespace Portal {
 
 class InstanceItem;
+class PackArt;
 
 // The library as the interface sees it: every instance, the groups they are
 // in, and the things you can do to them. Wraps InstanceList; owns nothing
@@ -70,6 +71,15 @@ class Library : public ItemSource {
     QColor artColor(const QString& art) const { return m_artColors.value(art); }
     bool screenshotCovers() const;
 
+    // What an icon is like, for the cover that is composed from it: its own size in
+    // pixels and the colours it is made of. Read once per icon, the first time a card asks.
+    struct IconFacts {
+        int native = 0;
+        QList<QColor> swatches;
+    };
+    const IconFacts& iconFacts(const QString& key);
+    PackArt* packArt() const { return m_packArt; }
+
     // An instance has just read its version, loader or mod count; the view is told once things settle.
     void detailsArrived();
 
@@ -78,6 +88,9 @@ class Library : public ItemSource {
     // The picture and flat colour a new instance with this name would start with.
     Q_INVOKABLE QUrl defaultCoverFor(const QString& name) const;
     Q_INVOKABLE QColor defaultCoverColorFor(const QString& name) const;
+    // The composed cover an instance with this name and icon gets while it has no picture:
+    // { ground, accent, plate, iconNative }. `icon` is an icon's address or its key.
+    Q_INVOKABLE QVariantMap posterFor(const QString& name, const QString& icon);
     Q_INVOKABLE QObject* byId(const QString& id) const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
@@ -145,6 +158,10 @@ class Library : public ItemSource {
     QStringList m_artNames;
     CoverPicker m_covers;
     QHash<QString, QColor> m_artColors;
+    QHash<QString, IconFacts> m_iconFacts;
+    PackArt* m_packArt;
+    // Runs a little after the instances are in: asks about the packs whose answer has gone stale.
+    QTimer m_packTimer;
     // What the store knew about instances sent to the recycle bin, newest last,
     // for giving it back on undo. Matches the launcher's own undo stack.
     struct Trashed {

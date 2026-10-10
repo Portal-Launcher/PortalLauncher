@@ -4,8 +4,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QIcon>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPixmap>
 #include <QPointer>
 #include <QUrlQuery>
 #include <QtConcurrentRun>
@@ -17,6 +19,7 @@
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "IconImageProvider.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
 #include "InstanceImportTask.h"
@@ -125,7 +128,28 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         if (m_creating)
             m_createdId = id;
     });
+    m_packArt = new PackArt(store, this);
+    connect(m_packArt, &PackArt::answered, this, [this](const QString& type, const QString& project) {
+        for (InstanceItem* item : std::as_const(m_items)) {
+            if (item->packProject() == project && item->packType() == type)
+                item->packAnswered();
+        }
+    });
+    // Well after the window is up, and once for however many instances arrived together.
+    m_packTimer.setSingleShot(true);
+    m_packTimer.setInterval(3000);
+    connect(&m_packTimer, &QTimer::timeout, this, [this] {
+        for (InstanceItem* item : std::as_const(m_items)) {
+            if (!item->packProject().isEmpty())
+                m_packArt->want(item->packType(), item->packProject());
+        }
+    });
+
     connect(APPLICATION->icons(), &IconList::iconUpdated, this, [this](const QString& key) {
+        if (key.isEmpty())
+            m_iconFacts.clear();
+        else
+            m_iconFacts.remove(key);
         // An empty key means "everything changed".
         for (InstanceItem* item : m_items) {
             if (key.isEmpty() || item->iconKey() == key)
@@ -195,6 +219,8 @@ void Library::rebuild()
     }
     for (InstanceItem* item : std::as_const(added))
         emit itemAdded(item);
+    if (!added.isEmpty())
+        m_packTimer.start();
     m_revision++;
     emit changed();
     emit runningChanged();
@@ -335,6 +361,38 @@ QColor Library::coverColorFor(const QUrl& cover) const
         return QColor(Qt::transparent);
     const QColor color = artColor(QFileInfo(cover.path()).completeBaseName());
     return color.isValid() ? color : QColor(Qt::transparent);
+}
+
+const Library::IconFacts& Library::iconFacts(const QString& key)
+{
+    const auto known = m_iconFacts.constFind(key);
+    if (known != m_iconFacts.constEnd())
+        return known.value();
+    IconFacts facts;
+    const QMutexLocker locked(&iconLock());
+    const QIcon icon = APPLICATION->icons()->getIcon(key);
+    for (const QSize& size : icon.availableSizes())
+        facts.native = std::max(facts.native, std::max(size.width(), size.height()));
+    if (facts.native <= 0)
+        facts.native = icon.actualSize(QSize(256, 256)).width();
+    const int side = std::clamp(facts.native, 16, 64);
+    facts.swatches = Poster::swatches(icon.pixmap(QSize(side, side)).toImage());
+    return *m_iconFacts.insert(key, facts);
+}
+
+QVariantMap Library::posterFor(const QString& name, const QString& icon)
+{
+    QString key = icon;
+    const QString scheme = QStringLiteral("image://icon/");
+    if (key.startsWith(scheme)) {
+        key = key.mid(scheme.size());
+        if (const qsizetype query = key.indexOf(QLatin1Char('?')); query >= 0)
+            key.truncate(query);
+        key = QUrl::fromPercentEncoding(key.toUtf8());
+    }
+    const IconFacts& facts = iconFacts(key);
+    const Poster::Colors made = Poster::colors(facts.swatches, name);
+    return { { "ground", made.ground }, { "accent", made.accent }, { "plate", made.plate }, { "iconNative", facts.native } };
 }
 
 bool Library::screenshotCovers() const

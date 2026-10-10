@@ -28,9 +28,6 @@ Item {
     readonly property bool onArt: banner.ready
     readonly property color ink: onArt ? "#ffffff" : Theme.text
     readonly property color inkMuted: onArt ? Qt.rgba(1, 1, 1, 0.76) : Theme.textMuted
-    // Default covers are pixel art. A screenshot used as the cover is not.
-    readonly property bool pixelArt: instance !== null && String(instance.cover).indexOf("/art/raw/") < 0
-
     readonly property real tileSize: mix(64, 36)
     readonly property real tileX: mix(28, 58)
     readonly property real tileY: height - mix(22, 14) - tileSize
@@ -107,15 +104,24 @@ Item {
         acceptedButtons: Qt.AllButtons
     }
 
-    Cover {
+    // The banner is a surface of its own. Without this, a picture that has not arrived yet (or one
+    // that never does) lets the rows of the tab underneath show through the slim bar.
+    Rectangle {
+        anchors.fill: parent
+        topLeftRadius: 13
+        color: Theme.window
+    }
+
+    InstanceArt {
         id: banner
         anchors.fill: parent
-        source: hero.instance ? hero.instance.cover : ""
+        instance: hero.instance
+        layout: "banner"
+        quiet: hero.c
         topLeftRadius: 13
         topRightRadius: 0
         bottomRadius: 0
-        pixelated: hero.pixelArt
-        decodeSize: hero.pixelArt ? Qt.size(384, 216) : Qt.size(1536, 1024)
+        decodeSize: Qt.size(1536, 1024)
         scrim: 0.86
         dim: hero.mix(0.16, 0.52)
     }

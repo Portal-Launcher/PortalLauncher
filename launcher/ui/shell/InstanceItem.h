@@ -2,12 +2,17 @@
 #pragma once
 
 #include <QColor>
+#include <QList>
 #include <QObject>
 #include <QPointer>
+#include <QSize>
 #include <QString>
 #include <QUrl>
+#include <QVariantMap>
 
 #include "BaseInstance.h"
+#include "InstancePackArt.h"
+#include "InstancePoster.h"
 #include "ShellListed.h"
 #include "ShellStore.h"
 
@@ -31,6 +36,19 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QUrl cover READ cover NOTIFY coverChanged)
     Q_PROPERTY(bool coverPixelated READ coverPixelated NOTIFY coverChanged)
     Q_PROPERTY(QColor coverColor READ coverColor NOTIFY coverChanged)
+    // Without a picture that can fill a card, `cover` is empty and the card is composed from these:
+    // a small picture to place (a pack's logo, a small picture the person chose; empty means the
+    // icon), and three flat colours taken from that picture or from the icon.
+    Q_PROPERTY(QUrl posterMark READ posterMark NOTIFY coverChanged)
+    Q_PROPERTY(QSize posterMarkSize READ posterMarkSize NOTIFY coverChanged)
+    Q_PROPERTY(QColor posterGround READ posterGround NOTIFY coverChanged)
+    Q_PROPERTY(QColor posterAccent READ posterAccent NOTIFY coverChanged)
+    Q_PROPERTY(QColor posterPlate READ posterPlate NOTIFY coverChanged)
+    // The icon's own size in pixels, so pixel art can be shown at a whole multiple of it.
+    Q_PROPERTY(int iconNative READ iconNative NOTIFY changed)
+    // The modpack this was made from, as its site names it: { type, project, title, author, summary,
+    // page, version }. Empty for an instance that was not made from a pack.
+    Q_PROPERTY(QVariantMap pack READ pack NOTIFY coverChanged)
     Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY detailsChanged)
     Q_PROPERTY(QString loader READ loader NOTIFY detailsChanged)
     Q_PROPERTY(QString loaderVersion READ loaderVersion NOTIFY detailsChanged)
@@ -70,11 +88,22 @@ class InstanceItem : public QObject, public Listed {
     bool coverPixelated() const;
     // Flat colour to show until the art is ready; transparent when it is not known.
     QColor coverColor() const;
+    QUrl posterMark() const;
+    QSize posterMarkSize() const;
+    QColor posterGround() const { return poster().ground; }
+    QColor posterAccent() const { return poster().accent; }
+    QColor posterPlate() const { return poster().plate; }
+    int iconNative() const;
+    QVariantMap pack() const;
+    // "modrinth" or "flame" and the project; empty for an instance that was not made from a pack.
+    QString packType() const;
+    QString packProject() const;
+    // The site has said something new about the pack.
+    void packAnswered();
     // True while the cover is one of the default pictures rather than something chosen or a screenshot.
     bool usesDefaultCover() const override;
-    // The default picture the library view picked, so neighbours differ; empty
-    // means the one the name picks on its own.
-    void setDefaultArt(const QString& art) override;
+    // There are no stock pictures any more, so there is nothing to pick between.
+    void setDefaultArt(const QString&) override {}
     // The game version as shown; "Unknown version" when the version file could not be read.
     QString mcVersion() const override;
     bool versionKnown() const { return !m_ready || !m_details.unreadable; }
@@ -136,7 +165,17 @@ class InstanceItem : public QObject, public Listed {
     void refreshPackCover();
     QString chosenArt() const;
     QString chosenFile() const;
-    QString defaultArt() const;
+    // The picture the instance has, if any, and whether it can fill a card.
+    struct Art {
+        enum Kind { None, File, Shot, Pack };
+        Kind kind = None;
+        QUrl url;
+        QSize size;
+        bool fills = false;
+    };
+    Art art() const;
+    const Poster::Colors& poster() const;
+    void coverMoved();
 
     QPointer<BaseInstance> m_instance;
     Library* m_library;
@@ -148,13 +187,19 @@ class InstanceItem : public QObject, public Listed {
     double m_progress = 0;
     QString m_stage;
     int m_iconRevision = 0;
-    QString m_defaultArt;
-    QUrl m_packCover;
+    PackArt::Answer m_pack;
+    // Worked out when first asked for, and again after the cover changes.
+    mutable bool m_posterKnown = false;
+    mutable Poster::Colors m_poster;
+    QString m_shownName;
+    QString m_shownIcon;
     // Set once the facts have been read, or came from the cache.
     bool m_ready = false;
     // Average colour of a cover the person picked from disk, worked out off the GUI thread.
     QString m_customColorPath;
     QColor m_customColor;
+    QSize m_customSize;
+    QList<QColor> m_customSwatches;
     bool m_scanning = false;
     bool m_rescan = false;
 };

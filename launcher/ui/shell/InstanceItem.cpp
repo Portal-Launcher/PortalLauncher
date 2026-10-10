@@ -73,6 +73,25 @@ QColor averageColor(const QString& path)
     return QColor(static_cast<int>(r / n), static_cast<int>(g / n), static_cast<int>(b / n));
 }
 
+// What a picture the person chose is like: how large, and the colours it is made of.
+struct PictureFacts {
+    QSize size;
+    QList<QColor> swatches;
+};
+
+PictureFacts factsOf(const QString& path)
+{
+    PictureFacts out;
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    out.size = reader.size();
+    if (!out.size.isValid())
+        return out;
+    reader.setScaledSize(out.size.scaled(64, 64, Qt::KeepAspectRatio));
+    out.swatches = Poster::swatches(reader.read());
+    return out;
+}
+
 // Runs on a worker thread: only plain files, no launcher objects.
 Store::Details scan(const QString& root, const QString& gameRoot, const Store::Details& cached, bool force)
 {
@@ -147,7 +166,10 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     m_ready = library->store()->hasDetails(m_id);
     m_created = static_cast<double>(QFileInfo(instance->instanceRoot()).birthTime().toMSecsSinceEpoch());
     m_busy = instance->isRunning();
+    m_shownName = instance->name();
+    m_shownIcon = instance->iconKey();
     refreshCoverColor();
+    // Only what was written down the last time; the site is asked later, by the library, for all packs at once.
     refreshPackCover();
     auto* watcher = new QFileSystemWatcher(this);
     const QString packPath = instance->instanceRoot() + QStringLiteral("/mmc-pack.json");
@@ -161,7 +183,15 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     connect(watcher, &QFileSystemWatcher::directoryChanged, this, refresh);
     connect(watcher, &QFileSystemWatcher::fileChanged, this, refresh);
 
-    connect(instance, &BaseInstance::propertiesChanged, this, [this] { emit changed(); });
+    connect(instance, &BaseInstance::propertiesChanged, this, [this] {
+        emit changed();
+        // The composed cover is made from the name and the icon.
+        if (m_instance && (m_instance->name() != m_shownName || m_instance->iconKey() != m_shownIcon)) {
+            m_shownName = m_instance->name();
+            m_shownIcon = m_instance->iconKey();
+            coverMoved();
+        }
+    });
     connect(instance, &BaseInstance::runningStatusChanged, this, [this](bool running) {
         if (running) {
             setActivity(true, m_gameUp);
@@ -214,48 +244,46 @@ QString InstanceItem::group() const
     return APPLICATION->instances()->getInstanceGroup(m_id);
 }
 
-// The art the person chose from the built-in set. A key that no longer exists
-// (a picture that was taken out) counts as no choice at all.
+// What the store remembers about the pack this instance was made from.
 void InstanceItem::refreshPackCover()
 {
-    if (!m_instance)
-        return;
-    const QString project = m_instance->getManagedPackID();
-    const QString type = m_instance->getManagedPackType();
-    if (project.isEmpty())
-        return;
-    const QString key = QStringLiteral("packArtwork:") + type + QLatin1Char(':') + project;
-    m_packCover = QUrl(m_library->store()->value(key).toString());
-    const bool modrinth = type == QLatin1String("modrinth");
-    if (!modrinth && type != QLatin1String("flame"))
-        return;
-    const QString endpoint = modrinth ? Discovery::modrinthBase() + QStringLiteral("/project/") + project
-                                     : Discovery::curseforgeBase() + QStringLiteral("/mods/") + project;
-    Discovery::fetch(this, QUrl(endpoint), [this, key, modrinth](const Discovery::Reply& reply) {
-        if (!reply.ok)
-            return;
-        QJsonObject pack = QJsonDocument::fromJson(reply.body).object();
-        if (!modrinth)
-            pack = pack.value(QStringLiteral("data")).toObject();
-        QString picture;
-        const QJsonArray gallery = pack.value(modrinth ? QStringLiteral("gallery") : QStringLiteral("screenshots")).toArray();
-        for (const QJsonValue& value : gallery) {
-            const QJsonObject image = value.toObject();
-            const QString url = image.value(QStringLiteral("url")).toString();
-            if (picture.isEmpty() || image.value(QStringLiteral("featured")).toBool())
-                picture = url;
-            if (image.value(QStringLiteral("featured")).toBool())
-                break;
-        }
-        if (picture.isEmpty())
-            picture = modrinth ? pack.value(QStringLiteral("icon_url")).toString()
-                               : pack.value(QStringLiteral("logo")).toObject().value(QStringLiteral("url")).toString();
-        if (picture.isEmpty())
-            return;
-        m_packCover = QUrl(Discovery::imageUrl(picture));
-        m_library->store()->setValue(key, m_packCover.toString());
-        emit coverChanged();
-    });
+    m_pack = {};
+    const QString project = packProject();
+    if (!project.isEmpty())
+        m_pack = m_library->packArt()->answer(packType(), project);
+}
+
+void InstanceItem::packAnswered()
+{
+    const PackArt::Answer before = m_pack;
+    refreshPackCover();
+    if (!(before == m_pack))
+        coverMoved();
+}
+
+QString InstanceItem::packType() const
+{
+    return m_instance && m_instance->isManagedPack() ? m_instance->getManagedPackType() : QString();
+}
+
+QString InstanceItem::packProject() const
+{
+    return m_instance && m_instance->isManagedPack() ? m_instance->getManagedPackID() : QString();
+}
+
+QVariantMap InstanceItem::pack() const
+{
+    if (packProject().isEmpty())
+        return {};
+    const QString type = packType();
+    QVariantMap out{ { "type", type }, { "project", packProject() }, { "version", m_instance->getManagedPackVersionName() } };
+    // The site's own name for it when it has answered, else the one the instance was made with.
+    out.insert("title", m_pack.title.isEmpty() ? m_instance->getManagedPackName() : m_pack.title);
+    out.insert("author", m_pack.author);
+    out.insert("summary", m_pack.summary);
+    out.insert("page", m_pack.page);
+    out.insert("site", type == QLatin1String("modrinth") ? QStringLiteral("Modrinth") : type == QLatin1String("flame") ? QStringLiteral("CurseForge") : type);
+    return out;
 }
 
 QString InstanceItem::chosenArt() const
@@ -271,23 +299,74 @@ QString InstanceItem::chosenFile() const
     return QFileInfo::exists(chosen) ? chosen : QString();
 }
 
-QString InstanceItem::defaultArt() const
+InstanceItem::Art InstanceItem::art() const
 {
-    return m_defaultArt.isEmpty() ? m_library->covers().baseName(name()) : m_defaultArt;
+    Art out;
+    if (const QString file = chosenFile(); !file.isEmpty()) {
+        out.kind = Art::File;
+        out.url = QUrl::fromLocalFile(file);
+        out.size = m_customSize;
+        // Its size is read a moment after it is chosen; until then it counts as a picture that fills.
+        out.fills = !m_customSize.isValid() || Poster::fit(m_customSize) == Poster::Fit::Fill;
+        return out;
+    }
+    if (shotIsUsable()) {
+        out.kind = Art::Shot;
+        out.url = ContentImageProvider::fileUrl(m_details.screenshot);
+        QUrlQuery query(out.url);
+        query.addQueryItem(QStringLiteral("stamp"), QString::number(stampOf(m_details.screenshot)));
+        out.url.setQuery(query);
+        out.fills = true;
+        return out;
+    }
+    // A pack picture counts once it has been fetched and measured: only then is it known whether it can fill a card.
+    if (!m_pack.picture.isEmpty() && m_pack.size.isValid()) {
+        out.kind = Art::Pack;
+        out.url = QUrl(Discovery::imageUrl(m_pack.picture));
+        out.size = m_pack.size;
+        out.fills = !m_pack.logo && Poster::fit(m_pack.size) == Poster::Fit::Fill;
+    }
+    return out;
 }
 
 QUrl InstanceItem::cover() const
 {
-    if (const QString file = chosenFile(); !file.isEmpty())
-        return QUrl::fromLocalFile(file);
-    if (shotIsUsable()) {
-        QUrl url = ContentImageProvider::fileUrl(m_details.screenshot);
-        QUrlQuery query(url);
-        query.addQueryItem(QStringLiteral("stamp"), QString::number(stampOf(m_details.screenshot)));
-        url.setQuery(query);
-        return url;
-    }
-    return m_packCover.isEmpty() ? icon() : m_packCover;
+    const Art have = art();
+    return have.fills ? have.url : QUrl();
+}
+
+QUrl InstanceItem::posterMark() const
+{
+    const Art have = art();
+    return have.kind != Art::None && !have.fills ? have.url : QUrl();
+}
+
+QSize InstanceItem::posterMarkSize() const
+{
+    const Art have = art();
+    return have.kind != Art::None && !have.fills ? have.size : QSize();
+}
+
+int InstanceItem::iconNative() const
+{
+    return m_library->iconFacts(iconKey()).native;
+}
+
+const Poster::Colors& InstanceItem::poster() const
+{
+    if (m_posterKnown)
+        return m_poster;
+    const Art have = art();
+    QList<QColor> swatches;
+    if (have.kind == Art::File)
+        swatches = m_customSwatches;
+    else if (have.kind == Art::Pack)
+        swatches = m_pack.swatches;
+    if (swatches.isEmpty())
+        swatches = m_library->iconFacts(iconKey()).swatches;
+    m_poster = Poster::colors(swatches, name());
+    m_posterKnown = true;
+    return m_poster;
 }
 
 bool InstanceItem::shotIsUsable() const
@@ -301,39 +380,33 @@ bool InstanceItem::shotIsUsable() const
 
 bool InstanceItem::usesDefaultCover() const
 {
-    if (!chosenArt().isEmpty() || !chosenFile().isEmpty())
-        return false;
-    return !shotIsUsable();
-}
-
-void InstanceItem::setDefaultArt(const QString& art)
-{
-    if (m_defaultArt == art)
-        return;
-    m_defaultArt = art;
-    if (usesDefaultCover())
-        emit coverChanged();
+    return !art().fills;
 }
 
 QColor InstanceItem::coverColor() const
 {
-    if (const QString art = chosenArt(); !art.isEmpty()) {
-        const QColor color = m_library->artColor(art);
-        return color.isValid() ? color : QColor(Qt::transparent);
-    }
-    if (!chosenFile().isEmpty())
+    const Art have = art();
+    if (!have.fills)
+        return poster().ground;
+    if (have.kind == Art::File)
         return m_customColor.isValid() ? m_customColor : QColor(Qt::transparent);
-    if (shotIsUsable()) {
+    if (have.kind == Art::Shot) {
         const QColor shot(m_details.shotColor);
         return shot.isValid() ? shot : QColor(Qt::transparent);
     }
-    return QColor(Qt::transparent);
+    return m_pack.swatches.isEmpty() ? QColor(Qt::transparent) : m_pack.swatches.first();
+}
+
+void InstanceItem::coverMoved()
+{
+    m_posterKnown = false;
+    emit coverChanged();
 }
 
 void InstanceItem::notifyCover()
 {
     refreshCoverColor();
-    emit coverChanged();
+    coverMoved();
 }
 
 // A cover from a file of the person's own: read it once, off the GUI thread.
@@ -344,17 +417,22 @@ void InstanceItem::refreshCoverColor()
         return;
     m_customColorPath = path;
     m_customColor = QColor(Qt::transparent);
+    m_customSize = QSize();
+    m_customSwatches.clear();
     if (path.isEmpty())
         return;
     QPointer<InstanceItem> self(this);
     (void)QtConcurrent::run([self, path] {
         const QColor color = averageColor(path);
+        const PictureFacts facts = factsOf(path);
         QMetaObject::invokeMethod(
             qApp,
-            [self, path, color] {
+            [self, path, color, facts] {
                 if (self && self->m_customColorPath == path) {
                     self->m_customColor = color;
-                    emit self->coverChanged();
+                    self->m_customSize = facts.size;
+                    self->m_customSwatches = facts.swatches;
+                    self->coverMoved();
                 }
             },
             Qt::QueuedConnection);
@@ -365,7 +443,6 @@ bool InstanceItem::coverPixelated() const
 {
     return false;
 }
-
 double InstanceItem::lastPlayed() const
 {
     return m_instance ? static_cast<double>(m_instance->lastLaunch()) : 0;
@@ -470,6 +547,8 @@ void InstanceItem::bumpIcon()
 {
     m_iconRevision++;
     emit changed();
+    // The composed cover takes its colours from the icon.
+    coverMoved();
 }
 
 void InstanceItem::setActivity(bool busy, bool gameUp)
@@ -554,7 +633,7 @@ void InstanceItem::applyDetails(const Store::Details& details)
         m_library->detailsArrived();
     }
     if (!sameShot)
-        emit coverChanged();
+        coverMoved();
     if (m_rescan) {
         m_rescan = false;
         refreshDetails(true);

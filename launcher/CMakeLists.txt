@@ -1592,6 +1592,18 @@ set(LAUNCHER_SOURCES
     ui/shell/InstanceComponents.h
 )
 
+# Library and instance page polish: the cover composed from an instance's own icon, and the
+# pictures of the packs instances were made from.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    ui/shell/InstancePoster.cpp
+    ui/shell/InstancePoster.h
+    ui/shell/InstancePackArt.cpp
+    ui/shell/InstancePackArt.h
+    ui/shell/InstanceContentFacts.cpp
+    ui/shell/InstanceContentFacts.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h
