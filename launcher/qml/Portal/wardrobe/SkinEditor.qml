@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import Portal.Skin
+import "../Format.js" as Format
 
 // Paints on a skin. The model and the flat sheet show the same document, so a
 // stroke on one appears on the other as it is drawn.
@@ -9,7 +10,7 @@ Item {
     id: editor
 
     property var skin: null             // the saved skin being edited
-    property string tool: "pencil"      // pencil, eraser, fill, pick
+    property string tool: "pencil"      // pencil, eraser, fill, pick, line, box, shade, lighten, noise
     property int brush: 1
     property string surface: "base"     // where a click on the model lands: base, overlay
     property bool showGrid: true
@@ -22,11 +23,14 @@ Item {
     property bool stroking: false
     property point last: Qt.point(-1, -1)
     property string lastFace: ""
+    property point anchor: Qt.point(-1, -1)   // where a line or a box started
+    property var hiddenParts: []              // body parts taken off the model to reach what is behind them
 
     signal closeRequested()
     signal saveRequested()
     signal saveAsRequested()
     signal replaceRequested()
+    signal exportRequested()
 
     readonly property alias document: doc
     readonly property alias modelView: model
@@ -35,7 +39,18 @@ Item {
     readonly property bool modified: doc.modified
     readonly property int gutter: 28
     readonly property bool tight: width < 940
-    readonly property bool brushTool: tool === "pencil" || tool === "eraser"
+    readonly property bool brushTool: tool === "pencil" || tool === "eraser" || tool === "line" || touchTool
+    readonly property bool touchTool: tool === "shade" || tool === "lighten" || tool === "noise"
+    readonly property bool shapeTool: tool === "line" || tool === "box"
+    readonly property var partNames: [
+        { key: "head", label: qsTr("Head") }, { key: "body", label: qsTr("Body") },
+        { key: "rightArm", label: qsTr("Right arm") }, { key: "leftArm", label: qsTr("Left arm") },
+        { key: "rightLeg", label: qsTr("Right leg") }, { key: "leftLeg", label: qsTr("Left leg") }
+    ]
+
+    function togglePart(key) {
+        hiddenParts = hiddenParts.indexOf(key) >= 0 ? hiddenParts.filter(k => k !== key) : hiddenParts.concat([key])
+    }
     readonly property var none: Qt.rect(0, 0, 0, 0)
 
     // What the brush would touch at the hovered texel, and its twin when mirroring.
@@ -58,6 +73,7 @@ Item {
         tool = "pencil"
         hover = Qt.point(-1, -1)
         stroking = false
+        hiddenParts = []
         swatches = doc.palette(16)
         flat.refit()
         model.resetView()
@@ -98,18 +114,40 @@ Item {
         }
         doc.beginStroke()
         stroking = true
-        doc.paint(x, y, ink(), brush)
+        if (touchTool)
+            doc.adjust(x, y, tool, brush)
+        else
+            doc.paint(x, y, ink(), tool === "box" ? 1 : brush)
         last = Qt.point(x, y)
+        anchor = Qt.point(x, y)
         lastFace = face
     }
 
     function drag(x, y, face) {
         if (!stroking || (x === last.x && y === last.y))
             return
-        if (face === lastFace)
+        if (shapeTool) {
+            // Drawn again from where the stroke began on every move, so it follows the pointer like a rubber band.
+            if (face !== lastFace)
+                return
+            doc.rewindStroke()
+            if (tool === "line")
+                doc.line(anchor.x, anchor.y, x, y, ink(), brush)
+            else
+                doc.rectangle(anchor.x, anchor.y, x, y, ink())
+            last = Qt.point(x, y)
+            return
+        }
+        if (touchTool) {
+            if (face === lastFace)
+                doc.adjustLine(last.x, last.y, x, y, tool, brush)
+            else
+                doc.adjust(x, y, tool, brush)
+        } else if (face === lastFace) {
             doc.line(last.x, last.y, x, y, ink(), brush)
-        else
+        } else {
             doc.paint(x, y, ink(), brush)
+        }
         last = Qt.point(x, y)
         lastFace = face
     }
@@ -152,6 +190,11 @@ Item {
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "E"; onActivated: editor.tool = "eraser" }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "G"; onActivated: editor.tool = "fill" }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "I"; onActivated: editor.tool = "pick" }
+    Shortcut { enabled: editor.visible && !editor.blocked; sequence: "L"; onActivated: editor.tool = "line" }
+    Shortcut { enabled: editor.visible && !editor.blocked; sequence: "R"; onActivated: editor.tool = "box" }
+    Shortcut { enabled: editor.visible && !editor.blocked; sequence: "D"; onActivated: editor.tool = "shade" }
+    Shortcut { enabled: editor.visible && !editor.blocked; sequence: "H"; onActivated: editor.tool = "lighten" }
+    Shortcut { enabled: editor.visible && !editor.blocked; sequence: "N"; onActivated: editor.tool = "noise" }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "M"; onActivated: doc.mirror = !doc.mirror }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "["; onActivated: editor.brush = Math.max(1, editor.brush - 1) }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "]"; onActivated: editor.brush = Math.min(3, editor.brush + 1) }
@@ -234,6 +277,12 @@ Item {
                         iconName: "eraser"
                         onTriggered: doc.clearLayer(true)
                     }
+                    MenuItem {
+                        objectName: "editorExport"
+                        text: qsTr("Export a copy as PNG")
+                        iconName: "download"
+                        onTriggered: editor.exportRequested()
+                    }
                     MenuSeparator {}
                     MenuItem {
                         text: qsTr("Undo every change")
@@ -290,7 +339,12 @@ Item {
                     { value: "pencil", icon: "pencil", tip: qsTr("Pencil (B)") },
                     { value: "eraser", icon: "eraser", tip: qsTr("Eraser (E)") },
                     { value: "fill", icon: "paint-bucket", tip: qsTr("Fill one face (G)") },
-                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin (I, or hold Alt)") }
+                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin (I, or hold Alt)") },
+                    { value: "line", icon: "minus", tip: qsTr("Straight line (L)") },
+                    { value: "box", icon: "square", tip: qsTr("Box outline (R)") },
+                    { value: "shade", icon: "moon", tip: qsTr("Darken what is there (D)") },
+                    { value: "lighten", icon: "sun", tip: qsTr("Lighten what is there (H)") },
+                    { value: "noise", icon: "dices", tip: qsTr("Grain: nudge each pixel a little lighter or darker (N)") }
                 ]
                 onPicked: v => {
                     editor.tool = v
@@ -376,6 +430,37 @@ Item {
                     tip: qsTr("Outline the body parts: violet for the base, blue for the overlay")
                     onClicked: editor.showParts = !editor.showParts
                 }
+                IconButton {
+                    id: hideButton
+                    objectName: "editorHideParts"
+                    iconName: "eye-off"
+                    active: editor.hiddenParts.length > 0
+                    tip: hideMenu.opened ? "" : qsTr("Take body parts off the model to reach what is behind them")
+                    onClicked: hideMenu.popup(hideButton, 0, hideButton.height + 6)
+
+                    Menu {
+                        id: hideMenu
+
+                        Repeater {
+                            model: editor.partNames
+
+                            MenuItem {
+                                required property var modelData
+                                objectName: "hide-" + modelData.key
+                                text: editor.hiddenParts.indexOf(modelData.key) >= 0 ? qsTr("Show %1").arg(modelData.label.toLowerCase()) : qsTr("Hide %1").arg(modelData.label.toLowerCase())
+                                iconName: editor.hiddenParts.indexOf(modelData.key) >= 0 ? "eye-off" : "eye"
+                                onTriggered: editor.togglePart(modelData.key)
+                            }
+                        }
+                        MenuSeparator {}
+                        MenuItem {
+                            text: qsTr("Show everything")
+                            iconName: "eye"
+                            enabled: editor.hiddenParts.length > 0
+                            onTriggered: editor.hiddenParts = []
+                        }
+                    }
+                }
             }
         }
 
@@ -450,6 +535,7 @@ Item {
                 showSleeves: editor.surface === "overlay"
                 showPants: editor.surface === "overlay"
                 showCape: false
+                hiddenParts: editor.hiddenParts
                 grid: editor.showGrid
                 cursorRect: editor.cursorRect
                 mirrorCursorRect: editor.mirrorRect
@@ -503,8 +589,8 @@ Item {
             Label {
                 x: 12
                 y: 10
-                visible: editor.surface === "base"
-                text: qsTr("Overlay hidden")
+                visible: editor.surface === "base" || editor.hiddenParts.length > 0
+                text: editor.hiddenParts.length > 0 ? Format.count(editor.hiddenParts.length, qsTr("1 part hidden"), qsTr("%1 parts hidden")) : qsTr("Overlay hidden")
                 role: "meta"
                 color: Theme.textDim
             }
@@ -691,6 +777,10 @@ Item {
                             { keys: "E", does: qsTr("Eraser") },
                             { keys: "G", does: qsTr("Fill") },
                             { keys: "I", does: qsTr("Pick") },
+                            { keys: "L", does: qsTr("Line") },
+                            { keys: "R", does: qsTr("Box") },
+                            { keys: "D", does: qsTr("Darken") },
+                            { keys: "H", does: qsTr("Lighten") },
                             { keys: "M", does: qsTr("Mirror") },
                             { keys: "[ ]", does: qsTr("Size") },
                             { keys: "Alt", does: qsTr("Pick once") },

@@ -1333,6 +1333,31 @@ QVariant WardrobeBackend::saveAsNew(QObject* document, const QString& name)
     return skin;
 }
 
+void WardrobeBackend::exportEdited(QObject* document, const QString& name)
+{
+    auto* doc = qobject_cast<SkinDocument*>(document);
+    if (!doc)
+        return;
+    QString target;
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested()) {
+        const QString dir = m_exportTo.isEmpty() ? FS::PathCombine(APPLICATION->dataRoot(), "exports") : m_exportTo;
+        target = QDir(dir).filePath(name + ".png");
+    }
+#endif
+    if (target.isEmpty()) {
+        const QString start = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)).filePath(name + ".png");
+        target = QFileDialog::getSaveFileName(nullptr, tr("Export skin"), start, tr("PNG images (*.png)"));
+        if (target.isEmpty())
+            return;
+    }
+    if (!doc->saveCopy(QUrl::fromLocalFile(target))) {
+        note(QStringLiteral("error"), tr("%1 was not exported").arg(name), doc->error());
+        return;
+    }
+    emit exported(QVariantMap{ { "name", name } }, QDir::toNativeSeparators(target));
+}
+
 bool WardrobeBackend::saveUnsavedEdits()
 {
     if (!hasUnsavedEdits())

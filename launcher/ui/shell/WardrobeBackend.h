@@ -110,6 +110,8 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE void discardUnsavedEdits();
     Q_INVOKABLE bool saveEdited(const QString& skinId, QObject* document);
     Q_INVOKABLE QVariant saveAsNew(QObject* document, const QString& name);
+    // Writes what is in the editor to a file of the person's choosing, without saving the skin itself.
+    Q_INVOKABLE void exportEdited(QObject* document, const QString& name);
 
     // Putting things on the account. Progress is in applying, applyProgress and applyStage.
     Q_INVOKABLE void wear(const QString& skinId, bool slim, const QString& capeId);

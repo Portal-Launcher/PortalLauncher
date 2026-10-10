@@ -671,7 +671,7 @@ SkinKit::Camera SkinView::camera(const QSizeF&, bool framed) const
     camera.wide = m_joints.wide;
     camera.mid = m_joints.mid;
     if (wingsOut())
-        camera.wide = std::max(camera.wide, 26.0f + 24.0f * m_wings);
+        camera.wide = std::max(camera.wide, 26.0f + 38.0f * m_wings);
     if (framed && (m_floor || m_stage)) {
         // Room under the feet for the floor to be seen as a floor.
         camera.tall += m_stage ? 3.0f : 4.5f;
@@ -750,6 +750,7 @@ void SkinView::fillFrame(SkinFrame& frame) const
 
 void SkinView::takeFrame(SkinFrame& frame, SkinUploads& uploads)
 {
+    m_framesDrawn++;
     rebuild();
     fillFrame(m_frame);
     frame = m_frame;
@@ -780,7 +781,8 @@ void SkinView::stepCloth(float seconds, bool& busy)
         m_cloth.reset(room * m_rig.shoulders, m_joints.capeLift);
         return;
     }
-    busy |= m_cloth.step(room * m_rig.shoulders, m_joints.capeLift, seconds);
+    // A figure that has slowed to a stop has no wind in its cape either, so the cloth can come to rest.
+    busy |= m_cloth.step(room * m_rig.shoulders, m_joints.capeLift * m_rate, seconds);
 }
 
 void SkinView::takePhoto(int width, int height, const QString& purpose)

@@ -176,6 +176,8 @@ class SkinView : public QQuickRhiItem {
     Q_INVOKABLE void zoomBy(qreal factor);
     // Tells the view somebody is here: ambient motion that had settled starts again.
     Q_INVOKABLE void poke();
+    // How many pictures this view has drawn so far. A view at rest stops counting.
+    Q_INVOKABLE int framesDrawn() const { return m_framesDrawn; }
     // Draws what the view shows now (skin, pose, angle and zoom, no floor) into a picture
     // of this size with nothing behind the figure. Answers with photoTaken.
     Q_INVOKABLE void takePhoto(int width, int height, const QString& purpose = QString());
@@ -348,6 +350,7 @@ class SkinView : public QQuickRhiItem {
     QStringList m_hiddenParts;
     std::array<bool, 6> m_hidden{};
     bool m_attended = false;
+    int m_framesDrawn = 0;
     bool m_floor = false;
     bool m_stage = false;
     qreal m_floorRadius = 12.5;

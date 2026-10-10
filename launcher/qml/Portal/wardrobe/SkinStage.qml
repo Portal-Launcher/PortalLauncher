@@ -3,7 +3,8 @@ import Portal
 import Portal.Backend
 import Portal.Skin
 
-// The figure on its pedestal, with the controls that pose it and turn it.
+// The figure on its floor: the largest thing on the page. It poses, turns
+// under the pointer, and can take the whole page for itself.
 Item {
     id: stage
 
@@ -13,7 +14,8 @@ Item {
     property string title
     property bool worn: false
     property bool busy: false          // the account's skin is still on its way
-    property bool looking: false       // the pointer is somewhere the head can follow
+    property bool looking: false       // the pointer is near enough for the head to follow
+    property bool wide: false          // the stage has the page to itself
 
     property string pose: "idle"
     property bool turntable: false
@@ -23,14 +25,34 @@ Item {
     property bool showPants: true
     property bool showCape: true
     property bool showElytra: false
+    property bool spreadWings: false
     property bool hinted: false        // the drag hint has done its job
     property bool compact: false
+
+    signal wideRequested(bool on)
+    signal photoRequested(int size, string shape, string how)
 
     readonly property alias view: figure
     readonly property bool awake: Window.active
     readonly property bool hasCape: capeFile.toString().length > 0
     readonly property int hiddenLayers: (showHat ? 0 : 1) + (showJacket ? 0 : 1) + (showSleeves ? 0 : 1) + (showPants ? 0 : 1)
                                         + (hasCape && !showCape && !showElytra ? 1 : 0)
+    // The poses that do not fit beside the first four live in a menu, unless there is room for all of them.
+    readonly property var mainPoses: [
+        { value: "idle", label: qsTr("Idle"), tip: qsTr("Stand and breathe") },
+        { value: "walk", label: qsTr("Walk") },
+        { value: "run", label: qsTr("Run") },
+        { value: "wave", label: qsTr("Wave") }
+    ]
+    readonly property var morePoses: [
+        { value: "look", label: qsTr("Look around") },
+        { value: "crouch", label: qsTr("Crouch") },
+        { value: "sit", label: qsTr("Sit") },
+        { value: "swim", label: qsTr("Swim") },
+        { value: "fly", label: qsTr("Fly"), tip: qsTr("With an elytra, spread") }
+    ]
+    readonly property bool roomy: width >= 760
+    readonly property bool extraPose: morePoses.some(p => p.value === pose)
 
     // A short wave, used to say that a skin went through.
     function greet() {
@@ -42,15 +64,23 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: title.length > 0 ? qsTr("3D preview of %1").arg(title) : qsTr("3D preview")
-    Accessible.description: qsTr("Arrow keys turn the figure, plus and minus zoom, Home resets the view.")
+    Accessible.description: qsTr("Arrow keys turn the figure, plus and minus zoom, Home resets the view, F gives it the whole page.")
 
     Keys.onPressed: event => {
         switch (event.key) {
         case Qt.Key_Left: figure.turnBy(-20, 0); break
         case Qt.Key_Right: figure.turnBy(20, 0); break
+        case Qt.Key_Up: figure.turnBy(0, 8); break
+        case Qt.Key_Down: figure.turnBy(0, -8); break
         case Qt.Key_Plus: case Qt.Key_Equal: figure.zoomBy(1.2); break
         case Qt.Key_Minus: figure.zoomBy(1 / 1.2); break
         case Qt.Key_Home: figure.resetView(); break
+        case Qt.Key_F: stage.wideRequested(!stage.wide); break
+        case Qt.Key_Escape:
+            if (!stage.wide)
+                return
+            stage.wideRequested(false)
+            break
         default: return
         }
         stage.hinted = true
@@ -69,6 +99,74 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: Theme.sunken
+    }
+
+    SkinView {
+        id: figure
+        objectName: "wardrobeFigure"
+        anchors.fill: parent
+        anchors.margins: 1
+        source: stage.skinFile
+        capeSource: stage.capeFile
+        slim: stage.slim
+        pose: greeting.running ? "wave" : stage.pose
+        // Nothing moves while the launcher is in the background, so a running game keeps the GPU to itself.
+        turntable: stage.turntable && stage.awake
+        paused: Theme.reduceMotion || !stage.awake
+        // Motion stops a few seconds after the pointer leaves and eases back when somebody returns.
+        restAfter: 2500
+        attended: over.hovered && stage.awake
+        interactive: true
+        stage: true
+        floorRadius: 44
+        floorInner: 13.5
+        // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
+        insetTop: stage.compact ? 30 : 46
+        insetBottom: stage.compact ? 58 : 76
+        yaw: 28
+        pitch: 9
+        homeYaw: 28
+        homePitch: 9
+        maximumZoom: 4
+        showHat: stage.showHat
+        showJacket: stage.showJacket
+        showSleeves: stage.showSleeves
+        showPants: stage.showPants
+        showCape: stage.showCape
+        showElytra: stage.showElytra
+        elytraSpread: stage.spreadWings
+        wingColor: Theme.dark ? "#8a869c" : "#9d98b0"
+        floorColor: Theme.dark ? Theme.raised : Theme.surface
+        floorStepColor: Theme.dark ? Theme.surface : Theme.raised
+        floorSideColor: Theme.dark ? Theme.surface : Theme.pressed
+        floorLineColor: Theme.lineStrong
+        shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.66 : 0.24)
+        rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
+        glowColor: Theme.mix("#ffffff", Theme.accent, 0.35)
+        placeholderColor: Theme.hover
+        fadeDuration: Theme.reduceMotion ? 0 : 440
+        lookEnabled: stage.looking
+        onDraggingChanged: if (dragging) stage.hinted = true
+
+        HoverHandler {
+            id: over
+            cursorShape: figure.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        }
+    }
+
+    // The figure's picture is square at the corners; this trims it to the panel's and draws the hairline.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -6
+        radius: Theme.radiusLg + 6
+        color: "transparent"
+        border.width: 6
+        border.color: Theme.window
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: "transparent"
         border.width: 1
         border.color: Theme.line
 
@@ -79,54 +177,10 @@ Item {
         }
     }
 
-    SkinView {
-        id: figure
-        objectName: "wardrobeFigure"
-        anchors.fill: parent
-        anchors.topMargin: 6
-        anchors.bottomMargin: stage.compact ? 54 : 72
-        source: stage.skinFile
-        capeSource: stage.capeFile
-        slim: stage.slim
-        pose: greeting.running ? "wave" : stage.pose
-        // Nothing moves while the launcher is in the background, so a running game keeps the GPU to itself.
-        turntable: stage.turntable && stage.awake
-        paused: Theme.reduceMotion || !stage.awake
-        // The breathing stops a few seconds after the last touch and eases back when somebody returns.
-        restAfter: 2000
-        interactive: true
-        horizontalOnly: true
-        floor: true
-        yaw: 28
-        pitch: 9
-        homeYaw: 28
-        homePitch: 9
-        showHat: stage.showHat
-        showJacket: stage.showJacket
-        showSleeves: stage.showSleeves
-        showPants: stage.showPants
-        showCape: stage.showCape
-        showElytra: stage.showElytra
-        floorColor: Theme.raised
-        floorSideColor: Theme.dark ? Theme.surface : Theme.pressed
-        floorLineColor: Theme.lineStrong
-        shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.62 : 0.26)
-        rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
-        placeholderColor: Theme.hover
-        fadeDuration: Theme.reduceMotion ? 0 : 160
-        lookEnabled: stage.looking
-        onDraggingChanged: if (dragging) stage.hinted = true
-
-        HoverHandler {
-            cursorShape: figure.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            onPointChanged: figure.poke()
-        }
-    }
-
     // Top left: what this is, while that is not obvious.
     Row {
-        x: 14
-        y: 14
+        x: 16
+        y: 16
         spacing: 8
 
         StatusPill {
@@ -180,6 +234,46 @@ Item {
         spacing: 2
 
         IconButton {
+            id: photoButton
+            objectName: "stagePhotoButton"
+            iconName: "camera"
+            tip: photoMenu.opened ? "" : qsTr("Take a photo")
+            onClicked: photoMenu.popup(photoButton, photoButton.width - 240, photoButton.height + 6)
+
+            Menu {
+                id: photoMenu
+
+                MenuItem {
+                    objectName: "photoCopy"
+                    text: qsTr("Copy to the clipboard")
+                    iconName: "clipboard-copy"
+                    onTriggered: stage.photoRequested(1024, "square", "copy")
+                }
+                MenuSeparator {}
+                MenuItem {
+                    objectName: "photoSave1024"
+                    text: qsTr("Save a PNG, 1024 square")
+                    iconName: "image-down"
+                    onTriggered: stage.photoRequested(1024, "square", "save")
+                }
+                MenuItem {
+                    text: qsTr("Save a PNG, 2048 square")
+                    iconName: "image-down"
+                    onTriggered: stage.photoRequested(2048, "square", "save")
+                }
+                MenuItem {
+                    text: qsTr("Save a PNG, 1536 by 2048 portrait")
+                    iconName: "image-down"
+                    onTriggered: stage.photoRequested(2048, "portrait", "save")
+                }
+                MenuItem {
+                    text: qsTr("Save a PNG, 512 square")
+                    iconName: "image-down"
+                    onTriggered: stage.photoRequested(512, "square", "save")
+                }
+            }
+        }
+        IconButton {
             id: layersButton
             objectName: "stageLayersButton"
             iconName: "layers"
@@ -190,9 +284,8 @@ Item {
             StageLayers {
                 id: layers
                 owner: stage
-                // Opens beside the stage, not over the figure it is changing.
-                x: toolRow.width + toolRow.anchors.rightMargin + 8
-                y: -4
+                x: layersButton.width - width
+                y: layersButton.height + 6
             }
         }
         IconButton {
@@ -201,12 +294,20 @@ Item {
             tip: qsTr("Reset the view")
             onClicked: figure.resetView()
         }
+        IconButton {
+            objectName: "stageWideButton"
+            iconName: stage.wide ? "minimize-2" : "maximize-2"
+            active: stage.wide
+            tip: stage.wide ? qsTr("Back to the wardrobe") : qsTr("Give the figure the whole page")
+            shortcut: stage.wide ? "Esc" : "F"
+            onClicked: stage.wideRequested(!stage.wide)
+        }
     }
 
     Label {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: bar.top
-        anchors.bottomMargin: 8
+        anchors.bottomMargin: 10
         text: qsTr("Drag to turn. Scroll to zoom.")
         role: "small"
         color: Theme.textDim
@@ -222,22 +323,42 @@ Item {
         id: bar
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        anchors.bottomMargin: stage.compact ? 10 : 16
         spacing: 6
 
         Segmented {
             id: poses
             objectName: "stagePoses"
             value: stage.pose
-            options: [
-                { value: "idle", label: qsTr("Idle"), tip: qsTr("Stand and breathe") },
-                { value: "walk", label: qsTr("Walk") },
-                { value: "run", label: qsTr("Run") },
-                { value: "wave", label: qsTr("Wave") }
-            ]
+            options: stage.roomy ? stage.mainPoses.concat(stage.morePoses) : stage.mainPoses
             onPicked: v => {
                 stage.pose = v
                 value = Qt.binding(() => stage.pose)
+            }
+        }
+        Button {
+            id: moreButton
+            objectName: "stageMorePoses"
+            visible: !stage.roomy
+            variant: stage.extraPose ? "secondary" : "ghost"
+            iconName: "chevron-up"
+            text: stage.extraPose ? stage.morePoses.find(p => p.value === stage.pose).label : qsTr("More")
+            onClicked: poseMenu.popup(moreButton, 0, -poseMenu.implicitHeight - 6)
+
+            Menu {
+                id: poseMenu
+
+                Repeater {
+                    model: stage.morePoses
+
+                    MenuItem {
+                        required property var modelData
+                        objectName: "pose-" + modelData.value
+                        text: modelData.label
+                        iconName: stage.pose === modelData.value ? "check" : ""
+                        onTriggered: stage.pose = modelData.value
+                    }
+                }
             }
         }
         IconButton {
