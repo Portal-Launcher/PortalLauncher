@@ -27,6 +27,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <bitset>
+
 // A skin being edited: a 64x64 image, the arm style it is laid out for, and
 // the history of what was done to it. Views show it straight from memory.
 class SkinDocument : public QObject {
@@ -75,6 +77,18 @@ class SkinDocument : public QObject {
     Q_INVOKABLE void paint(int x, int y, const QColor& color, int size = 1);
     Q_INVOKABLE void line(int x0, int y0, int x1, int y1, const QColor& color, int size = 1);
     Q_INVOKABLE void fill(int x, int y, const QColor& color);
+    // The outline of a box between two corners, one texel thick.
+    Q_INVOKABLE void rectangle(int x0, int y0, int x1, int y1, const QColor& color);
+    // Changes what is already there instead of replacing it: "shade" darkens, "lighten" lightens,
+    // "noise" nudges each texel a little lighter or darker. A texel is touched once per stroke,
+    // however often the brush passes over it.
+    Q_INVOKABLE void adjust(int x, int y, const QString& how, int size = 1);
+    Q_INVOKABLE void adjustLine(int x0, int y0, int x1, int y1, const QString& how, int size = 1);
+    // Inside a stroke: puts the picture back to how the stroke found it. A line or a box being
+    // dragged out is drawn again from scratch on every move.
+    Q_INVOKABLE void rewindStroke();
+    // Writes the picture somewhere else and leaves the document as it is.
+    Q_INVOKABLE bool saveCopy(const QUrl& file);
     Q_INVOKABLE QColor pixel(int x, int y) const;
     Q_INVOKABLE void clearLayer(bool overlay);
     // Moves the arm pixels between the 4 wide and 3 wide layouts and switches the arm style.
@@ -113,6 +127,7 @@ class SkinDocument : public QObject {
     void touched();
     void daub(int x, int y, QRgb color, int size);
     void flood(int x, int y, QRgb color);
+    void nudge(int x, int y, int how, int size);
     void setError(const QString& error);
 
     QImage m_image;
@@ -126,6 +141,7 @@ class SkinDocument : public QObject {
     State m_before;
     int m_strokeDepth = 0;
     bool m_strokeDirty = false;
+    std::bitset<64 * 64> m_strokeTouched;
     QList<State> m_undo;
     QList<State> m_redo;
 };

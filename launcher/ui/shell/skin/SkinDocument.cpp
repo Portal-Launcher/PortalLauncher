@@ -29,7 +29,38 @@
 
 namespace {
 
-constexpr int HistoryLimit = 200;
+// 16 KB a step: a long evening of painting fits in a few megabytes.
+constexpr int HistoryLimit = 1000;
+
+enum { Shade, Lighten, Noise };
+
+int adjustment(const QString& how)
+{
+    return how == QLatin1String("lighten") ? Lighten : how == QLatin1String("noise") ? Noise : Shade;
+}
+
+// The same texel gets the same grain every time, so noise does not crawl when a stroke is redone.
+int grain(int x, int y)
+{
+    uint h = uint(x) * 374761393u + uint(y) * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return int((h ^ (h >> 16)) % 21u) - 10;
+}
+
+QRgb nudged(QRgb pixel, int how, int x, int y)
+{
+    if (qAlpha(pixel) == 0)
+        return pixel;
+    QColor color = QColor::fromRgba(pixel);
+    float h;
+    float s;
+    float l;
+    float a;
+    color.getHslF(&h, &s, &l, &a);
+    const float step = how == Shade ? -0.07f : how == Lighten ? 0.07f : float(grain(x, y)) * 0.006f;
+    color.setHslF(h, s, std::clamp(l + step, 0.0f, 1.0f), a);
+    return color.rgba();
+}
 
 const QRect baseAreas[] = { { 0, 0, 32, 16 }, { 0, 16, 56, 16 }, { 16, 48, 32, 16 } };
 const QRect overlayAreas[] = { { 32, 0, 32, 16 }, { 0, 32, 56, 16 }, { 0, 48, 16, 16 }, { 48, 48, 16, 16 } };
@@ -200,6 +231,7 @@ void SkinDocument::beginStroke()
     if (m_strokeDepth++ == 0) {
         m_before = state();
         m_strokeDirty = false;
+        m_strokeTouched.reset();
     }
 }
 
@@ -275,6 +307,77 @@ void SkinDocument::fill(int x, int y, const QColor& color)
     m_strokeDirty = true;
     touched();
     endStroke();
+}
+
+void SkinDocument::rectangle(int x0, int y0, int x1, int y1, const QColor& color)
+{
+    if (!m_image.rect().contains(x0, y0) || !m_image.rect().contains(x1, y1))
+        return;
+    beginStroke();
+    line(x0, y0, x1, y0, color, 1);
+    line(x1, y0, x1, y1, color, 1);
+    line(x1, y1, x0, y1, color, 1);
+    line(x0, y1, x0, y0, color, 1);
+    endStroke();
+}
+
+void SkinDocument::adjust(int x, int y, const QString& how, int size)
+{
+    if (!m_image.rect().contains(x, y))
+        return;
+    beginStroke();
+    nudge(x, y, adjustment(how), size);
+    touched();
+    endStroke();
+}
+
+void SkinDocument::adjustLine(int x0, int y0, int x1, int y1, const QString& how, int size)
+{
+    if (!m_image.rect().contains(x0, y0) || !m_image.rect().contains(x1, y1))
+        return;
+    beginStroke();
+    const int mode = adjustment(how);
+    const int dx = std::abs(x1 - x0);
+    const int dy = -std::abs(y1 - y0);
+    const int sx = x0 < x1 ? 1 : -1;
+    const int sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+    while (true) {
+        nudge(x0, y0, mode, size);
+        if (x0 == x1 && y0 == y1)
+            break;
+        const int twice = 2 * err;
+        if (twice >= dy) {
+            err += dy;
+            x0 += sx;
+        }
+        if (twice <= dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+    touched();
+    endStroke();
+}
+
+void SkinDocument::rewindStroke()
+{
+    if (m_strokeDepth == 0)
+        return;
+    m_image = m_before.image;
+    m_strokeTouched.reset();
+    touched();
+}
+
+bool SkinDocument::saveCopy(const QUrl& file)
+{
+    const QString path = SkinKit::localPath(file);
+    if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()) || !m_image.save(path, "PNG")) {
+        setError(tr("The skin could not be saved to %1.").arg(QDir::toNativeSeparators(path)));
+        return false;
+    }
+    setError({});
+    return true;
 }
 
 QColor SkinDocument::pixel(int x, int y) const
@@ -439,6 +542,30 @@ void SkinDocument::daub(int x, int y, QRgb color, int size)
         }
     }
     m_strokeDirty = true;
+}
+
+void SkinDocument::nudge(int x, int y, int how, int size)
+{
+    const QRect bounds = brushRect(x, y, size);
+    auto once = [this, how](const QPoint& p) {
+        const size_t at = size_t(p.y() * 64 + p.x());
+        if (!m_image.rect().contains(p) || m_strokeTouched.test(at))
+            return;
+        m_strokeTouched.set(at);
+        const QRgb was = m_image.pixel(p);
+        const QRgb now = nudged(was, how, p.x(), p.y());
+        if (now != was) {
+            m_image.setPixel(p, now);
+            m_strokeDirty = true;
+        }
+    };
+    for (int py = bounds.top(); py <= bounds.bottom(); py++) {
+        for (int px = bounds.left(); px <= bounds.right(); px++) {
+            once({ px, py });
+            if (m_mirror)
+                once(SkinKit::mirrored({ px, py }, m_slim));
+        }
+    }
 }
 
 void SkinDocument::flood(int x, int y, QRgb color)

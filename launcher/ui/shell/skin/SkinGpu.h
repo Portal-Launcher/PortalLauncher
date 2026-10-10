@@ -50,9 +50,6 @@ class SkinGpu {
     int groundVertexCount() const { return m_groundDisc + m_groundWall; }
     // Pipelines for targets laid out like this one. Made on first use, then kept.
     const Pipelines* pipelinesFor(QRhiRenderTarget* target);
-    // Stand-ins that give the pipelines their binding layout.
-    QRhiShaderResourceBindings* skinLayout() const { return m_skinLayout.get(); }
-    QRhiShaderResourceBindings* groundLayout() const { return m_groundLayout.get(); }
 
    private:
     explicit SkinGpu(QRhi* rhi) : m_rhi(rhi) {}
@@ -74,6 +71,7 @@ class SkinGpu {
     std::unique_ptr<QRhiBuffer> m_layoutBuffer;
     std::unique_ptr<QRhiTexture> m_layoutTexture;
     std::unique_ptr<QRhiSampler> m_sampler;
+    // Stand-ins that give the pipelines their binding layout.
     std::unique_ptr<QRhiShaderResourceBindings> m_skinLayout;
     std::unique_ptr<QRhiShaderResourceBindings> m_groundLayout;
     std::vector<std::unique_ptr<Entry>> m_entries;
@@ -81,8 +79,11 @@ class SkinGpu {
     int m_groundWall = 0;
 };
 
-// One figure's own state on the device: its uniforms and its textures. Draws
-// through the shared SkinGpu into any target it is handed.
+// One figure's own state on the device: its uniforms, its textures and its
+// outer layer. Draws through the shared SkinGpu into any target it is handed.
+//
+// It holds two looks. While one skin is replacing another both are drawn, each
+// leaving out the texels that belong to the other.
 class SkinPainter {
    public:
     ~SkinPainter();
@@ -100,20 +101,31 @@ class SkinPainter {
               QRhiResourceUpdateBatch* after = nullptr);
 
    private:
-    bool shown(const SkinKit::Box& box, const SkinFrame& frame) const;
-    void writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& frame);
+    struct Dressed {
+        std::unique_ptr<QRhiTexture> skin;
+        std::unique_ptr<QRhiTexture> shade;
+        std::unique_ptr<QRhiBuffer> shell;
+        std::unique_ptr<QRhiBuffer> uniforms;
+        std::unique_ptr<QRhiShaderResourceBindings> skinBindings;
+        std::unique_ptr<QRhiShaderResourceBindings> capeBindings[2];
+        std::unique_ptr<QRhiShaderResourceBindings> groundBindings;
+        std::shared_ptr<const SkinKit::Shell> mesh;  // what is in `shell` now
+        quint32 shellRoom = 0;
+        bool slim = false;
+        bool filled = false;
+    };
+
+    void dress(QRhiResourceUpdateBatch* batch, Dressed& look, const SkinKit::LookPtr& from);
+    bool shown(const SkinKit::Box& box, const SkinFrame& frame, bool slim) const;
+    void writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& frame, const Dressed& look, float role);
 
     std::shared_ptr<SkinGpu> m_gpu;
     const SkinGpu::Pipelines* m_pipelines = nullptr;
 
-    std::unique_ptr<QRhiBuffer> m_uniforms;
-    std::unique_ptr<QRhiTexture> m_skinTexture[2];
+    Dressed m_looks[2];
+    int m_front = 0;
     std::unique_ptr<QRhiTexture> m_capeTexture[2];
-    std::unique_ptr<QRhiShaderResourceBindings> m_skinBindings[2];
-    std::unique_ptr<QRhiShaderResourceBindings> m_capeBindings[2];
-    std::unique_ptr<QRhiShaderResourceBindings> m_groundBindings;
-
-    int m_skinFront = 0;
+    std::unique_ptr<QRhiBuffer> m_cloth;
     int m_capeFront = 0;
     QSize m_capeSize = QSize(64, 32);
 };
