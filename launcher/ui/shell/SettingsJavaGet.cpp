@@ -227,7 +227,7 @@ void JavaGet::download()
             setState(QStringLiteral("failed"), tr("This build is packed in a way Portal does not know how to unpack."));
             return;
     }
-    m_step = tr("Starting");
+    m_step = tr("Downloading");
     m_progress = -1;
     emit progressChanged();
     setState(QStringLiteral("downloading"));
@@ -240,8 +240,13 @@ void JavaGet::download()
         m_progress = now;
         emit progressChanged();
     });
+    // The task's own words are written for a log ("Executing 1 task(s)..."); the page
+    // only needs to know which of the two halves it is in.
     connect(m_download.get(), &Task::status, this, [this](const QString& status) {
-        m_step = status;
+        const QString step = status.contains(QLatin1String("xtract"), Qt::CaseInsensitive) ? tr("Unpacking") : tr("Downloading");
+        if (step == m_step)
+            return;
+        m_step = step;
         emit progressChanged();
     });
     connect(m_download.get(), &Task::succeeded, this, [this] { finish(true, QString()); });

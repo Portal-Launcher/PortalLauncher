@@ -57,6 +57,8 @@ Item {
 
     function show(name, args) {
         ask(name)
+        if (name !== page)
+            pages.askedAt = Date.now()
         pageArgs = args || {}
         // The page gets its arguments before it is shown, so a kept page never
         // flashes what it showed last time.
@@ -333,7 +335,13 @@ Item {
                 late = false
                 showing = shell.page
                 started = true
+                tookMs = Date.now() - askedAt
             }
+
+            // When the page now open was asked for, and how long it was until it stood
+            // there whole. A scripted run reads it to say what a click costs.
+            property double askedAt: Date.now()
+            property int tookMs: -1
 
             function itemFor(name) {
                 for (let i = 0; i < repeater.count; i++) {
@@ -564,7 +572,9 @@ Item {
             const slot = pages.slotFor(shell.page)
             if (!slot || !slot.ready || pages.loading() || !Pace.quiet(800))
                 return
-            for (const name of ["home", "discover", "settings", "friends", "wardrobe", "instance"]) {
+            // Every page, the likeliest next click first. The Library was missing from this
+            // round, so the first click on it was the one click that had to wait for a build.
+            for (const name of ["library", "home", "discover", "settings", "friends", "wardrobe", "instance"]) {
                 if (shell.available(name) && shell.visited[name] !== true) {
                     shell.ask(name)
                     return
@@ -840,7 +850,7 @@ Item {
         case "trash": Library.trashWorks = c.on; break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
-        case "where": return JSON.stringify({ page: page, pages: App.pages })
+        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running })
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "prop": {

@@ -46,7 +46,9 @@ HomeRow {
                 return qsTr("%1 is ready").arg(invite.pack)
             if (invite.state === "failed")
                 return qsTr("%1 could not be set up").arg(invite.pack)
-            return qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack)
+            // Modrinth does not always say who sent an invite.
+            return String(invite.from || "").length > 0 ? qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack)
+                                                       : qsTr("You are invited to %1").arg(invite.pack)
         case "invites": return qsTr("%1 pack invites waiting").arg(item.count)
         case "updates": return item.instances === 1
                 ? Format.count(item.updates, qsTr("1 mod update"), qsTr("%1 mod updates"))
@@ -109,7 +111,7 @@ HomeRow {
         anchors.verticalCenter: parent.verticalCenter
         width: 36
         height: 36
-        sourceComponent: row.invite ? face : tile
+        sourceComponent: row.invite && String(row.invite.from || "").length > 0 ? face : tile
 
         Component {
             id: face
