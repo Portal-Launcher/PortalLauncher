@@ -19,12 +19,7 @@ Item {
     property var recent: []
     property var swatches: []           // colors already in the skin
 
-    property point hover: Qt.point(-1, -1)
-    property bool stroking: false
-    property point last: Qt.point(-1, -1)
-    property string lastFace: ""
-    property point anchor: Qt.point(-1, -1)   // where a line or a box started
-    property var hiddenParts: []              // body parts taken off the model to reach what is behind them
+    property var hiddenParts: []        // body parts taken off the model to reach what is behind them
 
     signal closeRequested()
     signal saveRequested()
@@ -36,12 +31,11 @@ Item {
     readonly property alias modelView: model
     readonly property alias flatView: flat
     readonly property alias colors: picker
+    readonly property alias painter: brush
     readonly property bool modified: doc.modified
     readonly property int gutter: 28
     readonly property bool tight: width < 940
-    readonly property bool brushTool: tool === "pencil" || tool === "eraser" || tool === "line" || touchTool
-    readonly property bool touchTool: tool === "shade" || tool === "lighten" || tool === "noise"
-    readonly property bool shapeTool: tool === "line" || tool === "box"
+    readonly property bool brushTool: tool === "pencil" || tool === "eraser" || tool === "line" || tool === "shade" || tool === "lighten" || tool === "noise"
     readonly property var partNames: [
         { key: "head", label: qsTr("Head") }, { key: "body", label: qsTr("Body") },
         { key: "rightArm", label: qsTr("Right arm") }, { key: "leftArm", label: qsTr("Left arm") },
@@ -53,26 +47,11 @@ Item {
     }
     readonly property var none: Qt.rect(0, 0, 0, 0)
 
-    // What the brush would touch at the hovered texel, and its twin when mirroring.
-    readonly property rect cursorRect: hover.x < 0 ? none : doc.brushRect(hover.x, hover.y, brushTool ? brush : 1)
-    readonly property rect mirrorRect: {
-        if (hover.x < 0 || !doc.mirror || tool === "pick")
-            return none
-        const a = doc.mirrorOf(cursorRect.x, cursorRect.y)
-        const b = doc.mirrorOf(cursorRect.x + cursorRect.width - 1, cursorRect.y + cursorRect.height - 1)
-        const twin = Qt.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x) + 1, Math.abs(a.y - b.y) + 1)
-        return twin.x === cursorRect.x && twin.y === cursorRect.y ? none : twin
-    }
-    readonly property var hoverRegion: hover.x < 0 ? ({}) : doc.regionAt(hover.x, hover.y)
-    readonly property rect regionRect: hoverRegion.width > 0 ? Qt.rect(hoverRegion.x, hoverRegion.y, hoverRegion.width, hoverRegion.height) : none
-
     function load(record) {
         skin = record
         doc.slim = record.slim
         const ok = doc.load(record.file)
         tool = "pencil"
-        hover = Qt.point(-1, -1)
-        stroking = false
         hiddenParts = []
         swatches = doc.palette(16)
         flat.refit()
@@ -80,84 +59,9 @@ Item {
         return ok
     }
 
-    function ink() {
-        return tool === "eraser" ? Qt.rgba(0, 0, 0, 0) : picker.value
-    }
-
     function remember(c) {
         const key = picker.hex(c)
         recent = [c].concat(recent.filter(other => picker.hex(other) !== key)).slice(0, 8)
-    }
-
-    function takeColor(x, y) {
-        const c = doc.pixel(x, y)
-        if (c.a === 0)
-            return
-        picker.setColor(c)
-        if (tool === "pick")
-            tool = "pencil"
-    }
-
-    // The two views report presses in texels. `face` says which surface the
-    // texel is on; a stroke only draws a joined line while it stays on one.
-    function press(x, y, face, pickOnly) {
-        if (tool === "pick" || pickOnly) {
-            takeColor(x, y)
-            return
-        }
-        if (tool !== "eraser")
-            remember(picker.value)
-        if (tool === "fill") {
-            doc.fill(x, y, ink())
-            swatches = doc.palette(16)
-            return
-        }
-        doc.beginStroke()
-        stroking = true
-        if (touchTool)
-            doc.adjust(x, y, tool, brush)
-        else
-            doc.paint(x, y, ink(), tool === "box" ? 1 : brush)
-        last = Qt.point(x, y)
-        anchor = Qt.point(x, y)
-        lastFace = face
-    }
-
-    function drag(x, y, face) {
-        if (!stroking || (x === last.x && y === last.y))
-            return
-        if (shapeTool) {
-            // Drawn again from where the stroke began on every move, so it follows the pointer like a rubber band.
-            if (face !== lastFace)
-                return
-            doc.rewindStroke()
-            if (tool === "line")
-                doc.line(anchor.x, anchor.y, x, y, ink(), brush)
-            else
-                doc.rectangle(anchor.x, anchor.y, x, y, ink())
-            last = Qt.point(x, y)
-            return
-        }
-        if (touchTool) {
-            if (face === lastFace)
-                doc.adjustLine(last.x, last.y, x, y, tool, brush)
-            else
-                doc.adjust(x, y, tool, brush)
-        } else if (face === lastFace) {
-            doc.line(last.x, last.y, x, y, ink(), brush)
-        } else {
-            doc.paint(x, y, ink(), brush)
-        }
-        last = Qt.point(x, y)
-        lastFace = face
-    }
-
-    function release() {
-        if (!stroking)
-            return
-        stroking = false
-        doc.endStroke()
-        swatches = doc.palette(16)
     }
 
     function undo() {
@@ -179,6 +83,23 @@ Item {
 
     SkinDocument {
         id: doc
+    }
+
+    // Presses on the model and on the sheet both end up here, and it does the painting.
+    SkinBrush {
+        id: brush
+        document: doc
+        tool: editor.tool
+        size: editor.brush
+        color: picker.value
+        onOverlay: editor.surface === "overlay"
+        onPicked: c => {
+            picker.setColor(c)
+            if (editor.tool === "pick")
+                editor.tool = "pencil"
+        }
+        onInked: c => editor.remember(c)
+        onFinished: editor.swatches = doc.palette(16)
     }
 
     Keys.onEscapePressed: editor.closeRequested()
@@ -520,6 +441,7 @@ Item {
                 anchors.margins: 4
                 anchors.bottomMargin: 32
                 document: doc
+                brush: brush
                 slim: doc.slim
                 pose: "spread"
                 paused: true
@@ -537,53 +459,12 @@ Item {
                 showCape: false
                 hiddenParts: editor.hiddenParts
                 grid: editor.showGrid
-                cursorRect: editor.cursorRect
-                mirrorCursorRect: editor.mirrorRect
-                highlightRect: editor.showParts ? editor.regionRect : editor.none
+                highlightRect: editor.showParts ? brush.regionRect : editor.none
                 shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.24)
                 rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
                 placeholderColor: Theme.hover
                 fadeDuration: 0
 
-                MouseArea {
-                    id: brushArea
-
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton
-                    hoverEnabled: true
-                    preventStealing: true
-                    cursorShape: editor.hover.x < 0 ? Qt.OpenHandCursor : editor.tool === "pick" ? Qt.PointingHandCursor : Qt.CrossCursor
-
-                    function probe(mouse, visibleOnly) {
-                        const target = visibleOnly ? SkinView.PickVisible : editor.surface === "overlay" ? SkinView.PickOverlay : SkinView.PickBase
-                        return model.pick(mouse.x, mouse.y, target)
-                    }
-
-                    function faceOf(hit) {
-                        return hit.part + "/" + hit.face + (hit.overlay ? "/o" : "/b")
-                    }
-
-                    onPressed: mouse => {
-                        editor.forceActiveFocus()
-                        const picking = editor.tool === "pick" || (mouse.modifiers & Qt.AltModifier) !== 0
-                        const hit = probe(mouse, picking)
-                        if (!hit.hit) {
-                            // Empty space belongs to the view: the press falls through and turns the model.
-                            mouse.accepted = false
-                            return
-                        }
-                        editor.press(hit.x, hit.y, faceOf(hit), picking)
-                    }
-                    onPositionChanged: mouse => {
-                        const hit = probe(mouse, editor.tool === "pick")
-                        editor.hover = hit.hit ? Qt.point(hit.x, hit.y) : Qt.point(-1, -1)
-                        if (pressed && hit.hit)
-                            editor.drag(hit.x, hit.y, faceOf(hit))
-                    }
-                    onReleased: editor.release()
-                    onCanceled: editor.release()
-                    onExited: editor.hover = Qt.point(-1, -1)
-                }
             }
 
             Label {
@@ -630,16 +511,16 @@ Item {
                 document: doc
                 showGrid: editor.showGrid
                 showParts: editor.showParts
-                cursor: editor.cursorRect
-                mirrorCursor: editor.mirrorRect
+                cursor: brush.cursorRect
+                mirrorCursor: brush.mirrorRect
                 cursorShape: editor.tool === "pick" ? "pick" : "brush"
                 onTexelPressed: (x, y, modifiers) => {
                     editor.forceActiveFocus()
-                    editor.press(x, y, "sheet", (modifiers & Qt.AltModifier) !== 0)
+                    brush.press(x, y, -1, (modifiers & Qt.AltModifier) !== 0)
                 }
-                onTexelDragged: (x, y) => editor.drag(x, y, "sheet")
-                onTexelReleased: editor.release()
-                onTexelHovered: (x, y) => editor.hover = Qt.point(x, y)
+                onTexelDragged: (x, y) => brush.drag(x, y)
+                onTexelReleased: brush.release()
+                onTexelHovered: (x, y) => brush.hover(x, y)
             }
 
             // What is under the pointer, in words
@@ -648,13 +529,7 @@ Item {
                 width: parent.width - 24 - 92
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 10
-                text: {
-                    if (editor.hover.x < 0)
-                        return qsTr("Right-drag to move the sheet")
-                    const r = editor.hoverRegion
-                    const where = r.name ? r.name + "  /  " + r.face + "  /  " + (r.overlay ? qsTr("overlay") : qsTr("base")) : qsTr("unused")
-                    return where + "  /  " + editor.hover.x + ", " + editor.hover.y
-                }
+                text: brush.hovering ? brush.hoverText : qsTr("Right-drag to move the sheet")
                 role: "meta"
                 tabular: true
                 color: Theme.textDim

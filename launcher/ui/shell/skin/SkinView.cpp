@@ -251,6 +251,26 @@ void SkinView::setDocument(SkinDocument* document)
     loadSkin();
 }
 
+void SkinView::setBrush(SkinBrush* brush)
+{
+    if (m_brush == brush)
+        return;
+    if (m_brush)
+        disconnect(m_brush, nullptr, this, nullptr);
+    m_brush = brush;
+    m_brushDown = false;
+    setAcceptHoverEvents(m_brush != nullptr);
+    if (m_brush) {
+        // The outline of what the brush would touch is drawn on the figure itself.
+        connect(m_brush, &SkinBrush::cursorChanged, this, [this] {
+            m_cursorRect = m_brush->cursorRect();
+            m_mirrorCursorRect = m_brush->mirrorRect();
+            redraw();
+        });
+    }
+    emit brushChanged();
+}
+
 void SkinView::setCapeSource(const QUrl& source)
 {
     if (m_capeSource == source)
@@ -966,7 +986,7 @@ SkinKit::Ray SkinView::rayAt(qreal x, qreal y) const
     return { toModel.map(QVector3D(0, 0, 0)), toModel.mapVector(QVector3D(nx * tanHalf * aspect, ny * tanHalf, -1)) };
 }
 
-QVariantMap SkinView::pick(qreal x, qreal y, int target) const
+bool SkinView::hitAt(qreal x, qreal y, int target, Hit& out) const
 {
     const SkinKit::Ray ray = rayAt(x, y);
     const auto& table = SkinKit::boxes();
@@ -1018,10 +1038,20 @@ QVariantMap SkinView::pick(qreal x, qreal y, int target) const
             hit = crossings[c];
         }
     }
-
     if (hitBox < 0)
+        return false;
+    out.box = hitBox;
+    out.face = hit.face;
+    out.texel = hit.texel;
+    return true;
+}
+
+QVariantMap SkinView::pick(qreal x, qreal y, int target) const
+{
+    Hit hit;
+    if (!hitAt(x, y, target, hit))
         return { { QStringLiteral("hit"), false } };
-    const SkinKit::Box& box = table[hitBox];
+    const SkinKit::Box& box = SkinKit::boxes()[hit.box];
     return {
         { QStringLiteral("hit"), true },
         { QStringLiteral("x"), hit.texel.x() },
@@ -1033,6 +1063,39 @@ QVariantMap SkinView::pick(qreal x, qreal y, int target) const
     };
 }
 
+int SkinView::brushTarget(bool pickOnly) const
+{
+    if (pickOnly || m_brush->picks())
+        return PickVisible;
+    return m_brush->onOverlay() ? PickOverlay : PickBase;
+}
+
+// Tells the brush which texel the pointer is over and shows the cursor that goes with it.
+void SkinView::brushOver(const QPointF& position)
+{
+    Hit hit;
+    const bool over = hitAt(position.x(), position.y(), brushTarget(false), hit);
+    m_brush->hover(over ? hit.texel.x() : -1, over ? hit.texel.y() : -1);
+    const int shape = !over ? Qt::OpenHandCursor : m_brush->picks() ? Qt::PointingHandCursor : Qt::CrossCursor;
+    if (shape != m_cursorShown) {
+        m_cursorShown = shape;
+        setCursor(static_cast<Qt::CursorShape>(shape));
+    }
+}
+
+void SkinView::hoverMoveEvent(QHoverEvent* event)
+{
+    if (m_brush && !m_dragging)
+        brushOver(event->position());
+    QQuickRhiItem::hoverMoveEvent(event);
+}
+
+void SkinView::hoverLeaveEvent(QHoverEvent* event)
+{
+    if (m_brush)
+        m_brush->hover(-1, -1);
+    QQuickRhiItem::hoverLeaveEvent(event);
+}
 void SkinView::resetView()
 {
     m_quiet = 0;
@@ -1106,6 +1169,18 @@ void SkinView::mousePressEvent(QMouseEvent* event)
         event->ignore();
         return;
     }
+    // A press on the figure with a brush in hand paints. Off the figure it turns the view, as always.
+    if (m_brush && event->button() == Qt::LeftButton) {
+        const bool pickOnly = event->modifiers() & Qt::AltModifier;
+        Hit hit;
+        if (hitAt(event->position().x(), event->position().y(), brushTarget(pickOnly), hit)) {
+            m_brushDown = true;
+            m_brush->press(hit.texel.x(), hit.texel.y(), hit.box * 8 + int(hit.face), pickOnly);
+            setKeepMouseGrab(true);
+            event->accept();
+            return;
+        }
+    }
     m_dragging = true;
     m_quiet = 0;
     m_panning = event->button() == Qt::MiddleButton || (event->modifiers() & Qt::ShiftModifier);
@@ -1123,6 +1198,17 @@ void SkinView::mousePressEvent(QMouseEvent* event)
 
 void SkinView::mouseMoveEvent(QMouseEvent* event)
 {
+    if (m_brushDown && m_brush) {
+        Hit hit;
+        if (hitAt(event->position().x(), event->position().y(), brushTarget(false), hit)) {
+            m_brush->hover(hit.texel.x(), hit.texel.y());
+            m_brush->drag(hit.texel.x(), hit.texel.y(), hit.box * 8 + int(hit.face));
+        } else {
+            m_brush->hover(-1, -1);
+        }
+        event->accept();
+        return;
+    }
     if (!m_dragging) {
         event->ignore();
         return;
@@ -1151,6 +1237,14 @@ void SkinView::mouseMoveEvent(QMouseEvent* event)
 
 void SkinView::mouseReleaseEvent(QMouseEvent* event)
 {
+    if (m_brushDown) {
+        m_brushDown = false;
+        if (m_brush)
+            m_brush->release();
+        setKeepMouseGrab(false);
+        event->accept();
+        return;
+    }
     if (!m_dragging) {
         event->ignore();
         return;
@@ -1161,6 +1255,11 @@ void SkinView::mouseReleaseEvent(QMouseEvent* event)
 
 void SkinView::mouseUngrabEvent()
 {
+    if (m_brushDown) {
+        m_brushDown = false;
+        if (m_brush)
+            m_brush->release();
+    }
     if (m_dragging)
         endDrag(false);
 }
@@ -1187,6 +1286,12 @@ void SkinView::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (!m_interactive || !(m_dragButtons & event->button())) {
         event->ignore();
+        return;
+    }
+    // Two quick dabs of a brush on the figure are two dabs, not a reset.
+    Hit hit;
+    if (m_brush && event->button() == Qt::LeftButton && hitAt(event->position().x(), event->position().y(), brushTarget(false), hit)) {
+        mousePressEvent(event);
         return;
     }
     resetView();

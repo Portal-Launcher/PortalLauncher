@@ -17,6 +17,7 @@
 
 #include "SkinTypes.h"
 
+#include "SkinBrush.h"
 #include "SkinCanvas.h"
 #include "SkinDocument.h"
 #include "SkinStills.h"
@@ -38,6 +39,7 @@ void registerTypes(const char* uri)
     qmlRegisterType<SkinView>(uri, 1, 0, "SkinView");
     qmlRegisterType<SkinDocument>(uri, 1, 0, "SkinDocument");
     qmlRegisterType<SkinCanvas>(uri, 1, 0, "SkinCanvas");
+    qmlRegisterType<SkinBrush>(uri, 1, 0, "SkinBrush");
     qmlRegisterSingletonType<SkinStills>(uri, 1, 0, "SkinStills", [](QQmlEngine*, QJSEngine*) -> QObject* { return new SkinStills; });
 }
 

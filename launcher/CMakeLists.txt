@@ -1427,6 +1427,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp
     wardrobe/SkinNotes.h
+    ui/shell/skin/SkinBrush.cpp
+    ui/shell/skin/SkinBrush.h
     ui/shell/skin/SkinCloth.cpp
     ui/shell/skin/SkinCloth.h
     ui/shell/skin/SkinPhoto.cpp

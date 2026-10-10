@@ -330,7 +330,9 @@ Item {
             id: poses
             objectName: "stagePoses"
             value: stage.pose
-            options: stage.roomy ? stage.mainPoses.concat(stage.morePoses) : stage.mainPoses
+            // Short of room, a pose picked from the menu takes a place of its own at the end so it can show as the one in use.
+            options: stage.roomy ? stage.mainPoses.concat(stage.morePoses)
+                     : stage.extraPose ? stage.mainPoses.concat(stage.morePoses.filter(p => p.value === stage.pose)) : stage.mainPoses
             onPicked: v => {
                 stage.pose = v
                 value = Qt.binding(() => stage.pose)
@@ -340,9 +342,10 @@ Item {
             id: moreButton
             objectName: "stageMorePoses"
             visible: !stage.roomy
-            variant: stage.extraPose ? "secondary" : "ghost"
+            variant: "ghost"
             iconName: "chevron-up"
-            text: stage.extraPose ? stage.morePoses.find(p => p.value === stage.pose).label : qsTr("More")
+            text: stage.width >= 470 || !stage.extraPose ? qsTr("More") : ""
+            tip: qsTr("More poses")
             onClicked: poseMenu.popup(moreButton, 0, -poseMenu.implicitHeight - 6)
 
             Menu {

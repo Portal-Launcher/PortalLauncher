@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QBuffer>
+#include <QDir>
+#include <QFile>
 #include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <cmath>
 
+#include "ui/shell/skin/SkinBrush.h"
 #include "ui/shell/skin/SkinCloth.h"
+#include "ui/shell/skin/SkinDocument.h"
+#include "wardrobe/SkinImports.h"
+#include "wardrobe/SkinNotes.h"
 #include "ui/shell/skin/SkinFrame.h"
 #include "ui/shell/skin/SkinGeometry.h"
 #include "ui/shell/skin/SkinImage.h"
@@ -488,6 +498,174 @@ class SkinKitTest : public QObject {
         QCOMPARE(photoFileName(QStringLiteral("Ember knight"), QStringLiteral("wave"), 3), QStringLiteral("Ember knight wave 3.png"));
         QCOMPARE(photoFileName(QStringLiteral("a/b:c"), QStringLiteral("idle"), 0), QStringLiteral("a b c idle.png"));
         QCOMPARE(photoFileName(QString(), QStringLiteral("idle"), 0), QStringLiteral("Skin idle.png"));
+    }
+
+    // ---- the brush and the tools behind it
+
+    void lineFollowsThePointerAndIsOneUndoStep()
+    {
+        SkinDocument doc;
+        SkinBrush brush;
+        brush.setDocument(&doc);
+        brush.setColor(QColor(255, 0, 0));
+        brush.setTool(QStringLiteral("line"));
+        QSignalSpy finished(&brush, &SkinBrush::finished);
+
+        // On the front of the head: dragged out one way, then back to somewhere else.
+        brush.press(8, 8);
+        brush.drag(15, 15);
+        QCOMPARE(doc.pixel(12, 12), QColor(255, 0, 0));
+        brush.drag(15, 8);
+        // The first try is gone: only the line to where the pointer is now is left.
+        QCOMPARE(doc.pixel(12, 12).alpha(), 0);
+        QCOMPARE(doc.pixel(12, 8), QColor(255, 0, 0));
+        brush.release();
+        QCOMPARE(finished.count(), 1);
+
+        QVERIFY(doc.canUndo());
+        doc.undo();
+        QCOMPARE(doc.pixel(12, 8).alpha(), 0);
+        QVERIFY(!doc.canUndo());
+        QCOMPARE(brush.cost().value(QStringLiteral("steps")).toInt(), 3);
+    }
+
+    void shadingTouchesATexelOncePerStroke()
+    {
+        SkinDocument doc;
+        doc.paint(10, 10, QColor(120, 120, 120), 1);
+        SkinBrush brush;
+        brush.setDocument(&doc);
+        brush.setTool(QStringLiteral("shade"));
+
+        brush.press(10, 10);
+        const QColor once = doc.pixel(10, 10);
+        QVERIFY(once.lightness() < 120);
+        // Scrubbing back and forth over it in the same stroke does not keep darkening it.
+        brush.drag(11, 10);
+        brush.drag(10, 10);
+        brush.drag(11, 10);
+        brush.drag(10, 10);
+        QCOMPARE(doc.pixel(10, 10), once);
+        brush.release();
+
+        // A new stroke darkens it again, and lightening brings it back up.
+        brush.press(10, 10);
+        brush.release();
+        QVERIFY(doc.pixel(10, 10).lightness() < once.lightness());
+        brush.setTool(QStringLiteral("lighten"));
+        brush.press(10, 10);
+        brush.release();
+        QVERIFY(std::abs(doc.pixel(10, 10).lightness() - once.lightness()) <= 2);
+        // Nothing is painted where there was nothing.
+        brush.press(20, 10);
+        brush.release();
+        QCOMPARE(doc.pixel(20, 10).alpha(), 0);
+    }
+
+    void boxAndPick()
+    {
+        SkinDocument doc;
+        SkinBrush brush;
+        brush.setDocument(&doc);
+        brush.setColor(QColor(0, 0, 255));
+        brush.setTool(QStringLiteral("box"));
+        brush.press(9, 9);
+        brush.drag(13, 12);
+        brush.release();
+        QCOMPARE(doc.pixel(9, 9), QColor(0, 0, 255));
+        QCOMPARE(doc.pixel(13, 12), QColor(0, 0, 255));
+        QCOMPARE(doc.pixel(11, 9), QColor(0, 0, 255));
+        QCOMPARE(doc.pixel(11, 10).alpha(), 0);
+
+        QSignalSpy picked(&brush, &SkinBrush::picked);
+        brush.setTool(QStringLiteral("pick"));
+        brush.press(11, 10);
+        QCOMPARE(picked.count(), 0);
+        brush.press(11, 9);
+        QCOMPARE(picked.count(), 1);
+        QCOMPARE(picked.first().first().value<QColor>(), QColor(0, 0, 255));
+
+        brush.hover(11, 9);
+        QCOMPARE(brush.cursorRect(), QRectF(11, 9, 1, 1));
+        QVERIFY(brush.hoverText().contains(QStringLiteral("11, 9")));
+        brush.hover(-1, -1);
+        QVERIFY(!brush.hovering());
+        QVERIFY(brush.cursorRect().isEmpty());
+    }
+
+    // ---- what the wardrobe remembers, and what it finds elsewhere
+
+    void notesSurviveARestart()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("notes.json");
+        {
+            Wardrobe::SkinNotes notes(path);
+            notes.setFavourite("Fox", true);
+            notes.markWorn("Knight", 1700000000000);
+            notes.skinRenamed("Fox", "Red fox");
+            const auto taken = notes.take("Knight");
+            QCOMPARE(taken.worn, qint64(1700000000000));
+            QCOMPARE(notes.worn("Knight"), qint64(0));
+            notes.restore("Knight", taken);
+        }
+        Wardrobe::SkinNotes again(path);
+        QVERIFY(again.favourite("Red fox"));
+        QVERIFY(!again.favourite("Fox"));
+        QCOMPARE(again.worn("Knight"), qint64(1700000000000));
+        again.setFavourite("Red fox", false);
+        QVERIFY(again.note("Red fox").isEmpty());
+    }
+
+    void findsSkinsOfOtherLaunchers()
+    {
+        QTemporaryDir roaming;
+        auto pngOf = [](QRgb color, int height) {
+            QImage image(64, height, QImage::Format_ARGB32);
+            image.fill(color);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        const QByteArray red = pngOf(qRgba(200, 0, 0, 255), 64);
+        const QByteArray old = pngOf(qRgba(0, 0, 200, 255), 32);
+
+        QDir(roaming.path()).mkpath(".minecraft");
+        QDir(roaming.path()).mkpath("PrismLauncher/skins");
+        QDir(roaming.path()).mkpath("PollyMC/skins");
+        QJsonObject one{ { "name", "Red one" }, { "skinImage", QString::fromLatin1("data:image/png;base64," + red.toBase64()) }, { "slim", true } };
+        QJsonObject broken{ { "name", "Broken" }, { "skinImage", "data:image/png;base64,AAAA" } };
+        QFile json(roaming.filePath(".minecraft/launcher_custom_skins.json"));
+        QVERIFY(json.open(QIODevice::WriteOnly));
+        json.write(QJsonDocument(QJsonObject{ { "customSkins", QJsonObject{ { "a", one }, { "b", broken } } } }).toJson());
+        json.close();
+
+        auto put = [&](const QString& where, const QByteArray& data) {
+            QFile file(roaming.filePath(where));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(data);
+        };
+        put("PrismLauncher/skins/Blue classic.png", old);
+        put("PrismLauncher/skins/same red again.png", red);
+        put("PrismLauncher/skins/notes.txt", "not a skin");
+        put("PrismLauncher/skins/index.json", R"({"skins":[{"name":"Blue classic","model":"SLIM"}]})");
+        put("PollyMC/skins/ours.png", pngOf(qRgba(0, 200, 0, 255), 64));
+
+        // The launcher's own folder is left out; here that is the PollyMC one.
+        const auto found = Wardrobe::findLauncherSkins(roaming.path(), roaming.filePath("PollyMC/skins"));
+        QCOMPARE(found.size(), 2);
+        QCOMPARE(found[0].name, QStringLiteral("Red one"));
+        QCOMPARE(found[0].launcher, QStringLiteral("Minecraft Launcher"));
+        QVERIFY(found[0].slim);
+        QCOMPARE(found[1].name, QStringLiteral("Blue classic"));
+        QVERIFY(found[1].slim);
+        QVERIFY(found[0].digest != found[1].digest);
+        QCOMPARE(Wardrobe::pictureDigest(red), found[0].digest);
+        // Nothing was written anywhere it looked.
+        QCOMPARE(QDir(roaming.filePath("PrismLauncher/skins")).entryList(QDir::Files).size(), 4);
+        QVERIFY(Wardrobe::findLauncherSkins(QString()).isEmpty());
     }
 
     void plainWingsArePainted()

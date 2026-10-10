@@ -278,6 +278,7 @@ Item {
             stagePitch: stage.view.pitch,
             stageDrawing: stage.view.animating,
             stageFrames: stage.view.framesDrawn(),
+            paintCost: editor.painter.cost(),
             wide: wide,
             marked: markedCount,
             shown: shownSkins.length,
@@ -325,6 +326,7 @@ Item {
         case "view": c.reset ? stage.view.resetView() : stage.view.turnTo(c.yaw || 0, c.pitch || 0); break
         case "tool": editor.tool = c.name; break
         case "hidePart": editor.togglePart(c.name); break
+        case "resetPaintCost": editor.painter.resetCost(); break
         case "exportEdited": Wardrobe.exportEdited(editor.document, c.name || "Edited"); break
         case "brush": editor.brush = c.size; break
         case "paintOn": editor.surface = c.name; break

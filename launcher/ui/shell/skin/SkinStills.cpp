@@ -248,6 +248,9 @@ class Hub : public QObject {
         if (spec.figure && !spec.cape.isEmpty())
             cape = decoded(SkinKit::localPath(spec.cape), true);
 
+        // Built out here, before anything is locked: a burst of requests must not queue up behind one another.
+        const SkinKit::LookPtr look = skin.isNull() ? SkinKit::LookPtr() : SkinKit::makeLook(skin, spec.slim);
+
         QCryptographicHash hash(QCryptographicHash::Md5);
         if (!skin.isNull())
             hash.addData(QByteArrayView(reinterpret_cast<const char*>(skin.constBits()), skin.sizeInBytes()));
@@ -278,8 +281,7 @@ class Hub : public QObject {
                 job->key = key;
                 job->spec = spec;
                 job->pixels = pixels;
-                if (!skin.isNull())
-                    job->look = SkinKit::makeLook(skin, spec.slim);
+                job->look = look;
                 job->cape = cape;
                 job->waiters.push_back(ticket);
                 m_known.insert(key, job);

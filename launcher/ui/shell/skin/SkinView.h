@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "SkinBrush.h"
 #include "SkinCloth.h"
 #include "SkinDocument.h"
 #include "SkinFrame.h"
@@ -44,6 +45,8 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(SkinDocument* document READ document WRITE setDocument NOTIFY documentChanged)
     Q_PROPERTY(QUrl capeSource READ capeSource WRITE setCapeSource NOTIFY capeSourceChanged)
+    // With a brush, a press on the figure paints instead of turning it, and the brush is told what the pointer is over.
+    Q_PROPERTY(SkinBrush* brush READ brush WRITE setBrush NOTIFY brushChanged)
     Q_PROPERTY(bool slim READ slim WRITE setSlim NOTIFY slimChanged)
     Q_PROPERTY(QString pose READ pose WRITE setPose NOTIFY poseChanged)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
@@ -121,6 +124,8 @@ class SkinView : public QQuickRhiItem {
     void setSource(const QUrl& source);
     SkinDocument* document() const { return m_document; }
     void setDocument(SkinDocument* document);
+    SkinBrush* brush() const { return m_brush; }
+    void setBrush(SkinBrush* brush);
     QUrl capeSource() const { return m_capeSource; }
     void setCapeSource(const QUrl& source);
     bool slim() const { return m_slim; }
@@ -186,6 +191,7 @@ class SkinView : public QQuickRhiItem {
     void sourceChanged();
     void documentChanged();
     void capeSourceChanged();
+    void brushChanged();
     void slimChanged();
     void poseChanged();
     void pausedChanged();
@@ -216,6 +222,8 @@ class SkinView : public QQuickRhiItem {
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseUngrabEvent() override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void hoverMoveEvent(QHoverEvent* event) override;
+    void hoverLeaveEvent(QHoverEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
     void geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry) override;
     void itemChange(ItemChange change, const ItemChangeData& value) override;
@@ -231,6 +239,15 @@ class SkinView : public QQuickRhiItem {
     void redraw();
     void rebuild() const;
     void takeFrame(SkinFrame& frame, SkinUploads& uploads);
+
+    struct Hit {
+        int box = -1;
+        SkinKit::Face face = SkinKit::Front;
+        QPoint texel;
+    };
+    bool hitAt(qreal x, qreal y, int target, Hit& hit) const;
+    int brushTarget(bool pickOnly) const;
+    void brushOver(const QPointF& position);
 
     void loadSkin();
     void loadCape();
@@ -253,6 +270,9 @@ class SkinView : public QQuickRhiItem {
     QUrl m_source;
     QUrl m_capeSource;
     QPointer<SkinDocument> m_document;
+    QPointer<SkinBrush> m_brush;
+    bool m_brushDown = false;
+    int m_cursorShown = -1;
     QImage m_skinImage;
     QImage m_capeImage;
     SkinKit::LookPtr m_wearing;
