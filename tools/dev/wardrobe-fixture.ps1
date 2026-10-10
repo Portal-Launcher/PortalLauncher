@@ -19,7 +19,10 @@ param(
     [int]$Extra = 0,
     [switch]$NoSkins,
     [switch]$NoCapes,
-    [int]$CapeCount = 3
+    [int]$CapeCount = 3,
+    # One more cape, "busy": a picture laid over the whole sheet with no regard for where a cape or its
+    # wings go, the way some custom capes are made.
+    [switch]$BusyCape
 )
 
 $ErrorActionPreference = 'Stop'
@@ -100,6 +103,23 @@ if (-not $NoCapes) {
                 data  = Tint (Join-Path $Art ('capes\' + $sources[$i % 3] + '.png')) (23 * $i) $scale $frames
             }
         }
+    }
+    if ($BusyCape) {
+        Add-Type -AssemblyName System.Drawing
+        $sheet = New-Object Drawing.Bitmap 64, 32
+        $dice = New-Object Random 7
+        for ($y = 0; $y -lt 32; $y++) {
+            for ($x = 0; $x -lt 64; $x++) {
+                $v = $dice.Next(-14, 15)
+                $c = if (($y % 16) -lt 3 + ($x * 7 % 3)) { [Drawing.Color]::FromArgb(255, 70 + $v, 150 + $v, 50 + $v) }
+                     elseif ($dice.Next(0, 14) -eq 0) { [Drawing.Color]::FromArgb(255, 130 + $v, 130 + $v, 130 + $v) }
+                     else { [Drawing.Color]::FromArgb(255, 120 + $v, 84 + $v, 56 + $v) }
+                $sheet.SetPixel($x, $y, $c)
+            }
+        }
+        $ms = New-Object IO.MemoryStream
+        $sheet.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $sheet.Dispose()
+        $capes += [ordered]@{ id = 'busy'; url = 'https://textures.minecraft.net/texture/fixturecape-busy'; alias = 'Grass block'; data = [Convert]::ToBase64String($ms.ToArray()) }
     }
     $profile | Add-Member -NotePropertyName cape -NotePropertyValue 'vortex' -Force
 }

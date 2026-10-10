@@ -105,8 +105,16 @@ QImage plainWings(const QColor& tone)
     // Its two broad faces, lighter toward the leading edge the way a real pair is banded.
     for (const int left : { 24, 36 }) {
         p.fillRect(QRect(left, 2, 10, 20), tone);
-        p.fillRect(QRect(left, 2, 10, 3), tone.lighter(118));
-        p.fillRect(QRect(left, 16, 10, 6), tone.darker(108));
+        // A pale leading edge and shoulder, the way the plain pair in the game is banded.
+        p.fillRect(QRect(left, 2, 10, 2), tone.lighter(122));
+        p.fillRect(QRect(left, 4, 1, 14), tone.lighter(112));
+        // Ribs running down toward the trailing edge, and a dark hem cut into feather tips.
+        for (int rib = 0; rib < 3; rib++)
+            p.fillRect(QRect(left + 2 + rib * 3, 7 + rib, 1, 11 - rib), tone.darker(112));
+        for (int x = 0; x < 10; x++) {
+            const int tip = 2 + (x % 3 == 1 ? 1 : 0) + (x > 6 ? 1 : 0);
+            p.fillRect(QRect(left + x, 22 - tip, 1, tip), tone.darker(132));
+        }
     }
     p.end();
     return out;

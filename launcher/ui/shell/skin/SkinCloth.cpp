@@ -89,9 +89,11 @@ float Cloth::clearance(const Input& in)
 void Cloth::aim(const Input& in, float& angle, float& sway) const
 {
     // Speed throws it back, a turn swings it out, and whatever is behind the body holds it off.
-    angle = RestAngle + std::max(in.lift, -5.0f) + std::min(std::abs(in.turnRate) * 0.045f, 30.0f);
-    angle = std::clamp(std::max(angle, m_clear + 1.5f), 0.0f, 86.0f);
-    sway = std::clamp(in.turnRate * 0.04f, -20.0f, 20.0f);
+    // Standing, it breathes: a fraction of a degree, slowly.
+    angle = RestAngle + std::max(in.lift, -5.0f) + std::min(std::abs(in.turnRate) * 0.03f, 20.0f);
+    angle += 0.55f * in.wind * std::sin(m_clock * 1.7f);
+    angle = std::clamp(std::max(angle, m_clear + 1.0f), 0.0f, 86.0f);
+    sway = std::clamp(in.turnRate * 0.03f, -14.0f, 14.0f);
 }
 
 void Cloth::reset(const Input& in)
@@ -99,7 +101,10 @@ void Cloth::reset(const Input& in)
     m_clear = clearance(in);
     aim(in, m_angle, m_sway);
     m_angleSpeed = m_swaySpeed = 0;
-    m_curl = -(m_angle - RestAngle) * 0.42f;
+    m_hem = m_sway;
+    m_curl = -(m_angle - RestAngle) * 0.16f;
+    m_owed = 0;
+    m_moving = false;
     m_started = true;
     shape(in);
 }
@@ -110,49 +115,56 @@ bool Cloth::step(const Input& in, float seconds)
         reset(in);
         return false;
     }
-    seconds = std::min(seconds, 0.05f);
+    m_owed = std::min(m_owed + seconds, Tick * 60);
+    bool ticked = false;
+    while (m_owed >= Tick) {
+        m_owed -= Tick;
+        m_moving = tick(in);
+        ticked = true;
+    }
+    if (ticked)
+        shape(in);
+    return m_moving;
+}
+
+bool Cloth::tick(const Input& in)
+{
     m_clear = clearance(in);
+    if (in.wind > 0.01f)
+        m_clock += Tick;
     float angle;
     float sway;
     aim(in, angle, sway);
 
-    // A little under critical damping: it arrives firmly, with the faintest carry past, never a bounce.
-    bool moving = spring(m_angle, m_angleSpeed, angle, 62.0f, 14.6f, seconds);
-    moving |= spring(m_sway, m_swaySpeed, sway, 46.0f, 12.6f, seconds);
+    // Heavy and smooth: both arrive at their mark and stay, with no carry past it.
+    bool moving = spring(m_angle, m_angleSpeed, angle, 40.0f, 12.4f, Tick);
+    moving |= spring(m_sway, m_swaySpeed, sway, 30.0f, 10.6f, Tick);
     if (m_angle < m_clear) {
         m_angle = m_clear;
         m_angleSpeed = std::max(m_angleSpeed, 0.0f);
     }
 
-    // The hem trails whatever the panel is doing, and a cape held out sags toward its hem.
-    const float curl = std::clamp(-m_angleSpeed * 0.1f, -26.0f, 26.0f) - (m_angle - RestAngle) * 0.42f;
-    const float before = m_curl;
-    m_curl = approach(m_curl, curl, seconds, 0.09f);
-    moving |= std::abs(m_curl - before) > 0.002f;
-
-    const float air = std::clamp((in.lift - RestAngle) / 34.0f, 0.0f, 1.0f) * in.wind;
-    if (air > 0.01f) {
-        m_clock += seconds;
-        moving = true;
-    }
-    shape(in);
-    return moving;
+    // The little that is cloth. A cape held out sags a few degrees toward its hem, the hem trails a
+    // change of lift by a few degrees more, and it follows a change of side a moment late.
+    const float curl = -(m_angle - RestAngle) * 0.16f + std::clamp(-m_angleSpeed * 0.035f, -5.0f, 5.0f);
+    const float curlBefore = m_curl;
+    const float hemBefore = m_hem;
+    m_curl = approach(m_curl, curl, Tick, 0.1f);
+    m_hem = approach(m_hem, m_sway, Tick, 0.13f);
+    moving |= std::abs(m_curl - curlBefore) > 0.0005f || std::abs(m_hem - hemBefore) > 0.0005f;
+    return moving || in.wind > 0.01f;
 }
 
 void Cloth::shape(const Input& in)
 {
-    const float air = std::clamp((in.lift - RestAngle) / 34.0f, 0.0f, 1.0f) * in.wind;
-    const float lean = qDegreesToRadians(m_sway);
     QVector3D at(0, 0, BackPlane);
     std::array<QVector3D, Nodes> local;
     local[0] = at;
     for (int i = 1; i < Nodes; i++) {
         const float s = float(i) / float(Nodes - 1);
-        // A slow wave runs down a cape that is flying, larger toward the hem.
-        const float ripple = air * 4.5f * s * std::sin(m_clock * 6.5f - s * 3.4f);
-        const float a = qDegreesToRadians(std::max(m_angle + m_curl * std::pow(s, 1.25f) + ripple, m_clear));
-        // The whole panel leans with the sway, the hem a little further, and a cape in the wind wanders from side to side.
-        const float side = lean * (0.75f + 0.5f * s) + air * 0.05f * s * std::sin(m_clock * 2.9f);
+        const float a = qDegreesToRadians(std::max(m_angle + m_curl * s * s, m_clear));
+        // The top leans with the sway and the hem with where the sway was a moment ago.
+        const float side = qDegreesToRadians(m_sway + (m_hem - m_sway) * s);
         at += QVector3D(std::sin(side) * std::cos(a), -std::cos(a) * std::cos(side), -std::sin(a)) * Segment;
         local[i] = at;
     }
@@ -308,8 +320,10 @@ void buildWing(bool left, float spread, std::vector<Vertex>& out)
     constexpr int rings = 6;
     constexpr float x0 = -11.0f;
     constexpr float x1 = 1.0f;
-    constexpr float z0 = -3.0f;
-    constexpr float z1 = 1.0f;
+    // The game's wing is four deep once grown, and on a figure this size that reads as a slab.
+    // Here it is a plate one texel thick about the same middle, the size of the game's wing across and along.
+    constexpr float z0 = -1.5f;
+    constexpr float z1 = -0.5f;
     const float heights[rings] = { 1.0f, -4.0f, -8.0f, -12.0f, -16.0f, -21.0f };
     const float side = left ? 1.0f : -1.0f;
     const Part part = left ? LeftWing : RightWing;
@@ -321,8 +335,8 @@ void buildWing(bool left, float spread, std::vector<Vertex>& out)
         frames[i] = frames[i - 1];
         frames[i].translate(0, heights[i] - heights[i - 1], 0);
         frames[i].translate(-5, 0, 0);
-        frames[i].rotate(-spread * 4.5f, 0, 0, 1);
-        frames[i].rotate(spread * 5.5f, 1, 0, 0);
+        frames[i].rotate(-spread * 4.0f, 0, 0, 1);
+        frames[i].rotate(spread * 3.5f, 1, 0, 0);
         frames[i].translate(5, 0, 0);
     }
     frames[0].translate(0, heights[0], 0);

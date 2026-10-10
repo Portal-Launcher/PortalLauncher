@@ -60,23 +60,6 @@ float wrapDegrees(float angle)
     return angle - 180.0f;
 }
 
-// Does this cape sheet have anything painted where the game looks for elytra wings?
-bool hasWingArt(const QImage& cape)
-{
-    if (cape.isNull() || cape.depth() != 32)
-        return false;
-    const int scale = std::max(1, cape.width() / 64);
-    const QRect wings = QRect(22 * scale, 0, 24 * scale, 22 * scale).intersected(cape.rect());
-    for (int y = wings.top(); y <= wings.bottom(); y++) {
-        const uchar* line = cape.constScanLine(y);
-        for (int x = wings.left(); x <= wings.right(); x++) {
-            if (line[x * 4 + 3] > 8)
-                return true;
-        }
-    }
-    return false;
-}
-
 int partIndex(const QString& key)
 {
     for (int part = SkinKit::Head; part <= SkinKit::LeftLeg; part++) {
@@ -147,22 +130,29 @@ class SkinTicker : public QAbstractAnimation {
     int duration() const override { return -1; }
 
    protected:
-    void updateCurrentTime(int time) override
+    // The scene's clock only says that a frame is due. How much time went by is read off a clock of our
+    // own, to a fraction of a millisecond: the scene's can run fast when frames are not held to the display,
+    // and it counts in whole milliseconds, which is coarser than a frame at high refresh rates.
+    void updateCurrentTime(int) override
     {
-        const int step = time - m_last;
-        m_last = time;
+        const qint64 now = m_clock.nsecsElapsed();
+        const qint64 step = now - m_last;
+        m_last = now;
         if (step > 0)
-            m_view->advance(step / 1000.0f);
+            m_view->advance(float(double(step) / 1e9));
     }
     void updateState(State now, State) override
     {
-        if (now == Running)
+        if (now == Running) {
+            m_clock.start();
             m_last = 0;
+        }
     }
 
    private:
     SkinView* m_view;
-    int m_last = 0;
+    QElapsedTimer m_clock;
+    qint64 m_last = 0;
 };
 
 SkinView::SkinView(QQuickItem* parent) : QQuickRhiItem(parent)
@@ -650,7 +640,7 @@ void SkinView::showCape(const QImage& image)
 // our own making when an elytra is shown and the cape has none painted on it.
 void SkinView::dressBack()
 {
-    const bool plain = wingsOut() && !hasWingArt(m_capeImage);
+    const bool plain = wingsOut() && !SkinKit::hasElytraArt(m_capeImage);
     const QImage wanted = plain ? SkinKit::capeForDisplay(SkinKit::plainWings(m_wingColor)) : m_capeImage;
     m_wingsPlain = plain;
     if (wanted.isNull())
@@ -796,7 +786,7 @@ SkinKit::Cloth::Input SkinView::clothInput() const
     input.lift = m_joints.capeLift * m_rate;
     input.turnRate = m_turnRate;
     // A figure that has slowed to a stop has no wind in its cape either, so the cloth can come to rest.
-    input.wind = m_paused ? 0.0f : m_rate;
+    input.wind = m_paused || !SkinKit::poseMoves(m_pose) ? 0.0f : m_rate;
     input.floor = m_floor || m_stage || m_shadow;
     return input;
 }
@@ -805,7 +795,7 @@ void SkinView::stepCloth(float seconds, bool& busy)
 {
     // How fast the figure is being turned, smoothed so a jerky drag does not shake the cape.
     const float turn = m_yaw + m_flourish;
-    m_turnRate = approach(m_turnRate, (turn - m_turnWas) / std::max(seconds, 0.001f), seconds, 0.09f);
+    m_turnRate = approach(m_turnRate, (turn - m_turnWas) / std::max(seconds, 0.001f), seconds, 0.14f);
     m_turnWas = turn;
     if (std::abs(m_turnRate) < 0.05f)
         m_turnRate = 0;
@@ -867,9 +857,31 @@ void SkinView::takePhoto(int width, int height, const QString& purpose)
             emit self->photoTaken(image, purpose);
     });
 }
+// Motion is worked out in steps of one fixed length however often frames come, so a spring or a
+// cape moves the same at 60 frames a second, at 240, and with frames running free. A picture is only
+// asked for when a step was taken, which also keeps free-running frames from redrawing what has not changed.
 void SkinView::advance(float seconds)
 {
-    seconds = std::min(seconds, 0.05f);
+    constexpr float Step = 1.0f / 240.0f;
+    m_owed = std::min(m_owed + seconds, Step * 24);
+    bool busy = false;
+    bool stepped = false;
+    while (m_owed >= Step) {
+        m_owed -= Step;
+        busy = tick(Step);
+        stepped = true;
+    }
+    if (!stepped)
+        return;
+    update();
+    if (!busy) {
+        m_owed = 0;
+        sleep();
+    }
+}
+
+bool SkinView::tick(float seconds)
+{
     bool busy = false;
     const float yawBefore = m_yaw;
 
@@ -983,9 +995,7 @@ void SkinView::advance(float seconds)
     }
     stepCloth(seconds, busy);
     m_stale = true;
-    update();
-    if (!busy)
-        sleep();
+    return busy;
 }
 
 QVector2D SkinView::lookGoal() const

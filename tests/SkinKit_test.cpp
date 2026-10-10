@@ -86,10 +86,12 @@ int count(const Shell& shell, Kind kind)
     return n / 6;
 }
 
+// A figure standing still with the air still around it.
 Cloth::Input standing()
 {
     Cloth::Input input;
     input.rig = buildRig(RigInput());
+    input.wind = 0;
     return input;
 }
 
@@ -294,7 +296,7 @@ class SkinKitTest : public QObject {
         Cloth::Input turning = standing();
         turning.turnRate = 300;
         float peak = 0;
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 120; i++) {
             QVERIFY(cloth.step(turning, 1.0f / 120));
             peak = std::max(peak, cloth.angle());
         }
@@ -338,6 +340,53 @@ class SkinKitTest : public QObject {
         while (running.step(run, 1.0f / 60) && frames < 600)
             frames++;
         QVERIFY(frames < 180);
+    }
+
+    void capeMovesTheSameAtAnyFrameRate()
+    {
+        // One second of a run with a turn in it, drawn at 60 frames a second, at 240, and with frames running free.
+        Cloth::Input input = standing();
+        input.wind = 1;
+        input.lift = 30;
+        input.turnRate = 180;
+        std::array<QVector3D, Cloth::Nodes> ends[3];
+        float angles[3];
+        const int rates[3] = { 60, 240, 2000 };
+        for (int r = 0; r < 3; r++) {
+            Cloth cloth;
+            cloth.reset(standing());
+            for (int frame = 0; frame < rates[r]; frame++)
+                cloth.step(input, 1.0f / float(rates[r]));
+            ends[r] = cloth.nodes();
+            angles[r] = cloth.angle();
+        }
+        for (int r = 1; r < 3; r++) {
+            QVERIFY(std::abs(angles[r] - angles[0]) < 0.25f);
+            for (int i = 0; i < Cloth::Nodes; i++)
+                QVERIFY((ends[r][i] - ends[0][i]).length() < 0.08f);
+        }
+        // And it did move: this is not three capes agreeing to hang still.
+        QVERIFY(angles[0] > 25.0f);
+    }
+
+    void capeIsASheetNotARibbon()
+    {
+        // Held out by a run, it sags a little toward the hem and no more: no link turns far from the one before it.
+        Cloth::Input run = standing();
+        run.wind = 1;
+        run.lift = 40;
+        Cloth cloth;
+        cloth.reset(run);
+        for (int frame = 0; frame < 480; frame++) {
+            run.turnRate = frame % 120 < 30 ? 300.0f : 0.0f;
+            cloth.step(run, 1.0f / 240);
+            const auto& nodes = cloth.nodes();
+            for (int i = 2; i < Cloth::Nodes; i++) {
+                const QVector3D a = (nodes[i - 1] - nodes[i - 2]).normalized();
+                const QVector3D b = (nodes[i] - nodes[i - 1]).normalized();
+                QVERIFY(QVector3D::dotProduct(a, b) > std::cos(qDegreesToRadians(6.0f)));
+            }
+        }
     }
 
     void capeStaysOutOfTheBodyInEveryPose()
@@ -532,6 +581,42 @@ class SkinKitTest : public QObject {
 
         // A cape that is not twice as wide as one frame is tall, in any multiple, is no cape.
         QVERIFY(decodeCape(QByteArray("nonsense")).isNull());
+    }
+
+    void elytraArtIsOnlyWhatWasDrawnAsWings()
+    {
+        // A cape with wings drawn where the game looks for them.
+        QImage drawn(64, 32, QImage::Format_ARGB32);
+        drawn.fill(Qt::transparent);
+        fill(drawn, QRect(1, 1, 10, 16), qRgba(200, 0, 0, 255));
+        fill(drawn, QRect(24, 2, 10, 20), qRgba(90, 0, 0, 255));
+        QVERIFY(hasElytraArt(drawn));
+
+        // A cape and nothing else.
+        QImage capeOnly(64, 32, QImage::Format_ARGB32);
+        capeOnly.fill(Qt::transparent);
+        fill(capeOnly, QRect(0, 0, 22, 17), qRgba(200, 0, 0, 255));
+        QVERIFY(!hasElytraArt(capeOnly));
+
+        // A picture laid over the whole sheet: paint where wings go, but nobody drew wings.
+        QImage flooded(64, 32, QImage::Format_ARGB32);
+        flooded.fill(qRgba(80, 140, 60, 255));
+        QVERIFY(!hasElytraArt(flooded));
+        QVERIFY(!hasElytraArt(QImage()));
+    }
+
+    void wingIsAThinPlate()
+    {
+        std::vector<Vertex> folded;
+        buildWing(true, 0, folded);
+        float nearest = 100;
+        float farthest = -100;
+        for (const Vertex& v : folded) {
+            nearest = std::min(nearest, v.position[2]);
+            farthest = std::max(farthest, v.position[2]);
+        }
+        // One texel through, the game's size across and along.
+        QVERIFY(farthest - nearest <= 1.001f);
     }
 
     void capeTrayRules()
