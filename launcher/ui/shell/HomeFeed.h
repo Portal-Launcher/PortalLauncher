@@ -115,6 +115,7 @@ class Feed : public QObject {
     void publish();
     QVariantMap entryFor(const Home::Jump& jump) const;
     QStringList pingTargets() const;
+    QList<int> listedJumps() const;
     void ensurePings(bool stale);
     void ping(const QString& address);
     void answered(const QString& key, int attempt, const Ping& result);

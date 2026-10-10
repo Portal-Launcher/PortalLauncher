@@ -406,12 +406,34 @@ QVariantList Feed::quickPlayFor(const QString& instanceId) const
     return out;
 }
 
+// What the Quick play list shows, as places in m_jumps. A server saved in several
+// instances is listed once, under the one played last.
+QList<int> Feed::listedJumps() const
+{
+    QList<int> out;
+    QSet<QString> servers;
+    for (int i = 0; i < m_jumps.size() && out.size() < quickPlayLimit(); i++) {
+        const Home::Jump& jump = m_jumps[i];
+        const auto scan = m_scans.constFind(jump.instanceId);
+        if (scan == m_scans.cend())
+            continue;
+        if (jump.server) {
+            const QString address = scan->servers.at(jump.index).address.toLower();
+            if (servers.contains(address))
+                continue;
+            servers.insert(address);
+        }
+        out.append(i);
+    }
+    return out;
+}
+
 // Redraws only when the top of the list, or what a server said, actually differs.
 void Feed::publish()
 {
     QVariantList top;
-    for (int i = 0; i < m_jumps.size() && top.size() < quickPlayLimit(); i++)
-        top.append(entryFor(m_jumps[i]));
+    for (const int at : listedJumps())
+        top.append(entryFor(m_jumps[at]));
 
     QString signature;
     for (const QString& key : pingTargets()) {
@@ -464,8 +486,8 @@ QStringList Feed::pingTargets() const
         if (!out.contains(key))
             out.append(key);
     };
-    for (int i = 0; i < m_jumps.size() && i < quickPlayLimit(); i++)
-        add(m_jumps[i]);
+    for (const int at : listedJumps())
+        add(m_jumps[at]);
     if (!m_recentIds.isEmpty()) {
         for (const Home::Jump& jump : m_jumps) {
             if (jump.instanceId == m_recentIds.first())

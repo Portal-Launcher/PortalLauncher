@@ -36,7 +36,13 @@ Item {
 
     width: targetWidth
 
+    // Not while the window is still finding its size: the column is simply there
+    // in the first frame, and slides only when somebody folds it.
+    property bool placed: false
+    Component.onCompleted: Qt.callLater(() => placed = true)
+
     Behavior on width {
+        enabled: sidebar.placed
         NumberAnimation {
             id: widthAnimation
             duration: Theme.slow
@@ -62,6 +68,7 @@ Item {
             mipmap: true
 
             Behavior on x {
+                enabled: sidebar.placed
                 NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
             }
         }

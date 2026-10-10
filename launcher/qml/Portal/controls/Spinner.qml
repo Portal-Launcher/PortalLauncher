@@ -48,10 +48,16 @@ Item {
         }
     }
 
-    Timer {
-        interval: 125
-        repeat: true
-        running: spinner.calm && spinner.running && spinner.visible && !Pace.asleep
-        onTriggered: turner.rotation = (turner.rotation + 45) % 360
+    // Calm ones all step on the one clock in Pace, so ten of them cost what one does.
+    readonly property bool stepping: calm && running && visible
+    onSteppingChanged: Pace.steppers += stepping ? 1 : -1
+    Component.onDestruction: if (stepping) Pace.steppers -= 1
+
+    Connections {
+        target: Pace
+        enabled: spinner.stepping
+        function onStepChanged() {
+            turner.rotation = Pace.step * 45
+        }
     }
 }

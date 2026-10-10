@@ -20,11 +20,12 @@ Item {
     property real reach: 12
     readonly property bool ready: image.status === Image.Ready
 
+    // Always there, and always dark: the name on top is white in both looks, and a
+    // cover with clear corners (an icon standing in for one) lets this through.
     Rectangle {
         anchors.fill: parent
         radius: art.radius
         color: Theme.accentInk
-        visible: effect.opacity < 1
     }
 
     Image {

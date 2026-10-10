@@ -224,11 +224,12 @@ HomeRow {
                 spacing: 6
                 anchors.verticalCenter: parent.verticalCenter
 
-                Spinner {
-                    size: 12
-                    color: Theme.textDim
-                    calm: true
-                    running: parent.visible
+                // Still: Home can wait on several servers for seconds, and a mark
+                // that turns would keep the whole window drawing for all of them.
+                Icon {
+                    name: "signal"
+                    size: 14
+                    color: Theme.lineStrong
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
