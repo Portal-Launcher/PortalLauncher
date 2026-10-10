@@ -72,8 +72,9 @@ FocusScope {
     function recallView() {
         const kind = view.kind
         view.sort = Library.pref("content.sort." + kind, kind === "resourcepack" && content.orderKnown ? "order" : "name")
+        // On and off is a heading any kind can go under; the others only make sense for mods.
         const grouping = Library.pref("content.groupBy." + kind, "")
-        view.groupBy = kind === "mod" && (grouping !== "origin" || content.originKnown) ? grouping : ""
+        view.groupBy = grouping === "enabled" || (kind === "mod" && (grouping !== "origin" || content.originKnown)) ? grouping : ""
     }
 
     function toggleOpen(index) {
@@ -263,6 +264,15 @@ FocusScope {
     function showUpdates() {
         view.kind = "mod"
         view.filter = "updates"
+    }
+
+    // Typing with the list in hand starts a search: no need to find the field first.
+    function typeAhead(event) {
+        if (event.text.length !== 1 || event.text.trim().length !== 1 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
+            return false
+        search.forceActiveFocus()
+        search.text = search.text + event.text
+        return true
     }
 
     function focusSearch() {
@@ -456,9 +466,10 @@ FocusScope {
                 tab.openId = ""
                 break
             case Qt.Key_A:
-                if (!(event.modifiers & Qt.ControlModifier))
+                if (event.modifiers & Qt.ControlModifier)
+                    tab.selectAll()
+                else if (!tab.typeAhead(event))
                     return
-                tab.selectAll()
                 break
             case Qt.Key_Delete:
                 if (tab.selectionCount === 0 && tab.cursor < 0)
@@ -479,13 +490,8 @@ FocusScope {
                 tab.showMenu(tab.cursor, list, tab.host.gutter + 60, tab.host.inset + tab.barHeight + 20)
                 break
             default:
-                // Typing with the list in hand starts a search: no need to find the field first.
-                if (event.text.length === 1 && event.text.trim().length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
-                    search.forceActiveFocus()
-                    search.text = search.text + event.text
-                    break
-                }
-                return
+                if (!tab.typeAhead(event))
+                    return
             }
             event.accepted = true
         }

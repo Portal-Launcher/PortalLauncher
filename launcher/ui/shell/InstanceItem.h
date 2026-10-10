@@ -45,7 +45,7 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QColor posterAccent READ posterAccent NOTIFY coverChanged)
     Q_PROPERTY(QColor posterPlate READ posterPlate NOTIFY coverChanged)
     // The icon's own size in pixels, so pixel art can be shown at a whole multiple of it.
-    Q_PROPERTY(int iconNative READ iconNative NOTIFY changed)
+    Q_PROPERTY(int iconNative READ iconNative NOTIFY coverChanged)
     // The modpack this was made from, as its site names it: { type, project, title, author, summary,
     // page, version }. Empty for an instance that was not made from a pack.
     Q_PROPERTY(QVariantMap pack READ pack NOTIFY coverChanged)

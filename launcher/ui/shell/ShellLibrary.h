@@ -41,6 +41,8 @@ class Library : public ItemSource {
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
+    Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -57,6 +59,7 @@ class Library : public ItemSource {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
     bool loaded() const;
+    int looks() const { return m_looks; }
 
     const QList<InstanceItem*>& instances() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
@@ -147,6 +150,7 @@ class Library : public ItemSource {
     // The recycle bin did not give the instance back.
     void undoFailed(const QString& name);
     void loadedChanged();
+    void looksChanged();
 
    private:
     struct Leaving;
@@ -199,6 +203,7 @@ class Library : public ItemSource {
     int m_revision = 0;
     // What the last `changed` took everybody who listens, in ms.
     int m_changeCostMs = 0;
+    int m_looks = 0;
     bool m_creating = false;
     QString m_createdId;
     // What the instance being made gets once it exists.

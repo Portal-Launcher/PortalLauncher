@@ -431,6 +431,8 @@ const Library::IconFacts& Library::iconFacts(const QString& key)
                     if (item->iconKey() == key)
                         item->iconFactsArrived();
                 }
+                self->m_looks++;
+                emit self->looksChanged();
             },
             Qt::QueuedConnection);
     });

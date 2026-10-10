@@ -71,7 +71,7 @@ Dialog {
         : suggestedName.length > 0 ? suggestedName : qsTr("New instance")
     readonly property bool sourced: from === "instance" && source !== null
     // A new instance has no picture yet, so its card is the one composed from its icon and version.
-    readonly property var poster: Library.posterFor(shownName, String(sourced ? source.icon : icon))
+    readonly property var poster: Library.looks >= 0 ? Library.posterFor(shownName, String(sourced ? source.icon : icon)) : ({})
     readonly property var preview: ({
         instanceId: "preview",
         name: shownName,

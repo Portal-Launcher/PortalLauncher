@@ -115,6 +115,8 @@ class ContentItem : public QObject {
         bool pinned = false;
         // Built for another loader, or an empty file: it is not going to load.
         bool cannotRun = false;
+        // Nothing in the file at all.
+        bool empty = false;
         double size = 0;
         double added = 0;
         double lastUpdated = 0;

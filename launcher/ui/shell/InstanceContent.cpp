@@ -636,7 +636,8 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.origin = ContentFacts::fromPack(m_pack, relative, d.source == m_packSource ? d.project : QString()) ? QStringLiteral("pack") : QStringLiteral("added");
     }
     // A file with nothing in it is never going to load, whatever it is called.
-    d.cannotRun = info.isFile() && info.size() == 0;
+    d.empty = info.isFile() && info.size() == 0;
+    d.cannotRun = d.empty;
 
     QStringList issues;
     // The game version the files say they were made for, against the instance's own.
@@ -1064,7 +1065,7 @@ void InstanceContent::relink()
     for (ContentItem* item : std::as_const(m_all)) {
         ContentItem::Ties ties;
         const QString key = item->fileId();
-        if (item->size() == 0 && QFileInfo(item->filePath()).isFile()) {
+        if (item->data().empty) {
             ties.trouble = QStringLiteral("empty");
             ties.troubleText = tr("The file is empty: its download did not finish. Remove it and add it again.");
         } else if (item->kind() == QLatin1String("mod")) {

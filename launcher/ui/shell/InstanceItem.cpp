@@ -261,9 +261,10 @@ void InstanceItem::packAnswered()
         coverMoved();
 }
 
+// Only the composed cover hears of it: nothing about the instance itself changed, so the library is
+// not told to look at everything again.
 void InstanceItem::iconFactsArrived()
 {
-    emit changed();
     coverMoved();
 }
 
