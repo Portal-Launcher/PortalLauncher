@@ -4,16 +4,29 @@
 #include <QSet>
 
 #include "InstanceContent.h"
+#include "InstanceGame.h"
 #include "InstanceHealth.h"
 #include "InstanceItem.h"
 #include "InstanceLog.h"
+#include "InstancePerformance.h"
 #include "InstanceScreenshots.h"
 #include "InstanceServers.h"
 #include "InstanceSettings.h"
 #include "InstanceSharing.h"
+#include "InstanceTransfer.h"
 #include "InstanceWorlds.h"
 
 namespace Portal {
+
+namespace {
+
+// Between two parts of the open tab: long enough for a frame to be drawn in between.
+const int kUrgentGapMs = 8;
+// Before the first part nobody is looking at, and between those.
+const int kQuietDelayMs = 350;
+const int kQuietGapMs = 60;
+
+}  // namespace
 
 InstanceDetail::InstanceDetail(QObject* parent)
     : QObject(parent)
@@ -26,13 +39,53 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_sharing(new InstanceSharing(this))
     , m_performance(new InstancePerformance(this))
     , m_settings(new InstanceSettings(this))
+    , m_game(new InstanceGame(this))
+    , m_transfer(new InstanceTransfer(this))
 {
     m_health->setContent(m_content);
+    m_step.setSingleShot(true);
+    connect(&m_step, &QTimer::timeout, this, &InstanceDetail::bindNext);
 }
 
 QObject* InstanceDetail::instance() const
 {
     return m_item;
+}
+
+QStringList InstanceDetail::parts()
+{
+    return { QStringLiteral("content"), QStringLiteral("health"), QStringLiteral("worlds"),
+             QStringLiteral("screenshots"), QStringLiteral("servers"), QStringLiteral("log") };
+}
+
+QStringList InstanceDetail::partsFor(const QString& view)
+{
+    // The health checks look at the files, so the content always comes before them.
+    if (view == QLatin1String("overview"))
+        return { QStringLiteral("content"), QStringLiteral("health"), QStringLiteral("worlds"), QStringLiteral("screenshots") };
+    if (view == QLatin1String("content"))
+        return { QStringLiteral("content") };
+    if (view == QLatin1String("worlds"))
+        return { QStringLiteral("worlds") };
+    if (view == QLatin1String("servers"))
+        return { QStringLiteral("servers") };
+    if (view == QLatin1String("screenshots"))
+        return { QStringLiteral("screenshots") };
+    // The console first; the crash banner above it names mods, which needs the files.
+    if (view == QLatin1String("logs"))
+        return { QStringLiteral("log"), QStringLiteral("content"), QStringLiteral("health") };
+    // Settings come from the instance itself.
+    return {};
+}
+
+QStringList InstanceDetail::bindOrder(const QString& view)
+{
+    QStringList order = partsFor(view);
+    for (const QString& part : parts()) {
+        if (!order.contains(part))
+            order.append(part);
+    }
+    return order;
 }
 
 void InstanceDetail::setInstance(QObject* instance)
@@ -45,17 +98,86 @@ void InstanceDetail::setInstance(QObject* instance)
     m_item = item;
     if (m_item)
         connect(m_item, &InstanceItem::detailsChanged, this, &InstanceDetail::loaderVersionChanged);
-    // The settings and the library facts first: they are what the page draws at once.
+    // What the banner and the settings show comes from the instance itself and costs nothing.
     m_settings->setInstance(item);
     m_sharing->setInstance(item);
-    m_content->setInstance(item);
-    m_health->setInstance(item);
-    m_worlds->setInstance(item);
-    m_servers->setInstance(item);
-    m_screenshots->setInstance(item);
-    m_log->setInstance(item);
+    m_game->setInstance(item);
+    m_transfer->setInstance(item);
+    // One small file, read off the GUI thread.
+    m_performance->setInstance(item);
+
+    m_step.stop();
+    m_bound.clear();
+    m_waiting = bindOrder(m_view);
+    m_urgent = static_cast<int>(partsFor(m_view).size());
     emit instanceChanged();
     emit loaderVersionChanged();
+    emit readyChanged();
+    if (!m_item) {
+        // Nothing to read for no instance: everything lets go at once.
+        while (!m_waiting.isEmpty())
+            bind(m_waiting.first());
+        return;
+    }
+    m_step.start(m_urgent > 0 ? 0 : kQuietDelayMs);
+}
+
+void InstanceDetail::setView(const QString& view)
+{
+    if (view == m_view)
+        return;
+    m_view = view;
+    emit viewChanged();
+    // A tab that is opened gets its parts now; nobody is asked to wait for a list they are looking at.
+    for (const QString& part : partsFor(view)) {
+        if (m_waiting.contains(part))
+            bind(part);
+    }
+    m_urgent = 0;
+    if (!m_waiting.isEmpty() && !m_step.isActive())
+        m_step.start(kQuietDelayMs);
+}
+
+void InstanceDetail::bindNext()
+{
+    if (m_waiting.isEmpty())
+        return;
+    const bool urgent = m_urgent > 0;
+    if (urgent)
+        m_urgent--;
+    bind(m_waiting.first());
+    if (m_waiting.isEmpty())
+        return;
+    m_step.start(m_urgent > 0 ? kUrgentGapMs : urgent ? kQuietDelayMs : kQuietGapMs);
+}
+
+void InstanceDetail::bind(QString part)
+{
+    if (!m_waiting.removeOne(part))
+        return;
+    InstanceItem* item = m_item;
+    if (part == QLatin1String("content"))
+        m_content->setInstance(item);
+    else if (part == QLatin1String("health"))
+        m_health->setInstance(item);
+    else if (part == QLatin1String("worlds"))
+        m_worlds->setInstance(item);
+    else if (part == QLatin1String("servers"))
+        m_servers->setInstance(item);
+    else if (part == QLatin1String("screenshots"))
+        m_screenshots->setInstance(item);
+    else if (part == QLatin1String("log"))
+        m_log->setInstance(item);
+    m_bound.append(part);
+    emit readyChanged();
+}
+
+QVariantMap InstanceDetail::ready() const
+{
+    QVariantMap out;
+    for (const QString& part : parts())
+        out.insert(part, !m_waiting.contains(part));
+    return out;
 }
 
 QString InstanceDetail::loaderVersion() const
@@ -99,26 +221,47 @@ QObject* InstanceDetail::settings() const
 {
     return m_settings;
 }
+QObject* InstanceDetail::game() const
+{
+    return m_game;
+}
+QObject* InstanceDetail::transfer() const
+{
+    return m_transfer;
+}
 
 bool InstanceDetail::has(const QString& name) const
 {
     // Real in this launcher. A name that is not here is not backed, and the page leaves it out.
+    // Not here on purpose: "benchmark" (Portal Runtime has the model of a benchmark run, nothing that
+    // runs one, and an ordinary launch measures no frame rate), "boostStartup" and "boostMemory" (the
+    // runtime has no such switches), "playtimeDaily" (one total is kept, not a day by day record),
+    // "tellOwner" (nothing carries a crash report to a pack's owner), "hunt" (needs launches the
+    // launcher does not script), "logUpload".
     static const QSet<QString> real = {
-        "health",         // duplicates, wrong game version or loader, the last crash
-        "crash",          // the explanation of the last crash
-        "updates",        // check for newer versions of mods from Modrinth and CurseForge
-        "history",        // changes made here that can be taken back, and the launcher's update snapshots
-        "loadouts",       // saved sets of enabled mods
-        "groups",         // tags on mods
-        "worlds",         // list, backups, copy, delete
-        "servers",        // servers.dat and the pinger
-        "screenshots",    // the screenshots folder
-        "logs",           // the console and the last log
-        "sharingRole",    // owner or member, and the version you have
-        "gc",             // the launcher's optimized garbage collector arguments
-        "javaChoice",     // pick a Java installation
-        "maximized",      // start the game maximized (the launcher has no exclusive fullscreen)
-        "sync",           // settings sync: leave this instance out of a kind of setting (SettingsSync)
+        "health",          // duplicates, wrong game version or loader, the last crash
+        "crash",           // the explanation of the last crash
+        "updates",         // check for newer versions of mods from Modrinth and CurseForge
+        "history",         // changes made here that can be taken back, and the launcher's update snapshots
+        "loadouts",        // saved sets of enabled mods
+        "groups",          // tags on mods
+        "worlds",          // list, backups, copy, delete, import
+        "servers",         // servers.dat and the pinger
+        "screenshots",     // the screenshots folder
+        "logs",            // the console and the last log
+        "sharingRole",     // owner or member, and the version you have
+        "sharingMembers",  // who has the pack, from the Friends backend once Modrinth has answered
+        "gc",              // the launcher's optimized garbage collector arguments
+        "javaChoice",      // pick a Java installation
+        "maximized",       // start the game maximized (the launcher has no exclusive fullscreen)
+        "sync",            // settings sync: leave this instance out of a kind of setting (SettingsSync)
+        "versions",        // every version a site has of a mod, and holding a mod at one of them (pins)
+        "lastGood",        // the mods as they were at each clean exit, and going back to them
+        "gameVersion",     // change the Minecraft version, the loader and its build
+        "advanced",        // Java arguments, starting memory, environment variables
+        "transfer",        // duplicate and export
+        "boost",           // Portal Runtime's master switch, for this instance
+        "performance",     // the boost, the memory, and how long the launches Portal Runtime timed took
     };
     return real.contains(name);
 }

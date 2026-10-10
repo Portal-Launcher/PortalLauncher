@@ -1481,6 +1481,17 @@ SET(LAUNCHER_SOURCES
     onboarding/Hardware.h
     ui/shell/OnboardingImport.cpp
     ui/shell/OnboardingImport.h
+    # Instance page: pins, the sets saved at clean exits, version changes, duplicate and export
+    ui/shell/InstancePins.cpp
+    ui/shell/InstancePins.h
+    ui/shell/InstanceGoodSets.cpp
+    ui/shell/InstanceGoodSets.h
+    ui/shell/InstanceGame.cpp
+    ui/shell/InstanceGame.h
+    ui/shell/InstanceTransfer.cpp
+    ui/shell/InstanceTransfer.h
+    ui/shell/InstancePerformance.cpp
+    ui/shell/InstancePerformance.h
 )
 
 if (APPLE)

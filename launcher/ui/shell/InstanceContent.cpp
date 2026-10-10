@@ -37,7 +37,11 @@
 #include "minecraft/mod/ResourcePackFolderModel.h"
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "modplatform/CheckUpdateTask.h"
+#include "modplatform/ModIndex.h"
+#include "modplatform/ResourceAPI.h"
+#include "modplatform/flame/FlameAPI.h"
 #include "modplatform/flame/FlameCheckUpdate.h"
+#include "modplatform/modrinth/ModrinthAPI.h"
 #include "modplatform/modrinth/ModrinthCheckUpdate.h"
 #include "tasks/ConcurrentTask.h"
 #include "tasks/SequentialTask.h"
@@ -52,6 +56,19 @@ struct UpdatePlan {
     std::vector<Version> versions;
     // file name (without .disabled) -> what installs the newer version
     QHash<QString, std::shared_ptr<CheckUpdateTask::Update>> found;
+};
+
+// The versions a site has of one file, and what is needed to fetch one of them.
+struct VersionChoice {
+    QString fileId;
+    QString currentFile;
+    QString game;
+    ModPlatform::IndexedPack::Ptr pack;
+    // The job's answer comes back through the object that started it, so it is kept as long as the list.
+    std::unique_ptr<ResourceAPI> api;
+    Task::Ptr job;
+    QList<ModPlatform::IndexedVersion> versions;
+    shared_qobject_ptr<ResourceDownloadTask> download;
 };
 
 namespace {
@@ -101,7 +118,7 @@ QString indexFileOf(const Resource& resource, const QDir& indexDir)
     const QString slug = resource.metadata() ? resource.metadata()->slug : resource.name();
     if (slug.isEmpty())
         return {};
-    const QString expected = slug + QStringLiteral(".pw.toml");
+    const QString expected = GoodSets::indexName(slug);
     if (indexDir.exists(expected))
         return indexDir.absoluteFilePath(expected);
     for (const QString& name : indexDir.entryList(QDir::Files)) {
@@ -174,7 +191,7 @@ InstanceContent::InstanceContent(QObject* parent) : QObject(parent)
 
 InstanceContent::~InstanceContent()
 {
-    detach();
+    detach(true);
 }
 
 QObject* InstanceContent::instance() const
@@ -229,10 +246,22 @@ void InstanceContent::setInstance(QObject* instance)
     m_history.clear();
     m_snapshotHistory.clear();
     m_plan.reset();
+    m_versions.reset();
+    m_versionsState.clear();
+    m_versionsSerial++;
+    m_goodSets.clear();
+    m_goodKept.clear();
+    m_goodGeneration++;
+    m_pins = Pins();
     m_updated = false;
     m_loading = true;
     // The views drop their rows first; only then are the old ones deleted.
     emit changed();
+    // Nothing may still point at a row that is about to go.
+    m_updatable.clear();
+    m_heldCount = 0;
+    m_updateCount = 0;
+    emit updateCountChanged();
     qDeleteAll(old);
     m_everything = true;
     m_dirty.clear();
@@ -240,21 +269,38 @@ void InstanceContent::setInstance(QObject* instance)
     emit instanceChanged();
     emit itemsChanged();
     emit loadingChanged();
+    emit snapshotsChanged();
+    emit versionsChanged();
     attach();
     recount();
 }
 
-void InstanceContent::detach()
+void InstanceContent::detach(bool now)
 {
     for (const auto& link : std::as_const(m_links))
         disconnect(link);
     m_links.clear();
     m_syncTimer.stop();
     m_loadTimer.stop();
-    if (m_item) {
+    if (!m_item)
+        return;
+    if (now) {
         for (ResourceFolderModel* model : models())
             model->stopWatching();
+        return;
     }
+    // Letting go of a folder watch is slow on Windows, so it waits a turn: the frame that brings the
+    // next instance in does not pay for the one that leaves. A folder that is wanted again by then is kept.
+    QList<QPointer<ResourceFolderModel>> old;
+    for (ResourceFolderModel* model : models())
+        old.append(model);
+    QTimer::singleShot(40, this, [this, old] {
+        const QList<ResourceFolderModel*> wanted = models();
+        for (const QPointer<ResourceFolderModel>& model : old) {
+            if (model && !wanted.contains(model.data()))
+                model->stopWatching();
+        }
+    });
 }
 
 void InstanceContent::attach()
@@ -297,10 +343,20 @@ void InstanceContent::attach()
         if (!model->startWatching())
             model->update();
     }
+    m_pins = Pins(minecraft()->instanceRoot());
+    m_pins.load();
     m_loadTimer.start();
     scheduleSync();
     refreshHistory();
     refreshLoadouts();
+    loadGoodSets();
+    // A game that just closed cleanly leaves a new set behind.
+    if (GoodSetRecorder* recorder = GoodSetRecorder::current()) {
+        m_links << connect(recorder, &GoodSetRecorder::captured, this, [this](const QString& instanceId) {
+            if (m_item && m_item->instanceId() == instanceId)
+                loadGoodSets();
+        });
+    }
 }
 
 void InstanceContent::scheduleSync()
@@ -513,6 +569,11 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     const auto before = m_before.value(d.fileName);
     d.previousVersion = before.first;
     d.lastUpdated = before.second;
+    if (resource.metadata()) {
+        d.pinKey = Pins::keyFor(QString::fromLatin1(ModPlatform::ProviderCapabilities::name(resource.metadata()->provider)),
+                                resource.metadata()->project_id.toString());
+        d.pinned = m_pins.isPinned(d.pinKey);
+    }
     return d;
 }
 
@@ -872,13 +933,19 @@ void InstanceContent::recount()
     QVariantMap counts{ { "mod", 0 }, { "resourcepack", 0 }, { "shaderpack", 0 }, { "datapack", 0 } };
     int enabled = 0;
     int updates = 0;
+    int held = 0;
+    QVariantList updatable;
     QSet<QString> tags;
     for (ContentItem* item : std::as_const(m_all)) {
         counts[item->kind()] = counts.value(item->kind()).toInt() + 1;
         if (item->kind() == QLatin1String("mod") && item->enabled())
             enabled++;
-        if (item->hasUpdate())
+        if (item->hasUpdate()) {
             updates++;
+            updatable.append(QVariant::fromValue(static_cast<QObject*>(item)));
+        } else if (item->pinned() && !item->updateVersion().isEmpty()) {
+            held++;
+        }
         if (!item->group().isEmpty())
             tags.insert(item->group());
     }
@@ -890,10 +957,13 @@ void InstanceContent::recount()
         m_enabledCount = enabled;
         emit enabledCountChanged();
     }
-    if (updates != m_updateCount) {
+    if (updates != m_updateCount || held != m_heldCount || updatable != m_updatable) {
+        const bool moved = updates != m_updateCount;
         m_updateCount = updates;
+        m_heldCount = held;
+        m_updatable = updatable;
         emit updateCountChanged();
-        if (m_item)
+        if (moved && m_item)
             m_item->notifyChanged();
     }
     QStringList groups(tags.begin(), tags.end());
@@ -955,36 +1025,38 @@ void InstanceContent::setEnabled(const QVariantList& list, bool on)
     for (ContentItem* item : std::as_const(todo))
         keys.append(item->fileId());
 
-    // Shared by the action and its undo.
-    auto apply = [this](const QStringList& which, bool enable) {
-        QHash<QString, QModelIndexList> byKind;
-        QHash<QString, QHash<QString, int>> rows;
-        for (const QString& key : which) {
-            ContentItem* item = m_byKey.value(key);
-            if (!item)
-                continue;
-            ResourceFolderModel* model = modelFor(item->kind());
-            if (!model)
-                continue;
-            if (!rows.contains(item->kind()))
-                rows.insert(item->kind(), rowsOf(model));
-            const int row = rows[item->kind()].value(item->resourceId(), -1);
-            if (row < 0)
-                continue;
-            byKind[item->kind()].append(model->index(row, 0));
-            item->setEnabledNow(enable);
-        }
-        for (auto it = byKind.begin(); it != byKind.end(); ++it) {
-            // The base class on purpose: the mod model's own version asks questions in a dialog.
-            modelFor(it.key())->ResourceFolderModel::setResourceEnabled(it.value(), enable ? EnableAction::ENABLE : EnableAction::DISABLE);
-        }
-        scheduleSync();
-    };
-    apply(keys, on);
-    record(on ? tr("Enabled %1").arg(describe(todo)) : tr("Disabled %1").arg(describe(todo)), QString(), [apply, keys, on] { apply(keys, !on); });
+    switchFiles(keys, on);
+    record(on ? tr("Enabled %1").arg(describe(todo)) : tr("Disabled %1").arg(describe(todo)), QString(), [this, keys, on] { switchFiles(keys, !on); });
     m_activeLoadout.clear();
     recount();
     refreshLoadouts();
+}
+
+// Switches files on or off through the folder models. Shared by the actions and their undo.
+void InstanceContent::switchFiles(const QStringList& which, bool enable)
+{
+    QHash<QString, QModelIndexList> byKind;
+    QHash<QString, QHash<QString, int>> rows;
+    for (const QString& key : which) {
+        ContentItem* item = m_byKey.value(key);
+        if (!item)
+            continue;
+        ResourceFolderModel* model = modelFor(item->kind());
+        if (!model)
+            continue;
+        if (!rows.contains(item->kind()))
+            rows.insert(item->kind(), rowsOf(model));
+        const int row = rows[item->kind()].value(item->resourceId(), -1);
+        if (row < 0)
+            continue;
+        byKind[item->kind()].append(model->index(row, 0));
+        item->setEnabledNow(enable);
+    }
+    for (auto it = byKind.begin(); it != byKind.end(); ++it) {
+        // The base class on purpose: the mod model's own version asks questions in a dialog.
+        modelFor(it.key())->ResourceFolderModel::setResourceEnabled(it.value(), enable ? EnableAction::ENABLE : EnableAction::DISABLE);
+    }
+    scheduleSync();
 }
 
 void InstanceContent::remove(const QVariantList& list)
@@ -1544,6 +1616,462 @@ void InstanceContent::update(const QVariantList& list)
             say(QStringLiteral("error"), tr("Some updates did not install"), job->failReason());
     });
     job->start();
+}
+
+// ---------------------------------------------------------------------------
+// Versions and pins
+
+namespace {
+
+double msOf(const QString& date)
+{
+    const QDateTime when = QDateTime::fromString(date, Qt::ISODateWithMs);
+    return when.isValid() ? static_cast<double>(when.toMSecsSinceEpoch()) : 0;
+}
+
+QString numberOf(const ModPlatform::IndexedVersion& version)
+{
+    return version.version_number.isEmpty() ? version.version : version.version_number;
+}
+
+}  // namespace
+
+QVariantList InstanceContent::versionRows() const
+{
+    QVariantList out;
+    if (!m_versions)
+        return out;
+    // Hundreds of builds are no use in a list; the newest ones are.
+    const qsizetype count = std::min<qsizetype>(m_versions->versions.size(), 80);
+    // "Newest" is the newest one this instance can run.
+    bool newestSeen = false;
+    for (qsizetype i = 0; i < count; i++) {
+        const ModPlatform::IndexedVersion& v = m_versions->versions.at(i);
+        const bool fits = v.mcVersion.isEmpty() || m_versions->game.isEmpty() || v.mcVersion.contains(m_versions->game);
+        const bool newest = fits && !newestSeen;
+        newestSeen = newestSeen || fits;
+        const QString channel = v.version_type.isValid() ? v.version_type.toModrinth() : QString();
+        out.append(QVariantMap{ { "version", numberOf(v) },
+                                { "gameVersion", fits && !m_versions->game.isEmpty() ? m_versions->game : v.mcVersion.value(0) },
+                                { "loader", nameOfLoader(static_cast<unsigned>(v.loaders.toInt())) },
+                                { "channel", channel.isEmpty() ? QStringLiteral("release") : channel },
+                                { "date", msOf(v.date) },
+                                { "compatible", fits },
+                                { "current", v.fileName == m_versions->currentFile },
+                                { "latest", newest } });
+    }
+    return out;
+}
+
+QVariantList InstanceContent::versionsFor(QObject* object)
+{
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!item)
+        return {};
+    if (m_versions && m_versions->fileId == item->fileId()) {
+        if (m_versionsState == QLatin1String("ready"))
+            return versionRows();
+        if (m_versionsState == QLatin1String("loading"))
+            return {};
+    }
+    loadVersions(item);
+    return {};
+}
+
+void InstanceContent::loadVersions(ContentItem* item)
+{
+    const int serial = ++m_versionsSerial;
+    m_versions = std::make_unique<VersionChoice>();
+    m_versions->fileId = item->fileId();
+    m_versions->currentFile = item->fileName();
+    auto finish = [this](const QString& state) {
+        m_versionsState = state;
+        emit versionsChanged();
+    };
+
+    MinecraftInstance* inst = minecraft();
+    ResourceFolderModel* model = modelFor(item->kind());
+    const Resource::Ptr resource =
+        model ? model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled")) : Resource::Ptr();
+    if (!inst || !resource || !resource->metadata() || resource->metadata()->project_id.toString().isEmpty()) {
+        finish(QStringLiteral("untracked"));
+        return;
+    }
+
+    auto pack = std::make_shared<ModPlatform::IndexedPack>();
+    pack->name = resource->name();
+    pack->slug = resource->metadata()->slug;
+    pack->addonId = resource->metadata()->project_id;
+    pack->provider = resource->metadata()->provider;
+    m_versions->pack = pack;
+    m_versions->game = m_item->mcVersion();
+    if (pack->provider == ModPlatform::ResourceProvider::MODRINTH)
+        m_versions->api = std::make_unique<ModrinthAPI>();
+    else
+        m_versions->api = std::make_unique<FlameAPI>();
+
+    ResourceAPI::VersionSearchArgs args;
+    args.pack = pack;
+    args.resourceType = item->kind() == QLatin1String("resourcepack") ? ModPlatform::ResourceType::ResourcePack
+                        : item->kind() == QLatin1String("shaderpack") ? ModPlatform::ResourceType::ShaderPack
+                        : item->kind() == QLatin1String("datapack")   ? ModPlatform::ResourceType::DataPack
+                                                                      : ModPlatform::ResourceType::Mod;
+    if (item->kind() == QLatin1String("mod")) {
+        // Builds for another loader are no use here; builds for another game version are listed, and marked.
+        PackProfile* profile = inst->getPackProfile();
+        if (!profile->getComponent(QStringLiteral("net.minecraft")))
+            profile->reload(Net::Mode::Offline);
+        args.loaders = profile->getSupportedModLoaders();
+    }
+
+    QPointer<InstanceContent> self(this);
+    auto failed = [self, serial] {
+        if (!self || serial != self->m_versionsSerial)
+            return;
+        self->m_versionsState = QStringLiteral("failed");
+        emit self->versionsChanged();
+    };
+    ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks;
+    callbacks.on_succeed = [self, serial](QVector<ModPlatform::IndexedVersion>& versions) {
+        if (!self || serial != self->m_versionsSerial || !self->m_versions)
+            return;
+        self->m_versions->versions = versions;
+        self->m_versionsState = versions.isEmpty() ? QStringLiteral("failed") : QStringLiteral("ready");
+        emit self->versionsChanged();
+    };
+    callbacks.on_fail = [failed](const QString&, int) { failed(); };
+    callbacks.on_abort = failed;
+    m_versions->job = m_versions->api->getProjectVersions(std::move(args), std::move(callbacks));
+    if (!m_versions->job) {
+        finish(QStringLiteral("failed"));
+        return;
+    }
+    finish(QStringLiteral("loading"));
+    m_versions->job->start();
+}
+
+void InstanceContent::storePins()
+{
+    if (!m_pins.save())
+        say(QStringLiteral("error"), tr("Could not save the pin"), tr("The instance folder is not writable."));
+    // Every row is read again: the pin shows on the file it holds, whatever its name is now.
+    m_everything = true;
+    scheduleSync();
+}
+
+void InstanceContent::pinTo(QObject* object, const QString& version)
+{
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!item || item->pinKey().isEmpty() || !m_versions || m_versions->fileId != item->fileId() || m_versions->download)
+        return;
+    const ModPlatform::IndexedVersion* wanted = nullptr;
+    for (const ModPlatform::IndexedVersion& v : std::as_const(m_versions->versions)) {
+        if (numberOf(v) == version) {
+            wanted = &v;
+            break;
+        }
+    }
+    if (!wanted)
+        return;
+
+    const QString key = item->pinKey();
+    const QString name = item->name();
+    const bool wasPinned = m_pins.isPinned(key);
+    const QString heldBefore = m_pins.versionOf(key);
+    auto hold = [this, key, name, version, wasPinned, heldBefore] {
+        m_pins.pin(key, version);
+        storePins();
+        record(tr("Pinned %1 to %2").arg(name, version), tr("Update all skips it"), [this, key, wasPinned, heldBefore] {
+            if (wasPinned)
+                m_pins.pin(key, heldBefore);
+            else
+                m_pins.unpin(key);
+            storePins();
+        });
+    };
+
+    if (wanted->fileName == m_versions->currentFile) {
+        hold();
+        return;
+    }
+
+    MinecraftInstance* inst = minecraft();
+    ResourceFolderModel* model = modelFor(item->kind());
+    if (!inst || !model || m_updating || refuseWhileRunning())
+        return;
+    auto download = makeShared<ResourceDownloadTask>(m_versions->pack, *wanted, model, true, QStringLiteral("update"));
+    // The file that is there now is kept first, so History can put it back.
+    if (auto* mods = qobject_cast<ModFolderModel*>(model)) {
+        if (!ModUpdateBackup::createSnapshot(inst, mods, { download }))
+            qWarning() << "Could not keep a copy of the old file; this change cannot be undone from the page.";
+    }
+    m_versions->download = download;
+    item->setUpdating(true);
+    m_updating = true;
+    emit updatingChanged();
+
+    QPointer<InstanceContent> self(this);
+    connect(download.get(), &Task::finished, this, [self, download, model, hold, name, version] {
+        if (!self)
+            return;
+        const bool ok = download->wasSuccessful();
+        const QString reason = download->failReason();
+        // The list was about the file that just went; the next question asks the site again.
+        if (self->m_versions && self->m_versions->download == download) {
+            self->m_versionsSerial++;
+            self->m_versions.reset();
+            self->m_versionsState.clear();
+            emit self->versionsChanged();
+        }
+        // The task holds this connection and the connection holds the task; letting go of it here ends both.
+        QObject::disconnect(download.get(), &Task::finished, self, nullptr);
+        self->m_updating = false;
+        emit self->updatingChanged();
+        for (ContentItem* row : std::as_const(self->m_all))
+            row->setUpdating(false);
+        model->update();
+        self->refreshHistory();
+        if (ok) {
+            hold();
+            say(QStringLiteral("success"), tr("%1 is now on %2").arg(name, version), tr("It stays there until you unpin it."));
+        } else {
+            self->scheduleSync();
+            say(QStringLiteral("error"), tr("Could not change %1").arg(name), reason);
+        }
+    });
+    download->start();
+}
+
+void InstanceContent::unpin(const QVariantList& list)
+{
+    QHash<QString, QString> held;
+    QStringList names;
+    for (ContentItem* item : itemsFrom(list)) {
+        if (!item->pinned() || item->pinKey().isEmpty())
+            continue;
+        held.insert(item->pinKey(), m_pins.versionOf(item->pinKey()));
+        names.append(item->name());
+    }
+    if (held.isEmpty())
+        return;
+    for (auto it = held.cbegin(); it != held.cend(); ++it)
+        m_pins.unpin(it.key());
+    storePins();
+    record(tr("Unpinned %1").arg(names.size() == 1 ? names.first() : tr("%1 files").arg(names.size())), QString(), [this, held] {
+        for (auto it = held.cbegin(); it != held.cend(); ++it)
+            m_pins.pin(it.key(), it.value());
+        storePins();
+    });
+}
+
+// ---------------------------------------------------------------------------
+// The sets saved at clean exits
+
+#ifdef LAUNCHER_UI_DRIVER
+void InstanceContent::lab(const QVariantMap& command)
+{
+    MinecraftInstance* inst = minecraft();
+    auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
+    if (!inst || !model || command.value(QStringLiteral("what")).toString() != QLatin1String("captureGood"))
+        return;
+    GoodSets::Set set;
+    set.when = command.value(QStringLiteral("when")).toDouble();
+    set.reason = QStringLiteral("Closed cleanly");
+    set.mods = GoodSetRecorder::modsOf(inst);
+    if (GoodSets::capture(inst->instanceRoot(), model->dir().absolutePath(), model->indexDir().absolutePath(), set))
+        loadGoodSets();
+}
+#endif
+
+void InstanceContent::loadGoodSets()
+{
+    MinecraftInstance* inst = minecraft();
+    if (!inst)
+        return;
+    const int generation = ++m_goodGeneration;
+    const QString root = inst->instanceRoot();
+    QPointer<InstanceContent> self(this);
+    (void)QtConcurrent::run([self, root, generation] {
+        const QList<GoodSets::Set> sets = GoodSets::list(root);
+        QHash<QString, QSet<QString>> kept;
+        for (const GoodSets::Set& set : sets)
+            kept.insert(set.id, GoodSets::keptFiles(root, set.id));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, sets, kept, generation] {
+                if (!self || generation != self->m_goodGeneration)
+                    return;
+                if (sets.isEmpty() && self->m_goodSets.isEmpty())
+                    return;
+                self->m_goodSets = sets;
+                self->m_goodKept = kept;
+                emit self->snapshotsChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+namespace {
+
+QVariantMap describeSet(const GoodSets::Set& set)
+{
+    return QVariantMap{ { "snapshotId", set.id },
+                        { "when", set.when },
+                        { "reason", set.reason },
+                        { "modCount", static_cast<int>(set.mods.size()) },
+                        { "enabledCount", set.enabledCount() } };
+}
+
+}  // namespace
+
+QVariantList InstanceContent::snapshots() const
+{
+    QVariantList out;
+    for (const GoodSets::Set& set : m_goodSets)
+        out.append(describeSet(set));
+    return out;
+}
+
+std::optional<GoodSets::Set> InstanceContent::goodSetBefore(double when) const
+{
+    return GoodSets::lastBefore(m_goodSets, when);
+}
+
+QVariant InstanceContent::lastGoodBefore(double when) const
+{
+    const auto set = goodSetBefore(when);
+    return set ? QVariant(describeSet(*set)) : jsNull();
+}
+
+QList<GoodSets::Step> InstanceContent::stepsTo(const QString& snapshotId) const
+{
+    const auto found = std::find_if(m_goodSets.begin(), m_goodSets.end(), [&snapshotId](const GoodSets::Set& set) { return set.id == snapshotId; });
+    if (found == m_goodSets.end())
+        return {};
+    QList<GoodSets::Mod> now;
+    QSet<QString> pinned;
+    for (ContentItem* item : m_all) {
+        if (item->kind() != QLatin1String("mod"))
+            continue;
+        GoodSets::Mod mod;
+        mod.file = item->fileName();
+        mod.key = GoodSets::keyOf(item->modId(), mod.file);
+        mod.name = item->name();
+        mod.version = item->version();
+        mod.enabled = item->enabled();
+        now.append(mod);
+        if (item->pinned())
+            pinned.insert(mod.key);
+    }
+    return GoodSets::diff(now, *found, pinned, m_goodKept.value(snapshotId));
+}
+
+QVariantList InstanceContent::snapshotDiff(const QVariant& snapshot) const
+{
+    QVariantList out;
+    for (const GoodSets::Step& step : stepsTo(snapshot.toMap().value(QStringLiteral("snapshotId")).toString())) {
+        out.append(QVariantMap{
+            { "fileId", QStringLiteral("mod:") + step.file }, { "name", step.name }, { "kind", step.kind }, { "from", step.from }, { "to", step.to } });
+    }
+    return out;
+}
+
+int InstanceContent::restoreSnapshot(const QString& snapshotId)
+{
+    MinecraftInstance* inst = minecraft();
+    auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
+    if (!inst || !model)
+        return 0;
+    const QList<GoodSets::Step> steps = stepsTo(snapshotId);
+    if (steps.isEmpty() || refuseWhileRunning())
+        return 0;
+    const auto found = std::find_if(m_goodSets.begin(), m_goodSets.end(), [&snapshotId](const GoodSets::Set& set) { return set.id == snapshotId; });
+    const double when = found->when;
+    const QString root = inst->instanceRoot();
+
+    // A file that was swapped: where the one that left went, and where the one that came back is.
+    struct Swap {
+        QString nowPath;
+        QString inBin;
+        QString nowIndex;
+        QByteArray nowIndexBytes;
+        QString thenPath;
+        QString thenIndex;
+    };
+    QList<Swap> swaps;
+    QStringList on;
+    QStringList off;
+    int failed = 0;
+    for (const GoodSets::Step& step : steps) {
+        ContentItem* item = m_byKey.value(QStringLiteral("mod:") + step.file);
+        if (!item)
+            continue;
+        if (step.kind != QLatin1String("version")) {
+            (step.kind == QLatin1String("on") ? on : off).append(item->fileId());
+            continue;
+        }
+        Swap swap;
+        swap.nowPath = item->filePath();
+        if (Resource::Ptr resource = model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled"))) {
+            swap.nowIndex = indexFileOf(*resource, model->indexDir());
+            QFile index(swap.nowIndex);
+            if (!swap.nowIndex.isEmpty() && index.open(QIODevice::ReadOnly))
+                swap.nowIndexBytes = index.readAll();
+        }
+        swap.thenPath = model->dir().absoluteFilePath(step.thenEnabled ? step.thenFile : step.thenFile + QStringLiteral(".disabled"));
+        if (!FS::trash(swap.nowPath, &swap.inBin) || swap.inBin.isEmpty()) {
+            failed++;
+            continue;
+        }
+        if (!GoodSets::deploy(GoodSets::storedFile(root, snapshotId, step.thenFile), swap.thenPath)) {
+            moveBack(swap.inBin, swap.nowPath);
+            failed++;
+            continue;
+        }
+        if (!swap.nowIndex.isEmpty())
+            QFile::remove(swap.nowIndex);
+        if (!step.thenIndex.isEmpty()) {
+            swap.thenIndex = model->indexDir().absoluteFilePath(step.thenIndex);
+            FS::ensureFilePathExists(swap.thenIndex);
+            QFile::remove(swap.thenIndex);
+            QFile::copy(GoodSets::storedIndex(root, snapshotId, step.thenIndex), swap.thenIndex);
+        }
+        swaps.append(swap);
+    }
+    switchFiles(on, true);
+    switchFiles(off, false);
+    const int done = static_cast<int>(swaps.size() + on.size() + off.size());
+    if (failed > 0)
+        say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), tr("They are in use, or the recycle bin is not available."));
+    if (done == 0)
+        return 0;
+    if (!swaps.isEmpty())
+        model->update();
+    m_activeLoadout.clear();
+    refreshLoadouts();
+
+    record(tr("Went back to a working set"),
+           tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
+           [this, swaps, on, off] {
+               for (const Swap& swap : swaps) {
+                   QFile::remove(swap.thenPath);
+                   if (!swap.thenIndex.isEmpty())
+                       QFile::remove(swap.thenIndex);
+                   moveBack(swap.inBin, swap.nowPath);
+                   if (!swap.nowIndex.isEmpty() && !swap.nowIndexBytes.isEmpty()) {
+                       QFile index(swap.nowIndex);
+                       if (index.open(QIODevice::WriteOnly))
+                           index.write(swap.nowIndexBytes);
+                   }
+               }
+               switchFiles(on, false);
+               switchFiles(off, true);
+               if (!swaps.isEmpty()) {
+                   for (ResourceFolderModel* each : models())
+                       each->update();
+               }
+           });
+    return done;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,395 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceTransfer.h"
+
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QSet>
+#include <QStandardPaths>
+#include <QTimer>
+#include <QtConcurrentRun>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "DesktopServices.h"
+#include "FileSystem.h"
+#include "InstanceCopyPrefs.h"
+#include "InstanceCopyTask.h"
+#include "InstanceGoodSets.h"
+#include "InstanceItem.h"
+#include "InstanceList.h"
+#include "MMCZip.h"
+#include "ShellLibrary.h"
+#include "archive/ExportToZipTask.h"
+#include "minecraft/Component.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "minecraft/VersionFile.h"
+#include "modplatform/flame/FlamePackExportTask.h"
+#include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
+
+namespace Portal {
+
+namespace {
+
+// A scripted run must not open a file dialog.
+bool scripted()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return UiDriver::requested();
+#else
+    return false;
+#endif
+}
+
+bool flag(const QVariantMap& options, const char* name, bool fallback)
+{
+    const QVariant value = options.value(QLatin1String(name));
+    return value.isValid() ? value.toBool() : fallback;
+}
+
+}  // namespace
+
+InstanceTransfer::InstanceTransfer(QObject* parent) : QObject(parent) {}
+
+QObject* InstanceTransfer::instance() const
+{
+    return m_item;
+}
+
+void InstanceTransfer::setInstance(QObject* instance)
+{
+    auto* item = qobject_cast<InstanceItem*>(instance);
+    if (item == m_item)
+        return;
+    m_item = item;
+    emit instanceChanged();
+}
+
+void InstanceTransfer::setBusy(const QString& busy)
+{
+    if (m_busy == busy)
+        return;
+    m_busy = busy;
+    emit busyChanged();
+}
+
+QVariantMap InstanceTransfer::exportDefaults() const
+{
+    BaseInstance* inst = m_item ? m_item->instance() : nullptr;
+    if (!inst)
+        return {};
+    SettingsObject* settings = inst->settings();
+    auto text = [settings](const char* key) { return settings->contains(QLatin1String(key)) ? settings->get(QLatin1String(key)).toString() : QString(); };
+    QString name = text("ExportName");
+    if (name.isEmpty())
+        name = inst->name();
+    QString version = text("ExportVersion");
+    if (version.isEmpty())
+        version = QStringLiteral("1.0.0");
+    return QVariantMap{ { "name", name }, { "version", version }, { "summary", text("ExportSummary") }, { "author", text("ExportAuthor") } };
+}
+
+bool InstanceTransfer::curseForgeAllowed() const
+{
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    if (!inst)
+        return false;
+    const ComponentPtr game = inst->getPackProfile()->getComponent(QStringLiteral("net.minecraft"));
+    return !(game && game->getVersionFile() && game->getVersionFile()->type == QLatin1String("snapshot"));
+}
+
+QString InstanceTransfer::freeCopyName(const QString& base, const QStringList& taken)
+{
+    const QSet<QString> used(taken.begin(), taken.end());
+    QString name = tr("%1 (copy)").arg(base);
+    for (int n = 2; used.contains(name); n++)
+        name = tr("%1 (copy %2)").arg(base).arg(n);
+    return name;
+}
+
+QString InstanceTransfer::copyName() const
+{
+    if (!m_item)
+        return {};
+    QStringList taken;
+    if (Library* library = m_item->library()) {
+        for (InstanceItem* item : library->instances())
+            taken.append(item->name());
+    }
+    return freeCopyName(m_item->name(), taken);
+}
+
+void InstanceTransfer::run(const QString& what, Task* task, std::function<void(bool ok, const QString& reason)> then)
+{
+    m_task = task;
+    m_progress = 0;
+    m_stage.clear();
+    emit progressChanged();
+    setBusy(what);
+    connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {
+        m_progress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
+        emit progressChanged();
+    });
+    connect(task, &Task::status, this, [this](const QString& status) {
+        m_stage = status;
+        emit progressChanged();
+    });
+    connect(task, &Task::finished, this, [this, task, then = std::move(then)] {
+        const bool ok = task->wasSuccessful();
+        const QString reason = task->failReason();
+        task->deleteLater();
+        m_task.clear();
+        setBusy(QString());
+        then(ok, reason);
+    });
+    task->start();
+}
+
+void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options)
+{
+    BaseInstance* inst = m_item ? m_item->instance() : nullptr;
+    const QString clean = name.trimmed();
+    if (!inst || !m_busy.isEmpty() || clean.isEmpty())
+        return;
+    if (m_item->running() || m_item->launching()) {
+        emit failed(tr("Close the game first. A copy made while Minecraft is writing its files can come out broken."));
+        return;
+    }
+
+    InstanceCopyPrefs prefs;
+    prefs.enableCopySaves(flag(options, "worlds", true));
+    prefs.enableKeepPlaytime(flag(options, "playtime", true));
+    prefs.enableCopyGameOptions(flag(options, "settings", true));
+    prefs.enableCopyResourcePacks(flag(options, "resourcePacks", true));
+    prefs.enableCopyShaderPacks(flag(options, "shaderPacks", true));
+    prefs.enableCopyServers(flag(options, "servers", true));
+    prefs.enableCopyMods(flag(options, "mods", true));
+    prefs.enableCopyScreenshots(flag(options, "screenshots", true));
+
+    auto* copy = new InstanceCopyTask(inst, prefs);
+    copy->setName(clean);
+    copy->setIcon(inst->iconKey());
+    copy->setGroup(APPLICATION->instances()->getInstanceGroup(inst->id()));
+
+    // The new instance is the one the library did not have before.
+    QSet<QString> before;
+    Library* library = m_item->library();
+    for (InstanceItem* item : library->instances())
+        before.insert(item->instanceId());
+    QPointer<Library> guard(library);
+    run(QStringLiteral("copy"), APPLICATION->instances()->wrapInstanceTask(copy), [this, guard, before](bool ok, const QString& reason) {
+        if (!ok) {
+            emit failed(reason.isEmpty() ? tr("The copy was cancelled.") : reason);
+            return;
+        }
+        // The library hears about the new folder a moment after the task ends.
+        QTimer::singleShot(250, this, [this, guard, before] {
+            InstanceItem* made = nullptr;
+            if (guard) {
+                for (InstanceItem* item : guard->instances()) {
+                    if (!before.contains(item->instanceId()))
+                        made = item;
+                }
+            }
+            // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
+            // original and would be full files in the copy, which has not been played yet anyway.
+            if (made && made->instance()) {
+                const QString sets = GoodSets::rootFor(made->instance()->instanceRoot());
+                (void)QtConcurrent::run([sets] { QDir(sets).removeRecursively(); });
+            }
+            emit copied(made);
+        });
+    });
+}
+
+QString InstanceTransfer::suggestedFile(const QString& name, const QString& version, const QString& format)
+{
+    QString base = name.trimmed();
+    // Characters a file name cannot hold.
+    for (const QChar bad : QStringLiteral("\\/:*?\"<>|"))
+        base.replace(bad, QLatin1Char('_'));
+    if (base.isEmpty())
+        base = QStringLiteral("instance");
+    if (format != QLatin1String("zip") && !version.trimmed().isEmpty())
+        base += QLatin1Char(' ') + version.trimmed();
+    return withEnding(base, format);
+}
+
+QString InstanceTransfer::withEnding(const QString& file, const QString& format)
+{
+    const QString ending = format == QLatin1String("mrpack") ? QStringLiteral(".mrpack") : QStringLiteral(".zip");
+    // Modrinth also reads a pack that is called .zip.
+    if (file.endsWith(ending, Qt::CaseInsensitive) || (format == QLatin1String("mrpack") && file.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)))
+        return file;
+    return file + ending;
+}
+
+bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings)
+{
+    const QString path = relativePath.toLower();
+    auto under = [&path](const char* folder) {
+        const QLatin1String name(folder);
+        return path == name || (path.startsWith(name) && path.size() > name.size() && path.at(name.size()) == QLatin1Char('/'));
+    };
+    for (const char* always : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
+        if (under(always))
+            return true;
+    }
+    const QString file = path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+    if (file == QLatin1String(".ds_store") || file == QLatin1String("thumbs.db"))
+        return true;
+    if (!worlds && (under("saves") || under("backups")))
+        return true;
+    if (!screenshots && under("screenshots"))
+        return true;
+    if (!settings && (path == QLatin1String("options.txt") || path == QLatin1String("optionsof.txt") || path == QLatin1String("servers.dat") ||
+                      path == QLatin1String("servers.dat_old")))
+        return true;
+    return false;
+}
+
+void InstanceTransfer::chooseFile(const QString& format)
+{
+    if (!m_item || scripted())
+        return;
+    const QVariantMap defaults = exportDefaults();
+    const QString start = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+                              .filePath(suggestedFile(defaults.value(QStringLiteral("name")).toString(), defaults.value(QStringLiteral("version")).toString(), format));
+    const QString filter = format == QLatin1String("mrpack") ? tr("Modrinth pack (*.mrpack *.zip)") : tr("Zip file (*.zip)");
+    const QString instanceId = m_item->instanceId();
+    const QString file = QFileDialog::getSaveFileName(nullptr, tr("Export %1").arg(m_item->name()), start, filter);
+    // The dialog runs its own loop; the page may be on another instance by now.
+    if (file.isEmpty() || !m_item || m_item->instanceId() != instanceId)
+        return;
+    emit fileChosen(format, withEnding(file, format));
+}
+
+void InstanceTransfer::exportTo(const QString& format, const QString& file, const QVariantMap& options)
+{
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    if (!inst || !m_busy.isEmpty() || file.isEmpty())
+        return;
+    const QString output = withEnding(file, format);
+    const bool worlds = flag(options, "worlds", format == QLatin1String("zip"));
+    const bool screenshots = flag(options, "screenshots", format == QLatin1String("zip"));
+    const bool settings = flag(options, "settings", format == QLatin1String("zip"));
+    const QString name = options.value(QStringLiteral("name")).toString().trimmed();
+    const QString version = options.value(QStringLiteral("version")).toString().trimmed();
+    const QString summary = options.value(QStringLiteral("summary")).toString().trimmed();
+    const QString author = options.value(QStringLiteral("author")).toString().trimmed();
+    const bool optionalFiles = flag(options, "optionalFiles", true);
+
+    const QString root = inst->instanceRoot();
+    const QString gameRoot = inst->gameRoot();
+    auto finish = [this, output](bool ok, const QString& reason) {
+        if (ok)
+            emit exported(output);
+        else
+            emit failed(reason.isEmpty() ? tr("The export was cancelled.") : reason);
+    };
+
+    if (format == QLatin1String("zip")) {
+        // Everything but what another PC has no use for. The share attachment is this install's link
+        // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
+        const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
+        auto excluded = [root, gamePrefix, worlds, screenshots, settings](const QFileInfo& info) {
+            const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
+            if (relative == QLatin1String("shared-instance.json"))
+                return true;
+            // The launcher's backups sit next to the game folder. The old mod files it keeps for undo are
+            // no use on another PC; the world backups go along with the worlds.
+            if (relative.startsWith(QLatin1String("backups/good-sets")) || relative.startsWith(QLatin1String("backups/mod-updates")))
+                return true;
+            if (!worlds && (relative == QLatin1String("backups") || relative.startsWith(QLatin1String("backups/"))))
+                return true;
+            if (relative == gamePrefix || !relative.startsWith(gamePrefix + QLatin1Char('/')))
+                return false;
+            return leftOut(relative.mid(gamePrefix.size() + 1), worlds, screenshots, settings);
+        };
+        // Walking the folder is slow for a big instance, so it happens off the GUI thread.
+        setBusy(QStringLiteral("export"));
+        m_stage = tr("Looking at the files");
+        m_progress = 0;
+        emit progressChanged();
+        QPointer<InstanceTransfer> self(this);
+        (void)QtConcurrent::run([self, root, output, excluded, finish] {
+            QFileInfoList files;
+            const bool listed = MMCZip::collectFileListRecursively(root, nullptr, &files, excluded);
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, root, output, files, listed, finish] {
+                    if (!self)
+                        return;
+                    self->setBusy(QString());
+                    if (!listed) {
+                        emit self->failed(tr("The instance folder could not be read."));
+                        return;
+                    }
+                    self->run(QStringLiteral("export"), new MMCZip::ExportToZipTask(output, root, files, QString(), true), finish);
+                },
+                Qt::QueuedConnection);
+        });
+        return;
+    }
+
+    if (name.isEmpty() || version.isEmpty()) {
+        emit failed(tr("A pack needs a name and a version."));
+        return;
+    }
+    SettingsObject* remembered = inst->settings();
+    remembered->set(QStringLiteral("ExportName"), name);
+    remembered->set(QStringLiteral("ExportVersion"), version);
+    remembered->set(QStringLiteral("ExportOptionalFiles"), optionalFiles);
+
+    // The pack formats describe mods by where they come from; the launcher's own notes about them stay behind.
+    auto excluded = [gameRoot, worlds, screenshots, settings](const QFileInfo& info) {
+        const QString relative = QDir(gameRoot).relativeFilePath(info.absoluteFilePath());
+        if (relative.endsWith(QLatin1String(".pw.toml")) || relative.contains(QLatin1String("/.index/")) || relative.endsWith(QLatin1String("/.index")))
+            return true;
+        return leftOut(relative, worlds, screenshots, settings);
+    };
+
+    if (format == QLatin1String("mrpack")) {
+        remembered->set(QStringLiteral("ExportSummary"), summary);
+        run(QStringLiteral("export"), new ModrinthPackExportTask(name, version, summary, optionalFiles, inst, output, excluded), finish);
+        return;
+    }
+    if (format == QLatin1String("curseforge")) {
+        if (!curseForgeAllowed()) {
+            emit failed(tr("CurseForge packs cannot be made from a snapshot."));
+            return;
+        }
+        remembered->set(QStringLiteral("ExportAuthor"), author);
+        FlamePackExportOptions pack;
+        pack.name = name;
+        pack.version = version;
+        pack.author = author;
+        pack.optionalFiles = optionalFiles;
+        pack.instance = inst;
+        pack.output = output;
+        pack.filter = excluded;
+        pack.recommendedRAM = 0;
+        run(QStringLiteral("export"), new FlamePackExportTask(std::move(pack)), finish);
+        return;
+    }
+    emit failed(tr("Unknown export format."));
+}
+
+void InstanceTransfer::cancel()
+{
+    if (m_task)
+        m_task->abort();
+}
+
+void InstanceTransfer::reveal(const QString& file)
+{
+    if (!scripted() && !file.isEmpty())
+        DesktopServices::openPath(QFileInfo(file).absolutePath());
+}
+
+}  // namespace Portal

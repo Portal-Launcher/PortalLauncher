@@ -249,9 +249,10 @@ Item {
             Menu {
                 id: serverMenu
                 title: qsTr("Join a server on launch")
-                enabled: launcher.detail !== null && launcher.detail.servers.all.length > 0
+                // The lists follow the instance a moment after the banner does; until then there is nothing to offer.
+                enabled: launcher.detail !== null && launcher.detail.ready.servers && launcher.detail.servers.all.length > 0
                 Instantiator {
-                    model: launcher.detail ? launcher.detail.servers.all : []
+                    model: launcher.detail && launcher.detail.ready.servers ? launcher.detail.servers.all : []
                     delegate: MenuItem {
                         required property var modelData
                         text: modelData.name.length > 34 ? modelData.name.substring(0, 33) + "..." : modelData.name
@@ -265,9 +266,9 @@ Item {
             Menu {
                 id: worldMenu
                 title: qsTr("Open a world on launch")
-                enabled: launcher.detail !== null && launcher.detail.worlds.all.length > 0
+                enabled: launcher.detail !== null && launcher.detail.ready.worlds && launcher.detail.worlds.all.length > 0
                 Instantiator {
-                    model: launcher.detail ? launcher.detail.worlds.all : []
+                    model: launcher.detail && launcher.detail.ready.worlds ? launcher.detail.worlds.all : []
                     delegate: MenuItem {
                         required property var modelData
                         text: modelData.name.length > 34 ? modelData.name.substring(0, 33) + "..." : modelData.name

@@ -18,6 +18,9 @@ Item {
     signal openTab(string key)
     signal renameRequested()
     signal personalizeRequested()
+    signal changeGameRequested()
+    signal duplicateRequested()
+    signal exportRequested()
     signal shareRequested(string view)
     signal deleteRequested()
 
@@ -264,18 +267,27 @@ Item {
                     iconName: hero.instance && hero.instance.pinned ? "pin-off" : "pin"
                     onTriggered: Library.togglePinned(hero.instance)
                 }
+                MenuItem {
+                    objectName: "instanceChangeGame"
+                    text: qsTr("Change version or loader")
+                    iconName: "git-branch"
+                    onTriggered: hero.changeGameRequested()
+                }
                 MenuSeparator {}
                 MenuItem {
+                    objectName: "instanceDuplicate"
                     text: qsTr("Duplicate")
                     iconName: "copy"
-                    onTriggered: App.openLegacy("copy", hero.instance.instanceId)
+                    onTriggered: hero.duplicateRequested()
                 }
                 MenuItem {
+                    objectName: "instanceExport"
                     text: qsTr("Export")
                     iconName: "package"
-                    onTriggered: App.openLegacy("export", hero.instance.instanceId)
+                    onTriggered: hero.exportRequested()
                 }
                 MenuSeparator {}
+                // The one door left to the old window: the component list (custom jars, agents, loader internals) has no page here.
                 MenuItem {
                     objectName: "instanceClassic"
                     text: qsTr("Open the classic editor")

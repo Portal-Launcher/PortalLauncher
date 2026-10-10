@@ -21,6 +21,7 @@
 #include "IconImageProvider.h"
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
+#include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
@@ -164,6 +165,8 @@ bool Window::load()
     m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
     connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
     m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
+    // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
+    new GoodSetRecorder(m_library, this);
     LibraryView::setSource(m_library);
     s_active = this;
 #ifdef Q_OS_WIN

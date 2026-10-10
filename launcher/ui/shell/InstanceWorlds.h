@@ -82,6 +82,8 @@ class InstanceWorlds : public QObject {
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
     Q_PROPERTY(QVariantList all READ all NOTIFY allChanged)
     Q_PROPERTY(QVariantList removed READ removed NOTIFY allChanged)
+    // A world is being brought in.
+    Q_PROPERTY(bool importing READ importing NOTIFY importingChanged)
 
    public:
     explicit InstanceWorlds(QObject* parent = nullptr);
@@ -91,13 +93,18 @@ class InstanceWorlds : public QObject {
     void setInstance(QObject* instance);
     QVariantList all() const { return m_all; }
     QVariantList removed() const { return m_removed; }
+    bool importing() const { return m_importing > 0; }
 
     Q_INVOKABLE void play(QObject* world);
     Q_INVOKABLE void backUp(QObject* world);
     Q_INVOKABLE void restore(QObject* world, const QString& backupId);
     Q_INVOKABLE void copyTo(QObject* world, QObject* target);
     Q_INVOKABLE void openFolder(QObject* world);
+    // Asks for a world with the system's own file dialog and brings it in.
     Q_INVOKABLE void importWorld();
+    // Brings in worlds from files or folders, such as ones dropped on the page: a .zip that holds a
+    // world, or a world folder. Each lands in the saves folder under a name that is free.
+    Q_INVOKABLE void importFrom(const QVariantList& files);
     Q_INVOKABLE void remove(QObject* world);
     Q_INVOKABLE void restoreRemoved(QObject* world);
 
@@ -108,6 +115,7 @@ class InstanceWorlds : public QObject {
    signals:
     void instanceChanged();
     void allChanged();
+    void importingChanged();
 
    private:
     QString savesDir() const;
@@ -123,6 +131,7 @@ class InstanceWorlds : public QObject {
     QFileSystemWatcher m_watcher;
     QTimer m_timer;
     int m_generation = 0;
+    int m_importing = 0;
     // Where a deleted world sits in the recycle bin this session.
     QHash<QString, QString> m_inBin;
 };

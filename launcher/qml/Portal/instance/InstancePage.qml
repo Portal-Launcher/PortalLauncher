@@ -132,14 +132,47 @@ Item {
         visited = next
     }
 
-    // Sharing opens the friends flow when that page is part of the window, the classic dialog until then.
+    // Sharing, inviting, pushing and getting an update all happen in the share flow of the Friends area.
     function share(view) {
+        if (instance)
+            ShareFlow.share(instance, view || "")
+    }
+
+    // What the launcher can do about the last crash, by the key the health checks give it.
+    function runCrashAction(key) {
+        if (key === "undo")
+            undoModUpdate(info.content.find(info.health.crash.culprit))
+        else if (key === "goBack")
+            goBackToGood(info.health.lastGood)
+        else if (key === "fix")
+            info.health.fix("crash")
+    }
+
+    // Minecraft version, loader and loader build. focus "loader" opens it ready to add a loader.
+    function changeGame(focus) {
         if (!instance)
             return
-        if (App.pages.indexOf("friends") >= 0)
-            ShareFlow.share(instance, view || "")
-        else
-            App.openLegacy(view === "invite" ? "invite" : "share", instance.instanceId)
+        whenBuilt(gameDialog, item => item.show(instance, info.loaderVersion, focus || ""))
+    }
+
+    function duplicate() {
+        if (instance)
+            whenBuilt(duplicateDialog, item => item.show(instance))
+    }
+
+    function exportInstance() {
+        if (instance)
+            whenBuilt(exportDialog, item => item.show(instance))
+    }
+
+    // Dialogs are built the first time they are asked for.
+    function whenBuilt(loader, action) {
+        if (loader.item) {
+            action(loader.item)
+            return
+        }
+        loader.pending = action
+        loader.active = true
     }
 
     // What a scripted run asks the page about itself: the open tab and what the backend says now.
@@ -163,23 +196,32 @@ Item {
             active: active,
             enabled: enabled,
             logReading: info.log.active,
-            warming: idle.running
+            warming: idle.running,
+            bound: info.bound,
+            snapshots: info.content.snapshots.length,
+            lastGood: info.health.lastGood,
+            lastGoodDiff: info.health.lastGoodDiff,
+            crashActions: info.health.crashActions.map(a => a.key),
+            pinned: info.content.items.filter(it => it.pinned).map(it => it.name),
+            versionsState: info.content.versionsState,
+            sharing: { role: info.sharing.role, membersKnown: info.sharing.membersKnown, members: info.sharing.members.length },
+            game: { mcVersion: instance ? instance.mcVersion : "", loader: instance ? instance.loader : "", loaderVersion: info.loaderVersion, busy: info.game.busy },
+            environment: info.settings.environment,
+            jvmArgs: info.settings.jvmArgs,
+            transfer: info.transfer.busy,
+            performance: { boost: info.settings.boost, startupSeconds: info.performance.startupSeconds, usualStartupSeconds: info.performance.usualStartupSeconds, launches: info.performance.launchCount }
         }
         if (currentTab && currentTab.probe)
             out.tabState = currentTab.probe()
         return out
     }
 
-    // Discover is the place to add content once it is part of the window; until then the classic window opens on the page that downloads.
+    // Discover is the place to add content: it opens on this kind, with this instance as the one to install into.
     function addContent(kind) {
         if (!instance)
             return
-        if (App.pages.indexOf("discover") >= 0) {
-            navigate("discover", { instanceId: instance.instanceId, kind: kind })
-            return
-        }
-        const pages = { mod: "mods", resourcepack: "resourcepacks", shaderpack: "shaderpacks", datapack: "datapacks" }
-        App.openLegacy("edit", instance.instanceId + "|" + (pages[kind] || "mods"))
+        const types = { mod: "mod", resourcepack: "resourcepack", shaderpack: "shader", datapack: "datapack" }
+        navigate("discover", { type: types[kind] || "mod", instanceId: instance.instanceId })
     }
 
     function personalize() {
@@ -262,15 +304,27 @@ Item {
         case "flood": info.log.floodRate = c.rate; break
         case "shot": lightbox.show(c.index); break
         case "hunt": hunt.open(); break
+        case "game": changeGame(c.focus); break
+        case "duplicate": duplicate(); break
+        case "export": exportInstance(); break
+        case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
+        case "crashAction": runCrashAction(c.key); break
+        case "boost": info.settings.boost = c.on !== false; break
+        // Scripted runs cannot start the game, so they ask for the set a clean exit would have saved.
+        case "captureGood": if (info.content.lab) info.content.lab({ what: "captureGood", when: c.when || (info.health.crash ? info.health.crash.when - 3600000 : Date.now()) }); break
+        case "importWorld": info.worlds.importFrom([c.file]); break
         default:
             if (currentTab && currentTab.lab)
                 currentTab.lab(c)
         }
     }
 
+    // The banner follows the instance at once. The lists behind the tabs follow in stages: the
+    // open tab's first, the others when their tab is opened or a moment later (see InstanceDetail).
     InstanceDetail {
         id: info
         instance: page.instance
+        view: page.tab
     }
 
     // Content is where people go next; build it while the overview is being read.
@@ -282,7 +336,7 @@ Item {
         repeat: true
         running: page.active && page.warming && page.instance !== null
         onTriggered: {
-            if (info.content.loading)
+            if (!info.ready.content || info.content.loading)
                 return
             page.warming = false
             page.warm("content")
@@ -343,14 +397,33 @@ Item {
                 anchors.fill: parent
                 visible: current
                 asynchronous: true
-                onWantedChanged: {
+                // A tab is built when it is first wanted and let go when the page moves to another
+                // instance. One that is still being built is left to finish first: taking it away half
+                // made upsets the engine.
+                function settle() {
                     if (wanted && status === Loader.Null)
                         setSource(page.tabSources[key], { host: page })
-                    else if (!wanted && status !== Loader.Null)
+                    else if (!wanted && status === Loader.Ready)
+                        Qt.callLater(release)
+                }
+
+                function release() {
+                    if (!wanted && status === Loader.Ready)
                         source = ""
                 }
+
+                onWantedChanged: settle()
+                onStatusChanged: settle()
                 onCurrentChanged: if (current) enter.restart()
-                onLoaded: if (current) item.forceActiveFocus()
+                onLoaded: {
+                    if (current)
+                        item.forceActiveFocus()
+                    // Lists get their rows a turn after the tab is finished, never while it is being built.
+                    Qt.callLater(() => {
+                        if (slot.item && slot.item.built !== undefined)
+                            slot.item.built = true
+                    })
+                }
 
                 NumberAnimation {
                     id: enter
@@ -390,10 +463,11 @@ Item {
             onPicked: key => page.openTab(key)
             tabs: [
                 { key: "overview", label: qsTr("Overview") },
-                { key: "content", label: qsTr("Content"), count: info.content.loading ? undefined : Number(info.content.items.length).toLocaleString(Qt.locale(), "f", 0) },
-                { key: "worlds", label: qsTr("Worlds"), count: info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
-                { key: "servers", label: qsTr("Servers"), count: info.servers.all.length > 0 ? info.servers.all.length : undefined },
-                { key: "screenshots", label: qsTr("Screenshots"), count: info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
+                // A count shows once its list speaks for this instance, never the one left over from the last.
+                { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
+                { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
+                { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
+                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }
             ]
@@ -413,6 +487,9 @@ Item {
         onOpenTab: key => page.openTab(key)
         onRenameRequested: page.rename()
         onPersonalizeRequested: page.personalize()
+        onChangeGameRequested: page.changeGame("")
+        onDuplicateRequested: page.duplicate()
+        onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
     }
@@ -430,6 +507,46 @@ Item {
         shots: info.screenshots
     }
 
+    component LazyDialog: Loader {
+        property var pending: null
+        active: false
+        onLoaded: {
+            if (pending)
+                pending(item)
+            pending = null
+        }
+    }
+
+    LazyDialog {
+        id: gameDialog
+        sourceComponent: InstanceGameDialog {
+            game: info.game
+        }
+    }
+    LazyDialog {
+        id: duplicateDialog
+        sourceComponent: InstanceDuplicateDialog {
+            transfer: info.transfer
+            onCopied: made => {
+                if (!made) {
+                    App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
+                    return
+                }
+                page.madeCopy = made
+                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "instance.openCopy")
+            }
+        }
+    }
+    LazyDialog {
+        id: exportDialog
+        sourceComponent: InstanceExportDialog {
+            transfer: info.transfer
+        }
+    }
+
+    // The copy the last duplicate made, for the Open button of its message.
+    property var madeCopy: null
+
     InstanceConfirm {
         id: confirmer
     }
@@ -439,6 +556,8 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith("instance.undo:"))
                 page.takeUndo(actionKey)
+            else if (actionKey === "instance.openCopy" && page.madeCopy)
+                page.navigate("instance", { id: page.madeCopy.instanceId })
         }
     }
 

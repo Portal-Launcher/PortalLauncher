@@ -17,24 +17,48 @@ FocusScope {
     readonly property var content: host.detail.content
     readonly property var sharing: host.detail.sharing
     readonly property bool member: inst !== null && inst.shareRole === "member"
-    // The mod whose update the crash began after, when the history can undo it.
-    readonly property var culprit: crash !== null && crash.culprit.length > 0 ? content.find(crash.culprit) : null
-    readonly property bool canUndoUpdate: culprit !== null && !member && culprit.previousVersion.length > 0 && culprit.lastUpdated > 0 && culprit.lastUpdated < crash.when
     // The last set that closed the game cleanly, and what going back to it would change.
-    readonly property var lastGood: crash !== null && content.items.length > 0 ? content.lastGoodBefore(crash.when) : null
-    readonly property var goodDiff: lastGood ? content.snapshotDiff(lastGood) : []
-    // The one action most likely to help: undo the update the crash began after, else turn the suspect off, else look at the log.
-    readonly property var recommended: {
-        if (canUndoUpdate)
-            return { key: "undo", icon: "undo-2", label: qsTr("Undo the %1 update").arg(culprit.name), run: () => tab.host.undoModUpdate(tab.culprit) }
-        if (crash !== null && crash.fixLabel.length > 0)
-            return { key: "fix", icon: "wrench", label: crash.fixLabel, run: () => tab.health.fix("crash") }
-        return { key: "log", icon: "scroll-text", label: qsTr("Show in the log"), run: () => tab.showCrash() }
+    readonly property var lastGood: health.lastGood
+    readonly property var goodDiff: health.lastGoodDiff
+    // Every way out of the crash, best first. What the launcher can do itself comes ranked from
+    // the health checks (undo the update it began after, go back to the last working set, turn
+    // the suspect off); reading the log is what is left when it can do nothing.
+    readonly property var ways: {
+        const out = []
+        if (crash === null)
+            return out
+        for (const a of health.crashActions) {
+            out.push({
+                key: a.key,
+                icon: a.icon,
+                label: a.key === "goBack" && lastGood ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(lastGood.when)) : a.label,
+                enabled: true
+            })
+        }
+        if (out.length === 0 || log.crashLine >= 0)
+            out.push({ key: "log", icon: "scroll-text", label: out.length === 0 ? qsTr("Show in the log") : qsTr("Show it in the log"), enabled: true })
+        if (member && host.detail.has("tellOwner"))
+            out.push({ key: "tellOwner", icon: sharing.ownerTold ? "check" : "send", label: sharing.ownerTold ? qsTr("Told %1").arg(sharing.ownerName) : qsTr("Tell the owner"), enabled: !sharing.ownerTold })
+        if (host.detail.has("hunt"))
+            out.push({ key: "hunt", icon: "search", label: qsTr("Find the mod by elimination"), enabled: true })
+        return out
     }
-    readonly property int otherWays: (recommended.key === "undo" && crash !== null && crash.fixLabel.length > 0 ? 1 : 0)
-                                     + (recommended.key !== "log" && log.crashLine >= 0 ? 1 : 0)
-                                     + (member && host.detail.has("tellOwner") ? 1 : 0)
-                                     + (host.detail.has("hunt") ? 1 : 0)
+    // The one the banner offers as its main action; the rest sit under "Other ways".
+    readonly property var recommended: ways.length > 0 ? ways[0] : { key: "", icon: "", label: "", enabled: false }
+    readonly property var otherWays: ways.slice(1)
+
+    function take(key) {
+        switch (key) {
+        case "log": showCrash(); break
+        case "tellOwner": sharing.tellOwner(); break
+        case "hunt": host.startHunt(); break
+        default: host.runCrashAction(key)
+        }
+    }
+
+    function probe() {
+        return { recommended: recommended.key, recommendedLabel: recommended.label, others: otherWays.map(w => w.key), crash: crash !== null }
+    }
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     property bool follow: true
@@ -122,6 +146,10 @@ FocusScope {
     // The log is only read while this tab exists and the page is on screen.
     readonly property bool reading: host.active
     onReadingChanged: log.active = reading
+    // Set by the page once the tab is finished: it is built in the background, and lines that
+    // leave while a row is half made would be torn out from under it.
+    property bool built: false
+    onBuiltChanged: if (built) toEnd()
     Component.onCompleted: {
         log.active = reading
         toEnd()
@@ -182,9 +210,9 @@ FocusScope {
         anchors.fill: parent
         visible: tab.log.lines.count > 0
         topMargin: tab.host.fullInset + tab.barHeight + 8
-        model: tab.log.lines
+        model: tab.built ? tab.log.lines : null
         reuseItems: true
-        cacheBuffer: 200
+        cacheBuffer: 0
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false
@@ -400,12 +428,12 @@ FocusScope {
                         iconName: tab.recommended.icon
                         text: tab.recommended.label
                         busy: tab.health.fixing === "crash"
-                        onClicked: tab.recommended.run()
+                        onClicked: tab.take(tab.recommended.key)
                     }
                     Button {
                         id: otherButton
                         objectName: "crashOther"
-                        visible: tab.otherWays > 0
+                        visible: tab.otherWays.length > 0
                         size: "sm"
                         variant: "ghost"
                         text: qsTr("Other ways")
@@ -414,63 +442,34 @@ FocusScope {
 
                         Menu {
                             id: otherMenu
-                            width: 280
-                            MenuItem {
-                                objectName: "crashTurnOff"
-                                visible: tab.recommended.key === "undo" && tab.crash !== null && tab.crash.fixLabel.length > 0
-                                height: visible ? implicitHeight : 0
-                                text: tab.crash ? tab.crash.fixLabel : ""
-                                iconName: "wrench"
-                                onTriggered: tab.health.fix("crash")
-                            }
-                            MenuItem {
-                                visible: tab.recommended.key !== "log" && tab.log.crashLine >= 0
-                                height: visible ? implicitHeight : 0
-                                text: qsTr("Show it in the log")
-                                iconName: "scroll-text"
-                                onTriggered: tab.showCrash()
-                            }
-                            MenuItem {
-                                objectName: "crashTellOwner"
-                                visible: tab.member && tab.host.detail.has("tellOwner")
-                                height: visible ? implicitHeight : 0
-                                enabled: !tab.sharing.ownerTold
-                                text: tab.sharing.ownerTold ? qsTr("Told %1").arg(tab.sharing.ownerName) : qsTr("Tell the owner")
-                                iconName: tab.sharing.ownerTold ? "check" : "send"
-                                onTriggered: tab.sharing.tellOwner()
-                            }
-                            MenuItem {
-                                objectName: "startHunt"
-                                visible: tab.host.detail.has("hunt")
-                                height: visible ? implicitHeight : 0
-                                text: qsTr("Find the mod by elimination")
-                                iconName: "search"
-                                onTriggered: tab.host.startHunt()
+                            width: 300
+
+                            Instantiator {
+                                model: tab.otherWays
+                                delegate: MenuItem {
+                                    required property var modelData
+                                    objectName: "crashWay-" + modelData.key
+                                    text: modelData.label
+                                    iconName: modelData.icon
+                                    enabled: modelData.enabled
+                                    onTriggered: tab.take(modelData.key)
+                                }
+                                onObjectAdded: (index, object) => otherMenu.insertItem(index, object)
+                                onObjectRemoved: (index, object) => otherMenu.removeItem(object)
                             }
                         }
                     }
                 }
-                Row {
-                    visible: tab.goodDiff.length > 0
-                    topPadding: 4
+                // What going back would change, said next to the action that does it.
+                Label {
+                    objectName: "crashGoBackDetail"
+                    visible: tab.recommended.key === "goBack" && tab.goodDiff.length > 0
                     width: parent.width
-                    spacing: 10
-
-                    Button {
-                        id: goBackButton
-                        objectName: "crashGoBack"
-                        size: "sm"
-                        iconName: "history"
-                        text: tab.lastGood ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(tab.lastGood.when)) : ""
-                        onClicked: tab.host.goBackToGood(tab.lastGood)
-                    }
-                    Label {
-                        anchors.verticalCenter: goBackButton.verticalCenter
-                        width: Math.max(0, parent.width - goBackButton.width - parent.spacing)
-                        text: InstanceWords.diffSummary(tab.goodDiff, 3)
-                        role: "small"
-                        color: Theme.textMuted
-                    }
+                    text: qsTr("That changes %1.").arg(InstanceWords.diffSummary(tab.goodDiff, 3))
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
             }
             Row {
