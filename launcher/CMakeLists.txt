@@ -1537,6 +1537,19 @@ if (Launcher_UI_DRIVER)
     )
 endif()
 
+# The shell's leftovers: what the command palette finds inside instances, and exporting from the library.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    palette/ExportRules.cpp
+    palette/ExportRules.h
+    palette/PaletteIndex.cpp
+    palette/PaletteIndex.h
+    ui/shell/LibraryJobs.cpp
+    ui/shell/LibraryJobs.h
+    ui/shell/ShellPalette.cpp
+    ui/shell/ShellPalette.h
+)
+
 if (NOT Apple)
     set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}

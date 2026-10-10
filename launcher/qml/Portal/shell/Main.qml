@@ -28,7 +28,7 @@ Item {
     // The instance page was asked for an instance that does not exist (any more).
     readonly property bool instanceGone: {
         Library.revision
-        return page === "instance" && available("instance") && pageArgs.id !== undefined && Library.byId(pageArgs.id) === null
+        return Library.loaded && page === "instance" && available("instance") && pageArgs.id !== undefined && Library.byId(pageArgs.id) === null
     }
 
     readonly property bool compactSidebar: !sidebarPinnedOpen || width < 1040
@@ -74,14 +74,36 @@ Item {
             pages.focusPage(page)
     }
 
-    // Ctrl+N and the palette: the same dialog as the Library's own button.
-    function newInstance() {
+    // Ctrl+N, the palette, the Library's button and "Duplicate" all open the one create
+    // dialog, over whatever page is showing. It is built the first time it is asked for.
+    function newInstance(preset) {
         if (!available("library")) {
             App.openLegacy("create")
             return
         }
-        go("library")
-        pages.whenReady("library", item => item.create("create"))
+        if (creator.item) {
+            creator.item.start(preset || {})
+        } else {
+            creator.preset = preset || {}
+            creator.active = true
+        }
+    }
+
+    function exportInstance(instance) {
+        if (exporter.item) {
+            exporter.item.show(instance)
+        } else {
+            exporter.target = instance
+            exporter.active = true
+        }
+    }
+
+    // The accounts section of Settings, or the older dialog while that page is not there.
+    function showAccounts() {
+        if (available("settings"))
+            go("settings", { section: "accounts" })
+        else
+            App.openLegacy("accounts")
     }
 
     function go(name, args) {
@@ -190,12 +212,34 @@ Item {
         function onRemoveFailed(name) {
             App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
         }
+        function onUndoFailed(name) {
+            App.toast("error", qsTr("%1 could not be brought back").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
+        }
     }
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
             if (actionKey === "library.undoRemove")
                 Library.undoRemove()
+            else if (actionKey.startsWith("library.reveal:"))
+                LibraryJobs.reveal(actionKey.slice(15))
+        }
+    }
+    Connections {
+        target: LibraryFlow
+        function onCreateRequested(preset) {
+            shell.newInstance(preset)
+        }
+        function onExportRequested(instance) {
+            shell.exportInstance(instance)
+        }
+    }
+    // An export can outlive its dialog (Stop is the only way to end it early), so the
+    // result is said here.
+    Connections {
+        target: exporter.active ? LibraryJobs : null
+        function onExported(name, path) {
+            App.toastAction("success", qsTr("%1 was exported").arg(name), path, qsTr("Show in folder"), "library.reveal:" + path)
         }
     }
 
@@ -212,7 +256,7 @@ Item {
         compact: shell.compactSidebar
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)
-        onAccountRequested: App.openLegacy("accounts")
+        onAccountRequested: shell.showAccounts()
     }
 
     // The top bar and the page are placed for the width the sidebar is going to
@@ -222,7 +266,6 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
-        toasting: toasts.showing
         canGoBack: shell.trailIndex > 0
         canGoForward: shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
@@ -412,7 +455,7 @@ Item {
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
-                            item.createRequested.connect(how => how === "browse" && shell.available("discover") ? shell.go("discover", { type: "modpack" }) : App.openLegacy(how))
+                            item.createRequested.connect(how => how === "create" ? shell.newInstance() : how === "browse" && shell.available("discover") ? shell.go("discover", { type: "modpack" }) : App.openLegacy(how))
                         if (item.navigate)
                             item.navigate.connect((name, args) => shell.go(name, args))
                         if (item.backRequested)
@@ -505,10 +548,33 @@ Item {
         laneX: topBar.x + topBar.laneX
         laneY: topBar.y + 4
         laneWidth: topBar.laneWidth
+        laneHeight: topBar.height - 8
     }
 
     DeleteForGoodDialog {
         id: forGood
+    }
+
+    Loader {
+        id: creator
+        property var preset: ({})
+        active: false
+        sourceComponent: CreateInstanceDialog {
+            onCreated: instance => {
+                const library = pages.itemFor("library")
+                if (library)
+                    library.selected = instance
+                App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
+            }
+        }
+        onLoaded: item.start(preset)
+    }
+    Loader {
+        id: exporter
+        property var target: null
+        active: false
+        sourceComponent: ExportDialog {}
+        onLoaded: item.show(target)
     }
 
     CommandPalette {
@@ -516,6 +582,7 @@ Item {
         onNavigate: (name, args) => shell.go(name, args)
         onOpenInstance: instance => shell.openInstance(instance)
         onNewInstanceRequested: shell.newInstance()
+        onAccountsRequested: shell.showAccounts()
     }
 
     // Sharing dialogs and friend notifications, reachable from any page.
@@ -524,6 +591,8 @@ Item {
         anchors.fill: parent
         z: 49
         active: shell.available("friends")
+        // Built after the first frame: nothing in it is needed to draw the window.
+        asynchronous: true
         source: active ? "../friends/FriendsOverlay.qml" : ""
         onLoaded: item.navigate.connect((name, args) => shell.go(name, args))
     }
@@ -544,6 +613,14 @@ Item {
             if (!commander.warming)
                 onboarding.item.paletteOpened()
         }
+    }
+
+    // Scripted runs only (see lab): never running otherwise.
+    Timer {
+        id: gcStorm
+        interval: 2
+        repeat: true
+        onTriggered: gc()
     }
 
     // Where the keyboard is: the item, whether it is inside the page that is open, and whether it is on screen.
@@ -591,6 +668,45 @@ Item {
         case "covers": Library.coversReady = c.on; break
         case "sidebar": sidebarPinnedOpen = c.open; break
         case "palette": c.open ? commander.summon() : commander.close(); break
+        case "paletteFind": return JSON.stringify(commander.results.map(r => ({ section: r.section, title: r.title, hint: r.hint })))
+        case "newInstance": newInstance(c.preset); break
+        case "duplicate": LibraryFlow.duplicate(Library.byId(c.id)); break
+        case "export": LibraryFlow.exportInstance(Library.byId(c.id)); break
+        case "create": {
+            // Sets the open create dialog's fields and can press its button.
+            const d = creator.item
+            if (!d)
+                return "{}"
+            for (const key of Object.keys(c.set || {}))
+                d[key] = c.set[key]
+            if (c.sourceId !== undefined)
+                d.source = Library.byId(c.sourceId)
+            if (c.pickFile)
+                d.file = LibraryJobs.choosePackFile()
+            if (c.submit)
+                d.submit()
+            return JSON.stringify({ advanced: d.advanced, from: d.from, builds: d.builds.length, loaderVersion: d.loaderVersion, canCreate: d.canCreate, error: d.error, waiting: d.waiting, visible: d.visible })
+        }
+        case "exportRun": {
+            const d = exporter.item
+            if (!d)
+                return "{}"
+            for (const key of Object.keys(c.set || {}))
+                d[key] = c.set[key]
+            if (c.submit)
+                d.submit()
+            return JSON.stringify({ format: d.format, busy: d.busy, error: d.error, visible: d.visible, formats: d.formats })
+        }
+        case "accounts": showAccounts(); break
+        // Collects garbage every few milliseconds, so anything that only survives by luck shows itself.
+        case "gcstorm": gcStorm.running = c.on !== false; break
+        // One whole collection, and how many milliseconds it took.
+        case "gc": {
+            const before = Date.now()
+            gc()
+            return String(Date.now() - before)
+        }
+        case "libraryState": return JSON.stringify({ loaded: Library.loaded, count: Library.count, creating: Library.creating, exporting: exporter.active ? LibraryJobs.exporting : false })
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
         case "launch": Library.launch(Library.all[c.index], c.target); break
@@ -601,6 +717,7 @@ Item {
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
         case "where": return JSON.stringify({ page: page, pages: App.pages })
+        case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "prop": {
             const name = page

@@ -48,6 +48,9 @@ class Catalog : public QObject {
     // [{ loader, version, available, why }], Vanilla first. `version` is the
     // build that would be installed, `why` says what is missing when it is not available.
     Q_INVOKABLE QVariantList loadersFor(const QString& mcVersion) const;
+    // Every build of `loader` that can go with `mcVersion`, the one that would be picked
+    // first, then newest first: [{ version, recommended, date }]. Empty for Vanilla.
+    Q_INVOKABLE QVariantList loaderBuilds(const QString& loader, const QString& mcVersion) const;
     // Fetches every list again, for the "try again" after a failure.
     Q_INVOKABLE void reload();
     Q_INVOKABLE QStringList loaderVersions(const QString& loader, const QString& mcVersion) const;

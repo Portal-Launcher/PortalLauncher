@@ -15,6 +15,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QThread>
 #include <QTimer>
 #include <QVariantAnimation>
 #include <QWheelEvent>
@@ -36,6 +37,9 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+// After windows.h, which it needs.
+#include <dbghelp.h>
+#pragma comment(lib, "dbghelp.lib")
 #endif
 
 namespace Portal {
@@ -88,6 +92,104 @@ qint64 processAgeMs()
 
 std::atomic<bool> g_finished{ false };
 
+#ifdef Q_OS_WIN
+// A hidden run that crashes leaves nothing to look at: no window, no dialog, and
+// on a machine without a debugger no dump either. This writes where it died into
+// crash.txt next to the results: the fault, then the stack, each frame as module,
+// offset into it and the nearest name the system can find (the launcher has no
+// symbols of its own in a release build, so its frames are offsets to look up in
+// a linker map).
+LONG WINAPI writeCrash(EXCEPTION_POINTERS* info)
+{
+    static std::atomic<bool> once{ false };
+    if (once.exchange(true))
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    const QByteArray path = QDir(qEnvironmentVariable("PORTAL_UI_OUT")).filePath(QStringLiteral("crash.txt")).toLocal8Bit();
+    FILE* out = nullptr;
+    if (fopen_s(&out, path.constData(), "w") != 0 || !out)
+        out = stderr;
+
+    const HANDLE process = GetCurrentProcess();
+    SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+    SymInitialize(process, nullptr, TRUE);
+
+    auto describe = [process, out](DWORD64 address) {
+        char module[MAX_PATH] = "?";
+        HMODULE handle = nullptr;
+        DWORD64 base = 0;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(address), &handle) &&
+            handle) {
+            GetModuleFileNameA(handle, module, MAX_PATH);
+            base = reinterpret_cast<DWORD64>(handle);
+        }
+        const char* name = strrchr(module, '\\');
+        char buffer[sizeof(SYMBOL_INFO) + 512] = {};
+        auto* symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
+        symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+        symbol->MaxNameLen = 511;
+        DWORD64 displacement = 0;
+        if (SymFromAddr(process, address, &displacement, symbol))
+            fprintf(out, "  %s+0x%llx  %s+0x%llx\n", name ? name + 1 : module, address - base, symbol->Name, displacement);
+        else
+            fprintf(out, "  %s+0x%llx\n", name ? name + 1 : module, address - base);
+    };
+
+    const EXCEPTION_RECORD* record = info->ExceptionRecord;
+    fprintf(out, "exception 0x%08lx at\n", record->ExceptionCode);
+    describe(reinterpret_cast<DWORD64>(record->ExceptionAddress));
+    if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2)
+        fprintf(out, "%s address 0x%llx\n", record->ExceptionInformation[0] == 1 ? "writing" : "reading",
+                static_cast<unsigned long long>(record->ExceptionInformation[1]));
+    fprintf(out, "thread %lu (the main thread is %s)\nstack\n", GetCurrentThreadId(),
+            QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread() ? "this one" : "another");
+
+#ifdef _M_X64
+    CONTEXT context = *info->ContextRecord;
+    STACKFRAME64 frame = {};
+    frame.AddrPC.Offset = context.Rip;
+    frame.AddrPC.Mode = AddrModeFlat;
+    frame.AddrFrame.Offset = context.Rbp;
+    frame.AddrFrame.Mode = AddrModeFlat;
+    frame.AddrStack.Offset = context.Rsp;
+    frame.AddrStack.Mode = AddrModeFlat;
+    for (int i = 0; i < 48; i++) {
+        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, GetCurrentThread(), &frame, &context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
+            break;
+        if (frame.AddrPC.Offset == 0)
+            break;
+        describe(frame.AddrPC.Offset);
+    }
+#endif
+    fflush(out);
+    if (out != stderr)
+        fclose(out);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+#endif
+
+// Leaves at once, whatever the other threads are doing. A plain _Exit still runs
+// every library's unload code on Windows, and that can wait for ever on a lock held
+// by a thread that was stopped in the middle of its work (the render thread, an
+// image loader), which is how a run that was over used to hang now and then.
+[[noreturn]] void leaveNow(int code)
+{
+#ifdef Q_OS_WIN
+    TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
+#endif
+    std::_Exit(code);
+}
+
+// The same from a thread of its own, so it does not depend on an event loop that
+// may never run again (the program is on its way out) or is stuck in a dialog.
+void leaveAfter(int ms, int code)
+{
+    std::thread([ms, code] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+        leaveNow(code);
+    }).detach();
+}
+
 int timeoutSeconds()
 {
     bool ok = false;
@@ -105,11 +207,13 @@ void writeResultsFile(const QJsonObject& doc)
 
 }  // namespace
 
-void UiDriver::FrameLog::begin()
+void UiDriver::FrameLog::begin(bool withEdges)
 {
     QMutexLocker lock(&mutex);
     stamps.clear();
     recording = true;
+    edges = withEdges;
+    began = clock.nsecsElapsed();
 }
 
 int UiDriver::FrameLog::count()
@@ -125,7 +229,14 @@ QJsonObject UiDriver::FrameLog::end(double refreshHz)
     {
         QMutexLocker lock(&mutex);
         recording = false;
-        copy = stamps;
+        if (edges) {
+            copy.reserve(stamps.size() + 2);
+            copy.push_back(began);
+            copy.insert(copy.end(), stamps.begin(), stamps.end());
+            copy.push_back(clock.nsecsElapsed());
+        } else {
+            copy = stamps;
+        }
     }
     QJsonObject out;
     if (copy.size() < 3)
@@ -185,6 +296,9 @@ bool UiDriver::requested()
 void UiDriver::guardWidgets(QObject* application)
 {
     application->installEventFilter(new WidgetGuard(application));
+#ifdef Q_OS_WIN
+    SetUnhandledExceptionFilter(writeCrash);
+#endif
 
     // The driver's own timeout only starts once the window has loaded. Until then a
     // dialog nobody can answer (a wizard, a message box) would hold the run forever,
@@ -204,14 +318,11 @@ void UiDriver::guardWidgets(QObject* application)
                                       { "timedOut", true },
                                       { "qmlWarnings", QJsonArray{ QStringLiteral("The run did not finish in time; the window had not loaded or a dialog was waiting for an answer.") } },
                                       { "openWindows", windows } });
-        std::_Exit(2);
+        leaveNow(2);
     });
     // Should the event loop itself be stuck, a thread ends the process. A run that
     // finishes is gone long before it wakes up.
-    std::thread([seconds] {
-        std::this_thread::sleep_for(std::chrono::seconds(seconds + 20));
-        std::_Exit(2);
-    }).detach();
+    leaveAfter((seconds + 20) * 1000, 2);
 }
 
 void UiDriver::finishAfterFallback(const QString& reason)
@@ -224,9 +335,10 @@ void UiDriver::finishAfterFallback(const QString& reason)
                                   { "qmlWarnings", QJsonArray() } });
     // From inside the event loop, so it also works when the fall back happens before the loop has started.
     // The classic window can be holding a dialog nobody will answer, which a plain exit does not get
-    // out of, so a script that is over leaves for good a moment later.
+    // out of, and once the loop has returned no timer of ours fires any more, so a script that is
+    // over leaves for good a moment later from a thread of its own.
     QTimer::singleShot(0, qApp, [] { QCoreApplication::exit(3); });
-    QTimer::singleShot(1500, qApp, [] { std::_Exit(3); });
+    leaveAfter(1500, 3);
 }
 
 UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
@@ -446,11 +558,22 @@ void UiDriver::next()
         });
     } else if (what == "frames") {
         // Frame pacing for `ms` of whatever is already moving.
-        m_frames.begin();
+        m_frames.begin(step.contains("then"));
         m_window->update();
         auto* ticker = new QTimer(m_window);
         connect(ticker, &QTimer::timeout, m_window, [this] { m_window->update(); });
         ticker->start(1);
+        // `then` is a call or a key pressed a moment in, so what it costs shows up as a long frame.
+        if (step.contains("then")) {
+            QTimer::singleShot(60, m_window, [this, then = step["then"].toObject()] {
+                if (then["do"].toString() == "key") {
+                    QTest::keySequence(m_window, QKeySequence(then["keys"].toString()));
+                } else {
+                    QVariant ret;
+                    QMetaObject::invokeMethod(m_window, "lab", Q_RETURN_ARG(QVariant, ret), Q_ARG(QVariant, then.toVariantMap()));
+                }
+            });
+        }
         QTimer::singleShot(step["ms"].toInt(1000), m_window, [this, step, ticker, proceed] {
             ticker->deleteLater();
             note(step, m_frames.end(refresh()));
@@ -554,7 +677,7 @@ void UiDriver::finish(bool timedOut)
     // The scene is gone before the process ends, but a dialog that is open would
     // keep a plain quit from returning, so a run that timed out leaves for good.
     if (timedOut)
-        QTimer::singleShot(2000, [] { std::_Exit(2); });
+        leaveAfter(2000, 2);
     QCoreApplication::exit(timedOut ? 2 : 0);
 }
 

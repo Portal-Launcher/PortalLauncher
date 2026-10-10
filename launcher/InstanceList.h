@@ -103,6 +103,15 @@ class InstanceList : public QAbstractListModel {
     int count() const { return static_cast<int>(m_instances.size()); }
 
     InstListError loadList();
+    /// The first load for an interface that wants to be on screen before it. The folders are
+    /// walked on another thread, and once releaseLoading() has been called the instances
+    /// come in a few at a time, each turn of the event loop, ending with loaded().
+    void loadListLater();
+    void releaseLoading();
+    /// Whatever loadListLater() has not brought in yet is loaded now, in one go.
+    void finishLoading();
+    /// False from loadListLater() until every instance it found is in the list.
+    bool isLoaded() const { return !m_stepping; }
     void saveNow();
 
     /* O(n) */
@@ -180,6 +189,8 @@ class InstanceList : public QAbstractListModel {
     void instancesChanged();
     void instanceSelectRequest(QString instanceId);
     void groupsChanged(QSet<QString> groups);
+    /// The load that loadListLater() started is complete.
+    void loaded();
 
    public slots:
     void on_InstFolderChanged(const Setting& setting, QVariant value);
@@ -200,6 +211,19 @@ class InstanceList : public QAbstractListModel {
     void saveGroupList();
     QList<InstanceId> discoverInstances();
     std::unique_ptr<BaseInstance> loadInstance(const InstanceId& id);
+
+    /// What walking the instance folders finds. Reads the disk only, so it may run on any thread.
+    struct Discovery {
+        QStringList dirs;
+        QList<InstanceId> ids;
+        QHash<InstanceId, QString> roots;
+    };
+    static Discovery scanInstanceDirs(const QStringList& dirs, bool log);
+    QList<InstanceId> adoptDiscovery(const Discovery& found);
+    InstListError applyDiscovered(const QList<InstanceId>& ids, bool log);
+    void scanLater();
+    void scanArrived(const Discovery& found);
+    void loadStep();
 
     void increaseGroupCount(const QString& group);
     void decreaseGroupCount(const QString& group);
@@ -226,6 +250,15 @@ class InstanceList : public QAbstractListModel {
     QSet<InstanceId> instanceSet;
     bool m_groupsLoaded = false;
     bool m_instancesProbed = false;
+
+    // loadListLater(): the ids still to load, and whether the interface has said go.
+    QList<InstanceId> m_stepQueue;
+    bool m_stepping = false;
+    bool m_stepReleased = false;
+    bool m_stepScanned = false;
+    // A walk of the folders is running on another thread; another was asked for meanwhile.
+    bool m_scanRunning = false;
+    bool m_scanAgain = false;
 
     QStack<TrashHistoryItem> m_trashHistory;
 };

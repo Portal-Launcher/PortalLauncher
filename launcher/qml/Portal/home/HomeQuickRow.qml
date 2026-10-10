@@ -227,6 +227,7 @@ HomeRow {
                 Spinner {
                     size: 12
                     color: Theme.textDim
+                    calm: true
                     running: parent.visible
                     anchors.verticalCenter: parent.verticalCenter
                 }

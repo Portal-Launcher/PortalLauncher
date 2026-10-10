@@ -32,6 +32,28 @@ class SkinList : public QAbstractListModel {
     explicit SkinList(QObject* parent, QString path, MinecraftAccountPtr acct);
     virtual ~SkinList() { save(); };
 
+    // Reading the folder decodes every picture in it, which with a couple of hundred skins
+    // is too long to hold a window up for. These let it be done somewhere else:
+    // readFolder() only touches files and may run on any thread, and a list made with
+    // Deferred reads nothing until adopt() hands it what readFolder() found.
+    struct AccountSkin {
+        QString profileName;
+        QString url;
+        QByteArray data;
+        QString variant;
+        QString cape;
+    };
+    struct Listing {
+        QList<SkinModel> skins;
+        bool needsSave = false;
+    };
+    struct Deferred {};
+    SkinList(QObject* parent, MinecraftAccountPtr acct, Deferred);
+    static AccountSkin accountSkinOf(const MinecraftAccountPtr& acct);
+    static Listing readFolder(const QString& path, const AccountSkin& account);
+    void adopt(const QString& path, const Listing& listing);
+    bool isAdopted() const { return m_adopted; }
+
     int getSkinIndex(const QString& key) const;
 
     virtual QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
@@ -74,6 +96,8 @@ class SkinList : public QAbstractListModel {
    private:
     shared_qobject_ptr<QFileSystemWatcher> m_watcher;
     bool m_isWatching;
+    // False only for a Deferred list that has not been given its folder yet.
+    bool m_adopted = true;
     QList<SkinModel> m_skinList;
     QDir m_dir;
     MinecraftAccountPtr m_acct;

@@ -105,12 +105,12 @@ Item {
             MenuItem {
                 text: qsTr("Duplicate")
                 iconName: "copy"
-                onTriggered: App.openLegacy("copy", actions.instance.instanceId)
+                onTriggered: LibraryFlow.duplicate(actions.instance)
             }
             MenuItem {
                 text: qsTr("Export")
                 iconName: "package"
-                onTriggered: App.openLegacy("export", actions.instance.instanceId)
+                onTriggered: LibraryFlow.exportInstance(actions.instance)
             }
             MenuSeparator {}
             MenuItem {

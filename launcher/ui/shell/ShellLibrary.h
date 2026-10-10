@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
@@ -29,10 +30,16 @@ class Library : public ItemSource {
     Q_PROPERTY(QVariantList groups READ groups NOTIFY changed)
     Q_PROPERTY(QVariantList pinned READ pinned NOTIFY changed)
     Q_PROPERTY(QVariantList running READ running NOTIFY runningChanged)
+    // The instances with an update waiting. Worked out here: walking a big library from the
+    // interface every time something changes is what made a delete stutter.
+    Q_PROPERTY(QVariantList updates READ updates NOTIFY changed)
     Q_PROPERTY(int count READ count NOTIFY changed)
     Q_PROPERTY(int totalPlaytime READ totalPlaytime NOTIFY changed)
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(bool creating READ creating NOTIFY creatingChanged)
+    // False while the instances are still coming in after the window opened. Until it is
+    // true an empty library only means "not read yet".
+    Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -43,10 +50,12 @@ class Library : public ItemSource {
     QVariantList groups() const override;
     QVariantList pinned() const;
     QVariantList running() const;
+    QVariantList updates() const;
     int count() const { return static_cast<int>(m_items.size()); }
     int totalPlaytime() const;
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
+    bool loaded() const;
 
     const QList<InstanceItem*>& instances() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
@@ -80,6 +89,8 @@ class Library : public ItemSource {
     // Deletes for good. Only for after the person has been asked.
     Q_INVOKABLE void removeForGood(QObject* instance);
     Q_INVOKABLE void undoRemove();
+    // Scripted runs never start the game; this is what the last request to start it asked for.
+    Q_INVOKABLE QVariantMap lastLaunch() const { return m_scriptedLaunch; }
     Q_INVOKABLE void setGroup(QObject* instance, const QString& group);
     Q_INVOKABLE void rename(QObject* instance, const QString& name);
     Q_INVOKABLE void setIcon(QObject* instance, const QUrl& icon);
@@ -91,6 +102,11 @@ class Library : public ItemSource {
     Q_INVOKABLE void openFolder(QObject* instance);
     // spec: { name, mcVersion, loader, loaderVersion, icon, group }. Runs in
     // the background; `creating` is true until it ends in `created` or `createFailed`.
+    // What the dialog's advanced part adds:
+    //   memoryMb   the most memory the game may take, 0 to follow the launcher's setting
+    //   from       "instance" to start as a copy of `sourceId` (copyWorlds says whether its
+    //              worlds come along), or "file" to start from the pack or exported instance
+    //              at `file`. The game version and loader then come from the source.
     Q_INVOKABLE void create(const QVariantMap& spec);
 
     // InstanceItem tells us when it starts or stops being busy.
@@ -107,12 +123,20 @@ class Library : public ItemSource {
     // The recycle bin would not take the instance, so it is still there.
     void removeBlocked(const QString& instanceId, const QString& name);
     void removeFailed(const QString& name);
+    // The recycle bin did not give the instance back.
+    void undoFailed(const QString& name);
+    void loadedChanged();
 
    private:
+    struct Leaving;
     void rebuild();
+    void rowsArrived();
+    void takeAway(InstanceItem* item, bool forGood);
+    void leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts);
     void touch();
     void touchSoon();
     void finishCreating();
+    void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
 
     Store* m_store;
@@ -125,15 +149,30 @@ class Library : public ItemSource {
     // for giving it back on undo. Matches the launcher's own undo stack.
     struct Trashed {
         QString id;
+        QString name;
+        QString group;
+        QString root;       // where the instance was
+        QString trashPath;  // where the recycle bin put it
+        QList<QPair<QString, QString>> shortcuts;  // (where it was, where it is in the bin)
         Store::Entry entry;
     };
     QList<Trashed> m_trashed;
     QHash<QString, Store::Entry> m_restoring;
+    QHash<QString, QString> m_regroup;
+    // Instances on their way to the recycle bin (or gone for good). Their rows leave at once;
+    // the move itself runs on another thread and the list hears about it afterwards.
+    QSet<QString> m_leaving;
+    // While the instances come in after the window opened, the library fills in a few times a second.
+    QTimer m_fillTimer;
+    QVariantMap m_scriptedLaunch;
     QTimer m_touchTimer;
     QTimer m_detailsTimer;
     int m_revision = 0;
     bool m_creating = false;
     QString m_createdId;
+    // What the instance being made gets once it exists.
+    int m_createMemoryMb = 0;
+    bool m_createFromFile = false;
 };
 
 }  // namespace Portal

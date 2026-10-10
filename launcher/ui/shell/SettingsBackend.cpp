@@ -81,9 +81,9 @@ QString scriptedUpdate()
     return scripted() ? qEnvironmentVariable("PORTAL_UI_UPDATE") : QString();
 }
 
-// The library page does not read these two yet (what a double click does, and which view
-// it opens in), so their rows stay out until it does. See has().
-constexpr bool kLibraryReadsSettings = false;
+// The library page reads these two (what a double click does, and which view it opens
+// in), so their rows are shown. See has().
+constexpr bool kLibraryReadsSettings = true;
 
 // The size the interface was started at. Qt takes it only while no window exists, so it is
 // set once per run, and a change made later waits for the next start.

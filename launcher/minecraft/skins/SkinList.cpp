@@ -20,6 +20,7 @@
 
 #include <QFileInfo>
 #include <QMimeData>
+#include <QSet>
 
 #include "FileSystem.h"
 #include "Json.h"
@@ -65,19 +66,47 @@ void SkinList::stopWatching()
     }
 }
 
-bool SkinList::update()
-{
-    QList<SkinModel> newSkins;
-    m_dir.refresh();
+namespace {
 
-    auto manifestInfo = QFileInfo(m_dir.absoluteFilePath("index.json"));
+void setUp(QDir& dir)
+{
+    dir.setFilter(QDir::Readable | QDir::NoDotAndDotDot | QDir::Files | QDir::Dirs);
+    dir.setSorting(QDir::Name | QDir::IgnoreCase | QDir::LocaleAware);
+}
+
+}  // namespace
+
+SkinList::SkinList(QObject* parent, MinecraftAccountPtr acct, Deferred) : QAbstractListModel(parent), m_acct(acct)
+{
+    setUp(m_dir);
+    m_watcher.reset(new QFileSystemWatcher(this));
+    m_isWatching = false;
+    m_adopted = false;
+    connect(m_watcher.get(), &QFileSystemWatcher::directoryChanged, this, &SkinList::directoryChanged);
+    connect(m_watcher.get(), &QFileSystemWatcher::fileChanged, this, &SkinList::fileChanged);
+}
+
+SkinList::AccountSkin SkinList::accountSkinOf(const MinecraftAccountPtr& acct)
+{
+    const auto& profile = acct->accountData()->minecraftProfile;
+    return { acct->profileName(), profile.skin.url, profile.skin.data, profile.skin.variant, profile.currentCape };
+}
+
+SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& account)
+{
+    Listing out;
+    QList<SkinModel>& newSkins = out.skins;
+    QDir dir(path);
+    setUp(dir);
+
+    auto manifestInfo = QFileInfo(dir.absoluteFilePath("index.json"));
     if (manifestInfo.exists()) {
         try {
             auto doc = Json::requireDocument(manifestInfo.absoluteFilePath(), "SkinList JSON file");
             const auto root = doc.object();
             auto skins = root["skins"].toArray();
             for (auto jSkin : skins) {
-                SkinModel s(m_dir, jSkin.toObject());
+                SkinModel s(dir, jSkin.toObject());
                 if (s.isValid()) {
                     newSkins << s;
                 }
@@ -88,69 +117,97 @@ bool SkinList::update()
     }
 
     bool needsSave = false;
-    const auto& skin = m_acct->accountData()->minecraftProfile.skin;
-    if (!skin.url.isEmpty() && !skin.data.isEmpty()) {
-        QPixmap skinTexture;
+    if (!account.url.isEmpty() && !account.data.isEmpty()) {
+        QImage skinTexture;
         SkinModel* nskin = nullptr;
         for (auto i = 0; i < newSkins.size(); i++) {
-            if (newSkins[i].getURL() == skin.url) {
+            if (newSkins[i].getURL() == account.url) {
                 nskin = &newSkins[i];
                 break;
             }
         }
         if (!nskin) {
-            auto name = m_acct->profileName() + ".png";
-            if (QFileInfo(m_dir.absoluteFilePath(name)).exists()) {
-                name = QUrl(skin.url).fileName() + ".png";
+            auto name = account.profileName + ".png";
+            if (QFileInfo(dir.absoluteFilePath(name)).exists()) {
+                name = QUrl(account.url).fileName() + ".png";
             }
-            auto path = m_dir.absoluteFilePath(name);
-            if (skinTexture.loadFromData(skin.data, "PNG") && skinTexture.save(path)) {
-                SkinModel s(path);
-                s.setModel(skin.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
-                s.setCapeId(m_acct->accountData()->minecraftProfile.currentCape);
-                s.setURL(skin.url);
+            auto skinPath = dir.absoluteFilePath(name);
+            if (skinTexture.loadFromData(account.data, "PNG") && skinTexture.save(skinPath)) {
+                SkinModel s(skinPath);
+                s.setModel(account.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
+                s.setCapeId(account.cape);
+                s.setURL(account.url);
                 newSkins << s;
                 needsSave = true;
             }
         } else {
-            nskin->setCapeId(m_acct->accountData()->minecraftProfile.currentCape);
-            nskin->setModel(skin.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
+            nskin->setCapeId(account.cape);
+            nskin->setModel(account.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
         }
     }
 
-    auto folderContents = m_dir.entryInfoList();
+    // What the index already names is not read a second time.
+    QSet<QString> known;
+    for (const SkinModel& skin : std::as_const(newSkins))
+        known.insert(skin.name());
+
+    auto folderContents = dir.entryInfoList();
     // if there are any untracked files...
     for (QFileInfo entry : folderContents) {
         if (!entry.isFile() || entry.suffix() != "png")
             continue;
+        if (known.contains(entry.completeBaseName()))
+            continue;
 
         SkinModel w(entry.absoluteFilePath());
         if (w.isValid()) {
-            auto add = true;
-            for (auto s : newSkins) {
-                if (s.name() == w.name()) {
-                    add = false;
-                    break;
-                }
-            }
-            if (add) {
-                newSkins.append(w);
-                needsSave = true;
-            }
+            known.insert(w.name());
+            newSkins.append(w);
+            needsSave = true;
         }
     }
     std::sort(newSkins.begin(), newSkins.end(),
               [](const SkinModel& a, const SkinModel& b) { return a.getPath().localeAwareCompare(b.getPath()) < 0; });
+    out.needsSave = needsSave;
+    return out;
+}
+
+void SkinList::adopt(const QString& path, const Listing& listing)
+{
+    QDir new_dir(path);
+    if (!new_dir.exists())
+        FS::ensureFolderPathExists(new_dir.absolutePath());
+    if (m_isWatching)
+        stopWatching();
+    m_dir.setPath(path);
+    m_dir.refresh();
+    m_adopted = true;
     beginResetModel();
-    m_skinList.swap(newSkins);
+    m_skinList = listing.skins;
     endResetModel();
-    if (needsSave)
+    if (listing.needsSave)
+        save();
+    m_isWatching = m_watcher->addPath(m_dir.absolutePath());
+}
+
+bool SkinList::update()
+{
+    if (!m_adopted)
+        return false;
+    m_dir.refresh();
+    Listing listing = readFolder(m_dir.absolutePath(), accountSkinOf(m_acct));
+    beginResetModel();
+    m_skinList.swap(listing.skins);
+    endResetModel();
+    if (listing.needsSave)
         save();
     return true;
 }
 
 void SkinList::directoryChanged(const QString& path)
 {
+    if (!m_adopted)
+        return;
     QDir new_dir(path);
     if (!new_dir.exists())
         if (!FS::ensureFolderPathExists(new_dir.absolutePath()))
@@ -356,6 +413,9 @@ bool SkinList::deleteSkin(const QString& key, bool trash)
 
 void SkinList::save()
 {
+    // A list that was never given its folder has nothing to say about it.
+    if (!m_adopted)
+        return;
     QJsonObject doc;
     QJsonArray arr;
     for (auto s : m_skinList) {

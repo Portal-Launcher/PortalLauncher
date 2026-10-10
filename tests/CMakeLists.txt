@@ -199,3 +199,6 @@ portal_runtime_test(LaunchTimeline)
 portal_runtime_test(Benchmark)
 portal_runtime_test(Bisect)
 portal_runtime_test(Launch)
+
+ecm_add_test(ShellPalette_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ShellPalette)
