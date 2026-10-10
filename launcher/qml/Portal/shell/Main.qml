@@ -850,7 +850,9 @@ Item {
         case "trash": Library.trashWorks = c.on; break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running })
+        // tookMs: from the click to the page standing there whole. warm: the pages and the
+        // palette that are built ahead in quiet moments are all built.
+        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running && commander.warmed && !commander.warming })
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "prop": {

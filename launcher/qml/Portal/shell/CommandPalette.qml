@@ -299,6 +299,17 @@ T.Popup {
                 continue
             actionRows.push({ s: s - (typed ? 0 : ci), title: c.title, hint: c.hint, icon: c.icon, image: "", keys: c.keys, verb: verbRun, altVerb: "", run: c.run, alt: null })
         }
+        // A game that is up can be stopped from here. With nothing typed it leads the actions.
+        for (const inst of Library.running) {
+            const title = qsTr("Stop %1").arg(inst.name)
+            const s = typed ? rank(title.toLowerCase(), words, "quit kill end close exit game running") : 1
+            if (s < 0)
+                continue
+            actionRows.push({
+                s: s, title: title, hint: inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "square", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
+                run: () => Library.stop(inst), alt: null
+            })
+        }
         add(4, qsTr("Actions"), typed ? 6 : 5, actionRows)
 
         if (typed && available("settings")) {
