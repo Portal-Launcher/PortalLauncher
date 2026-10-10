@@ -208,3 +208,6 @@ ecm_add_test(InstanceLeftovers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VER
 
 ecm_add_test(SkinKit_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SkinKit)
+
+ecm_add_test(SettingsPolish_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SettingsPolish)

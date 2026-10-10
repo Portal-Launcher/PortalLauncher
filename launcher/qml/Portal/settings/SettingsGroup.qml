@@ -2,7 +2,8 @@ import QtQuick
 import Portal
 
 // A card of related settings with an optional title above it. Hides itself
-// when a search leaves none of its rows standing.
+// when a search leaves none of its rows standing, or when all of its rows are
+// advanced ones and Advanced settings is off.
 Column {
     id: group
 
@@ -28,9 +29,24 @@ Column {
         return n
     }
 
+    // Stays until the last row has finished leaving, so a group of advanced rows closes with them.
+    readonly property bool live: {
+        for (const child of inner.children) {
+            if (child.isSettingRow && child.reveal > 0)
+                return true
+        }
+        return false
+    }
+
     width: parent ? parent.width : 0
     spacing: 8
-    visible: shownCount > 0
+    visible: live
+    opacity: shownCount > 0 ? 1 : 0
+
+    Behavior on opacity {
+        enabled: SettingsUi.revealing
+        NumberAnimation { duration: Theme.normal }
+    }
 
     Column {
         visible: group.title.length > 0

@@ -4,7 +4,12 @@ import "SettingsText.js" as SettingsText
 
 // One setting: its name, a line on what it does, and the control on the right.
 // Anything too wide for the right side goes in `below`. Give it `store` and
-// `settingKey` and it knows when the value differs from the default.
+// `settingKey` and it knows when the value differs from the default, and
+// whether it is an advanced setting.
+//
+// An advanced row is not on the page while Advanced settings is off. A search
+// or the Changed filter still finds it: it then shows with its mark and one
+// button that switches Advanced settings on and goes to the row in its place.
 FocusScope {
     id: row
 
@@ -23,6 +28,8 @@ FocusScope {
     property int minimumHeight: 56
     // false takes the row out entirely, whatever the search says
     property bool present: true
+    // The store says which of its keys are advanced; a row built by hand says so itself.
+    property bool advanced: store !== null && store.levels !== undefined && settingKey.length > 0 && store.levels[settingKey] === "advanced"
     default property alias control: slot.data
     property alias badges: badgeSlot.data
     property alias lead: leadSlot.data
@@ -30,7 +37,7 @@ FocusScope {
     property alias below: belowSlot.data
 
     readonly property bool isSettingRow: true
-    readonly property bool matches: !SettingsUi.searching || SettingsText.matches(label + " " + description + " " + keywords, SettingsUi.words)
+    readonly property bool matches: !SettingsUi.searching || SettingsText.matches(label + " " + description + " " + keywords + (advanced ? " advanced" : ""), SettingsUi.words)
     readonly property bool changed: {
         if (!store || !store.changedKeys)
             return false
@@ -40,12 +47,17 @@ FocusScope {
         }
         return false
     }
-    readonly property bool shown: present && matches && (!SettingsUi.changedOnly || changed)
+    // Found by a filter while Advanced settings is off: shown, but not editable where it stands.
+    readonly property bool locked: advanced && !SettingsUi.advanced
+    readonly property bool shown: present && matches && (!SettingsUi.changedOnly || changed) && (!advanced || SettingsUi.advanced || SettingsUi.filtering)
     readonly property int textInset: iconName.length > 0 ? 34 : leadSlot.children.length > 0 ? leadSlot.width + 14 : 0
     readonly property bool first: parent !== null && parent.firstShown === row
-    readonly property bool stacked: slot.width > 0 && width - 32 - side.width - 16 < textMinimum
+    readonly property bool stacked: !locked && slot.width > 0 && width - 32 - side.width - 16 < textMinimum
     readonly property bool keyboardInside: activeFocus && Window.activeFocusItem !== null && Window.activeFocusItem.visualFocus === true
     readonly property string markColor: String(Theme.mix(Theme.surface, Theme.accent, Theme.dark ? 0.42 : 0.3))
+    readonly property real fullHeight: Math.max(minimumHeight, (belowSlot.visible && belowSlot.height > 0 ? belowSlot.y + belowSlot.height : head.y + head.height) + 13)
+    // 0 to 1: how far the row has arrived. Only the Advanced settings switch animates it.
+    property real reveal: shown ? 1 : 0
 
     signal resetDone()
 
@@ -62,9 +74,22 @@ FocusScope {
         })
     }
 
+    // A short glow, so the eye finds the row the page just jumped to.
+    function flash() {
+        if (!Theme.reduceMotion)
+            glow.restart()
+    }
+
     width: parent ? parent.width : 0
-    implicitHeight: shown ? Math.max(minimumHeight, (belowSlot.children.length > 0 ? belowSlot.y + belowSlot.height : head.y + head.height) + 13) : 0
-    visible: shown
+    implicitHeight: Math.round(fullHeight * reveal)
+    visible: reveal > 0
+    opacity: reveal
+    clip: reveal < 1
+
+    Behavior on reveal {
+        enabled: row.advanced && SettingsUi.revealing
+        NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+    }
 
     Accessible.role: Accessible.Grouping
     Accessible.name: label
@@ -72,10 +97,10 @@ FocusScope {
 
     HoverHandler {
         id: hover
-        cursorShape: row.toggle !== null && row.toggle.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        cursorShape: row.toggle !== null && row.toggle.enabled && !row.locked ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
     TapHandler {
-        enabled: row.toggle !== null && row.toggle.enabled
+        enabled: row.toggle !== null && row.toggle.enabled && !row.locked
         gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: {
             row.toggle.toggle()
@@ -100,6 +125,23 @@ FocusScope {
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.instant }
+        }
+    }
+
+    Rectangle {
+        id: glowFill
+        anchors.fill: parent
+        anchors.margins: 4
+        radius: Theme.radius
+        color: Theme.accent
+        opacity: 0
+        visible: opacity > 0
+
+        SequentialAnimation {
+            id: glow
+            NumberAnimation { target: glowFill; property: "opacity"; from: 0; to: Theme.dark ? 0.2 : 0.16; duration: Theme.fast }
+            PauseAnimation { duration: 500 }
+            NumberAnimation { target: glowFill; property: "opacity"; to: 0; duration: 700; easing.type: Easing.OutCubic }
         }
     }
 
@@ -137,10 +179,10 @@ FocusScope {
         Column {
             id: textColumn
             x: row.textInset
-            width: (row.stacked || slot.width === 0 ? parent.width : parent.width - side.width - 20) - row.textInset
+            width: (row.stacked || side.width === 0 ? parent.width : parent.width - side.width - 20) - row.textInset
             anchors.verticalCenter: row.stacked ? undefined : parent.verticalCenter
             spacing: 3
-            opacity: row.dim ? 0.5 : 1
+            opacity: row.dim && !row.locked ? 0.5 : 1
 
             Item {
                 width: parent.width
@@ -148,7 +190,7 @@ FocusScope {
 
                 Label {
                     id: labelText
-                    width: Math.min(implicitWidth, parent.width - (badgeSlot.children.length > 0 ? badgeSlot.width + 8 : 0))
+                    width: Math.min(implicitWidth, parent.width - (tail.width > 0 ? tail.width + 7 : 0))
                     anchors.verticalCenter: parent.verticalCenter
                     text: SettingsUi.searching ? SettingsText.mark(row.label, SettingsUi.words, row.markColor, String(Theme.text)) : row.label
                     textFormat: SettingsUi.searching ? Text.RichText : Text.PlainText
@@ -157,10 +199,22 @@ FocusScope {
                     elide: row.labelWrap ? Text.ElideNone : Text.ElideMiddle
                 }
                 Row {
-                    id: badgeSlot
-                    x: labelText.width + 8
+                    id: tail
+                    x: labelText.width + 7
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
+                    spacing: 7
+
+                    Loader {
+                        active: row.advanced
+                        visible: active
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: active ? "SettingsAdvancedMark.qml" : ""
+                    }
+                    Row {
+                        id: badgeSlot
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                    }
                 }
             }
             Label {
@@ -176,6 +230,7 @@ FocusScope {
             }
             Column {
                 id: noteSlot
+                visible: !row.locked
                 width: parent.width
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
@@ -191,6 +246,7 @@ FocusScope {
 
             Row {
                 id: slot
+                visible: !row.locked
                 spacing: 8
                 enabled: !row.dim
                 opacity: row.dim ? 0.5 : 1
@@ -199,7 +255,7 @@ FocusScope {
             // After the control in tab order, before it on screen.
             Loader {
                 id: resetLoader
-                active: row.changed
+                active: row.changed && !row.locked
                 visible: active
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: IconButton {
@@ -210,11 +266,27 @@ FocusScope {
                     onClicked: row.resetToDefault()
                 }
             }
+            // The way to a row a filter found while Advanced settings is off.
+            Loader {
+                active: row.locked && row.shown
+                visible: active
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: Button {
+                    objectName: "showInPlace-" + row.settingKeys.join("-")
+                    size: "sm"
+                    iconName: "wrench"
+                    text: qsTr("Show in place")
+                    tip: qsTr("Turns on Advanced settings and goes to this row")
+                    Accessible.name: qsTr("Turn on Advanced settings and show %1").arg(row.label)
+                    onClicked: SettingsUi.showRow(row)
+                }
+            }
         }
     }
 
     Column {
         id: belowSlot
+        visible: !row.locked
         x: 16 + row.textInset
         y: head.y + head.height + 12
         width: parent.width - 32 - row.textInset

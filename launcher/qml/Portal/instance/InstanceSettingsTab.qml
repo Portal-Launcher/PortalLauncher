@@ -5,17 +5,28 @@ import Portal.Backend
 import "InstanceWords.js" as InstanceWords
 
 // Settings for this instance. Every control applies as you change it.
+//
+// The launcher's settings are defaults: a row here follows them until it is
+// changed, and says which of the two it is. Rows only a guide or a pack author
+// asks for are advanced: they sit in the group they belong to and are there
+// only while Advanced settings is on, the same switch as on the Settings page.
 Item {
     id: tab
 
     property var host: null
     readonly property var inst: host.instance
     readonly property var prefs: host.detail.settings
+    readonly property var parts: prefs.components
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
     readonly property real column: Math.min(host.usable, 780)
+    readonly property bool busy: inst !== null && (inst.running || inst.launching)
 
-    // The advanced rows stay folded away until someone asks for them.
-    property bool advancedOpen: false
+    // Rows find the tab by this, and through it the settings and the undo.
+    readonly property bool isInstanceSettingsTab: true
+
+    function offerUndo(message, undo) {
+        host.offerUndo(message, undo)
+    }
 
     function lab(c) {
         if (c.what === "end")
@@ -23,11 +34,56 @@ Item {
         else if (c.what === "at")
             flick.contentY = flick.originY - flick.topMargin + c.y
         else if (c.what === "advanced")
-            advancedOpen = c.on !== false
+            SettingsUi.setAdvanced(c.on !== false)
         else if (c.what === "env")
             prefs.setEnvironment(c.name, c.value)
         else if (c.what === "jvmArgs")
             prefs.jvmArgs = c.value
+        else if (c.what === "set")
+            prefs.set(c.key, c.value)
+        else if (c.what === "reset")
+            prefs.resetOwn(c.keys)
+        else if (c.what === "show")
+            showObject(c.object)
+        else if (c.what === "pickVersion")
+            versionDialog.show(parts.all.find(p => p.uid === c.uid))
+        else if (c.what === "addEmpty")
+            emptyDialog.open()
+    }
+
+    // Scrolls so that a named thing on the tab is in view, for scripted runs.
+    function showObject(name) {
+        const item = find(groups, name)
+        if (!item)
+            return
+        const y = item.mapToItem(groups, 0, 0).y
+        flick.contentY = flick.originY - flick.topMargin + Math.max(0, y - 80)
+    }
+
+    function find(root, name) {
+        if (root.objectName === name)
+            return root
+        const kids = root.children || []
+        for (let i = 0; i < kids.length; i++) {
+            const hit = find(kids[i], name)
+            if (hit)
+                return hit
+        }
+        return null
+    }
+
+    // What a scripted run asks the tab about itself.
+    function probe() {
+        return {
+            advanced: SettingsUi.advanced,
+            own: Object.keys(prefs.own).filter(k => prefs.own[k] === true),
+            memoryMb: prefs.memoryMb,
+            memoryDefaultMb: prefs.memoryDefaultMb,
+            consoleMode: prefs.consoleMode,
+            joinKind: prefs.joinKind,
+            components: SettingsUi.advanced ? parts.all.map(p => p.uid + "@" + p.version + (p.custom ? "*" : "")) : [],
+            contentHeight: Math.round(flick.contentHeight)
+        }
     }
 
     function megabytes(mb) {
@@ -58,6 +114,8 @@ Item {
         return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
     }
 
+    readonly property var consoleWords: ({ never: qsTr("never"), crash: qsTr("if the game crashes"), always: qsTr("always") })
+
     component Group: Column {
         id: group
 
@@ -65,8 +123,32 @@ Item {
         property string note: ""
         default property alias rows: inner.data
 
-        width: parent.width
+        readonly property int shownCount: {
+            let n = 0
+            for (const child of inner.children) {
+                if (child.isInstanceSettingRow && child.shown)
+                    n++
+            }
+            return n
+        }
+        // Stays until the last row has finished leaving, so a group of advanced rows closes with them.
+        readonly property bool live: {
+            for (const child of inner.children) {
+                if (child.isInstanceSettingRow && child.reveal > 0)
+                    return true
+            }
+            return false
+        }
+
+        width: parent ? parent.width : 0
         spacing: 10
+        visible: live
+        opacity: shownCount > 0 ? 1 : 0
+
+        Behavior on opacity {
+            enabled: SettingsUi.revealing
+            NumberAnimation { duration: Theme.normal }
+        }
 
         Column {
             x: 2
@@ -76,6 +158,7 @@ Item {
             Label {
                 text: group.title
                 role: "title"
+                Accessible.role: Accessible.Heading
             }
             Label {
                 visible: group.note.length > 0
@@ -95,15 +178,34 @@ Item {
             Column {
                 id: inner
                 width: parent.width
+
+                readonly property Item firstShown: {
+                    for (const child of children) {
+                        if (child.isInstanceSettingRow && child.shown)
+                            return child
+                    }
+                    return null
+                }
             }
         }
     }
 
+    // The page scrolls under the banner, and a banner whose cover does not span it lets
+    // whatever is underneath show. Nothing of this tab is drawn above the tab strip.
+    Item {
+        id: view
+        y: tab.host.inset
+        width: parent.width
+        height: Math.max(0, parent.height - y)
+        clip: true
+
     Flickable {
         id: flick
         objectName: "settingsScroll"
-        anchors.fill: parent
-        topMargin: tab.host.fullInset + 22
+        y: -view.y
+        width: tab.width
+        height: tab.height
+        topMargin: tab.host.fullInset + 18
         bottomMargin: 36
         contentWidth: width
         contentHeight: groups.height
@@ -130,37 +232,36 @@ Item {
             width: tab.column
             spacing: 28
 
-            Label {
-                visible: tab.inst !== null && (tab.inst.running || tab.inst.launching)
+            // How to read the page, and the one switch that brings the advanced rows.
+            Item {
                 width: parent.width
-                text: qsTr("The game is open. Changes here take effect the next time you launch.")
-                color: Theme.warning
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-            }
+                height: Math.max(advancedSwitch.height, lead.height)
 
-            Group {
-                title: qsTr("Minecraft and loader")
-                note: qsTr("Choose the Minecraft version, change the loader build, or replace the loader. Your mods and worlds stay in this instance; make sure they support your chosen version.")
-
-                InstanceSettingRow {
-                    divider: false
-                    title: tab.inst ? qsTr("Minecraft %1").arg(tab.inst.mcVersion) : qsTr("Minecraft")
-                    detail: tab.inst ? tab.inst.loader + (tab.inst.loaderVersion.length ? " " + tab.inst.loaderVersion : "") : ""
-                    Button {
-                        objectName: "changeInstanceVersions"
-                        text: qsTr("Change versions")
-                        enabled: tab.inst !== null && !tab.inst.running && !tab.inst.launching
-                        onClicked: versionsDialog.open()
-                    }
+                Label {
+                    id: lead
+                    x: 2
+                    width: parent.width - advancedSwitch.width - 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: tab.busy ? qsTr("The game is open. Changes here take effect the next time you launch.")
+                                   : qsTr("A row marked Default follows Settings. Change it here and it is set for this instance only.")
+                    color: tab.busy ? Theme.warning : Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+                SettingsAdvancedSwitch {
+                    id: advancedSwitch
+                    objectName: "instanceAdvancedSwitch"
+                    anchors.right: parent.right
+                    width: 236
+                    explain: false
                 }
             }
 
             Group {
-                title: qsTr("General")
+                title: qsTr("This instance")
 
                 InstanceSettingRow {
-                    divider: false
                     title: qsTr("Name")
 
                     TextField {
@@ -174,22 +275,6 @@ Item {
                                 tab.inst.name = text
                         }
                         Accessible.name: qsTr("Name")
-                    }
-                }
-                InstanceSettingRow {
-                    title: qsTr("Minecraft and loader")
-                    detail: {
-                        if (!tab.inst)
-                            return ""
-                        const loader = tab.inst.loader.length > 0 && tab.inst.loader !== "Vanilla" ? tab.inst.loader + (tab.host.detail.loaderVersion.length > 0 ? " " + tab.host.detail.loaderVersion : "") : qsTr("no mod loader")
-                        return qsTr("Minecraft %1, %2.").arg(tab.inst.mcVersion).arg(loader)
-                    }
-
-                    Button {
-                        objectName: "changeGame"
-                        text: qsTr("Change")
-                        busy: tab.host.detail.game.busy
-                        onClicked: tab.host.changeGame("")
                     }
                 }
                 InstanceSettingRow {
@@ -244,16 +329,394 @@ Item {
             }
 
             Group {
+                title: qsTr("Minecraft and loader")
+
+                InstanceSettingRow {
+                    title: tab.inst ? qsTr("Minecraft %1").arg(tab.inst.mcVersion) : qsTr("Minecraft")
+                    detail: {
+                        if (!tab.inst)
+                            return ""
+                        const loader = tab.inst.loader.length > 0 && tab.inst.loader !== "Vanilla"
+                            ? qsTr("With %1.").arg(tab.inst.loader + (tab.host.detail.loaderVersion.length > 0 ? " " + tab.host.detail.loaderVersion : ""))
+                            : qsTr("No mod loader.")
+                        return loader + " " + qsTr("Changing either keeps your mods and worlds; the Health panel then lists the mods that no longer fit.")
+                    }
+
+                    Button {
+                        objectName: "changeGame"
+                        text: qsTr("Change")
+                        enabled: !tab.busy
+                        busy: tab.host.detail.game.busy
+                        tip: tab.busy ? qsTr("Close the game first") : ""
+                        onClicked: tab.host.changeGame("")
+                    }
+                }
+                InstanceSettingRow {
+                    id: newestRow
+                    key: "stayOnNewest"
+                    kind: "toggle"
+                    title: qsTr("Always move to the newest Minecraft")
+                    detail: qsTr("Before each launch Portal looks for a newer Minecraft and moves this instance to it. Mods are not updated along with it, so this suits instances without mods.")
+                }
+                InstanceSettingRow {
+                    key: "newestKind"
+                    kind: "choice"
+                    title: qsTr("Which versions count as newest")
+                    detail: value === "any" ? qsTr("Snapshots and pre-releases count too.") : qsTr("Only finished releases.")
+                    dimmed: newestRow.value !== true
+                    options: [
+                        { value: "release", label: qsTr("Releases") },
+                        { value: "any", label: qsTr("Snapshots too") }
+                    ]
+                }
+                InstanceSettingRow {
+                    id: partsRow
+                    objectName: "componentsRow"
+                    advanced: true
+                    stacked: true
+                    present: tab.prefs.has("components")
+                    title: qsTr("Components")
+                    detail: qsTr("What this instance is put together from, in the order it is loaded. Changing a version here skips the checks that Change above makes.")
+
+                    Column {
+                        width: partsRow.slotWidth
+                        spacing: 4
+
+                        Repeater {
+                            // Read only while the row is there: asking for the list opens the instance's components.
+                            model: partsRow.shown ? tab.parts.all : []
+
+                            Rectangle {
+                                id: part
+
+                                required property var modelData
+                                required property int index
+
+                                width: parent.width
+                                height: 40
+                                radius: Theme.radius
+                                color: Theme.raised
+                                opacity: modelData.enabled ? 1 : 0.6
+
+                                Column {
+                                    x: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 24 - partActions.width - 8
+                                    spacing: 1
+
+                                    Row {
+                                        spacing: 8
+
+                                        Label {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: part.modelData.name
+                                            role: "strong"
+                                        }
+                                        Label {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: part.modelData.version
+                                            role: "small"
+                                            tabular: true
+                                            color: Theme.textMuted
+                                        }
+                                        Label {
+                                            visible: part.modelData.custom
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: qsTr("Customized")
+                                            role: "small"
+                                            color: Theme.accentText
+                                        }
+                                        Label {
+                                            visible: !part.modelData.enabled
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: qsTr("Off")
+                                            role: "small"
+                                            color: Theme.textDim
+                                        }
+                                        Label {
+                                            visible: !part.modelData.loaded
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: qsTr("Details not fetched yet")
+                                            role: "small"
+                                            color: Theme.textDim
+                                        }
+                                        Label {
+                                            visible: part.modelData.problem.length > 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: part.modelData.problem
+                                            role: "small"
+                                            color: Theme.warning
+                                        }
+                                    }
+                                }
+
+                                Row {
+                                    id: partActions
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 6
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+
+                                    Button {
+                                        objectName: "partVersion-" + part.index
+                                        visible: part.modelData.canChangeVersion
+                                        size: "sm"
+                                        variant: "ghost"
+                                        text: qsTr("Change version")
+                                        enabled: !tab.busy
+                                        onClicked: versionDialog.show(part.modelData)
+                                    }
+                                    IconButton {
+                                        id: partMore
+                                        objectName: "partMore-" + part.index
+                                        extent: 28
+                                        iconSize: 15
+                                        iconName: "ellipsis"
+                                        tip: qsTr("More for %1").arg(part.modelData.name)
+                                        onClicked: partMenu.popup(partMore, 0, partMore.height + 4)
+
+                                        Menu {
+                                            id: partMenu
+
+                                            MenuItem {
+                                                text: qsTr("Move up")
+                                                iconName: "arrow-up"
+                                                enabled: part.modelData.canMove && part.index > 0 && !tab.busy
+                                                onTriggered: tab.parts.move(part.modelData.uid, true)
+                                            }
+                                            MenuItem {
+                                                text: qsTr("Move down")
+                                                iconName: "arrow-down"
+                                                enabled: part.modelData.canMove && part.index < tab.parts.all.length - 1 && !tab.busy
+                                                onTriggered: tab.parts.move(part.modelData.uid, false)
+                                            }
+                                            MenuItem {
+                                                text: part.modelData.enabled ? qsTr("Turn off") : qsTr("Turn on")
+                                                iconName: part.modelData.enabled ? "eye-off" : "eye"
+                                                enabled: part.modelData.canDisable && !tab.busy
+                                                onTriggered: tab.parts.setEnabled(part.modelData.uid, !part.modelData.enabled)
+                                            }
+                                            MenuSeparator {}
+                                            MenuItem {
+                                                objectName: "partCustomize-" + part.index
+                                                text: qsTr("Customize")
+                                                iconName: "braces"
+                                                enabled: part.modelData.canCustomize && !tab.busy
+                                                onTriggered: tab.parts.customize(part.modelData.uid)
+                                            }
+                                            MenuItem {
+                                                text: qsTr("Edit its file")
+                                                iconName: "pencil"
+                                                enabled: part.modelData.custom
+                                                onTriggered: tab.parts.edit(part.modelData.uid)
+                                            }
+                                            MenuItem {
+                                                objectName: "partRevert-" + part.index
+                                                text: qsTr("Revert to the original")
+                                                iconName: "undo-2"
+                                                enabled: part.modelData.canRevert && !tab.busy
+                                                onTriggered: {
+                                                    const one = part.modelData
+                                                    tab.host.confirm(qsTr("Revert \"%1\"?").arg(one.name), qsTr("Everything you changed in its file is thrown away for the description the launcher ships. This cannot be undone."),
+                                                                     qsTr("Revert"), () => tab.parts.revert(one.uid))
+                                                }
+                                            }
+                                            MenuSeparator {}
+                                            MenuItem {
+                                                text: qsTr("Remove")
+                                                iconName: "trash-2"
+                                                destructive: true
+                                                enabled: part.modelData.canRemove && !tab.busy
+                                                onTriggered: {
+                                                    const one = part.modelData
+                                                    if (one.custom)
+                                                        tab.host.confirm(qsTr("Remove \"%1\"?").arg(one.name), qsTr("It is a customized component: its file is deleted with it and cannot be brought back."),
+                                                                         qsTr("Remove"), () => tab.parts.remove(one.uid))
+                                                    else
+                                                        tab.parts.remove(one.uid)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Label {
+                            visible: partsRow.shown && tab.parts.all.length === 0
+                            width: parent.width
+                            text: qsTr("This instance has no component list the launcher can read.")
+                            role: "small"
+                            color: Theme.textDim
+                        }
+
+                        Item {
+                            width: parent.width
+                            height: 36
+
+                            Button {
+                                id: addPart
+                                objectName: "addComponent"
+                                y: 4
+                                iconName: "plus"
+                                trailingIconName: "chevron-down"
+                                text: qsTr("Add")
+                                enabled: !tab.busy
+                                tip: tab.busy ? qsTr("Close the game first") : ""
+                                onClicked: addMenu.popup(addPart, 0, addPart.height + 4)
+
+                                Menu {
+                                    id: addMenu
+
+                                    MenuItem {
+                                        text: qsTr("A Java agent")
+                                        iconName: "plug"
+                                        onTriggered: tab.parts.add("agent")
+                                    }
+                                    MenuItem {
+                                        text: qsTr("A jar mod")
+                                        iconName: "package"
+                                        onTriggered: tab.parts.add("jarMod")
+                                    }
+                                    MenuItem {
+                                        text: qsTr("A replacement for minecraft.jar")
+                                        iconName: "box"
+                                        onTriggered: tab.parts.add("customJar")
+                                    }
+                                    MenuItem {
+                                        text: qsTr("Component files")
+                                        iconName: "file-json"
+                                        onTriggered: tab.parts.add("component")
+                                    }
+                                    MenuItem {
+                                        objectName: "addEmptyComponent"
+                                        text: qsTr("An empty component")
+                                        iconName: "braces"
+                                        onTriggered: emptyDialog.open()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Group {
+                title: qsTr("Playing")
+
+                InstanceSettingRow {
+                    id: joinRow
+                    objectName: "joinRow"
+                    present: tab.prefs.has("join")
+                    stacked: tab.prefs.joinKind.length > 0
+                    title: qsTr("When the game starts")
+                    detail: tab.prefs.joinKind === "world" ? qsTr("Minecraft skips the title screen and opens this world.")
+                          : tab.prefs.joinKind === "server" ? qsTr("Minecraft skips the title screen and joins this server.")
+                          : qsTr("Minecraft opens on its title screen. It can also go straight into a world or onto a server.")
+
+                    readonly property var worlds: tab.host.detail.worlds.all
+                    readonly property bool canWorld: tab.prefs.has("joinWorld") && worlds.length > 0
+
+                    Segmented {
+                        id: joinChoice
+                        objectName: "joinKind"
+                        anchors.verticalCenter: parent.verticalCenter
+                        options: joinRow.canWorld || tab.prefs.joinKind === "world" ? [
+                            { value: "", label: qsTr("Title screen") },
+                            { value: "world", label: qsTr("A world") },
+                            { value: "server", label: qsTr("A server") }
+                        ] : [
+                            { value: "", label: qsTr("Title screen") },
+                            { value: "server", label: qsTr("A server") }
+                        ]
+                        value: tab.prefs.joinKind
+                        onPicked: v => {
+                            tab.prefs.joinKind = v
+                            if (v === "world" && String(tab.prefs.values.joinWorld ?? "").length === 0 && joinRow.worlds.length > 0)
+                                tab.prefs.set("joinWorld", joinRow.worlds[0].folder)
+                            value = Qt.binding(() => tab.prefs.joinKind)
+                        }
+                    }
+                    Select {
+                        visible: tab.prefs.joinKind === "world"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 240
+                        model: joinRow.worlds.map(w => w.name)
+                        currentIndex: Math.max(0, joinRow.worlds.findIndex(w => w.folder === tab.prefs.values.joinWorld))
+                        onActivated: index => tab.prefs.set("joinWorld", joinRow.worlds[index].folder)
+                        Accessible.name: qsTr("World to open")
+                    }
+                    TextField {
+                        objectName: "joinAddress"
+                        visible: tab.prefs.joinKind === "server"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 240
+                        text: tab.prefs.values.joinServerAddress ?? ""
+                        placeholderText: qsTr("Server address")
+                        invalid: visible && text.trim().length === 0 && !activeFocus
+                        onEditingFinished: tab.prefs.set("joinServerAddress", text)
+                        Accessible.name: qsTr("Server address")
+                    }
+                }
+                InstanceSettingRow {
+                    id: accountRow
+                    present: tab.prefs.has("account") && Accounts.count > 0
+                    title: qsTr("Account")
+                    detail: tab.prefs.values.ownAccount === true ? qsTr("This instance always starts with this account, whichever one is the default.")
+                                                                : qsTr("Starts with your default account.")
+
+                    readonly property var choices: [{ profileId: "", name: Accounts.active ? qsTr("Default (%1)").arg(Accounts.active.name) : qsTr("Default") }].concat(Accounts.all)
+                    readonly property int chosen: tab.prefs.values.ownAccount === true ? Math.max(0, choices.findIndex(a => a.profileId === tab.prefs.values.accountId)) : 0
+
+                    Select {
+                        objectName: "instanceAccount"
+                        width: 220
+                        model: accountRow.choices.map(a => a.name)
+                        currentIndex: accountRow.chosen
+                        onActivated: index => {
+                            if (index === 0) {
+                                tab.prefs.set("ownAccount", false)
+                            } else {
+                                tab.prefs.set("accountId", accountRow.choices[index].profileId)
+                                tab.prefs.set("ownAccount", true)
+                            }
+                            currentIndex = Qt.binding(() => accountRow.chosen)
+                        }
+                        Accessible.name: qsTr("Account to play with")
+                    }
+                }
+                InstanceSettingRow {
+                    key: "closeWhenGameStarts"
+                    kind: "toggle"
+                    title: qsTr("Close Portal when this game starts")
+                    detail: qsTr("Portal quits once Minecraft is up.")
+                }
+                InstanceSettingRow {
+                    key: "quitWhenGameEnds"
+                    kind: "toggle"
+                    title: qsTr("Close Portal when this game ends")
+                    detail: qsTr("Portal quits by itself once you leave Minecraft.")
+                }
+                InstanceSettingRow {
+                    key: "recordPlayTime"
+                    kind: "toggle"
+                    present: tab.prefs.has("playTime")
+                    title: qsTr("Keep track of play time")
+                    detail: qsTr("Off, the hours played in this instance stop where they are.")
+                }
+            }
+
+            Group {
                 title: qsTr("Java and memory")
 
                 InstanceSettingRow {
                     id: memoryRow
-                    divider: false
+                    objectName: "memoryRow"
                     stacked: true
+                    keys: ["memoryMb"]
+                    defaultText: tab.gigabytes(tab.prefs.memoryDefaultMb)
                     title: qsTr("Memory")
                     detail: qsTr("How much RAM Minecraft may use. More is not always better: past what the pack needs, Java only spends longer tidying up.")
-                    overridden: tab.prefs.memoryMb !== tab.prefs.memoryDefaultMb
-                    onResetRequested: tab.prefs.memoryMb = tab.prefs.memoryDefaultMb
 
                     Item {
                         width: memoryRow.slotWidth
@@ -312,28 +775,86 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    key: "minMemoryMb"
+                    kind: "number"
+                    unit: qsTr("MB")
+                    from: 128
+                    to: Math.max(128, tab.prefs.memoryMb)
+                    title: qsTr("Memory to start with")
+                    detail: qsTr("What Java takes at launch, before it grows to the amount set under Memory.")
+                }
+                InstanceSettingRow {
+                    key: "permGenMb"
+                    kind: "number"
+                    unit: qsTr("MB")
+                    from: 64
+                    to: 4096
+                    title: qsTr("PermGen size")
+                    detail: qsTr("A second memory pool that only Java 7 and older have.")
+                }
+                InstanceSettingRow {
+                    key: "lowMemoryWarning"
+                    kind: "toggle"
+                    title: qsTr("Warn when the PC is short on memory")
+                    detail: qsTr("Checked before each launch of this instance.")
+                }
+                InstanceSettingRow {
+                    id: javaRow
+                    objectName: "javaRow"
+                    inherits: true
+                    own: tab.prefs.own.java === true
+                    defaultText: tab.prefs.javaDefaultText
                     title: qsTr("Java")
-                    detail: tab.prefs.javaManaged ? qsTr("%1, managed automatically. Portal picks the right Java for this version of Minecraft and keeps it up to date.").arg(tab.prefs.javaManagedVersion)
-                                                  : qsTr("Using a Java you chose. Portal will not update or replace it.")
+                    detail: own ? qsTr("This instance always starts with the Java picked here. Portal will not update or replace it.")
+                                : tab.prefs.javaManaged && tab.prefs.javaDefaultText === qsTr("managed by Portal") ? qsTr("Portal picks the right Java for this version of Minecraft and keeps it up to date.")
+                                : qsTr("Uses the Java chosen in Settings.")
+                    onResetRequested: tab.prefs.resetOwn(["java"])
+
+                    readonly property var installs: tab.prefs.javaInstalls
+                    // The one in use stays in the list even when the search did not find it.
+                    readonly property var listed: installs.some(j => j.path === tab.prefs.javaPath) || tab.prefs.javaPath.length === 0
+                        ? installs : [{ path: tab.prefs.javaPath, label: tab.prefs.javaPath }].concat(installs)
 
                     Select {
-                        visible: !tab.prefs.javaManaged
+                        visible: javaRow.own
                         width: 230
-                        model: tab.prefs.javaInstalls.map(j => j.label)
-                        currentIndex: Math.max(0, tab.prefs.javaInstalls.findIndex(j => j.path === tab.prefs.javaPath))
-                        onActivated: index => tab.prefs.javaPath = tab.prefs.javaInstalls[index].path
+                        model: javaRow.listed.map(j => j.label)
+                        currentIndex: Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                        onActivated: index => tab.prefs.javaPath = javaRow.listed[index].path
                         Accessible.name: qsTr("Java installation")
                     }
                     Button {
+                        visible: javaRow.own
+                        text: qsTr("Browse")
+                        tip: qsTr("Point to a Java that is not in the list")
+                        onClicked: tab.prefs.browseJava()
+                    }
+                    Button {
                         objectName: "javaOverride"
-                        variant: tab.prefs.javaManaged ? "secondary" : "ghost"
-                        text: tab.prefs.javaManaged ? qsTr("Use my own") : qsTr("Back to automatic")
+                        visible: !javaRow.own
+                        text: qsTr("Use another")
+                        tip: qsTr("Pick a Java for this instance only")
                         onClicked: {
-                            tab.prefs.javaManaged = !tab.prefs.javaManaged
-                            if (!tab.prefs.javaManaged && tab.prefs.javaPath.length === 0 && tab.prefs.javaInstalls.length > 0)
+                            tab.prefs.javaManaged = false
+                            if (tab.prefs.javaPath.length === 0 && tab.prefs.javaInstalls.length > 0)
                                 tab.prefs.javaPath = tab.prefs.javaInstalls[0].path
                         }
                     }
+                }
+                InstanceSettingRow {
+                    objectName: "argsRow"
+                    key: "javaArguments"
+                    kind: "text"
+                    stacked: true
+                    mono: true
+                    title: qsTr("Java arguments")
+                    detail: qsTr("Added to the command that starts the game. Memory is set above, so leave -Xmx and -Xms out.")
+                }
+                InstanceSettingRow {
+                    key: "skipJavaCheck"
+                    kind: "toggle"
+                    title: qsTr("Skip the Java version check")
+                    detail: qsTr("Lets the game start on a Java that Minecraft says it does not support.")
                 }
             }
 
@@ -341,24 +862,16 @@ Item {
                 title: qsTr("Game window")
 
                 InstanceSettingRow {
-                    divider: false
-                    title: tab.host.detail.has("maximized") ? qsTr("Open the game maximized") : qsTr("Start in fullscreen")
-                    detail: tab.host.detail.has("maximized") ? qsTr("The window fills the screen. Minecraft's own fullscreen is set in the game.") : ""
-
-                    Switch {
-
-                        quiet: true
-                        checked: tab.prefs.fullscreen
-                        onToggled: {
-                            tab.prefs.fullscreen = checked
-                            checked = Qt.binding(() => tab.prefs.fullscreen)
-                        }
-                        Accessible.name: qsTr("Start in fullscreen")
-                    }
+                    key: "maximized"
+                    kind: "toggle"
+                    title: qsTr("Open the game maximized")
+                    detail: qsTr("The window fills the screen. Minecraft's own fullscreen is set in the game.")
                 }
                 InstanceSettingRow {
+                    keys: ["windowWidth", "windowHeight"]
+                    defaultText: tab.prefs.inherited.windowWidth + " x " + tab.prefs.inherited.windowHeight
                     title: qsTr("Window size")
-                    detail: qsTr("Width and height in pixels when the game opens.")
+                    detail: tab.prefs.fullscreen ? qsTr("Only used when the game is not opened maximized.") : qsTr("Width and height in pixels when the game opens.")
                     dimmed: tab.prefs.fullscreen
 
                     TextField {
@@ -367,7 +880,12 @@ Item {
                         horizontalAlignment: TextInput.AlignHCenter
                         text: tab.prefs.windowWidth
                         validator: IntValidator { bottom: 320; top: 7680 }
-                        onEditingFinished: tab.prefs.windowWidth = parseInt(text)
+                        invalid: !acceptableInput
+                        onEditingFinished: {
+                            if (acceptableInput)
+                                tab.prefs.windowWidth = parseInt(text)
+                            text = Qt.binding(() => tab.prefs.windowWidth)
+                        }
                         Accessible.name: qsTr("Window width")
                     }
                     Label {
@@ -380,25 +898,65 @@ Item {
                         horizontalAlignment: TextInput.AlignHCenter
                         text: tab.prefs.windowHeight
                         validator: IntValidator { bottom: 240; top: 4320 }
-                        onEditingFinished: tab.prefs.windowHeight = parseInt(text)
+                        invalid: !acceptableInput
+                        onEditingFinished: {
+                            if (acceptableInput)
+                                tab.prefs.windowHeight = parseInt(text)
+                            text = Qt.binding(() => tab.prefs.windowHeight)
+                        }
                         Accessible.name: qsTr("Window height")
                     }
                 }
             }
 
             Group {
-                visible: tab.host.detail.has("gc") || tab.host.detail.has("boost")
+                title: qsTr("Game log")
+
+                InstanceSettingRow {
+                    objectName: "consoleRow"
+                    present: tab.prefs.has("console")
+                    keys: ["showConsole", "showConsoleOnError"]
+                    defaultText: tab.consoleWords[tab.prefs.consoleModeDefault] ?? ""
+                    title: qsTr("Show the game log window")
+                    detail: qsTr("A window with everything the game prints while it runs. The Logs tab has the same lines.")
+
+                    Segmented {
+                        objectName: "consoleMode"
+                        options: [
+                            { value: "never", label: qsTr("Never") },
+                            { value: "crash", label: qsTr("If it crashes") },
+                            { value: "always", label: qsTr("Always") }
+                        ]
+                        value: tab.prefs.consoleMode
+                        onPicked: v => {
+                            tab.prefs.consoleMode = v
+                            value = Qt.binding(() => tab.prefs.consoleMode)
+                        }
+                    }
+                }
+                InstanceSettingRow {
+                    key: "consoleAutoClose"
+                    kind: "toggle"
+                    title: qsTr("Close the log window when the game ends")
+                    detail: qsTr("Only after a clean exit. After a crash the window stays.")
+                }
+            }
+
+            Group {
                 title: qsTr("Performance")
 
                 InstanceSettingRow {
-                    visible: tab.host.detail.has("boost")
-                    height: visible ? implicitHeight : 0
-                    divider: false
+                    present: tab.host.detail.has("boost")
+                    inherits: true
+                    own: tab.prefs.boostOwn
+                    defaultText: tab.prefs.boostDefault ? qsTr("on") : qsTr("off")
                     title: qsTr("Runtime boost")
                     detail: qsTr("Portal Runtime tunes how Java and the game's process run this instance, and times each launch. Turn it off to rule it out when a mod misbehaves.")
+                    toggle: boostSwitch
+                    onResetRequested: tab.prefs.resetOwn(["boost"])
 
                     Switch {
-
+                        id: boostSwitch
                         quiet: true
                         objectName: "settingsBoost"
                         checked: tab.prefs.boost
@@ -410,108 +968,27 @@ Item {
                     }
                 }
                 InstanceSettingRow {
-                    visible: tab.host.detail.has("boostStartup")
-                    height: visible ? implicitHeight : 0
-                    title: qsTr("Faster startup")
-                    detail: qsTr("Keeps a cache of loaded classes between launches.")
-                    dimmed: !tab.prefs.boost
-
-                    Switch {
-
-                        quiet: true
-                        checked: tab.prefs.boostStartup
-                        onToggled: {
-                            tab.prefs.boostStartup = checked
-                            checked = Qt.binding(() => tab.prefs.boostStartup)
-                        }
-                        Accessible.name: qsTr("Faster startup")
-                    }
-                }
-                InstanceSettingRow {
-                    visible: tab.host.detail.has("gc")
-                    height: visible ? implicitHeight : 0
-                    divider: tab.host.detail.has("boost")
+                    id: framesRow
+                    present: tab.host.detail.has("gc")
+                    key: "gcTuning"
+                    kind: "toggle"
                     title: qsTr("Steadier frames")
-                    detail: tab.prefs.boost ? qsTr("The boost picks the garbage collector itself while it is on.")
-                                            : qsTr("A garbage collector set up for short pauses instead of raw throughput.")
+                    detail: dimmed ? qsTr("The boost picks the garbage collector itself while it is on.")
+                                   : qsTr("A garbage collector set up for short pauses instead of raw throughput.")
                     // Portal Runtime's Java arguments take the place of this preset.
                     dimmed: tab.host.detail.has("boost") && tab.prefs.boost
-
-                    Switch {
-
-                        quiet: true
-                        checked: tab.prefs.boostFrames
-                        onToggled: {
-                            tab.prefs.boostFrames = checked
-                            checked = Qt.binding(() => tab.prefs.boostFrames)
-                        }
-                        Accessible.name: qsTr("Steadier frames")
-                    }
                 }
                 InstanceSettingRow {
-                    visible: tab.host.detail.has("boostMemory")
-                    height: visible ? implicitHeight : 0
-                    title: qsTr("Give memory back")
-                    detail: qsTr("Hands unused memory back to Windows while you play. Helps when RAM is tight.")
-                    dimmed: !tab.prefs.boost
-
-                    Switch {
-
-                        quiet: true
-                        checked: tab.prefs.boostMemory
-                        onToggled: {
-                            tab.prefs.boostMemory = checked
-                            checked = Qt.binding(() => tab.prefs.boostMemory)
-                        }
-                        Accessible.name: qsTr("Give memory back")
-                    }
-                }
-            }
-
-            Group {
-                title: qsTr("Before and after launch")
-                note: qsTr("Commands run in the instance folder. $INST_NAME, $INST_DIR and $INST_MC_DIR are filled in for you.")
-
-                InstanceSettingRow {
-                    divider: false
-                    title: qsTr("Before launch")
-
-                    TextField {
-                        width: Math.min(340, tab.column * 0.5)
-                        font.family: Theme.fontMono
-                        font.pixelSize: 12
-                        text: tab.prefs.preLaunchCommand
-                        placeholderText: qsTr("None")
-                        onTextEdited: tab.prefs.preLaunchCommand = text
-                        Accessible.name: qsTr("Command before launch")
-                    }
-                }
-                InstanceSettingRow {
-                    title: qsTr("Wrapper")
-                    detail: qsTr("A program that starts Java instead of Portal, such as a profiler.")
-
-                    TextField {
-                        width: Math.min(340, tab.column * 0.5)
-                        font.family: Theme.fontMono
-                        font.pixelSize: 12
-                        text: tab.prefs.wrapperCommand
-                        placeholderText: qsTr("None")
-                        onTextEdited: tab.prefs.wrapperCommand = text
-                        Accessible.name: qsTr("Wrapper command")
-                    }
-                }
-                InstanceSettingRow {
-                    title: qsTr("After the game closes")
-
-                    TextField {
-                        width: Math.min(340, tab.column * 0.5)
-                        font.family: Theme.fontMono
-                        font.pixelSize: 12
-                        text: tab.prefs.postExitCommand
-                        placeholderText: qsTr("None")
-                        onTextEdited: tab.prefs.postExitCommand = text
-                        Accessible.name: qsTr("Command after exit")
-                    }
+                    present: tab.host.detail.has("gc")
+                    key: "gcPreset"
+                    kind: "choice"
+                    title: qsTr("Garbage collector")
+                    detail: value === "shenandoah" ? qsTr("Shenandoah keeps pauses shortest and needs Java 11 or newer.") : qsTr("G1 with settings tuned for Minecraft.")
+                    dimmed: framesRow.dimmed || framesRow.value !== true
+                    options: [
+                        { value: "g1", label: "G1" },
+                        { value: "shenandoah", label: "Shenandoah" }
+                    ]
                 }
             }
 
@@ -519,12 +996,12 @@ Item {
                 title: qsTr("World backups")
 
                 InstanceSettingRow {
-                    divider: false
                     title: qsTr("Back up worlds before each launch")
                     detail: qsTr("Only worlds that changed since the last backup are copied. Restore one from the Worlds tab.")
+                    toggle: backupSwitch
 
                     Switch {
-
+                        id: backupSwitch
                         quiet: true
                         objectName: "settingsBackup"
                         checked: tab.prefs.backupOnLaunch
@@ -537,7 +1014,7 @@ Item {
                 }
                 InstanceSettingRow {
                     title: qsTr("Backups to keep")
-                    detail: qsTr("Per world. Older ones are deleted, except those you made yourself.")
+                    detail: tab.prefs.backupOnLaunch ? qsTr("Per world. Older ones are deleted, except those you made yourself.") : qsTr("Only used while worlds are backed up before a launch.")
                     dimmed: !tab.prefs.backupOnLaunch
 
                     Select {
@@ -554,6 +1031,7 @@ Item {
             Loader {
                 width: parent.width
                 active: tab.host.detail.has("sync")
+                visible: active
                 sourceComponent: syncGroup
             }
 
@@ -562,10 +1040,9 @@ Item {
 
                 Group {
                     title: qsTr("Sync")
-                    note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings. Here you can leave this instance out of one.")
+                    note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings.")
 
                     InstanceSettingRow {
-                        divider: false
                         title: qsTr("Take part in settings sync")
                         detail: !SettingsSync.enabled ? qsTr("Settings sync is switched off.")
                               : tab.syncMember ? qsTr("Changes made in the game reach the other instances, and theirs reach this one.")
@@ -600,11 +1077,16 @@ Item {
 
                             readonly property bool shared: SettingsSync.isOn(modelData.key)
 
-                            title: modelData.title
-                            detail: shared ? modelData.detail : qsTr("Off for every instance. Turn it on in Settings to use it here.")
+                            advanced: true
+                            title: qsTr("Share %1").arg(modelData.title.charAt(0).toLowerCase() + modelData.title.slice(1))
+                            detail: !shared ? qsTr("Off for every instance. Turn it on in Settings to use it here.")
+                                  : !tab.syncMember ? qsTr("This instance is not taking part in settings sync.")
+                                  : modelData.detail
                             dimmed: !tab.syncMember || !shared
+                            toggle: kindSwitch
 
                             Switch {
+                                id: kindSwitch
                                 objectName: "syncKind-" + kind.modelData.key
                                 quiet: true
                                 checked: kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true
@@ -612,297 +1094,364 @@ Item {
                                     tab.prefs.setSyncOptOut(kind.modelData.key, !checked)
                                     checked = Qt.binding(() => kind.shared && tab.prefs.syncOptOut[kind.modelData.key] !== true)
                                 }
-                                Accessible.name: kind.modelData.title
+                                Accessible.name: kind.title
                             }
                         }
                     }
                 }
             }
 
-            Item {
-                width: parent.width
-                height: 40
+            Group {
+                title: qsTr("Commands and environment")
+                note: qsTr("Commands run in the instance folder. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA and $INST_JAVA_ARGS are filled in for you.")
 
-                Button {
-                    id: advanced
-                    objectName: "advancedSettings"
-                    variant: "ghost"
-                    iconName: "sliders-horizontal"
-                    trailingIconName: tab.advancedOpen ? "chevron-up" : "chevron-down"
-                    text: qsTr("Advanced settings")
-                    onClicked: tab.advancedOpen = !tab.advancedOpen
-                    Accessible.name: tab.advancedOpen ? qsTr("Hide the advanced settings") : qsTr("Show the advanced settings")
+                InstanceSettingRow {
+                    key: "preLoadCommand"
+                    kind: "text"
+                    mono: true
+                    fieldWidth: 340
+                    title: qsTr("Before the instance is read")
+                    detail: qsTr("Runs first of all, before Portal looks at the instance's files.")
                 }
-                Label {
-                    visible: !tab.advancedOpen
-                    anchors.left: advanced.right
-                    anchors.leftMargin: 12
-                    anchors.right: parent.right
-                    anchors.verticalCenter: advanced.verticalCenter
-                    text: qsTr("Java arguments, starting memory and environment variables.")
-                    role: "small"
-                    color: Theme.textDim
+                InstanceSettingRow {
+                    objectName: "preLaunchRow"
+                    key: "preLaunchCommand"
+                    kind: "text"
+                    mono: true
+                    fieldWidth: 340
+                    title: qsTr("Before the game starts")
+                    detail: qsTr("Runs just before Java. The launch stops if the command fails.")
+                }
+                InstanceSettingRow {
+                    key: "wrapperCommand"
+                    kind: "text"
+                    mono: true
+                    fieldWidth: 340
+                    title: qsTr("Wrapper")
+                    detail: qsTr("A program that starts Java instead of Portal, such as a profiler.")
+                }
+                InstanceSettingRow {
+                    key: "postExitCommand"
+                    kind: "text"
+                    mono: true
+                    fieldWidth: 340
+                    title: qsTr("After the game closes")
+                    detail: qsTr("Runs when Minecraft has exited, cleanly or not.")
+                }
+                InstanceSettingRow {
+                    id: envRow
+                    objectName: "envRow"
+                    stacked: true
+                    keys: ["environment"]
+                    advanced: true
+                    defaultText: tab.prefs.environmentDefault.length === 0 ? qsTr("none")
+                               : InstanceWords.count(tab.prefs.environmentDefault.length) + " " + qsTr("from Settings")
+                    title: qsTr("Environment variables")
+                    detail: qsTr("Set for the game and for the commands above, on top of the ones Windows already has. Adding one gives this instance a list of its own.")
+
+                    SettingsPairs {
+                        width: envRow.slotWidth
+                        entries: tab.prefs.environment
+                        save: (name, value) => tab.prefs.setEnvironment(name, value)
+                        drop: name => tab.prefs.removeEnvironment(name)
+                    }
                 }
             }
 
-            Loader {
-                width: parent.width
-                active: tab.advancedOpen
-                sourceComponent: advancedGroup
-            }
+            Group {
+                title: qsTr("Compatibility")
 
-            Component {
-                id: advancedGroup
+                InstanceSettingRow {
+                    present: tab.prefs.has("compatibility")
+                    key: "onlineFixes"
+                    kind: "toggle"
+                    title: qsTr("Fix skins and sounds in very old versions")
+                    detail: qsTr("For Minecraft from before 1.6, which asks servers that are long gone.")
+                }
+                InstanceSettingRow {
+                    id: packsRow
+                    present: tab.prefs.has("dataPacks")
+                    advanced: true
+                    title: qsTr("Data packs for every world")
+                    detail: qsTr("A folder of data packs that mods such as Global Packs load into each world. Portal lists and manages the packs in it.")
+                    toggle: packsSwitch
 
-                Group {
-                    title: qsTr("Advanced")
-                    note: qsTr("For when a pack's instructions tell you to. Wrong values here are the usual reason a game will not start.")
-
-                    InstanceSettingRow {
-                        id: argsRow
-                        divider: false
-                        stacked: true
-                        title: qsTr("Java arguments")
-                        detail: qsTr("Added to the command that starts the game. Memory is set above, so leave -Xmx and -Xms out.")
-                        overridden: tab.prefs.jvmArgs !== tab.prefs.jvmArgsDefault
-                        onResetRequested: tab.prefs.jvmArgs = tab.prefs.jvmArgsDefault
-
-                        TextField {
-                            objectName: "jvmArgs"
-                            width: argsRow.slotWidth
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
-                            text: tab.prefs.jvmArgs
-                            placeholderText: qsTr("None")
-                            onEditingFinished: tab.prefs.jvmArgs = text
-                            Accessible.name: qsTr("Java arguments")
-                        }
+                    TextField {
+                        visible: packsSwitch.checked
+                        width: 200
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        text: tab.prefs.values.dataPacksPath ?? ""
+                        placeholderText: qsTr("Folder, from the game folder")
+                        onEditingFinished: tab.prefs.set("dataPacksPath", text)
+                        Accessible.name: qsTr("Data packs folder")
                     }
-                    InstanceSettingRow {
-                        title: qsTr("Memory to start with")
-                        detail: qsTr("What Java takes at launch, before it grows to the amount set under Memory.")
-
-                        Select {
-                            readonly property var choices: [256, 512, 1024, 2048, 4096, 8192].filter(mb => mb <= tab.prefs.memoryMb)
-                            readonly property var shown: choices.indexOf(tab.prefs.minMemoryMb) >= 0 ? choices : choices.concat([tab.prefs.minMemoryMb]).sort((a, b) => a - b)
-                            width: 130
-                            model: shown.map(mb => tab.megabytes(mb))
-                            currentIndex: Math.max(0, shown.indexOf(tab.prefs.minMemoryMb))
-                            onActivated: index => tab.prefs.minMemoryMb = shown[index]
-                            Accessible.name: qsTr("Memory to start with")
-                        }
+                    Button {
+                        visible: packsSwitch.checked
+                        text: qsTr("Browse")
+                        onClicked: tab.prefs.browseDataPacks()
                     }
-                    InstanceSettingRow {
-                        title: qsTr("Skip the Java version check")
-                        detail: qsTr("Lets the game start on a Java that Minecraft says it does not support.")
-
-                        Switch {
-                            quiet: true
-                            checked: tab.prefs.skipJavaCheck
-                            onToggled: {
-                                tab.prefs.skipJavaCheck = checked
-                                checked = Qt.binding(() => tab.prefs.skipJavaCheck)
-                            }
-                            Accessible.name: qsTr("Skip the Java version check")
+                    Switch {
+                        id: packsSwitch
+                        quiet: true
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: tab.prefs.values.dataPacksFolder === true
+                        onToggled: {
+                            tab.prefs.set("dataPacksFolder", checked)
+                            checked = Qt.binding(() => tab.prefs.values.dataPacksFolder === true)
                         }
+                        Accessible.name: packsRow.title
                     }
-                    InstanceSettingRow {
-                        id: envRow
-                        stacked: true
-                        title: qsTr("Environment variables")
-                        detail: qsTr("Set for the game and for the commands above, on top of the ones Windows already has.")
-
-                        Column {
-                            width: envRow.slotWidth
-                            spacing: 6
-
-                            Repeater {
-                                model: tab.prefs.environment
-
-                                Item {
-                                    id: variable
-
-                                    required property var modelData
-
-                                    width: parent.width
-                                    height: 32
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: Theme.radius
-                                        color: Theme.raised
-                                    }
-                                    Label {
-                                        x: 10
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 54
-                                        text: variable.modelData.name + " = " + variable.modelData.value
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: 12
-                                    }
-                                    IconButton {
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 2
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        extent: 28
-                                        iconSize: 14
-                                        iconName: "x"
-                                        tip: qsTr("Remove %1").arg(variable.modelData.name)
-                                        onClicked: tab.prefs.removeEnvironment(variable.modelData.name)
-                                    }
-                                }
-                            }
-
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                function add() {
-                                    const problem = tab.prefs.setEnvironment(envName.text, envValue.text)
-                                    envProblem.text = problem
-                                    if (problem.length > 0)
-                                        return
-                                    envName.clear()
-                                    envValue.clear()
-                                    envName.forceActiveFocus()
-                                }
-
-                                TextField {
-                                    id: envName
-                                    objectName: "envName"
-                                    width: Math.round((parent.width - addEnv.width - 16) * 0.4)
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 12
-                                    placeholderText: qsTr("NAME")
-                                    onAccepted: envValue.forceActiveFocus()
-                                    Accessible.name: qsTr("Variable name")
-                                }
-                                TextField {
-                                    id: envValue
-                                    objectName: "envValue"
-                                    width: parent.width - envName.width - addEnv.width - 16
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 12
-                                    placeholderText: qsTr("value")
-                                    onAccepted: parent.add()
-                                    Accessible.name: qsTr("Variable value")
-                                }
-                                Button {
-                                    id: addEnv
-                                    objectName: "envAdd"
-                                    iconName: "plus"
-                                    text: qsTr("Add")
-                                    enabled: envName.text.trim().length > 0
-                                    onClicked: parent.add()
-                                }
-                            }
-                            Label {
-                                id: envProblem
-                                visible: text.length > 0
-                                width: parent.width
-                                role: "small"
-                                color: Theme.danger
-                            }
-                        }
-                    }
+                }
+                InstanceSettingRow {
+                    key: "nativeGlfw"
+                    kind: "toggle"
+                    title: qsTr("Use the system's GLFW")
+                    detail: qsTr("Swaps the windowing library the game ships for one installed on this PC.")
+                }
+                InstanceSettingRow {
+                    key: "glfwPath"
+                    kind: "text"
+                    mono: true
+                    placeholder: qsTr("Found by the system")
+                    title: qsTr("Path to GLFW")
+                    dimmed: tab.prefs.values.nativeGlfw !== true
+                }
+                InstanceSettingRow {
+                    key: "nativeOpenAl"
+                    kind: "toggle"
+                    title: qsTr("Use the system's OpenAL")
+                    detail: qsTr("The same for the sound library.")
+                }
+                InstanceSettingRow {
+                    key: "openAlPath"
+                    kind: "text"
+                    mono: true
+                    placeholder: qsTr("Found by the system")
+                    title: qsTr("Path to OpenAL")
+                    dimmed: tab.prefs.values.nativeOpenAl !== true
+                }
+                InstanceSettingRow {
+                    key: "nativeSdl"
+                    kind: "toggle"
+                    title: qsTr("Use the system's SDL")
+                    detail: qsTr("The same for the input library of the newest Minecraft versions.")
+                }
+                InstanceSettingRow {
+                    key: "sdlPath"
+                    kind: "text"
+                    mono: true
+                    placeholder: qsTr("Found by the system")
+                    title: qsTr("Path to SDL")
+                    dimmed: tab.prefs.values.nativeSdl !== true
+                }
+                // Linux only; the keys are not there anywhere else, and neither are the rows.
+                InstanceSettingRow {
+                    present: tab.prefs.values.gameMode !== undefined
+                    key: "gameMode"
+                    kind: "toggle"
+                    title: qsTr("Feral GameMode")
+                    detail: qsTr("Asks the system to favour the game while it runs.")
+                }
+                InstanceSettingRow {
+                    present: tab.prefs.values.mangoHud !== undefined
+                    key: "mangoHud"
+                    kind: "toggle"
+                    title: qsTr("MangoHud")
+                    detail: qsTr("Draws frame rate and temperatures over the game.")
+                }
+                InstanceSettingRow {
+                    present: tab.prefs.values.discreteGpu !== undefined
+                    key: "discreteGpu"
+                    kind: "toggle"
+                    title: qsTr("Run on the dedicated graphics card")
+                    detail: qsTr("For laptops with two graphics chips.")
+                }
+                InstanceSettingRow {
+                    present: tab.prefs.values.zink !== undefined
+                    key: "zink"
+                    kind: "toggle"
+                    title: qsTr("Zink")
+                    detail: qsTr("Runs the game's OpenGL on top of Vulkan.")
                 }
             }
         }
     }
+
+    }
+
+    // One version of one component, picked from the list its maker publishes.
     Dialog {
-        id: versionsDialog
-        objectName: "instanceVersionsDialog"
-        title: qsTr("Minecraft and loader")
-        subtitle: qsTr("Changing versions can make existing mods or worlds incompatible. Back up important worlds first.")
-        width: Math.min(580, parent.width - 48)
-        property string game: ""
-        property string loader: "Vanilla"
-        property string build: ""
-        property string error: ""
-        readonly property var games: Catalog.versions.map(v => v.id)
-        readonly property var choices: {
-            const loading = Catalog.loading
-            return Catalog.loadersFor(game).filter(l => l.available).map(l => l.loader)
+        id: versionDialog
+
+        property var part: null
+        property string picked: ""
+        readonly property var list: tab.parts.versionsFor === (part ? part.uid : "") ? tab.parts.versions : []
+
+        function show(one) {
+            if (!one)
+                return
+            part = one
+            picked = one.version
+            tab.parts.wantVersions(one.uid)
+            open()
         }
-        readonly property var builds: {
-            const loading = Catalog.loading
-            return Catalog.loaderVersions(loader, game)
-        }
-        onAboutToShow: {
-            game = tab.inst.mcVersion
-            loader = tab.inst.loader
-            build = tab.inst.loaderVersion
-            error = ""
-        }
-        Column {
+
+        objectName: "componentVersionDialog"
+        width: Math.min(460, (parent ? parent.width : 460) - 48)
+        title: part ? qsTr("Version of %1").arg(part.name) : ""
+        subtitle: part && part.uid === "net.minecraft" ? qsTr("Sets the game version and nothing else. To move an instance to another Minecraft with its loader, use Change under Minecraft and loader.")
+                                                        : qsTr("Only versions that go with this instance's Minecraft are listed.")
+
+        Item {
             width: parent.width
-            spacing: 12
-            Label { text: qsTr("Minecraft version") }
-            Select {
-                objectName: "instanceMinecraftVersion"
-                searchable: true
-                width: parent.width
-                model: versionsDialog.games
-                currentIndex: versionsDialog.games.indexOf(versionsDialog.game)
-                onActivated: index => {
-                    versionsDialog.game = versionsDialog.games[index]
-                    versionsDialog.build = ""
+            height: Theme.controlHeight
+
+            Row {
+                visible: tab.parts.versionsLoading
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 10
+
+                Spinner {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 16
                 }
-            }
-            Label { text: qsTr("Loader") }
-            Select {
-                objectName: "instanceLoader"
-                width: parent.width
-                model: versionsDialog.choices
-                currentIndex: versionsDialog.choices.indexOf(versionsDialog.loader)
-                onActivated: index => {
-                    versionsDialog.loader = versionsDialog.choices[index]
-                    versionsDialog.build = ""
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Asking for the versions")
+                    color: Theme.textMuted
                 }
-            }
-            Label { text: qsTr("Loader version"); visible: versionsDialog.loader !== "Vanilla" }
-            Select {
-                objectName: "instanceLoaderVersion"
-                searchable: true
-                visible: versionsDialog.loader !== "Vanilla"
-                width: parent.width
-                model: versionsDialog.builds
-                currentIndex: versionsDialog.builds.indexOf(versionsDialog.build)
-                onActivated: index => versionsDialog.build = versionsDialog.builds[index]
             }
             Label {
+                visible: !tab.parts.versionsLoading && versionDialog.list.length === 0
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                visible: Catalog.loading || Catalog.error.length > 0 || versionsDialog.error.length > 0
-                text: versionsDialog.error || Catalog.error || qsTr("Loading versions...")
+                text: qsTr("No versions could be listed. Check the connection and open this again.")
                 color: Theme.warning
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
             }
-            Button {
-                visible: Catalog.error.length > 0
-                text: qsTr("Retry")
-                onClicked: Catalog.reload()
+            Select {
+                objectName: "componentVersion"
+                visible: versionDialog.list.length > 0
+                width: parent.width
+                searchable: true
+                searchPlaceholder: qsTr("Find a version")
+                model: versionDialog.list.map(v => v.recommended ? qsTr("%1 (recommended)").arg(v.version) : v.version)
+                currentIndex: versionDialog.list.findIndex(v => v.version === versionDialog.picked)
+                onActivated: index => {
+                    versionDialog.picked = versionDialog.list[index].version
+                    currentIndex = Qt.binding(() => versionDialog.list.findIndex(v => v.version === versionDialog.picked))
+                }
+                Accessible.name: qsTr("Version")
             }
         }
+
         actions: [
             Button {
-                text: qsTr("Cancel")
                 variant: "ghost"
-                onClicked: versionsDialog.close()
+                text: qsTr("Cancel")
+                onClicked: versionDialog.close()
             },
             Button {
-                objectName: "applyInstanceVersions"
-                text: qsTr("Apply")
-                enabled: !Catalog.loading && versionsDialog.games.includes(versionsDialog.game)
-                         && versionsDialog.choices.includes(versionsDialog.loader)
-                         && (versionsDialog.loader === "Vanilla" || versionsDialog.builds.includes(versionsDialog.build))
+                objectName: "componentVersionApply"
+                variant: "primary"
+                text: qsTr("Use this version")
+                enabled: versionDialog.part !== null && versionDialog.picked.length > 0 && versionDialog.picked !== versionDialog.part.version
+                         && versionDialog.list.some(v => v.version === versionDialog.picked)
                 onClicked: {
-                    versionsDialog.error = tab.prefs.changeVersions(versionsDialog.game, versionsDialog.loader, versionsDialog.build)
-                    if (versionsDialog.error.length === 0)
-                        versionsDialog.close()
+                    tab.parts.setVersion(versionDialog.part.uid, versionDialog.picked)
+                    versionDialog.close()
                 }
             }
         ]
     }
 
+    // A component with nothing in it yet, to be filled in by hand.
+    Dialog {
+        id: emptyDialog
+
+        property string problem: ""
+
+        function submit() {
+            problem = tab.parts.addEmpty(uidField.text, partName.text)
+            if (problem.length === 0)
+                close()
+        }
+
+        objectName: "emptyComponentDialog"
+        width: Math.min(460, (parent ? parent.width : 460) - 48)
+        title: qsTr("An empty component")
+        subtitle: qsTr("It starts as a customized component with nothing in it. Use Edit its file to say what it adds.")
+        onAboutToShow: {
+            problem = ""
+            partName.clear()
+            uidField.clear()
+            partName.forceActiveFocus()
+        }
+
+        Column {
+            width: parent.width
+            spacing: 6
+
+            Label {
+                text: qsTr("Name")
+                role: "caption"
+                color: Theme.textMuted
+            }
+            TextField {
+                id: partName
+                objectName: "emptyComponentName"
+                width: parent.width
+                placeholderText: qsTr("My patch")
+                onAccepted: uidField.forceActiveFocus()
+                Accessible.name: qsTr("Name")
+            }
+            Item {
+                width: 1
+                height: 4
+            }
+            Label {
+                text: qsTr("Id")
+                role: "caption"
+                color: Theme.textMuted
+            }
+            TextField {
+                id: uidField
+                objectName: "emptyComponentUid"
+                width: parent.width
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                placeholderText: "org.example.patch"
+                invalid: emptyDialog.problem.length > 0
+                onTextEdited: emptyDialog.problem = ""
+                onAccepted: emptyDialog.submit()
+                Accessible.name: qsTr("Id")
+            }
+            Label {
+                visible: emptyDialog.problem.length > 0
+                width: parent.width
+                text: emptyDialog.problem
+                role: "small"
+                color: Theme.danger
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+        }
+
+        actions: [
+            Button {
+                variant: "ghost"
+                text: qsTr("Cancel")
+                onClicked: emptyDialog.close()
+            },
+            Button {
+                objectName: "emptyComponentAdd"
+                variant: "primary"
+                text: qsTr("Add component")
+                enabled: partName.text.trim().length > 0 && uidField.text.trim().length > 0
+                onClicked: emptyDialog.submit()
+            }
+        ]
+    }
 }

@@ -194,6 +194,41 @@ FocusScope {
             current = found
     }
 
+    // A row that a search found while Advanced settings was off: switch it on,
+    // drop the filter, and bring the row into view where it lives.
+    property Item rowToShow: null
+
+    function showRow(row) {
+        rowToShow = row
+        SettingsUi.setAdvanced(true)
+        search.clear()
+        SettingsUi.changedOnly = false
+        showTimer.restart()
+    }
+
+    function scrollToRow() {
+        const row = rowToShow
+        rowToShow = null
+        if (!row)
+            return
+        const top = row.mapToItem(stack, 0, 0).y + stack.y
+        const limit = Math.max(0, scroller.contentHeight - scroller.height)
+        const to = Math.max(0, Math.min(limit, top - Math.round(scroller.height * 0.3)))
+        jump.stop()
+        jumpAnim.stop()
+        wheel.glide.stop()
+        pinned = -1
+        if (Theme.reduceMotion || Math.abs(to - scroller.contentY) < 2) {
+            scroller.contentY = to
+        } else {
+            jump.from = scroller.contentY
+            jump.to = to
+            jump.start()
+        }
+        row.flash()
+        updateCurrent()
+    }
+
     // Keeps the control that has keyboard focus on screen. Anything that draws a
     // focus ring says so through `visualFocus`, lists inside a row included.
     function followFocus() {
@@ -248,6 +283,7 @@ FocusScope {
         for (const key of keys)
             values[key] = String(Settings[key])
         values.changedKeys = Settings.changedKeys.join(",")
+        values.moreChanged = Settings.more ? Settings.more.changedKeys.join(",") : ""
         values.folders = Settings.instanceFolders.map(f => f.path + (f.primary ? " (default)" : "") + " " + f.instanceCount).join(" | ")
         values.languages = Settings.languages.length
         values.overrides = Object.keys(Settings.overrides).map(key => key + "=" + Settings.overrides[key].length).join(" ")
@@ -293,6 +329,8 @@ FocusScope {
             contentY: Math.round(scroller.contentY),
             viewHeight: Math.round(scroller.height),
             current: sections[current] ? sections[current].key : "",
+            advanced: SettingsUi.advanced,
+            shown: totalShown,
             focus: focus,
             sections: panes.map((slot, i) => ({ key: sections[i].key, height: Math.round(slot ? slot.height : 0), estimate: sections[i].estimate, built: slot ? slot.built : false }))
         }
@@ -338,7 +376,7 @@ FocusScope {
         if (!c)
             return
         // Looked up when asked for: the sync backend is not part of every build.
-        const targets = { settings: () => Settings, sync: () => SettingsSync, storage: () => Storage, runtime: () => Runtime, accounts: () => Accounts, ui: () => SettingsUi }
+        const targets = { settings: () => Settings, more: () => Settings.more, sync: () => SettingsSync, storage: () => Storage, runtime: () => Runtime, accounts: () => Accounts, ui: () => SettingsUi }
         const target = targets[c.target]()
         if (c.call)
             target[c.call].apply(target, c.args || [])
@@ -441,6 +479,36 @@ FocusScope {
                 page.updateCurrent()
             })
         }
+    }
+
+    // The one switch for the rows only a guide asks for. It keeps to the bottom of
+    // the window, and gives way when the window is too short for the list above it.
+    Rectangle {
+        x: page.gutter + 8
+        y: advancedSwitch.y - 9
+        width: page.railWidth - 8
+        height: 1
+        color: Theme.line
+    }
+    SettingsAdvancedSwitch {
+        id: advancedSwitch
+        x: page.gutter + 8
+        y: Math.max(rail.y + rail.height + (changedChip.active ? 62 : 22), page.height - height - 18)
+        width: page.railWidth - 8
+    }
+
+    Connections {
+        target: SettingsUi
+        function onShowRow(row) {
+            page.showRow(row)
+        }
+    }
+
+    // After the filter has gone and the rows have settled where they belong.
+    Timer {
+        id: showTimer
+        interval: Theme.normal + 140
+        onTriggered: page.scrollToRow()
     }
 
     // Right: every section, one after another

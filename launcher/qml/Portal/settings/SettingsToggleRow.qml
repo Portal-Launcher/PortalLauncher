@@ -5,7 +5,7 @@ import Portal
 SettingRow {
     id: row
 
-    property bool checked: store !== null && settingKey.length > 0 ? store[settingKey] : false
+    property bool checked: store !== null && settingKey.length > 0 ? store[settingKey] === true : false
     // For a long run of switches that sits next to a main button: the on state
     // stays readable without every row shouting in the accent color.
     property bool quiet: false

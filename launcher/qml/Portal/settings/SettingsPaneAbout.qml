@@ -23,6 +23,14 @@ SettingsSection {
         visible: false
     }
 
+    // The license is long; it is only read and laid out when someone asks for it.
+    Loader {
+        id: licenseDialog
+        active: false
+        source: active ? "SettingsLicenseDialog.qml" : ""
+        onLoaded: item.open()
+    }
+
     SettingsGroup {
         SettingRow {
             label: qsTr("Portal Launcher %1").arg(App.version)
@@ -149,10 +157,14 @@ SettingsSection {
             iconName: "scale"
 
             Button {
-                text: qsTr("View licenses")
-                trailingIconName: "arrow-up-right"
-                tip: qsTr("The full license text, in the classic About window")
-                onClicked: App.openLegacy("about", "licenses")
+                objectName: "viewLicense"
+                text: qsTr("Read the license")
+                onClicked: {
+                    if (licenseDialog.item)
+                        licenseDialog.item.open()
+                    else
+                        licenseDialog.active = true
+                }
             }
         }
 
