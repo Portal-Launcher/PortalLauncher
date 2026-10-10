@@ -121,7 +121,10 @@ Item {
                 return picker.choices
             return picker.choices.filter(c => c.capeId !== "" && Wardrobe.capeMatches(c.name, words))
         }
-        readonly property var pointed: grid.hoveredIndex >= 0 ? found[grid.hoveredIndex] : grid.currentIndex >= 0 && grid.currentIndex < found.length ? found[grid.currentIndex] : null
+        readonly property var pointed: {
+            const at = grid.hoveredIndex >= 0 ? grid.hoveredIndex : grid.currentIndex
+            return at >= 0 && at < found.length ? found[at] : null
+        }
 
         function choose(cape) {
             picker.picked(cape.capeId)
@@ -203,7 +206,10 @@ Item {
                         // A search earns its place once the capes no longer fit in a glance.
                         visible: picker.capes.length > tray.columns * 2
                         placeholderText: qsTr("Find among %1 capes").arg(picker.capes.length)
-                        onTextChanged: grid.currentIndex = 0
+                        onTextChanged: {
+                            grid.hoveredIndex = -1
+                            grid.currentIndex = 0
+                        }
                         Keys.onDownPressed: grid.forceActiveFocus()
                         Keys.onReturnPressed: {
                             if (tray.found.length > 0)
@@ -295,7 +301,7 @@ Item {
                         id: wornTag
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: tray.pointed !== null && tray.pointed.worn === true
+                        visible: tray.pointed ? tray.pointed.worn === true : false
                         text: qsTr("On your account")
                         role: "meta"
                         color: Theme.textDim

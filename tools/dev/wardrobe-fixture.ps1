@@ -56,6 +56,7 @@ if (-not $NoCapes) {
             data  = Get-Base64 (Join-Path $Art ('capes\' + $cape[0] + '.png'))
         }
     }
+    if ($CapeCount -ge 1 -and $CapeCount -lt 3) { $capes = @($capes[0..($CapeCount - 1)]) }
     if ($CapeCount -gt 3) {
         Add-Type -AssemblyName System.Drawing
         $names = @('Migrator', 'Vanilla', 'Cherry Blossom', '15th Anniversary', 'Purple Heart', 'Follower', 'MCC 15th Year', 'Minecraft Experience',
