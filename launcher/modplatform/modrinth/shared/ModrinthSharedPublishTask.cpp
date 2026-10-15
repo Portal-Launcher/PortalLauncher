@@ -184,6 +184,9 @@ void ModrinthSharedPublishTask::executeTask()
     }
 
     auto profile = m_instance->getPackProfile();
+    // The library does not open an instance's component list; the classic window does when it opens one.
+    if (!profile->getComponent("net.minecraft"))
+        profile->reload(Net::Mode::Offline);
     const ComponentPtr minecraft = profile->getComponent("net.minecraft");
     if (!minecraft) {
         emitFailed(tr("Could not determine the Minecraft version of this instance."));

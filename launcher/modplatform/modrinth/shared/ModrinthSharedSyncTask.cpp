@@ -96,6 +96,10 @@ void ModrinthSharedSyncTask::executeTask()
     }
     m_attachment = *att;
 
+    // The library does not open an instance's component list; the classic window does when it opens one.
+    if (auto* profile = m_instance->getPackProfile(); !profile->getComponent("net.minecraft"))
+        profile->reload(Net::Mode::Offline);
+
     if (!ModrinthShared::isSignedIn()) {
         softOrFail(tr("Not signed in to Modrinth - skipping shared-pack update check."));
         return;
