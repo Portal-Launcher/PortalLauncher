@@ -23,7 +23,12 @@ param(
     [double]$OpenBudgetMs = 100,
     # Frames a settled page may still draw in two seconds.
     [int]$IdleFrames = 6,
-    [int]$StartBudgetMs = 1500
+    [int]$StartBudgetMs = 1500,
+    # Walks every page again on a library of a thousand instances, with the same budgets.
+    [switch]$Stress,
+    [int]$StressCount = 1024,
+    # Threads the launcher may have at once during that walk.
+    [int]$StressThreads = 250
 )
 
 $ErrorActionPreference = 'Stop'
@@ -207,6 +212,69 @@ foreach ($page in $order) {
         elseif ($early -and $early.frames -gt $IdleFrames) { $notes[-1] += " ($($early.frames) in the first seconds)" }
     }
     Add-Row $page $ok ($notes -join ', ')
+}
+
+# The same walk on a big library, started fresh: the instances still come in while the
+# first pages open, and they have no uuid yet, as when another launcher made them.
+if ($Stress) {
+    $small = $fixture
+    $fixture = Join-Path $Out 'fixture-stress'
+    & (Join-Path $PSScriptRoot 'make-fixture.ps1') -Out $fixture -Count $StressCount | Out-File (Join-Path $Out 'fixture-stress.log') -Encoding utf8
+    $sampler = Start-Job -ArgumentList $fixture -ScriptBlock {
+        param($fx)
+        $proc = $null
+        $deadline = (Get-Date).AddSeconds(60)
+        while (-not $proc -and (Get-Date) -lt $deadline) {
+            $hit = Get-CimInstance Win32_Process -Filter "Name like 'prismlauncher%'" | Where-Object { $_.CommandLine -like "*$fx`"*" } | Select-Object -First 1
+            if ($hit) { $proc = Get-Process -Id $hit.ProcessId -ErrorAction SilentlyContinue }
+            if (-not $proc) { Start-Sleep -Milliseconds 50 }
+        }
+        if (-not $proc) { return }
+        while (-not $proc.HasExited) {
+            $proc.Refresh()
+            try { [pscustomobject]@{ Threads = $proc.Threads.Count; WorkingMB = $proc.WorkingSet64 / 1MB } } catch { break }
+            Start-Sleep -Milliseconds 500
+        }
+    }
+    $stressWalk = Invoke-Walk 'stress' $steps.ToArray()
+    $samples = @(Receive-Job $sampler -Wait -AutoRemoveJob)
+    $fixture = $small
+    if (-not $stressWalk) {
+        Add-Row 'stress walk' $false 'the launcher wrote no results (see stress\stderr.txt)'
+    } else {
+        if ($stressWalk.timedOut) { Add-Row 'stress walk' $false 'timed out before the last step' }
+        Add-Row 'stress start' ($stressWalk.firstFrameMs -le $StartBudgetMs) ('{0} instances, first frame after {1:N0} ms (budget {2})' -f $StressCount, $stressWalk.firstFrameMs, $StartBudgetMs)
+        $warnings = @($stressWalk.qmlWarnings | Where-Object { $_ })
+        Add-Row 'stress qml warnings' ($warnings.Count -eq 0) ("$($warnings.Count)" + $(if ($warnings.Count) { ': ' + (($warnings | Select-Object -First 3) -join ' | ') } else { '' }))
+        foreach ($page in $order) {
+            $at = Read-Where $stressWalk "at-$page"
+            $open = $stressWalk.steps | Where-Object { $_.do -eq 'frames' -and $_.name -eq "open-$page" } | Select-Object -First 1
+            $idle = $stressWalk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq "idle-$page" } | Select-Object -First 1
+            if (-not $at -or $at.page -ne $page) {
+                Add-Row "stress $page" $false 'did not open'
+                continue
+            }
+            $ok = $true
+            $notes = @()
+            if ($open) {
+                $notes += 'worst frame {0:N1} ms' -f $open.maxMs
+                if ($open.maxMs -gt $OpenBudgetMs) { $ok = $false; $notes[-1] += " (budget $OpenBudgetMs)" }
+            }
+            if ($idle) {
+                $notes += "$($idle.frames) frames at rest"
+                if ($idle.frames -gt $IdleFrames) { $ok = $false; $notes[-1] += " (allowed $IdleFrames)" }
+            }
+            Add-Row "stress $page" $ok ($notes -join ', ')
+        }
+    }
+    if ($samples.Count) {
+        $peak = ($samples | Measure-Object Threads -Maximum).Maximum
+        $last = $samples[-1]
+        Add-Row 'stress threads' ($peak -le $StressThreads) ('{0} at the end, {1} at most (allowed {2})' -f $last.Threads, $peak, $StressThreads)
+        Add-Row 'stress memory' $true ('working set {0:N0} MB at the end, {1:N0} MB at most' -f $last.WorkingMB, ($samples | Measure-Object WorkingMB -Maximum).Maximum)
+    } else {
+        Add-Row 'stress threads' $false 'could not watch the process'
+    }
 }
 
 # Every page on one sheet, for a quick look.
