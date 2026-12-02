@@ -248,6 +248,11 @@ bool Library::loaded() const
     return APPLICATION->instances()->isLoaded();
 }
 
+int Library::expected() const
+{
+    return loaded() ? count() : APPLICATION->instances()->expectedCount();
+}
+
 // Tells everybody the library changed, and notes what that cost. Whoever listens decides the cost
 // (a page that lists every instance redoes its list), and with a thousand instances it can be a
 // large part of a second. The next announcements are spaced by what the last one took, so however

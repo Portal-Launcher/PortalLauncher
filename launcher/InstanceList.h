@@ -112,6 +112,8 @@ class InstanceList : public QAbstractListModel {
     void finishLoading();
     /// False from loadListLater() until every instance it found is in the list.
     bool isLoaded() const { return !m_stepping; }
+    /// How many instances a load under way will come to, or -1 while the folders are still being looked through.
+    int expectedCount() const { return !m_stepping ? count() : m_stepScanned ? count() + static_cast<int>(m_stepQueue.size()) : -1; }
     void saveNow();
 
     /* O(n) */

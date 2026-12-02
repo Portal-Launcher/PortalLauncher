@@ -41,6 +41,8 @@ class Library : public ItemSource {
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // What count will come to once loaded, or -1 while that is not known yet.
+    Q_PROPERTY(int expected READ expected NOTIFY changed)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
     Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
 
@@ -59,6 +61,7 @@ class Library : public ItemSource {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
     bool loaded() const;
+    int expected() const;
     int looks() const { return m_looks; }
 
     const QList<InstanceItem*>& instances() const { return m_items; }
