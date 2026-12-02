@@ -13,6 +13,7 @@ Item {
     readonly property bool opened: lazy.opened
 
     signal openRequested(var instance)
+    signal packVersionsRequested(var instance)
     signal personalizeRequested(var instance)
     signal newGroupRequested(var instance)
 
@@ -48,6 +49,13 @@ Item {
                 text: qsTr("Open")
                 iconName: "panel-right-open"
                 onTriggered: actions.openRequested(actions.instance)
+            }
+            MenuItem {
+                objectName: "menuPackVersions"
+                visible: actions.instance !== null && !!actions.instance.pack.project
+                text: qsTr("Modpack versions and updates")
+                iconName: "package"
+                onTriggered: actions.packVersionsRequested(actions.instance)
             }
             MenuSeparator {}
             MenuItem {

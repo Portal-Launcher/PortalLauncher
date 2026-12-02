@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <QDir>
+
 #include "modplatform/packwiz/Packwiz.h"
 
 namespace Metadata {
@@ -47,6 +49,16 @@ inline ModStruct get(const QDir& index_dir, QString mod_slug)
 inline ModStruct get(const QDir& index_dir, QVariant& mod_id)
 {
     return Packwiz::V1::getIndexForMod(index_dir, mod_id);
+}
+
+inline ModStruct forFile(const QDir& index_dir, const QString& filename)
+{
+    for (const QString& entry : index_dir.entryList({ QStringLiteral("*.pw.toml") }, QDir::Files)) {
+        auto mod = get(index_dir, entry);
+        if (mod.isValid() && mod.filename == filename)
+            return mod;
+    }
+    return {};
 }
 
 };  // namespace Metadata

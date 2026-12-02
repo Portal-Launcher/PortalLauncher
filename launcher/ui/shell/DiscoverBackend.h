@@ -81,6 +81,7 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QString downloadsFolder READ downloadsFolder NOTIFY downloadsFolderChanged)
 
    public:
+    Q_INVOKABLE void selectPackInstance(const QString& id) { m_packInstanceId = id; }
     Discover(Library* library, App* app, QObject* parent = nullptr);
     ~Discover() override;
 
@@ -355,6 +356,7 @@ class Discover : public QObject, public Discovery::Prompts {
     int m_projectPending = 0;
     QString m_projectProblem;
     QHash<QString, ProjectData> m_projects;
+    QString m_packInstanceId;
     QHash<QString, QVariantMap> m_hits;
     QHash<QString, QString> m_titles;
     QHash<QString, PackPlan> m_packPlans;

@@ -3,6 +3,7 @@ import QtQml.Models
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 Item {
     id: page
@@ -39,6 +40,7 @@ Item {
 
     signal openInstance(var instance)
     signal createRequested(string how)
+    signal navigate(string page, var args)
 
     // Counts up each time the shown rows change, so what depends on lib.contains() asks again.
     property int viewRevision: 0
@@ -249,6 +251,10 @@ Item {
     InstanceMenu {
         id: menu
         onOpenRequested: instance => page.openInstance(instance)
+        onPackVersionsRequested: instance => page.navigate("discover", {
+            projectId: InstanceWords.packProjectKey(instance.pack), type: "modpack",
+            projectTab: "versions", packInstanceId: instance.instanceId
+        })
         onPersonalizeRequested: instance => personalize.show(instance)
         onNewGroupRequested: instance => {
             groupDialog.pending = instance

@@ -164,21 +164,34 @@ void writeIndexEntry(const InstallStep& step)
     ModPlatform::IndexedPack pack = step.pack;
     ModPlatform::IndexedVersion version = step.version;
     const Metadata::ModStruct old = Metadata::get(indexDir, pack.addonId);
-    if (old.isValid()) {
-        if (pack.slug.isEmpty())
-            pack.slug = old.slug;
-        if (old.filename != version.fileName) {
-            QFile::remove(QDir(step.folder).filePath(old.filename));
-            QFile::remove(QDir(step.folder).filePath(old.filename + QStringLiteral(".disabled")));
+    if (pack.slug.isEmpty())
+        pack.slug = old.isValid() ? old.slug : pack.addonId.toString();
+    Metadata::ModStruct previous = old;
+    if (!previous.isValid() && !step.previousFile.isEmpty())
+        previous = Metadata::forFile(indexDir, step.previousFile);
+    Metadata::ModStruct created = Metadata::create(indexDir, pack, version);
+    created.packOrigin = previous.packOrigin.isEmpty() ? step.packOrigin : previous.packOrigin;
+    created.userUpdated = step.userUpdated || previous.userUpdated || (previous.isValid() && previous.file_id != version.fileId);
+    if (!created.isValid())
+        return;
+    Metadata::update(indexDir, created);
+    const auto saved = Metadata::get(indexDir, created.slug);
+    if (!saved.isValid() || saved.file_id != created.file_id || saved.filename != created.filename)
+        return;
+    if (previous.isValid() || !step.previousFile.isEmpty()) {
+        const QString before = previous.isValid() ? previous.filename : step.previousFile;
+        const QDir folder(step.folder);
+        const bool disabled = QFileInfo::exists(folder.filePath(before + QStringLiteral(".disabled"))) && !QFileInfo::exists(folder.filePath(before));
+        if (before != version.fileName) {
+            QFile::remove(folder.filePath(before));
+            QFile::remove(folder.filePath(before + QStringLiteral(".disabled")));
         }
-        if (old.slug != pack.slug) {
-            QString slug = old.slug;
-            Metadata::remove(indexDir, slug);
+        if (disabled)
+            QFile::rename(folder.filePath(version.fileName), folder.filePath(version.fileName + QStringLiteral(".disabled")));
+        if (previous.isValid() && previous.slug != pack.slug && previous.slug != pack.slug + QLatin1String(".pw.toml")) {
+            Metadata::remove(indexDir, previous.slug);
         }
     }
-    Metadata::ModStruct created = Metadata::create(indexDir, pack, version);
-    if (created.isValid())
-        Metadata::update(indexDir, created);
 }
 
 }  // namespace Discovery

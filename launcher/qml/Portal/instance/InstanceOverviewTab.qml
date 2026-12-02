@@ -44,7 +44,7 @@ Item {
 
     function openPackInDiscover() {
         if (packNotes.projectKey.length > 0)
-            host.navigate("discover", { projectId: packNotes.projectKey })
+            host.navigate("discover", { projectId: packNotes.projectKey, type: "modpack", projectTab: "versions", packInstanceId: inst.instanceId })
     }
 
     // Another instance starts at the top, not where the last one was left.
@@ -124,12 +124,21 @@ Item {
                         variant: "ghost"
                         size: "sm"
                         iconName: "compass"
-                        text: packPanel.width > 440 ? qsTr("In Discover") : ""
+                        text: packPanel.width > 440 ? qsTr("Versions") : ""
                         tip: qsTr("Versions, gallery and description")
                         onClicked: tab.openPackInDiscover()
                     }
                 ]
                 spacing: 12
+
+                Button {
+                    objectName: "packVersionsAndUpdates"
+                    width: parent.width
+                    visible: packNotes.projectKey.length > 0 && App.pages.indexOf("discover") >= 0
+                    iconName: "package"
+                    text: qsTr("Modpack versions and updates")
+                    onClicked: tab.openPackInDiscover()
+                }
 
                 Label {
                     visible: text.length > 0

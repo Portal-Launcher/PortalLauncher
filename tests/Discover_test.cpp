@@ -332,6 +332,43 @@ class DiscoverTest : public QObject {
         QCOMPARE(parsed.indexed.fileName, QString("sodium.jar"));
         QCOMPARE(parsed.indexed.hash_type, QString("sha512"));
     }
+
+    void richDescriptionRetainsAuthorLayoutAndAnimation()
+    {
+        const QString html = projectDescriptionHtml(
+            "<div align='center'><a href='https://discord.gg/test'><img src='https://cdn.example.org/icon.gif' width='48' height='48' /></a> "
+            "<img src='https://cdn.example.org/banner.png' style='width:75%;height:auto;text-align:center' /></div>", false);
+        QVERIFY(html.contains("<div align=\"center\">"));
+        QVERIFY(html.contains("href=\"https://discord.gg/test\""));
+        QVERIFY(html.contains("src=\"https://cdn.example.org/icon.gif\""));
+        QVERIFY(html.contains("width=\"48\" height=\"48\""));
+        QVERIFY(html.contains("style=\"width:75%;height:auto;text-align:center\""));
+        QVERIFY(!html.contains("image://"));
+        QVERIFY(html.contains("</a>"));
+    }
+
+    void richDescriptionAllowsPlayersButRejectsExecutableContent()
+    {
+        const QString html = projectDescriptionHtml(
+            "<iframe src='https://www.youtube.com/embed/abc-123' width='560' height='315'></iframe>"
+            "<iframe src='https://evil.example/embed/abc'></iframe>"
+            "<video poster='https://cdn.example.org/poster.jpg'><source src='https://cdn.example.org/movie.webm'></video>"
+            "<img src='file:///secret' onerror='bad()' style='width:48px;position:fixed;background:url(file:///secret)'>"
+            "<a href='jav&#97;script:bad()' onclick='bad()'>bad</a><script>bad()</script><base href='file:///'>", true);
+        QVERIFY(html.contains("src=\"https://www.youtube.com/embed/abc-123\""));
+        QCOMPARE(html.count("<iframe"), 1);
+        QVERIFY(html.contains("<video"));
+        QVERIFY(html.contains("controls playsinline"));
+        QVERIFY(html.contains("src=\"https://cdn.example.org/movie.webm\""));
+        QVERIFY(!html.contains("evil.example"));
+        QVERIFY(!html.contains("file:///"));
+        QVERIFY(!html.contains("onerror"));
+        QVERIFY(!html.contains("onclick"));
+        QVERIFY(!html.contains("javascript:"));
+        QVERIFY(!html.contains("<script"));
+        QVERIFY(!html.contains("position:"));
+        QVERIFY(!html.contains("<base"));
+    }
 };
 
 QTEST_GUILESS_MAIN(DiscoverTest)

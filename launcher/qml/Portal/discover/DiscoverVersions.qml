@@ -21,7 +21,7 @@ Item {
     readonly property bool hasContext: host.context !== null
     readonly property var status: Discover.revision >= 0 && hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })
     readonly property var all: project ? project.versions : []
-    readonly property int installedAt: status.installed ? all.findIndex(v => v.number === status.installed) : -1
+    readonly property int installedAt: all.findIndex(v => status.installedId ? v.id === status.installedId : status.installed && v.number === status.installed)
     readonly property var rows: all.filter(v => (channel === "all" || v.channel === channel) && (!fitsOnly || v.compatible))
     readonly property real rowWidth: Math.min(width - gutter * 2, 1000)
 
@@ -138,8 +138,10 @@ Item {
 
             readonly property var version: modelData
             readonly property bool pack: versions.hit !== null && versions.hit.type === "modpack"
-            readonly property bool current: versions.status.installed !== undefined && version.number === versions.status.installed
-            readonly property bool newer: versions.installedAt >= 0 && versions.all.indexOf(version) < versions.installedAt
+            readonly property bool current: versions.status.installedId ? version.id === versions.status.installedId : versions.status.installed !== undefined && version.number === versions.status.installed
+            readonly property int versionPosition: versions.all.findIndex(v => v.id === version.id)
+            readonly property bool newer: versions.installedAt >= 0 ? versionPosition >= 0 && versionPosition < versions.installedAt
+                : versions.status.state === "update" && version.id === versions.status.latestId
             readonly property bool fits: pack || !versions.hasContext || version.compatible
             readonly property color channelColor: version.channel === "release" ? Theme.positive : version.channel === "beta" ? Theme.warning : Theme.danger
             // install, update, pick, installed, none, nofit

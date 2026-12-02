@@ -51,6 +51,8 @@ QVariantList curseforgeLinks(const QJsonObject& mod);
 // The author's text as the page's renderer wants it: HTML with pictures that come
 // through the image provider and nothing that could run.
 QString descriptionHtml(const QString& text, bool isMarkdown);
+// Browser descriptions retain author sizing, inline images and trusted video embeds.
+QString projectDescriptionHtml(const QString& text, bool isMarkdown);
 
 struct ParsedVersion {
     QVariantMap row;

@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "DiscoverUtil.js" as Util
 
 // The install queue, docked along the bottom of Discover. The page makes room
 // for it, so it never sits on top of a result or a button. Collapsed it is one
@@ -39,7 +40,7 @@ Item {
     }
     readonly property string detail: {
         if (working) {
-            const bits = [working.stage, qsTr("%1%").arg(Math.round(working.progress * 100))]
+            const bits = [Util.stageTitle(working.stage), qsTr("%1%").arg(Math.round(working.progress * 100))]
             if (waiting > 0)
                 bits.push(waiting === 1 ? qsTr("1 more waiting") : qsTr("%1 more waiting").arg(waiting))
             return bits.join("  /  ")

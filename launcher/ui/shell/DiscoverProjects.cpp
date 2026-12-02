@@ -208,7 +208,7 @@ void Discover::openProject(const QString& projectId, const QString& instanceId)
                 data.pack.addonId = project.value(QStringLiteral("id")).toString();
                 data.packKnown = true;
                 // Filled in key by key: the members may have arrived first.
-                data.detail.insert(QStringLiteral("description"), Discovery::descriptionHtml(project.value(QStringLiteral("body")).toString(), true));
+                data.detail.insert(QStringLiteral("description"), Discovery::projectDescriptionHtml(project.value(QStringLiteral("body")).toString(), true));
                 data.detail.insert(QStringLiteral("gallery"), Discovery::modrinthGallery(project));
                 data.detail.insert(QStringLiteral("links"), Discovery::modrinthLinks(project, hit.value(QStringLiteral("type")).toString(), QString()));
                 data.detail.insert(QStringLiteral("published"), static_cast<double>(Discovery::isoMillis(project.value(QStringLiteral("published")).toString())));
@@ -290,7 +290,7 @@ void Discover::openProject(const QString& projectId, const QString& instanceId)
     Discovery::fetch(this, apiUrl(base + QStringLiteral("/description")), [this, key, problem, settle](const Discovery::Reply& reply) {
         problem(reply, false);
         const QString html = QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toString();
-        m_projects[key].detail.insert(QStringLiteral("description"), Discovery::descriptionHtml(html, false));
+        m_projects[key].detail.insert(QStringLiteral("description"), Discovery::projectDescriptionHtml(html, false));
         settle();
     });
     Discovery::fetch(this, apiUrl(base + QStringLiteral("/files?pageSize=50&index=0")), [this, key, serial, base, problem, settle](const Discovery::Reply& reply) {
@@ -705,6 +705,7 @@ const Discovery::Installed* Discover::installedOf(const Content& content, const 
 
 InstanceItem* Discover::packInstance(const QString& key) const
 {
+    InstanceItem* first = nullptr;
     const QString wanted = Discovery::sourceOfKey(key) == QLatin1String("curseforge") ? QStringLiteral("flame") : QStringLiteral("modrinth");
     const QString raw = Discovery::rawIdOfKey(key);
     const QString slug = m_hits.value(key).value(QStringLiteral("slug")).toString();
@@ -713,10 +714,14 @@ InstanceItem* Discover::packInstance(const QString& key) const
         if (!instance || !instance->isManagedPack() || instance->getManagedPackType() != wanted)
             continue;
         const QString id = instance->getManagedPackID();
-        if (id == raw || (!slug.isEmpty() && id == slug))
-            return item;
+        if (id == raw || (!slug.isEmpty() && id == slug)) {
+            if (item->instanceId() == m_packInstanceId)
+                return item;
+            if (!first)
+                first = item;
+        }
     }
-    return nullptr;
+    return first;
 }
 
 Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) const
@@ -789,6 +794,8 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
         out.insert(QStringLiteral("instanceId"), item->instanceId());
         out.insert(QStringLiteral("instanceName"), item->name());
         out.insert(QStringLiteral("installed"), have);
+        out.insert(QStringLiteral("installedId"), instance->getManagedPackVersionID());
+        out.insert(QStringLiteral("latestId"), latestId);
         out.insert(QStringLiteral("latest"), newer ? latest : have);
         return out;
     }

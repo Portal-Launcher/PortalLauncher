@@ -48,13 +48,19 @@ FocusScope {
     }
 
     onProjectIdChanged: {
-        tab = "description"
+        tab = host.args.projectTab === "versions" ? "versions" : "description"
         Qt.callLater(load)
     }
-    Component.onCompleted: Qt.callLater(load)
+    Component.onCompleted: {
+        tab = host.args.projectTab === "versions" ? "versions" : "description"
+        Qt.callLater(load)
+    }
     // Which versions fit depends on the instance, so a change of instance asks again.
-    readonly property string contextKey: host.contextId
-    onContextKeyChanged: Qt.callLater(load)
+    readonly property string contextKey: host.args.packInstanceId || host.contextId
+    onContextKeyChanged: {
+        tab = host.args.projectTab === "versions" ? "versions" : "description"
+        Qt.callLater(load)
+    }
     onTabListChanged: {
         if (!tabList.some(t => t.key === tab))
             tab = "description"

@@ -220,7 +220,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Look for modpack updates")
-            description: qsTr("Portal asks Modrinth and CurseForge whether an installed modpack has a newer version, and says so on the pack's page.")
+            description: qsTr("Check Modrinth and CurseForge for newer modpack versions. Open an instance and choose Pack versions to see available versions and updates.")
             keywords: "modpack pack update check new version modrinth curseforge"
             store: pane.more
             settingKey: "checkPackUpdates"

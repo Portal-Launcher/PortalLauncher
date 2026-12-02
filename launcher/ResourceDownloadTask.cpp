@@ -67,9 +67,9 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
 {
     if (isIndexed) {
         m_update_task.reset(new LocalResourceUpdateTask(m_pack_model->indexDir(), *m_pack, m_pack_version));
+        m_update_task->setUserUpdated(downloadReason == QLatin1String("update"));
         connect(m_update_task.get(), &LocalResourceUpdateTask::hasOldResource, this, &ResourceDownloadTask::hasOldResource);
-
-        addTask(m_update_task);
+        connect(m_update_task.get(), &Task::succeeded, this, &ResourceDownloadTask::downloadSucceeded);
     }
 
     // Same file already downloaded for another instance? Serve it from the
@@ -79,8 +79,11 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
     if (!cachedPath.isEmpty()) {
         auto copyTask = makeShared<ContentCache::CopyTask>(cachedPath, m_pack_model->dir().absoluteFilePath(getFilename()),
                                                            m_pack_version.hash_type, m_pack_version.hash);
-        connect(copyTask.get(), &Task::succeeded, this, &ResourceDownloadTask::downloadSucceeded);
         addTask(copyTask);
+        if (m_update_task)
+            addTask(m_update_task);
+        else
+            connect(copyTask.get(), &Task::succeeded, this, &ResourceDownloadTask::downloadSucceeded);
         return;
     }
 
@@ -112,12 +115,17 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
         }
     }
     m_filesNetJob->addNetAction(action);
-    connect(m_filesNetJob.get(), &NetJob::succeeded, this, &ResourceDownloadTask::downloadSucceeded);
+    if (!m_update_task)
+        connect(m_filesNetJob.get(), &NetJob::succeeded, this, &ResourceDownloadTask::downloadSucceeded);
     connect(m_filesNetJob.get(), &NetJob::progress, this, &ResourceDownloadTask::downloadProgressChanged);
     connect(m_filesNetJob.get(), &NetJob::stepProgress, this, &ResourceDownloadTask::propagateStepProgress);
     connect(m_filesNetJob.get(), &NetJob::failed, this, &ResourceDownloadTask::downloadFailed);
 
     addTask(m_filesNetJob);
+    // The source record describes a complete, verified download. Publishing it
+    // earlier lets folder watchers see a version that is not installed yet.
+    if (m_update_task)
+        addTask(m_update_task);
 }
 
 void ResourceDownloadTask::downloadSucceeded()
@@ -135,6 +143,9 @@ void ResourceDownloadTask::downloadSucceeded()
         return;
     }
 
+    const QDir folder = m_pack_model->dir();
+    if (QFileInfo::exists(folder.filePath(oldFilename + QStringLiteral(".disabled"))) && !QFileInfo::exists(folder.filePath(oldFilename)))
+        QFile::rename(folder.filePath(getFilename()), folder.filePath(getFilename() + QStringLiteral(".disabled")));
     m_pack_model->uninstallResource(oldFilename, true);
 
     // also rename the shader config file

@@ -39,6 +39,7 @@
 #include "minecraft/mod/ResourcePackFolderModel.h"
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "modplatform/CheckUpdateTask.h"
+#include "modplatform/EnsureMetadataTask.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
 #include "modplatform/flame/FlameAPI.h"
@@ -611,6 +612,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     if (const auto meta = resource.metadata()) {
         d.source = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
         d.project = meta->project_id.toString();
+        d.userUpdated = meta->userUpdated;
         // Modrinth says which side a mod is for. CurseForge only has tags its authors tick as they
         // please (plenty of client mods carry "Server" alone), which is not something to repeat as fact.
         if (meta->provider == ModPlatform::ResourceProvider::MODRINTH) {
@@ -634,6 +636,8 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     if (m_pack.known && m_item) {
         const QString relative = QDir(minecraft()->gameRoot()).relativeFilePath(d.filePath);
         d.origin = ContentFacts::fromPack(m_pack, relative, d.source == m_packSource ? d.project : QString()) ? QStringLiteral("pack") : QStringLiteral("added");
+        if (const auto meta = resource.metadata(); meta && (meta->packOrigin == QLatin1String("pack") || meta->packOrigin == QLatin1String("added")))
+            d.origin = meta->packOrigin;
     }
     // A file with nothing in it is never going to load, whatever it is called.
     d.empty = info.isFile() && info.size() == 0;
@@ -1934,7 +1938,9 @@ void InstanceContent::update(const QVariantList& list)
         if (!item->hasUpdate() || item->updating() || !m_plan->found.contains(item->fileName()))
             continue;
         chosen.append(item);
-        tasks.append(m_plan->found.value(item->fileName())->download);
+        auto download = m_plan->found.value(item->fileName())->download;
+        download->setPackOrigin(item->origin());
+        tasks.append(download);
     }
     if (tasks.isEmpty())
         return;
@@ -2041,7 +2047,7 @@ QVariantList InstanceContent::versionsFor(QObject* object)
     return {};
 }
 
-void InstanceContent::loadVersions(ContentItem* item)
+void InstanceContent::loadVersions(ContentItem* item, int lookup)
 {
     const int serial = ++m_versionsSerial;
     m_versions = std::make_unique<VersionChoice>();
@@ -2057,6 +2063,27 @@ void InstanceContent::loadVersions(ContentItem* item)
     const Resource::Ptr resource =
         model ? model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled")) : Resource::Ptr();
     if (!inst || !resource || !resource->metadata() || resource->metadata()->project_id.toString().isEmpty()) {
+        // Older updates could lose their index entry. Identify the installed
+        // bytes on both sites before declaring that no versions can be offered.
+        if (inst && resource && lookup < 2 && !APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
+            finish(QStringLiteral("loading"));
+            const auto provider = lookup == 0 ? ModPlatform::ResourceProvider::MODRINTH : ModPlatform::ResourceProvider::FLAME;
+            auto identify = makeShared<EnsureMetadataTask>(resource.get(), model->indexDir(), provider);
+            auto* sequence = new SequentialTask(tr("Finding the file's download source"));
+            if (identify->getHashingTask())
+                sequence->addTask(identify->getHashingTask());
+            sequence->addTask(identify);
+            const QPointer<ContentItem> row(item);
+            connect(sequence, &Task::finished, this, [this, sequence, row, resource, serial, lookup, model] {
+                sequence->deleteLater();
+                if (serial != m_versionsSerial || !row)
+                    return;
+                model->update();
+                loadVersions(row, resource->metadata() ? 2 : lookup + 1);
+            });
+            sequence->start();
+            return;
+        }
         finish(QStringLiteral("untracked"));
         return;
     }
@@ -2163,6 +2190,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
     if (!inst || !model || m_updating || refuseWhileRunning())
         return;
     auto download = makeShared<ResourceDownloadTask>(m_versions->pack, *wanted, model, true, QStringLiteral("update"));
+    download->setPackOrigin(item->origin());
     // The file that is there now is kept first, so History can put it back.
     if (auto* mods = qobject_cast<ModFolderModel*>(model)) {
         if (!ModUpdateBackup::createSnapshot(inst, mods, { download }))

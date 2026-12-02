@@ -32,6 +32,8 @@ class LocalResourceUpdateTask : public Task {
 
     auto canAbort() const -> bool override { return true; }
     auto abort() -> bool override;
+    void setPackOrigin(const QString& origin) { m_packOrigin = origin; }
+    void setUserUpdated(bool updated) { m_userUpdated = updated; }
 
    protected slots:
     //! Entry point for tasks.
@@ -44,4 +46,6 @@ class LocalResourceUpdateTask : public Task {
     QDir m_index_dir;
     ModPlatform::IndexedPack m_project;
     ModPlatform::IndexedVersion m_version;
+    QString m_packOrigin;
+    bool m_userUpdated = false;
 };

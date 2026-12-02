@@ -42,6 +42,7 @@ class ResourceDownloadTask : public SequentialTask {
     const ModPlatform::ResourceProvider& getProvider() const { return m_pack->provider; }
     const QString& getName() const { return m_pack->name; }
     ModPlatform::IndexedPack::Ptr getPack() { return m_pack; }
+    void setPackOrigin(const QString& origin) { if (m_update_task) m_update_task->setPackOrigin(origin); }
 
    private:
     ModPlatform::IndexedPack::Ptr m_pack;

@@ -21,6 +21,7 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QSaveFile>
 #include <QObject>
 #include <algorithm>
 #include <compare>
@@ -153,22 +154,9 @@ void V1::updateModIndex(const QDir& index_dir, Mod& mod)
     // Ensure the corresponding mod's info exists, and create it if not
 
     auto normalized_fname = indexFileName(mod.slug);
-    auto real_fname = getRealIndexName(index_dir, normalized_fname);
-
-    QFile index_file(index_dir.absoluteFilePath(real_fname));
-
-    if (real_fname != normalized_fname)
-        index_file.rename(normalized_fname);
-
-    // There's already data on there!
-    // TODO: We should do more stuff here, as the user is likely trying to
-    // override a file. In this case, check versions and ask the user what
-    // they want to do!
-    if (index_file.exists()) {
-        index_file.remove();
-    } else {
-        FS::ensureFilePathExists(index_file.fileName());
-    }
+    const auto real_fname = getRealIndexName(index_dir, normalized_fname);
+    QSaveFile index_file(index_dir.absoluteFilePath(real_fname));
+    FS::ensureFolderPathExists(index_dir.absolutePath());
 
     toml::table update;
     switch (mod.provider) {
@@ -203,7 +191,7 @@ void V1::updateModIndex(const QDir& index_dir, Mod& mod)
         mcVersions.push_back(version.toStdString());
     }
 
-    if (!index_file.open(QIODevice::ReadWrite)) {
+    if (!index_file.open(QIODevice::WriteOnly)) {
         qCritical() << "Could not open file" << normalized_fname << "error:" << index_file.errorString();
         return;
     }
@@ -227,6 +215,8 @@ void V1::updateModIndex(const QDir& index_dir, Mod& mod)
                                 { "x-prismlauncher-mc-versions", mcVersions },
                                 { "x-prismlauncher-release-type", mod.releaseType.toString().toStdString() },
                                 { "x-prismlauncher-version-number", mod.version_number.toStdString() },
+                                { "x-portal-pack-origin", mod.packOrigin.toStdString() },
+                                { "x-portal-user-updated", mod.userUpdated },
                                 { "x-prismlauncher-dependencies", deps },
                                 { "download",
                                   toml::table{
@@ -241,8 +231,9 @@ void V1::updateModIndex(const QDir& index_dir, Mod& mod)
         in_stream << QString::fromStdString(ss.str());
     }
 
-    index_file.flush();
-    index_file.close();
+    in_stream.flush();
+    if (!index_file.commit())
+        qWarning() << "Could not save metadata for" << mod.name << index_file.errorString();
 }
 
 void V1::deleteModIndex(const QDir& index_dir, QString& mod_slug)
@@ -325,6 +316,8 @@ auto V1::getIndexForMod(const QDir& index_dir, QString slug) -> Mod
         }
     }
     mod.version_number = table["x-prismlauncher-version-number"].value_or("");
+    mod.packOrigin = table["x-portal-pack-origin"].value_or("");
+    mod.userUpdated = table["x-portal-user-updated"].value_or(false);
 
     {  // [download] info
         auto download_table = table["download"].as_table();

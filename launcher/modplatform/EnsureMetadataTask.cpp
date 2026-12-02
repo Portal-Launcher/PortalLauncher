@@ -486,7 +486,8 @@ void EnsureMetadataTask::updateMetadata(ModPlatform::IndexedPack& pack, ModPlatf
 
         auto task = makeShared<LocalResourceUpdateTask>(m_indexDir, pack, ver);
 
-        connect(task.get(), &Task::finished, this, [this, &pack, resource] { updateMetadataCallback(pack, resource); });
+        connect(task.get(), &Task::succeeded, this, [this, pack, resource]() mutable { updateMetadataCallback(pack, resource); });
+        connect(task.get(), &Task::failed, this, [this, resource] { emitFail(resource); });
 
         m_updateMetadataTasks[ModPlatform::ProviderCapabilities::name(pack.provider) + pack.addonId.toString()] = task;
         task->start();

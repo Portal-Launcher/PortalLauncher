@@ -23,6 +23,7 @@ Item {
     signal exportRequested()
     signal shareRequested(string view)
     signal deleteRequested()
+    signal packVersionsRequested()
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
@@ -238,6 +239,16 @@ Item {
         height: Theme.controlHeightLg
         spacing: 8
 
+        HeroButton {
+            objectName: "instancePackVersions"
+            visible: hero.instance !== null && !!hero.instance.pack.project
+            anchors.verticalCenter: parent.verticalCenter
+            iconName: "package"
+            text: hero.width >= 1000 ? qsTr("Pack versions") : ""
+            tip: qsTr("Modpack versions and updates")
+            onArt: hero.onArt
+            onClicked: hero.packVersionsRequested()
+        }
         HeroButton {
             objectName: "instanceShare"
             anchors.verticalCenter: parent.verticalCenter

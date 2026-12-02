@@ -23,11 +23,13 @@
 #include "FileSystem.h"
 #include "InstanceImportTask.h"
 #include "InstanceItem.h"
+#include "InstanceContentFacts.h"
 #include "InstanceList.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
+#include "minecraft/MinecraftInstance.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 
 namespace Portal {
@@ -608,6 +610,28 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
         step.title = part.title;
         step.dependency = dependency;
         step.dependentOn = dependency ? rootRaw : QString();
+        if (const auto* have = contentFor(run->instanceId).set.find(part.key)) {
+            step.previousFile = have->fileName;
+            step.userUpdated = have->versionId != step.version.fileId.toString();
+            const auto* item = m_library->itemFor(run->instanceId);
+            const auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+            if (instance) {
+                auto bytes = [](const QString& path) {
+                    QFile file(path);
+                    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+                };
+                const QString root = instance->instanceRoot();
+                const bool flame = item->packType() == QLatin1String("flame");
+                const auto pack = flame ? ContentFacts::flamePack(bytes(root + QStringLiteral("/flame/manifest.json")), bytes(root + QStringLiteral("/flame/overrides.txt")))
+                                       : ContentFacts::modrinthPack(bytes(root + QStringLiteral("/mrpack/modrinth.index.json")), bytes(root + QStringLiteral("/mrpack/overrides.txt")) + '\n' + bytes(root + QStringLiteral("/mrpack/client-overrides.txt")));
+                if (pack.known) {
+                    const QString path = QDir(instance->gameRoot()).relativeFilePath(QDir(step.folder).filePath(have->fileName));
+                    const QString source = flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth");
+                    step.packOrigin = ContentFacts::fromPack(pack, path, Discovery::sourceOfKey(have->key) == source ? Discovery::rawIdOfKey(have->key) : QString())
+                                          ? QStringLiteral("pack") : QStringLiteral("added");
+                }
+            }
+        }
         run->steps.append(step);
         if (!dependency && !updatesOnly)
             job->setVersion(part.version.row.value(QStringLiteral("id")).toString(), part.version.row.value(QStringLiteral("number")).toString());
@@ -1164,6 +1188,16 @@ void Discover::clearFinished()
 void Discover::lab(const QVariantMap& command)
 {
     const QString op = command.value(QStringLiteral("op")).toString();
+#ifdef LAUNCHER_UI_DRIVER
+    if (op == QLatin1String("progress")) {
+        auto* job = makeJob(command.value(QStringLiteral("project")).toString(), QStringLiteral("install"), QString(), tr("Download preview"), QStringLiteral("modpack"));
+        job->setStage(command.value(QStringLiteral("stage")).toString());
+        job->setProgress(command.value(QStringLiteral("progress")).toDouble());
+        job->setPhase(QStringLiteral("working"));
+        changed();
+        return;
+    }
+#endif
     if (op == QLatin1String("fail")) {
         m_labFail = command.value(QStringLiteral("kind")).toString();
     } else if (op == QLatin1String("failInstall")) {

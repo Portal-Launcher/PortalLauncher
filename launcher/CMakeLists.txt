@@ -1467,6 +1467,7 @@ SET(LAUNCHER_SOURCES
     discover/DiscoverMatch.cpp
     discover/DiscoverMatch.h
     discover/DiscoverParse.cpp
+    discover/DiscoverDescription.cpp
     discover/DiscoverParse.h
     discover/DiscoverPrompts.cpp
     discover/DiscoverPrompts.h
@@ -1872,6 +1873,9 @@ target_link_libraries(Launcher_logic
     LocalPeer
     Launcher_rainbow
 )
+if(TARGET Qt6::WebEngineQuick)
+    target_link_libraries(Launcher_logic Qt6::WebEngineQuick)
+endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
     target_link_libraries(Launcher_logic dwmapi dxgi advapi32)
@@ -1910,6 +1914,9 @@ if(APPLE)
 endif()
 
 add_executable(${Launcher_Name} MACOSX_BUNDLE WIN32 main.cpp ${LAUNCHER_RCS})
+if(TARGET Qt6::WebEngineQuick)
+    target_compile_definitions(${Launcher_Name} PRIVATE PORTAL_WEB_DESCRIPTIONS)
+endif()
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(${Launcher_Name} REUSE_FROM Launcher_logic)

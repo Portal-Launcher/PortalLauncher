@@ -248,6 +248,13 @@ Item {
                     text: row.item && row.item.kind === "shaderpack" ? qsTr("In use") : row.item && row.item.order >= 0 && row.compact === false ? qsTr("Selected in game") : qsTr("Selected")
                 }
                 Mark {
+                    visible: row.item !== null && row.item.origin === "pack" && row.item.userUpdated
+                    lifted: row.hot || row.expanded
+                    iconName: "refresh-cw"
+                    text: row.compact ? "" : qsTr("Updated by you")
+                    tip: qsTr("Included with the pack; you changed its version")
+                }
+                Mark {
                     visible: row.showOrigin && row.item !== null && row.item.origin === "added"
                     lifted: row.hot || row.expanded
                     iconName: "user-plus"

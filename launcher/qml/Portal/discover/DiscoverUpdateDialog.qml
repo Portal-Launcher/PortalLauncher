@@ -339,7 +339,7 @@ Dialog {
 
             Label {
                 width: parent.width - pct.width - 10
-                text: dialog.job ? dialog.job.stage : ""
+                text: dialog.job ? Util.stageTitle(dialog.job.stage) : ""
                 role: "strong"
             }
             Label {

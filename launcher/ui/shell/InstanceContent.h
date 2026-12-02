@@ -69,6 +69,7 @@ class ContentItem : public QObject {
     Q_PROPERTY(QString side READ side NOTIFY changed)
     // In an instance made from a pack: "pack" for what the pack brought, "added" for what came later. Else "".
     Q_PROPERTY(QString origin READ origin NOTIFY changed)
+    Q_PROPERTY(bool userUpdated READ userUpdated NOTIFY changed)
     Q_PROPERTY(QString modId READ modId NOTIFY changed)
     // The mod's own site and where its problems are reported, when the file names them.
     Q_PROPERTY(QString website READ website NOTIFY changed)
@@ -113,6 +114,7 @@ class ContentItem : public QObject {
         bool enabled = true;
         bool updating = false;
         bool pinned = false;
+        bool userUpdated = false;
         // Built for another loader, or an empty file: it is not going to load.
         bool cannotRun = false;
         // Nothing in the file at all.
@@ -166,6 +168,7 @@ class ContentItem : public QObject {
     QString source() const { return m_d.source; }
     QString side() const { return m_d.side; }
     QString origin() const { return m_d.origin; }
+    bool userUpdated() const { return m_d.userUpdated; }
     QString website() const { return m_d.website; }
     QString issuesPage() const { return m_d.issuesPage; }
     QString license() const { return m_d.license; }
@@ -381,7 +384,7 @@ class InstanceContent : public QObject {
     bool refuseWhileRunning();
     void switchFiles(const QStringList& keys, bool enable);
     void loadGoodSets();
-    void loadVersions(ContentItem* item);
+    void loadVersions(ContentItem* item, int lookup = 0);
     void storePins();
     QVariantList versionRows() const;
     void probeIcons();

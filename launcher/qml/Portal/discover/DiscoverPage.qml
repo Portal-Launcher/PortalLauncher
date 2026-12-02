@@ -272,7 +272,7 @@ FocusScope {
         }
         const project = Discover.project
         return {
-            projectId: projectId, contextId: contextId, type: type, dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
+            projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
             frontState: Discover.frontState, frontSaved: Discover.frontSaved,
@@ -293,6 +293,9 @@ FocusScope {
 
     function applyArgs() {
         const a = args || {}
+        Discover.selectPackInstance(a.packInstanceId || "")
+        if (projectView && a.projectTab === "versions")
+            projectView.tab = "versions"
         const next = a.projectId || a.project || ""
         const known = next !== "" ? Discover.hit(next) : null
         // An instance the library does not have falls back to browsing with no

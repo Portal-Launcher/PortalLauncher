@@ -1,5 +1,8 @@
 project(tests)
 
+ecm_add_test(ResourceMetadata_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ResourceMetadata)
+
 ecm_add_test(MediaUtils_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME MediaUtils)
 

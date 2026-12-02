@@ -490,7 +490,7 @@ Item {
                 if (!it)
                     return ""
                 const site = it.source === "modrinth" ? "Modrinth" : it.source === "curseforge" ? "CurseForge" : qsTr("A file added by hand")
-                return it.origin === "pack" ? qsTr("%1, with the pack").arg(site) : it.origin === "added" ? qsTr("%1, added by you").arg(site) : site
+                return it.origin === "pack" ? (it.userUpdated ? qsTr("%1, with the pack, updated by you").arg(site) : qsTr("%1, with the pack").arg(site)) : it.origin === "added" ? qsTr("%1, added by you").arg(site) : site
             }
         }
         Fact {

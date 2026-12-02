@@ -52,6 +52,9 @@ class V1 {
         QVariant file_id{};
         QVariant project_id{};
         QString version_number{};
+        // Instance-local history, independent of the download provider.
+        QString packOrigin{};
+        bool userUpdated = false;
 
         QList<ModPlatform::Dependency> dependencies;
 

@@ -18,6 +18,12 @@ Item {
     signal navigate(string page, var args)
     signal backRequested()
 
+    function openPackVersions() {
+        const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
+        if (key.length > 0)
+            navigate("discover", { projectId: key, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId })
+    }
+
     // With no instance there is nothing to play or edit; the shell says so over the page.
     enabled: instance !== null
 
@@ -588,6 +594,7 @@ Item {
         onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
+          onPackVersionsRequested: page.openPackVersions()
     }
 
     // Name, icon and cover are the library's own dialog, built the first time it is asked for.

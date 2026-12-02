@@ -907,11 +907,15 @@ void ResourceFolderModel::applyUpdates(QSet<QString>& currentSet, QSet<QString>&
             const auto& currentResource = m_resources.at(row);
 
             if (newResource->dateTimeChanged() == currentResource->dateTimeChanged()) {
-                // no significant change
+                // A completed download or a source lookup can add metadata
+                // without changing the file itself. Keep the parsed mod, but
+                // refresh its source, project and version from the index.
+                if (const auto metadata = newResource->metadata())
+                    currentResource->setMetadata(*metadata);
                 bool hadIssues = currentResource->hasIssues();
                 currentResource->updateIssues(m_instance);
 
-                if (hadIssues != currentResource->hasIssues()) {
+                if (newResource->metadata() || hadIssues != currentResource->hasIssues()) {
                     emit dataChanged(index(row, 0), index(row, columnCount({}) - 1));
                 }
                 continue;

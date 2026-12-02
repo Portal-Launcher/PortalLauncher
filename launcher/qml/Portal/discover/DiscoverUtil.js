@@ -1,5 +1,11 @@
 .pragma library
 
+// Task details may include a URL on the next line. Compact controls show the
+// activity, with the percentage and progress bar kept in their own space.
+function stageTitle(stage) {
+    return String(stage || "").split(/[\r\n]/)[0].trim().replace(/:\s*$/, "")
+}
+
 // Number and list formatting used across the Discover parts.
 
 // 847 -> "847", 1234 -> "1.2K", 98400000 -> "98.4M"

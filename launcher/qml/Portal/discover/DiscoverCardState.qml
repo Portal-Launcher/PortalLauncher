@@ -94,7 +94,7 @@ QtObject {
         case "installed": return pack ? qsTr("In your library") : qsTr("Installed")
         case "incompatible": return info.reason || ""
         case "queued": return qsTr("Queued")
-        case "working": return job ? job.stage : ""
+        case "working": return job ? Util.stageTitle(job.stage) : ""
         case "blocked": return qsTr("Waiting for files")
         case "failed": return job && job.kind === "update" ? qsTr("Update failed") : qsTr("Install failed")
         }

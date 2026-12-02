@@ -51,6 +51,8 @@ void LocalResourceUpdateTask::executeTask()
     setStatus(tr("Updating index for resource:\n%1").arg(m_project.name));
 
     auto old_metadata = Metadata::get(m_index_dir, m_project.addonId);
+    if (!old_metadata.isValid())
+        old_metadata = Metadata::forFile(m_index_dir, m_version.fileName);
     if (old_metadata.isValid()) {
         emit hasOldResource(old_metadata.name, old_metadata.filename);
         if (m_project.slug.isEmpty())
@@ -58,8 +60,17 @@ void LocalResourceUpdateTask::executeTask()
     }
 
     auto pw_mod = Metadata::create(m_index_dir, m_project, m_version);
+    pw_mod.packOrigin = m_packOrigin.isEmpty() ? old_metadata.packOrigin : m_packOrigin;
+    pw_mod.userUpdated = m_userUpdated || old_metadata.userUpdated;
     if (pw_mod.isValid()) {
         Metadata::update(m_index_dir, pw_mod);
+        const auto saved = Metadata::get(m_index_dir, pw_mod.slug);
+        if (!saved.isValid() || saved.file_id != pw_mod.file_id || saved.filename != pw_mod.filename) {
+            emitFailed(tr("Could not save the resource's download source"));
+            return;
+        }
+        if (old_metadata.isValid() && old_metadata.slug != pw_mod.slug && old_metadata.slug != pw_mod.slug + QLatin1String(".pw.toml"))
+            Metadata::remove(m_index_dir, old_metadata.slug);
         emitSucceeded();
     } else {
         qCritical() << "Tried to update an invalid resource!";

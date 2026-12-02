@@ -19,6 +19,9 @@ struct InstallStep {
     QString title;
     bool dependency = false;
     QString dependentOn;
+    QString previousFile;
+    QString packOrigin;
+    bool userUpdated = false;
 };
 
 // Downloads the files of an install, checks them against the hashes the sites
