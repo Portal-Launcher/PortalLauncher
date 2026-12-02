@@ -109,6 +109,7 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
     libraryTimer->setInterval(500);
     connect(libraryTimer, &QTimer::timeout, this, [this] { bump(); });
     connect(m_library, &Library::changed, libraryTimer, qOverload<>(&QTimer::start));
+    connect(m_library, &Library::changed, this, [this] { m_packIndexFresh = false; });
 
     // The version lists arrive a little after start; ask again until they are there.
     rebuildGameVersions();

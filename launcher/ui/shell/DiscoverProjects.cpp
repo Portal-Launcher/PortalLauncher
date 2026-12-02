@@ -709,17 +709,25 @@ InstanceItem* Discover::packInstance(const QString& key) const
     const QString wanted = Discovery::sourceOfKey(key) == QLatin1String("curseforge") ? QStringLiteral("flame") : QStringLiteral("modrinth");
     const QString raw = Discovery::rawIdOfKey(key);
     const QString slug = m_hits.value(key).value(QStringLiteral("slug")).toString();
-    for (InstanceItem* item : m_library->instances()) {
-        const BaseInstance* instance = item->instance();
-        if (!instance || !instance->isManagedPack() || instance->getManagedPackType() != wanted)
-            continue;
-        const QString id = instance->getManagedPackID();
-        if (id == raw || (!slug.isEmpty() && id == slug)) {
-            if (item->instanceId() == m_packInstanceId)
-                return item;
-            if (!first)
-                first = item;
+    // Every card on the page asks this, again each time anything changes, so the
+    // library is read once into an index rather than once per card.
+    if (!m_packIndexFresh) {
+        m_packIndex.clear();
+        for (InstanceItem* item : m_library->instances()) {
+            const BaseInstance* instance = item->instance();
+            if (instance && instance->isManagedPack())
+                m_packIndex[instance->getManagedPackType() + QLatin1Char('|') + instance->getManagedPackID()].append(item);
         }
+        m_packIndexFresh = true;
+    }
+    QList<InstanceItem*> made = m_packIndex.value(wanted + QLatin1Char('|') + raw);
+    if (!slug.isEmpty() && slug != raw)
+        made += m_packIndex.value(wanted + QLatin1Char('|') + slug);
+    for (InstanceItem* item : std::as_const(made)) {
+        if (item->instanceId() == m_packInstanceId)
+            return item;
+        if (!first)
+            first = item;
     }
     return first;
 }
