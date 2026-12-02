@@ -24,16 +24,35 @@ T.ComboBox {
     property real popupWidth: 0
     property string filterText: ""
     property int filterCursor: 0
+    // The rows are only listed while the list is open: a Select on a long list costs
+    // nothing until somebody opens it.
+    property bool listing: false
     readonly property var filtered: {
         const out = []
-        if (!searchable)
+        if (!searchable || !listing)
             return out
         const needle = filterText.trim().toLowerCase()
-        for (let i = 0; i < count; i++) {
-            if (needle.length === 0 || textAt(i).toLowerCase().indexOf(needle) >= 0)
+        const n = count
+        for (let i = 0; i < n; i++) {
+            if (needle.length === 0 || textOf(i).toLowerCase().indexOf(needle) >= 0)
                 out.push(i)
         }
         return out
+    }
+
+    // The text of a row straight from the model when it is a plain list. textAt()
+    // makes the row's delegate to read it, which on a list of a thousand is most of a second.
+    function textOf(i) {
+        const m = model
+        if (m !== null && m !== undefined && typeof m === "object" && m.length !== undefined) {
+            const v = m[i]
+            if (v === null || v === undefined)
+                return ""
+            if (typeof v === "object")
+                return String(textRole ? (v[textRole] ?? "") : v)
+            return String(v)
+        }
+        return textAt(i)
     }
 
     function pickFiltered(row) {
@@ -63,7 +82,7 @@ T.ComboBox {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 40
-                text: control.textAt(hit.modelData)
+                text: control.textOf(hit.modelData)
                 font.weight: control.currentIndex === hit.modelData ? Font.DemiBold : Font.Normal
             }
             Icon {
@@ -187,6 +206,7 @@ T.ComboBox {
         onAboutToShow: {
             if (!control.searchable)
                 return
+            control.listing = true
             control.filterText = ""
             control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
         }
@@ -198,6 +218,7 @@ T.ComboBox {
             control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
             contentItem.positionViewAtIndex(control.filterCursor, ListView.Center)
         }
+        onClosed: control.listing = false
 
         enter: Transition {
             ParallelAnimation {
