@@ -16,8 +16,11 @@
 #include "INISettingsObject.h"
 #include "Setting.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
+#include <QPointer>
+#include <QThreadPool>
 
 INISettingsObject::INISettingsObject(QStringList paths, QObject* parent) : SettingsObject(parent)
 {
@@ -79,6 +82,31 @@ void INISettingsObject::resumeSave()
     if (m_doSave) {
         doSave();
     }
+}
+
+void INISettingsObject::setInBackground(const QString& id, const QVariant& value)
+{
+    // Somebody holds the saves already; the value goes out with theirs.
+    if (m_suspendSave) {
+        set(id, value);
+        return;
+    }
+    m_suspendSave = true;
+    set(id, value);
+    m_doSave = false;
+    QPointer<INISettingsObject> self(this);
+    QThreadPool::globalInstance()->start([self, ini = m_ini, path = m_filePath]() mutable {
+        ini.saveFile(path);
+        if (QCoreApplication* app = QCoreApplication::instance()) {
+            QMetaObject::invokeMethod(
+                app,
+                [self] {
+                    if (self)
+                        self->resumeSave();
+                },
+                Qt::QueuedConnection);
+        }
+    });
 }
 
 void INISettingsObject::changeSetting(const Setting& setting, QVariant value)

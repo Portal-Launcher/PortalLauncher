@@ -1507,6 +1507,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceTransfer.h
     ui/shell/InstancePerformance.cpp
     ui/shell/InstancePerformance.h
+    portalperf/FolderTally.cpp
+    portalperf/FolderTally.h
 )
 
 if (APPLE)

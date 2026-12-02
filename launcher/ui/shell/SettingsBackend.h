@@ -15,6 +15,7 @@
 
 class QQmlEngine;
 class QEvent;
+class QTimer;
 class Setting;
 
 namespace Portal {
@@ -278,7 +279,8 @@ class Settings : public QObject {
     void noteChanged(const QString& id);
     bool foldersLocked();
     QStringList additionalFolders() const;
-    QVariantMap folderInfo(const QString& path, bool primary) const;
+    void countFolders();
+    void foldersCounted(const QVariantList& folders);
     void readLastCheck();
     void finishCheck(const PortalSettings::UpdateAnswer& answer);
 
@@ -305,6 +307,11 @@ class Settings : public QObject {
     mutable QVariantList m_javaCache;
     mutable qint64 m_javaStamp = 0;
     std::function<double(const QString&)> m_folderBytes;
+    // The instance folders as last counted on a worker thread, without their sizes.
+    QVariantList m_folders;
+    bool m_countingFolders = false;
+    bool m_countFoldersAgain = false;
+    QTimer* m_folderTimer = nullptr;
 };
 
 }  // namespace Portal
