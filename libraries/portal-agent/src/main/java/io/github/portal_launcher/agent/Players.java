@@ -11,6 +11,10 @@ import java.util.Map;
 /** Reads the server player list on the render thread, at most once every five seconds. */
 final class Players implements Runnable {
     private final Instrumentation instrumentation;
+    // Built in premain, so this is the JVM main thread, which becomes the game's render thread.
+    // Forge and NeoForge also swap buffers on their own loading-screen thread; reflecting on game
+    // classes from there loads them under the wrong context loader and breaks Forge's event bus.
+    private final Thread gameThread = Thread.currentThread();
     private Class<?> clientClass;
     private long next;
     private final Map<UUID, String> names = new HashMap<UUID, String>();
@@ -35,6 +39,7 @@ final class Players implements Runnable {
 
     @Override
     public void run() {
+        if (Thread.currentThread() != gameThread) return;
         long now = System.nanoTime();
         if (now < next) return;
         next = now + 5_000_000_000L;

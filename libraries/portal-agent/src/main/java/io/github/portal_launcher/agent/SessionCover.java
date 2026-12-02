@@ -14,6 +14,9 @@ import java.nio.file.StandardCopyOption;
 final class SessionCover implements Runnable {
     private final Instrumentation instrumentation;
     private final Path target;
+    // Same rule as Players: only the thread premain ran on (the game's render thread) may touch
+    // game classes, never a mod loader's loading-screen thread.
+    private final Thread gameThread = Thread.currentThread();
     private Class<?> clientClass;
     private Class<?> screenshotClass;
     private AutoCloseable image;
@@ -50,7 +53,7 @@ final class SessionCover implements Runnable {
     }
 
     @Override public void run() {
-        if (unavailable) return;
+        if (unavailable || Thread.currentThread() != gameThread) return;
         try {
             if (clientClass == null || screenshotClass == null) {
                 long now = System.nanoTime();

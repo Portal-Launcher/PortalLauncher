@@ -145,6 +145,13 @@ public final class UnitMain {
         java.lang.reflect.Field client = type.getDeclaredField("clientClass");
         client.setAccessible(true);
         client.set(detector, PlayerClient.class);
+        // Forge's loading screen swaps buffers on its own thread; the detector must not start there.
+        Thread loadingScreen = new Thread(detector, "loading-screen");
+        loadingScreen.start();
+        loadingScreen.join();
+        java.lang.reflect.Field untouched = type.getDeclaredField("next");
+        untouched.setAccessible(true);
+        check("players: another thread's frames never touch the game", untouched.getLong(detector) == 0, "");
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
         PrintStream old = System.out;
         System.setOut(new PrintStream(captured, true));
@@ -207,6 +214,10 @@ public final class UnitMain {
             field.setAccessible(true);
             field.set(cover, name.equals("clientClass") ? CoverClient.class : CoverScreenshots.class);
         }
+        Thread loadingScreen = new Thread(cover, "loading-screen");
+        loadingScreen.start();
+        loadingScreen.join();
+        check("cover: another thread's frames never touch the game", CoverImage.captures == 0);
         cover.run();
         check("cover: captures gameplay without writing during play", CoverImage.captures == 1 && !Files.exists(target));
         CoverClient.INSTANCE.screen = new Object();
