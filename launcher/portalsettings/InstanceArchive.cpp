@@ -26,11 +26,55 @@ QString archiveIdFor(const QString& instanceId)
     return QStringLiteral("ar-") + instanceId;
 }
 
+QString zipPathFor(const QString& folder, const QString& archiveId)
+{
+    const QString base = archiveId.startsWith(QLatin1String("ar-")) ? archiveId.mid(3) : archiveId;
+    return FS::PathCombine(folder, base + QStringLiteral(".zip"));
+}
+
+QString newArchiveId(const QString& folder, const QString& instanceId, const QDateTime& when)
+{
+    const QString stamped = archiveIdFor(instanceId) + QLatin1Char('-') + when.toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    QString id = stamped;
+    const QDir dir(folder);
+    for (int n = 2; dir.exists(id + QStringLiteral(".json")) || QFileInfo::exists(zipPathFor(folder, id)); n++)
+        id = stamped + QLatin1Char('-') + QString::number(n);
+    return id;
+}
+
+QStringList linksIn(const QString& instanceRoot)
+{
+    QStringList links;
+    const QDir root(instanceRoot);
+    QStringList pending{ instanceRoot };
+    while (!pending.isEmpty()) {
+        const QDir dir(pending.takeLast());
+        for (const QFileInfo& entry : dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+            // A .lnk shortcut is an ordinary file that zips fine; these are not.
+            if (entry.isSymbolicLink() || entry.isJunction()) {
+                links.append(root.relativeFilePath(entry.absoluteFilePath()));
+            } else if (entry.isDir()) {
+                pending.append(entry.absoluteFilePath());
+            }
+        }
+    }
+    links.sort();
+    return links;
+}
+
 bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std::function<void(qint64, qint64)>& progress,
                   const std::atomic_bool* cancel, QString* error)
 {
     const QDir root(instanceRoot);
     const QString folderName = QFileInfo(instanceRoot).fileName();
+
+    // The instance goes to the recycle bin once it is archived, and a link left out would be lost with it.
+    if (const QStringList links = linksIn(instanceRoot); !links.isEmpty()) {
+        if (error)
+            *error = QObject::tr("It has links to other folders in it (%1), which an archive cannot keep. Nothing was changed.")
+                         .arg(links.mid(0, 3).join(QStringLiteral(", ")));
+        return false;
+    }
 
     qint64 total = 0;
     QList<QFileInfo> files;

@@ -18,6 +18,7 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
+#include "ShellBin.h"
 #include "ShellNotice.h"
 
 namespace Portal {
@@ -206,7 +207,7 @@ void InstanceScreenshots::remove(const QVariant& shot)
         return;
     // To the recycle bin, so it can be fetched back; the message that follows offers to.
     QString inBin;
-    if (FS::trash(file, &inBin) && !inBin.isEmpty()) {
+    if (Bin::toBin(file, &inBin) && !inBin.isEmpty()) {
         m_lastRemoved = file;
         m_lastInBin = inBin;
     } else {
