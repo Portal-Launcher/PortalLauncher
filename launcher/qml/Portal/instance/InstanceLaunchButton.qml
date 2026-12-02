@@ -20,10 +20,15 @@ Item {
     readonly property bool running: instance !== null && instance.running
     readonly property bool idle: !launching && !running
     readonly property color dark: Qt.rgba(0.03, 0.02, 0.06, 0.88)
+    // Nothing to start: no instance yet, or one whose version file cannot be read. A game already
+    // going can still be stopped.
+    readonly property bool playable: instance !== null && (instance.versionKnown || !idle)
 
     implicitHeight: Theme.controlHeightLg
     implicitWidth: launching ? 250 : running ? 116 : 162
     width: implicitWidth
+    enabled: playable
+    opacity: playable ? 1 : 0.45
 
     Behavior on width {
         NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }

@@ -183,10 +183,12 @@ void ModrinthSharedPublishTask::executeTask()
         m_attachment.optionalFiles = m_optionalFiles;
     }
 
-    auto profile = m_instance->getPackProfile();
-    // The library does not open an instance's component list; the classic window does when it opens one.
-    if (!profile->getComponent("net.minecraft"))
-        profile->reload(Net::Mode::Offline);
+    QString unreadable;
+    auto profile = m_instance->loadedPackProfile(&unreadable);
+    if (!profile) {
+        emitFailed(tr("The instance's components could not be read: %1").arg(unreadable));
+        return;
+    }
     const ComponentPtr minecraft = profile->getComponent("net.minecraft");
     if (!minecraft) {
         emitFailed(tr("Could not determine the Minecraft version of this instance."));

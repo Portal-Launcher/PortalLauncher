@@ -362,6 +362,11 @@ PackProfile::Result PackProfile::reload(Net::Mode netmode)
     return Result::Success();
 }
 
+bool PackProfile::isLoaded() const
+{
+    return d->loaded;
+}
+
 Task::Ptr PackProfile::getCurrentTask()
 {
     return d->m_updateTask;

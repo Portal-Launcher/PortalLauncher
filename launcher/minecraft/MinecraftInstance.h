@@ -112,6 +112,9 @@ class MinecraftInstance : public BaseInstance {
 
     //////  Profile management //////
     PackProfile* getPackProfile() const;
+    /// The component list, read from mmc-pack.json first if nothing has read it yet. Null when the
+    /// file cannot be read, with the reason in `error`: an unread list looks like vanilla, which it is not.
+    PackProfile* loadedPackProfile(QString* error = nullptr);
 
     //////  Mod Lists  //////
     ModFolderModel* loaderModList();

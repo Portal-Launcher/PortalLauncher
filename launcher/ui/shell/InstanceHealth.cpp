@@ -14,11 +14,13 @@
 #include "FileSystem.h"
 #include "InstanceContent.h"
 #include "InstanceItem.h"
+#include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "ShellStore.h"
 #include "Version.h"
 #include "logs/CrashAnalyzer.h"
+#include "minecraft/MinecraftInstance.h"
 
 namespace Portal {
 
@@ -306,6 +308,21 @@ void InstanceHealth::rebuild()
     if (m_crash != crashBefore)
         emit crashChanged();
     findWaysOut();
+
+    // Without its component list the instance has no game version and cannot start; nothing below means much until it is fixed.
+    if (auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr) {
+        if (QString error; !inst->loadedPackProfile(&error)) {
+            problems.append(QVariantMap{ { "problemId", "pack" },
+                                         { "kind", "pack" },
+                                         { "severity", "error" },
+                                         { "title", tr("mmc-pack.json cannot be read") },
+                                         { "detail", tr("It says which Minecraft version and loader this instance runs, so it cannot start until the file is "
+                                                        "fixed or replaced. %1")
+                                                         .arg(error) },
+                                         { "fixLabel", tr("Open the folder") } });
+        }
+    }
+
     if (!m_crash.isEmpty()) {
         problems.append(QVariantMap{ { "problemId", "crash" },
                                      { "kind", "crash" },
@@ -435,6 +452,11 @@ void InstanceHealth::findWaysOut()
 
 void InstanceHealth::fix(const QString& problemId)
 {
+    if (problemId == QLatin1String("pack")) {
+        if (m_item && App::current())
+            App::current()->openLegacy(QStringLiteral("folder"), m_item->instanceId());
+        return;
+    }
     if (!m_fixing.isEmpty() || !m_content)
         return;
     if (problemId == QLatin1String("crash")) {

@@ -140,10 +140,11 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
         return;
     }
 
-    PackProfile* profile = inst->getPackProfile();
-    // The library does not open an instance's component list; the classic window does when it opens one.
-    if (!profile->getComponent(kGame))
-        profile->reload(Net::Mode::Offline);
+    PackProfile* profile = inst->loadedPackProfile();
+    if (!profile) {
+        say(QStringLiteral("error"), tr("The instance's mmc-pack.json cannot be read"), tr("Fix or replace the file before changing the version."));
+        return;
+    }
     QList<Component> now;
     for (int row = 0; row < profile->rowCount(); row++) {
         if (const ComponentPtr component = profile->getComponent(static_cast<size_t>(row)))

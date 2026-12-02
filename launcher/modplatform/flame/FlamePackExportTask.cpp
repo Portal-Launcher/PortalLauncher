@@ -22,6 +22,7 @@
 #include <QJsonObject>
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QtConcurrentRun>
@@ -50,6 +51,13 @@ void FlamePackExportTask::executeTask()
 {
     setStatus(tr("Searching for files..."));
     setProgress(0, 5);
+    // The manifest's game version and loader come from the component list, which nothing may have read yet.
+    if (QString error; !m_options.instance->loadedPackProfile(&error)) {
+        emitFailed(tr("The instance's components could not be read: %1").arg(error));
+        return;
+    }
+    // An instance that was never started has no game folder yet; it is a pack with nothing in it.
+    QDir().mkpath(m_options.instance->gameRoot());
     collectFiles();
 }
 

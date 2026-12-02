@@ -117,6 +117,9 @@ class PackProfile : public QAbstractListModel {
     /// reload the list, reload all components, resolve dependencies
     Result reload(Net::Mode netmode);
 
+    /// whether mmc-pack.json has been read into this list (an empty list that was never read is not "vanilla")
+    bool isLoaded() const;
+
     // reload all components, resolve dependencies
     void resolve(Net::Mode netmode);
 
