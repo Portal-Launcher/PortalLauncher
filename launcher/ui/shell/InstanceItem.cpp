@@ -5,11 +5,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QHash>
 #include <QImage>
 #include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QUrlQuery>
 #include <QtConcurrentRun>
 
@@ -157,6 +159,107 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     return out;
 }
 
+// One watcher for every instance of a library. On Windows each QFileSystemWatcher
+// starts threads of its own, so one per instance came to a thousand threads in a big
+// library; a shared one needs a thread per 63 folders.
+class SharedWatch : public QObject {
+   public:
+    explicit SharedWatch(QObject* parent) : QObject(parent), m_watcher(this)
+    {
+        connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &SharedWatch::changed);
+        connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &SharedWatch::changed);
+    }
+
+    static SharedWatch* of(QObject* library)
+    {
+        static QHash<QObject*, QPointer<SharedWatch>> all;
+        QPointer<SharedWatch>& slot = all[library];
+        if (!slot)
+            slot = new SharedWatch(library);
+        return slot;
+    }
+
+    // `onChange` runs when any of the owner's paths changes; the owner going away ends it.
+    void add(QObject* owner, const QStringList& paths, std::function<void()> onChange)
+    {
+        if (!m_entries.contains(owner))
+            connect(owner, &QObject::destroyed, this, [this, owner] { forget(owner); });
+        Entry& entry = m_entries[owner];
+        entry.onChange = std::move(onChange);
+        for (const QString& path : paths) {
+            if (entry.paths.contains(path))
+                continue;
+            entry.paths.append(path);
+            QList<QObject*>& owners = m_owners[path];
+            owners.append(owner);
+            if (owners.size() == 1)
+                m_pending.append(path);
+        }
+        // Handing the watcher one path at a time costs a few milliseconds each, so
+        // the instances that arrive together are added together.
+        if (!m_pending.isEmpty() && !m_flushQueued) {
+            m_flushQueued = true;
+            QMetaObject::invokeMethod(this, &SharedWatch::flush, Qt::QueuedConnection);
+        }
+    }
+
+    // A file that was replaced drops out of the watcher; it is put back once it exists again.
+    void rewatch(const QString& path)
+    {
+        if (!m_watcher.files().contains(path) && !m_watcher.directories().contains(path) && QFileInfo::exists(path))
+            m_watcher.addPath(path);
+    }
+
+   private:
+    struct Entry {
+        QStringList paths;
+        std::function<void()> onChange;
+    };
+
+    void flush()
+    {
+        m_flushQueued = false;
+        QStringList there;
+        for (const QString& path : std::as_const(m_pending)) {
+            if (m_owners.contains(path) && QFileInfo::exists(path))
+                there.append(path);
+        }
+        m_pending.clear();
+        if (!there.isEmpty())
+            m_watcher.addPaths(there);
+    }
+
+    void changed(const QString& path)
+    {
+        const QList<QObject*> owners = m_owners.value(path);
+        for (QObject* owner : owners) {
+            const auto entry = m_entries.constFind(owner);
+            if (entry != m_entries.constEnd() && entry->onChange)
+                entry->onChange();
+        }
+    }
+
+    void forget(QObject* owner)
+    {
+        const Entry entry = m_entries.take(owner);
+        for (const QString& path : entry.paths) {
+            QList<QObject*>& owners = m_owners[path];
+            owners.removeAll(owner);
+            if (owners.isEmpty()) {
+                m_owners.remove(path);
+                if (m_watcher.files().contains(path) || m_watcher.directories().contains(path))
+                    m_watcher.removePath(path);
+            }
+        }
+    }
+
+    QFileSystemWatcher m_watcher;
+    QHash<QObject*, Entry> m_entries;
+    QHash<QString, QList<QObject*>> m_owners;
+    QStringList m_pending;
+    bool m_flushQueued = false;
+};
+
 }  // namespace
 
 InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
@@ -171,17 +274,12 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
     refreshCoverColor();
     // Only what was written down the last time; the site is asked later, by the library, for all packs at once.
     refreshPackCover();
-    auto* watcher = new QFileSystemWatcher(this);
+    SharedWatch* watch = SharedWatch::of(library);
     const QString packPath = instance->instanceRoot() + QStringLiteral("/mmc-pack.json");
-    watcher->addPath(instance->instanceRoot());
-    watcher->addPath(packPath);
-    const auto refresh = [this, watcher, packPath] {
-        if (!watcher->files().contains(packPath) && QFileInfo::exists(packPath))
-            watcher->addPath(packPath);
+    watch->add(this, { instance->instanceRoot(), packPath }, [this, watch, packPath] {
+        watch->rewatch(packPath);
         refreshDetails(true);
-    };
-    connect(watcher, &QFileSystemWatcher::directoryChanged, this, refresh);
-    connect(watcher, &QFileSystemWatcher::fileChanged, this, refresh);
+    });
 
     connect(instance, &BaseInstance::propertiesChanged, this, [this] {
         emit changed();
