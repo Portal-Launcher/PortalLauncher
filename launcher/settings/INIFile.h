@@ -54,4 +54,8 @@ class INIFile : public QMap<QString, QVariant> {
 
     QVariant get(const QString& key, QVariant def) const;
     void set(const QString& key, QVariant val);
+
+   private:
+    // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
+    bool loadReadable(const QString& path, const QString& fileName);
 };
