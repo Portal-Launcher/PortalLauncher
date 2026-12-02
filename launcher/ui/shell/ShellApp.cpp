@@ -50,11 +50,15 @@ QStringList App::pages() const
 
 void App::toast(const QString& kind, const QString& title, const QString& detail)
 {
+    if (m_headless)
+        m_toastLog.append(QVariantMap{ { "kind", kind }, { "title", title }, { "detail", detail } });
     emit toastRequested(kind, title, detail);
 }
 
 void App::toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel, const QString& actionKey)
 {
+    if (m_headless)
+        m_toastLog.append(QVariantMap{ { "kind", kind }, { "title", title }, { "detail", detail }, { "action", actionLabel }, { "key", actionKey } });
     emit toastActionRequested(kind, title, detail, actionLabel, actionKey);
 }
 
@@ -141,11 +145,12 @@ void App::openLegacy(const QString& what, const QString& arg)
     }
     if (what == QLatin1String("importWorld")) {
         auto* item = qobject_cast<InstanceItem*>(m_library->byId(arg));
-        auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
-        if (!instance)
+        if (!item || !dynamic_cast<MinecraftInstance*>(item->instance()))
             return;
         const QString file = QFileDialog::getOpenFileName(nullptr, tr("Choose a world"), QString(), tr("Worlds (*.zip)"));
-        if (!file.isEmpty())
+        // The dialog runs a loop of its own, long enough for the instance to be removed meanwhile, so it is looked up again.
+        auto* instance = file.isEmpty() ? nullptr : dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(arg));
+        if (instance)
             instance->worldList()->installWorld(QFileInfo(file));
         return;
     }

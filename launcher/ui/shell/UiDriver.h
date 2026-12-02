@@ -46,6 +46,8 @@ class UiDriver : public QObject {
     // Called once the scene is loaded; `show` then starts the script.
     void attach(QQuickWindow* window);
     void show();
+    // The window really closed (a "close" step that was let through): the run ends there.
+    void windowClosed();
 
    private:
     struct FrameLog {

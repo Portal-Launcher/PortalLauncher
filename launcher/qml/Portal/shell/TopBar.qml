@@ -167,15 +167,38 @@ Item {
                 IconButton {
                     id: activityButton
                     objectName: "activityButton"
-                    iconName: Library.running.length > 0 ? "activity" : "download"
+                    iconName: Library.running.length > 0 || Activity.busy > 0 ? "activity" : "download"
                     tip: qsTr("Activity")
                     showTip: !activityPopover.showing
-                    Accessible.description: Library.running.length > 0 ? qsTr("Something is running") : qsTr("Nothing running")
+                    Accessible.description: Activity.failed > 0 ? Format.count(Activity.failed, qsTr("1 job failed"), qsTr("%1 jobs failed"))
+                                          : Activity.busy > 0 ? Format.count(Activity.busy, qsTr("1 job running"), qsTr("%1 jobs running"))
+                                          : Library.running.length > 0 ? qsTr("A game is running") : qsTr("Nothing running")
                     onClicked: activityPopover.toggle()
 
-                    // Green means running, here as everywhere else.
+                    // Jobs under way: how many, on a small accent badge. Red when one failed.
                     Rectangle {
-                        visible: Library.running.length > 0
+                        visible: Activity.busy > 0 || Activity.failed > 0
+                        x: 17
+                        y: 4
+                        width: Math.max(14, jobCount.implicitWidth + 6)
+                        height: 14
+                        radius: 7
+                        color: Activity.failed > 0 ? Theme.danger : Theme.accent
+                        border.width: 1.5
+                        border.color: Theme.sunken
+
+                        Text {
+                            id: jobCount
+                            anchors.centerIn: parent
+                            text: Activity.failed > 0 ? "!" : String(Activity.busy)
+                            color: Activity.failed > 0 ? "#ffffff" : Theme.accentInk
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
+                        }
+                    }
+                    // Green means a game is running, here as everywhere else.
+                    Rectangle {
+                        visible: Library.running.length > 0 && Activity.busy === 0 && Activity.failed === 0
                         x: 21
                         y: 8
                         width: 7

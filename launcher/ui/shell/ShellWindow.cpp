@@ -2,6 +2,7 @@
 #include "ShellWindow.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QJSEngine>
 #include <QQmlApplicationEngine>
@@ -10,9 +11,12 @@
 #include <QQuickWindow>
 #include <QScreen>
 #include <QTimer>
+#include <QUrl>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "FileSystem.h"
+#include "SetAside.h"
 #include "ContentImageProvider.h"
 #include "DiscoverBackend.h"
 #include "DiscoverImageProvider.h"
@@ -114,6 +118,8 @@ void registerBackend()
         Window* window = Window::active();
         if (window && window->app() && (!Discover::active() || Discover::active()->parent() != window))
             new Discover(window->library(), window->app(), window);
+        if (window && window->activity())
+            window->activity()->watchDiscover(Discover::active());
         return lend(Discover::active());
     });
     qmlRegisterUncreatableType<DiscoverJob>(uri, 1, 0, "DiscoverJob", QStringLiteral("Jobs come from Discover"));
@@ -121,7 +127,14 @@ void registerBackend()
     qmlRegisterSingletonType<PaletteBackend>(uri, 1, 0, "Palette", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->palette() : nullptr); });
     qmlRegisterSingletonType<LibraryJobs>(uri, 1, 0, "LibraryJobs", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->jobs() : nullptr); });
     // Two small things the settings page asks for, each made when the page first names it.
-    qmlRegisterSingletonType<JavaGet>(uri, 1, 0, "JavaGet", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JavaGet::of(Window::active(), Window::active() ? Window::active()->app() : nullptr)); });
+    qmlRegisterSingletonType<JavaGet>(uri, 1, 0, "JavaGet", [](QQmlEngine*, QJSEngine*) -> QObject* {
+        Window* window = Window::active();
+        JavaGet* java = JavaGet::of(window, window ? window->app() : nullptr);
+        if (window && window->activity())
+            window->activity()->watchJava(java);
+        return lend(java);
+    });
+    qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
 }
 
@@ -159,6 +172,8 @@ bool Window::load()
     }
     registerBackend();
 
+    // First, so every backend made below can put its long jobs on it.
+    m_activity = new Activity(this);
     m_store = new Store(FS::PathCombine(APPLICATION->dataRoot(), "portal-library.json"), this);
     m_library = new Library(m_store, this);
     m_app = new App(m_library, this);
@@ -235,8 +250,17 @@ bool Window::load()
     }
 #endif
     connect(m_window, &QQuickWindow::closing, this, [this] {
+        // The window asks first while something on the activity list is not finished (AppWindow's
+        // onClosing turns this close down by the same rule), and closes for good once it is.
+        if (m_activity->busy() > 0 && !m_activity->leaving())
+            return;
         saveGeometry();
         m_store->flush();
+#ifdef LAUNCHER_UI_DRIVER
+        // A scripted run that closes the window ends there, with what it found written down.
+        if (m_driver)
+            m_driver->windowClosed();
+#endif
         emit closing();
     });
 
@@ -301,8 +325,21 @@ void Window::deliverNotices()
     auto show = [this] {
         for (const Store::Notice& notice : m_store->takeNotices())
             m_app->toast(notice.kind, notice.title, notice.detail);
+        // The launcher's own settings files, damaged and copied aside (see SetAside).
+        for (const SetAside::Kept& kept : SetAside::take()) {
+            const QFileInfo file(kept.file);
+            const QString detail = kept.copy.isEmpty() ? kept.why
+                                                       : tr("%1 The file as it was is kept next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
+            m_app->toastAction(QStringLiteral("warning"), tr("%1 was damaged").arg(file.fileName()), detail, tr("Open the folder"),
+                               QStringLiteral("setaside.folder:") + file.absolutePath());
+        }
     };
     connect(m_store, &Store::noticesChanged, this, show);
+    connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
+    connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+        if (key.startsWith(QLatin1String("setaside.folder:")))
+            m_app->openExternal(QUrl::fromLocalFile(key.mid(int(qstrlen("setaside.folder:")))).toString());
+    });
     QTimer::singleShot(900, this, show);
 }
 

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "FriendsBackend.h"
@@ -812,6 +813,8 @@ void Sharing::runJob()
         job->setPhase(QStringLiteral("cancelled"));
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(task, QStringLiteral("share"), tr("Sharing %1").arg(item->name()), instanceId);
     task->start();
 }
 
@@ -1100,6 +1103,8 @@ void Sharing::push(QObject* object, const QString&)
             setBusy(guard, QString(), 0, QString());
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(task, QStringLiteral("share"), tr("Sending the update of %1").arg(pack->m_name), pack->m_instanceId);
     task->start();
 }
 
@@ -1147,6 +1152,8 @@ void Sharing::update(QObject* object)
             setBusy(guard, QString(), 0, QString());
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(task, QStringLiteral("share"), tr("Updating %1 from its share").arg(pack->m_name), pack->m_instanceId);
     task->start();
 }
 

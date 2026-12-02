@@ -5,6 +5,7 @@
 
 #include <memory>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
@@ -96,6 +97,8 @@ void PackJoin::createInstance(const QJsonObject& version)
         finish(false, tr("Cancelled."));
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(staged, QStringLiteral("share"), tr("Joining %1").arg(m_name));
     staged->start();
 }
 
@@ -131,6 +134,8 @@ void PackJoin::download(const QString& instanceId)
         finish(false, tr("The download was cancelled. The pack is in your library."), instanceId);
     });
     connect(sync, &Task::finished, sync, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(sync, QStringLiteral("share"), tr("Getting the files of %1").arg(m_name), instanceId);
     sync->start();
 }
 
