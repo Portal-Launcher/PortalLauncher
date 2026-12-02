@@ -211,17 +211,19 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
         connect(model, &QAbstractItemModel::rowsRemoved, this, &Settings::languagesChanged);
         connect(model, &QAbstractItemModel::dataChanged, this, &Settings::languagesChanged);
     }
-    // The folder list is counted on a worker thread, a moment after the last change of a burst.
+    // What hangs on the whole library is worked out a moment after the last change of a burst,
+    // in a frame of its own: the folders are counted on a worker thread, and the overrides,
+    // which read three settings of every instance, are read again only then.
     m_folderTimer = new QTimer(this);
     m_folderTimer->setSingleShot(true);
     m_folderTimer->setInterval(250);
-    connect(m_folderTimer, &QTimer::timeout, this, &Settings::countFolders);
-    m_folderTimer->start();
-    connect(m_library, &Library::changed, this, [this] {
+    connect(m_folderTimer, &QTimer::timeout, this, [this] {
         m_overridesFresh = false;
         emit overridesChanged();
-        m_folderTimer->start();
+        countFolders();
     });
+    m_folderTimer->start();
+    connect(m_library, &Library::changed, m_folderTimer, qOverload<>(&QTimer::start));
 
     // The saved interface size has to be in place before the first window is made.
     if (s_appliedScale == 0) {

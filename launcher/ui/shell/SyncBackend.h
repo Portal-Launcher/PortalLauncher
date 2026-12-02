@@ -196,6 +196,8 @@ class SettingsSyncBackend : public QObject {
     QTimer m_checkTimer;
     bool m_recheck = false;
     QString m_idsSeen;
+    // The source the page was last told about; a library change that leaves it alone says nothing.
+    QPointer<QObject> m_sourceSeen;
     QSet<QString> m_ticked;  // declined changes the person ticked again, so a new look does not untick them
     bool m_quiet = false;    // the copy is the empty first one: no list to look through, no undo to offer
 

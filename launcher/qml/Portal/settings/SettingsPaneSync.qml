@@ -17,12 +17,8 @@ SettingsSection {
         const picked = startFrom.length > 0 ? Library.byId(startFrom) : null
         if (picked)
             return picked
-        let best = null
-        for (const inst of Library.all) {
-            if (inst.lastPlayed > 0 && (!best || inst.lastPlayed > best.lastPlayed))
-                best = inst
-        }
-        return best ?? (Library.count > 0 ? Library.all[0] : null)
+        // Asked of the library as a whole, so the answer does not hang on a signal of every instance.
+        return Library.revision >= 0 ? Library.lastPlayedItem() : null
     }
 
     Connections {
@@ -234,11 +230,11 @@ SettingsSection {
                     searchPlaceholder: qsTr("Search instances")
                     model: Library.all
                     textRole: "name"
-                    currentIndex: Library.all.findIndex(i => i.instanceId === SettingsSync.fixedSource)
+                    currentIndex: Library.all.indexOf(Library.byId(SettingsSync.fixedSource))
                     Accessible.name: qsTr("Instance to always copy from")
                     onActivated: index => {
                         SettingsSync.fixedSource = Library.all[index].instanceId
-                        currentIndex = Qt.binding(() => Library.all.findIndex(i => i.instanceId === SettingsSync.fixedSource))
+                        currentIndex = Qt.binding(() => Library.all.indexOf(Library.byId(SettingsSync.fixedSource)))
                     }
                 }
             }

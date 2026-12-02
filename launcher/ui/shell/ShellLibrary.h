@@ -103,6 +103,8 @@ class Library : public ItemSource {
     Q_INVOKABLE QVariant pref(const QString& key, const QVariant& fallback = QVariant()) const;
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
     Q_INVOKABLE QObject* byId(const QString& id) const;
+    // The instance played most recently, or the first one when none has been played.
+    Q_INVOKABLE QObject* lastPlayedItem() const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
@@ -172,6 +174,9 @@ class Library : public ItemSource {
 
     Store* m_store;
     QList<InstanceItem*> m_items;
+    // `all` as the pages get it, made once per change. A page that walks it (indexOf, a loop)
+    // reads the property again for every step, and building a thousand entries each time adds up.
+    QVariantList m_all;
     QHash<QString, InstanceItem*> m_byId;
     QStringList m_artNames;
     CoverPicker m_covers;

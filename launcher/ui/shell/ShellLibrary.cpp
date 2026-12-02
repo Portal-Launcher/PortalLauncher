@@ -219,6 +219,7 @@ void Library::rebuild()
     if (added.isEmpty() && gone.isEmpty() && next == m_items)
         return;
     m_items = next;
+    m_all = toVariants(m_items);
     m_byId = index;
     for (InstanceItem* item : gone) {
         emit itemRemoving(item);
@@ -300,7 +301,7 @@ QList<Listed*> Library::items() const
 
 QVariantList Library::all() const
 {
-    return toVariants(m_items);
+    return m_all;
 }
 
 QVariantList Library::pinned() const
@@ -484,6 +485,16 @@ InstanceItem* Library::cast(QObject* object) const
 QObject* Library::byId(const QString& id) const
 {
     return m_byId.value(id);
+}
+
+QObject* Library::lastPlayedItem() const
+{
+    InstanceItem* best = nullptr;
+    for (InstanceItem* item : m_items) {
+        if (item->lastPlayed() > 0 && (!best || item->lastPlayed() > best->lastPlayed()))
+            best = item;
+    }
+    return best ? best : m_items.value(0);
 }
 
 void Library::downloadGameFiles(QObject* object)
