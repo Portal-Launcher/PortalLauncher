@@ -329,6 +329,11 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
     )
     find_package(Qt6 COMPONENTS DBus HINTS /opt/qt/*/*/lib/cmake)
+    # Qt WebEngine is not built for MinGW. Keep its existing text renderer on
+    # that toolchain; packaged MSVC, Linux and macOS builds include the browser.
+    if(NOT MINGW)
+        find_package(Qt6 REQUIRED COMPONENTS WebEngineQuick)
+    endif()
     list(APPEND Launcher_QT_DBUS Qt6::DBus)
     # Optional: reading the Modrinth App's instance database on the
     # "Other Launchers" import page. Everything else works without it.

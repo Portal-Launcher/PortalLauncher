@@ -73,6 +73,7 @@ stdenv.mkDerivation {
     cmark
     kdePackages.qtbase
     kdePackages.qtnetworkauth
+    kdePackages.qtwebengine
     qrencode
     libarchive
     tomlplusplus

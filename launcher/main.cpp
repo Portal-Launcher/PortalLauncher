@@ -35,6 +35,9 @@
 
 #include <iostream>
 #include <QtGlobal>
+#ifdef PORTAL_WEB_DESCRIPTIONS
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
+#endif
 
 #include "Application.h"
 
@@ -62,6 +65,9 @@ int main(int argc, char* argv[])
     console::WindowsConsoleGuard _consoleGuard;
 #endif
 
+#ifdef PORTAL_WEB_DESCRIPTIONS
+    QtWebEngineQuick::initialize();
+#endif
     // initialize Qt
     Application app(argc, argv);
     switch (app.status()) {

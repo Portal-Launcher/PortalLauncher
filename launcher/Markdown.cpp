@@ -72,7 +72,7 @@ QString replaceMediaEmbeds(QString html)
 
 }  // namespace
 
-QString markdownToHTML(const QString& markdown)
+QString markdownToHTML(const QString& markdown, bool preserveMedia)
 {
     const QByteArray markdownData = markdown.toUtf8();
     char* buffer = cmark_markdown_to_html(markdownData.constData(), markdownData.length(), CMARK_OPT_NOBREAKS | CMARK_OPT_UNSAFE);
@@ -81,5 +81,5 @@ QString markdownToHTML(const QString& markdown)
 
     free(buffer);
 
-    return replaceMediaEmbeds(htmlStr);
+    return preserveMedia ? htmlStr : replaceMediaEmbeds(htmlStr);
 }

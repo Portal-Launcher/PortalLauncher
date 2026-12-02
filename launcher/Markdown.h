@@ -21,4 +21,4 @@
 #include <cmark.h>
 #include <QString>
 
-QString markdownToHTML(const QString& markdown);
+QString markdownToHTML(const QString& markdown, bool preserveMedia = false);
