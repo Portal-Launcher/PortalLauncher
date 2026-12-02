@@ -19,7 +19,9 @@ param(
     [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('portal-reliability-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))),
     [string[]]$Only = @(),
     [int]$TimeoutSec = 60,
-    [switch]$Keep
+    [switch]$Keep,
+    # Load the QML from launcher\qml instead of the copy built into the exe.
+    [switch]$FromSource
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,7 +43,7 @@ $qtFile = Join-Path $Repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
 if (-not $qt) { $qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64' }
 $env:PATH = "$qt\bin;" + $env:PATH
-Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue
+if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $Repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 Remove-Item Env:\PORTAL_UI_FAIL -ErrorAction SilentlyContinue
 
 function Text([string]$path, [string]$text) {

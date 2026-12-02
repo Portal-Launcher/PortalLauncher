@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // The launcher's main window. The lab uses its own window (lab.qml) so it
 // can hide itself; this one is what ships.
@@ -75,9 +76,15 @@ Window {
         function onCountsChanged() {
             if (Activity.busy > 0)
                 return
-            Activity.leaving = true
-            window.close()
+            // Later, not here: closing tears down what this handler belongs to.
+            Qt.callLater(window.leaveNow)
         }
+    }
+    function leaveNow() {
+        Activity.leaving = true
+        // The question goes first, so the window never closes with it still standing over it.
+        leaveAsk.active = false
+        window.close()
     }
     Loader {
         id: leaveAsk
@@ -123,8 +130,7 @@ Window {
                         ask.quitting = true
                         Activity.stopAll()
                         if (Activity.busy === 0) {
-                            Activity.leaving = true
-                            window.close()
+                            Qt.callLater(window.leaveNow)
                         }
                     }
                 }
