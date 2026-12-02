@@ -14,7 +14,10 @@ param(
     [Parameter(Mandatory = $true)][string]$Script,
     [Parameter(Mandatory = $true)][string]$Out,
     [int]$TimeoutSec = 150,
-    [switch]$FromSource
+    [switch]$FromSource,
+    # A staged install can be checked without borrowing Qt from the developer kit.
+    [string]$Exe,
+    [switch]$Bundled
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,16 +33,16 @@ Remove-Item (Join-Path $Out 'results.json') -ErrorAction SilentlyContinue
 $qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
-$exe = Join-Path $repo 'build\Release\prismlauncher.exe'
+if (-not $Exe) { $Exe = Join-Path $repo 'build\Release\prismlauncher.exe' }
 $errFile = Join-Path $Out 'stderr.txt'
 
-$env:PATH = "$qt\bin;" + $env:PATH
+if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
 $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
 if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
-$p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
+$p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
 if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
     $p.Kill()
     'TIMEOUT'
