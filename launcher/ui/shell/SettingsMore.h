@@ -27,8 +27,9 @@ class SettingsMore : public QQmlPropertyMap {
     Q_PROPERTY(QVariantMap levels READ levels CONSTANT)
     // [{ name, value }], by name.
     Q_PROPERTY(QVariantList environment READ environment NOTIFY changed)
-    // Fonts with letters of one width, for the game log.
-    Q_PROPERTY(QStringList fixedFonts READ fixedFonts CONSTANT)
+    // Fonts with letters of one width, for the game log. Found on another thread, since asking
+    // Windows about every family takes most of a second; until then only the one in use is listed.
+    Q_PROPERTY(QStringList fixedFonts READ fixedFonts NOTIFY fixedFontsChanged)
     // idle, running, good or bad, and what the test found in a sentence.
     Q_PROPERTY(QString javaTestState READ javaTestState NOTIFY javaTestChanged)
     Q_PROPERTY(QString javaTestText READ javaTestText NOTIFY javaTestChanged)
@@ -69,6 +70,7 @@ class SettingsMore : public QQmlPropertyMap {
     void javaSearchChanged();
     // A search for Java has finished, so the lists of installations can be read again.
     void javaFound();
+    void fixedFontsChanged();
 
    protected:
     QVariant updateValue(const QString& key, const QVariant& input) override;
@@ -78,12 +80,14 @@ class SettingsMore : public QQmlPropertyMap {
     void store(const QString& key, const QVariant& stored);
     void applied(const QString& key);
     void setJavaTest(const QString& state, const QString& text);
+    void listFixedFonts();
 
     QVariantMap m_defaults;
     QString m_javaTestState = QStringLiteral("idle");
     QString m_javaTestText;
     Task::Ptr m_javaTest;
     Task::Ptr m_javaSearch;
+    QStringList m_fixedFonts;
 };
 
 }  // namespace Portal
