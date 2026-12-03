@@ -1970,9 +1970,15 @@ void Application::shellClosed()
         connect(m_closingShell, &QObject::destroyed, this, [this] { m_closingShell = nullptr; });
         m_closingShell->deleteLater();
     }
-    if (shouldExitNow()) {
-        exit(0);
-    }
+    // Not from here. This runs inside the window's own close, which its QML often asked for, and
+    // leaving tears the scene down at once (see aboutToQuit): under a call still running in it.
+    QMetaObject::invokeMethod(
+        this,
+        [this] {
+            if (shouldExitNow())
+                exit(0);
+        },
+        Qt::QueuedConnection);
 }
 
 // The scene loaded but cannot draw. Whatever was learned stays, the new window is

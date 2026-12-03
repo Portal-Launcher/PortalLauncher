@@ -492,8 +492,10 @@ void UiDriver::next()
     } else if (what == "close") {
         // As the close button does it. A window that asks first stays, and the script goes on with the question up.
         m_window->close();
-        if (!g_finished)
-            note(step, { { "closed", false } });
+        // A window that did close has ended the run, and nothing here is touched after that.
+        if (g_finished)
+            return;
+        note(step, { { "closed", false } });
         proceed();
     } else if (what == "resize") {
         m_window->resize(step["w"].toInt(1280), step["h"].toInt(800));
@@ -528,6 +530,9 @@ void UiDriver::next()
             QTest::mouseMove(m_window, pos);
             QTest::mouseClick(m_window, Qt::RightButton, {}, pos);
         }
+        // A click can close the window, and the run ends there: these calls handle events before they return.
+        if (g_finished)
+            return;
         proceed();
     } else if (what == "press" || what == "release") {
         const QPoint pos = target(step);
@@ -716,7 +721,10 @@ void UiDriver::finish(bool timedOut)
     // keep a plain quit from returning, so a run that timed out leaves for good.
     if (timedOut)
         leaveAfter(2000, 2);
-    QCoreApplication::exit(timedOut ? 2 : 0);
+    // A turn later: this can be reached from inside the window's close, and leaving takes the
+    // scene (and this driver) away at once.
+    const int code = timedOut ? 2 : 0;
+    QTimer::singleShot(0, qApp, [code] { QCoreApplication::exit(code); });
 }
 
 }  // namespace Portal

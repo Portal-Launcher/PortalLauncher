@@ -82,8 +82,13 @@ Window {
     }
     function leaveNow() {
         Activity.leaving = true
-        // The question goes first, so the window never closes with it still standing over it.
-        leaveAsk.active = false
+        // The question goes first and is let finish closing. A window that closes with it still
+        // standing over it, or taken away while it is open, brings the launcher down with it.
+        if (leaveAsk.item && leaveAsk.item.visible) {
+            leaveAsk.item.leaving = true
+            leaveAsk.item.close()
+            return
+        }
         window.close()
     }
     Loader {
@@ -94,6 +99,8 @@ Window {
 
             // Stop them and quit was pressed; the jobs that cannot stop at once are finishing.
             property bool quitting: false
+            // Everything has stopped and the window closes as soon as this has.
+            property bool leaving: false
             readonly property var titles: Activity.count >= 0 && Activity.busy >= 0 ? Activity.busyTitles() : []
 
             objectName: "leaveDialog"
@@ -101,6 +108,7 @@ Window {
             subtitle: quitting ? qsTr("Portal closes when these have stopped. Anything stopped part way is taken back out.")
                                : Format.count(titles.length, qsTr("Closing now would cut this off:"), qsTr("Closing now would cut these off:"))
             dismissable: !quitting
+            onClosed: if (leaving) Qt.callLater(window.close)
 
             Repeater {
                 model: ask.titles
