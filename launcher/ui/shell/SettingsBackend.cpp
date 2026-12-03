@@ -214,6 +214,9 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     // What hangs on the whole library is worked out a moment after the last change of a burst,
     // in a frame of its own: the folders are counted on a worker thread, and the overrides,
     // which read three settings of every instance, are read again only then.
+    // Whoever says the folders changed (this class, or the storage report through the window)
+    // makes the next read work the sizes out again.
+    connect(this, &Settings::foldersChanged, this, [this] { m_foldersShownFresh = false; });
     m_folderTimer = new QTimer(this);
     m_folderTimer->setSingleShot(true);
     m_folderTimer->setInterval(250);
@@ -1014,13 +1017,17 @@ void Settings::foldersCounted(const QVariantList& folders)
 
 QVariantList Settings::instanceFolders() const
 {
-    // The sizes are the storage report's, which keeps its own numbers; reading them is cheap.
+    // The sizes are the storage report's. They are read once per change of either list.
+    if (m_foldersShownFresh)
+        return m_foldersShown;
     QVariantList list = m_folders;
     for (QVariant& value : list) {
         QVariantMap folder = value.toMap();
         folder["bytes"] = m_folderBytes ? m_folderBytes(folder.value("path").toString()) : 0.0;
         value = folder;
     }
+    m_foldersShown = list;
+    m_foldersShownFresh = true;
     return list;
 }
 

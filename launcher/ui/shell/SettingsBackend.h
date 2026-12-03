@@ -128,7 +128,11 @@ class Settings : public QObject {
     void setEngine(QQmlEngine* engine) { m_engine = engine; }
 
     // How many bytes of instances sit in a folder, as far as the storage report has measured.
-    void setFolderBytes(std::function<double(const QString&)> sizer) { m_folderBytes = std::move(sizer); }
+    void setFolderBytes(std::function<double(const QString&)> sizer)
+    {
+        m_folderBytes = std::move(sizer);
+        m_foldersShownFresh = false;
+    }
 
     QString language() const;
     void setLanguage(const QString& code);
@@ -309,6 +313,10 @@ class Settings : public QObject {
     std::function<double(const QString&)> m_folderBytes;
     // The instance folders as last counted on a worker thread, without their sizes.
     QVariantList m_folders;
+    // The same with their sizes, as the page last read them. Asking the storage report for a
+    // folder's size walks every instance, and each folder row reads the list several times.
+    mutable QVariantList m_foldersShown;
+    mutable bool m_foldersShownFresh = false;
     bool m_countingFolders = false;
     bool m_countFoldersAgain = false;
     QTimer* m_folderTimer = nullptr;
