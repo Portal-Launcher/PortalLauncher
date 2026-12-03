@@ -66,7 +66,9 @@ int main(int argc, char* argv[])
 #endif
 
 #ifdef PORTAL_WEB_DESCRIPTIONS
-    QtWebEngineQuick::initialize();
+    // PORTAL_NO_WEB_INIT leaves it out, for measuring what it costs at start.
+    if (!qEnvironmentVariableIsSet("PORTAL_NO_WEB_INIT"))
+        QtWebEngineQuick::initialize();
 #endif
     // initialize Qt
     Application app(argc, argv);

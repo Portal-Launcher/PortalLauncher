@@ -357,6 +357,9 @@ class Discover : public QObject, public Discovery::Prompts {
     QString m_projectProblem;
     QHash<QString, ProjectData> m_projects;
     QString m_packInstanceId;
+    // The instances made from each pack ("modrinth|id"), in library order; made again after the library changes.
+    mutable QHash<QString, QList<InstanceItem*>> m_packIndex;
+    mutable bool m_packIndexFresh = false;
     QHash<QString, QVariantMap> m_hits;
     QHash<QString, QString> m_titles;
     QHash<QString, PackPlan> m_packPlans;

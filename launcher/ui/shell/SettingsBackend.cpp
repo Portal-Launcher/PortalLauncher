@@ -16,6 +16,7 @@
 #include <QStyleHints>
 #include <QSysInfo>
 #include <QTimer>
+#include <QtConcurrentRun>
 #include <QtQml/qqml.h>
 
 #include <algorithm>
@@ -44,6 +45,7 @@
 #include "portalsettings/CreditsParser.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/MemoryAdvice.h"
+#include "portalperf/FolderTally.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "translations/TranslationsModel.h"
@@ -209,11 +211,22 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
         connect(model, &QAbstractItemModel::rowsRemoved, this, &Settings::languagesChanged);
         connect(model, &QAbstractItemModel::dataChanged, this, &Settings::languagesChanged);
     }
-    connect(m_library, &Library::changed, this, [this] {
+    // What hangs on the whole library is worked out a moment after the last change of a burst,
+    // in a frame of its own: the folders are counted on a worker thread, and the overrides,
+    // which read three settings of every instance, are read again only then.
+    // Whoever says the folders changed (this class, or the storage report through the window)
+    // makes the next read work the sizes out again.
+    connect(this, &Settings::foldersChanged, this, [this] { m_foldersShownFresh = false; });
+    m_folderTimer = new QTimer(this);
+    m_folderTimer->setSingleShot(true);
+    m_folderTimer->setInterval(250);
+    connect(m_folderTimer, &QTimer::timeout, this, [this] {
         m_overridesFresh = false;
         emit overridesChanged();
-        emit foldersChanged();
+        countFolders();
     });
+    m_folderTimer->start();
+    connect(m_library, &Library::changed, m_folderTimer, qOverload<>(&QTimer::start));
 
     // The saved interface size has to be in place before the first window is made.
     if (s_appliedScale == 0) {
@@ -304,7 +317,7 @@ void Settings::noteChanged(const QString& id)
     if (id == QLatin1String("PortalTheme"))
         applyLook();
     if (id == QLatin1String("InstanceDir") || id == QLatin1String("AdditionalInstanceDirs"))
-        emit foldersChanged();
+        countFolders();
     if (id == QLatin1String("JavaPath"))
         m_javaStamp = 0;
     emit changed();
@@ -924,29 +937,97 @@ QStringList Settings::additionalFolders() const
     return list;
 }
 
-QVariantMap Settings::folderInfo(const QString& path, bool primary) const
+// What the folders hold and the drives they are on is found on a worker thread: making
+// a path canonical and asking a drive for its space both go to the disk, and with a
+// thousand instances that was seconds of frozen window on every change to the library.
+void Settings::countFolders()
 {
-    int count = 0;
-    for (const InstanceItem* item : m_library->instances()) {
-        if (item->instance() && samePath(QFileInfo(item->instance()->instanceRoot()).absolutePath(), path))
-            count++;
+    m_folderTimer->stop();
+    const QStringList dirs = APPLICATION->instances()->instanceDirs();
+
+    // Until the count is back the list is the new one with what was known before.
+    QHash<QString, QVariantMap> before;
+    for (const QVariant& value : std::as_const(m_folders))
+        before.insert(PortalPerf::folderKey(value.toMap().value("path").toString()), value.toMap());
+    QVariantList quick;
+    for (int i = 0; i < dirs.size(); i++) {
+        QVariantMap folder = before.value(PortalPerf::folderKey(dirs.at(i)));
+        folder["path"] = QDir::toNativeSeparators(dirs.at(i));
+        folder["primary"] = i == 0;
+        if (!folder.contains("instanceCount"))
+            folder["instanceCount"] = 0;
+        quick.append(folder);
     }
-    const PortalSettings::DriveInfo drive = PortalSettings::driveOf(path);
-    return QVariantMap{ { "path", QDir::toNativeSeparators(path) },
-                        { "drive", drive.drive },
-                        { "primary", primary },
-                        { "instanceCount", count },
-                        { "bytes", m_folderBytes ? m_folderBytes(path) : 0.0 },
-                        { "freeBytes", static_cast<double>(drive.freeBytes) },
-                        { "totalBytes", static_cast<double>(drive.totalBytes) } };
+    if (quick != m_folders) {
+        m_folders = quick;
+        emit foldersChanged();
+    }
+
+    if (m_countingFolders) {
+        m_countFoldersAgain = true;
+        return;
+    }
+    m_countingFolders = true;
+    QStringList parents;
+    parents.reserve(m_library->instances().size());
+    for (const InstanceItem* item : m_library->instances()) {
+        if (item->instance())
+            parents.append(QFileInfo(item->instance()->instanceRoot()).absolutePath());
+    }
+    QPointer<Settings> self(this);
+    (void)QtConcurrent::run([self, dirs, parents] {
+        const QList<int> counts = PortalPerf::countByFolder(dirs, parents, [](const QString& path) {
+            const QString canonical = QDir(path).canonicalPath();
+            return canonical.isEmpty() ? cleanPath(path) : canonical;
+        });
+        QVariantList folders;
+        for (int i = 0; i < dirs.size(); i++) {
+            const PortalSettings::DriveInfo drive = PortalSettings::driveOf(dirs.at(i));
+            folders.append(QVariantMap{ { "path", QDir::toNativeSeparators(dirs.at(i)) },
+                                        { "drive", drive.drive },
+                                        { "primary", i == 0 },
+                                        { "instanceCount", counts.value(i) },
+                                        { "freeBytes", static_cast<double>(drive.freeBytes) },
+                                        { "totalBytes", static_cast<double>(drive.totalBytes) } });
+        }
+        if (QCoreApplication* app = QCoreApplication::instance()) {
+            QMetaObject::invokeMethod(
+                app,
+                [self, folders] {
+                    if (self)
+                        self->foldersCounted(folders);
+                },
+                Qt::QueuedConnection);
+        }
+    });
+}
+
+void Settings::foldersCounted(const QVariantList& folders)
+{
+    m_countingFolders = false;
+    if (std::exchange(m_countFoldersAgain, false)) {
+        countFolders();
+        return;
+    }
+    if (folders == m_folders)
+        return;
+    m_folders = folders;
+    emit foldersChanged();
 }
 
 QVariantList Settings::instanceFolders() const
 {
-    QVariantList list;
-    const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    for (int i = 0; i < dirs.size(); i++)
-        list.append(folderInfo(dirs.at(i), i == 0));
+    // The sizes are the storage report's. They are read once per change of either list.
+    if (m_foldersShownFresh)
+        return m_foldersShown;
+    QVariantList list = m_folders;
+    for (QVariant& value : list) {
+        QVariantMap folder = value.toMap();
+        folder["bytes"] = m_folderBytes ? m_folderBytes(folder.value("path").toString()) : 0.0;
+        value = folder;
+    }
+    m_foldersShown = list;
+    m_foldersShownFresh = true;
     return list;
 }
 

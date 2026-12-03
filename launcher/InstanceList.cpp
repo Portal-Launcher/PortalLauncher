@@ -947,6 +947,11 @@ std::unique_ptr<BaseInstance> InstanceList::loadInstance(const InstanceId& id)
     std::unique_ptr<BaseInstance> inst;
 
     instanceSettings->registerSetting("InstanceType", "");
+    // Instances another launcher made have no uuid. Saving one here would write each
+    // instance.cfg in turn on the thread the window draws on, so it is written on a worker.
+    instanceSettings->registerSetting("uuid", QString());
+    if (instanceSettings->get("uuid").toString().isEmpty())
+        instanceSettings->setInBackground("uuid", QUuid::createUuid().toString(QUuid::Id128));
 
     QString inst_type = instanceSettings->get("InstanceType").toString();
 

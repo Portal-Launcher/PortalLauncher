@@ -49,6 +49,10 @@ class INISettingsObject : public SettingsObject {
     void suspendSave() override;
     void resumeSave() override;
 
+    // Sets a value and writes the file on a worker thread. Saves asked for meanwhile
+    // wait for that write and follow it, so the file never goes back to an older state.
+    void setInBackground(const QString& id, const QVariant& value);
+
    protected slots:
     virtual void changeSetting(const Setting& setting, QVariant value) override;
     virtual void resetSetting(const Setting& setting) override;

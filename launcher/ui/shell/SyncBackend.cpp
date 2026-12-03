@@ -112,8 +112,12 @@ SettingsSyncBackend::SettingsSyncBackend(Library* library, App* app, Sync::Servi
     connect(&m_undoWatcher, &QFutureWatcher<Sync::UndoOutcome>::finished, this, &SettingsSyncBackend::finishUndo);
     if (m_library) {
         m_idsSeen = idsSignature();
+        m_sourceSeen = source();
         connect(m_library, &Library::changed, this, [this] {
-            emit sourceChanged();
+            if (QObject* now = source(); now != m_sourceSeen.data()) {
+                m_sourceSeen = now;
+                emit sourceChanged();
+            }
             const QString now = idsSignature();
             if (now == m_idsSeen)
                 return;

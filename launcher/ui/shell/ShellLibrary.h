@@ -41,6 +41,8 @@ class Library : public ItemSource {
     // False while the instances are still coming in after the window opened. Until it is
     // true an empty library only means "not read yet".
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
+    // What count will come to once loaded, or -1 while that is not known yet.
+    Q_PROPERTY(int expected READ expected NOTIFY changed)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
     Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
     // Scripted runs only: false makes the stand-in recycle bin refuse, to see what the window does then.
@@ -61,6 +63,7 @@ class Library : public ItemSource {
     int revision() const { return m_revision; }
     bool creating() const { return m_creating; }
     bool loaded() const;
+    int expected() const;
     int looks() const { return m_looks; }
     bool trashWorks() const;
     void setTrashWorks(bool works);
@@ -104,6 +107,8 @@ class Library : public ItemSource {
     Q_INVOKABLE QVariant pref(const QString& key, const QVariant& fallback = QVariant()) const;
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
     Q_INVOKABLE QObject* byId(const QString& id) const;
+    // The instance played most recently, or the first one when none has been played.
+    Q_INVOKABLE QObject* lastPlayedItem() const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
@@ -176,6 +181,9 @@ class Library : public ItemSource {
 
     Store* m_store;
     QList<InstanceItem*> m_items;
+    // `all` as the pages get it, made once per change. A page that walks it (indexOf, a loop)
+    // reads the property again for every step, and building a thousand entries each time adds up.
+    QVariantList m_all;
     QHash<QString, InstanceItem*> m_byId;
     QStringList m_artNames;
     CoverPicker m_covers;

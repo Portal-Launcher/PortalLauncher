@@ -94,7 +94,8 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 
     m_settings->registerSetting("linkedInstances", "[]");
     m_settings->registerSetting("shortcuts", QString());
-    m_settings->registerSetting("uuid", QString());
+    // The instance list may have given it one already, see InstanceList::loadInstance.
+    m_settings->getOrRegisterSetting("uuid", QString());
 
     const auto savedUUID = m_settings->get("uuid").toString();
     if (savedUUID.isEmpty()) {

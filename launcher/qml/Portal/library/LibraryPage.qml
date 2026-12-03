@@ -62,6 +62,16 @@ Item {
     readonly property real cardWidth: Math.floor((usable - (gridColumns - 1) * gap) / gridColumns)
     readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
     readonly property bool filtering: lib.search.length > 0 || lib.filter !== "all"
+    // While the instances are still coming in, a count is only how many have arrived.
+    readonly property int expected: Library.expected !== undefined ? Library.expected : -1
+    readonly property string arrivedText: {
+        const n = Number(Library.count).toLocaleString(Qt.locale(), "f", 0)
+        return page.expected > Library.count ? qsTr("%1 of %2, loading").arg(n).arg(Number(page.expected).toLocaleString(Qt.locale(), "f", 0))
+                                             : qsTr("%1 so far, loading").arg(n)
+    }
+    // A search answers from what has arrived, and says so.
+    readonly property string loadingText: page.filtering ? Format.count(lib.matchCount, qsTr("1 match"), qsTr("%1 matches")) + qsTr(" in the first %1").arg(arrivedText)
+                                                         : arrivedText
 
     readonly property var filterChoices: [
         { key: "all", label: qsTr("All"), icon: "" },
@@ -173,6 +183,13 @@ Item {
     // Rebuilding the rows would send the list back to the top. The row that was
     // first in view is written down just before, and put back at the top after.
     property var place: null
+    property bool keepTop: true
+
+    function backToTop() {
+        keepTop = false
+        if (place === null)
+            list.positionViewAtBeginning()
+    }
 
     // A place that nothing came back for (no rows were rebuilt) is forgotten.
     Timer {
@@ -230,11 +247,16 @@ Item {
                 page.selected = null
             Qt.callLater(page.restorePlace)
             Qt.callLater(page.glideRun)
+            if (page.keepTop)
+                Qt.callLater(page.backToTop)
         }
         // An instance is going away or coming back: the cards that stay slide to their
         // new places, the one that goes shrinks away, the one that comes grows in.
         onItemLeaving: item => page.glideNote(item)
         onAboutToApply: membershipOnly => {
+            // Rows that arrive above the first one in view push the list down, and while a
+            // big library fills that is most of them. A list that was at its top stays there.
+            page.keepTop = !list.visible || list.contentY <= list.originY + 1
             if (membershipOnly)
                 page.glideStart()
         }
@@ -382,7 +404,8 @@ Item {
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
             visible: Library.count > 0
-            text: Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) + "  /  " + qsTr("%1 h played").arg(Format.hours(Library.totalPlaytime))
+            text: Library.loaded ? Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) + "  /  " + qsTr("%1 h played").arg(Format.hours(Library.totalPlaytime))
+                                 : page.loadingText
             role: "meta"
             color: Theme.textDim
         }
@@ -901,7 +924,8 @@ Item {
         visible: Library.count > 0 && lib.matchCount === 0 && lib.rowTotal === 0
         iconName: "search-x"
         title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here yet")
-        detail: search.text.length > 0 ? qsTr("Check the spelling, or search by Minecraft version, loader or group name.") : qsTr("No instance fits this filter.")
+        detail: !Library.loaded ? qsTr("Your instances are still loading (%1). More may match once they are all in.").arg(page.arrivedText)
+              : search.text.length > 0 ? qsTr("Check the spelling, or search by Minecraft version, loader or group name.") : qsTr("No instance fits this filter.")
 
         Button {
             iconName: "x"

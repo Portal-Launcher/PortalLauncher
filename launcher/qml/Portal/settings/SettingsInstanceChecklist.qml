@@ -9,14 +9,25 @@ Rectangle {
     property string filter: ""
 
     readonly property var words: filter.toLowerCase().split(/\s+/).filter(w => w.length > 0)
-    readonly property var shown: Library.all.filter(inst => {
-        const hay = (inst.name + " " + inst.mcVersion + " " + inst.loader).toLowerCase()
-        for (const word of words) {
-            if (hay.indexOf(word) < 0)
-                return false
-        }
-        return true
-    })
+    // Only worked out while there is a list to tick. Reading a name, a version and a loader
+    // off every instance ties this to three thousand signals at a thousand instances, so with
+    // nothing typed the library is taken as it is.
+    readonly property bool needed: SettingsSync.enabled && SettingsSync.scope === "chosen"
+    readonly property var shown: {
+        if (!needed)
+            return []
+        const all = Library.all
+        if (words.length === 0)
+            return all
+        return all.filter(inst => {
+            const hay = (inst.name + " " + inst.mcVersion + " " + inst.loader).toLowerCase()
+            for (const word of words) {
+                if (hay.indexOf(word) < 0)
+                    return false
+            }
+            return true
+        })
+    }
     readonly property int rowHeight: 38
 
     width: parent ? parent.width : 0

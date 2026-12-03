@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "SettingsMore.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 
@@ -86,6 +89,7 @@ SettingsMore::SettingsMore(QObject* parent) : QQmlPropertyMap(this, parent)
         connect(env, &Setting::SettingChanged, this, &SettingsMore::changed);
         connect(env, &Setting::settingReset, this, &SettingsMore::changed);
     }
+    listFixedFonts();
 }
 
 void SettingsMore::load(const QString& key)
@@ -321,13 +325,46 @@ void SettingsMore::findJava()
     m_javaSearch->start();
 }
 
+// The fonts do not change while the launcher runs, so they are looked for once.
+void SettingsMore::listFixedFonts()
+{
+    static QStringList found;
+    static bool known = false;
+    static QList<QPointer<SettingsMore>> waiting;
+    if (known) {
+        m_fixedFonts = found;
+        return;
+    }
+    waiting.append(this);
+    if (waiting.size() > 1)
+        return;
+    // The font database locks itself for every call, so the window can still draw text meanwhile.
+    (void)QtConcurrent::run([] {
+        QStringList fonts;
+        for (const QString& family : QFontDatabase::families()) {
+            if (QFontDatabase::isFixedPitch(family) && !QFontDatabase::isPrivateFamily(family))
+                fonts.append(family);
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [fonts] {
+                found = fonts;
+                known = true;
+                const QList<QPointer<SettingsMore>> told = std::exchange(waiting, {});
+                for (const QPointer<SettingsMore>& each : told) {
+                    if (each) {
+                        each->m_fixedFonts = fonts;
+                        emit each->fixedFontsChanged();
+                    }
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 QStringList SettingsMore::fixedFonts() const
 {
-    QStringList fonts;
-    for (const QString& family : QFontDatabase::families()) {
-        if (QFontDatabase::isFixedPitch(family) && !QFontDatabase::isPrivateFamily(family))
-            fonts.append(family);
-    }
+    QStringList fonts = m_fixedFonts;
     // The one in use is offered even when Windows no longer calls it fixed width.
     const QString now = value(QStringLiteral("consoleFont")).toString();
     if (!now.isEmpty() && !fonts.contains(now))
