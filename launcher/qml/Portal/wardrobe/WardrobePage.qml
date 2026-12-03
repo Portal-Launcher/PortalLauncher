@@ -941,7 +941,8 @@ Item {
                     width: parent.width
                     height: parent.height - 28
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0 && page.shownSkins.length === 0
-                    iconName: search.text.trim().length > 0 ? "search-x" : "star"
+                    quiet: true
+        iconName: search.text.trim().length > 0 ? "search-x" : "star"
                     title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favourites yet")
                     detail: search.text.trim().length > 0 ? qsTr("The filter looks at skin names only.") : qsTr("Press the star on a skin to keep it here.")
 

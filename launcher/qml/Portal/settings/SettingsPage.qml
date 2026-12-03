@@ -46,7 +46,7 @@ FocusScope {
     }
 
     Keys.onPressed: event => {
-        if (!ready && event.text.length === 1 && event.text.trim().length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+        if (!ready && event.text.length === 1 && event.text.charCodeAt(0) > 32 && event.text.charCodeAt(0) !== 127 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             typedEarly += event.text
             event.accepted = true
         }

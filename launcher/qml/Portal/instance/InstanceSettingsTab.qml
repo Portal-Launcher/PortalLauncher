@@ -311,13 +311,12 @@ Item {
                             asynchronous: true
                         }
                     }
-                    Cover {
+                    InstanceArt {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 71
                         height: 40
                         radius: 7
-                        source: tab.inst ? tab.inst.cover : ""
-                        pixelated: tab.inst !== null && String(tab.inst.cover).indexOf("/art/raw/") < 0
+                        instance: tab.inst
                         decodeSize: Qt.size(384, 216)
                     }
                     Button {
