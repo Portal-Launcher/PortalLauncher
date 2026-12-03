@@ -199,7 +199,8 @@ $detail = "$($warnings.Count)"
 if ($warnings.Count) { $detail += ': ' + (($warnings | Select-Object -First 3) -join ' | ') }
 Add-Row 'qml warnings' ($warnings.Count -eq 0) $detail
 
-$qtWarnings = @((Get-QtWarnings 'probe') + (Get-QtWarnings 'walk'))
+# Each wrapped on its own: a function that finds nothing hands back $null, and @($null + $null) counts one.
+$qtWarnings = @(Get-QtWarnings 'probe') + @(Get-QtWarnings 'walk')
 $detail = "$($qtWarnings.Count) in stderr"
 if ($qtWarnings.Count) { $detail += ': ' + (($qtWarnings | Select-Object -First 2) -join ' | ') }
 Add-Row 'qt warnings' ($qtWarnings.Count -eq 0) $detail
