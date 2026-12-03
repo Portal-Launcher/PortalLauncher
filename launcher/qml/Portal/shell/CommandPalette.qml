@@ -462,12 +462,13 @@ T.Popup {
         id: warmDone
         interval: 140
         onTriggered: {
-            if (!commander.warming)
-                return
-            commander.close()
-            commander.warming = false
+            if (commander.warming)
+                commander.close()
         }
     }
+    // The warm-up ends only once the popup is really gone. Ending it at close()
+    // put the fading popup and its scrim in the middle of the window for a moment.
+    onClosed: warming = false
 
     parent: T.Overlay.overlay
     readonly property real top: Math.max(48, Math.round(parent.height * 0.14))
