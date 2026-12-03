@@ -362,8 +362,12 @@ Item {
                     Menu {
                         id: hideMenu
 
-                        Repeater {
+                        // Put into the menu by hand: a Repeater's items get moved into the menu's list,
+                        // away from the Repeater, and Qt complains it cannot keep them in order.
+                        Instantiator {
                             model: editor.partNames
+                            onObjectAdded: (index, object) => hideMenu.insertItem(index, object)
+                            onObjectRemoved: (index, object) => hideMenu.removeItem(object)
 
                             MenuItem {
                                 required property var modelData

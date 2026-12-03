@@ -207,8 +207,6 @@ class Storage : public QObject {
     QList<PortalSettings::ArchiveInfo> m_archives;
     QVariantMap m_working;
     QList<Recycled> m_recycled;
-    // True while this object asks the library to remove an instance, to tell its own removals from others.
-    bool m_removing = false;
 
     QString m_reclaimState = QStringLiteral("idle");
     double m_reclaimProgress = 0;

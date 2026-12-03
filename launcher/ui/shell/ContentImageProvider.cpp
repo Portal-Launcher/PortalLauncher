@@ -2,6 +2,8 @@
 #include "ContentImageProvider.h"
 
 #include <QBuffer>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,8 +12,12 @@
 #include <QImageReader>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QSaveFile>
+#include <QThreadPool>
 #include <QUrlQuery>
 
+#include "Application.h"
+#include "FileSystem.h"
 #include "archive/ArchiveReader.h"
 
 namespace Portal {
@@ -44,9 +50,175 @@ QImage decode(QIODevice* device, const QSize& wanted)
     return reader.read();
 }
 
+// A screenshot is a few megabytes of PNG, and reading one takes a good part of
+// a second however small it is shown. So the first time a large picture is
+// wanted small, the small picture is kept, and after that it is the one read.
+QMutex s_smallLock;
+QString s_smallFolder;
+
+// The widths small pictures are kept at.
+const int s_widths[] = { 480, 960, 1920 };
+// Pictures under this many pixels are quick to read as they are.
+const qint64 s_largeFrom = 1500000;
+// The folder is trimmed back to the second figure once it passes the first.
+const qint64 s_folderLimit = 256ll * 1024 * 1024;
+const qint64 s_folderKeeps = 160ll * 1024 * 1024;
+
+QString smallFolder()
+{
+    QMutexLocker lock(&s_smallLock);
+    return s_smallFolder;
+}
+
+// Zero when the picture is read as it is.
+int keptWidth(const QSize& full, int shownWidth)
+{
+    if (qint64(full.width()) * full.height() < s_largeFrom)
+        return 0;
+    for (int width : s_widths) {
+        if (width >= shownWidth)
+            return width < full.width() ? width : 0;
+    }
+    return 0;
+}
+
+// Named for the file as it is now, so a picture that changes gets a new one.
+QString smallFile(const QString& folder, const QFileInfo& source, int width)
+{
+    const QString key =
+        QStringLiteral("%1|%2|%3|%4").arg(source.absoluteFilePath()).arg(source.lastModified().toMSecsSinceEpoch()).arg(source.size()).arg(width);
+    return QDir(folder).filePath(QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex()));
+}
+
+bool seeThrough(const QImage& image)
+{
+    if (!image.hasAlphaChannel())
+        return false;
+    const QImage plain = image.convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < plain.height(); ++y) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(plain.constScanLine(y));
+        for (int x = 0; x < plain.width(); ++x) {
+            if (qAlpha(row[x]) != 255)
+                return true;
+        }
+    }
+    return false;
+}
+
+void keep(const QImage& small, const QString& file)
+{
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QSaveFile out(file);
+    if (!out.open(QIODevice::WriteOnly))
+        return;
+    // A picture with holes in it keeps them; anything else is a photograph of a game.
+    const bool saved = seeThrough(small) ? small.save(&out, "PNG") : small.convertToFormat(QImage::Format_RGB888).save(&out, "JPG", 92);
+    if (saved)
+        out.commit();
+    else
+        out.cancelWriting();
+}
+
+QSize widthOf(const QSize& full, int width)
+{
+    return QSize(width, qMax(1, qRound(double(full.height()) * width / full.width())));
+}
+
+// What a picture of this size comes to inside the size asked for, or nothing when it already fits.
+QSize shownSize(const QSize& full, const QSize& wanted)
+{
+    if (full.width() <= 0 || full.height() <= 0)
+        return {};
+    QSize limit = wanted;
+    if (limit.width() <= 0 && limit.height() <= 0)
+        return {};
+    if (limit.width() <= 0)
+        limit.setWidth(full.width());
+    if (limit.height() <= 0)
+        limit.setHeight(full.height());
+    if (full.width() <= limit.width() && full.height() <= limit.height())
+        return {};
+    const QSize shown = full.scaled(limit, Qt::KeepAspectRatio);
+    return QSize(qMax(1, shown.width()), qMax(1, shown.height()));
+}
+
+QImage readFile(const QString& path, const QSize& wanted)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize full = reader.size();
+    const QSize shown = shownSize(full, wanted);
+    if (!shown.isValid())
+        return reader.read();
+
+    const QString folder = smallFolder();
+    const int width = folder.isEmpty() ? 0 : keptWidth(full, shown.width());
+    if (width == 0) {
+        reader.setScaledSize(shown);
+        return reader.read();
+    }
+
+    const QString file = smallFile(folder, QFileInfo(path), width);
+    if (QFileInfo::exists(file)) {
+        QImageReader kept(file);
+        if (kept.size().width() > shown.width())
+            kept.setScaledSize(shown);
+        const QImage image = kept.read();
+        if (!image.isNull())
+            return image;
+    }
+    reader.setScaledSize(widthOf(full, width));
+    const QImage small = reader.read();
+    if (small.isNull())
+        return small;
+    keep(small, file);
+    return small.width() > shown.width() ? small.scaled(shown, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : small;
+}
+
+// Oldest first, until the folder is back under what it keeps.
+void trim(const QString& folder)
+{
+    const QFileInfoList files = QDir(folder).entryInfoList(QDir::Files, QDir::Time | QDir::Reversed);
+    qint64 total = 0;
+    for (const QFileInfo& file : files)
+        total += file.size();
+    if (total <= s_folderLimit)
+        return;
+    for (const QFileInfo& file : files) {
+        if (total <= s_folderKeeps)
+            break;
+        if (QFile::remove(file.absoluteFilePath()))
+            total -= file.size();
+    }
+}
+
 }  // namespace
 
-ContentImageProvider::ContentImageProvider() : QQuickImageProvider(QQuickImageProvider::Image) {}
+ContentImageProvider::ContentImageProvider() : QQuickImageProvider(QQuickImageProvider::Image)
+{
+    const QString folder = FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache"), QStringLiteral("pictures"));
+    {
+        QMutexLocker lock(&s_smallLock);
+        s_smallFolder = folder;
+    }
+    QThreadPool::globalInstance()->start([folder] { trim(folder); });
+}
+
+void ContentImageProvider::keepSmall(const QString& path, const QImage& picture)
+{
+    const QString folder = smallFolder();
+    if (folder.isEmpty() || picture.isNull())
+        return;
+    const QFileInfo source(path);
+    // The two a cover is shown at: a card, and the top of the instance's page.
+    for (int width : { 960, 1920 }) {
+        if (keptWidth(picture.size(), width) != width)
+            continue;
+        const QString file = smallFile(folder, source, width);
+        if (!QFileInfo::exists(file))
+            keep(picture.scaled(widthOf(picture.size(), width), Qt::IgnoreAspectRatio, Qt::SmoothTransformation), file);
+    }
+}
 
 QUrl ContentImageProvider::fileUrl(const QString& path)
 {
@@ -76,12 +248,7 @@ QImage ContentImageProvider::requestImage(const QString& id, QSize* size, const 
 
     QImage image;
     if (what == QLatin1String("file")) {
-        QImageReader reader(value(QStringLiteral("path")));
-        reader.setAutoTransform(true);
-        const QSize full = reader.size();
-        if (full.isValid() && requestedSize.isValid() && (full.width() > requestedSize.width() || full.height() > requestedSize.height()))
-            reader.setScaledSize(full.scaled(requestedSize, Qt::KeepAspectRatio));
-        image = reader.read();
+        image = readFile(value(QStringLiteral("path")), requestedSize);
     } else if (what == QLatin1String("zip")) {
         const QString path = value(QStringLiteral("path"));
         const QString entry = value(QStringLiteral("entry"));

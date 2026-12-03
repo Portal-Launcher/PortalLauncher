@@ -71,16 +71,30 @@ Item {
         }
     }
 
-    Cover {
+    // The pack's picture as the library shows it. A pack that is not on this PC has none yet.
+    InstanceArt {
         id: art
         x: 12
         y: 12
         width: 64
         height: 36
         radius: 6
-        pixelated: true
         decodeSize: Qt.size(384, 216)
-        source: card.instance ? card.instance.cover : ""
+        instance: card.instance
+
+        Rectangle {
+            visible: card.instance === null
+            anchors.fill: parent
+            radius: 6
+            color: Theme.raised
+
+            Icon {
+                anchors.centerIn: parent
+                name: "users"
+                size: 16
+                color: Theme.textDim
+            }
+        }
     }
 
     Label {

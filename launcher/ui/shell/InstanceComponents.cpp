@@ -78,19 +78,22 @@ void InstanceComponents::setInstance(QObject* instance)
 PackProfile* InstanceComponents::profile() const
 {
     auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
-    return inst ? inst->getPackProfile() : nullptr;
+    // A list that could not be read is no list at all: nothing here may act on it as if it were empty.
+    PackProfile* list = inst ? inst->getPackProfile() : nullptr;
+    return list && list->isLoaded() ? list : nullptr;
 }
 
 // The list is read from disk the first time it is asked for, and followed from then on.
 void InstanceComponents::watch()
 {
-    PackProfile* list = profile();
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    PackProfile* list = inst ? inst->getPackProfile() : nullptr;
     if (!list || list == m_watched)
         return;
     m_watched = list;
     // The library does not open an instance's component list; the classic window does when it opens one.
-    if (list->rowCount() == 0)
-        list->reload(Net::Mode::Offline);
+    if (!inst->loadedPackProfile())
+        return;
     // Reads the descriptions already on this PC, so the rows can say what each one allows.
     if (m_item && !m_item->running() && !m_item->launching() && !list->getCurrentTask())
         list->resolve(Net::Mode::Offline);

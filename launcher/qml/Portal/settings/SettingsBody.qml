@@ -401,7 +401,7 @@ FocusScope {
         } else if (event.matches(StandardKey.Undo) && SettingsUi.undoAction !== null) {
             SettingsUi.takeUndo()
             event.accepted = true
-        } else if (event.text.length === 1 && event.text.trim().length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+        } else if (event.text.length === 1 && event.text.charCodeAt(0) > 32 && event.text.charCodeAt(0) !== 127 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             // Typing anywhere on the page starts a search.
             search.forceActiveFocus()
             search.insert(search.length, event.text)

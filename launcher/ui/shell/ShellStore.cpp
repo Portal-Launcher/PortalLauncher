@@ -103,6 +103,7 @@ bool Store::parse(const QByteArray& data)
         out.stamp = static_cast<qint64>(d["stamp"].toDouble());
         out.screenshot = d["shot"].toString();
         out.shotColor = d["shotColor"].toString();
+        out.shotJudged = d["shotJudged"].toBool();
         out.unreadable = d["bad"].toBool();
         m_details.insert(it.key(), out);
     }
@@ -166,6 +167,8 @@ bool Store::flush()
                        { "stamp", static_cast<double>(it->stamp) },
                        { "shot", it->screenshot },
                        { "shotColor", it->shotColor } };
+        if (it->shotJudged)
+            d["shotJudged"] = true;
         if (it->unreadable)
             d["bad"] = true;
         details.insert(it.key(), d);

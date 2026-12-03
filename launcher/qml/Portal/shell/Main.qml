@@ -195,6 +195,18 @@ Item {
         }
     }
 
+    // An instance asked for before the library had read it is handed over when it arrives.
+    Connections {
+        target: Library
+        function onChanged() {
+            if (shell.page !== "instance" || shell.pageArgs.id === undefined)
+                return
+            const it = pages.itemFor("instance")
+            if (it && it.instance === null && Library.byId(shell.pageArgs.id) !== null)
+                pages.deliver("instance")
+        }
+    }
+
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
@@ -248,6 +260,13 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.sunken
+    }
+    // Grain on the chrome only: the page has its own panel on top of this.
+    ShaderEffect {
+        anchors.fill: parent
+        property real amount: Theme.dark ? 0.036 : 0.03
+        property vector2d size: Qt.vector2d(width, height)
+        fragmentShader: "../shaders/grain.frag.qsb"
     }
 
     Sidebar {
@@ -840,7 +859,7 @@ Item {
             gc()
             return String(Date.now() - before)
         }
-        case "libraryState": return JSON.stringify({ loaded: Library.loaded, count: Library.count, creating: Library.creating, exporting: exporter.active ? LibraryJobs.exporting : false })
+        case "libraryState": return JSON.stringify({ loaded: Library.loaded, count: Library.count, creating: Library.creating, exporting: exporter.active ? LibraryJobs.exporting : false, idle: !Library.creating && !LibraryJobs.exporting && Activity.busy === 0 })
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
         case "launch": Library.launch(Library.all[c.index], c.target); break
@@ -848,6 +867,13 @@ Item {
         case "remove": Library.remove(Library.all[c.index]); break
         case "background": forceBackground = c.on; break
         case "trash": Library.trashWorks = c.on; break
+        case "removeId": Library.remove(Library.byId(c.id)); break
+        case "undoRemove": Library.undoRemove(); break
+        case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
+        case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
+        case "toasts": return JSON.stringify(App.toastLog())
+        // Presses a toast's button the way its button does.
+        case "toastPress": App.toastActionTriggered(c.key); break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
         // tookMs: from the click to the page standing there whole. warm: the pages and the

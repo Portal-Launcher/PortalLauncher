@@ -20,6 +20,7 @@
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QtConcurrentRun>
@@ -59,6 +60,13 @@ void ModrinthPackExportTask::executeTask()
 {
     setStatus(tr("Searching for files..."));
     setProgress(0, 0);
+    // The index's game version and loader come from the component list, which nothing may have read yet.
+    if (QString error; mcInstance && !mcInstance->loadedPackProfile(&error)) {
+        emitFailed(tr("The instance's components could not be read: %1").arg(error));
+        return;
+    }
+    // An instance that was never started has no game folder yet; it is a pack with nothing in it.
+    QDir().mkpath(instance->gameRoot());
     collectFiles();
 }
 

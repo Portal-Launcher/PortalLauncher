@@ -111,6 +111,8 @@ class InstanceWorlds : public QObject {
     // Names a backup file after why it was made, and reads the reason back.
     static QString reasonOf(const QString& fileName);
     static QString tagged(const QString& fileName, const QString& reason);
+    // An error as a message can show it: every path in it shortened to its last part.
+    static QString plainReason(const QString& error);
 
    signals:
     void instanceChanged();
@@ -123,7 +125,7 @@ class InstanceWorlds : public QObject {
     void reload();
     void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
     WorldEntry* entryFor(QObject* object) const;
-    void work(WorldEntry* world, const QString& what, std::function<QString()> job, std::function<void()> after = {});
+    void work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after = {});
 
     QPointer<InstanceItem> m_item;
     QVariantList m_all;

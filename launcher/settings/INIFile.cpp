@@ -48,6 +48,7 @@
 #include <QSettings>
 #include <utility>
 #include "Json.h"
+#include "SetAside.h"
 
 INIFile::INIFile() = default;
 
@@ -173,22 +174,69 @@ QVariant migrateQByteArrayToBase64(const QString& key, QVariant value)
 }
 }  // namespace
 
+namespace {
+
+// A line QSettings can read: blank, a comment, a whole [section] or key=value.
+bool readableLine(const QByteArray& raw)
+{
+    const QByteArray line = raw.trimmed();
+    if (line.isEmpty() || line.startsWith(';') || line.startsWith('#'))
+        return true;
+    if (line.startsWith('['))
+        return line.endsWith(']') && line.size() > 2;
+    return line.indexOf('=') > 0;
+}
+
+}  // namespace
+
 bool INIFile::loadFile(const QString& fileName)
 {
-    QSettings settingsObj{ fileName, QSettings::Format::IniFormat };
+    // A damaged file is copied aside before anything can write over it, and read as far as it goes:
+    // a line that cannot be read loses that line, not the file.
+    QFile raw(fileName);
+    if (raw.exists() && raw.size() == 0) {
+        SetAside::keep(fileName, QObject::tr("It was empty."));
+    } else if (raw.open(QIODevice::ReadOnly)) {
+        const QByteArray data = raw.readAll();
+        raw.close();
+        QList<QByteArray> kept;
+        int dropped = 0;
+        for (const QByteArray& line : data.split('\n')) {
+            if (line.contains('\0') || !readableLine(line))
+                dropped++;
+            else
+                kept.append(line);
+        }
+        if (dropped > 0) {
+            SetAside::keep(fileName, QObject::tr("%n line(s) in it could not be read and were left out.", nullptr, dropped));
+            QTemporaryFile cleaned;
+            if (!cleaned.open())
+                return false;
+            cleaned.write(kept.join('\n'));
+            cleaned.close();
+            return loadReadable(cleaned.fileName(), fileName);
+        }
+    }
+    return loadReadable(fileName, fileName);
+}
+
+bool INIFile::loadReadable(const QString& path, const QString& fileName)
+{
+    QSettings settingsObj{ path, QSettings::Format::IniFormat };
     settingsObj.setFallbacksEnabled(false);
 
     if (auto status = settingsObj.status(); status != QSettings::Status::NoError) {
         if (status == QSettings::Status::AccessError) {
             qCritical() << "An access error occurred while loading INI file" << fileName;
+            return false;
         }
-        if (status == QSettings::Status::FormatError) {
-            qCritical() << "A format error occurred while loading INI file" << fileName << "(is the file malformed or corrupted?)";
-        }
-        return false;
+        // Lines that look right but QSettings still turned down. What it could read is kept, and so is a copy.
+        qCritical() << "A format error occurred while loading INI file" << fileName << "(is the file malformed or corrupted?)";
+        if (!fileName.isEmpty())
+            SetAside::keep(fileName, QObject::tr("Parts of it could not be read and were left out."));
     }
     if (!settingsObj.value("ConfigVersion").isValid()) {
-        QFile file(fileName);
+        QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) {
             return false;
         }
@@ -235,7 +283,8 @@ bool INIFile::loadFile(const QByteArray& data)
     file.write(data);
     file.flush();
     file.close();
-    auto loaded = loadFile(file.fileName());
+    // Read as it is: the bytes come from somewhere else (a pack), so there is nothing here to set aside.
+    auto loaded = loadReadable(file.fileName(), QString());
     file.remove();
     return loaded;
 }

@@ -43,7 +43,7 @@ Net::ModrinthDownloadMeta createModrinthMeta(BaseInstance* instance, QString rea
         return {};
     }
 
-    auto* profile = mcInstance->getPackProfile();
+    auto* profile = mcInstance->loadedPackProfile();
     if (!profile) {
         return {};
     }

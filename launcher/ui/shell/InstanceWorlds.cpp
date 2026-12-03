@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
@@ -17,6 +18,7 @@
 #include <tag_string.h>
 #include <sstream>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
@@ -26,6 +28,7 @@
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "ShellBin.h"
 #include "ShellNotice.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/World.h"
@@ -328,24 +331,68 @@ void InstanceWorlds::play(QObject* world)
     m_item->library()->launch(m_item, QVariantMap{ { "world", entry->folder() } });
 }
 
+QString InstanceWorlds::plainReason(const QString& error)
+{
+    // A full path does not fit a message and gets cut off mid word; the last part of it says enough.
+    // Folder names have spaces in them, so a path runs until a colon, a quote, a bracket or a comma,
+    // or the words " to " and " because " that join two halves of a message.
+    static const QRegularExpression path(QStringLiteral("([A-Za-z]:)?[\\\\/][^\"'\\n:(),]*[\\\\/][^\"'\\n:(),]*"));
+    QString out = error;
+    QRegularExpressionMatch match;
+    qsizetype from = 0;
+    while ((match = path.match(out, from)).hasMatch()) {
+        QString whole = match.captured(0);
+        for (const QLatin1String joint : { QLatin1String(" to "), QLatin1String(" because ") }) {
+            if (const qsizetype at = whole.indexOf(joint); at > 0)
+                whole.truncate(at);
+        }
+        // The sentence's own full stop and spaces stay where they are.
+        while (whole.endsWith(QLatin1Char('.')) || whole.endsWith(QLatin1Char(' ')))
+            whole.chop(1);
+        QString last = whole;
+        while (last.endsWith(QLatin1Char('/')) || last.endsWith(QLatin1Char('\\')))
+            last.chop(1);
+        last = last.mid(std::max(last.lastIndexOf(QLatin1Char('/')), last.lastIndexOf(QLatin1Char('\\'))) + 1);
+        out.replace(match.capturedStart(0), whole.size(), last);
+        from = match.capturedStart(0) + std::max<qsizetype>(1, last.size());
+    }
+    return out.trimmed();
+}
+
 // Runs `job` on a worker thread with the world marked busy; `job` returns an error text or nothing.
-void InstanceWorlds::work(WorldEntry* world, const QString& what, std::function<QString()> job, std::function<void()> after)
+// `after` is for success only: a failure says what failed (`failed`) and why, and nothing else.
+void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after)
 {
     if (!world || !world->busy().isEmpty())
         return;
     world->setBusy(what);
     QPointer<InstanceWorlds> self(this);
     QPointer<WorldEntry> entry(world);
-    (void)QtConcurrent::run([self, entry, job, after] {
+    // Copying a world cannot be stopped half way without leaving half a world, so it is waited for.
+    QString ledger;
+    Activity* activity = Activity::current();
+    if (activity && (what == QLatin1String("backup") || what == QLatin1String("restore") || what == QLatin1String("copy"))) {
+        const QString title = what == QLatin1String("backup")    ? tr("Backing up %1").arg(world->name())
+                              : what == QLatin1String("restore") ? tr("Restoring %1").arg(world->name())
+                                                                 : tr("Copying %1").arg(world->name());
+        ledger = activity->add(QStringLiteral("world"), title, m_item ? m_item->instanceId() : QString(), {});
+    }
+    (void)QtConcurrent::run([self, entry, job, after, failed, ledger] {
         const QString error = job();
         QMetaObject::invokeMethod(
             qApp,
-            [self, entry, error, after] {
+            [self, entry, error, after, failed, ledger] {
                 if (entry)
                     entry->setBusy(QString());
+                if (Activity* activity = Activity::current(); activity && !ledger.isEmpty()) {
+                    if (error.isEmpty())
+                        activity->succeed(ledger);
+                    else
+                        activity->fail(ledger, plainReason(error));
+                }
                 if (!error.isEmpty())
-                    say(QStringLiteral("error"), error);
-                if (after)
+                    say(QStringLiteral("error"), failed, plainReason(error));
+                else if (after)
                     after();
                 if (self)
                     self->reload();
@@ -365,7 +412,7 @@ void InstanceWorlds::backUp(QObject* world)
     const QString name = entry->name();
     const int keep = m_item->instance()->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     work(
-        entry, QStringLiteral("backup"),
+        entry, QStringLiteral("backup"), tr("%1 was not backed up").arg(name),
         [root, dir, folder, keep] {
             QStringList before;
             for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
@@ -400,7 +447,7 @@ void InstanceWorlds::restore(QObject* world, const QString& backupId)
     const QString name = entry->name();
     const QString zip = QDir(WorldBackup::backupsRoot(root)).filePath(folder + QLatin1Char('/') + backupId);
     work(
-        entry, QStringLiteral("restore"),
+        entry, QStringLiteral("restore"), tr("%1 was not restored").arg(name),
         [root, saves, folder, zip] {
             QStringList before;
             for (const QFileInfo& file : WorldBackup::listBackups(root, folder))
@@ -434,7 +481,7 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
     const QString targetName = other->name();
     QPointer<InstanceItem> otherItem(other);
     work(
-        entry, QStringLiteral("copy"),
+        entry, QStringLiteral("copy"), tr("%1 was not copied to %2").arg(name, targetName),
         [from, targetSaves, folder] {
             QDir().mkpath(targetSaves);
             const QString to = QDir(targetSaves).filePath(uniqueName(QDir(targetSaves), folder));
@@ -550,7 +597,7 @@ void InstanceWorlds::remove(QObject* world)
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();
     QPointer<InstanceWorlds> self(this);
-    work(entry, QStringLiteral("backup"), [root, dir, folder, self] {
+    work(entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(entry->name()), [root, dir, folder, self] {
         // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
         QStringList before;
         for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
@@ -565,7 +612,7 @@ void InstanceWorlds::remove(QObject* world)
             }
         }
         QString inBin;
-        if (!FS::trash(dir, &inBin) && !FS::deletePath(dir))
+        if (!Bin::toBin(dir, &inBin) && !FS::deletePath(dir))
             return InstanceWorlds::tr("The world could not be deleted.");
         if (self && !inBin.isEmpty()) {
             QMetaObject::invokeMethod(
@@ -591,7 +638,7 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     const QString inBin = m_inBin.take(folder);
     const QVariantList backups = entry->backups();
     const QString newest = backups.isEmpty() ? QString() : backups.first().toMap().value(QStringLiteral("backupId")).toString();
-    work(entry, QStringLiteral("restore"), [saves, root, folder, inBin, newest] {
+    work(entry, QStringLiteral("restore"), tr("%1 was not brought back").arg(entry->name()), [saves, root, folder, inBin, newest] {
         // Still in the recycle bin: put the folder itself back, which is instant and exact.
         if (!inBin.isEmpty() && QFileInfo::exists(inBin) && !QFileInfo::exists(QDir(saves).filePath(folder))) {
             if (QFile::rename(inBin, QDir(saves).filePath(folder)))

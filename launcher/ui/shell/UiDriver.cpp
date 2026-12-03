@@ -449,6 +449,9 @@ double UiDriver::refresh() const
 
 void UiDriver::next()
 {
+    // The window closed under the script.
+    if (g_finished)
+        return;
     if (m_index >= m_steps.size()) {
         finish();
         return;
@@ -462,6 +465,35 @@ void UiDriver::next()
         QTimer::singleShot(step["ms"].toInt(200), m_window, [this] { next(); });
     } else if (what == "shot") {
         shot(step["name"].toString("shot"));
+        proceed();
+    } else if (what == "until") {
+        // Asks lab(call) every 200 ms until its JSON answer has `key` true, or `ms` runs out:
+        // waiting for the window to be done with something instead of guessing how long it takes.
+        const QVariant call = step["call"].toObject().toVariantMap();
+        const QString key = step["key"].toString();
+        const int limit = step["ms"].toInt(20000);
+        auto waited = std::make_shared<QElapsedTimer>();
+        waited->start();
+        auto* poll = new QTimer(m_window);
+        poll->setInterval(200);
+        auto check = [this, call, key, limit, waited, poll, step, proceed] {
+            QVariant ret;
+            QMetaObject::invokeMethod(m_window, "lab", Q_RETURN_ARG(QVariant, ret), Q_ARG(QVariant, call));
+            const bool reached = QJsonDocument::fromJson(ret.toString().toUtf8()).object().value(key).toBool();
+            if (!reached && waited->elapsed() < limit)
+                return;
+            poll->stop();
+            poll->deleteLater();
+            note(step, { { "reached", reached }, { "waitedMs", static_cast<double>(waited->elapsed()) } });
+            proceed();
+        };
+        connect(poll, &QTimer::timeout, m_window, check);
+        poll->start();
+    } else if (what == "close") {
+        // As the close button does it. A window that asks first stays, and the script goes on with the question up.
+        m_window->close();
+        if (!g_finished)
+            note(step, { { "closed", false } });
         proceed();
     } else if (what == "resize") {
         m_window->resize(step["w"].toInt(1280), step["h"].toInt(800));
@@ -654,6 +686,12 @@ void UiDriver::note(const QJsonObject& step, const QJsonObject& data)
     if (step.contains("cmd"))
         row["cmd"] = step["cmd"];
     m_results.append(row);
+}
+
+void UiDriver::windowClosed()
+{
+    m_results.append(QJsonObject{ { "do", "closed" }, { "closed", true }, { "atMs", static_cast<double>(sinceProcessStart()) } });
+    finish();
 }
 
 void UiDriver::finish(bool timedOut)

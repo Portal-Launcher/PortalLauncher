@@ -69,6 +69,7 @@
 
 #include "InstanceTask.h"
 #include "NullInstance.h"
+#include "SetAside.h"
 #include "WatchLock.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
@@ -1087,12 +1088,15 @@ void InstanceList::loadGroupList()
         qCritical() << QString("Failed to parse instance group file: %1 at offset %2")
                            .arg(error.errorString(), QString::number(error.offset))
                            .toUtf8();
+        // The next change to a group writes this file again, so the damaged one is kept first.
+        SetAside::keep(groupFileName, tr("It could not be read, so instances show without their groups."));
         return;
     }
 
     // if the root of the json wasn't an object, fail
     if (!jsonDoc.isObject()) {
         qWarning() << "Invalid group file. Root entry should be an object.";
+        SetAside::keep(groupFileName, tr("It could not be read, so instances show without their groups."));
         return;
     }
 
@@ -1256,13 +1260,20 @@ class InstanceStaging : public Task {
     // FIXME/TODO: add ability to abort during instance commit retries
     bool abort() override
     {
+        if (m_held) {
+            // Held whole in staging (a scripted run): stopping it leaves nothing behind.
+            m_held = false;
+            m_parent->destroyStagingPath(m_stagingPath);
+            emitAborted();
+            return true;
+        }
         if (!canAbort()) {
             return false;
         }
 
         return m_child->abort();
     }
-    bool canAbort() const override { return (m_child && m_child->canAbort()); }
+    bool canAbort() const override { return m_held || (m_child && m_child->canAbort()); }
 
    protected:
     void executeTask() override
@@ -1279,6 +1290,16 @@ class InstanceStaging : public Task {
    private slots:
     void childSucceeded()
     {
+        // A scripted run of the new window can ask for new instances to wait here, whole but not yet in
+        // the list, so it can close the window on one being made. Nothing else ever sets this.
+        static const bool hold = !qEnvironmentVariableIsEmpty("PORTAL_UI_SCRIPT") && qEnvironmentVariable("PORTAL_UI_HOLD") == QLatin1String("staging");
+        if (hold && !m_held) {
+            m_held = true;
+            setStatus(tr("Held before it goes into the library"));
+            return;
+        }
+        if (m_held)
+            return;
         unsigned sleepTime = backoff();
         if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group(), *m_child)) {
             m_backoffTimer.stop();
@@ -1319,6 +1340,7 @@ class InstanceStaging : public Task {
     QString m_stagingPath;
     std::unique_ptr<InstanceTask> m_child;
     QTimer m_backoffTimer;
+    bool m_held = false;
 };
 
 Task* InstanceList::wrapInstanceTask(InstanceTask* task)

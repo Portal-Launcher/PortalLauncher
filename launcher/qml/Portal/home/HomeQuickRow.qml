@@ -17,6 +17,10 @@ HomeRow {
     // A server row has an address, ping and player count to fit; the name of the
     // instance it starts only shows when there is room for all of it.
     readonly property bool showInstance: !isServer || width >= 540
+    // The game calls every server "Minecraft Server" until someone names it. A row
+    // with that name says nothing, so its address is what it goes by.
+    readonly property bool unnamed: isServer && (String(entry.name).trim().length === 0 || String(entry.name).trim() === "Minecraft Server")
+    readonly property string title: !entry ? "" : unnamed ? String(entry.address).toLowerCase() : entry.name
     readonly property string modeLabel: {
         if (!entry || isServer)
             return ""
@@ -35,7 +39,7 @@ HomeRow {
     inner: stopLoader
 
     Accessible.role: Accessible.Button
-    Accessible.name: !entry ? "" : isServer ? qsTr("Join %1").arg(entry.name) : qsTr("Continue in %1").arg(entry.name)
+    Accessible.name: !entry ? "" : isServer ? qsTr("Join %1").arg(title) : qsTr("Continue in %1").arg(title)
     Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : qsTr("%1, in %2").arg(modeLabel).arg(instance.name)
 
     Loader {
@@ -84,8 +88,9 @@ HomeRow {
         x: 62
         y: 10
         width: Math.max(40, trailing.x - x - 14)
-        text: row.entry ? row.entry.name : ""
+        text: row.title
         role: "strong"
+        elide: row.unnamed ? Text.ElideMiddle : Text.ElideRight
     }
 
     Row {
@@ -102,7 +107,7 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            visible: row.isServer
+            visible: row.isServer && !row.unnamed
             width: Math.min(implicitWidth, Math.max(60, (trailing.x - 62) * 0.55))
             text: row.isServer ? row.entry.address.toLowerCase() : ""
             role: "caption"

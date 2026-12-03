@@ -6,8 +6,10 @@ import Portal.Backend
 
 // Short messages, one at a time, in a lane of their own: the strip of the top bar
 // between the search button and the activity buttons, which the bar keeps free for
-// them. A message is never wider or taller than that lane, so it cannot sit on a
-// control. They live in the overlay, so a dialog's scrim does not dim them.
+// them. A message is never wider than that lane, so it cannot sit on a control;
+// one that needs a second line grows downward, over the top edge of the page.
+// When more are waiting it says how many. They live in the overlay, so a
+// dialog's scrim does not dim them.
 // A message can carry one button (App.toastAction); pressing it tells the app
 // which message it was.
 T.Popup {
@@ -62,8 +64,8 @@ T.Popup {
     x: laneX
     y: laneY
     z: 1000
-    width: Math.min(520, laneWidth)
-    implicitHeight: laneHeight
+    width: Math.min(680, laneWidth)
+    implicitHeight: Math.max(laneHeight, body.implicitHeight + 16)
     padding: 0
     modal: false
     focus: false
@@ -71,8 +73,8 @@ T.Popup {
 
     readonly property bool hasAction: current !== null && current.actionLabel.length > 0
     readonly property color tone: current === null ? Theme.info : current.kind === "error" ? Theme.danger : current.kind === "success" ? Theme.positive : current.kind === "warning" ? Theme.warning : Theme.info
-    // The lane has room for the title and one line of detail. A detail that is cut
-    // short is read in full by hovering the message, which also holds it.
+    // There is room for two lines of title, or a title and two lines of detail. What
+    // is still cut short is read in full by hovering the message, which also holds it.
     readonly property bool clipped: detailLabel.truncated || titleLabel.truncated
 
     enter: Transition {
@@ -144,7 +146,7 @@ T.Popup {
             id: body
             x: 42
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 40 - (host.hasAction ? act.width + 8 : 0)
+            width: parent.width - x - 40 - (host.hasAction ? act.width + 8 : 0) - (waiting.visible ? waiting.width + 10 : 0)
             spacing: 1
 
             Label {
@@ -152,6 +154,8 @@ T.Popup {
                 width: parent.width
                 text: host.current === null ? "" : host.current.title
                 role: "strong"
+                wrapMode: Text.WordWrap
+                maximumLineCount: detailLabel.visible ? 1 : 2
                 elide: Text.ElideRight
             }
             Label {
@@ -161,8 +165,23 @@ T.Popup {
                 text: host.current === null ? "" : host.current.detail
                 role: "small"
                 color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
+        }
+        // How many more are waiting behind this one.
+        Label {
+            id: waiting
+            objectName: "toastWaiting"
+            visible: host.queue.length > 0
+            anchors.right: act.visible ? act.left : parent.right
+            anchors.rightMargin: act.visible ? 10 : 40
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("+%1").arg(host.queue.length)
+            role: "meta"
+            color: Theme.textDim
+            Accessible.name: qsTr("%1 more messages waiting").arg(host.queue.length)
         }
         Tip {
             text: host.current === null ? "" : detailLabel.truncated ? host.current.detail : host.current.title

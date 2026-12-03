@@ -71,6 +71,10 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # Damaged settings files are copied aside before anything writes over them
+    SetAside.h
+    SetAside.cpp
+
     Exception.h
 
     # RW lock protected map
@@ -1274,6 +1278,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellWindow.h
     ui/shell/WindowFrame.cpp
     ui/shell/WindowFrame.h
+    ui/shell/ShellBin.cpp
+    ui/shell/ShellBin.h
+    ui/shell/ActivityLedger.cpp
+    ui/shell/ActivityLedger.h
     ui/pagedialog/PageDialog.cpp
     ui/pagedialog/PageDialog.h
     ui/dialogs/ProgressDialog.cpp

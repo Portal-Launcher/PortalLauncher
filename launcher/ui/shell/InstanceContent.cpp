@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <optional>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
@@ -26,6 +27,7 @@
 #include "discover/DiscoverParse.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "ShellBin.h"
 #include "ShellNotice.h"
 #include "Version.h"
 #include "archive/ArchiveReader.h"
@@ -1210,7 +1212,7 @@ int InstanceContent::addFiles(const QVariantList& urls, const QString& kind)
         names.append(QFileInfo(path).fileName());
     record(added.size() == 1 ? tr("Added %1").arg(names.first()) : tr("Added %1 files").arg(added.size()), names.mid(0, 3).join(QLatin1String(", ")), [this, added] {
         for (const QString& path : added)
-            FS::trash(path, nullptr);
+            Bin::toBin(path, nullptr);
         for (ResourceFolderModel* each : models())
             each->update();
     });
@@ -1455,7 +1457,7 @@ void InstanceContent::remove(const QVariantList& list)
             if (!entry.indexFile.isEmpty() && index.open(QIODevice::ReadOnly))
                 entry.indexBytes = index.readAll();
         }
-        if (!FS::trash(entry.original, &entry.inBin) || entry.inBin.isEmpty()) {
+        if (!Bin::toBin(entry.original, &entry.inBin) || entry.inBin.isEmpty()) {
             say(QStringLiteral("error"), tr("Could not remove %1").arg(item->name()), tr("The file is in use or the recycle bin is not available."));
             continue;
         }
@@ -1841,13 +1843,12 @@ void InstanceContent::check()
         say(QStringLiteral("info"), tr("Nothing to check"), tr("None of these mods came from Modrinth or CurseForge, so there is no one to ask."));
         return;
     }
-    // The library does not open an instance's component list; the classic window does when it opens one.
-    PackProfile* profile = inst->getPackProfile();
-    ComponentPtr game = profile->getComponent(QStringLiteral("net.minecraft"));
-    if (!game) {
-        profile->reload(Net::Mode::Offline);
-        game = profile->getComponent(QStringLiteral("net.minecraft"));
+    PackProfile* profile = inst->loadedPackProfile();
+    if (!profile) {
+        say(QStringLiteral("error"), tr("Could not check for updates"), tr("The instance's mmc-pack.json cannot be read, so its game version is not known."));
+        return;
     }
+    ComponentPtr game = profile->getComponent(QStringLiteral("net.minecraft"));
     const QString gameVersion = game ? game->getVersion() : m_item->mcVersion();
     if (gameVersion.isEmpty()) {
         say(QStringLiteral("error"), tr("Could not check for updates"), tr("This instance does not say which Minecraft version it runs."));
@@ -1984,6 +1985,11 @@ void InstanceContent::update(const QVariantList& list)
         else
             say(QStringLiteral("error"), tr("Some updates did not install"), job->failReason());
     });
+    if (Activity* activity = Activity::current(); activity && m_item) {
+        const QString title = names.size() == 1 ? tr("Updating %1 in %2").arg(names.constFirst(), m_item->name())
+                                                : tr("Updating %1 mods in %2").arg(names.size()).arg(m_item->name());
+        activity->track(job, QStringLiteral("content"), title, m_item->instanceId());
+    }
     job->start();
 }
 
@@ -2108,10 +2114,8 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
                                                                       : ModPlatform::ResourceType::Mod;
     if (item->kind() == QLatin1String("mod")) {
         // Builds for another loader are no use here; builds for another game version are listed, and marked.
-        PackProfile* profile = inst->getPackProfile();
-        if (!profile->getComponent(QStringLiteral("net.minecraft")))
-            profile->reload(Net::Mode::Offline);
-        args.loaders = profile->getSupportedModLoaders();
+        if (PackProfile* profile = inst->loadedPackProfile())
+            args.loaders = profile->getSupportedModLoaders();
     }
 
     QPointer<InstanceContent> self(this);
@@ -2230,6 +2234,8 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
             say(QStringLiteral("error"), tr("Could not change %1").arg(name), reason);
         }
     });
+    if (Activity* activity = Activity::current(); activity && m_item)
+        activity->track(download.get(), QStringLiteral("content"), tr("Changing %1 to %2").arg(name, version), m_item->instanceId());
     download->start();
 }
 
@@ -2410,7 +2416,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
                 swap.nowIndexBytes = index.readAll();
         }
         swap.thenPath = model->dir().absoluteFilePath(step.thenEnabled ? step.thenFile : step.thenFile + QStringLiteral(".disabled"));
-        if (!FS::trash(swap.nowPath, &swap.inBin) || swap.inBin.isEmpty()) {
+        if (!Bin::toBin(swap.nowPath, &swap.inBin) || swap.inBin.isEmpty()) {
             failed++;
             continue;
         }

@@ -96,9 +96,12 @@ void ModrinthSharedSyncTask::executeTask()
     }
     m_attachment = *att;
 
-    // The library does not open an instance's component list; the classic window does when it opens one.
-    if (auto* profile = m_instance->getPackProfile(); !profile->getComponent("net.minecraft"))
-        profile->reload(Net::Mode::Offline);
+    // Read now, because everything below depends on it: an unread list looks like vanilla, which would put
+    // the mods in the wrong folders and record a game version that was never saved.
+    if (QString error; !m_instance->loadedPackProfile(&error)) {
+        softOrFail(tr("The instance's components could not be read, so the shared pack was not updated: %1").arg(error));
+        return;
+    }
 
     if (!ModrinthShared::isSignedIn()) {
         softOrFail(tr("Not signed in to Modrinth - skipping shared-pack update check."));
@@ -258,8 +261,12 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         projectTypeById[obj.value("id").toString()] = obj.value("project_type").toString();
     }
 
-    const QString instanceLoader = [this]() {
-        auto profile = m_instance->getPackProfile();
+    auto* profile = m_instance->loadedPackProfile();
+    if (!profile) {
+        softOrFail(tr("The instance's components could not be read, so the shared pack was not updated."));
+        return;
+    }
+    const QString instanceLoader = [profile]() {
         if (profile->getComponent("net.fabricmc.fabric-loader"))
             return QStringLiteral("fabric");
         if (profile->getComponent("org.quiltmc.quilt-loader"))
@@ -655,7 +662,11 @@ void ModrinthSharedSyncTask::finish()
     const QString gameVersion = m_remoteVersion.value("game_version").toString();
     const QString loader = m_remoteVersion.value("loader").toString();
     const QString loaderVersion = m_remoteVersion.value("loader_version").toString();
-    auto profile = m_instance->getPackProfile();
+    auto profile = m_instance->loadedPackProfile();
+    if (!profile) {
+        softOrFail(tr("The instance's components could not be read, so the new game version was not recorded."));
+        return;
+    }
     if (!gameVersion.isEmpty() && profile->getComponentVersion("net.minecraft") != gameVersion) {
         m_changeLog.append(tr("Minecraft: %1 to %2").arg(profile->getComponentVersion("net.minecraft"), gameVersion));
         profile->setComponentVersion("net.minecraft", gameVersion, true);

@@ -12,6 +12,7 @@
 namespace Portal {
 
 class InstanceItem;
+class Library;
 
 // Making a copy of an instance and writing one out as a file, without the
 // classic dialogs: the page asks the questions, this runs the launcher's own
@@ -74,6 +75,7 @@ class InstanceTransfer : public QObject {
 
    private:
     void run(const QString& what, Task* task, std::function<void(bool ok, const QString& reason)> then);
+    void handOverCopy(QPointer<Library> library, const QString& id, int tries);
     void setBusy(const QString& busy);
 
     QPointer<InstanceItem> m_item;

@@ -9,6 +9,7 @@
 #include <QTimer>
 #include <QtConcurrentRun>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
@@ -99,7 +100,10 @@ bool InstanceTransfer::curseForgeAllowed() const
     auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
     if (!inst)
         return false;
-    const ComponentPtr game = inst->getPackProfile()->getComponent(QStringLiteral("net.minecraft"));
+    PackProfile* profile = inst->loadedPackProfile();
+    if (!profile)
+        return false;
+    const ComponentPtr game = profile->getComponent(QStringLiteral("net.minecraft"));
     return !(game && game->getVersionFile() && game->getVersionFile()->type == QLatin1String("snapshot"));
 }
 
@@ -147,13 +151,17 @@ void InstanceTransfer::run(const QString& what, Task* task, std::function<void(b
         setBusy(QString());
         then(ok, reason);
     });
+    if (Activity* activity = Activity::current(); activity && m_item) {
+        const QString name = m_item->name();
+        activity->track(task, what, what == QLatin1String("copy") ? tr("Copying %1").arg(name) : tr("Exporting %1").arg(name), m_item->instanceId());
+    }
     task->start();
 }
 
 void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options)
 {
     BaseInstance* inst = m_item ? m_item->instance() : nullptr;
-    const QString clean = name.trimmed();
+    const QString clean = name.simplified();
     if (!inst || !m_busy.isEmpty() || clean.isEmpty())
         return;
     if (m_item->running() || m_item->launching()) {
@@ -176,35 +184,39 @@ void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options
     copy->setIcon(inst->iconKey());
     copy->setGroup(APPLICATION->instances()->getInstanceGroup(inst->id()));
 
-    // The new instance is the one the library did not have before.
-    QSet<QString> before;
-    Library* library = m_item->library();
-    for (InstanceItem* item : library->instances())
-        before.insert(item->instanceId());
-    QPointer<Library> guard(library);
-    run(QStringLiteral("copy"), APPLICATION->instances()->wrapInstanceTask(copy), [this, guard, before](bool ok, const QString& reason) {
+    // The instance list names the copy as it commits it, right before the task says it succeeded.
+    Task* staged = APPLICATION->instances()->wrapInstanceTask(copy);
+    auto madeId = std::make_shared<QString>();
+    connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, staged, [madeId](const QString& id) { *madeId = id; });
+    QPointer<Library> guard(m_item->library());
+    run(QStringLiteral("copy"), staged, [this, guard, madeId](bool ok, const QString& reason) {
         if (!ok) {
             emit failed(reason.isEmpty() ? tr("The copy was cancelled.") : reason);
             return;
         }
-        // The library hears about the new folder a moment after the task ends.
-        QTimer::singleShot(250, this, [this, guard, before] {
-            InstanceItem* made = nullptr;
-            if (guard) {
-                for (InstanceItem* item : guard->instances()) {
-                    if (!before.contains(item->instanceId()))
-                        made = item;
-                }
-            }
-            // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
-            // original and would be full files in the copy, which has not been played yet anyway.
-            if (made && made->instance()) {
-                const QString sets = GoodSets::rootFor(made->instance()->instanceRoot());
-                (void)QtConcurrent::run([sets] { QDir(sets).removeRecursively(); });
-            }
-            emit copied(made);
-        });
+        if (madeId->isEmpty()) {
+            emit copied(nullptr);
+            return;
+        }
+        // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
+        // original and would be full files in the copy, which has not been played yet anyway.
+        if (BaseInstance* made = APPLICATION->instances()->getInstanceById(*madeId)) {
+            const QString sets = GoodSets::rootFor(made->instanceRoot());
+            (void)QtConcurrent::run([sets] { QDir(sets).removeRecursively(); });
+        }
+        handOverCopy(guard, *madeId, 0);
     });
+}
+
+// The library hears about the new folder a moment after the task ends; the copy is waited for by its id.
+void InstanceTransfer::handOverCopy(QPointer<Library> library, const QString& id, int tries)
+{
+    InstanceItem* made = library ? library->itemFor(id) : nullptr;
+    if (made || !library || tries >= 30) {
+        emit copied(made);
+        return;
+    }
+    QTimer::singleShot(100, this, [this, library, id, tries] { handOverCopy(library, id, tries + 1); });
 }
 
 QString InstanceTransfer::suggestedFile(const QString& name, const QString& version, const QString& format)

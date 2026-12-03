@@ -139,15 +139,30 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     if (mods.exists())
         out.modCount = static_cast<int>(mods.entryList({ QStringLiteral("*.jar") }, QDir::Files).size());
 
-    const QDir shots(shotsPath);
-    if (shots.exists()) {
-        const QFileInfoList newest = shots.entryInfoList({ QStringLiteral("*.png") }, QDir::Files, QDir::Time);
-        if (!newest.isEmpty())
-            out.screenshot = newest.first().absoluteFilePath();
+    // The newest picture of the game itself. Pictures of a menu are passed over; only
+    // the few newest are opened, and only when something in the folders changed.
+    out.shotJudged = true;
+    if (cached.shotJudged && out.stamp == cached.stamp && (cached.screenshot.isEmpty() || QFileInfo::exists(cached.screenshot))) {
+        out.screenshot = cached.screenshot;
+    } else {
+        QFileInfoList newest;
+        const QDir shots(shotsPath);
+        if (shots.exists())
+            newest = shots.entryInfoList({ QStringLiteral("*.png") }, QDir::Files, QDir::Time).mid(0, 6);
+        if (QFileInfo::exists(sessionShot))
+            newest.append(QFileInfo(sessionShot));
+        std::stable_sort(newest.begin(), newest.end(),
+                         [](const QFileInfo& a, const QFileInfo& b) { return a.lastModified() > b.lastModified(); });
+        for (const QFileInfo& shot : newest) {
+            const QImage picture(shot.absoluteFilePath());
+            if (Poster::looksLikeMenu(picture))
+                continue;
+            out.screenshot = shot.absoluteFilePath();
+            // It is in hand at full size here, so its small ones are made now and the cover is quick the first time too.
+            ContentImageProvider::keepSmall(out.screenshot, picture);
+            break;
+        }
     }
-    if (QFileInfo::exists(sessionShot) &&
-        (out.screenshot.isEmpty() || stampOf(sessionShot) >= stampOf(out.screenshot)))
-        out.screenshot = sessionShot;
     if (!out.screenshot.isEmpty()) {
         if (out.screenshot == cached.screenshot && out.stamp == cached.stamp && !cached.shotColor.isEmpty()) {
             out.shotColor = cached.shotColor;
@@ -309,7 +324,8 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
 
 QString InstanceItem::name() const
 {
-    return m_instance ? m_instance->name() : QString();
+    // Shown as one line, whatever an old name on disk has in it (a line break pasted in years ago, say).
+    return m_instance ? m_instance->name().simplified() : QString();
 }
 
 void InstanceItem::setName(const QString& name)
@@ -737,7 +753,8 @@ void InstanceItem::applyDetails(const Store::Details& details)
     const bool sameFacts = details.mcVersion == m_details.mcVersion && details.loader == m_details.loader &&
                            details.loaderVersion == m_details.loaderVersion && details.modCount == m_details.modCount &&
                            details.unreadable == m_details.unreadable;
-    const bool sameShot = details.screenshot == m_details.screenshot && details.shotColor == m_details.shotColor;
+    const bool sameShot = details.screenshot == m_details.screenshot && details.shotColor == m_details.shotColor &&
+                          details.shotJudged == m_details.shotJudged;
     const bool sameStamp = details.stamp == m_details.stamp;
     m_details = details;
     m_ready = true;

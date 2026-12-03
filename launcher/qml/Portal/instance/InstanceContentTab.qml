@@ -268,7 +268,7 @@ FocusScope {
 
     // Typing with the list in hand starts a search: no need to find the field first.
     function typeAhead(event) {
-        if (event.text.length !== 1 || event.text.trim().length !== 1 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
+        if (event.text.length !== 1 || event.text.charCodeAt(0) <= 32 || event.text.charCodeAt(0) === 127 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
             return false
         search.forceActiveFocus()
         search.text = search.text + event.text
@@ -697,8 +697,8 @@ FocusScope {
         anchors.fill: parent
         anchors.topMargin: tab.host.inset + tab.barHeight
         visible: !tab.content.loading && view.count === 0 && view.filterCounts.all > 0
-        iconName: "search-x"
-        title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here")
+        quiet: true
+        title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing fits this filter")
         detail: search.text.length > 0 ? qsTr("Search looks at names, descriptions, authors, file names and tags.") : qsTr("No file fits this filter.")
 
         Button {

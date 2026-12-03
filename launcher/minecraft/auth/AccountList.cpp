@@ -45,6 +45,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include "SetAside.h"
 #include <QTextStream>
 #include <QTimer>
 
@@ -466,12 +467,15 @@ bool AccountList::loadList()
         qCritical() << QString("Failed to parse account list file: %1 at offset %2")
                            .arg(parseError.errorString(), QString::number(parseError.offset))
                            .toUtf8();
+        // Signing in again rewrites this file, so the damaged one is kept first and the window says so.
+        SetAside::keep(m_listFilePath, tr("It could not be read, so you are signed out. Sign in again to carry on."));
         return false;
     }
 
     // Make sure the root is an object.
     if (!jsonDoc.isObject()) {
         qCritical() << "Invalid account list JSON: Root should be an array.";
+        SetAside::keep(m_listFilePath, tr("It could not be read, so you are signed out. Sign in again to carry on."));
         return false;
     }
 

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // The launcher's main window. The lab uses its own window (lab.qml) so it
 // can hide itself; this one is what ships.
@@ -55,6 +56,85 @@ Window {
         target: App
         function onNavigateRequested(page, args) {
             main.go(page, args)
+        }
+    }
+
+    // Closing while something on the activity list is not finished asks first. The
+    // backend turns the close down by the same rule, so both agree on what happened.
+    onClosing: close => {
+        if (Activity.leaving || Activity.busy === 0)
+            return
+        close.accepted = false
+        leaveAsk.active = true
+        leaveAsk.item.quitting = false
+        leaveAsk.item.open()
+    }
+    // Once everything asked to stop has stopped, the window closes for good.
+    Connections {
+        target: Activity
+        enabled: leaveAsk.active && leaveAsk.item.quitting
+        function onCountsChanged() {
+            if (Activity.busy > 0)
+                return
+            // Later, not here: closing tears down what this handler belongs to.
+            Qt.callLater(window.leaveNow)
+        }
+    }
+    function leaveNow() {
+        Activity.leaving = true
+        // The question goes first, so the window never closes with it still standing over it.
+        leaveAsk.active = false
+        window.close()
+    }
+    Loader {
+        id: leaveAsk
+        active: false
+        sourceComponent: Dialog {
+            id: ask
+
+            // Stop them and quit was pressed; the jobs that cannot stop at once are finishing.
+            property bool quitting: false
+            readonly property var titles: Activity.count >= 0 && Activity.busy >= 0 ? Activity.busyTitles() : []
+
+            objectName: "leaveDialog"
+            title: quitting ? qsTr("Stopping") : qsTr("Still working")
+            subtitle: quitting ? qsTr("Portal closes when these have stopped. Anything stopped part way is taken back out.")
+                               : Format.count(titles.length, qsTr("Closing now would cut this off:"), qsTr("Closing now would cut these off:"))
+            dismissable: !quitting
+
+            Repeater {
+                model: ask.titles
+                delegate: Label {
+                    required property string modelData
+                    width: parent ? parent.width : 0
+                    text: modelData
+                    role: "strong"
+                    elide: Text.ElideRight
+                }
+            }
+
+            actions: [
+                Button {
+                    objectName: "leaveStay"
+                    text: qsTr("Stay")
+                    enabled: !ask.quitting
+                    onClicked: ask.close()
+                },
+                Button {
+                    objectName: "leaveStop"
+                    variant: "danger"
+                    text: qsTr("Stop them and quit")
+                    busy: ask.quitting
+                    enabled: !ask.quitting
+                    onClicked: {
+                        ask.quitting = true
+                        Activity.stopAll()
+                        if (Activity.busy === 0) {
+                            Qt.callLater(window.leaveNow)
+                        }
+                    }
+                }
+            ]
         }
     }
 

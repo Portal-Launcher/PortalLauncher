@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
@@ -37,6 +38,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "ShellBin.h"
 #include "ShellNotice.h"
 #include "tasks/SequentialTask.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -541,6 +543,15 @@ void Library::downloadGameFiles(QObject* object)
         else
             say(QStringLiteral("error"), tr("Could not download the files of %1").arg(name), reason.isEmpty() ? tr("Check the connection and try again.") : reason);
     });
+    if (Activity* activity = Activity::current()) {
+        QPointer<Library> self(this);
+        Activity::Hooks hooks;
+        hooks.retry = [self, guard] {
+            if (self && guard)
+                self->downloadGameFiles(guard);
+        };
+        activity->track(job, QStringLiteral("files"), tr("Downloading the files of %1").arg(name), item->instanceId(), std::move(hooks));
+    }
     job->start();
 }
 
@@ -651,13 +662,13 @@ void Library::takeAway(InstanceItem* item, bool forGood)
             FS::deletePath(job.root);
             ok = !QDir(job.root).exists();
         } else {
-            ok = FS::trash(job.root, &trashPath);
+            ok = Bin::toBin(job.root, &trashPath);
         }
         if (ok) {
             // A shortcut to an instance that is gone is of no use; one the bin will not take is deleted.
             for (const ShortcutData& shortcut : job.shortcuts) {
                 QString where;
-                if (!job.forGood && FS::trash(shortcut.filePath, &where))
+                if (!job.forGood && Bin::toBin(shortcut.filePath, &where))
                     shortcuts.append({ shortcut.filePath, where });
                 else
                     FS::deletePath(shortcut.filePath);
@@ -690,7 +701,25 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
     // The pin, cover and group are given back if this is undone.
     if (!job.forGood)
         m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry });
+    emit leftLibrary(job.id, job.name, !job.forGood);
     emit removed(job.name, !job.forGood);
+}
+
+bool Library::trashWorks() const
+{
+    return !Bin::refusing();
+}
+
+void Library::setTrashWorks(bool works)
+{
+    if (works == trashWorks())
+        return;
+#ifdef LAUNCHER_UI_DRIVER
+    if (!UiDriver::requested())
+        return;
+    Bin::setRefusing(!works);
+    emit trashWorksChanged();
+#endif
 }
 
 void Library::undoRemove()
@@ -728,7 +757,8 @@ void Library::setGroup(QObject* object, const QString& group)
 void Library::rename(QObject* object, const QString& name)
 {
     InstanceItem* item = cast(object);
-    const QString clean = name.trimmed();
+    // A name is one line: a line break or a tab pasted in becomes a space.
+    const QString clean = name.simplified();
     if (!item || !item->instance() || clean.isEmpty() || clean == item->name())
         return;
     item->instance()->setName(clean);
@@ -828,7 +858,8 @@ void Library::create(const QVariantMap& spec)
         return;
 
     const QString from = spec.value("from").toString();
-    QString name = spec.value("name").toString().trimmed();
+    // A name is one line, and one of only spaces is no name.
+    QString name = spec.value("name").toString().simplified();
     // A pack brings its own name; everything else needs one.
     if (name.isEmpty() && from != QLatin1String("file")) {
         emit createFailed(tr("The instance needs a name."));
@@ -946,6 +977,18 @@ void Library::create(const QVariantMap& spec)
     m_creating = true;
     m_createdId.clear();
     emit creatingChanged();
+    if (Activity* activity = Activity::current()) {
+        const QString title = from == QLatin1String("instance") ? tr("Copying into %1").arg(name)
+                              : from == QLatin1String("file")   ? tr("Importing %1").arg(name)
+                                                                : tr("Making %1").arg(name);
+        QPointer<Library> self(this);
+        Activity::Hooks hooks;
+        hooks.retry = [self, spec] {
+            if (self)
+                self->create(spec);
+        };
+        activity->track(staged, from == QLatin1String("file") ? QStringLiteral("pack") : QStringLiteral("create"), title, {}, std::move(hooks));
+    }
     staged->start();
 }
 

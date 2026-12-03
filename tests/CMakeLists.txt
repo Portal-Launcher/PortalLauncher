@@ -163,8 +163,18 @@ if(Launcher_UI_DRIVER AND WIN32)
                     -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR} -Fail ${case})
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 240 LABELS "shell")
         endforeach()
+        # Closing while a job runs, close then reopen, remove and undo, a refusing recycle bin, pack
+        # exports and a world backup that cannot be written, each in a hidden run of its own.
+        add_test(NAME ShellReliability
+            COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_CURRENT_SOURCE_DIR}/shell_reliability.ps1
+                -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR})
+        set_tests_properties(ShellReliability PROPERTIES TIMEOUT 420 LABELS "shell")
     endif()
 endif()
+
+ecm_add_test(Reliability_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Reliability)
 
 ecm_add_test(SocialLink_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SocialLink)

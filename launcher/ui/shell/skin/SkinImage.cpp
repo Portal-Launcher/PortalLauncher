@@ -304,6 +304,19 @@ QImage mannequin(const QColor& color)
         p.setCompositionMode(QPainter::CompositionMode_Source);
         for (const QRect& part : opaqueParts)
             p.fillRect(part, color);
+        // Where each limb sits on the sheet.
+        const QRect head(0, 0, 32, 16);
+        const QRect legs[] = { { 0, 16, 16, 16 }, { 16, 48, 16, 16 } };
+        const QRect arms[] = { { 40, 16, 16, 16 }, { 32, 48, 16, 16 } };
+        p.fillRect(head, color.lighter(124));
+        for (const QRect& arm : arms)
+            p.fillRect(arm, color.lighter(110));
+        for (const QRect& leg : legs)
+            p.fillRect(leg, color.darker(122));
+        // The face is the 8 by 8 square at 8,8. Eyes where the game's own figure has them.
+        const QColor eye = color.darker(240);
+        p.fillRect(QRect(9, 12, 2, 1), eye);
+        p.fillRect(QRect(13, 12, 2, 1), eye);
     }
     return out.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
 }
