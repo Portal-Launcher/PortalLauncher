@@ -12,6 +12,8 @@ layout(std140, binding = 0) uniform buf {
     float zoom;
     float scrim;
     float dim;
+    float scrimFrom;
+    float scrimTo;
     vec2 size;
     vec2 crop;
     vec4 radii; // top-left, top-right, bottom-right, bottom-left
@@ -31,7 +33,7 @@ void main()
     vec2 uv = (qt_TexCoord0 - 0.5) * crop / zoom + 0.5;
     vec4 c = texture(source, uv);
 
-    float shade = scrim * smoothstep(0.3, 1.0, qt_TexCoord0.y);
+    float shade = scrim * smoothstep(scrimFrom, scrimTo, qt_TexCoord0.y);
     c.rgb *= (1.0 - shade) * (1.0 - dim);
 
     float d = roundedBox((qt_TexCoord0 - 0.5) * size, size * 0.5, radii);

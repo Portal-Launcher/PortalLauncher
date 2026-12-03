@@ -28,6 +28,10 @@ QtObject {
     // deep in both looks, so a white icon never sits on a pale tile.
     readonly property color plate: dark ? "#07060b" : "#2b2539"
     readonly property color plateHover: dark ? "#241e33" : "#3b3450"
+    // Text and marks on a picture, or on a ground that stays dark in both looks.
+    readonly property color onArt: "#ffffff"
+    // Text on the danger colour.
+    readonly property color dangerInk: "#1a0509"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
 
     readonly property color line: dark ? Qt.rgba(0.78, 0.68, 1, 0.09) : Qt.rgba(0.16, 0.08, 0.3, 0.1)

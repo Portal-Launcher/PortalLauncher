@@ -19,7 +19,7 @@ Item {
     readonly property bool launching: instance !== null && instance.launching
     readonly property bool running: instance !== null && instance.running
     readonly property bool idle: !launching && !running
-    readonly property color dark: Qt.rgba(0.03, 0.02, 0.06, 0.88)
+    readonly property color dark: Theme.alpha(Theme.obsidian, 0.88)
     // Nothing to start: no instance yet, or one whose version file cannot be read. A game already
     // going can still be stopped.
     readonly property bool playable: instance !== null && (instance.versionKnown || !idle)
@@ -125,13 +125,13 @@ Item {
                 Icon {
                     name: "square"
                     size: 14
-                    color: main.hovered ? "#1a0509" : Theme.positive
+                    color: main.hovered ? Theme.dangerInk : Theme.positive
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
                     text: qsTr("Stop")
                     role: "title"
-                    color: main.hovered ? "#1a0509" : "#ffffff"
+                    color: main.hovered ? Theme.dangerInk : Theme.onArt
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -146,7 +146,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     name: main.hovered ? "x" : "loader-circle"
                     size: 16
-                    color: "#ffffff"
+                    color: Theme.onArt
 
                     RotationAnimator on rotation {
                         running: launcher.launching && !main.hovered && launcher.visible && !Pace.asleep
@@ -165,7 +165,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: main.hovered ? qsTr("Cancel launch") : (launcher.instance ? launcher.instance.stage : "")
                     role: "strong"
-                    color: "#ffffff"
+                    color: Theme.onArt
                 }
                 Label {
                     id: percent
@@ -174,7 +174,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: launcher.instance ? Math.round(launcher.instance.progress * 100) + "%" : ""
                     role: "meta"
-                    color: Qt.rgba(1, 1, 1, 0.8)
+                    color: Theme.alpha(Theme.onArt, 0.8)
                 }
             }
         }

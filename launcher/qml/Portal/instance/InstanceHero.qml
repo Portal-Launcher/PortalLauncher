@@ -123,7 +123,10 @@ Item {
         topRightRadius: 0
         bottomRadius: 0
         decodeSize: Qt.size(1536, 1024)
-        scrim: 0.86
+        scrim: 0.92
+        // Full strength by the line the name stands on, so nothing in the picture reads through the small print under it.
+        scrimFrom: 0.14
+        scrimTo: 0.74
         dim: hero.mix(0.16, 0.52)
     }
 

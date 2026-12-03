@@ -15,6 +15,9 @@ Item {
     property real topRightRadius: topRadius
     property real zoom: 1.0
     property real scrim: 0.0
+    // Where down the picture the darkening starts and where it is at full strength, 0 at the top.
+    property real scrimFrom: 0.3
+    property real scrimTo: 1.0
     property real dim: 0.0
     property bool pixelated: false
     // Shown until the image is ready. Give it the art's main colour and a fast
@@ -57,6 +60,8 @@ Item {
         property variant source: image
         property real zoom: cover.zoom
         property real scrim: cover.scrim
+        property real scrimFrom: cover.scrimFrom
+        property real scrimTo: cover.scrimTo
         property real dim: cover.dim
         property vector2d size: Qt.vector2d(width, height)
         property vector2d crop: {

@@ -17,6 +17,8 @@ Item {
     property real bottomRadius: radius
     property real zoom: 1.0
     property real scrim: 0.0
+    property real scrimFrom: 0.3
+    property real scrimTo: 1.0
     property real dim: 0.0
     property size decodeSize: Qt.size(384, 216)
     // "card" is the whole composition. "banner" is for a wide strip that has the name
@@ -41,6 +43,8 @@ Item {
             bottomRadius: art.bottomRadius
             zoom: art.zoom
             scrim: art.scrim
+            scrimFrom: art.scrimFrom
+            scrimTo: art.scrimTo
             dim: art.dim
             decodeSize: art.decodeSize
             placeholder: art.instance && art.instance.coverColor.a > 0 ? art.instance.coverColor : Theme.raised
