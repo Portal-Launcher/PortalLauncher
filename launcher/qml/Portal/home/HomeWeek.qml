@@ -72,7 +72,7 @@ FocusScope {
 
     readonly property string comparison: {
         if (previous <= 0)
-            return total < 60 ? qsTr("Playtime adds up here as you play") : qsTr("Played over the last seven days")
+            return total < 60 ? qsTr("Nothing played this week yet") : qsTr("Played over the last seven days")
         if (!notable)
             return qsTr("About the same as the week before")
         return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
@@ -92,8 +92,10 @@ FocusScope {
 
         Item { width: 1; height: 4 }
 
+        // The large figure is for a week that has one. An empty week is one quiet line.
         Label {
-            text: week.total >= 60 ? week.span(week.total) : qsTr("Nothing yet")
+            visible: week.total >= 60
+            text: week.span(week.total)
             role: "display"
         }
         Item { width: 1; height: 4 }
@@ -115,18 +117,19 @@ FocusScope {
             }
         }
 
-        Item { width: 1; height: 20 }
+        Item { width: 1; height: week.peak >= 60 ? 20 : 12 }
 
         Item {
             id: chart
             objectName: "homeWeekChart"
             width: parent.width
-            height: 112
+            height: floorY + 28
             activeFocusOnTab: true
 
             readonly property real slot: width / 7
             readonly property real barWidth: Math.min(40, slot - 12)
-            readonly property real floorY: 84
+            // A week with nothing in it keeps its seven days but not the room bars would need.
+            readonly property real floorY: week.peak >= 60 ? 84 : 18
             readonly property real reach: floorY - 6
             // How far above itself the page should keep room for, when it scrolls this into view.
             readonly property real revealAbove: card.height + 16
@@ -342,7 +345,7 @@ FocusScope {
             id: most
             objectName: "homeWeekTop"
             // A session of a few seconds is not what you played most.
-        visible: week.topInstance !== null && week.favorite.seconds >= 60
+            visible: week.topInstance !== null && week.favorite.seconds >= 60
             x: -10
             width: parent.width + 20
             height: 56
@@ -356,13 +359,13 @@ FocusScope {
             Accessible.role: Accessible.Button
             Accessible.name: week.topInstance ? qsTr("Most played: %1").arg(week.topInstance.name) : ""
 
-            Cover {
+            InstanceArt {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: 64
                 height: 40
                 radius: Theme.radiusSm
-                source: week.topInstance ? week.topInstance.cover : ""
+                instance: week.topInstance
                 decodeSize: Qt.size(128, 72)
             }
             Label {

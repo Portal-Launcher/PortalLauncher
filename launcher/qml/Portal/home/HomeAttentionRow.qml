@@ -70,7 +70,14 @@ HomeRow {
                 return qsTr("It is in your library now.")
             if (invite.state === "failed")
                 return invite.error.length > 0 ? invite.error : qsTr("Something went wrong while setting it up.")
-            return qsTr("%1 %2, %3").arg(invite.loader).arg(invite.mcVersion).arg(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+            // An invite can arrive before the pack has been read, so only what is known is said.
+            const known = []
+            const game = [String(invite.loader || ""), String(invite.mcVersion || "")].filter(part => part.length > 0).join(" ")
+            if (game.length > 0)
+                known.push(game)
+            if (invite.modCount > 0)
+                known.push(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+            return known.length > 0 ? known.join(", ") : qsTr("A pack to play together.")
         case "invites": return item.names
         case "updates": return Feed.updating ? qsTr("Updating, %1%").arg(Math.round(Feed.updateProgress * 100)) : (item.names || "")
         case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
