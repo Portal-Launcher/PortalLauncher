@@ -327,7 +327,10 @@ Item {
                                 id: placeLabel
                                 width: parent.width
                                 text: row.launcher.place
-                                role: "meta"
+                                // Mono, but in its own case: a path is not a label.
+                                role: "caption"
+                                font.family: Theme.fontMono
+                                font.weight: Font.Normal
                                 color: Theme.textDim
                                 elide: Text.ElideMiddle
 
