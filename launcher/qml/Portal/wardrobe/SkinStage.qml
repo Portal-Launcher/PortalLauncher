@@ -143,7 +143,8 @@ Item {
         shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.66 : 0.24)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix("#ffffff", Theme.accent, 0.35)
-        placeholderColor: Theme.hover
+        // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole.
+        placeholderColor: Theme.dark ? Theme.mix(Theme.raised, Theme.text, 0.3) : Theme.mix(Theme.pressed, Theme.textDim, 0.3)
         fadeDuration: Theme.reduceMotion ? 0 : 440
         lookEnabled: stage.looking
         onDraggingChanged: if (dragging) stage.hinted = true

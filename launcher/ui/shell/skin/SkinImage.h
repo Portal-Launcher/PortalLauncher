@@ -58,7 +58,8 @@ bool hasElytraArt(const QImage& cape);
 QImage forDisplay(const QImage& skin);
 QImage capeForDisplay(const QImage& cape);
 
-// A blank figure in one flat color, shown while a skin is on its way.
+// A plain figure in tones of one color, shown while a skin is on its way and
+// when there is none: lighter head, darker legs, two eyes so it has a front.
 QImage mannequin(const QColor& color);
 
 }  // namespace SkinKit
