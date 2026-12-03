@@ -226,7 +226,8 @@ InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
 
 QString InstanceItem::name() const
 {
-    return m_instance ? m_instance->name() : QString();
+    // Shown as one line, whatever an old name on disk has in it (a line break pasted in years ago, say).
+    return m_instance ? m_instance->name().simplified() : QString();
 }
 
 void InstanceItem::setName(const QString& name)
