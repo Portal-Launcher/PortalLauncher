@@ -141,19 +141,17 @@ FocusScope {
         }
     }
 
-    // Without a cover the instance icon stands in, large and off to the right.
-    Image {
-        visible: !art.ready
-        anchors.right: parent.right
-        anchors.rightMargin: Math.round(parent.width * 0.09)
-        anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(160, parent.height * 0.46)
-        height: width
-        source: hero.instance ? hero.instance.icon : ""
-        sourceSize: Qt.size(256, 256)
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        opacity: 0.85
+    // Without a cover the instance gets its composed one, at the size of the hero.
+    Loader {
+        anchors.fill: parent
+        active: hero.instance !== null && String(hero.instance.cover).length === 0
+        sourceComponent: InstanceArt {
+            instance: hero.instance
+            layout: "hero"
+            radius: Theme.radiusLg
+            // The land slides a little under the pointer, the way the art does.
+            zoom: 1 + art.panX * 0.02
+        }
     }
 
     Rectangle {

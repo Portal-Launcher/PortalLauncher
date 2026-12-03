@@ -138,6 +138,34 @@ int pixelScale(int native, int room)
     return room / native;
 }
 
+bool looksLikeMenu(const QImage& shot)
+{
+    // Read on a coarse grid without blending, so a flat panel stays exactly flat.
+    constexpr int cols = 192;
+    constexpr int rows = 108;
+    if (shot.isNull() || shot.width() < cols || shot.height() < rows)
+        return false;
+    int flat = 0;
+    for (int row = 0; row < rows; row++) {
+        const int y = (2 * row + 1) * shot.height() / (2 * rows);
+        QRgb before = 0;
+        bool beforeGrey = false;
+        for (int col = 0; col < cols; col++) {
+            const int x = (2 * col + 1) * shot.width() / (2 * cols);
+            const QRgb here = shot.pixel(x, y) | 0xff000000;
+            const int value = qRed(here);
+            // Neither the dark of a night sky nor the white of a cloud: the grey of a panel or a button.
+            const bool grey = value == qGreen(here) && value == qBlue(here) && value >= 90 && value <= 230;
+            if (grey && beforeGrey && here == before)
+                flat++;
+            before = here;
+            beforeGrey = grey;
+        }
+    }
+    // Game views measured 0 to 0.1 percent, the pause screen and books 0.6 to 1.2, inventories 5 and up.
+    return flat * 250 >= cols * rows;
+}
+
 QString encode(const QList<QColor>& swatches)
 {
     QStringList names;

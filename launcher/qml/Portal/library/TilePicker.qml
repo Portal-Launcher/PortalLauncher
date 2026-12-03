@@ -54,7 +54,7 @@ Grid {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.radius
-                color: hover.hovered ? Theme.hover : Theme.sunken
+                color: hover.hovered ? Theme.plateHover : Theme.plate
                 border.width: cell.chosen ? 2 : 1
                 border.color: cell.chosen ? Theme.accent : Theme.line
             }

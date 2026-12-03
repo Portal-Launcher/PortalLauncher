@@ -19,6 +19,15 @@ QtObject {
     readonly property color raised: dark ? "#1b1726" : "#f8f6fc"
     readonly property color hover: dark ? "#241e33" : "#ddd4ec"
     readonly property color pressed: dark ? "#2d2640" : "#cec3e2"
+    // The ground of a composed cover. Covers are dark in both looks, like the
+    // pictures they stand in for, so this one does not follow the theme.
+    readonly property color obsidian: "#0c0a13"
+    // What a composed cover is drawn in when the instance's icon has no colour of its own.
+    readonly property color inkPale: "#bdb3db"
+    // Under a small picture that may be light or dark (an icon to choose from):
+    // deep in both looks, so a white icon never sits on a pale tile.
+    readonly property color plate: dark ? "#07060b" : "#2b2539"
+    readonly property color plateHover: dark ? "#241e33" : "#3b3450"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
 
     readonly property color line: dark ? Qt.rgba(0.78, 0.68, 1, 0.09) : Qt.rgba(0.16, 0.08, 0.3, 0.1)

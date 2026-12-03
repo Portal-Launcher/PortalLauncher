@@ -261,6 +261,13 @@ Item {
         anchors.fill: parent
         color: Theme.sunken
     }
+    // Grain on the chrome only: the page has its own panel on top of this.
+    ShaderEffect {
+        anchors.fill: parent
+        property real amount: Theme.dark ? 0.036 : 0.03
+        property vector2d size: Qt.vector2d(width, height)
+        fragmentShader: "../shaders/grain.frag.qsb"
+    }
 
     Sidebar {
         id: sidebar

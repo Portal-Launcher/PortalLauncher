@@ -673,7 +673,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: page.listWidth
-        iconName: "search-x"
+        quiet: true
         title: qsTr("Nobody matches \"%1\"").arg(search.text)
         detail: qsTr("Check the spelling, or search by the pack someone is playing.")
 

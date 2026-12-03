@@ -116,7 +116,7 @@ SetupStep {
             anchors.horizontalCenter: parent.horizontalCenter
             variant: "primary"
             size: "lg"
-            text: qsTr("Step through")
+            text: qsTr("Open Portal")
             trailingIconName: "arrow-right"
             focus: true
             onClicked: step.host.leave(false)
