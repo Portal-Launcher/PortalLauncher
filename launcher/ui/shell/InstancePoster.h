@@ -42,6 +42,12 @@ Fit fit(const QSize& picture);
 // the room or larger and is simply scaled down.
 int pixelScale(int native, int room);
 
+// Whether a screenshot is of a menu and not of the game: an inventory, the pause
+// screen, a quest book. People press F2 with one open as often as not, and a
+// menu makes a poor cover. Menus are drawn in flat neutral greys, which a lit
+// world has next to none of, so those are what is counted.
+bool looksLikeMenu(const QImage& shot);
+
 // Swatches as they are kept between runs: "#rrggbb,#rrggbb".
 QString encode(const QList<QColor>& swatches);
 QList<QColor> decode(const QString& text);

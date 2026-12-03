@@ -154,6 +154,51 @@ class InstancePolishTest : public QObject {
         QCOMPARE(Poster::pixelScale(0, 64), 0);
     }
 
+    void aMenuIsNotACover()
+    {
+        // A world: every pixel a little different from the next, the way lit blocks are.
+        QImage world(1280, 720, QImage::Format_RGB32);
+        for (int y = 0; y < world.height(); y++) {
+            QRgb* line = reinterpret_cast<QRgb*>(world.scanLine(y));
+            for (int x = 0; x < world.width(); x++)
+                line[x] = qRgb(60 + (x * 7 + y * 3) % 90, 110 + (x * 5 + y * 11) % 80, 50 + (x * 13 + y) % 60);
+        }
+        QVERIFY(!Poster::looksLikeMenu(world));
+
+        // The same world with an inventory open: a flat grey panel in the middle.
+        QImage inventory = world;
+        QPainter panel(&inventory);
+        panel.fillRect(464, 194, 352, 332, QColor(198, 198, 198));
+        panel.end();
+        QVERIFY(Poster::looksLikeMenu(inventory));
+
+        // The pause screen: a column of buttons and not much else.
+        QImage paused = world;
+        QPainter buttons(&paused);
+        for (int row = 0; row < 5; row++)
+            buttons.fillRect(440, 200 + row * 48, 400, 40, QColor(111, 111, 111));
+        buttons.end();
+        QVERIFY(Poster::looksLikeMenu(paused));
+
+        // Grey that is not flat is stone, not a panel.
+        QImage cave(1280, 720, QImage::Format_RGB32);
+        for (int y = 0; y < cave.height(); y++) {
+            QRgb* line = reinterpret_cast<QRgb*>(cave.scanLine(y));
+            for (int x = 0; x < cave.width(); x++) {
+                const int v = 100 + (x * 31 + y * 17) % 60;
+                line[x] = qRgb(v, v, v);
+            }
+        }
+        QVERIFY(!Poster::looksLikeMenu(cave));
+
+        // A night sky is flat too, and dark; a picture that small is not judged at all.
+        QImage night(1280, 720, QImage::Format_RGB32);
+        night.fill(QColor(8, 8, 12));
+        QVERIFY(!Poster::looksLikeMenu(night));
+        QVERIFY(!Poster::looksLikeMenu(QImage()));
+        QVERIFY(!Poster::looksLikeMenu(QImage(64, 64, QImage::Format_RGB32)));
+    }
+
     void swatchesSurviveBeingWrittenDown()
     {
         const QList<QColor> palette = { QColor(121, 85, 58), QColor(104, 168, 56) };

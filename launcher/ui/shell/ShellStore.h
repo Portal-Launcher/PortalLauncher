@@ -38,6 +38,8 @@ class Store : public QObject {
         qint64 stamp = 0;  // mtime of the files this was read from
         QString screenshot;
         QString shotColor;  // average colour of `screenshot`, as #rrggbb
+        // `screenshot` was picked with menus passed over. False for what an older launcher wrote down.
+        bool shotJudged = false;
         // The version file was missing, cut off or had no game in it.
         bool unreadable = false;
     };
