@@ -152,9 +152,12 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
         std::stable_sort(newest.begin(), newest.end(),
                          [](const QFileInfo& a, const QFileInfo& b) { return a.lastModified() > b.lastModified(); });
         for (const QFileInfo& shot : newest) {
-            if (Poster::looksLikeMenu(QImage(shot.absoluteFilePath())))
+            const QImage picture(shot.absoluteFilePath());
+            if (Poster::looksLikeMenu(picture))
                 continue;
             out.screenshot = shot.absoluteFilePath();
+            // It is in hand at full size here, so its small ones are made now and the cover is quick the first time too.
+            ContentImageProvider::keepSmall(out.screenshot, picture);
             break;
         }
     }
