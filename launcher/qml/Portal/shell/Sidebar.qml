@@ -335,8 +335,10 @@ Item {
                     ColorAnimation { duration: Theme.fast }
                 }
             }
-            // The account's own face; its first letter until the picture is there, or when
-            // nobody is signed in.
+            // The account as its own figure, head and shoulders from its skin; the
+            // face, or its first letter, until that is drawn or when there is no skin.
+            readonly property var skin: Accounts.active && Busts.revision >= 0 ? Busts.account(Accounts.active.profileId) : ({})
+
             Avatar {
                 id: avatar
                 x: sidebar.compact ? Math.round((parent.width - width) / 2) : 9
@@ -345,6 +347,27 @@ Item {
                 name: Accounts.active ? Accounts.active.name : ""
                 image: Accounts.active && Accounts.active.head ? Accounts.active.head : ""
                 presence: Accounts.active && Accounts.active.online ? "online" : ""
+                opacity: figure.ready ? 0 : 1
+            }
+            Bust {
+                id: figure
+                x: avatar.x - 3
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 1
+                size: 44
+                file: account.skin.file ?? ""
+                slim: account.skin.slim === true
+            }
+            Rectangle {
+                visible: figure.ready && Accounts.active !== null && Accounts.active.online
+                x: avatar.x + avatar.width - width + 2
+                y: avatar.y + avatar.height - height + 2
+                width: 11
+                height: 11
+                radius: 5.5
+                color: Theme.positive
+                border.width: 2
+                border.color: accountHover.hovered ? Theme.hover : Theme.surface
             }
             FocusRing {
                 visible: account.activeFocus

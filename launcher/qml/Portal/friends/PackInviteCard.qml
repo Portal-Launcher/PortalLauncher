@@ -47,16 +47,21 @@ Item {
 
         Item {
             width: parent.width
-            height: 24
+            height: 28
+
+            // The inviter stands as their figure when they are a friend linked to a Minecraft profile.
+            readonly property var sender: card.invite && card.invite.fromId.length > 0 ? Friends.byId(card.invite.fromId) : null
 
             FriendAvatar {
                 id: face
                 visible: card.invite !== null && card.invite.from.length > 0
                 width: visible ? size : 0
-                size: 22
+                size: 28
                 anchors.verticalCenter: parent.verticalCenter
                 name: card.invite ? card.invite.from : ""
                 image: card.invite ? String(card.invite.fromAvatar) : ""
+                minecraftUuid: parent.sender ? (parent.sender.minecraftUuid || "") : ""
+                bust: true
             }
             Label {
                 anchors.left: face.right

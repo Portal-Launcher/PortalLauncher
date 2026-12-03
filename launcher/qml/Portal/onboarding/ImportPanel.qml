@@ -261,20 +261,48 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        // The launcher's own icon when its program is on this PC. Otherwise a
+                        // small dark tile with its colour as a lit edge and a folder of instances.
+                        Item {
                             id: mark
                             x: 44
                             anchors.verticalCenter: parent.verticalCenter
                             width: 34
                             height: 34
-                            radius: 9
-                            color: Theme.mix(Theme.raised, row.launcher.tint, Theme.dark ? 0.16 : 0.22)
 
-                            Label {
-                                anchors.centerIn: parent
-                                text: row.launcher.name.charAt(0)
-                                role: "title"
-                                color: Theme.dark ? Theme.mix(row.launcher.tint, Theme.text, 0.25) : Qt.darker(row.launcher.tint, 1.9)
+                            Image {
+                                id: own
+                                anchors.fill: parent
+                                source: row.launcher.mark
+                                sourceSize: Qt.size(68, 68)
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                visible: status === Image.Ready
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: !own.visible
+                                radius: 9
+                                color: Theme.sunken
+                                border.width: 1
+                                border.color: Theme.alpha(row.launcher.tint, Theme.dark ? 0.45 : 0.6)
+
+                                Rectangle {
+                                    x: 7
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 6
+                                    width: parent.width - 14
+                                    height: 2
+                                    radius: 1
+                                    color: Theme.dark ? row.launcher.tint : Qt.darker(row.launcher.tint, 1.5)
+                                }
+                                Icon {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: 7
+                                    name: "folder-open"
+                                    size: 16
+                                    color: Theme.dark ? Theme.mix(row.launcher.tint, Theme.text, 0.3) : Qt.darker(row.launcher.tint, 1.8)
+                                }
                             }
                         }
 
@@ -296,13 +324,20 @@ Item {
                                 elide: Text.ElideNone
                             }
                             Label {
+                                id: placeLabel
                                 width: parent.width
-                                // a path may break after any backslash
-                                text: row.launcher.folder.replace(/\\/g, "\\​")
-                                role: "small"
+                                text: row.launcher.place
+                                role: "meta"
                                 color: Theme.textDim
-                                wrapMode: Text.Wrap
-                                elide: Text.ElideNone
+                                elide: Text.ElideMiddle
+
+                                HoverHandler {
+                                    id: placeHover
+                                }
+                                Tip {
+                                    text: row.launcher.folder
+                                    shown: placeHover.hovered && placeLabel.text !== row.launcher.folder
+                                }
                             }
                         }
 

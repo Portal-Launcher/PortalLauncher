@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 
 // A few overlapping faces and a count for the rest.
-// people: [{ name, avatar }]
+// people: [{ name, avatar, minecraftUuid }]
 Item {
     id: stack
 
@@ -10,6 +10,8 @@ Item {
     property int limit: 4
     property real size: 22
     property color ringColor: Theme.surface
+    // Friends whose skin is known stand as busts.
+    property bool busts: false
 
     readonly property int total: people.length
     readonly property int shownCount: total > limit ? limit - 1 : total
@@ -44,6 +46,8 @@ Item {
                 size: stack.size
                 name: slot.person ? slot.person.name : ""
                 image: slot.person ? String(slot.person.avatar) : ""
+                minecraftUuid: slot.person ? (slot.person.minecraftUuid || "") : ""
+                bust: stack.busts
             }
         }
     }

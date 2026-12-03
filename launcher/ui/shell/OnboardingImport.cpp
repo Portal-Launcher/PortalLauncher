@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFileDialog>
+#include <QFileIconProvider>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
@@ -20,6 +21,7 @@
 #include "modplatform/import_launchers/LauncherImportTask.h"
 #include "modplatform/import_launchers/LauncherScanner.h"
 #include "onboarding/ImportCopy.h"
+#include "onboarding/ImportMarks.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -37,6 +39,30 @@ QColor tintFor(const QString& id)
         { "xmcl", "#8fd3ff" },      { "technic", "#ff9ec4" },
     };
     return QColor(tints.value(id, QStringLiteral("#b46cff")));
+}
+
+// The launcher's own icon, read from its program and kept as a picture in the data folder's
+// cache, so the list can show it like any other image. Empty when the program is not found.
+QUrl markFor(const QString& id, const QString& folder)
+{
+    const QStringList programs = Onboarding::programCandidates(id, folder, Onboarding::Places::ofThisPc(), OnboardingImport::scriptedScan());
+    for (const QString& program : programs) {
+        const QFileInfo info(program);
+        if (!info.isFile())
+            continue;
+        const QPixmap icon = QFileIconProvider().icon(info).pixmap(QSize(64, 64));
+        if (icon.isNull())
+            continue;
+        const QString path = QDir(APPLICATION->dataRoot()).filePath(QStringLiteral("cache/marks/%1.png").arg(id));
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        if (!icon.toImage().save(path, "PNG"))
+            return {};
+        // A new query each time, so a picture left from an earlier run is never shown from the cache.
+        QUrl url = QUrl::fromLocalFile(path);
+        url.setQuery(QString::number(info.lastModified().toSecsSinceEpoch()));
+        return url;
+    }
+    return {};
 }
 
 bool sameDrive(const QString& a, const QString& b)
@@ -76,7 +102,13 @@ void ImportCandidateItem::setState(const QString& status, double progress, const
 }
 
 ImportLauncherItem::ImportLauncherItem(const Onboarding::ImportGroup& group, QObject* parent)
-    : QObject(parent), m_id(group.id), m_name(group.name), m_folder(group.folder), m_tint(tintFor(group.id))
+    : QObject(parent),
+      m_id(group.id),
+      m_name(group.name),
+      m_folder(group.folder),
+      m_place(Onboarding::shortPlace(group.folder, Onboarding::Places::ofThisPc())),
+      m_mark(markFor(group.id, group.folder)),
+      m_tint(tintFor(group.id))
 {
     for (const Onboarding::ImportCandidate& candidate : group.instances) {
         auto* item = new ImportCandidateItem(candidate, this);
@@ -385,7 +417,9 @@ void OnboardingImport::next()
     emit stateChanged();
 
     auto* import = new LauncherImportTask(found);
+    // The name the player gave it, as it was: the version is shown beside it everywhere already.
     InstanceName name(found.name, found.mcVersion);
+    name.setName(found.name);
     import->setName(name);
     QString icon = QStringLiteral("default");
     if (!found.iconPath.isEmpty() && QFileInfo::exists(found.iconPath)) {

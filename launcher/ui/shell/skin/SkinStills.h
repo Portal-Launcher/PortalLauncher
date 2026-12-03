@@ -53,6 +53,7 @@ struct StillSpec {
     bool pedestal = false;  // and draw it
     bool figure = true;
     bool shadow = true;
+    bool bust = false;  // head and shoulders only, the head turned a little toward the viewer
     QColor shadowColor = QColor(0, 0, 0, 150);
     QColor rimColor = QColor(210, 200, 255);
     QColor floorTop = QColor(0x1b, 0x17, 0x26);
@@ -77,7 +78,7 @@ class SkinStills : public QObject {
    public:
     explicit SkinStills(QObject* parent = nullptr) : QObject(parent) {}
 
-    // Keys: file, cape, slim, width, height, yaw, pitch, zoom, floor, pedestal, figure, shadow,
+    // Keys: file, cape, slim, width, height, yaw, pitch, zoom, floor, pedestal, figure, shadow, bust,
     // mannequin, shadowColor, rimColor, floorColor, floorSideColor, floorLineColor.
     Q_INVOKABLE QUrl url(const QVariantMap& options) const;
 };
