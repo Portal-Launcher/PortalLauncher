@@ -772,8 +772,10 @@ Item {
                 Rectangle {
                     id: markBar
                     objectName: "markBar"
+                    // As wide as the panels above and below it; only a little taller than the row it covers.
                     anchors.fill: parent
-                    anchors.margins: -4
+                    anchors.topMargin: -4
+                    anchors.bottomMargin: -4
                     visible: page.markedCount > 0 && page.tab === "skins"
                     radius: Theme.radius
                     color: Theme.raised
