@@ -19,7 +19,7 @@ Item {
     readonly property bool hasFriends: Friends.count > 0
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
-    property int recentLimit: 6
+    property int recentRows: 2
 
     // One violet action on the page, the one that matters most right now: join
     // the friend worth joining, answer a pack invite, send or apply an update,
@@ -41,6 +41,23 @@ Item {
         return hasFriends && Sharing.packs.length === 0 && Library.count > 0 ? "share" : "add"
     }
     readonly property string requestPrimary: primaryKey.startsWith("request:") ? primaryKey.substring(8) : ""
+    // How many different packs there are a Join for, so a card can say why its Join is the violet one.
+    readonly property int joinableCount: {
+        const seen = {}
+        for (const f of Friends.all) {
+            if (f.presence !== "playing")
+                continue
+            if (f.instanceId.length > 0 && Library.byId(f.instanceId))
+                seen["i:" + f.instanceId] = true
+            else if (f.inviteId.length > 0)
+                seen["v:" + f.inviteId] = true
+        }
+        return Object.keys(seen).length
+    }
+
+    function inRow(r, userId) {
+        return r.kind === "friend" ? r.userId === userId : r.kind === "session" && r.members.some(m => m.userId === userId)
+    }
 
     // Where to land when the page is opened from somewhere else: on one friend
     // (Home, the command palette) or on the field that adds one.
@@ -68,7 +85,7 @@ Item {
     function landOn(userId, unfold) {
         for (let i = 0; i < view.rows.count; i++) {
             const r = view.rows.get(i)
-            if (r.kind === "friend" && r.userId === userId) {
+            if (page.inRow(r, userId)) {
                 list.currentIndex = i
                 list.positionViewAtIndex(i, ListView.Contain)
                 page.keyNav = true
@@ -146,15 +163,23 @@ Item {
 
     function showRowMenu(index, anchor, x, y) {
         const r = rowAt(index)
-        if (!r || r.kind !== "friend")
+        if (!r || (r.kind !== "friend" && r.kind !== "session"))
             return
-        rowMenu.friend = Friends.byId(r.userId)
+        showMenuFor(r.userId, anchor, x, y)
+    }
+
+    function showMenuFor(userId, anchor, x, y) {
+        rowMenu.friend = Friends.byId(userId)
         rowMenu.popup(anchor, x, y)
+    }
+
+    function find(title) {
+        page.navigate("discover", { type: "modpack", query: title })
     }
 
     function showInviteMenu(index, anchor) {
         const r = rowAt(index)
-        if (!r || r.kind !== "friend")
+        if (!r || (r.kind !== "friend" && r.kind !== "session"))
             return
         inviteMenu.friend = Friends.byId(r.userId)
         inviteMenu.popup(anchor, 0, anchor.height + 4)
@@ -179,6 +204,8 @@ Item {
         const f = Friends.byId(r.userId)
         if (Friends.canJoin(f))
             Friends.join(f.userId)
+        else if (r.kind === "session")
+            page.find(r.name)
         else
             showRowMenu(index, list.itemAtIndex(index), list.width - 230, 50)
     }
@@ -396,63 +423,73 @@ Item {
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
             // Drops out rather than being cut when the buttons need the room.
-            visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= headActions.x
+            visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= accountButton.x
             // Without the presence socket nobody can be counted as online or not.
             text: (Friends.presenceKnown ? qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " : "") + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
             role: "meta"
             color: Theme.textDim
         }
 
-        // The account and the one way to add people, ending where every row
-        // action in the list ends.
-        Row {
-            id: headActions
+        // Who you are on Modrinth, in the page's top corner where the packs
+        // column ends. Adding people belongs to the list, beside its filter.
+        Button {
+            id: accountButton
+            objectName: "modrinthAccount"
             visible: Friends.signedIn
-            x: page.gutter + page.listWidth - width
+            x: page.width - page.gutter - width
             y: 28
-            spacing: 8
+            variant: "ghost"
+            text: Friends.me.name
+            trailingIconName: "chevron-down"
+            tip: qsTr("Your Modrinth account")
+            leftPadding: 40
+            rightPadding: 12
+            onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
 
-            Button {
-                id: accountButton
-                objectName: "modrinthAccount"
-                variant: "ghost"
-                text: Friends.me.name
-                trailingIconName: "chevron-down"
-                tip: qsTr("Your Modrinth account")
-                onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
+            FriendAvatar {
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                size: 22
+                name: Friends.me.name || ""
+                image: Friends.me.avatar ? String(Friends.me.avatar) : ""
+            }
 
-                Menu {
-                    id: accountMenu
-                    MenuItem {
-                        enabled: false
-                        text: qsTr("Signed in to Modrinth")
-                    }
-                    MenuItem {
-                        text: qsTr("Open my Modrinth profile")
-                        iconName: "external-link"
-                        onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.me.name))
-                    }
-                    MenuSeparator {}
-                    MenuItem {
-                        text: qsTr("Sign out of Modrinth")
-                        iconName: "log-out"
-                        onTriggered: Friends.signOut()
-                    }
+            Menu {
+                id: accountMenu
+                MenuItem {
+                    enabled: false
+                    text: qsTr("Signed in to Modrinth")
+                }
+                MenuItem {
+                    text: qsTr("Open my Modrinth profile")
+                    iconName: "external-link"
+                    onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.me.name))
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("Sign out of Modrinth")
+                    iconName: "log-out"
+                    onTriggered: Friends.signOut()
                 }
             }
-            Button {
-                id: addButton
-                objectName: "addFriendButton"
-                variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
-                iconName: "user-plus"
-                text: qsTr("Add friend")
-                onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
+        }
 
-                AddFriendPopup {
-                    id: addPopup
-                    x: addButton.width - width
-                    y: addButton.height + 8
-                }
+        // Ends where every row action in the list ends, level with the filter.
+        Button {
+            id: addButton
+            objectName: "addFriendButton"
+            visible: Friends.signedIn && page.hasFriends
+            x: page.gutter + page.listWidth - width
+            anchors.verticalCenter: search.verticalCenter
+            variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
+            iconName: "user-plus"
+            text: qsTr("Add friend")
+            onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
+
+            AddFriendPopup {
+                id: addPopup
+                x: addButton.width - width
+                y: addButton.height + 8
             }
         }
 
@@ -604,11 +641,12 @@ Item {
             required property int since
             required property double lastSeen
             required property double flashAt
+            required property var members
 
             readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
 
             width: list.width
-            height: kind === "header" ? 40 : 56
+            height: kind === "header" ? 40 : kind === "session" ? 100 : 56
 
             ListView.onReused: opacity = 1
 
@@ -626,6 +664,35 @@ Item {
                         list.currentIndex = slot.index
                         view.setFolded(slot.section, !slot.folded)
                     }
+                }
+            }
+            Loader {
+                active: slot.kind === "session"
+                width: parent.width
+                height: 100
+                sourceComponent: SessionCard {
+                    objectName: "session-" + slot.userId
+                    title: slot.name
+                    members: slot.members
+                    instanceId: slot.instanceId
+                    inviteId: slot.inviteId
+                    server: slot.server
+                    flashAt: slot.flashAt
+                    current: slot.current
+                    primaryJoin: slot.members.some(m => page.primaryKey === "join:" + m.userId)
+                    joinable: page.joinableCount
+                    menuUserId: rowMenu.opened && rowMenu.friend !== null && slot.members.some(m => m.userId === rowMenu.friend.userId) ? rowMenu.friend.userId : ""
+                    onPicked: {
+                        list.currentIndex = slot.index
+                        list.forceActiveFocus()
+                        page.keyNav = false
+                    }
+                    onActivated: {
+                        list.currentIndex = slot.index
+                        page.activate(slot.index)
+                    }
+                    onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
+                    onFindRequested: page.find(slot.name)
                 }
             }
             Loader {
@@ -765,49 +832,6 @@ Item {
                 }
             }
 
-            Label {
-                text: qsTr("Recently played with")
-                role: "title"
-            }
-            Label {
-                width: parent.width
-                text: Friends.recentPlayers.length === 0 ? qsTr("Players from supported multiplayer games appear here after you play together.")
-                                                       : qsTr("Minecraft players seen in your game. Select one to link them to a friend.")
-                wrapMode: Text.WordWrap
-                role: "small"
-                color: Theme.textDim
-            }
-            Repeater {
-                model: Friends.recentPlayers.slice(0, page.recentLimit)
-                delegate: FriendRow {
-                    required property var modelData
-                    width: railColumn.width
-                    objectName: "recent-player-" + modelData.uuid
-                    recentlyPlayed: true
-                    lastSeen: modelData.lastSeen
-                    name: modelData.name
-                    avatar: modelData.avatar
-                    playing: modelData.friendName.length > 0 ? qsTr("Friend: %1").arg(modelData.friendName) : modelData.instance
-                    presence: ""
-                    onActivated: linkPlayer()
-                    onPicked: linkPlayer()
-                    function linkPlayer() {
-                        minecraftDialog.friendId = modelData.friendId
-                        minecraftDialog.playerName = modelData.name
-                        minecraftDialog.playerUuid = modelData.uuid
-                        minecraftDialog.open()
-                    }
-                }
-            }
-
-            Button {
-                visible: Friends.recentPlayers.length > page.recentLimit
-                text: qsTr("Show more players")
-                variant: "ghost"
-                size: "sm"
-                onClicked: page.recentLimit += 10
-            }
-
             Item {
                 width: parent.width
                 height: 34
@@ -900,6 +924,93 @@ Item {
                         enabled: Library.count > 0
                         onClicked: ShareFlow.share(null)
                     }
+                }
+            }
+
+            // Minecraft players seen in your game, as a wall of figures. The section
+            // only appears once there is somebody in it.
+            Column {
+                id: recent
+                objectName: "recentPlayers"
+                visible: Friends.recentPlayers.length > 0
+                width: parent.width
+                spacing: 4
+
+                readonly property int columns: Math.max(3, Math.floor((width + 6) / 86))
+                readonly property real tileWidth: Math.floor((width - (columns - 1) * 6) / columns)
+
+                Item {
+                    width: parent.width
+                    height: 40
+
+                    Row {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 5
+                        spacing: 8
+
+                        Label {
+                            text: qsTr("Played with recently")
+                            role: "title"
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            text: Friends.recentPlayers.length
+                            role: "small"
+                            tabular: true
+                            color: Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+                Grid {
+                    columns: recent.columns
+                    columnSpacing: 6
+                    rowSpacing: 6
+
+                    Repeater {
+                        model: Friends.recentPlayers.slice(0, recent.columns * page.recentRows)
+
+                        RecentPlayerTile {
+                            required property var modelData
+                            objectName: "recent-player-" + modelData.uuid
+                            width: recent.tileWidth
+                            player: modelData
+                            onActivated: {
+                                minecraftDialog.friendId = modelData.friendId
+                                minecraftDialog.playerName = modelData.name
+                                minecraftDialog.playerUuid = modelData.uuid
+                                minecraftDialog.open()
+                            }
+                        }
+                    }
+                }
+                Button {
+                    visible: Friends.recentPlayers.length > recent.columns * page.recentRows
+                    text: qsTr("Show more players")
+                    variant: "ghost"
+                    size: "sm"
+                    onClicked: page.recentRows += 3
+                }
+            }
+
+            // Until then, one quiet line says what will come here.
+            Row {
+                visible: Friends.recentPlayers.length === 0
+                topPadding: 8
+                spacing: 8
+
+                Icon {
+                    name: "gamepad-2"
+                    size: 14
+                    color: Theme.textDim
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    width: railColumn.width - 22
+                    text: qsTr("Players you meet in your game show up here.")
+                    role: "small"
+                    color: Theme.textDim
+                    anchors.verticalCenter: parent.verticalCenter
                 }
             }
         }

@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <memory>
 
+#include "FriendsBusts.h"
 #include "FriendsJoin.h"
 #include "FriendsManifest.h"
 #include "FriendsPackInvite.h"
@@ -147,6 +148,8 @@ void Friends::registerTypes(const char* uri)
     qmlRegisterSingletonType<Friends>(uri, 1, 0, "Friends", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Friends::forWindow(Window::active())); });
     qmlRegisterSingletonType<Sharing>(uri, 1, 0, "Sharing", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Sharing::forWindow(Window::active())); });
     qmlRegisterType<FriendsView>(uri, 1, 0, "FriendsView");
+    // One for the whole run: the skins it keeps are the same in every window.
+    qmlRegisterSingletonType<Busts>(uri, 1, 0, "Busts", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Busts::instance()); });
     qmlRegisterUncreatableType<PackInvite>(uri, 1, 0, "PackInvite", QStringLiteral("Invites come from Friends"));
     qmlRegisterUncreatableType<SharedPack>(uri, 1, 0, "SharedPack", QStringLiteral("Packs come from Sharing"));
     qmlRegisterUncreatableType<ShareJob>(uri, 1, 0, "ShareJob", QStringLiteral("The job comes from Sharing"));

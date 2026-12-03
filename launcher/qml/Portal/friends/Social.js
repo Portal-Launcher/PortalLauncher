@@ -111,6 +111,37 @@ function healthTone(h) {
     return !h ? "good" : h.crashed > 0 ? "crashed" : h.behind > 0 ? "behind" : "good"
 }
 
+// Who is in a session, short: "Juniper", "Juniper and Novaa", "Juniper, Novaa and 2 others".
+function peopleLine(names) {
+    if (names.length === 0)
+        return ""
+    if (names.length === 1)
+        return names[0]
+    if (names.length === 2)
+        return qsTr("%1 and %2").arg(names[0]).arg(names[1])
+    const rest = names.length - 2
+    return rest === 1 ? qsTr("%1, %2 and 1 other").arg(names[0]).arg(names[1])
+                      : qsTr("%1, %2 and %3 others").arg(names[0]).arg(names[1]).arg(rest)
+}
+
+// Why a Join is there, and for the violet one why it is that one: the pack you
+// played last wins (see bestJoin). Says only what the library knows.
+//   instance  your copy of the pack, or null
+//   invite    your invite to it, or null
+//   primary   whether this is the violet Join
+//   joinable  how many Joins the page has
+function joinReason(instance, invite, primary, joinable) {
+    if (instance) {
+        const played = instance.lastPlayed || 0
+        if (primary && joinable > 1)
+            return played > 0 ? qsTr("You played it last, %1").arg(ago(played)) : qsTr("In your library, ready to start")
+        return played > 0 ? qsTr("In your library, played %1").arg(ago(played)) : qsTr("In your library, not played yet")
+    }
+    if (invite)
+        return qsTr("You were invited. Join installs it first.")
+    return qsTr("Not in your library")
+}
+
 // Which friend is the best one to join, so only that Join button is violet.
 // Friends you can start right away come before the ones that need an install;
 // among those, the pack you played most recently wins. Returns a userId or "".

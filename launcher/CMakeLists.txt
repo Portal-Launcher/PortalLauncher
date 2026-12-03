@@ -1563,6 +1563,12 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsSharing.h
     ui/shell/FriendsView.cpp
     ui/shell/FriendsView.h
+    portalsocial/PlaySessions.cpp
+    portalsocial/PlaySessions.h
+    ui/shell/FriendsBusts.cpp
+    ui/shell/FriendsBusts.h
+    onboarding/ImportMarks.cpp
+    onboarding/ImportMarks.h
 )
 # The stand-in for Modrinth that answers from replies that were written down. Scripted runs only.
 if (Launcher_UI_DRIVER)

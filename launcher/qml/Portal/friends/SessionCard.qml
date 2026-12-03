@@ -1,0 +1,294 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+
+// Everyone in game in the same thing, as one card: what it is, who is in it,
+// and one way in. The picture is your copy of the pack; a pack you do not
+// have shows no picture rather than a made up one.
+Item {
+    id: card
+
+    property string title
+    property var members: []           // [{ userId, name, avatar, minecraftName, minecraftUuid }]
+    property string instanceId
+    property string inviteId
+    property string server
+    property double flashAt: 0
+    property bool current: false
+    property bool primaryJoin: true
+    // How many cards on the page have a Join, to say why this one is the violet one.
+    property int joinable: 1
+    property string menuUserId: ""
+
+    signal picked()
+    signal activated()
+    signal memberMenuRequested(string userId, Item anchor, real x, real y)
+    signal findRequested()
+
+    readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
+    readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
+    readonly property bool canJoin: instance !== null || invite !== null
+    readonly property bool hot: hover.hovered || current || menuUserId.length > 0
+    readonly property string reason: Social.joinReason(instance, invite, primaryJoin, joinable)
+
+    implicitHeight: 100
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: title
+    Accessible.description: Social.peopleLine(members.map(m => m.name)) + ". " + reason
+    Accessible.onPressAction: card.activated()
+
+    onFlashAtChanged: {
+        if (flashAt > 0 && Date.now() - flashAt < 600)
+            flash.restart()
+    }
+
+    HoverHandler {
+        id: hover
+    }
+    TapHandler {
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: card.picked()
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => {
+            card.picked()
+            if (card.members.length === 1)
+                card.memberMenuRequested(card.members[0].userId, card, eventPoint.position.x, eventPoint.position.y)
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.topMargin: 3
+        anchors.bottomMargin: 3
+        radius: Theme.radiusLg
+        color: card.hot ? Theme.raised : "transparent"
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.instant }
+        }
+
+        Rectangle {
+            id: wash
+            anchors.fill: parent
+            radius: parent.radius
+            color: Theme.accentWash
+            opacity: 0
+
+            SequentialAnimation {
+                id: flash
+                NumberAnimation { target: wash; property: "opacity"; to: 1; duration: Theme.fast }
+                PauseAnimation { duration: 500 }
+                NumberAnimation { target: wash; property: "opacity"; to: 0; duration: 700; easing.type: Easing.OutCubic }
+            }
+        }
+
+        FocusRing {
+            visible: card.current
+            ringRadius: Theme.radiusLg
+        }
+    }
+
+    InstanceArt {
+        id: art
+        // A narrow list keeps its room for the names.
+        visible: card.instance !== null && card.width >= 480
+        x: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? 128 : 0
+        height: 72
+        radius: Theme.radius
+        decodeSize: Qt.size(384, 216)
+        instance: card.instance
+    }
+
+    // A pack you do not have has no picture to show, so the people in it stand
+    // where the picture would be, on a plain dark step.
+    Rectangle {
+        id: stage
+        visible: card.instance === null && card.width >= 480
+        x: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: visible ? 128 : 0
+        height: 72
+        radius: Theme.radius
+        color: Theme.sunken
+        clip: true
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 4
+            spacing: -8
+
+            Repeater {
+                model: card.members.slice(0, 3)
+
+                FriendAvatar {
+                    required property var modelData
+                    size: 56
+                    name: modelData.name
+                    image: String(modelData.avatar)
+                    minecraftUuid: modelData.minecraftUuid || ""
+                    bust: true
+                }
+            }
+        }
+    }
+
+    Column {
+        id: body
+        anchors.left: art.visible ? art.right : stage.visible ? stage.right : parent.left
+        anchors.leftMargin: art.visible || stage.visible ? 16 : 10
+        anchors.right: action.left
+        anchors.rightMargin: 14
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        Label {
+            width: parent.width
+            text: card.title
+            role: "title"
+        }
+
+        Row {
+            id: people
+            width: parent.width
+            height: 26
+            spacing: 4
+
+            readonly property int room: Math.max(1, Math.floor((width - 120) / 30))
+            readonly property int shown: Math.min(card.members.length, card.members.length > room ? room - 1 : room)
+
+            Repeater {
+                model: card.members.slice(0, people.shown)
+
+                Item {
+                    id: head
+                    required property var modelData
+                    width: 26
+                    height: 26
+
+                    HoverHandler {
+                        id: headHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onTapped: {
+                            card.picked()
+                            card.memberMenuRequested(head.modelData.userId, head, 0, head.height + 4)
+                        }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -2
+                        radius: Theme.radius
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.accentLine
+                        visible: headHover.hovered || card.menuUserId === head.modelData.userId
+                    }
+                    FriendAvatar {
+                        objectName: "sessionFace-" + head.modelData.userId
+                        anchors.fill: parent
+                        size: 26
+                        name: head.modelData.name
+                        image: String(head.modelData.avatar)
+                        minecraftUuid: head.modelData.minecraftUuid || ""
+                        bust: true
+                    }
+                    Tip {
+                        text: head.modelData.name
+                        shown: headHover.hovered
+                    }
+                }
+            }
+            Rectangle {
+                visible: card.members.length > people.shown
+                width: Math.max(26, more.implicitWidth + 10)
+                height: 26
+                radius: Theme.radius
+                color: Theme.hover
+
+                Label {
+                    id: more
+                    anchors.centerIn: parent
+                    text: "+" + (card.members.length - people.shown)
+                    role: "caption"
+                    tabular: true
+                    color: Theme.textMuted
+                }
+            }
+            Item {
+                width: 4
+                height: 1
+            }
+            Label {
+                width: Math.max(0, people.width - x)
+                anchors.verticalCenter: parent.verticalCenter
+                text: Social.peopleLine(card.members.map(m => m.name))
+                role: "small"
+                color: Theme.textMuted
+            }
+        }
+
+        Row {
+            width: parent.width
+            spacing: 10
+
+            Label {
+                id: address
+                visible: card.server.length > 0
+                width: Math.min(implicitWidth, parent.width * 0.5)
+                text: card.server
+                role: "meta"
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                width: Math.min(implicitWidth, parent.width - (address.visible ? address.width + 10 : 0))
+                text: card.reason
+                role: "small"
+                color: card.primaryJoin && card.joinable > 1 ? Theme.accentText : Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
+    Item {
+        id: action
+        anchors.right: parent.right
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+        width: card.canJoin ? join.width : find.width
+        height: 30
+
+        JoinButton {
+            id: join
+            visible: card.canJoin
+            objectName: card.members.length > 0 ? "join-" + card.members[0].userId : ""
+            primary: card.primaryJoin
+            instance: card.instance
+            invite: card.invite
+            friendName: card.members.length > 0 ? card.members[0].name : ""
+            packName: card.title
+            server: card.server
+            onClicked: Friends.join(card.members[0].userId)
+        }
+        Button {
+            id: find
+            visible: !card.canJoin
+            objectName: card.members.length > 0 ? "sessionFind-" + card.members[0].userId : ""
+            size: "sm"
+            variant: "ghost"
+            iconName: "search"
+            text: qsTr("Find this pack")
+            tip: qsTr("Search Discover for %1").arg(card.title)
+            onClicked: card.findRequested()
+        }
+    }
+}

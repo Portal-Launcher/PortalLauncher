@@ -52,7 +52,11 @@ FocusScope {
     readonly property int columnGap: 44
     // On a wide window friends and the week sit side by side next to the lists.
     readonly property bool threeColumns: usable >= 1240
-    readonly property real leftWidth: threeColumns ? Math.round((usable - columnGap * 2) * 0.44) : twoColumns ? Math.round((usable - columnGap) * 0.58) : usable
+    // Wider still, the lists take half the page and lay their rows two across,
+    // so the room goes to more of them on one screen instead of to longer rows.
+    readonly property bool wide: usable >= 1480
+    readonly property int listColumns: wide ? 2 : 1
+    readonly property real leftWidth: wide ? Math.round((usable - columnGap) * 0.5) : threeColumns ? Math.round((usable - columnGap * 2) * 0.44) : twoColumns ? Math.round((usable - columnGap) * 0.58) : usable
     readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
     readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
     // Tall enough to lead the page, short enough that the lists below it start on the first screen.
@@ -473,12 +477,14 @@ FocusScope {
                                 iconName: "earth"
                                 text: qsTr("Worlds and servers you play show up here, one click from the game.")
                             }
-                            ListView {
+                            GridView {
                                 id: quickList
                                 objectName: "homeQuick"
                                 x: -10
                                 width: parent.width + 20
-                                height: contentHeight
+                                height: Math.ceil(count / page.listColumns) * cellHeight
+                                cellWidth: Math.floor(width / page.listColumns)
+                                cellHeight: 56
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
@@ -497,9 +503,9 @@ FocusScope {
                                     required property var modelData
                                     required property int index
                                     objectName: "homeQuickRow" + index
-                                    width: quickList.width
+                                    width: quickList.cellWidth
                                     entry: modelData
-                                    current: quickList.activeFocus && ListView.isCurrentItem
+                                    current: quickList.activeFocus && GridView.isCurrentItem
                                     onActivated: Feed.play(modelData)
                                 }
                             }
@@ -514,12 +520,14 @@ FocusScope {
                                 title: qsTr("Needs attention")
                                 detail: String(page.attentionRows.length)
                             }
-                            ListView {
+                            GridView {
                                 id: attentionList
                                 objectName: "homeAttention"
                                 x: -10
                                 width: parent.width + 20
-                                height: contentHeight
+                                height: Math.ceil(count / page.listColumns) * cellHeight
+                                cellWidth: Math.floor(width / page.listColumns)
+                                cellHeight: 60
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
@@ -535,9 +543,9 @@ FocusScope {
 
                                 delegate: HomeAttentionRow {
                                     required property var modelData
-                                    width: attentionList.width
+                                    width: attentionList.cellWidth
                                     item: modelData
-                                    current: attentionList.activeFocus && ListView.isCurrentItem
+                                    current: attentionList.activeFocus && GridView.isCurrentItem
                                     onActed: page.act(modelData)
                                 }
                             }

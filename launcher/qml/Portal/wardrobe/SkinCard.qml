@@ -246,13 +246,40 @@ Item {
         role: "strong"
         font.weight: Font.DemiBold
     }
-    Label {
+    // Arms, then the cape as a small swatch of itself; its name too when the card has
+    // the room for all of it, never a name cut in half.
+    Row {
+        id: meta
         x: 12
         y: card.previewHeight + 28
         width: parent.width - 24
-        text: card.skin ? (card.skin.slim ? qsTr("Slim") : qsTr("Classic")) + (card.capeName.length > 0 ? "  /  " + card.capeName : "") : ""
-        role: "meta"
-        color: Theme.textDim
+        height: 16
+        spacing: 7
+
+        Label {
+            id: arms
+            text: card.skin ? (card.skin.slim ? qsTr("Slim") : qsTr("Classic")) : ""
+            role: "meta"
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Image {
+            visible: String(card.capeFile).length > 0
+            width: 9
+            height: 14
+            anchors.verticalCenter: parent.verticalCenter
+            source: visible ? "image://capeface/" + encodeURIComponent(card.capeFile) : ""
+            sourceSize: Qt.size(10, 16)
+            smooth: false
+            asynchronous: true
+        }
+        Label {
+            visible: card.capeName.length > 0 && arms.implicitWidth + 16 + 7 + implicitWidth <= meta.width
+            text: card.capeName
+            role: "meta"
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     FocusRing {

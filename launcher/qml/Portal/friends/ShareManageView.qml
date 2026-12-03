@@ -90,7 +90,8 @@ Item {
         current: view.tab
         tabs: [
             { key: "update", label: qsTr("Update"), icon: "arrow-up-from-line", count: view.pack && view.pack.changeCount > 0 ? view.pack.changeCount : undefined },
-            { key: "members", label: qsTr("Members"), icon: "users", count: view.memberCount },
+            // Everyone but you, the same number the title and the board give.
+            { key: "members", label: qsTr("Members"), icon: "users", count: view.otherCount > 0 ? view.otherCount : undefined },
             { key: "invite", label: qsTr("Invite"), icon: "send", count: undefined }
         ]
         onPicked: key => view.tab = key
@@ -321,7 +322,7 @@ Item {
                     }
                     Label {
                         objectName: "boardSummary"
-                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : Format.count(view.health.total, qsTr("1 member"), qsTr("%1 members"))
+                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : Format.count(view.otherCount, qsTr("1 person and you"), qsTr("%1 people and you"))
                         role: "title"
                         color: !view.board || view.healthTone === "good" ? Theme.text : view.healthInk
                         anchors.verticalCenter: parent.verticalCenter

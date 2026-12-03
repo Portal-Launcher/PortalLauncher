@@ -17,8 +17,12 @@ class Friends;
 // smallest set of inserted, removed, moved and changed rows, so a list can animate someone
 // changing status instead of being rebuilt.
 //
-// Roles of a row: key, kind ("header" or "friend"), section, count, folded, userId, name,
-// avatar, presence, playing, instanceId, inviteId, server, since, lastSeen, flashAt.
+// Roles of a row: key, kind ("header", "session" or "friend"), section, count, folded, userId,
+// name, avatar, presence, playing, instanceId, inviteId, server, since, lastSeen, flashAt, members.
+//
+// Who is in game is not listed person by person: everyone playing the same thing is one
+// "session" row, named for what they play, with the people in members ({ userId, name, avatar,
+// minecraftName, minecraftUuid }) and the first of them in userId. Its count is how many.
 class FriendsView : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
@@ -49,7 +53,8 @@ class FriendsView : public QAbstractListModel {
         ServerRole,
         SinceRole,
         LastSeenRole,
-        FlashAtRole
+        FlashAtRole,
+        MembersRole
     };
 
     // The one a QML-made view reads from.
@@ -104,10 +109,13 @@ class FriendsView : public QAbstractListModel {
         int since = 0;
         double lastSeen = 0;
         double flashAt = 0;
+        QVariantList members;
+        QString packId;  // only read while sessions are made
     };
 
     void connectSource();
     QList<Row> wanted();
+    static QList<Row> sessionRows(const QList<Row>& people);
     bool matches(const QString& name, const QString& playing) const;
     QString title(const QString& section) const;
     void rebuild(bool inPlace);

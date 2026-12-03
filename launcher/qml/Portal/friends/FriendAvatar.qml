@@ -3,7 +3,8 @@ import Portal
 import Portal.Backend
 
 // A friend's Modrinth picture with a presence dot. People without a picture
-// get the head from their Minecraft skin.
+// get the head from their Minecraft skin. A friend linked to a Minecraft
+// profile whose skin is known can stand as a bust instead (`bust: true`).
 Item {
     id: root
 
@@ -12,13 +13,19 @@ Item {
     property real size: 36
     property string presence: ""       // "", "online", "playing", "offline"
     property color ringColor: Theme.window
+    property string minecraftUuid: ""
+    property bool bust: false
+
+    // Read through revision so a skin that arrives later is picked up.
+    readonly property var skin: bust && minecraftUuid.length > 0 && Busts.revision >= 0 ? Busts.player(minecraftUuid) : ({})
+    readonly property bool standing: figure.ready
 
     width: size
     height: size
 
     Loader {
         anchors.fill: parent
-        active: root.image.length === 0
+        active: root.image.length === 0 && !root.standing
         sourceComponent: Avatar {
             name: root.name
             size: root.size
@@ -27,13 +34,20 @@ Item {
     }
     Loader {
         anchors.fill: parent
-        active: root.image.length > 0
+        active: root.image.length > 0 && !root.standing
         sourceComponent: Cover {
             source: root.image
             radius: Math.round(root.size * 0.24)
             pixelated: true
             decodeSize: Qt.size(96, 96)
         }
+    }
+    Bust {
+        id: figure
+        anchors.fill: parent
+        size: root.size
+        file: root.skin.file ?? ""
+        slim: root.skin.slim === true
     }
 
     Rectangle {

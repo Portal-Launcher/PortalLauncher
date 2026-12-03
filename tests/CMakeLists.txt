@@ -236,3 +236,6 @@ ecm_add_test(InstanceContentPolish_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT
 
 ecm_add_test(PortalPerf_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PortalPerf)
+
+ecm_add_test(FriendsSessions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME FriendsSessions)

@@ -82,6 +82,8 @@ QString StillSpec::id() const
     o["d"] = pedestal;
     o["g"] = figure;
     o["a"] = shadow;
+    if (bust)
+        o["b"] = true;
     o["sc"] = colorText(shadowColor);
     o["rc"] = colorText(rimColor);
     o["ft"] = colorText(floorTop);
@@ -109,6 +111,7 @@ StillSpec StillSpec::fromId(const QString& id)
     spec.pedestal = o["d"].toBool();
     spec.figure = o["g"].toBool(true);
     spec.shadow = o["a"].toBool(true);
+    spec.bust = o["b"].toBool();
     spec.shadowColor = colorFrom(o["sc"], spec.shadowColor);
     spec.rimColor = colorFrom(o["rc"], spec.rimColor);
     spec.floorTop = colorFrom(o["ft"], spec.floorTop);
@@ -402,11 +405,16 @@ class Hub : public QObject {
     {
         if (m_host)
             return m_host;
+        // Only a window that is on its way to the screen draws frames. A picture asked for while
+        // the main window is still being built (a bust in the sidebar) must not settle the host on
+        // a window that never draws, or nothing is drawn for the rest of the run.
         QQuickWindow* window = nullptr;
         for (QWindow* candidate : QGuiApplication::allWindows()) {
-            window = qobject_cast<QQuickWindow*>(candidate);
-            if (window)
+            auto* quick = qobject_cast<QQuickWindow*>(candidate);
+            if (quick && quick->isVisible()) {
+                window = quick;
                 break;
+            }
         }
         if (!window)
             return nullptr;
@@ -564,13 +572,23 @@ class StillRenderer : public QQuickRhiItemRenderer {
                 camera.tall = 41.0f;
                 camera.wide = 31.0f;
                 camera.mid = 15.3f;
+            } else if (spec.bust) {
+                // The head (24 to 32, the hat a little over) and the shoulders under it.
+                camera.tall = 15.0f;
+                camera.wide = 17.0f;
+                camera.mid = 26.4f;
             }
             SkinKit::placeCamera(frame, camera, QSizeF(job->pixels));
 
-            // Standing still, as a card shows it: no pose, the cape hanging at rest.
+            // Standing still, as a card shows it: no pose, the cape hanging at rest. A bust
+            // turns its head part of the way back toward the viewer, so it seems to look out.
             SkinKit::RigInput input;
             input.joints = SkinKit::evaluate(SkinKit::Pose::Stand, 0);
             input.slim = spec.slim;
+            if (spec.bust) {
+                input.lookYaw = -spec.yaw * 0.45f;
+                input.lookPitch = -3.0f;
+            }
             const SkinKit::Rig rig = SkinKit::buildRig(input);
             frame.parts = rig.parts;
             frame.cape = !job->cape.isNull();
@@ -662,6 +680,7 @@ QUrl SkinStills::url(const QVariantMap& options) const
     spec.pedestal = options.value(QStringLiteral("pedestal"), spec.floor).toBool();
     spec.figure = options.value(QStringLiteral("figure"), true).toBool();
     spec.shadow = options.value(QStringLiteral("shadow"), true).toBool();
+    spec.bust = options.value(QStringLiteral("bust")).toBool();
     spec.mannequin = color("mannequin", QColor());
     spec.shadowColor = color("shadowColor", spec.shadowColor);
     spec.rimColor = color("rimColor", spec.rimColor);

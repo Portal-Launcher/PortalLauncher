@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -65,6 +66,10 @@ class ImportLauncherItem : public QObject {
     Q_PROPERTY(QString launcherId READ launcherId CONSTANT)
     Q_PROPERTY(QString name READ name CONSTANT)
     Q_PROPERTY(QString folder READ folder CONSTANT)
+    // The folder on one line, the way a person reads it.
+    Q_PROPERTY(QString place READ place CONSTANT)
+    // The launcher's own icon, read from its program when that is on this PC; empty otherwise.
+    Q_PROPERTY(QUrl mark READ mark CONSTANT)
     Q_PROPERTY(QColor tint READ tint CONSTANT)
     Q_PROPERTY(QVariantList instances READ instances CONSTANT)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY changed)
@@ -78,6 +83,8 @@ class ImportLauncherItem : public QObject {
     QString launcherId() const { return m_id; }
     QString name() const { return m_name; }
     QString folder() const { return m_folder; }
+    QString place() const { return m_place; }
+    QUrl mark() const { return m_mark; }
     QColor tint() const { return m_tint; }
     QVariantList instances() const;
     int selectedCount() const;
@@ -94,6 +101,8 @@ class ImportLauncherItem : public QObject {
     QString m_id;
     QString m_name;
     QString m_folder;
+    QString m_place;
+    QUrl m_mark;
     QColor m_tint;
     QList<ImportCandidateItem*> m_items;
 };
