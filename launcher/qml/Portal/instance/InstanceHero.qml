@@ -191,9 +191,10 @@ Item {
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: hero.instance ? hero.instance.mcVersion : ""
+            // An unreadable component list is said as that, not as a version.
+            text: !hero.instance ? "" : hero.instance.versionKnown ? hero.instance.mcVersion : qsTr("mmc-pack.json cannot be read")
             role: "meta"
-            color: hero.ink
+            color: hero.instance && !hero.instance.versionKnown ? Theme.danger : hero.ink
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter

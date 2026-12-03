@@ -68,6 +68,19 @@ Text "$instances\stray-file.txt" 'not an instance'
 $damagedStore = '{"pinned":["gen-0001","gen-0002"],"covers":{"gen-0003":"art:no-such-art"},"groups":{"Survival":{"icon":"sw'
 Text (Join-Path $fixture 'portal-library.json') $damagedStore
 
+# The launcher's own settings files, damaged. Each has to be kept as a .bad copy before anything
+# writes over it, read as far as it goes, and named in a toast. Only the normal smoke run does this.
+$damaged = @{}
+if ($Fail -eq 'none') {
+    $cfgPath = Join-Path $fixture 'prismlauncher.cfg'
+    $cfgKeys = @([IO.File]::ReadAllLines($cfgPath) | Where-Object { $_ -match '^[^\[;#=][^=]*=' } | ForEach-Object { ($_ -split '=', 2)[0].Trim() })
+    $damaged[$cfgPath] = [IO.File]::ReadAllText($cfgPath) + "[Broken`nkey without value`n"
+    $damaged[(Join-Path $fixture 'accounts.json')] = '{"formatVersion":3,"accounts":[{"type":"MSA","active":true,"profile":{"id":'
+    $damaged[(Join-Path $instances 'instgroups.json')] = '{"formatVersion":"1","groups":{"Broken":{"hidden":"yes","instances":"gen-0001"}'
+    $damaged["$instances\dmg-truncated-cfg\instance.cfg"] = "[General]`nConfigVersion=1.3`nInstanceTy"
+    foreach ($path in @($damaged.Keys)) { Text $path $damaged[$path] }
+}
+
 # --- the script: look, walk with the keyboard, open the palette and the dialogs, never launch or delete
 $steps = @(
     @{ do = 'wait'; ms = 2500 }
@@ -90,6 +103,7 @@ $steps = @(
     @{ do = 'call'; cmd = 'prop'; name = 'view'; value = 'list'; settle = 700 }
     @{ do = 'shot'; name = '04-list' }
     @{ do = 'call'; cmd = 'probe'; name = 'end' }
+    @{ do = 'call'; cmd = 'toasts'; name = 'toasts' }
 )
 $scriptFile = Join-Path $Work 'smoke.json'
 $json = '[' + "`n" + (($steps | ForEach-Object { '  ' + ($_ | ConvertTo-Json -Compress) }) -join ",`n") + "`n]`n"
@@ -168,6 +182,27 @@ if ($Fail -eq 'none') {
     foreach ($id in 'gen-0001', 'gen-0002', 'gen-0003') {
         if (-not (Test-Path (Join-Path $instances "$id\instance.cfg"))) { $problems.Add("Instance $id is gone.") }
     }
+
+    # Each damaged settings file: a .bad copy of it as it was, and a toast that names it.
+    $said = @()
+    if ($r) {
+        $toastStep = $r.steps | Where-Object { $_.cmd -eq 'toasts' } | Select-Object -First 1
+        if ($toastStep -and $toastStep.value) { $said = @($toastStep.value | ConvertFrom-Json) }
+    }
+    foreach ($path in @($damaged.Keys)) {
+        $name = Split-Path $path -Leaf
+        $copy = "$path.bad"
+        if (-not (Test-Path -LiteralPath $copy)) { $problems.Add("No .bad copy of the damaged $path.") }
+        elseif ([IO.File]::ReadAllText($copy) -ne $damaged[$path]) { $problems.Add("The .bad copy of $path is not the damaged file.") }
+        if (-not ($said | Where-Object { $_.title -eq "$name was damaged" -and $_.key -like 'setaside.folder:*' })) {
+            $problems.Add("No toast said $name was damaged (with a way to open its folder).")
+        }
+    }
+    # A bad line loses that line, not the file: every key the settings had is still there.
+    $cfgNow = @([IO.File]::ReadAllLines($cfgPath) | Where-Object { $_ -match '^[^\[;#=][^=]*=' } | ForEach-Object { ($_ -split '=', 2)[0].Trim() })
+    $lost = @($cfgKeys | Where-Object { $cfgNow -notcontains $_ })
+    if ($lost.Count) { $problems.Add("prismlauncher.cfg lost $($lost.Count) settings: $($lost -join ', ')") }
+    else { "damaged settings files: $($damaged.Count) kept aside and named, prismlauncher.cfg kept all $($cfgKeys.Count) settings" }
 }
 
 # What the launcher left running would make the next test fail.

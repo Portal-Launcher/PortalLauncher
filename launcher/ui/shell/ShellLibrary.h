@@ -43,6 +43,8 @@ class Library : public ItemSource {
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)
     // Goes up when the colours of an icon have been worked out, so a preview made with posterFor can be made again.
     Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
+    // Scripted runs only: false makes the stand-in recycle bin refuse, to see what the window does then.
+    Q_PROPERTY(bool trashWorks READ trashWorks WRITE setTrashWorks NOTIFY trashWorksChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -60,6 +62,8 @@ class Library : public ItemSource {
     bool creating() const { return m_creating; }
     bool loaded() const;
     int looks() const { return m_looks; }
+    bool trashWorks() const;
+    void setTrashWorks(bool works);
 
     const QList<InstanceItem*>& instances() const { return m_items; }
     InstanceItem* itemFor(const QString& id) const { return m_byId.value(id); }
@@ -144,6 +148,8 @@ class Library : public ItemSource {
     void createFailed(const QString& reason);
     // `undoable` is true when the instance went to the recycle bin (undoRemove brings it back).
     void removed(const QString& name, bool undoable);
+    // The same, with the id, for whoever asked for a removal and waits to hear how it went.
+    void leftLibrary(const QString& instanceId, const QString& name, bool undoable);
     // The recycle bin would not take the instance, so it is still there.
     void removeBlocked(const QString& instanceId, const QString& name);
     void removeFailed(const QString& name);
@@ -151,6 +157,7 @@ class Library : public ItemSource {
     void undoFailed(const QString& name);
     void loadedChanged();
     void looksChanged();
+    void trashWorksChanged();
 
    private:
     struct Leaving;

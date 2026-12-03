@@ -12,6 +12,7 @@
 
 #include <algorithm>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "InstanceList.h"
 #include "InstanceTask.h"
@@ -428,6 +429,8 @@ void OnboardingImport::next()
         next();
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
+    if (Activity* activity = Activity::current())
+        activity->track(staged, QStringLiteral("create"), tr("Bringing in %1").arg(item->name()));
     staged->start();
 }
 

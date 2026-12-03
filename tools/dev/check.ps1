@@ -126,6 +126,16 @@ function Invoke-Walk([string]$name, $steps) {
     return (Get-Content $file -Raw | ConvertFrom-Json)
 }
 
+# Qt's own complaints go to stderr, not to the engine's warnings: "QQuickItem::stackBefore: ...",
+# a qt.qml or qt.quick category, a .qml file and line. The launcher's own categories are left alone.
+function Get-QtWarnings([string]$name) {
+    $err = Join-Path (Join-Path $Out $name) 'stderr.txt'
+    if (-not (Test-Path -LiteralPath $err)) { return @() }
+    return @(Get-Content -LiteralPath $err | ForEach-Object { ($_ -replace '\x1b\[[0-9;]*m', '').Trim() } |
+        Where-Object { $_ -match '\s[WC]:\s' -and ($_ -match '\s[WC]:\s+"?Q[A-Z]\w*::\w+' -or $_ -match '\[qt\.(qml|quick|scenegraph)' -or $_ -match '\.qml:\d+') } |
+        ForEach-Object { $_ -replace '^\s*[\d.]+\s+', '' })
+}
+
 # What a "where" step answered: the open page and the pages on offer.
 function Read-Where($result, [string]$name) {
     $step = $result.steps | Where-Object { $_.do -eq 'call' -and $_.name -eq $name } | Select-Object -First 1
@@ -156,6 +166,9 @@ Add-Row 'pages' ($missing.Count -eq 0) $detail
 $order = @('home', 'library', 'discover', 'wardrobe', 'friends', 'settings', 'instance' | Where-Object { $offered -contains $_ })
 $steps = New-Object Collections.Generic.List[object]
 $steps.Add(@{ do = 'wait'; ms = 2500 })
+# The pages and the palette are built ahead in quiet moments after start; measuring while that is
+# going on measures the warm-up, so the walk waits for it to end.
+$steps.Add(@{ do = 'until'; name = 'warm'; call = @{ cmd = 'where' }; key = 'warm'; ms = 30000 })
 foreach ($page in $order) {
     $go = @{ do = 'call'; cmd = 'go'; page = $page }
     if ($page -eq 'instance') {
@@ -185,6 +198,19 @@ $warnings = @($walk.qmlWarnings | Where-Object { $_ })
 $detail = "$($warnings.Count)"
 if ($warnings.Count) { $detail += ': ' + (($warnings | Select-Object -First 3) -join ' | ') }
 Add-Row 'qml warnings' ($warnings.Count -eq 0) $detail
+
+# Each wrapped on its own: a function that finds nothing hands back $null, and @($null + $null) counts one.
+$qtWarnings = @(Get-QtWarnings 'probe') + @(Get-QtWarnings 'walk')
+$detail = "$($qtWarnings.Count) in stderr"
+if ($qtWarnings.Count) { $detail += ': ' + (($qtWarnings | Select-Object -First 2) -join ' | ') }
+Add-Row 'qt warnings' ($qtWarnings.Count -eq 0) $detail
+
+$warm = $walk.steps | Where-Object { $_.do -eq 'until' -and $_.name -eq 'warm' } | Select-Object -First 1
+if ($warm) {
+    $detail = 'over after {0:N1} s' -f ($warm.waitedMs / 1000)
+    if (-not $warm.reached) { $detail += ', still going when the walk started' }
+    Add-Row 'warm-up' ([bool]$warm.reached) $detail
+}
 
 foreach ($page in $order) {
     $at = Read-Where $walk "at-$page"

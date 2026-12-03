@@ -320,6 +320,18 @@ PackProfile* MinecraftInstance::getPackProfile() const
     return m_components.get();
 }
 
+PackProfile* MinecraftInstance::loadedPackProfile(QString* error)
+{
+    if (m_components->isLoaded())
+        return m_components.get();
+    if (auto result = m_components->reload(Net::Mode::Offline); !result) {
+        if (error)
+            *error = result.error;
+        return nullptr;
+    }
+    return m_components.get();
+}
+
 QSet<QString> MinecraftInstance::traits() const
 {
     auto components = getPackProfile();

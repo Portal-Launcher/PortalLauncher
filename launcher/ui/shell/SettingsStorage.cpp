@@ -16,12 +16,14 @@
 #include <algorithm>
 #include <functional>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellApp.h"
+#include "ShellBin.h"
 #include "ShellLibrary.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
@@ -133,24 +135,40 @@ void emptyFolder(const QString& path, const QStringList& keep = {})
     }
 }
 
-// To the recycle bin, saying where it went. A scripted run works on throwaway files and
-// must not fill the real bin with them, so there a folder inside its data folder stands in.
-bool toBin(const QString& path, QString* where)
+// Instances this page asked the library to remove, until the library says they have gone (or were refused).
+constexpr const char* kBinning = "portalBinning";
+// Archives and restores under way, by instance or archive id, against their line on the activity list.
+constexpr const char* kLedger = "portalLedger";
+
+void ledgerAdd(QObject* owner, const QString& id, const QString& title, Activity::Hooks hooks)
 {
-#ifdef LAUNCHER_UI_DRIVER
-    if (UiDriver::requested()) {
-        const QDir bin(FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("scripted-bin")));
-        QString target = bin.filePath(QFileInfo(path).fileName());
-        for (int n = 2; QFileInfo::exists(target); n++)
-            target = bin.filePath(QStringLiteral("%1 (%2)").arg(QFileInfo(path).fileName()).arg(n));
-        if (!FS::move(path, target))
-            return false;
-        if (where)
-            *where = target;
-        return true;
-    }
-#endif
-    return FS::trash(path, where);
+    Activity* activity = Activity::current();
+    if (!activity)
+        return;
+    QVariantMap jobs = owner->property(kLedger).toMap();
+    jobs.insert(id, activity->add(QStringLiteral("archive"), title, {}, std::move(hooks)));
+    owner->setProperty(kLedger, jobs);
+}
+
+void ledgerProgress(QObject* owner, const QString& id, double progress)
+{
+    if (Activity* activity = Activity::current())
+        activity->setProgress(owner->property(kLedger).toMap().value(id).toString(), progress);
+}
+
+// Done when reason is empty.
+void ledgerEnd(QObject* owner, const QString& id, const QString& reason = {})
+{
+    QVariantMap jobs = owner->property(kLedger).toMap();
+    const QString job = jobs.take(id).toString();
+    owner->setProperty(kLedger, jobs);
+    Activity* activity = Activity::current();
+    if (!activity || job.isEmpty())
+        return;
+    if (reason.isEmpty())
+        activity->succeed(job);
+    else
+        activity->fail(job, reason);
 }
 
 QUrl iconUrl(const QString& key)
@@ -171,11 +189,34 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     m_rebuildTimer.setInterval(150);
     connect(&m_rebuildTimer, &QTimer::timeout, this, &Storage::rebuildRows);
     connect(m_library, &Library::changed, this, &Storage::scheduleRebuild);
-    // The library's undo takes back the newest thing it removed. Once something else has been
-    // removed, an instance this page sent to the recycle bin earlier is no longer that.
-    connect(m_library, &Library::removed, this, [this] {
-        if (!m_removing)
-            m_recycled.removeIf([](const Recycled& entry) { return !entry.archive; });
+    // The library moves an instance on another thread and says afterwards how it went.
+    // What this page asked to have removed is kept as { id: { name, bytes, root } } until then.
+    connect(m_library, &Library::leftLibrary, this, [this](const QString& id, const QString&, bool undoable) {
+        // The library's undo takes back the newest thing it removed. Once something else has been
+        // removed, an instance this page sent to the recycle bin earlier is no longer that.
+        m_recycled.removeIf([](const Recycled& entry) { return !entry.archive; });
+        QVariantMap binning = property(kBinning).toMap();
+        if (!binning.contains(id))
+            return;
+        const QVariantMap asked = binning.take(id).toMap();
+        setProperty(kBinning, binning);
+        if (!undoable)
+            return;
+        Recycled entry;
+        entry.id = id;
+        entry.name = asked.value(QStringLiteral("name")).toString();
+        entry.bytes = asked.value(QStringLiteral("bytes")).toDouble();
+        entry.root = asked.value(QStringLiteral("root")).toString();
+        m_recycled.append(entry);
+        m_sizes.remove(id);
+        scheduleRebuild();
+        emit movedToRecycleBin(entry.id, entry.name, entry.bytes);
+    });
+    // The bin would not take it: the window asks about deleting for good, and nothing is said from here.
+    connect(m_library, &Library::removeBlocked, this, [this](const QString& id) {
+        QVariantMap binning = property(kBinning).toMap();
+        binning.remove(id);
+        setProperty(kBinning, binning);
     });
     reloadArchives();
     rebuildRows();
@@ -183,11 +224,12 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
 
 Storage::~Storage()
 {
-    // The workers only hold plain values and a guarded pointer, but they should not outlive the launcher either.
+    // The workers only hold plain values, a shared stop flag and a guarded pointer, so they are told to
+    // stop and not waited for: waiting here held the window on screen for seconds after it was closed.
+    // An archive being written is a job the window asks about before it closes (Activity).
     m_cancel->store(true);
     if (m_task)
         m_task->abort();
-    QThreadPool::globalInstance()->waitForDone(3000);
 }
 
 InstancePairs Storage::instancePairs() const
@@ -621,6 +663,8 @@ void Storage::reclaim()
     };
     connect(task, &Task::failed, this, stopped);
     connect(task, &Task::aborted, this, [stopped] { stopped(QString()); });
+    if (Activity* activity = Activity::current())
+        activity->track(task, QStringLiteral("storage"), tr("Sharing duplicate files"));
     task->start();
 }
 
@@ -659,6 +703,7 @@ bool Storage::isArchive(const QString& id) const
 void Storage::setWorking(const QString& id, double progress)
 {
     m_working.insert(id, progress);
+    ledgerProgress(this, id, progress > 0 ? progress : -1);
     emit workingChanged();
 }
 
@@ -681,7 +726,9 @@ void Storage::archive(const QString& instanceId)
     }
     const QString root = item->instance()->instanceRoot();
     PortalSettings::ArchiveInfo info;
-    info.archiveId = PortalSettings::archiveIdFor(instanceId);
+    const QString folder = PortalSettings::archiveFolder(APPLICATION->dataRoot());
+    const QDateTime now = QDateTime::currentDateTime();
+    info.archiveId = PortalSettings::newArchiveId(folder, instanceId, now);
     info.name = item->name();
     info.iconKey = item->iconKey();
     info.loader = item->loader();
@@ -689,14 +736,26 @@ void Storage::archive(const QString& instanceId)
     info.group = item->group();
     info.folderName = QFileInfo(root).fileName();
     info.instancesDir = QFileInfo(root).absolutePath();
-    info.archivedAtMs = QDateTime::currentMSecsSinceEpoch();
-    info.zipPath = FS::PathCombine(PortalSettings::archiveFolder(APPLICATION->dataRoot()),
-                                   info.folderName + QLatin1Char('-') + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")) + QStringLiteral(".zip"));
+    info.archivedAtMs = now.toMSecsSinceEpoch();
+    info.zipPath = PortalSettings::zipPathFor(folder, info.archiveId);
     setWorking(instanceId, 0);
 
-    const auto cancel = m_cancel;
+    // Its own flag, so stopping this archive leaves the rest of the page's work alone. Closing the
+    // window stops it too, and the window waits for that before it goes.
+    const auto cancel = std::make_shared<std::atomic_bool>(false);
+    const auto pageGone = m_cancel;
     const QPointer<Storage> self(this);
-    (void)QtConcurrent::run([self, info, root, instanceId, cancel] {
+    Activity::Hooks hooks;
+    hooks.cancel = [cancel] { cancel->store(true); };
+    hooks.retry = [self, instanceId] {
+        if (self)
+            self->archive(instanceId);
+    };
+    ledgerAdd(this, instanceId, tr("Archiving %1").arg(info.name), std::move(hooks));
+    connect(this, &QObject::destroyed, qApp, [cancel] { cancel->store(true); });
+    (void)QtConcurrent::run([self, info, root, instanceId, cancel, pageGone] {
+        if (pageGone->load())
+            cancel->store(true);
         QString error;
         qint64 total = 0;
         QElapsedTimer since;
@@ -719,6 +778,12 @@ void Storage::archive(const QString& instanceId)
                     Qt::QueuedConnection);
             },
             cancel.get(), &error);
+        // Stopped or broken half way: no part of a zip is left behind, even with the page gone.
+        if (!ok)
+            QFile::remove(info.zipPath);
+        // An empty reason is how a stop is told apart from a failure.
+        if (!ok && cancel->load())
+            error.clear();
         QMetaObject::invokeMethod(
             qApp,
             [self, info, root, ok, error, total, instanceId] {
@@ -739,9 +804,21 @@ void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveIn
     auto fail = [&](const QString& why) {
         discard();
         finishWork(instanceId);
+        ledgerEnd(this, instanceId, why.isEmpty() ? tr("It did not finish.") : why);
         m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), why);
     };
     if (!ok) {
+        // Stopped from the activity list or by closing: nothing to report, the instance is as it was.
+        if (error.isEmpty()) {
+            discard();
+            finishWork(instanceId);
+            QVariantMap jobs = property(kLedger).toMap();
+            const QString job = jobs.take(instanceId).toString();
+            setProperty(kLedger, jobs);
+            if (Activity* activity = Activity::current())
+                activity->drop(job);
+            return;
+        }
         fail(error);
         return;
     }
@@ -759,7 +836,7 @@ void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveIn
     }
     // Straight to the recycle bin, not through the library's own undo: taking an archive back
     // is Restore, and the library's undo must keep meaning the instance removed last.
-    if (!toBin(root, nullptr)) {
+    if (!Bin::toBin(root, nullptr)) {
         fail(tr("The instance could not be moved to the recycle bin, so nothing was changed."));
         return;
     }
@@ -768,21 +845,32 @@ void Storage::finishArchive(const QString& instanceId, PortalSettings::ArchiveIn
     APPLICATION->instances()->loadList();
     reloadArchives();
     finishWork(instanceId);
+    ledgerEnd(this, instanceId);
     scheduleRebuild();
     emit archived(instanceId, info.name, static_cast<double>(std::max<qint64>(0, info.originalBytes - info.bytes)));
 }
 
-void Storage::restore(const QString& archiveId)
+void Storage::restore(const QString& asked)
 {
-    if (m_working.contains(archiveId))
-        return;
-    const auto at = std::find_if(m_archives.begin(), m_archives.end(), [&archiveId](const auto& info) { return info.archiveId == archiveId; });
+    auto at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return info.archiveId == asked; });
+    // The page's Undo names an archive by "ar-" and the instance id; archives are dated now, and the
+    // newest of that instance is the one just made (the list is newest first).
     if (at == m_archives.end())
+        at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return info.archiveId.startsWith(asked + QLatin1Char('-')); });
+    if (at == m_archives.end() || m_working.contains(at->archiveId))
         return;
     const PortalSettings::ArchiveInfo info = *at;
+    const QString archiveId = info.archiveId;
     // Unpacking has no steps to count, so the bar only says that it is busy.
     setWorking(archiveId, 0);
     const QPointer<Storage> self(this);
+    // Unpacking half way and stopping would leave half an instance, so a restore is waited for, not stopped.
+    Activity::Hooks hooks;
+    hooks.retry = [self, archiveId] {
+        if (self)
+            self->restore(archiveId);
+    };
+    ledgerAdd(this, archiveId, tr("Restoring %1").arg(info.name), std::move(hooks));
     (void)QtConcurrent::run([self, info, archiveId] {
         QString error;
         const bool ok = PortalSettings::restoreArchive(info, &error);
@@ -792,6 +880,7 @@ void Storage::restore(const QString& archiveId)
                 if (!self)
                     return;
                 self->finishWork(archiveId);
+                ledgerEnd(self, archiveId, ok ? QString() : (error.isEmpty() ? tr("It did not finish.") : error));
                 if (!ok) {
                     self->m_app->toast(QStringLiteral("error"), tr("%1 was not restored").arg(info.name), error);
                     return;
@@ -828,7 +917,7 @@ void Storage::moveToRecycleBin(const QString& id)
         const QStringList original = PortalSettings::filesOfArchive(*at);
         for (const QString& path : original) {
             QString where;
-            if (!toBin(path, &where)) {
+            if (!Bin::toBin(path, &where)) {
                 // Put back what already went, so an archive is never left without its description.
                 for (int i = 0; i < entry.trashed.size(); i++)
                     FS::move(entry.trashed.at(i), original.at(i));
@@ -850,30 +939,15 @@ void Storage::moveToRecycleBin(const QString& id)
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("An instance that is running cannot be moved to the recycle bin."));
         return;
     }
-    // Library::remove does the work. If the bin refuses, the window asks about deleting
-    // for good and nothing is reported from here.
-    bool removed = false;
-    const auto connection = connect(
-        m_library, &Library::removed, this, [&removed](const QString&, bool undoable) { removed = removed || undoable; }, Qt::DirectConnection);
-    const QString name = item->name();
-    const QString root = item->instance()->instanceRoot();
-    const double bytes = static_cast<double>(m_sizes.value(id, 0));
-    m_removing = true;
-    m_library->remove(item);
-    m_removing = false;
-    disconnect(connection);
-    if (!removed)
+    // Library::remove does the work, on another thread; what it says when it is done finishes this (see the constructor).
+    QVariantMap binning = property(kBinning).toMap();
+    if (binning.contains(id))
         return;
-    // Only the newest removal can be taken back, as in the library.
-    m_recycled.removeIf([](const Recycled& entry) { return !entry.archive; });
-    Recycled entry;
-    entry.id = id;
-    entry.name = name;
-    entry.bytes = bytes;
-    entry.root = root;
-    m_recycled.append(entry);
-    scheduleRebuild();
-    emit movedToRecycleBin(id, name, bytes);
+    binning.insert(id, QVariantMap{ { "name", item->name() },
+                                    { "bytes", static_cast<double>(m_sizes.value(id, 0)) },
+                                    { "root", item->instance()->instanceRoot() } });
+    setProperty(kBinning, binning);
+    m_library->remove(item);
 }
 
 void Storage::undoMove(const QString& id)

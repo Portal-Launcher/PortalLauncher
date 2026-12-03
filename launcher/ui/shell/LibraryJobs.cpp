@@ -8,6 +8,7 @@
 #include <QStandardPaths>
 #include <QtConcurrentRun>
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
@@ -81,21 +82,22 @@ QVariantMap LibraryJobs::exportDefaults(QObject* object) const
 
     // CurseForge takes no packs for snapshots, and only a Minecraft instance can become a pack at all.
     bool snapshot = false;
-    if (minecraft) {
-        const auto component = minecraft->getPackProfile()->getComponent("net.minecraft");
+    PackProfile* profile = minecraft ? minecraft->loadedPackProfile() : nullptr;
+    if (profile) {
+        const auto component = profile->getComponent("net.minecraft");
         snapshot = component && component->getVersionFile() && component->getVersionFile()->type == "snapshot";
     }
+    // A pack without its game version and loader would install as nothing in particular.
+    const QString packWhy = !minecraft ? tr("Only a Minecraft instance can be made into a pack.")
+                            : !profile ? tr("Its mmc-pack.json cannot be read, so the game version is not known.")
+                                       : QString();
     QVariantList formats;
     formats.append(QVariantMap{ { "key", "zip" }, { "label", tr("Whole instance") }, { "available", true }, { "why", QString() } });
-    formats.append(QVariantMap{ { "key", "mrpack" },
-                                { "label", tr("Modrinth pack") },
-                                { "available", minecraft != nullptr },
-                                { "why", minecraft ? QString() : tr("Only a Minecraft instance can be made into a pack.") } });
+    formats.append(QVariantMap{ { "key", "mrpack" }, { "label", tr("Modrinth pack") }, { "available", packWhy.isEmpty() }, { "why", packWhy } });
     formats.append(QVariantMap{ { "key", "curseforge" },
                                 { "label", tr("CurseForge pack") },
-                                { "available", minecraft != nullptr && !snapshot },
-                                { "why", !minecraft ? tr("Only a Minecraft instance can be made into a pack.")
-                                                    : snapshot ? tr("CurseForge does not take packs for snapshots.") : QString() } });
+                                { "available", packWhy.isEmpty() && !snapshot },
+                                { "why", !packWhy.isEmpty() ? packWhy : snapshot ? tr("CurseForge does not take packs for snapshots.") : QString() } });
 
     QVariantMap out{ { "name", instance->name() }, { "version", QStringLiteral("1.0.0") }, { "summary", QString() },
                      { "author", QString() },      { "optionalFiles", true },              { "formats", formats } };
@@ -270,6 +272,15 @@ void LibraryJobs::run(Task* task, const QString& name, const QString& output)
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
     setStage(tr("Writing the file"), -1);
+    if (Activity* activity = Activity::current()) {
+        QPointer<LibraryJobs> self(this);
+        Activity::Hooks hooks;
+        hooks.cancel = [self] {
+            if (self)
+                self->cancelExport();
+        };
+        activity->track(task, QStringLiteral("export"), tr("Exporting %1").arg(name), {}, std::move(hooks));
+    }
     task->start();
 }
 

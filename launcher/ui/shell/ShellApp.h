@@ -47,6 +47,8 @@ class App : public QObject {
                                  const QString& actionKey);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     Q_INVOKABLE void openExternal(const QString& url);
+    // Every toast asked for so far, kept only in a scripted run so a script can check what was said.
+    Q_INVOKABLE QVariantList toastLog() const { return m_toastLog; }
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -70,6 +72,7 @@ class App : public QObject {
     QPointer<QWindow> m_window;
     bool m_customChrome = false;
     bool m_headless = false;
+    QVariantList m_toastLog;
 };
 
 }  // namespace Portal

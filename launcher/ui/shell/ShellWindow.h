@@ -12,6 +12,7 @@ class QQuickWindow;
 namespace Portal {
 
 class Accounts;
+class Activity;
 class App;
 class Catalog;
 class Feed;
@@ -59,6 +60,7 @@ class Window : public QObject {
     WardrobeBackend* wardrobe();
     Settings* settings() const { return m_settings; }
     Storage* storage() const { return m_storage; }
+    Activity* activity() const { return m_activity; }
     Runtime* runtime() const { return m_runtime; }
     SettingsSyncBackend* sync() const { return m_sync; }
     // Both made the first time something asks: the palette's index of worlds, servers and mods, and exporting.
@@ -95,6 +97,7 @@ class Window : public QObject {
     WardrobeBackend* m_wardrobe = nullptr;
     Settings* m_settings = nullptr;
     Storage* m_storage = nullptr;
+    Activity* m_activity = nullptr;
     Runtime* m_runtime = nullptr;
     SettingsSyncBackend* m_sync = nullptr;
     PaletteBackend* m_palette = nullptr;

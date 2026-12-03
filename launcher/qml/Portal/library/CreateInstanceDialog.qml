@@ -83,7 +83,7 @@ Dialog {
         posterAccent: poster.accent,
         posterPlate: poster.plate,
         iconNative: poster.iconNative,
-        mcVersion: sourced ? source.mcVersion : from === "file" ? qsTr("From the file") : from === "instance" ? qsTr("From the instance") : mcVersion.length > 0 ? mcVersion : qsTr("Loading"),
+        mcVersion: sourced ? source.mcVersion : from === "file" ? qsTr("From the file") : from === "instance" ? qsTr("From the instance") : mcVersion.length > 0 ? mcVersion : Catalog.loading ? qsTr("Loading") : qsTr("No version yet"),
         loader: sourced ? source.loader : scratch ? loader : "",
         versionKnown: sourced ? source.versionKnown : true,
         needsAttention: false,
@@ -330,7 +330,13 @@ Dialog {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     text: {
+                        // Without the version list there is nothing to pick a loader for yet.
+                        if (!dialog.haveVersions)
+                            return Catalog.loading ? qsTr("Mod loaders show up once the versions are in.") : qsTr("Mod loaders show up once the version list loads.")
                         const missing = dialog.loaderChoices.filter(l => !l.available)
+                        // Every loader list failed (offline): one plain line, not the first loader's error.
+                        if (!Catalog.loading && missing.length > 0 && missing.length === dialog.loaderChoices.length - 1)
+                            return qsTr("No mods. The mod loader lists could not be loaded, so only Vanilla can be made right now.")
                         const picked = dialog.loader === "Vanilla"
                             ? qsTr("No mods. You can add a loader later.")
                             : dialog.loaderVersion === dialog.chosenLoader.version
