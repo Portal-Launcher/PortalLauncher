@@ -247,6 +247,8 @@ FocusScope {
             // At full strength by the line the name stands on.
             scrimFrom: 0.12
             scrimTo: 0.82
+            // Into the obsidian the banner stands on, not into flat black.
+            scrimTone: Theme.obsidian
             fade: true
         }
         Rectangle {

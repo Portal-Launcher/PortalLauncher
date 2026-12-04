@@ -83,6 +83,7 @@ Item {
         zoom: feature.hot ? 1.04 : 1.0
         scrim: 0.92
         scrimFrom: feature.compact ? 0.2 : 0.3
+        scrimTone: Theme.obsidian
         dim: feature.hot ? 0.0 : 0.08
 
         Behavior on zoom {
