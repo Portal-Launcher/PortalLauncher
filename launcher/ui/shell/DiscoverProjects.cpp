@@ -5,15 +5,18 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QtConcurrent>
 
 #include "Application.h"
 #include "BaseInstance.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
@@ -893,7 +896,8 @@ QVariant Discover::plan(const QString& projectId, const QString& instanceId, con
             version = row.toMap();
     }
     if (version.isEmpty() && !rows.isEmpty()) {
-        const int at = item ? Discovery::pickVersion(rows, type, targetOf(item)) : 0;
+        // A pack fits anywhere, so this is its newest release, the one an install takes.
+        const int at = item || pack ? Discovery::pickVersion(rows, type, targetOf(item)) : 0;
         if (at >= 0)
             version = rows.at(at).toMap();
     }
@@ -917,8 +921,9 @@ QVariant Discover::plan(const QString& projectId, const QString& instanceId, con
         { "size", version.value(QStringLiteral("size"), 0) },
         { "requires", needs },
         { "newInstance", pack },
-        { "mcVersion", pack ? games.value(0) : item ? item->mcVersion() : QString() },
-        { "loader", pack ? loaderLabel(loaders.value(0)) : item ? item->loader() : QString() },
+        { "mcVersion", pack ? version.value(QStringLiteral("gameVersions")).toStringList().value(0, games.value(0)) : item ? item->mcVersion() : QString() },
+        { "loader", pack ? loaderLabel(version.value(QStringLiteral("loaders")).toStringList().value(0, loaders.value(0))) : item ? item->loader() : QString() },
+        { "channel", version.value(QStringLiteral("channel")).toString() },
         { "modCount", hit.value(QStringLiteral("modCount"), 0) },
         { "manual", QVariantList() },
     };
@@ -926,14 +931,185 @@ QVariant Discover::plan(const QString& projectId, const QString& instanceId, con
 
 // ---- modpack updates ----
 
-QVariantMap Discover::canRollback(const QString&) const
+QString Discover::packBackFile(const BaseInstance* instance)
 {
-    return { { "available", false }, { "version", QString() }, { "from", QString() } };
+    return instance ? FS::PathCombine(instance->instanceRoot(), QStringLiteral("portal-pack-back.json")) : QString();
 }
 
-QObject* Discover::rollback(const QString&)
+QVariantMap Discover::packBack(const QString& key) const
 {
-    return nullptr;
+    const InstanceItem* item = packInstance(key);
+    const BaseInstance* instance = item ? item->instance() : nullptr;
+    if (!instance)
+        return {};
+    QFile file(packBackFile(instance));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    QVariantMap back = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
+    // Written for this pack and for a version the instance is not already on.
+    if (back.value(QStringLiteral("project")).toString() != key || back.value(QStringLiteral("versionId")).toString().isEmpty() ||
+        back.value(QStringLiteral("versionId")).toString() == instance->getManagedPackVersionID())
+        return {};
+    back.insert(QStringLiteral("instanceId"), item->instanceId());
+    back.insert(QStringLiteral("from"), instance->getManagedPackVersionName());
+    return back;
+}
+
+QVariantMap Discover::canRollback(const QString& projectId) const
+{
+    const QVariantMap back = packBack(projectId);
+    return { { "available", !back.isEmpty() }, { "version", back.value(QStringLiteral("version")) }, { "from", back.value(QStringLiteral("from")) } };
+}
+
+// ---- what a pack holds ----
+
+QVariantMap Discover::packVersionRow(const QString& key, const QString& versionId) const
+{
+    const auto data = m_projects.constFind(key);
+    if (data == m_projects.constEnd() || !data.value().versionsLoaded)
+        return {};
+    QVariantList rows;
+    for (const Discovery::ParsedVersion& version : data.value().versions) {
+        if (!versionId.isEmpty() && version.row.value(QStringLiteral("id")).toString() == versionId)
+            return version.row;
+        rows.append(version.row);
+    }
+    const int at = Discovery::pickVersion(rows, QStringLiteral("modpack"), Discovery::Target());
+    return at < 0 ? QVariantMap() : rows.at(at).toMap();
+}
+
+QVariantMap Discover::packContents(const QString& projectId, const QString& versionId)
+{
+    QVariantMap out{ { "state", QStringLiteral("none") }, { "count", 0 }, { "items", QVariantList() } };
+    if (typeOf(projectId) != QLatin1String("modpack") || Discovery::sourceOfKey(projectId) != QLatin1String("modrinth"))
+        return out;
+    const QVariantMap version = packVersionRow(projectId, versionId);
+    QStringList ids;
+    for (const QVariant& entry : version.value(QStringLiteral("dependencies")).toList()) {
+        const QVariantMap dependency = entry.toMap();
+        const QString id = dependency.value(QStringLiteral("projectId")).toString();
+        if (dependency.value(QStringLiteral("kind")).toString() == QLatin1String("embedded") && !id.isEmpty() && !ids.contains(id))
+            ids.append(id);
+    }
+    // Older packs and packs whose files are not on Modrinth do not list what is inside.
+    if (ids.isEmpty())
+        return out;
+    out.insert(QStringLiteral("versionNumber"), version.value(QStringLiteral("number")));
+    out.insert(QStringLiteral("count"), ids.size());
+    const QString contentsKey = projectId + QLatin1Char('|') + version.value(QStringLiteral("id")).toString();
+    auto known = m_packContents.find(contentsKey);
+    if (known == m_packContents.end()) {
+        m_packContents[contentsKey].ids = ids;
+        askPackContents(contentsKey, ids);
+        out.insert(QStringLiteral("state"), QStringLiteral("loading"));
+        return out;
+    }
+    if (!known->ready) {
+        out.insert(QStringLiteral("state"), known->failed ? QStringLiteral("error") : QStringLiteral("loading"));
+        return out;
+    }
+    QVariantList items;
+    for (const QString& id : std::as_const(known->ids)) {
+        const QVariantMap hit = m_hits.value(id);
+        if (hit.isEmpty())
+            continue;
+        items.append(QVariantMap{ { "id", id },
+                                  { "title", hit.value(QStringLiteral("title")) },
+                                  { "icon", hit.value(QStringLiteral("icon")) },
+                                  { "type", hit.value(QStringLiteral("type")) },
+                                  { "summary", hit.value(QStringLiteral("summary")) },
+                                  { "downloads", hit.value(QStringLiteral("downloads")) } });
+    }
+    // The ones people know first, so the list reads as what the pack is built on.
+    std::stable_sort(items.begin(), items.end(), [](const QVariant& a, const QVariant& b) {
+        return a.toMap().value(QStringLiteral("downloads")).toDouble() > b.toMap().value(QStringLiteral("downloads")).toDouble();
+    });
+    out.insert(QStringLiteral("state"), QStringLiteral("ready"));
+    out.insert(QStringLiteral("items"), items);
+    return out;
+}
+
+void Discover::askPackContents(const QString& contentsKey, const QStringList& ids)
+{
+    QStringList unknown;
+    for (const QString& id : ids) {
+        if (!m_hits.contains(id))
+            unknown.append(id);
+    }
+    auto pending = std::make_shared<int>(0);
+    auto failed = std::make_shared<bool>(false);
+    auto settle = [this, contentsKey, pending, failed] {
+        if (--*pending > 0)
+            return;
+        PackContents& contents = m_packContents[contentsKey];
+        contents.ready = !*failed;
+        contents.failed = *failed;
+        bump();
+    };
+    // A hundred ids at a time keeps each address well under what servers accept.
+    for (qsizetype from = 0; from < unknown.size(); from += 100) {
+        ++*pending;
+        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + idList(unknown.mid(from, 100))),
+                         [this, settle, failed](const Discovery::Reply& reply) {
+                             if (!reply.ok)
+                                 *failed = true;
+                             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                                 const QJsonObject project = value.toObject();
+                                 const QVariantMap hit = Discovery::modrinthProject(project, modrinthType(project));
+                                 const QString key = hit.value(QStringLiteral("id")).toString();
+                                 if (key.isEmpty())
+                                     continue;
+                                 m_titles.insert(key, hit.value(QStringLiteral("title")).toString());
+                                 if (!m_hits.contains(key))
+                                     m_hits.insert(key, hit);
+                             }
+                             settle();
+                         });
+    }
+    if (*pending == 0) {
+        ++*pending;
+        QMetaObject::invokeMethod(this, settle, Qt::QueuedConnection);
+    }
+}
+
+// ---- from an installed file back to its page ----
+
+void Discover::openInstalled(const QString& instanceId, const QString& fileName, const QString& link)
+{
+    QString key;
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (item && !fileName.isEmpty()) {
+        const auto known = m_content.constFind(instanceId);
+        Discovery::InstalledSet set;
+        if (known != m_content.constEnd() && known.value().ready) {
+            set = known.value().set;
+        } else {
+            // A few small index files, read once; the full scan is for the page itself.
+            set = Discovery::scanFolders(foldersFor(item)).set;
+        }
+        for (const Discovery::Installed& entry : set.all()) {
+            if (entry.fileName == fileName) {
+                key = entry.key;
+                break;
+            }
+        }
+    }
+    // A Modrinth address names the project by its slug, which the site takes as an id.
+    if (key.isEmpty()) {
+        static const QRegularExpression modrinth(QStringLiteral("^https?://(?:www\\.)?modrinth\\.com/(?:mod|resourcepack|shader|datapack|plugin)/([^/?#]+)"));
+        const QRegularExpressionMatch found = modrinth.match(link);
+        if (found.hasMatch())
+            key = found.captured(1);
+    }
+    if (key.isEmpty()) {
+        if (!link.isEmpty())
+            m_app->openExternal(link);
+        return;
+    }
+    QVariantMap args{ { "projectId", key } };
+    if (item)
+        args.insert(QStringLiteral("instanceId"), instanceId);
+    emit m_app->navigateRequested(QStringLiteral("discover"), args);
 }
 
 QVariant Discover::updatePlan(const QString& projectId, const QString& versionId)

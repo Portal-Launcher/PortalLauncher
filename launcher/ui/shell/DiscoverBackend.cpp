@@ -449,7 +449,7 @@ void Discover::finishPage()
     QStringList seenAlso;
     for (qsizetype i = 0; i < before; i++)
         seenAlso.append(s.rows.at(i).toMap().value(QStringLiteral("alsoOn")).toString());
-    Discovery::mergeHits(s.rows, s.merge, s.modrinth, s.curseforge, s.filters.sort);
+    Discovery::mergeHits(s.rows, s.merge, s.modrinth, s.curseforge, s.filters.sort, s.query);
     for (qsizetype i = 0; i < before; i++) {
         const QVariantMap row = s.rows.at(i).toMap();
         if (row.value(QStringLiteral("alsoOn")).toString() != seenAlso.at(i)) {
@@ -683,7 +683,8 @@ void Discover::loadFront(const QString& type)
             }
             Discovery::mergeHits(rows, state, s.modrinth, s.curseforge, s.sort);
             QVariantList items;
-            for (qsizetype i = 0; i < rows.size() && i < 6; i++)
+            // Two rows of four on a wide window; the page shows as many as its columns take.
+            for (qsizetype i = 0; i < rows.size() && i < 8; i++)
                 items.append(rows.at(i));
             if (items.isEmpty())
                 continue;

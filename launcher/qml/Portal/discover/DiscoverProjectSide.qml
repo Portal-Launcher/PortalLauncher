@@ -11,6 +11,19 @@ Rectangle {
 
     property var hit: null
     property var project: null
+    // The instance installs go to, when there is one: what it already has is said so.
+    property string contextId: ""
+
+    signal projectRequested(string projectId)
+
+    // What the version an install takes cannot run without.
+    readonly property var needs: {
+        if (!project || !hit || hit.type === "modpack" || Discover.revision < 0)
+            return []
+        const plan = Discover.plan(hit.id, contextId, "")
+        const version = plan ? project.versions.find(v => v.id === plan.versionId) : null
+        return version ? version.dependencies.filter(d => d.kind === "required") : []
+    }
 
     height: column.implicitHeight + 36
     radius: Theme.radiusLg
@@ -81,6 +94,79 @@ Rectangle {
         y: 18
         width: parent.width - 36
         spacing: 4
+
+        Heading {
+            visible: side.needs.length > 0
+            text: qsTr("Needs")
+        }
+        Repeater {
+            model: side.needs
+
+            Item {
+                id: need
+
+                required property var modelData
+
+                readonly property var standing: Discover.revision >= 0 && side.contextId !== "" ? Discover.status(modelData.projectId, side.contextId) : ({ state: "" })
+                readonly property var known: Discover.hit(modelData.projectId)
+
+                width: column.width
+                height: 36
+                activeFocusOnTab: true
+
+                Accessible.role: Accessible.Link
+                Accessible.name: modelData.title
+                Accessible.onPressAction: side.projectRequested(modelData.projectId)
+                Keys.onReturnPressed: side.projectRequested(modelData.projectId)
+                Keys.onEnterPressed: side.projectRequested(modelData.projectId)
+                Keys.onSpacePressed: side.projectRequested(modelData.projectId)
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: -6
+                    anchors.rightMargin: -6
+                    radius: Theme.radius
+                    color: needHover.hovered ? Theme.hover : "transparent"
+                }
+                HoverHandler {
+                    id: needHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: side.projectRequested(need.modelData.projectId)
+                }
+                FocusRing {
+                    anchors.leftMargin: -6
+                    anchors.rightMargin: -6
+                    visible: need.activeFocus
+                }
+                DiscoverIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 26
+                    source: need.known ? need.known.icon : ""
+                    name: need.modelData.title
+                }
+                Label {
+                    x: 36
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - mark.width - 8
+                    text: need.modelData.title
+                    role: "strong"
+                }
+                Label {
+                    id: mark
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    // Installing brings it along, unless the instance has it already.
+                    text: need.standing.state === "installed" || need.standing.state === "update" ? qsTr("Have it") : qsTr("Comes along")
+                    role: "meta"
+                    color: need.standing.state === "installed" || need.standing.state === "update" ? Theme.positive : Theme.textDim
+                }
+            }
+        }
+        Item { width: 1; height: 8; visible: side.needs.length > 0 }
+        Rule { visible: side.needs.length > 0 }
+        Item { width: 1; height: 8; visible: side.needs.length > 0 }
 
         Heading { text: qsTr("Works with") }
         Fact {

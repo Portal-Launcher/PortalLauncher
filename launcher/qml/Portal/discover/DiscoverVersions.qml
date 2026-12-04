@@ -13,7 +13,10 @@ Item {
     property var hit: null
     property var project: null
     property int gutter: 28
-    property string channel: "all"
+    // Opens on releases when there are any: a page of alphas is not what most people came for.
+    property string picked: ""
+    readonly property bool hasReleases: all.some(v => v.channel === "release")
+    readonly property string channel: picked !== "" ? picked : hasReleases ? "release" : "all"
     // Adding to an instance, the list starts with what that instance can run, as the
     // results did. When nothing fits, everything is shown so the page is not empty.
     property bool fitsOnly: hasContext && all.some(v => v.compatible)
@@ -43,7 +46,7 @@ Item {
                 { value: "alpha", label: qsTr("Alpha") }
             ]
             onPicked: v => {
-                versions.channel = v
+                versions.picked = v
                 value = Qt.binding(() => versions.channel)
             }
         }
@@ -213,7 +216,7 @@ Item {
                     id: tag
                     x: parent.width - slot.width - 32 - width
                     anchors.baseline: number.baseline
-                    text: entry.version.channel === "release" && entry.index === 0 && versions.channel === "all" ? qsTr("Latest") : entry.version.channel
+                    text: entry.version.channel === "release" && entry.index === 0 && (versions.channel === "all" || versions.channel === "release") ? qsTr("Latest") : entry.version.channel
                     role: "meta"
                     color: entry.channelColor
                 }

@@ -66,8 +66,15 @@ function versionRange(list) {
 }
 
 // A version number short enough for a button.
+// CurseForge names a pack's files after the pack ("All the Mods 10-5.0"), so a long
+// name gives way to the number at its end.
 function versionLabel(v) {
-    const s = String(v || "")
+    let s = String(v || "").trim()
+    if (s.length > 10) {
+        const tail = s.match(/(?:^|[\s_-])v?(\d+(?:\.\d+)+[\w.+-]*)$/)
+        if (tail)
+            s = tail[1]
+    }
     return s.length > 14 ? s.slice(0, 13) + "…" : s
 }
 

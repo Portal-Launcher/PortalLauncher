@@ -26,7 +26,10 @@ FocusScope {
     property string type: "modpack"
     property string source: "all"           // all, modrinth, curseforge
     property string sort: "relevance"
-    property string view: "list"            // list, grid
+    property string view: "grid"            // list, grid
+    // Each kind keeps its own: modpacks open on their covers, the rest as a list.
+    property string packView: "grid"
+    property string otherView: "list"
     property var versions: []
     property var loaders: []
     property var categories: []
@@ -370,7 +373,7 @@ FocusScope {
             if (here.state === "available" || here.state === "update")
                 Discover.install(hit.id, contextId, "")
         } else {
-            popupFor("picker", "DiscoverInstancePicker.qml").openFor(hit, anchor, "")
+            withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, ""))
         }
     }
 
@@ -386,19 +389,19 @@ FocusScope {
         } else if (contextId !== "") {
             Discover.install(hit.id, contextId, versionId)
         } else {
-            popupFor("picker", "DiscoverInstancePicker.qml").openFor(hit, anchor, versionId)
+            withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, versionId))
         }
     }
 
     // The step for a modpack that has a newer version: what changes, what stays,
     // the update itself, and the way back.
     function openUpdate(hit, versionId, intent) {
-        popupFor("update", "DiscoverUpdateDialog.qml").openFor(asHit(hit), versionId || "", intent || "")
+        withPopup("update", "DiscoverUpdateDialog.qml", d => d.openFor(asHit(hit), versionId || "", intent || ""))
     }
 
     // The step for an install that is waiting for files to be downloaded by hand.
     function openManual(job) {
-        popupFor("manual", "DiscoverBlockedDialog.qml").openFor(job)
+        withPopup("manual", "DiscoverBlockedDialog.qml", d => d.openFor(job))
     }
 
     function openManualFor(projectId) {
@@ -408,8 +411,7 @@ FocusScope {
     }
 
     function toggleFilters() {
-        const panel = popupFor("filters", "DiscoverFilterPanel.qml")
-        panel.visible ? panel.close() : panel.open()
+        withPopup("filters", "DiscoverFilterPanel.qml", panel => panel.visible ? panel.close() : panel.open())
     }
 
     // Popups and dialogs are made the first time they are asked for. Their files
@@ -417,16 +419,36 @@ FocusScope {
     property var popups: ({})
     property var warm: []
 
-    function popupFor(name, file) {
-        if (!popups[name]) {
-            const made = Qt.createComponent(file).createObject(page, name === "filters" ? { host: page } : {})
-            if (name === "picker")
-                made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version))
-            else if (name === "update")
-                made.openInstanceRequested.connect(id => page.openInstance(Library.byId(id)))
-            popups[name] = made
+    // Hands the popup to `then`, made first if need be. A file still being compiled by
+    // warmUp() is waited for: asking for it then gave a component that was not ready
+    // and the first click on "Add to instance" did nothing.
+    function withPopup(name, file, then) {
+        if (popups[name]) {
+            then(popups[name])
+            return
         }
-        return popups[name]
+        const component = Qt.createComponent(file)
+        const make = () => {
+            if (component.status === Component.Loading)
+                return
+            if (!popups[name]) {
+                if (component.status !== Component.Ready) {
+                    console.warn(component.errorString())
+                    return
+                }
+                const made = component.createObject(page, name === "filters" ? { host: page } : {})
+                if (name === "picker")
+                    made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version))
+                else if (name === "update")
+                    made.openInstanceRequested.connect(id => page.openInstance(Library.byId(id)))
+                popups[name] = made
+            }
+            then(popups[name])
+        }
+        if (component.status === Component.Loading)
+            component.statusChanged.connect(make)
+        else
+            make()
     }
 
     function warmUp() {
@@ -519,7 +541,14 @@ FocusScope {
         schedule()
     }
 
+    onViewChanged: {
+        if (type === "modpack")
+            packView = view
+        else
+            otherView = view
+    }
     onTypeChanged: {
+        view = type === "modpack" ? packView : otherView
         categories = []
         loaders = loaders.filter(l => Discover.loadersFor(type).some(o => o.key === l))
         if (sort !== "relevance" && !browsing)

@@ -35,7 +35,7 @@ T.Popup {
             offset.y: 14
             radius: sheet.radius
             blur: 40
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.6 : 0.24)
+            color: Theme.alpha(Theme.obsidian, Theme.dark ? 0.6 : 0.24)
         }
         Rectangle {
             id: sheet

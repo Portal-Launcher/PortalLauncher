@@ -14,6 +14,15 @@ Item {
     property alias shown: shownModel
 
     readonly property int rowHeight: 112
+    // Modpacks are chosen by their pictures, so their grid is of covers.
+    readonly property bool covers: host.type === "modpack" && shape === "grid"
+    // A wide window gains columns rather than longer rows.
+    readonly property int across: covers ? Math.max(1, Math.floor((host.areaWidth + host.gap) / (300 + host.gap)))
+        : shape === "grid" ? host.columns
+        : host.areaWidth >= 1240 ? 2 : 1
+    readonly property real cellWidth: Math.floor((host.areaWidth + host.gap) / across)
+    readonly property real coverHeight: Math.round((cellWidth - host.gap) * 0.6)
+    readonly property string cellShape: covers ? "covers" : shape
 
     // What the list currently shows. It follows host.view only after the old rows
     // are gone, so a switch never builds a screenful of new rows in one frame.
@@ -80,8 +89,8 @@ Item {
         anchors.fill: parent
         visible: !host.showFront && !host.busy && !host.failed && !host.empty
         clip: true
-        cellWidth: area.shape === "grid" ? Math.floor((host.areaWidth + host.gap) / host.columns) : width
-        cellHeight: area.shape === "grid" ? 214 + host.gap : area.rowHeight
+        cellWidth: area.across > 1 ? area.cellWidth : width
+        cellHeight: area.covers ? area.coverHeight + host.gap : area.shape === "grid" ? 214 + host.gap : area.rowHeight
         topMargin: 2
         bottomMargin: 24
         model: shownModel
@@ -115,7 +124,7 @@ Item {
         }
 
         Keys.onPressed: event => {
-            const across = area.shape === "grid" ? host.columns : 1
+            const across = area.across
             const perPage = Math.max(1, Math.floor(height / cellHeight)) * across
             if (event.key === Qt.Key_Down) {
                 go(currentIndex < 0 ? 0 : currentIndex + across)
@@ -161,15 +170,15 @@ Item {
             // for the other shape until a row actually needs it.
             property string myShape: ""
 
-            Component.onCompleted: myShape = area.shape
-            GridView.onReused: myShape = area.shape
+            Component.onCompleted: myShape = area.cellShape
+            GridView.onReused: myShape = area.cellShape
 
             width: list.cellWidth
             height: list.cellHeight
 
             Loader {
                 active: cell.myShape === "list"
-                width: host.areaWidth
+                width: area.across > 1 ? cell.width - host.gap : host.areaWidth
                 height: cell.height
                 sourceComponent: DiscoverResultRow {
                     hit: cell.modelData
@@ -181,6 +190,22 @@ Item {
                         host.showProject(cell.modelData)
                     }
                     onInstallRequested: anchor => host.install(cell.modelData, anchor)
+                }
+            }
+            Loader {
+                active: cell.myShape === "covers"
+                width: cell.width - host.gap
+                height: area.coverHeight
+                sourceComponent: DiscoverFeatureCard {
+                    hit: cell.modelData
+                    compact: true
+                    current: cell.current
+                    onOpened: {
+                        list.currentIndex = cell.index
+                        host.showProject(cell.modelData)
+                    }
+                    onInstallRequested: anchor => host.install(cell.modelData, anchor)
+                    onInstanceRequested: id => host.openInstance(Library.byId(id))
                 }
             }
             Loader {
@@ -238,8 +263,19 @@ Item {
             clip: true
             spacing: host.view === "grid" ? host.gap : 8
 
+            // Covers stand in for covers.
             Repeater {
-                model: host.view === "grid" ? host.columns * 3 : 7
+                model: host.type === "modpack" && host.view === "grid" ? Math.max(1, Math.floor((host.areaWidth + host.gap) / (300 + host.gap))) * 3 : 0
+
+                Skeleton {
+                    readonly property real across: Math.max(1, Math.floor((host.areaWidth + host.gap) / (300 + host.gap)))
+                    width: Math.floor((host.areaWidth + host.gap) / across) - host.gap
+                    height: Math.round(width * 0.6)
+                    radius: Theme.radiusLg
+                }
+            }
+            Repeater {
+                model: host.type === "modpack" && host.view === "grid" ? 0 : host.view === "grid" ? host.columns * 3 : 7
 
                 Rectangle {
                     id: ghost

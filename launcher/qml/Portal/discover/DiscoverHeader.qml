@@ -106,7 +106,8 @@ Item {
             id: bar
             objectName: "discoverContext"
             radius: Theme.radiusLg
-            color: Theme.accentWash
+            // A step up from the page, outlined in the accent: colour as a line of light, not a fill.
+            color: Theme.raised
             border.width: 1
             border.color: Theme.accentLine
 

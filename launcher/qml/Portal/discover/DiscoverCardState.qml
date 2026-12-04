@@ -43,8 +43,13 @@ QtObject {
         case "failed": return qsTr("Retry")
         case "pick": return qsTr("Add to instance")
         case "blocked": return qsTr("Get files")
-        default: return qsTr("Install")
         }
+        // What the button takes: a pack names its version, a mod counts what comes along.
+        if (pack && plan && plan.versionNumber)
+            return qsTr("Install %1").arg(Util.versionLabel(plan.versionNumber))
+        if (!pack && requires.length > 0)
+            return requires.length === 1 ? qsTr("Install with 1 more") : qsTr("Install with %1 more").arg(requires.length)
+        return qsTr("Install")
     }
 
     // The line under the button: what else happens, or where things stand.
@@ -52,8 +57,9 @@ QtObject {
         const j = job
         switch (kind) {
         case "install":
+            // What a pack makes is said once above the results, not on every card.
             if (pack)
-                return qsTr("Creates a new instance")
+                return plan && plan.mcVersion ? (plan.loader ? qsTr("Minecraft %1, %2").arg(plan.mcVersion).arg(plan.loader) : qsTr("Minecraft %1").arg(plan.mcVersion)) : ""
             return requires.length > 0 ? qsTr("Also installs %1").arg(Util.names(requires)) : ""
         case "pick":
             if (justAdded && j)
