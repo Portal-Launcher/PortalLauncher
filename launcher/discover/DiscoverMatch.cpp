@@ -4,6 +4,8 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <cmath>
+#include <numeric>
 
 namespace Discovery {
 
@@ -246,17 +248,93 @@ QString normalisedName(const QString& text)
     return out;
 }
 
-void mergeHits(QVariantList& out, MergeState& state, const QList<QVariantMap>& modrinth, const QList<QVariantMap>& curseforge, const QString& sort)
+namespace {
+
+QStringList wordsOf(const QString& text)
+{
+    QStringList words;
+    QString word;
+    for (const QChar c : text) {
+        if (c.isLetterOrNumber()) {
+            word.append(c.toLower());
+        } else if (!word.isEmpty()) {
+            words.append(word);
+            word.clear();
+        }
+    }
+    if (!word.isEmpty())
+        words.append(word);
+    return words;
+}
+
+}  // namespace
+
+int titleMatch(const QString& title, const QString& query)
+{
+    const QString wanted = normalisedName(query);
+    const QString name = normalisedName(title);
+    if (wanted.isEmpty() || name.isEmpty())
+        return 0;
+    if (name == wanted)
+        return 100;
+    if (name.startsWith(wanted))
+        return 70;
+    const QStringList asked = wordsOf(query);
+    const QStringList have = wordsOf(title);
+    // The words in the order they were typed, side by side somewhere in the title.
+    for (qsizetype from = 0; from + asked.size() <= have.size(); from++) {
+        if (have.mid(from, asked.size()) == asked)
+            return 55;
+    }
+    if (std::all_of(asked.cbegin(), asked.cend(), [&have](const QString& w) { return have.contains(w); }))
+        return 40;
+    if (std::all_of(asked.cbegin(), asked.cend(), [&name](const QString& w) { return name.contains(w); }))
+        return 25;
+    return 0;
+}
+
+double relevanceScore(const QVariantMap& row, const QString& query, int place)
+{
+    // A thousand times the downloads is worth about as much as a title that starts
+    // with the words instead of only holding them.
+    const double downloads = std::max(0.0, row.value(QStringLiteral("downloads")).toDouble());
+    const double popularity = 7.0 * std::log10(downloads + 1.0);
+    const double siteOrder = std::max(0, 24 - 3 * place);
+    return titleMatch(row.value(QStringLiteral("title")).toString(), query) + popularity + siteOrder;
+}
+
+void mergeHits(QVariantList& out,
+               MergeState& state,
+               const QList<QVariantMap>& modrinth,
+               const QList<QVariantMap>& curseforge,
+               const QString& sort,
+               const QString& query)
 {
     QList<QVariantMap> rows;
     rows.reserve(modrinth.size() + curseforge.size());
     if (sort == QLatin1String("relevance") || sort.isEmpty()) {
+        QList<double> scores;
         const qsizetype longest = std::max(modrinth.size(), curseforge.size());
         for (qsizetype i = 0; i < longest; i++) {
-            if (i < modrinth.size())
+            if (i < modrinth.size()) {
                 rows.append(modrinth.at(i));
-            if (i < curseforge.size())
+                scores.append(relevanceScore(modrinth.at(i), query, static_cast<int>(i)));
+            }
+            if (i < curseforge.size()) {
                 rows.append(curseforge.at(i));
+                scores.append(relevanceScore(curseforge.at(i), query, static_cast<int>(i)));
+            }
+        }
+        // With nothing typed the sites' own orders are all there is to go on.
+        if (!normalisedName(query).isEmpty()) {
+            QList<qsizetype> order(rows.size());
+            std::iota(order.begin(), order.end(), 0);
+            std::stable_sort(order.begin(), order.end(), [&scores](qsizetype a, qsizetype b) { return scores.at(a) > scores.at(b); });
+            QList<QVariantMap> ranked;
+            ranked.reserve(rows.size());
+            for (const qsizetype at : std::as_const(order))
+                ranked.append(rows.at(at));
+            rows = ranked;
         }
     } else {
         rows = modrinth + curseforge;

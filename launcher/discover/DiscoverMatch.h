@@ -99,9 +99,23 @@ struct MergeState {
     QHash<QString, int> byName;  // normalised title -> row in the output
 };
 
-// Adds one page. `sort` decides how the two sites' rows are interleaved: the order
-// they came in for relevance, otherwise by the number the sort is about.
-void mergeHits(QVariantList& out, MergeState& state, const QList<QVariantMap>& modrinth, const QList<QVariantMap>& curseforge, const QString& sort);
+// Adds one page. `sort` decides how the two sites' rows are interleaved: for
+// relevance each site's own order, then lifted by how well the title answers
+// `query` and how many people use the project; otherwise by the number the sort is about.
+void mergeHits(QVariantList& out,
+               MergeState& state,
+               const QList<QVariantMap>& modrinth,
+               const QList<QVariantMap>& curseforge,
+               const QString& sort,
+               const QString& query = QString());
+
+// How well a title answers what was typed: 100 for the title itself, less for a
+// title that starts with it or holds all of its words, 0 for none of that.
+int titleMatch(const QString& title, const QString& query);
+
+// The score a result is ranked by when the sort is relevance. `place` is where its
+// own site put it, from 0.
+double relevanceScore(const QVariantMap& row, const QString& query, int place);
 
 QString normalisedName(const QString& text);
 

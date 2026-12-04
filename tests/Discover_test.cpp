@@ -225,6 +225,69 @@ class DiscoverTest : public QObject {
         QCOMPARE(out.size(), 3);
     }
 
+    void titleMatchGoesFromExactToNothing()
+    {
+        QCOMPARE(titleMatch("All the Mods", "all the mods"), 100);
+        QCOMPARE(titleMatch("All the Mods 10", "all the mods"), 70);
+        QCOMPARE(titleMatch("ATM10: All the Mods to the Sky", "all the mods"), 55);
+        QCOMPARE(titleMatch("All the MrCrayfish's Mods [FABRIC]", "all the mods"), 40);
+        QCOMPARE(titleMatch("Allthemodium", "the mod"), 25);
+        QCOMPARE(titleMatch("Sodium", "all the mods"), 0);
+        QCOMPARE(titleMatch("Sodium", ""), 0);
+    }
+
+    // What the sites gave for "all the mods" one day, cut down: Modrinth put a small
+    // mod first and CurseForge a long tail match. The packs people mean come first.
+    void searchPutsWhatWasMeantFirst()
+    {
+        QVariantList out;
+        MergeState state;
+        const QList<QVariantMap> modrinth = {
+            row("m1", "All the MrCrayfish's Mods [FABRIC]", "a", "modrinth", "atmc", 22500),
+            row("m2", "Allthemodium", "b", "modrinth", "allthemodium", 4100000),
+            row("m3", "All the Mods 9", "ATMTeam", "modrinth", "atm9", 1900000),
+        };
+        const QList<QVariantMap> flame = {
+            row("cf:1", "All the Mods Expanded", "c", "curseforge", "atme", 8000),
+            row("cf:2", "All the Mods 10", "ATMTeam", "curseforge", "atm10", 9800000),
+            row("cf:3", "ATM10: To the Sky", "ATMTeam", "curseforge", "atm10sky", 1200000),
+        };
+        mergeHits(out, state, modrinth, flame, "relevance", "all the mods");
+        QCOMPARE(out.size(), 6);
+        QCOMPARE(out.at(0).toMap().value("title").toString(), QString("All the Mods 10"));
+        QCOMPARE(out.at(1).toMap().value("title").toString(), QString("All the Mods 9"));
+        // Small projects whose names only hold the words come after the packs.
+        const auto at = [&out](const QString& title) {
+            for (qsizetype i = 0; i < out.size(); i++) {
+                if (out.at(i).toMap().value("title").toString() == title)
+                    return i;
+            }
+            return qsizetype(-1);
+        };
+        QVERIFY(at("All the MrCrayfish's Mods [FABRIC]") > at("All the Mods 9"));
+        QVERIFY(at("All the Mods Expanded") > at("All the Mods 9"));
+
+        // With nothing typed the sites' orders stand, side by side.
+        QVariantList plain;
+        MergeState fresh;
+        mergeHits(plain, fresh, modrinth, flame, "relevance");
+        QCOMPARE(plain.at(0).toMap().value("id").toString(), QString("m1"));
+        QCOMPARE(plain.at(1).toMap().value("id").toString(), QString("cf:1"));
+    }
+
+    void anExactTitleBeatsAPopularNeighbour()
+    {
+        QVariantList out;
+        MergeState state;
+        mergeHits(out, state, { row("a", "Sodium Extra", "x", "modrinth", "sodium-extra", 40000000), row("b", "Sodium", "y", "modrinth", "sodium", 90000000) }, {}, "relevance", "sodium");
+        QCOMPARE(out.at(0).toMap().value("id").toString(), QString("b"));
+        out.clear();
+        state = MergeState();
+        // A small project that is exactly the name still beats a big one that only starts with it.
+        mergeHits(out, state, { row("big", "Jade Addons", "x", "modrinth", "jade-addons", 5000000), row("small", "Jade", "y", "modrinth", "jade", 300000) }, {}, "relevance", "jade");
+        QCOMPARE(out.at(0).toMap().value("id").toString(), QString("small"));
+    }
+
     void sameNameByAnotherAuthorStaysSeparate()
     {
         QVariantList out;
