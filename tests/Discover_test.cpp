@@ -228,7 +228,9 @@ class DiscoverTest : public QObject {
     void titleMatchGoesFromExactToNothing()
     {
         QCOMPARE(titleMatch("All the Mods", "all the mods"), 100);
-        QCOMPARE(titleMatch("All the Mods 10", "all the mods"), 70);
+        QCOMPARE(titleMatch("All the Mods 10", "all the mods"), 69);
+        // The more a title adds after the words, the further it is from them.
+        QVERIFY(titleMatch("All the Mods 10: To the Sky ATM10SKY", "all the mods") < titleMatch("All the Mods 10 - ATM10", "all the mods"));
         QCOMPARE(titleMatch("ATM10: All the Mods to the Sky", "all the mods"), 55);
         QCOMPARE(titleMatch("All the MrCrayfish's Mods [FABRIC]", "all the mods"), 40);
         QCOMPARE(titleMatch("Allthemodium", "the mod"), 25);
@@ -273,6 +275,21 @@ class DiscoverTest : public QObject {
         mergeHits(plain, fresh, modrinth, flame, "relevance");
         QCOMPARE(plain.at(0).toMap().value("id").toString(), QString("m1"));
         QCOMPARE(plain.at(1).toMap().value("id").toString(), QString("cf:1"));
+    }
+
+    // CurseForge's own first answer for "all the mods" in December 2026, and the pack people mean fourth.
+    void theMainPackBeatsItsSpinOff()
+    {
+        QVariantList out;
+        MergeState state;
+        const QList<QVariantMap> flame = {
+            row("cf:1", "All the Mods 10: To the Sky ATM10SKY", "ATMTeam", "curseforge", "atm10sky", 3900000),
+            row("cf:2", "All the Mods: All the Magic - ATM", "ATMTeam", "curseforge", "atm-magic", 185000),
+            row("cf:3", "All the Mods 9 - To the Sky - atm9sky", "ATMTeam", "curseforge", "atm9sky", 3100000),
+            row("cf:4", "All the Mods 10 - ATM10", "ATMTeam", "curseforge", "atm10", 23400000),
+        };
+        mergeHits(out, state, {}, flame, "relevance", "all the mods");
+        QCOMPARE(out.at(0).toMap().value("id").toString(), QString("cf:4"));
     }
 
     void anExactTitleBeatsAPopularNeighbour()

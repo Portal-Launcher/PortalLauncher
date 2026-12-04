@@ -277,8 +277,9 @@ int titleMatch(const QString& title, const QString& query)
         return 0;
     if (name == wanted)
         return 100;
+    // A title that starts with the words: the less it adds to them, the closer it is.
     if (name.startsWith(wanted))
-        return 70;
+        return 70 - static_cast<int>(std::min<qsizetype>(15, (name.size() - wanted.size() + 1) / 2));
     const QStringList asked = wordsOf(query);
     const QStringList have = wordsOf(title);
     // The words in the order they were typed, side by side somewhere in the title.
@@ -295,11 +296,11 @@ int titleMatch(const QString& title, const QString& query)
 
 double relevanceScore(const QVariantMap& row, const QString& query, int place)
 {
-    // A thousand times the downloads is worth about as much as a title that starts
-    // with the words instead of only holding them.
+    // Ten times the downloads is worth ten points. Each site's own order only
+    // settles what is close.
     const double downloads = std::max(0.0, row.value(QStringLiteral("downloads")).toDouble());
-    const double popularity = 7.0 * std::log10(downloads + 1.0);
-    const double siteOrder = std::max(0, 24 - 3 * place);
+    const double popularity = 10.0 * std::log10(downloads + 1.0);
+    const double siteOrder = std::max(0, 12 - 2 * place);
     return titleMatch(row.value(QStringLiteral("title")).toString(), query) + popularity + siteOrder;
 }
 
