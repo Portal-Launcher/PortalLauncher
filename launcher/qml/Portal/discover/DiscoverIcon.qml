@@ -28,7 +28,7 @@ Item {
         visible: !tile.glyph
         radius: tile.corner
         // Icons are drawn for a dark ground, in either theme.
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.86)
+        color: Theme.plate
         border.width: 1
         border.color: Theme.line
     }

@@ -424,7 +424,7 @@ Item {
             Link {
                 visible: panel.item !== null && panel.item.homepage.length > 0
                 text: panel.item && panel.item.source === "modrinth" ? qsTr("Modrinth page") : panel.item && panel.item.source === "curseforge" ? qsTr("CurseForge page") : qsTr("Project page")
-                onClicked: App.openExternal(panel.item.homepage)
+                onClicked: Discover.openInstalled(panel.content && panel.content.instance ? panel.content.instance.instanceId : "", panel.item.fileName, panel.item.homepage)
             }
             Link {
                 visible: panel.item !== null && panel.item.website.length > 0 && panel.item.website !== panel.item.homepage

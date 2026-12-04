@@ -17,11 +17,23 @@ Column {
         height: 34
 
         Label {
+            id: countLabel
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - tools.width - 16
+            width: Math.min(implicitWidth, parent.width - tools.width - 16)
             text: host.busy ? qsTr("Searching %1").arg(host.sourceText) : host.failed ? "" : Format.count(Discover.total, qsTr("1 result"), qsTr("%1 results")) + (host.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(host.appliedQuery) : "")
             role: "strong"
             color: host.busy ? Theme.textDim : Theme.text
+        }
+        // Said once here instead of under every card.
+        Label {
+            anchors.left: countLabel.right
+            anchors.leftMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, parent.width - tools.width - countLabel.width - 44)
+            visible: host.type === "modpack" && !host.busy && !host.failed
+            text: qsTr("Each pack installs as an instance of its own")
+            role: "meta"
+            color: Theme.textDim
         }
 
         Row {

@@ -113,6 +113,10 @@ struct Discover::Run {
     QEventLoop* waiting = nullptr;
     QList<BlockedMod>* blockedMods = nullptr;
     QString hashType;
+
+    // A pack update: the version the instance is leaving, for the way back.
+    QString fromId;
+    QString fromName;
 };
 
 // ---- the list ----
@@ -247,6 +251,34 @@ QObject* Discover::updatePack(const QString& projectId, const QString& versionId
     run->instanceId = item->instanceId();
     run->versionId = versionId;
     run->type = QStringLiteral("modpack");
+    run->fromId = item->instance()->getManagedPackVersionID();
+    run->fromName = item->instance()->getManagedPackVersionName();
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+// The same update as above, to the version written down by the last one.
+QObject* Discover::rollback(const QString& projectId)
+{
+    const QVariantMap back = packBack(projectId);
+    const InstanceItem* item = packInstance(projectId);
+    if (back.isEmpty() || !item)
+        return nullptr;
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        if (job->projectId() == projectId && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+            return job;
+    }
+    DiscoverJob* job = makeJob(projectId, QStringLiteral("rollback"), item->instanceId(), m_hits.value(projectId).value(QStringLiteral("title")).toString(), QStringLiteral("modpack"));
+    job->setVersion(back.value(QStringLiteral("versionId")).toString(), back.value(QStringLiteral("version")).toString());
+    job->setFromVersion(back.value(QStringLiteral("from")).toString());
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = projectId;
+    run->instanceId = item->instanceId();
+    run->versionId = back.value(QStringLiteral("versionId")).toString();
+    run->type = QStringLiteral("modpack");
     m_runs.insert(job, run);
     changed();
     pump();
@@ -323,7 +355,10 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
     job->setPhase(QStringLiteral("failed"));
     changed();
     emit installFailed(job);
-    m_app->toastAction(QStringLiteral("error"), job->kind() == QLatin1String("update") ? tr("%1 did not update").arg(job->title()) : tr("%1 did not install").arg(job->title()), reason,
+    const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
+                             : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
+                                                                         : tr("%1 did not install").arg(job->title());
+    m_app->toastAction(QStringLiteral("error"), headline, reason,
                        tr("Retry"), QStringLiteral("discover.retry:") + job->jobId());
     pump();
 }
@@ -341,6 +376,9 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);
     if (job->kind() == QLatin1String("update")) {
         title = tr("%1 updated to %2").arg(job->title(), job->versionNumber());
+        detail = where;
+    } else if (job->kind() == QLatin1String("rollback")) {
+        title = tr("%1 is back on %2").arg(job->title(), job->versionNumber());
         detail = where;
     } else if (job->type() == QLatin1String("modpack")) {
         detail = tr("A new instance, %1, is in your library").arg(where);
@@ -957,7 +995,7 @@ void Discover::startPack(const std::shared_ptr<Run>& run)
 void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& resolved)
 {
     DiscoverJob* job = run->job;
-    const bool update = job->kind() == QLatin1String("update");
+    const bool update = job->kind() == QLatin1String("update") || job->kind() == QLatin1String("rollback");
     const QString number = resolved.version.row.value(QStringLiteral("number")).toString();
     job->setVersion(resolved.version.row.value(QStringLiteral("id")).toString(), number);
 
@@ -1039,6 +1077,18 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         BaseInstance* made = APPLICATION->instances()->getInstanceById(id);
         job->setInstance(id, item ? item->name() : made ? made->name() : job->title());
         m_packPlans.clear();
+        // An update writes down where it came from; going back uses that up.
+        const QString backFile = packBackFile(made);
+        if (job->kind() == QLatin1String("rollback")) {
+            QFile::remove(backFile);
+        } else if (update && !backFile.isEmpty() && !run->fromId.isEmpty() && run->fromId != made->getManagedPackVersionID()) {
+            const QJsonObject back{ { "project", run->key }, { "versionId", run->fromId }, { "version", run->fromName } };
+            try {
+                FS::write(backFile, QJsonDocument(back).toJson(QJsonDocument::Compact));
+            } catch (const std::exception&) {
+                // Only the way back is lost; the update itself went through.
+            }
+        }
         finishJob(job, update ? tr("Updated") : tr("Installed"));
     });
     connect(staged, &Task::failed, this, [this, run, job](QString reason) {
@@ -1228,6 +1278,19 @@ void Discover::lab(const QVariantMap& command)
                 dismiss(job);
             else
                 cancel(job);
+        }
+    } else if (op == QLatin1String("packBack")) {
+        // As if the pack had been updated from this version, so the way back shows without a real update.
+        const QString key = command.value(QStringLiteral("project")).toString();
+        if (const InstanceItem* item = packInstance(key)) {
+            const QJsonObject back{ { "project", key },
+                                    { "versionId", command.value(QStringLiteral("versionId")).toString() },
+                                    { "version", command.value(QStringLiteral("version")).toString() } };
+            try {
+                FS::write(packBackFile(item->instance()), QJsonDocument(back).toJson(QJsonDocument::Compact));
+            } catch (const std::exception&) {
+            }
+            bump();
         }
     } else if (op == QLatin1String("mark")) {
         qInfo().noquote() << "MARK" << command.value(QStringLiteral("label")).toString();

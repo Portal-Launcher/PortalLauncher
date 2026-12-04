@@ -25,7 +25,9 @@ ListView {
     readonly property var shelves: Discover.front
     readonly property bool loading: Discover.frontState === "loading" || Discover.frontState === "idle"
     readonly property real usable: width - rightGutter
-    readonly property int columns: usable >= 960 ? 3 : usable >= 540 ? 2 : 1
+    // A wide window gains columns, not wider cards.
+    readonly property int columns: usable >= 1360 ? 4 : usable >= 960 ? 3 : usable >= 540 ? 2 : 1
+    readonly property int perShelf: columns >= 2 ? columns * 2 : 4
     readonly property real cardWidth: Math.floor((usable - (columns - 1) * 12) / columns)
     readonly property real featureWidth: Math.round(Math.max(300, Math.min(480, (usable - 16) / 1.62)))
     readonly property real featureHeight: Math.round(featureWidth * 9 / 16)
@@ -92,7 +94,8 @@ ListView {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Featured modpacks")
-                role: "heading"
+                role: "display"
+                font.pixelSize: 26
             }
             Row {
                 anchors.right: parent.right
@@ -199,7 +202,8 @@ ListView {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - more.width - 16)
                 text: shelf.section ? shelf.section.title : ""
-                role: "heading"
+                role: "display"
+                font.pixelSize: 24
             }
             Label {
                 anchors.left: shelfTitle.right
@@ -228,7 +232,7 @@ ListView {
             spacing: 12
 
             Repeater {
-                model: shelf.section ? shelf.section.items.length : front.columns * 2
+                model: shelf.section ? Math.min(shelf.section.items.length, front.perShelf) : front.columns * 2
 
                 Item {
                     id: slot

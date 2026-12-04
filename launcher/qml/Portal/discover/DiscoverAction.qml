@@ -12,6 +12,12 @@ Item {
     property int buttonWidth: 150
     property bool alignRight: true
     property int captionLines: 2
+    // Sitting on a picture under a scrim: the words take the picture's ink.
+    property bool onArt: false
+    // The button's words, when the place it sits in has a better way to say them.
+    property string buttonText: card ? card.buttonText : ""
+    readonly property color ink: onArt ? Theme.onArt : Theme.text
+    readonly property color inkDim: onArt ? Theme.alpha(Theme.onArt, 0.74) : Theme.textDim
 
     signal installRequested(Item anchor)
     signal openInstanceRequested(string instanceId)
@@ -34,7 +40,7 @@ Item {
         variant: action.emphasized && action.kind !== "failed" ? "primary" : "secondary"
         iconName: action.kind === "update" ? "arrow-up" : action.kind === "failed" ? "rotate-ccw" : action.kind === "pick" ? "plus" : action.kind === "blocked" ? "external-link" : "download"
         trailingIconName: action.kind === "pick" ? "chevron-down" : ""
-        text: action.card ? action.card.buttonText : ""
+        text: action.buttonText
         onClicked: {
             if (action.kind === "failed")
                 Discover.retry(action.card.job)
@@ -54,14 +60,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: action.kind === "installed" ? "circle-check" : action.kind === "queued" ? "clock" : "circle-slash"
             size: 15
-            color: action.kind === "installed" ? Theme.positive : Theme.textDim
+            color: action.kind === "installed" ? Theme.positive : action.inkDim
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, action.width - 24 - (cancel.active ? 30 : 0))
             text: action.card ? action.card.statusText : ""
             role: "strong"
-            color: action.kind === "installed" ? Theme.text : Theme.textMuted
+            color: action.kind === "installed" || action.onArt ? action.ink : Theme.textMuted
         }
     }
 
@@ -75,6 +81,7 @@ Item {
             width: parent.width - percent.width - 8
             text: action.card ? action.card.statusText : ""
             role: "strong"
+            color: action.ink
         }
         Label {
             id: percent
@@ -83,7 +90,7 @@ Item {
             text: qsTr("%1%").arg(Math.round((action.card ? action.card.progress : 0) * 100))
             role: "small"
             tabular: true
-            color: Theme.textMuted
+            color: action.onArt ? action.inkDim : Theme.textMuted
         }
         ProgressBar {
             anchors.bottom: parent.bottom
@@ -119,6 +126,6 @@ Item {
         font.weight: Font.Normal
         wrapMode: Text.WordWrap
         maximumLineCount: action.captionLines
-        color: action.kind === "failed" ? Theme.danger : action.kind === "pick" && action.card && (action.card.ownedCount > 0 || action.card.justAdded) ? Theme.accentText : Theme.textDim
+        color: action.kind === "failed" ? Theme.danger : action.kind === "pick" && action.card && (action.card.ownedCount > 0 || action.card.justAdded) ? Theme.accentText : action.inkDim
     }
 }

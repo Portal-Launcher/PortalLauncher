@@ -46,7 +46,8 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QString dataset READ dataset CONSTANT)
     // The sites do not say how many results each category would have, so the page does not count.
     Q_PROPERTY(bool hasFacetCounts READ hasFacetCounts CONSTANT)
-    // Pack updates can be reviewed and run, but the launcher keeps no copy to go back to.
+    // After a pack update the version it had before is remembered, and going back to it
+    // runs the same update the other way.
     Q_PROPERTY(bool canRollBack READ canRollBack CONSTANT)
 
     Q_PROPERTY(QString searchState READ searchState NOTIFY searchChanged)
@@ -92,7 +93,7 @@ class Discover : public QObject, public Discovery::Prompts {
     QStringList gameVersions() const { return m_gameVersions; }
     QString dataset() const { return QStringLiteral("real"); }
     bool hasFacetCounts() const { return false; }
-    bool canRollBack() const { return false; }
+    bool canRollBack() const { return true; }
 
     QString searchState() const { return m_searchState; }
     QString searchError() const { return m_searchError; }
@@ -149,6 +150,16 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_INVOKABLE QVariantMap canRollback(const QString& projectId) const;
     Q_INVOKABLE QObject* updatePack(const QString& projectId, const QString& versionId);
     Q_INVOKABLE QObject* rollback(const QString& projectId);
+
+    // What a modpack version holds, as Modrinth lists it: { state, versionNumber,
+    // count, items: [{ id, title, icon, type, summary }] }. state is "none" when the
+    // site does not say (CurseForge, or an older pack), else "loading", "ready" or
+    // "error"; `revision` moves when it changes. An empty version id means the one
+    // an install would take.
+    Q_INVOKABLE QVariantMap packContents(const QString& projectId, const QString& versionId);
+    // Opens Discover on the project an installed file came from, with its instance
+    // as the place installs go; the web page when the file cannot be traced.
+    Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);
 
     Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId);
     Q_INVOKABLE void skipFile(QObject* job, const QString& fileId);
@@ -319,6 +330,11 @@ class Discover : public QObject, public Discovery::Prompts {
     void changed();
     std::shared_ptr<Run> runOf(QObject* job) const;
     void askPackPlan(const QString& key, const QString& fromId, const QString& toId);
+    QVariantMap packVersionRow(const QString& key, const QString& versionId) const;
+    void askPackContents(const QString& contentsKey, const QStringList& ids);
+    // Where the version a pack had before its last update is written down, in the instance's own folder.
+    static QString packBackFile(const BaseInstance* instance);
+    QVariantMap packBack(const QString& key) const;
 
     Library* m_library;
     App* m_app;
@@ -363,6 +379,13 @@ class Discover : public QObject, public Discovery::Prompts {
     QHash<QString, QVariantMap> m_hits;
     QHash<QString, QString> m_titles;
     QHash<QString, PackPlan> m_packPlans;
+    struct PackContents {
+        bool ready = false;
+        bool failed = false;
+        QStringList ids;
+    };
+    // "project|version" -> what that pack version holds
+    QHash<QString, PackContents> m_packContents;
 
     // instances
     QHash<QString, Content> m_content;

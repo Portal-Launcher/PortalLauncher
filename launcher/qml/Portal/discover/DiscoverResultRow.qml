@@ -134,8 +134,7 @@ Item {
             }
             Label {
                 text: row.hit ? Util.shortCount(row.hit.downloads) : ""
-                role: "small"
-                tabular: true
+                role: "meta"
                 color: Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -152,8 +151,7 @@ Item {
             }
             Label {
                 text: row.hit ? Util.shortCount(row.hit.follows) : ""
-                role: "small"
-                tabular: true
+                role: "meta"
                 color: Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -169,7 +167,7 @@ Item {
             }
             Label {
                 text: row.hit ? Format.ago(row.hit.updated) : ""
-                role: "small"
+                role: "meta"
                 color: Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -207,6 +205,8 @@ Item {
         width: row.actionWidth
         buttonWidth: row.actionWidth < 180 ? 142 : 150
         card: card
+        // A pack's version is named on its own page; a row keeps the button short.
+        buttonText: card.kind === "install" && card.pack ? qsTr("Install") : card.buttonText
         emphasized: row.hot || row.current
         onInstallRequested: anchor => row.installRequested(anchor)
     }

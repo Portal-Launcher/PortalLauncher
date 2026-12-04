@@ -6,7 +6,9 @@ import "DiscoverUtil.js" as Util
 
 // One project: who made it, what it does, what installing it will do, and its
 // pictures, versions and changelog. The header comes from what the search
-// already knew, so the page opens at once and fills in behind it.
+// already knew, so the page opens at once and fills in behind it. A project
+// with a picture of its own opens on that picture, the way an instance opens on
+// its cover.
 FocusScope {
     id: view
 
@@ -27,17 +29,31 @@ FocusScope {
     readonly property bool missing: Discover.projectError === "missing"
     readonly property int gutter: host.gutter
     readonly property bool narrow: width < 900
-    readonly property real actionWidth: narrow ? 200 : 232
-    readonly property var rollback: hit ? Discover.canRollback(hit.id) : ({ available: false })
+    readonly property real actionWidth: narrow ? 200 : 240
+    readonly property var rollback: hit && Discover.revision >= 0 ? Discover.canRollback(hit.id) : ({ available: false })
     readonly property bool pack: hit !== null && hit.type === "modpack"
+    readonly property bool art: hit !== null && hit.cover !== "" && !bare
+    // What a modpack holds, when its site says.
+    readonly property var contents: ready && pack && Discover.revision >= 0 ? Discover.packContents(hit.id, "") : ({ state: "none", count: 0 })
+    // Plain values, so the tabs are only rebuilt when these really change.
+    readonly property bool hasContents: contents.state !== "none"
+    readonly property int contentsCount: contents.count
+
+    // A tab the page does not offer (a CurseForge pack has no contents) shows the description.
+    readonly property string shownTab: project === null || tabList.some(t => t.key === tab) ? tab : "description"
 
     readonly property var tabList: {
         const p = project
         const out = [{ key: "description", label: qsTr("Description"), icon: "file-text" }]
+        if (hasContents)
+            out.push({ key: "contents", label: qsTr("Contents"), icon: "boxes", count: contentsCount })
         if (!p || p.gallery.length > 0)
             out.push({ key: "gallery", label: qsTr("Gallery"), icon: "images", count: p ? p.gallery.length : undefined })
         out.push({ key: "versions", label: qsTr("Versions"), icon: "tag", count: p ? p.versions.length : undefined })
         out.push({ key: "changelog", label: qsTr("Changelog"), icon: "scroll-text" })
+        // In a narrow window the facts beside the description get a tab of their own.
+        if (narrow)
+            out.push({ key: "details", label: qsTr("Details"), icon: "info" })
         return out
     }
 
@@ -62,7 +78,7 @@ FocusScope {
         Qt.callLater(load)
     }
     onTabListChanged: {
-        if (!tabList.some(t => t.key === tab))
+        if (!tabList.some(t => t.key === tab) && project !== null)
             tab = "description"
     }
 
@@ -120,7 +136,7 @@ FocusScope {
         height: 36
         width: Math.min(pillRow.implicitWidth + 16, view.width - crumbs.x - crumbs.width - view.gutter - 20)
         radius: Theme.radiusLg
-        color: Theme.accentWash
+        color: Theme.raised
         border.width: 1
         border.color: Theme.accentLine
 
@@ -207,12 +223,51 @@ FocusScope {
         Skeleton { width: 220; height: 14 }
     }
 
+    // The project's own picture, carried the way the instance banner carries a cover.
+    Item {
+        id: banner
+        objectName: "projectBanner"
+        visible: view.art
+        x: view.gutter
+        y: 58
+        width: view.width - view.gutter * 2
+        height: view.art ? Math.round(Math.max(210, Math.min(300, width * 0.25))) : 0
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.radiusLg
+            color: Theme.obsidian
+        }
+        Cover {
+            anchors.fill: parent
+            source: view.art ? view.hit.cover : ""
+            placeholder: Theme.obsidian
+            decodeSize: Qt.size(1600, 900)
+            scrim: 0.94
+            // At full strength by the line the name stands on.
+            scrimFrom: 0.12
+            scrimTo: 0.82
+            fade: true
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.radiusLg
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.line
+        }
+    }
+
+    // Who it is: on the picture when there is one, beside the icon otherwise.
+    readonly property real identityLeft: view.art ? banner.x + 20 + 64 + 18 : view.gutter + 92
+    readonly property real identityBottom: view.art ? banner.y + banner.height - 20 : 0
+
     DiscoverIcon {
         id: icon
         visible: view.hit !== null
-        x: view.gutter
-        y: 60
-        size: 72
+        x: view.art ? banner.x + 20 : view.gutter
+        y: view.art ? view.identityBottom - size - 2 : 60
+        size: view.art ? 64 : 72
         source: view.hit ? view.hit.icon : ""
         name: view.hit ? view.hit.title : ""
     }
@@ -220,19 +275,23 @@ FocusScope {
     Column {
         id: identity
         visible: !view.bare
-        x: view.gutter + 92
-        y: 56
-        width: view.width - x - view.gutter - view.actionWidth - 24
+        x: view.identityLeft
+        y: view.art ? view.identityBottom - height : 56
+        width: view.width - x - view.gutter - view.actionWidth - (view.art ? 44 : 24)
         spacing: 6
+
+        readonly property color ink: view.art ? Theme.onArt : Theme.text
+        readonly property color inkSoft: view.art ? Theme.alpha(Theme.onArt, 0.78) : Theme.textMuted
 
         Label {
             width: parent.width
             text: view.hit ? view.hit.title : ""
             role: "display"
-            font.pixelSize: view.narrow ? 26 : 30
+            font.pixelSize: view.art ? (view.narrow ? 30 : 42) : view.narrow ? 26 : 30
+            color: identity.ink
             wrapMode: Text.WordWrap
             maximumLineCount: 2
-            lineHeight: 1.05
+            lineHeight: 1.0
         }
         Row {
             spacing: 10
@@ -241,7 +300,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: view.hit ? qsTr("by %1").arg(view.hit.author) : ""
-                color: Theme.textMuted
+                color: identity.inkSoft
             }
             DiscoverSourceMark {
                 anchors.verticalCenter: parent.verticalCenter
@@ -249,6 +308,7 @@ FocusScope {
                 alsoOn: view.hit ? view.hit.alsoOn : ""
                 size: 14
                 labelled: true
+                labelColor: view.art ? identity.inkSoft : Theme.textDim
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -259,7 +319,8 @@ FocusScope {
                 text: {
                     if (!view.hit)
                         return ""
-                    return view.hit.loaders.map(l => "<font color=\"" + Theme.loaderColor(l) + "\">" + Discover.loaderLabel(l) + "</font>").join("&nbsp;&nbsp; ")
+                    // On a picture the loaders take its ink, so they read on any art.
+                    return view.hit.loaders.map(l => "<font color=\"" + (view.art ? identity.inkSoft : Theme.loaderColor(l)) + "\">" + Discover.loaderLabel(l) + "</font>").join("&nbsp;&nbsp; ")
                 }
             }
         }
@@ -271,28 +332,28 @@ FocusScope {
             Row {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "download"; size: 13; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit ? Util.shortCount(view.hit.downloads) : ""; role: "small"; tabular: true; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "download"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: view.hit ? Util.shortCount(view.hit.downloads) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
                 visible: view.hit !== null && view.hit.follows >= 0
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "heart"; size: 13; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit && view.hit.follows >= 0 ? Util.shortCount(view.hit.follows) : ""; role: "small"; tabular: true; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "heart"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: view.hit && view.hit.follows >= 0 ? Util.shortCount(view.hit.follows) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "history"; size: 13; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit ? qsTr("Updated %1").arg(Format.ago(view.hit.updated).toLowerCase()) : ""; role: "small"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "history"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: view.hit ? qsTr("Updated %1").arg(Format.ago(view.hit.updated).toLowerCase()) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
-                visible: view.pack && view.hit !== null && view.hit.modCount > 0
+                visible: view.contents.count > 0
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "puzzle"; size: 13; color: Theme.textDim; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit ? Format.count(view.hit.modCount, qsTr("1 mod"), qsTr("%1 mods")) : ""; role: "small"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: "boxes"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: Format.count(view.contents.count, qsTr("1 project inside"), qsTr("%1 projects inside")); role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }
@@ -301,20 +362,11 @@ FocusScope {
     Column {
         id: actions
         visible: view.hit !== null
-        x: view.width - view.gutter - view.actionWidth
-        y: 62
+        x: view.art ? banner.x + banner.width - 20 - view.actionWidth : view.width - view.gutter - view.actionWidth
+        y: view.art ? view.identityBottom - height : 62
         width: view.actionWidth
         spacing: 8
 
-        DiscoverAction {
-            objectName: "projectAction"
-            width: parent.width
-            buttonWidth: parent.width
-            card: card
-            emphasized: true
-            captionLines: 3
-            onInstallRequested: anchor => view.host.install(view.hit, anchor)
-        }
         Button {
             objectName: "projectOpenInstance"
             visible: view.pack && (card.kind === "installed" || card.kind === "update")
@@ -327,14 +379,26 @@ FocusScope {
             objectName: "projectRollback"
             visible: view.pack && view.rollback.available && card.kind !== "working"
             width: parent.width
-            variant: "ghost"
+            variant: view.art ? "secondary" : "ghost"
             iconName: "undo-2"
-            text: qsTr("Roll back to %1").arg(view.rollback.version ? Util.versionLabel(view.rollback.version) : "")
+            text: qsTr("Back to %1").arg(view.rollback.version ? Util.versionLabel(view.rollback.version) : "")
+            tip: qsTr("The version it had before its last update")
             onClicked: view.host.openUpdate(view.hit, "", "rollback")
+        }
+        DiscoverAction {
+            objectName: "projectAction"
+            width: parent.width
+            buttonWidth: parent.width
+            card: card
+            emphasized: true
+            captionLines: 3
+            onArt: view.art
+            onInstallRequested: anchor => view.host.install(view.hit, anchor)
         }
     }
 
-    readonly property real headBottom: Math.max(icon.y + icon.height, identity.y + identity.height, actions.y + actions.height) + 16
+    readonly property real headBottom: view.art ? banner.y + banner.height + 10
+        : Math.max(icon.y + icon.height, identity.y + identity.height, actions.y + actions.height) + 16
 
     Tabs {
         id: tabs
@@ -359,7 +423,8 @@ FocusScope {
         height: view.height - y
         asynchronous: true
         visible: !view.failed
-        sourceComponent: view.tab === "gallery" ? galleryTab : view.tab === "versions" ? versionsTab : view.tab === "changelog" ? changelogTab : descriptionTab
+        sourceComponent: view.shownTab === "gallery" ? galleryTab : view.shownTab === "versions" ? versionsTab : view.shownTab === "changelog" ? changelogTab
+            : view.shownTab === "contents" ? contentsTab : view.shownTab === "details" ? detailsTab : descriptionTab
     }
 
     Component {
@@ -368,7 +433,19 @@ FocusScope {
             hit: view.hit
             project: view.project
             gutter: view.gutter
+            showSide: !view.narrow
+            contextId: view.host.contextId
             onImageClicked: url => lightbox.show([{ url: url, title: "", description: "" }], 0)
+            onProjectRequested: id => view.host.showProject(id)
+        }
+    }
+    Component {
+        id: contentsTab
+        DiscoverContents {
+            host: view.host
+            hit: view.hit
+            contents: view.contents
+            gutter: view.gutter
         }
     }
     Component {
@@ -393,6 +470,31 @@ FocusScope {
         DiscoverChangelog {
             project: view.project
             gutter: view.gutter
+        }
+    }
+    Component {
+        id: detailsTab
+        Flickable {
+            id: details
+            contentWidth: width
+            contentHeight: facts.height + 40
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            SmoothWheel {
+                flickable: details
+            }
+
+            DiscoverProjectSide {
+                id: facts
+                x: view.gutter
+                y: 4
+                width: Math.min(520, view.width - view.gutter * 2)
+                hit: view.hit
+                project: view.project
+                contextId: view.host.contextId
+                onProjectRequested: id => view.host.showProject(id)
+            }
         }
     }
 

@@ -42,7 +42,7 @@ T.Popup {
     }
 
     T.Overlay.modal: Rectangle {
-        color: Qt.rgba(0.02, 0.015, 0.04, 0.92)
+        color: Theme.alpha(Theme.obsidian, 0.94)
     }
 
     background: Item {}
@@ -103,14 +103,14 @@ T.Popup {
                 horizontalAlignment: Text.AlignHCenter
                 text: box.current ? box.current.title : ""
                 role: "title"
-                color: "#ffffff"
+                color: Theme.onArt
             }
             Label {
                 visible: text.length > 0
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: box.current ? box.current.description : ""
-                color: Qt.rgba(1, 1, 1, 0.7)
+                color: Theme.alpha(Theme.onArt, 0.7)
             }
         }
 
@@ -120,7 +120,7 @@ T.Popup {
             text: box.items.length > 1 ? qsTr("%1 of %2").arg(box.index + 1).arg(box.items.length) : ""
             role: "meta"
             tabular: true
-            color: Qt.rgba(1, 1, 1, 0.7)
+            color: Theme.alpha(Theme.onArt, 0.7)
         }
 
         IconButton {
@@ -130,7 +130,7 @@ T.Popup {
             anchors.margins: 20
             onImage: true
             iconName: "x"
-            iconColor: "#ffffff"
+            iconColor: Theme.onArt
             tip: qsTr("Close")
             shortcut: "Esc"
             onClicked: box.close()
@@ -144,7 +144,7 @@ T.Popup {
             extent: 44
             onImage: true
             iconName: "chevron-left"
-            iconColor: "#ffffff"
+            iconColor: Theme.onArt
             tip: qsTr("Previous picture")
             onClicked: box.step(-1)
         }
@@ -157,7 +157,7 @@ T.Popup {
             extent: 44
             onImage: true
             iconName: "chevron-right"
-            iconColor: "#ffffff"
+            iconColor: Theme.onArt
             tip: qsTr("Next picture")
             onClicked: box.step(1)
         }

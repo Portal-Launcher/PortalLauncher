@@ -102,7 +102,7 @@ Dialog {
         case "review": return plan ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : ""
         case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
         case "working": return hit ? hit.title : ""
-        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. The version it had before is kept, in case something is wrong.") : qsTr("The instance is up to date.")
+        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, its page can take it back to %1.").arg(j.fromVersion) : qsTr("The instance is up to date.")
         case "rolledBack": return qsTr("The instance is as it was. Your worlds and your own mods were not touched.")
         case "failed": return j.error
         }

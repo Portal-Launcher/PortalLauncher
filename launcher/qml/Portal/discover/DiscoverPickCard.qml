@@ -149,7 +149,7 @@ Item {
             size: "sm"
             focusPolicy: Qt.NoFocus
             variant: pick.hot && card.kind !== "failed" ? "primary" : "secondary"
-            text: card.kind === "pick" ? qsTr("Add") : card.buttonText
+            text: card.kind === "pick" ? qsTr("Add") : card.kind === "install" && card.pack ? qsTr("Install") : card.buttonText
             tip: card.kind === "failed" ? card.caption : card.kind === "pick" ? qsTr("Choose an instance") : card.caption
             onClicked: pick.act()
         }

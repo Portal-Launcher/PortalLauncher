@@ -4,21 +4,28 @@ import Portal.Backend
 import "../Format.js" as Format
 import "DiscoverUtil.js" as Util
 
-// A featured modpack on the front page: cover art edge to edge, with the
-// name and the install action sitting on it.
+// A modpack as its picture: the pack's own art edge to edge, with the name and
+// the install action sitting on it. The front page's featured rail and the
+// modpack grid are both made of these. A pack with no picture gets its icon on
+// obsidian instead of an empty box.
 Item {
     id: feature
 
     property var hit: null
+    // A card in the grid rather than on the rail: smaller type, one line of summary.
+    property bool compact: false
+    property bool current: false
 
     signal opened()
     signal installRequested(Item anchor)
     signal instanceRequested(string instanceId)
 
-    readonly property bool hot: hover.hovered || activeFocus
-    readonly property color ink: "#ffffff"
+    readonly property bool hot: hover.hovered || activeFocus || current
+    readonly property bool hasArt: hit !== null && hit.cover !== ""
+    readonly property color ink: Theme.onArt
+    readonly property color inkSoft: Theme.alpha(Theme.onArt, 0.8)
 
-    activeFocusOnTab: true
+    activeFocusOnTab: !compact
 
     Accessible.role: Accessible.Button
     Accessible.name: hit ? hit.title : ""
@@ -48,14 +55,34 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
 
+    // No picture: the pack's icon, large, on the obsidian every cover stands on.
+    Rectangle {
+        anchors.fill: parent
+        visible: !feature.hasArt
+        radius: Theme.radiusLg
+        color: Theme.obsidian
+    }
+    DiscoverIcon {
+        id: bigIcon
+        visible: !feature.hasArt
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        y: 18
+        size: Math.round(parent.height * 0.34)
+        source: feature.hit ? feature.hit.icon : ""
+        name: feature.hit ? feature.hit.title : ""
+    }
+
     Cover {
         id: art
         anchors.fill: parent
+        visible: feature.hasArt
         source: feature.hit ? feature.hit.cover : ""
-        pixelated: true
-        decodeSize: Qt.size(384, 216)
-        zoom: feature.hot ? 1.05 : 1.0
-        scrim: 0.9
+        placeholder: Theme.obsidian
+        decodeSize: feature.compact ? Qt.size(640, 360) : Qt.size(960, 540)
+        zoom: feature.hot ? 1.04 : 1.0
+        scrim: 0.92
+        scrimFrom: feature.compact ? 0.2 : 0.3
         dim: feature.hot ? 0.0 : 0.08
 
         Behavior on zoom {
@@ -84,7 +111,7 @@ Item {
         width: origin.width + 16
         height: 24
         radius: 6
-        color: Qt.rgba(0.03, 0.02, 0.06, 0.78)
+        color: Theme.alpha(Theme.obsidian, 0.78)
 
         DiscoverSourceMark {
             id: origin
@@ -92,8 +119,27 @@ Item {
             source: feature.hit ? feature.hit.source : ""
             alsoOn: feature.hit ? feature.hit.alsoOn : ""
             size: 13
-            labelled: true
+            labelled: !feature.compact
             labelColor: feature.ink
+        }
+    }
+    // Already in the library, top right.
+    Rectangle {
+        visible: card.kind === "installed" || card.kind === "update"
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        y: 12
+        width: owned.implicitWidth + 16
+        height: 24
+        radius: 6
+        color: Theme.alpha(Theme.obsidian, 0.78)
+
+        Label {
+            id: owned
+            anchors.centerIn: parent
+            text: card.kind === "update" ? qsTr("Update waiting") : qsTr("In your library")
+            role: "meta"
+            color: card.kind === "update" ? Theme.warning : Theme.positive
         }
     }
 
@@ -101,63 +147,62 @@ Item {
         id: summary
         x: 18
         anchors.bottom: meta.top
-        anchors.bottomMargin: 10
+        anchors.bottomMargin: feature.compact ? 8 : 10
         width: parent.width - 36
+        visible: text !== ""
         text: feature.hit ? feature.hit.summary : ""
-        color: Qt.rgba(1, 1, 1, 0.82)
+        color: feature.inkSoft
+        role: feature.compact ? "small" : "body"
         wrapMode: Text.WordWrap
-        maximumLineCount: 2
-        lineHeight: 1.25
+        maximumLineCount: feature.compact ? 1 : 2
+        lineHeight: 1.2
     }
     Label {
         x: 18
-        anchors.bottom: summary.top
-        anchors.bottomMargin: 6
-        width: parent.width - 36
+        anchors.bottom: summary.visible ? summary.top : meta.top
+        anchors.bottomMargin: feature.compact ? 2 : 6
+        // Clear of the icon that stands in for a missing picture.
+        width: parent.width - 36 - (feature.hasArt ? 0 : bigIcon.size + 8)
         text: feature.hit ? feature.hit.title : ""
         role: "display"
-        font.pixelSize: parent.width < 400 ? 24 : 28
+        font.pixelSize: feature.compact ? Math.round(Math.max(20, Math.min(26, feature.width / 15))) : parent.width < 400 ? 24 : 30
         color: feature.ink
         wrapMode: Text.WordWrap
         maximumLineCount: 2
-        lineHeight: 1.05
+        lineHeight: 1.02
     }
 
     Row {
         id: meta
         x: 18
         anchors.verticalCenter: button.verticalCenter
+        width: Math.max(0, button.x - x - 12)
+        clip: true
         spacing: 12
 
         Label {
-            // The sites do not say how many mods a pack holds.
-            visible: feature.hit !== null && feature.hit.modCount > 0
-            text: feature.hit ? Format.count(feature.hit.modCount, qsTr("1 mod"), qsTr("%1 mods")) : ""
+            text: feature.hit && feature.hit.gameVersions.length > 0 ? feature.hit.gameVersions[0] : ""
             role: "meta"
-            color: Qt.rgba(1, 1, 1, 0.78)
+            color: feature.inkSoft
         }
         Label {
-            text: feature.hit ? feature.hit.gameVersions[0] : ""
-            role: "meta"
-            color: Qt.rgba(1, 1, 1, 0.78)
-        }
-        Label {
+            visible: text !== ""
             text: feature.hit && feature.hit.loaders.length > 0 ? Discover.loaderLabel(feature.hit.loaders[0]) : ""
             role: "meta"
-            color: Qt.rgba(1, 1, 1, 0.78)
+            color: feature.inkSoft
         }
         Row {
             spacing: 5
             Icon {
                 name: "download"
                 size: 12
-                color: Qt.rgba(1, 1, 1, 0.78)
+                color: feature.inkSoft
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 text: feature.hit ? Util.shortCount(feature.hit.downloads) : ""
                 role: "meta"
-                color: Qt.rgba(1, 1, 1, 0.78)
+                color: feature.inkSoft
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -165,16 +210,19 @@ Item {
 
     Button {
         id: button
+        objectName: "discoverAction"
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 14
+        anchors.margins: feature.compact ? 12 : 14
         visible: card.kind !== "working" && card.kind !== "queued"
+        size: feature.compact ? "sm" : "md"
         focusPolicy: Qt.NoFocus
         // Only the card under the pointer gets the violet button.
         variant: feature.hot && card.kind !== "installed" && card.kind !== "failed" ? "primary" : "secondary"
         iconName: card.kind === "installed" ? "play" : card.kind === "failed" ? "rotate-ccw" : card.kind === "update" ? "arrow-up" : card.kind === "blocked" ? "external-link" : "download"
-        text: card.kind === "installed" ? qsTr("Open") : card.buttonText
-        tip: card.kind === "installed" ? qsTr("In your library") : card.kind === "failed" || card.kind === "update" || card.kind === "blocked" ? card.caption : qsTr("Creates a new instance")
+        // The version an install takes is named on the pack's own page; a card keeps it short.
+        text: card.kind === "installed" ? qsTr("Open") : card.kind === "install" ? qsTr("Install") : card.buttonText
+        tip: card.kind === "failed" || card.kind === "update" || card.kind === "blocked" ? card.caption : ""
         onClicked: feature.act()
     }
 
@@ -183,11 +231,11 @@ Item {
         visible: card.kind === "working" || card.kind === "queued"
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 14
+        anchors.margins: feature.compact ? 12 : 14
         width: progressRow.width + 22
-        height: 34
+        height: feature.compact ? Theme.controlHeightSm : Theme.controlHeight
         radius: Theme.radius
-        color: Qt.rgba(0.03, 0.02, 0.06, 0.82)
+        color: Theme.alpha(Theme.obsidian, 0.82)
 
         Row {
             id: progressRow
@@ -201,7 +249,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
-                text: card.kind === "queued" ? qsTr("Queued") : qsTr("%1  %2%").arg(card.statusText).arg(Math.round(card.progress * 100))
+                text: card.kind === "queued" ? qsTr("Queued") : qsTr("%1  %2%").arg(Util.stageTitle(card.statusText)).arg(Math.round(card.progress * 100))
                 role: "strong"
                 tabular: true
                 color: feature.ink
@@ -221,7 +269,7 @@ Item {
     }
 
     FocusRing {
-        visible: feature.activeFocus
+        visible: feature.activeFocus || feature.current
         ringRadius: Theme.radiusLg
     }
 }
