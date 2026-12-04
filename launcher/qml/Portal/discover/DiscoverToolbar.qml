@@ -22,7 +22,6 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             // Nothing found is said by the page below; a lone zero in the display face is not.
             visible: !host.busy && !host.failed && Discover.total > 0
-            width: visible ? implicitWidth : 0
             text: Discover.total.toLocaleString(Qt.locale(), "f", 0)
             role: "display"
             font.pixelSize: 24
@@ -44,7 +43,7 @@ Column {
             anchors.left: countWords.right
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - tools.width - countLabel.width - countWords.width - 54)
+            width: Math.max(0, parent.width - tools.width - (countLabel.visible ? countLabel.width : 0) - countWords.width - 54)
             visible: host.type === "modpack" && !host.busy && !host.failed
             text: qsTr("/  each pack installs as an instance of its own")
             role: "meta"
