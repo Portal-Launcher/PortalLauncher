@@ -89,6 +89,9 @@ Item {
         property variant source: shot
         property real zoom: 1
         property real scrim: 0
+        property real scrimFrom: 0
+        property real scrimTo: 1
+        property color scrimTone: "black"
         property real dim: 0
         property vector2d size: Qt.vector2d(width, height)
         property vector2d crop: Qt.vector2d(1, 1)

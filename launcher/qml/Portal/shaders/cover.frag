@@ -17,6 +17,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;
     vec2 crop;
     vec4 radii; // top-left, top-right, bottom-right, bottom-left
+    vec4 scrimTone;
 };
 
 layout(binding = 1) uniform sampler2D source;
@@ -34,7 +35,8 @@ void main()
     vec4 c = texture(source, uv);
 
     float shade = scrim * smoothstep(scrimFrom, scrimTo, qt_TexCoord0.y);
-    c.rgb *= (1.0 - shade) * (1.0 - dim);
+    // Toward black by default. A banner gives the colour of the page under it, so the picture ends in the page.
+    c.rgb = mix(c.rgb * (1.0 - dim), scrimTone.rgb, shade);
 
     float d = roundedBox((qt_TexCoord0 - 0.5) * size, size * 0.5, radii);
     float coverage = 1.0 - smoothstep(-0.7, 0.7, d);

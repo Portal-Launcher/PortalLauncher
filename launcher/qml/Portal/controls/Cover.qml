@@ -18,6 +18,8 @@ Item {
     // Where down the picture the darkening starts and where it is at full strength, 0 at the top.
     property real scrimFrom: 0.3
     property real scrimTo: 1.0
+    // What the darkening ends in.
+    property color scrimTone: "black"
     property real dim: 0.0
     property bool pixelated: false
     // Shown until the image is ready. Give it the art's main colour and a fast
@@ -62,6 +64,7 @@ Item {
         property real scrim: cover.scrim
         property real scrimFrom: cover.scrimFrom
         property real scrimTo: cover.scrimTo
+        property color scrimTone: cover.scrimTone
         property real dim: cover.dim
         property vector2d size: Qt.vector2d(width, height)
         property vector2d crop: {

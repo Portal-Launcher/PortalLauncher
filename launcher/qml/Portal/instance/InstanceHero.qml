@@ -123,7 +123,9 @@ Item {
         topRightRadius: 0
         bottomRadius: 0
         decodeSize: Qt.size(1536, 1024)
-        scrim: 0.92
+        // In the dark look the picture ends in the page itself, so the banner has no bottom edge.
+        scrim: Theme.dark ? 1.0 : 0.92
+        scrimTone: Theme.dark ? Theme.window : "black"
         // Full strength by the line the name stands on, so nothing in the picture reads through the small print under it.
         scrimFrom: 0.14
         scrimTo: 0.74
@@ -203,7 +205,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: hero.instance ? (hero.instance.loader + (hero.detail && hero.detail.loaderVersion.length > 0 ? " " + hero.detail.loaderVersion : "")) : ""
             role: "meta"
-            color: hero.instance ? (hero.onArt && !Theme.dark ? "#ffffff" : Theme.loaderColor(hero.instance.loader)) : hero.ink
+            color: hero.instance ? (hero.onArt && !Theme.dark ? Theme.onArt : Theme.loaderColor(hero.instance.loader)) : hero.ink
         }
         // Whole facts drop out, last played first, before any of them is cut off.
         Label {
