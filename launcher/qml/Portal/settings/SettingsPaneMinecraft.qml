@@ -15,6 +15,61 @@ SettingsSection {
 
     readonly property int total: Settings.systemMemoryMb
     readonly property int leftover: total - Settings.memoryMb
+    // Every instance that keeps any value of its own, once each.
+    readonly property int ownInstances: {
+        const seen = {}
+        for (const key of Object.keys(Settings.overrides)) {
+            for (const one of Settings.overrides[key])
+                seen[one.instanceId] = true
+        }
+        return Object.keys(seen).length
+    }
+    readonly property var javaReady: Array.from(new Set(Settings.javaInstalls.filter(j => j.managed).map(j => j.name)))
+    readonly property var javaChosen: Settings.javaInstalls.find(j => j.id === Settings.javaOverride) ?? null
+
+    // What a new instance gets on this PC, before any row below.
+    facts: SettingsFacts {
+        SettingsFact {
+            label: qsTr("Memory")
+            value: SettingsText.memory(Settings.memoryMb)
+            detail: pane.total > 0 ? qsTr("of %1 on this PC").arg(SettingsText.memory(pane.total)) : ""
+            meter: Rectangle {
+                visible: pane.total > 0
+                width: parent ? parent.width : 0
+                height: 3
+                radius: 1.5
+                color: Theme.hover
+
+                Rectangle {
+                    width: Math.min(1, Settings.memoryMb / Math.max(1, pane.total)) * parent.width
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.accent
+                }
+            }
+        }
+        SettingsFact {
+            label: qsTr("Java")
+            display: false
+            value: Settings.javaAutomatic ? qsTr("Picked by Portal") : pane.javaChosen ? (pane.javaChosen.version.length > 0 ? pane.javaChosen.name + " " + pane.javaChosen.version : SettingsText.javaName(pane.javaChosen.path)) : qsTr("None chosen")
+            valueColor: !Settings.javaAutomatic && pane.javaChosen === null ? Theme.warning : Theme.text
+            detail: Settings.javaAutomatic ? (pane.javaReady.length > 0 ? qsTr("Ready: %1").arg(pane.javaReady.join(", ")) : qsTr("Downloaded when first needed"))
+                  : pane.javaChosen ? (pane.javaChosen.vendor.length > 0 ? pane.javaChosen.vendor : qsTr("Chosen by hand")) : qsTr("Instances cannot start")
+        }
+        SettingsFact {
+            label: qsTr("Game window")
+            display: false
+            value: Settings.windowMode === "windowed" ? qsTr("%1 x %2").arg(Settings.windowWidth).arg(Settings.windowHeight)
+                 : Settings.windowMode === "maximized" ? qsTr("Maximized") : qsTr("Fullscreen")
+            detail: Settings.windowMode === "windowed" ? qsTr("In a window") : ""
+        }
+        SettingsFact {
+            label: qsTr("Own values")
+            value: String(pane.ownInstances)
+            detail: pane.ownInstances === 1 ? qsTr("instance sets some of its own") : qsTr("instances set some of their own")
+            valueColor: pane.ownInstances > 0 ? Theme.accentText : Theme.text
+        }
+    }
 
     SettingsGroup {
         title: qsTr("Memory")
@@ -27,6 +82,8 @@ SettingsSection {
             store: Settings
             settingKey: "memoryMb"
             defaultText: SettingsText.memory(Settings.defaults.memoryMb)
+            describe: values => SettingsText.memory(values[0])
+            showOverrides: false
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -108,10 +165,6 @@ SettingsSection {
                 { value: "windowed", label: qsTr("In a window") },
                 { value: "maximized", label: qsTr("Maximized") }
             ]
-
-            notes: SettingsOverrides {
-                settingKey: "windowMode"
-            }
         }
 
         SettingRow {
@@ -175,14 +228,10 @@ SettingsSection {
 
             notes: [
                 SettingsNote {
-                    readonly property var ready: Array.from(new Set(Settings.javaInstalls.filter(j => j.managed).map(j => j.name)))
                     visible: Settings.javaAutomatic
-                    tone: ready.length > 0 ? "good" : "plain"
-                    text: ready.length > 0 ? qsTr("Ready on this PC: %1.").arg(ready.join(", "))
-                                           : qsTr("Portal downloads Java the first time an instance needs it.")
-                },
-                SettingsOverrides {
-                    settingKey: "javaAutomatic"
+                    tone: pane.javaReady.length > 0 ? "good" : "plain"
+                    text: pane.javaReady.length > 0 ? qsTr("Ready on this PC: %1.").arg(pane.javaReady.join(", "))
+                                                    : qsTr("Portal downloads Java the first time an instance needs it.")
                 }
             ]
         }

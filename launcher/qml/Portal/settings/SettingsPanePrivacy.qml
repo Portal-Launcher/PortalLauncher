@@ -8,6 +8,20 @@ SettingsSection {
     title: qsTr("Sharing and privacy")
     intro: qsTr("What other people can see about you, and what leaves this PC.")
 
+    // What others see right now, before the rows that change it.
+    facts: SettingsFacts {
+        SettingsFact {
+            label: qsTr("Discord")
+            display: false
+            value: Settings.discordPresence ? qsTr("Shows what you play") : qsTr("Shows nothing")
+        }
+        SettingsFact {
+            label: qsTr("Friends see")
+            display: false
+            value: Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
+        }
+    }
+
     readonly property string examplePack: Library.count > 0 ? Library.all[0].name : qsTr("your pack")
     readonly property string docsUrl: {
         const hit = Settings.links.find(l => l.key === "docs")

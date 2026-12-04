@@ -18,6 +18,32 @@ SettingsSection {
         return hit ? hit.name : code
     }
 
+    // The version, where instances live and the language, before any row.
+    facts: SettingsFacts {
+        SettingsFact {
+            label: qsTr("Version")
+            value: App.version
+            display: App.version.length <= 10
+            detail: Settings.updateState === "available" ? qsTr("Portal %1 is out").arg(Settings.updateVersion)
+                  : Settings.updateState === "current" ? qsTr("Up to date")
+                  : Settings.lastUpdateCheck > 0 ? qsTr("Checked %1").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase()) : ""
+            valueColor: Settings.updateState === "available" ? Theme.accentText : Theme.text
+        }
+        SettingsFact {
+            label: qsTr("Instances")
+            value: String(Library.count)
+            detailIsPath: Settings.instanceFolders.length === 1
+            detail: Settings.instanceFolders.length > 1 ? qsTr("in %1 folders").arg(Settings.instanceFolders.length)
+                  : Settings.instanceFolders.length === 1 ? Settings.instanceFolders[0].path : ""
+        }
+        SettingsFact {
+            label: qsTr("Language")
+            display: false
+            value: pane.languageName(Settings.language)
+            detail: Settings.languages.length > 1 ? qsTr("%1 to pick from").arg(Settings.languages.length) : ""
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Language and updates")
 

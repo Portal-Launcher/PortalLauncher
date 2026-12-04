@@ -2,6 +2,8 @@
 #pragma once
 
 #include <QColor>
+#include <QHash>
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -290,6 +292,14 @@ class Settings : public QObject {
     void foldersCounted(const QVariantList& folders);
     void readLastCheck();
     void finishCheck(const PortalSettings::UpdateAnswer& answer);
+    void clearPlainOverrides(const QString& key);
+
+    // What `clearOverrides` took from each instance for a plain setting, so its Undo can give it back.
+    struct Cleared {
+        QString instanceId;
+        QVariantMap values;
+    };
+    QHash<QString, QList<Cleared>> m_cleared;
 
     App* m_app;
     Library* m_library;

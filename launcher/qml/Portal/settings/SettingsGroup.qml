@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 
-// A card of related settings with an optional title above it. Hides itself
+// Related settings on one flat ground, with an optional name above them. Hides itself
 // when a search leaves none of its rows standing, or when all of its rows are
 // advanced ones and Advanced settings is off.
 Column {
@@ -39,7 +39,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    spacing: 8
+    spacing: 10
     visible: live
     opacity: shownCount > 0 ? 1 : 0
 
@@ -48,31 +48,17 @@ Column {
         NumberAnimation { duration: Theme.normal }
     }
 
-    Column {
-        visible: group.title.length > 0
-        x: 4
-        width: parent.width - 8
-        spacing: 2
-
-        Label {
-            width: parent.width
-            text: group.title
-            role: "strong"
-        }
-        Label {
-            visible: group.caption.length > 0
-            width: parent.width
-            text: group.caption
-            role: "small"
-            color: Theme.textDim
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-        }
+    SettingsGroupHead {
+        title: group.title
+        caption: group.caption
     }
 
-    Panel {
+    // A flat step up from the page, no border: depth comes from the tone.
+    Rectangle {
         width: parent.width
         height: inner.height
+        radius: Theme.radius
+        color: Theme.surface
 
         Column {
             id: inner

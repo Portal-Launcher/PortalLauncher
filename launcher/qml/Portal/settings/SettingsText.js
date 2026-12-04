@@ -102,3 +102,17 @@ function luminance(r, g, b) {
     const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
+
+// A Java the way people tell them apart: its folder, not javaw.exe. A path to
+// ...\java-runtime-delta\bin\javaw.exe reads as java-runtime-delta.
+function javaName(path) {
+    const parts = String(path || "").split(/[\\/]+/).filter(p => p.length > 0)
+    if (parts.length === 0)
+        return ""
+    let i = parts.length - 1
+    if (/^javaw?(\.exe)?$/i.test(parts[i]))
+        i--
+    if (i >= 0 && parts[i].toLowerCase() === "bin")
+        i--
+    return i >= 0 ? parts[i] : parts[parts.length - 1]
+}

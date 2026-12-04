@@ -1,8 +1,9 @@
 import QtQuick
 import Portal
 
-// Stands in for a section that is still being built: its real title, then
-// quiet blocks where the cards will be.
+// Stands in for a section that is still being built: its real name set the
+// way the section sets it, then quiet blocks on the same flat grounds the
+// groups will have, so nothing changes size or tone when the rows arrive.
 Item {
     id: skeleton
 
@@ -12,17 +13,23 @@ Item {
         id: heading
         width: parent.width
         text: skeleton.title
-        role: "heading"
+        role: "hero"
+        font.pixelSize: 46
+        color: Theme.textDisabled
+    }
+
+    Skeleton {
+        y: heading.height + 14
+        width: parent.width * 0.5
+        height: 12
     }
 
     Rectangle {
-        y: heading.height + 54
+        y: heading.height + 58
         width: parent.width
         height: Math.max(0, skeleton.height - y)
-        radius: Theme.radiusLg
+        radius: Theme.radius
         color: Theme.surface
-        border.width: 1
-        border.color: Theme.line
         clip: true
 
         Repeater {
@@ -47,11 +54,5 @@ Item {
                 }
             }
         }
-    }
-
-    Skeleton {
-        y: heading.height + 12
-        width: parent.width * 0.5
-        height: 12
     }
 }

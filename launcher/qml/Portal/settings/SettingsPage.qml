@@ -106,10 +106,8 @@ FocusScope {
             y: 96
             width: Layout.columnWidth(page.width)
             height: Math.max(0, page.height - 96 - 28)
-            radius: Theme.radiusLg
+            radius: Theme.radius
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.line
         }
     }
 }

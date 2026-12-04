@@ -3,15 +3,18 @@ import Portal
 import Portal.Backend
 
 import "SettingsLayout.js" as Layout
+import "SettingsText.js" as SettingsText
 
 // The settings page proper: a section list on the left, every section on one
 // long page on the right. Changes apply as they are made. The search field
 // filters rows across all sections.
 //
-// Sections are built when they are needed, nearest the view first: a section
-// that is not built yet holds its place with an estimated height and a
-// skeleton. Built sections stay built. Whatever is left is built in idle time,
-// and a search builds everything it has to look through.
+// Sections are built when they are first shown, nearest the view first: a
+// section that is not built yet holds its place with an estimated height and a
+// skeleton. Built sections stay built. Nothing is built in idle time, so a
+// page the shell warms costs only what is in view. A search reads what each
+// section holds from an index of their files (Settings.paneIndex) and builds
+// only the sections that have something it is looking for.
 FocusScope {
     id: page
 
@@ -66,8 +69,41 @@ FocusScope {
     property real jumpT: 0
 
     readonly property bool allLoaded: builtCount >= sections.length
+    // A section the filter wants that is still being built.
+    readonly property bool pending: panes.some(slot => slot && slot.wanted && !slot.built)
+
+    // What each section holds, by index into `sections`: { text, keys }, or null where it could not be read.
+    property var paneWords: null
+    readonly property var changedAll: Settings.changedKeys.concat(Settings.more ? Settings.more.changedKeys : [])
+
+    function ensureIndex() {
+        if (paneWords !== null)
+            return
+        const urls = sections.map(s => String(Qt.resolvedUrl(s.source)))
+        const raw = Settings.paneIndex(urls)
+        paneWords = urls.map(url => raw[url] ?? null)
+    }
+
+    // Whether a section that is not built yet has anything the filter wants. A section
+    // the index knows nothing about is built to find out.
+    function mayShow(i) {
+        const entry = paneWords ? paneWords[i] : null
+        if (!entry)
+            return true
+        if (SettingsUi.searching && !SettingsText.matches(entry.text + " advanced", SettingsUi.words))
+            return false
+        if (SettingsUi.changedOnly && !entry.keys.some(key => changedAll.indexOf(key) >= 0))
+            return false
+        return true
+    }
+
+    // How many values differ from the default in a section that is not built yet.
+    function changedIn(i) {
+        const entry = paneWords ? paneWords[i] : null
+        return entry ? entry.keys.filter(key => changedAll.indexOf(key) >= 0).length : 0
+    }
     readonly property int totalShown: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.shownCount : 0), 0)
-    readonly property int totalChanged: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.changedCount : 0), 0)
+    readonly property int totalChanged: panes.reduce((sum, pane, i) => sum + (pane && pane.item ? pane.item.changedCount : changedIn(i)), 0)
     readonly property real lastPaneHeight: {
         for (let i = panes.length - 1; i >= 0; i--) {
             if (panes[i] && panes[i].wanted)
@@ -136,14 +172,13 @@ FocusScope {
             scroller.contentY = jumpFrom + (jumpTarget() - jumpFrom) * jumpT
     }
 
-    // Builds the next section that is wanted: first the ones at or just below
-    // the view, nearest first, then, once the page has been still for a moment
-    // (or a search needs everything), the rest. One at a time, so no frame has
-    // more than a slice of a section to build.
+    // Builds the next section that is wanted: the ones at or just below the
+    // view, nearest first, and while a filter is on, every section it wants.
+    // One at a time, so no frame has more than a slice of a section to build.
     function buildNext() {
         const top = scroller.contentY
         const h = scroller.height
-        const calm = eager || Date.now() - lastScrollAt > 250
+        const calm = SettingsUi.filtering
         let best = null
         let bestScore = Infinity
         for (const slot of panes) {
@@ -151,7 +186,7 @@ FocusScope {
                 continue
             if (slot.loading)
                 return
-            if (slot.load)
+            if (slot.load || !slot.wanted)
                 continue
             const near = slot.y < top + h * 1.25 && slot.y + slot.height > top - h * 0.25
             if (!near && !calm)
@@ -341,6 +376,8 @@ FocusScope {
     property string wantedSection: ""
 
     Component.onCompleted: {
+        // The section list marks sections with changed values before they are built.
+        Qt.callLater(ensureIndex)
         if (query.length > 0)
             search.text = query
         wantedSection = section
@@ -426,7 +463,8 @@ FocusScope {
     Connections {
         target: SettingsUi
         function onOpenInstance(instanceId) {
-            page.navigate("instance", { id: instanceId })
+            // From a list of instances that set their own value: land on that row of the instance's Settings tab.
+            page.navigate("instance", SettingsUi.landKey.length > 0 ? { id: instanceId, tab: "settings" } : { id: instanceId })
         }
     }
 
@@ -439,12 +477,8 @@ FocusScope {
         width: page.railWidth
         placeholderText: qsTr("Search settings")
         hint: "Ctrl F"
-        onActiveFocusChanged: {
-            if (activeFocus)
-                page.eager = true
-        }
         onTextChanged: {
-            page.eager = true
+            page.ensureIndex()
             SettingsUi.query = text
             jump.stop()
             jumpAnim.stop()
@@ -462,6 +496,7 @@ FocusScope {
         sections: page.sections
         panes: page.panes
         current: page.current
+        changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }
 
@@ -474,7 +509,7 @@ FocusScope {
         onLoaded: {
             item.total = Qt.binding(() => page.totalChanged)
             item.clicked.connect(() => {
-                page.eager = true
+                page.ensureIndex()
                 scroller.contentY = 0
                 page.updateCurrent()
             })
@@ -598,7 +633,7 @@ FocusScope {
 
             // A search that is still waiting for sections to be built.
             Label {
-                visible: SettingsUi.filtering && !page.allLoaded && page.totalShown === 0
+                visible: SettingsUi.filtering && page.pending && page.totalShown === 0
                 width: parent.width
                 text: qsTr("Looking through every section")
                 color: Theme.textMuted
@@ -629,7 +664,7 @@ FocusScope {
                     // Whether the section has a place on the page. `visible` cannot be asked that:
                     // it is false for everything while the page itself is out of sight, and a
                     // jump that is asked for before the page is shown would land at the top.
-                    readonly property bool wanted: built ? pane.item.wanted : !SettingsUi.filtering
+                    readonly property bool wanted: built ? pane.item.wanted : !SettingsUi.filtering || page.mayShow(index)
                     visible: wanted
 
                     onBuiltChanged: {
@@ -691,7 +726,7 @@ FocusScope {
             Timer {
                 interval: 30
                 repeat: true
-                running: page.slotCount === page.sections.length && page.builtCount < page.sections.length
+                running: page.slotCount === page.sections.length && page.builtCount < page.sections.length && page.visible
                 onTriggered: page.buildNext()
             }
         }
@@ -702,7 +737,7 @@ FocusScope {
         x: scroller.x + 16
         width: page.columnWidth
         height: page.height
-        active: SettingsUi.filtering && page.allLoaded && page.totalShown === 0
+        active: SettingsUi.filtering && !page.pending && page.totalShown === 0
         source: active ? "SettingsNoResults.qml" : ""
         onLoaded: item.clearRequested.connect(() => {
             search.clear()

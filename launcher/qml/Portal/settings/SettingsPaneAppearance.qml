@@ -8,6 +8,39 @@ SettingsSection {
     title: qsTr("Appearance")
     intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
 
+    readonly property int accentIndex: {
+        for (let i = 0; i < Settings.accentChoices.length; i++) {
+            if (Qt.colorEqual(Settings.accentChoices[i].color, Settings.accent))
+                return i
+        }
+        return -1
+    }
+
+    // The look as it stands, before the rows that change it.
+    facts: SettingsFacts {
+        SettingsFact {
+            label: qsTr("Look")
+            value: Settings.theme === "light" ? qsTr("Light") : Settings.theme === "system" ? qsTr("System") : qsTr("Dark")
+            detail: Settings.theme === "system" ? (Settings.dark ? qsTr("Dark right now") : qsTr("Light right now")) : ""
+        }
+        SettingsFact {
+            label: qsTr("Accent")
+            display: false
+            value: pane.accentIndex >= 0 ? Settings.accentChoices[pane.accentIndex].name : qsTr("Your own")
+            art: Rectangle {
+                width: 22
+                height: 22
+                radius: 11
+                color: Theme.accent
+            }
+        }
+        SettingsFact {
+            label: qsTr("Size")
+            value: Settings.has.uiScale === true ? Settings.uiScale + "%" : ""
+            detail: Settings.restartNeeded ? qsTr("%1% until Portal starts again").arg(Settings.appliedUiScale) : ""
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Look")
 

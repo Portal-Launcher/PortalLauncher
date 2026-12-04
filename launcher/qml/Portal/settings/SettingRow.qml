@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 import "SettingsText.js" as SettingsText
 
 // One setting: its name, a line on what it does, and the control on the right.
@@ -28,6 +29,9 @@ FocusScope {
     property int minimumHeight: 56
     // false takes the row out entirely, whatever the search says
     property bool present: true
+    // The list of instances that set their own value shows under the words; a row
+    // that shows it somewhere else of its own turns this off.
+    property bool showOverrides: true
     // The store says which of its keys are advanced; a row built by hand says so itself.
     property bool advanced: store !== null && store.levels !== undefined && settingKey.length > 0 && store.levels[settingKey] === "advanced"
     default property alias control: slot.data
@@ -52,7 +56,9 @@ FocusScope {
     readonly property bool shown: present && matches && (!SettingsUi.changedOnly || changed) && (!advanced || SettingsUi.advanced || SettingsUi.filtering)
     readonly property int textInset: iconName.length > 0 ? 34 : leadSlot.children.length > 0 ? leadSlot.width + 14 : 0
     readonly property bool first: parent !== null && parent.firstShown === row
-    readonly property bool stacked: !locked && slot.width > 0 && width - 32 - side.width - 16 < textMinimum
+    // From the control and the kept place of the reset button, not from the row they sit in, which
+    // lays itself out again when this flips.
+    readonly property bool stacked: !locked && slot.width > 0 && width - 32 - slot.width - (watched ? 34 : 0) - 16 < textMinimum
     readonly property bool keyboardInside: activeFocus && Window.activeFocusItem !== null && Window.activeFocusItem.visualFocus === true
     readonly property string markColor: String(Theme.mix(Theme.surface, Theme.accent, Theme.dark ? 0.42 : 0.3))
     readonly property real fullHeight: Math.max(minimumHeight, (belowSlot.visible && belowSlot.height > 0 ? belowSlot.y + belowSlot.height : head.y + head.height) + 13)
@@ -61,17 +67,73 @@ FocusScope {
 
     signal resetDone()
 
-    function resetToDefault() {
-        const before = settingKeys.map(key => store[key])
+    // The value as words, for "was 4 GB". A row whose values need more than the
+    // usual reading (a size in MB, two numbers) gives its own.
+    property var describe: null
+    readonly property bool watched: store !== null && settingKeys.length > 0
+    readonly property string valueKey: watched ? settingKeys.map(key => String(store[key])).join("\u0001") : ""
+    property var lastValues: null
+    // Set while the row puts values back itself, so that is not told as a change.
+    property bool settling: false
+    // A change counts as the person's own while the pointer or the keyboard is on
+    // the row, or was a moment ago (a list that opened over the page).
+    property double touchedAt: 0
+    readonly property bool engaged: hover.hovered || activeFocus
+
+    onEngagedChanged: touchedAt = Date.now()
+
+    function valueWords(values) {
+        if (describe)
+            return describe(values)
+        const v = values[0]
+        if (values.length > 1)
+            return values.join(" x ")
+        if (typeof v === "boolean")
+            return v ? qsTr("on") : qsTr("off")
+        // Choice and number rows carry these; a plain row does not.
+        const options = row["options"]
+        if (Array.isArray(options)) {
+            const hit = options.find(o => o.value === v)
+            if (hit)
+                return hit.label
+        }
+        const unit = row["unit"]
+        if (unit !== undefined && String(unit).length > 0)
+            return v + " " + unit
+        const text = String(v ?? "")
+        return text.length === 0 ? qsTr("empty") : text.length > 28 ? text.slice(0, 27) + "\u2026" : text
+    }
+
+    function putBack(values) {
         const keys = settingKeys
         const target = store
-        for (const key of keys)
-            target.reset(key)
+        settling = true
+        for (let i = 0; i < keys.length; i++)
+            target[keys[i]] = values[i]
+        settling = false
+        lastValues = keys.map(key => target[key])
+    }
+
+    onValueKeyChanged: {
+        if (!watched)
+            return
+        const now = settingKeys.map(key => store[key])
+        const before = lastValues
+        lastValues = now
+        if (settling || before === null || !(engaged || Date.now() - touchedAt < 4000))
+            return
+        status.tell(changed ? qsTr("Saved, was %1").arg(valueWords(before)) : qsTr("Back to the default"), () => row.putBack(before))
+    }
+    Component.onCompleted: {
+        if (watched)
+            lastValues = settingKeys.map(key => store[key])
+    }
+
+    // The Undo for it shows on the row itself.
+    function resetToDefault() {
+        for (const key of settingKeys)
+            store.reset(key)
         resetDone()
-        SettingsUi.offerUndo(qsTr("%1 is back to its default").arg(label), () => {
-            for (let i = 0; i < keys.length; i++)
-                target[keys[i]] = before[i]
-        })
     }
 
     // A short glow, so the eye finds the row the page just jumped to.
@@ -216,6 +278,13 @@ FocusScope {
                         spacing: 6
                     }
                 }
+                SettingsRowStatus {
+                    id: status
+                    x: labelText.width + (tail.width > 0 ? tail.width + 14 : 10)
+                    width: Math.max(0, parent.width - x)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: row.changed && row.defaultText.length > 0 && !row.locked ? qsTr("Default %1").arg(row.defaultText) : ""
+                }
             }
             Label {
                 visible: row.description.length > 0
@@ -235,6 +304,16 @@ FocusScope {
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
             }
+            // Which instances set their own value for this, one click from the row.
+            Loader {
+                active: row.showOverrides && row.settingKey.length > 0 && (row.store === Settings || row.store === SettingsUi.more)
+                        && (Settings.overrides[row.settingKey] ?? []).length > 0 && !row.locked
+                visible: active
+                width: parent.width
+                sourceComponent: SettingsOverrides {
+                    settingKey: row.settingKey
+                }
+            }
         }
 
         Row {
@@ -252,18 +331,25 @@ FocusScope {
                 opacity: row.dim ? 0.5 : 1
                 anchors.verticalCenter: parent.verticalCenter
             }
-            // After the control in tab order, before it on screen.
-            Loader {
-                id: resetLoader
-                active: row.changed && !row.locked
-                visible: active
+            // After the control in tab order, before it on screen. Its place is kept while
+            // the value is the default, so the words beside it never rewrap when it comes.
+            Item {
+                visible: row.watched && !row.locked
+                width: 28
+                height: 28
                 anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: IconButton {
-                    extent: 28
-                    iconName: "rotate-ccw"
-                    iconSize: 14
-                    tip: row.defaultText.length > 0 ? qsTr("Reset to default: %1").arg(row.defaultText) : qsTr("Reset to default")
-                    onClicked: row.resetToDefault()
+
+                Loader {
+                    id: resetLoader
+                    active: row.changed
+                    sourceComponent: IconButton {
+                        objectName: "reset-" + row.settingKeys.join("-")
+                        extent: 28
+                        iconName: "rotate-ccw"
+                        iconSize: 14
+                        tip: row.defaultText.length > 0 ? qsTr("Back to the default: %1").arg(row.defaultText) : qsTr("Back to the default")
+                        onClicked: row.resetToDefault()
+                    }
                 }
             }
             // The way to a row a filter found while Advanced settings is off.

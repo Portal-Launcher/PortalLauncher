@@ -49,7 +49,7 @@ Item {
                     text: row.name ?? ""
                     shortcut: row.value ?? ""
                     iconName: "box"
-                    onTriggered: SettingsUi.openInstance(row.instanceId)
+                    onTriggered: SettingsUi.openInstanceRow(row.instanceId, overrides.settingKey)
                 }
             }
             Component {
