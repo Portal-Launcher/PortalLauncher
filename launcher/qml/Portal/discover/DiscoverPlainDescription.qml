@@ -11,13 +11,17 @@ Flickable {
     property var hit: null
     property var project: null
     property int gutter: 28
+    // Off in a narrow window, where the facts have a tab of their own.
+    property bool showSide: true
+    property string contextId: ""
 
     signal imageClicked(string url)
+    signal projectRequested(string projectId)
 
-    readonly property bool sideBySide: width >= 880
+    readonly property bool sideBySide: showSide
     readonly property real sideWidth: 268
     readonly property real columnCap: width >= 1500 ? 840 : 720
-    readonly property real mainWidth: sideBySide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap, width - gutter * 2)
+    readonly property real mainWidth: sideBySide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap + 120, width - gutter * 2)
     readonly property var blocks: project ? Util.blocks(project.description) : []
     readonly property string sheet: "<style>"
         + "a { color: " + Theme.accentText + "; }"
@@ -112,7 +116,9 @@ Flickable {
                         width: desc.mainWidth
                         // A picture that could not be had arrives as a single clear pixel and takes no room.
                         readonly property bool blank: shot.status === Image.Ready && shot.implicitWidth <= 1
-                        height: blank ? 0 : shot.status === Image.Ready ? Math.round(shot.width * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
+                        // Never drawn larger than the picture itself: a badge stays a badge.
+                        readonly property real shown: shot.status === Image.Ready ? Math.min(desc.mainWidth, shot.implicitWidth) : desc.mainWidth
+                        height: blank ? 0 : shot.status === Image.Ready ? Math.round(shown * shot.implicitHeight / shot.implicitWidth) + 8 : Math.round(desc.mainWidth * 0.5)
                         visible: !blank
                         activeFocusOnTab: !blank
 
@@ -132,7 +138,7 @@ Flickable {
                         }
                         Image {
                             id: shot
-                            width: parent.width
+                            width: figure.shown
                             height: parent.height - 8
                             source: modelData.url
                             sourceSize: Qt.size(960, 960)
@@ -164,10 +170,13 @@ Flickable {
 
     DiscoverProjectSide {
         id: side
-        x: desc.sideBySide ? desc.gutter + desc.mainWidth + 28 : desc.gutter
-        y: desc.sideBySide ? 4 : textColumn.y + textColumn.height + 24
-        width: desc.sideBySide ? desc.sideWidth : Math.min(desc.mainWidth, 520)
+        visible: desc.sideBySide
+        x: desc.gutter + desc.mainWidth + 28
+        y: 4
+        width: desc.sideWidth
         hit: desc.hit
         project: desc.project
+        contextId: desc.contextId
+        onProjectRequested: id => desc.projectRequested(id)
     }
 }
