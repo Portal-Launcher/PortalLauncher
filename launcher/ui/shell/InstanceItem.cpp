@@ -137,7 +137,8 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
 
     const QDir mods(modsPath);
     if (mods.exists())
-        out.modCount = static_cast<int>(mods.entryList({ QStringLiteral("*.jar") }, QDir::Files).size());
+        // Mods that are switched off are still this instance's mods, and the Content tab counts them.
+        out.modCount = static_cast<int>(mods.entryList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled") }, QDir::Files).size());
 
     // The newest picture of the game itself. Pictures of a menu are passed over; only
     // the few newest are opened, and only when something in the folders changed.

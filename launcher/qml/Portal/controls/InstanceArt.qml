@@ -19,6 +19,7 @@ Item {
     property real scrim: 0.0
     property real scrimFrom: 0.3
     property real scrimTo: 1.0
+    property color scrimTone: "black"
     property real dim: 0.0
     property size decodeSize: Qt.size(384, 216)
     // "card" is the whole composition. "banner" is for a wide strip that has the name
@@ -45,9 +46,11 @@ Item {
             scrim: art.scrim
             scrimFrom: art.scrimFrom
             scrimTo: art.scrimTo
+            scrimTone: art.scrimTone
             dim: art.dim
             decodeSize: art.decodeSize
-            placeholder: art.instance && art.instance.coverColor.a > 0 ? art.instance.coverColor : Theme.raised
+            // A card waits in the picture's own colour. A banner is too large for that: it waits close to the page.
+            placeholder: !art.instance || art.instance.coverColor.a === 0 ? Theme.raised : art.layout === "card" ? art.instance.coverColor : Theme.mix(Theme.window, art.instance.coverColor, 0.22)
         }
     }
 
