@@ -41,7 +41,21 @@ Item {
             return
         if (row.advanced && !SettingsUi.advanced)
             SettingsUi.setAdvanced(true)
-        Qt.callLater(() => {
+        landing.row = row
+        landing.restart()
+    }
+
+    // The tab may have just been made: its column lays itself out, and the banner
+    // settles, a moment after. The scroll waits for both.
+    Timer {
+        id: landing
+        property Item row: null
+        interval: Theme.page + 120
+        onTriggered: {
+            const row = landing.row
+            landing.row = null
+            if (!row)
+                return
             const y = row.mapToItem(groups, 0, 0).y
             flick.contentY = Math.max(flick.originY - flick.topMargin,
                                       Math.min(flick.originY + flick.contentHeight - flick.height + flick.bottomMargin,
@@ -50,7 +64,7 @@ Item {
             const control = row.nextItemInFocusChain(true)
             if (control && row.contains(row.mapFromItem(control, 0, 0)))
                 control.forceActiveFocus(Qt.OtherFocusReason)
-        })
+        }
     }
 
     function findRow(root, key) {
