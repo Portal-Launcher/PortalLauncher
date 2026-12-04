@@ -189,7 +189,8 @@ Item {
             consoleMode: prefs.consoleMode,
             joinKind: prefs.joinKind,
             components: SettingsUi.advanced ? parts.all.map(p => p.uid + "@" + p.version + (p.custom ? "*" : "")) : [],
-            contentHeight: Math.round(flick.contentHeight)
+            contentHeight: Math.round(flick.contentHeight),
+            contentY: Math.round(flick.contentY)
         }
     }
 
