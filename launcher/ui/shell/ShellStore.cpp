@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 #include <utility>
@@ -19,7 +20,7 @@ Store::Store(const QString& path, QObject* parent) : QObject(parent), m_path(pat
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
-    connect(&m_saveTimer, &QTimer::timeout, this, [this] { flush(); });
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { saveInBackground(); });
     load();
 }
 
@@ -134,12 +135,8 @@ QList<Store::Notice> Store::takeNotices()
     return std::exchange(m_notices, {});
 }
 
-bool Store::flush()
+QByteArray Store::serialize() const
 {
-    if (!m_dirty)
-        return true;
-    m_saveTimer.stop();
-
     QJsonObject root;
     root["version"] = FormatVersion;
 
@@ -175,18 +172,59 @@ bool Store::flush()
     }
     root["details"] = details;
     root["misc"] = m_misc;
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
+}
 
-    QDir().mkpath(QFileInfo(m_path).absolutePath());
-    QSaveFile file(m_path);
-    QString why;
-    if (!file.open(QIODevice::WriteOnly)) {
-        why = file.errorString();
-    } else {
-        file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
-        if (!file.commit())
-            why = file.errorString();
+// Empty when it worked, else why not.
+static QString writeStore(const QString& path, const QByteArray& data)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return file.errorString();
+    file.write(data);
+    if (!file.commit())
+        return file.errorString();
+    return {};
+}
+
+bool Store::flush()
+{
+    // A write still going on a worker would land after this one and undo it.
+    if (m_writing.isRunning())
+        m_writing.waitForFinished();
+    if (!m_dirty)
+        return true;
+    m_saveTimer.stop();
+    const QString why = writeStore(m_path, serialize());
+    if (why.isEmpty())
+        m_dirty = false;
+    saved(why);
+    return why.isEmpty();
+}
+
+void Store::saveInBackground()
+{
+    if (!m_dirty)
+        return;
+    if (m_writing.isRunning()) {
+        m_writeAgain = true;
+        return;
     }
+    const QByteArray data = serialize();
+    m_dirty = false;
+    m_writing = QtConcurrent::run([path = m_path, data] { return writeStore(path, data); });
+    m_writing.then(this, [this](const QString& why) {
+        if (!why.isEmpty())
+            m_dirty = true;
+        saved(why);
+        if (std::exchange(m_writeAgain, false) && m_dirty && m_failures == 0)
+            saveInBackground();
+    });
+}
 
+void Store::saved(const QString& why)
+{
     if (!why.isEmpty()) {
         m_failures++;
         qWarning() << "Could not save the library settings to" << m_path << ":" << why << "(attempt" << m_failures << ", trying again later)";
@@ -196,16 +234,12 @@ bool Store::flush()
             emit noticesChanged();
         }
         retryLater();
-        return false;
+        return;
     }
-
     if (m_failures > 0)
         qInfo() << "Saved the library settings after" << m_failures << "failed attempt(s).";
     m_failures = 0;
-    m_dirty = false;
-    return true;
 }
-
 // Two seconds, then longer, never more than a minute.
 void Store::retryLater()
 {

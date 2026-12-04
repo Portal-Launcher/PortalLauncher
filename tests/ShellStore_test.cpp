@@ -218,6 +218,24 @@ class ShellStoreTest : public QObject {
         QVERIFY(again.isPinned("a"));
     }
 
+    void aChangeIsSavedByItselfAMomentLater()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-library.json");
+        Store store(path);
+        store.setPinned("soon", true);
+        store.setPinned("later", true);
+        // Written on a worker once the timer runs out; nothing is written before.
+        QVERIFY(!QFile::exists(path));
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path) && !store.isDirty(), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(QJsonDocument::fromJson(readAll(path)).object()["pinned"].toArray().size(), 2, 5000);
+        // A change while nothing is pending goes out too, and a flush on the way out waits for it.
+        store.setPinned("third", true);
+        QVERIFY(store.flush());
+        Store again(path);
+        QVERIFY(again.isPinned("third"));
+    }
+
     void aReadOnlyFileFailsTheSaveWithoutLosingTheChange()
     {
         QTemporaryDir dir;

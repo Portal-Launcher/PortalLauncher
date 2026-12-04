@@ -16,6 +16,7 @@
 #include <QStyleHints>
 #include <QSysInfo>
 #include <QTimer>
+#include <QUrl>
 #include <QtConcurrentRun>
 #include <QtQml/qqml.h>
 
@@ -45,6 +46,7 @@
 #include "portalsettings/CreditsParser.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/MemoryAdvice.h"
+#include "portalsettings/PaneIndex.h"
 #include "portalperf/FolderTally.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -1320,6 +1322,22 @@ QString Settings::licenseText() const
 {
     QFile file(QStringLiteral(":/documents/COPYING.md"));
     return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+QVariantMap Settings::paneIndex(const QStringList& urls) const
+{
+    QVariantMap out;
+    for (const QString& url : urls) {
+        const QUrl where(url);
+        // A qrc url reads through the resource system, a file url (QML from source) from disk.
+        const QString path = where.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + where.path() : where.toLocalFile();
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const auto index = PortalSettings::indexPane(QString::fromUtf8(file.readAll()));
+        out.insert(url, QVariantMap{ { "text", index.text }, { "keys", index.keys } });
+    }
+    return out;
 }
 
 QVariantList Settings::links() const

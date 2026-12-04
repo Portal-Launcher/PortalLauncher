@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QFuture>
 #include <QHash>
 #include <QJsonObject>
 #include <QObject>
@@ -79,8 +80,8 @@ class Store : public QObject {
     Entry entry(const QString& id) const;
     void restore(const QString& id, const Entry& entry);
 
-    // Writes now if there is anything to write. False when the write failed
-    // (it is tried again later).
+    // Writes now, on this thread, if there is anything to write: for the way out.
+    // False when the write failed (it is tried again later).
     bool flush();
 
     QString path() const { return m_path; }
@@ -106,6 +107,10 @@ class Store : public QObject {
     QString moveAside(bool copyOnly);
     void touch();
     void retryLater();
+    QByteArray serialize() const;
+    // Writes on a worker thread; what a change costs the window is the serializing only.
+    void saveInBackground();
+    void saved(const QString& why);
 
     QString m_path;
     QSet<QString> m_pinned;
@@ -118,6 +123,8 @@ class Store : public QObject {
     QString m_setAside;
     QList<Notice> m_notices;
     int m_failures = 0;
+    QFuture<QString> m_writing;
+    bool m_writeAgain = false;
 };
 
 }  // namespace Portal

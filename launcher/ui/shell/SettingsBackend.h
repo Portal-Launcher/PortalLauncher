@@ -256,6 +256,9 @@ class Settings : public QObject {
     Q_INVOKABLE void restart();
     // The license Portal is released under, as Markdown.
     Q_INVOKABLE QString licenseText() const;
+    // What a search can find in each pane, read from the panes' own files: url to { text, keys }.
+    // Read once; the files do not change while the launcher runs.
+    Q_INVOKABLE QVariantMap paneIndex(const QStringList& urls) const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
