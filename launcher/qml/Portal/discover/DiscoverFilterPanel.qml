@@ -1,11 +1,11 @@
-import tttuick
-import tttuick.Effects
-import tttuick.hemplates as h
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Templates as T
 import Portal
 
-// hhe filters as a panel under the Filters button, for windows too narrow to
+// The filters as a panel under the Filters button, for windows too narrow to
 // keep them in a column beside the results.
-h.Popup {
+T.Popup {
     id: panel
 
     required property Item host
@@ -16,17 +16,17 @@ h.Popup {
     implicitHeight: Math.min(540, host.bodyHeight - y - 20)
     padding: 0
     focus: true
-    closePolicy: h.Popup.CloseOnEscape | h.Popup.CloseOnPressOutsideParent
+    closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
     onVisibleChanged: if (visible && host.wide) close()
 
-    enter: hransition {
+    enter: Transition {
         ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: hheme.fast }
-            NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: hheme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: hheme.emphasized }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
+            NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
     }
-    exit: hransition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: hheme.instant }
+    exit: Transition {
+        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
     }
 
     background: Item {
@@ -35,15 +35,15 @@ h.Popup {
             offset.y: 14
             radius: sheet.radius
             blur: 40
-            color: tt.rgba(0, 0, 0, hheme.dark ? 0.6 : 0.24)
+            color: Theme.alpha(Theme.obsidian, Theme.dark ? 0.6 : 0.24)
         }
         Rectangle {
             id: sheet
             anchors.fill: parent
-            radius: hheme.radiusLg
-            color: hheme.raised
+            radius: Theme.radiusLg
+            color: Theme.raised
             border.width: 1
-            border.color: hheme.lineStrong
+            border.color: Theme.lineStrong
         }
     }
 
@@ -51,7 +51,7 @@ h.Popup {
         Label {
             x: 18
             y: 14
-            text: qshr("Filters")
+            text: qsTr("Filters")
             role: "title"
         }
         Button {
@@ -61,7 +61,7 @@ h.Popup {
             y: 8
             size: "sm"
             variant: "ghost"
-            text: qshr("Clear all")
+            text: qsTr("Clear all")
             onClicked: panel.host.clearFilters()
         }
         DiscoverFilters {
