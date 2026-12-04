@@ -74,7 +74,7 @@ Item {
         topMargin: tab.host.fullInset + 20
         bottomMargin: 28
         contentWidth: width
-        contentHeight: tab.wide ? Math.max(leftColumn.height, rightColumn.height) : leftColumn.height + tab.gap + rightColumn.height
+        contentHeight: leftColumn.y + (tab.wide ? Math.max(leftColumn.height, rightColumn.height) : leftColumn.height + tab.gap + rightColumn.height)
         boundsBehavior: Flickable.StopAtBounds
 
         // A flickable does not start at its top margin by itself.
@@ -92,9 +92,86 @@ Item {
             topPadding: tab.host.inset + 3
         }
 
+        // What is true of this instance, said once in large type before the cards.
+        Item {
+            id: ledger
+            objectName: "ledger"
+            x: tab.host.gutter
+            width: tab.host.usable
+            height: 70
+
+            readonly property var facts: {
+                const inst = tab.inst
+                if (!inst)
+                    return []
+                const content = tab.detail.content
+                const out = []
+                out.push({ value: inst.playtime >= 60 ? Format.playtime(inst.playtime) : qsTr("Not yet"), label: qsTr("Played") })
+                if (inst.running)
+                    out.push({ value: qsTr("Now"), label: qsTr("Playing") })
+                else if (inst.lastPlayed > 0)
+                    out.push({ value: Format.ago(inst.lastPlayed), label: qsTr("Last played") })
+                const mods = content.loading ? inst.modCount : (content.counts.mod || 0)
+                if (inst.loader !== "Vanilla" || mods > 0)
+                    out.push({ value: String(mods), label: !content.loading && content.enabledCount < mods ? qsTr("Mods, %1 switched on").arg(content.enabledCount) : mods === 1 ? qsTr("Mod") : qsTr("Mods") })
+                const worlds = tab.detail.worlds.all.length
+                out.push({ value: String(worlds), label: worlds === 1 ? qsTr("World") : qsTr("Worlds") })
+                if (inst.created > 0)
+                    out.push({ value: Qt.locale().toString(new Date(inst.created), "MMM yyyy"), label: qsTr("Made") })
+                return out
+            }
+            // The last facts give way first when the window is narrow.
+            readonly property int fit: Math.max(2, Math.min(facts.length, Math.floor(width / 224)))
+            readonly property real each: Math.floor(width / Math.max(1, fit))
+
+            Repeater {
+                model: ledger.facts.slice(0, ledger.fit)
+
+                Item {
+                    id: fact
+
+                    required property var modelData
+                    required property int index
+
+                    x: index * ledger.each
+                    width: ledger.each
+                    height: ledger.height
+
+                    Rectangle {
+                        visible: fact.index > 0
+                        width: 1
+                        height: parent.height - 8
+                        y: 4
+                        color: Theme.line
+                    }
+                    Column {
+                        x: fact.index > 0 ? 20 : 0
+                        width: parent.width - x - 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+
+                        Label {
+                            width: parent.width
+                            text: fact.modelData.value
+                            role: "display"
+                            font.pixelSize: 34
+                            tabular: true
+                        }
+                        Label {
+                            width: parent.width
+                            text: fact.modelData.label
+                            role: "meta"
+                            color: Theme.textDim
+                        }
+                    }
+                }
+            }
+        }
+
         Column {
             id: leftColumn
             x: tab.host.gutter
+            y: ledger.height + 22
             width: tab.leftWidth
             spacing: tab.gap
 
@@ -130,15 +207,6 @@ Item {
                     }
                 ]
                 spacing: 12
-
-                Button {
-                    objectName: "packVersionsAndUpdates"
-                    width: parent.width
-                    visible: packNotes.projectKey.length > 0 && App.pages.indexOf("discover") >= 0
-                    iconName: "package"
-                    text: qsTr("Modpack versions and updates")
-                    onClicked: tab.openPackInDiscover()
-                }
 
                 Label {
                     visible: text.length > 0
@@ -595,6 +663,104 @@ Item {
                 }
             }
 
+            // What is in it: the mods' own icons, as many as one row holds.
+            InstancePanel {
+                id: insidePanel
+                objectName: "insidePanel"
+                visible: !tab.detail.content.loading && tab.detail.content.count > 0
+                width: parent.width
+                title: qsTr("Content")
+                iconName: "puzzle"
+                trailing: Button {
+                    variant: "ghost"
+                    size: "sm"
+                    text: qsTr("Open")
+                    onClicked: tab.host.openTab("content")
+                }
+                spacing: 12
+
+                readonly property int tile: 40
+                readonly property int fit: Math.max(1, Math.floor((width - pad * 2 + 8) / (tile + 8)))
+                // Only as far down the list as it takes to fill the row.
+                readonly property var faces: {
+                    const all = tab.detail.content.items
+                    const out = []
+                    for (let i = 0; i < all.length && out.length < fit; i++) {
+                        if (all[i].kind === "mod" && all[i].enabled && String(all[i].icon).length > 0)
+                            out.push(all[i])
+                    }
+                    return out
+                }
+                readonly property int rest: Math.max(0, (tab.detail.content.counts.mod || 0) - Math.max(0, faces.length - 1))
+                readonly property string kinds: {
+                    const counts = tab.detail.content.counts
+                    const parts = []
+                    if (counts.mod > 0)
+                        parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
+                    if (counts.resourcepack > 0)
+                        parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
+                    if (counts.shaderpack > 0)
+                        parts.push(Format.count(counts.shaderpack, qsTr("1 shader"), qsTr("%1 shaders")))
+                    if (counts.datapack > 0)
+                        parts.push(Format.count(counts.datapack, qsTr("1 data pack"), qsTr("%1 data packs")))
+                    return parts.join(", ")
+                }
+
+                Row {
+                    visible: insidePanel.faces.length > 1
+                    spacing: 8
+
+                    Repeater {
+                        // The last place in the row says how many more there are.
+                        model: insidePanel.faces.length > 1 ? (insidePanel.rest > 0 ? insidePanel.faces.slice(0, insidePanel.faces.length - 1) : insidePanel.faces) : []
+
+                        Item {
+                            id: face
+
+                            required property var modelData
+
+                            width: insidePanel.tile
+                            height: insidePanel.tile
+
+                            Cover {
+                                anchors.fill: parent
+                                radius: 9
+                                source: face.modelData.icon
+                                decodeSize: Qt.size(80, 80)
+                                placeholder: Theme.raised
+                            }
+                            HoverHandler {
+                                id: faceHover
+                            }
+                            Tip {
+                                text: face.modelData.name
+                                shown: faceHover.hovered
+                                delay: 200
+                            }
+                        }
+                    }
+                    Rectangle {
+                        visible: insidePanel.rest > 0
+                        width: insidePanel.tile
+                        height: insidePanel.tile
+                        radius: 9
+                        color: Theme.raised
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: "+" + insidePanel.rest
+                            role: "meta"
+                            color: Theme.textMuted
+                        }
+                    }
+                }
+                Label {
+                    width: parent.width
+                    text: insidePanel.kinds
+                    color: Theme.textMuted
+                }
+            }
+
             // Recent worlds
             InstancePanel {
                 width: parent.width
@@ -707,47 +873,79 @@ Item {
                     onClicked: tab.host.openTab("screenshots")
                 }
 
+                component Shot: T.AbstractButton {
+                    id: thumb
+
+                    required property var modelData
+                    required property int index
+                    property bool lead: false
+
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    onClicked: tab.host.showShot(index)
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Screenshot from %1").arg(Format.ago(modelData.taken))
+
+                    contentItem: Cover {
+                        radius: Theme.radius
+                        // The large one is read from the picture itself, the small ones from their thumbnails.
+                        source: thumb.lead ? thumb.modelData.file : thumb.modelData.thumbnail
+                        decodeSize: thumb.lead ? Qt.size(960, 540) : Qt.size(384, 216)
+                        zoom: thumb.hovered ? (thumb.lead ? 1.03 : 1.06) : 1
+                        dim: thumb.down ? 0.2 : 0
+
+                        Behavior on zoom {
+                            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                        }
+                    }
+                    background: Item {
+                        FocusRing {
+                            visible: thumb.visualFocus
+                        }
+                    }
+                }
+
+                readonly property real inner: width - pad * 2
+                // The newest picture large, the ones before it in pairs beside it.
+                readonly property int columns: inner >= 880 ? 4 : 3
+                readonly property int placed: 1 + (columns - 2) * 2
+                readonly property bool mosaic: tab.detail.screenshots.all.length >= placed
+                readonly property real cellWidth: Math.floor((inner - (columns - 1) * 8) / columns)
+                readonly property real cellHeight: Math.round(cellWidth * 9 / 16)
+
+                Item {
+                    objectName: "shotMosaic"
+                    visible: shotsPanel.mosaic
+                    width: parent.width
+                    height: shotsPanel.cellHeight * 2 + 8
+
+                    Repeater {
+                        model: shotsPanel.mosaic ? tab.detail.screenshots.all.slice(0, shotsPanel.placed) : []
+
+                        Shot {
+                            readonly property int place: index - 1
+                            lead: index === 0
+                            x: lead ? 0 : (2 + Math.floor(place / 2)) * (shotsPanel.cellWidth + 8)
+                            y: lead ? 0 : (place % 2) * (shotsPanel.cellHeight + 8)
+                            width: lead ? shotsPanel.cellWidth * 2 + 8 : shotsPanel.cellWidth
+                            height: lead ? shotsPanel.cellHeight * 2 + 8 : shotsPanel.cellHeight
+                        }
+                    }
+                }
                 Row {
                     id: strip
-                    readonly property int fit: Math.max(1, Math.floor((shotsPanel.width - shotsPanel.pad * 2 + 8) / 148))
-                    readonly property real thumbWidth: Math.floor((shotsPanel.width - shotsPanel.pad * 2 - (fit - 1) * 8) / fit)
-                    visible: tab.detail.screenshots.all.length > 0
+                    readonly property int fit: Math.max(1, Math.floor((shotsPanel.inner + 8) / 148))
+                    readonly property real thumbWidth: Math.floor((shotsPanel.inner - (fit - 1) * 8) / fit)
+                    visible: !shotsPanel.mosaic && tab.detail.screenshots.all.length > 0
                     spacing: 8
 
                     Repeater {
-                        model: tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: shotsPanel.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
 
-                        T.AbstractButton {
-                            id: thumb
-
-                            required property var modelData
-                            required property int index
-
+                        Shot {
                             width: strip.thumbWidth
                             height: Math.round(width * 9 / 16)
-                            hoverEnabled: true
-                            focusPolicy: Qt.StrongFocus
-                            onClicked: tab.host.showShot(index)
-
-                            Accessible.role: Accessible.Button
-                            Accessible.name: qsTr("Screenshot from %1").arg(Format.ago(modelData.taken))
-
-                            contentItem: Cover {
-                                radius: Theme.radius
-                                source: thumb.modelData.thumbnail
-                                decodeSize: Qt.size(384, 216)
-                                zoom: thumb.hovered ? 1.06 : 1
-                                dim: thumb.down ? 0.2 : 0
-
-                                Behavior on zoom {
-                                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                                }
-                            }
-                            background: Item {
-                                FocusRing {
-                                    visible: thumb.visualFocus
-                                }
-                            }
                         }
                     }
                 }
@@ -765,7 +963,7 @@ Item {
         Column {
             id: rightColumn
             x: tab.wide ? tab.host.gutter + tab.leftWidth + tab.gap : tab.host.gutter
-            y: tab.wide ? 0 : leftColumn.height + tab.gap
+            y: tab.wide ? leftColumn.y : leftColumn.y + leftColumn.height + tab.gap
             width: tab.rightWidth
             spacing: tab.gap
 
@@ -773,6 +971,8 @@ Item {
             InstancePanel {
                 id: playPanel
                 objectName: "playtimePanel"
+                // The total is in the large type at the top; this card is for the days, when they are known.
+                visible: tab.detail.has("playtimeDaily")
                 width: parent.width
                 title: qsTr("Playtime")
                 iconName: "clock"
