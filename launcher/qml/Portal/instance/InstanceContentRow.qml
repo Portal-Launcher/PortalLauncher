@@ -125,7 +125,8 @@ Item {
 
     HoverHandler {
         id: hover
-    }    MouseArea {
+    }
+    MouseArea {
         width: parent.width
         height: row.rowHeight
         acceptedButtons: Qt.LeftButton | Qt.RightButton

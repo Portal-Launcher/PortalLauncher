@@ -16,12 +16,14 @@ Item {
 
     readonly property bool hot: hover.hovered
     readonly property string status: server ? server.status : ""
+    // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
+    readonly property bool unnamed: server !== null && (String(server.name).trim().length === 0 || String(server.name).trim() === "Minecraft Server")
     readonly property int bars: !server || status !== "online" ? 0 : server.ping < 50 ? 5 : server.ping < 100 ? 4 : server.ping < 160 ? 3 : server.ping < 260 ? 2 : 1
 
     implicitHeight: 68
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: server ? server.name : ""
+    Accessible.name: !server ? "" : unnamed ? server.address : server.name
     Accessible.description: status === "online" ? qsTr("%1 of %2 players, %3 ms").arg(server.players).arg(server.maxPlayers).arg(server.ping)
                           : status === "pinging" ? qsTr("Pinging") : qsTr("Unreachable")
 
@@ -76,7 +78,7 @@ Item {
         y: 14
         // The name takes what it needs up to about two thirds of the line, so the address always has room.
         width: Math.min(implicitWidth, Math.max(80, (side.x - x - 16) * 0.64))
-        text: row.server ? row.server.name : ""
+        text: !row.server ? "" : row.unnamed ? String(row.server.address).toLowerCase() : row.server.name
         role: "strong"
         color: row.status === "unreachable" ? Theme.textMuted : Theme.text
     }
@@ -84,6 +86,7 @@ Item {
         anchors.left: nameLabel.right
         anchors.leftMargin: 10
         anchors.baseline: nameLabel.baseline
+        visible: !row.unnamed
         width: Math.max(0, Math.min(implicitWidth, side.x - x - 12))
         text: row.server ? row.server.address : ""
         role: "meta"
