@@ -16,22 +16,37 @@ Column {
         width: parent.width
         height: 34
 
+        // The count in the display face, what it counts in small mono beside it.
         Label {
             id: countLabel
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, parent.width - tools.width - 16)
-            text: host.busy ? qsTr("Searching %1").arg(host.sourceText) : host.failed ? "" : Format.count(Discover.total, qsTr("1 result"), qsTr("%1 results")) + (host.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(host.appliedQuery) : "")
-            role: "strong"
-            color: host.busy ? Theme.textDim : Theme.text
+            // Nothing found is said by the page below; a lone zero in the display face is not.
+            visible: !host.busy && !host.failed && Discover.total > 0
+            width: visible ? implicitWidth : 0
+            text: Discover.total.toLocaleString(Qt.locale(), "f", 0)
+            role: "display"
+            font.pixelSize: 24
+        }
+        Label {
+            id: countWords
+            anchors.left: countLabel.visible ? countLabel.right : parent.left
+            anchors.leftMargin: countLabel.visible ? 10 : 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, Math.min(implicitWidth, parent.width - tools.width - (countLabel.visible ? countLabel.width + 10 : 0) - 16))
+            visible: !host.failed
+            text: host.busy ? qsTr("Searching %1").arg(host.sourceText)
+                : (Discover.total === 0 ? qsTr("No results") : Discover.total === 1 ? qsTr("result") : qsTr("results")) + (host.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(host.appliedQuery) : "")
+            role: "meta"
+            color: host.busy ? Theme.textDim : Theme.textMuted
         }
         // Said once here instead of under every card.
         Label {
-            anchors.left: countLabel.right
+            anchors.left: countWords.right
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - tools.width - countLabel.width - 44)
+            width: Math.max(0, parent.width - tools.width - countLabel.width - countWords.width - 54)
             visible: host.type === "modpack" && !host.busy && !host.failed
-            text: qsTr("Each pack installs as an instance of its own")
+            text: qsTr("/  each pack installs as an instance of its own")
             role: "meta"
             color: Theme.textDim
         }
