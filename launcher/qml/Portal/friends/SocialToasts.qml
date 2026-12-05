@@ -19,6 +19,9 @@ Item {
     width: 372
     height: stack.height
 
+    // The page that shows all of this anyway takes over what is still up here.
+    onQuietChanged: if (quiet) cards.clear()
+
     function push(kind, userId, inviteId) {
         if (quiet)
             return
@@ -138,7 +141,25 @@ Item {
                     border.color: Theme.lineStrong
                 }
 
+                // An invite that does not say who sent it shows what it is, not a question mark.
+                Rectangle {
+                    visible: card.kind === "invite" && (!card.invite || card.invite.from.length === 0)
+                    x: 14
+                    y: 14
+                    width: 36
+                    height: 36
+                    radius: Math.round(36 * 0.24)
+                    color: Theme.accentWash
+
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "package"
+                        size: 18
+                        color: Theme.accentText
+                    }
+                }
                 FriendAvatar {
+                    visible: card.kind === "playing" || (card.invite !== null && card.invite.from.length > 0)
                     x: 14
                     y: 14
                     size: 36
