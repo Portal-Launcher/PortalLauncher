@@ -66,8 +66,8 @@ float blocked(vec3 p)
     float search = 5.0 * u_shadowMap.x;
     float sum = 0.0;
     float found = 0.0;
-    for (int i = 0; i < 10; i++) {
-        float h = texture(u_map, uv + spread(i, 10, turn) * search).r * 200.0 - 100.0;
+    for (int i = 0; i < 8; i++) {
+        float h = texture(u_map, uv + spread(i, 8, turn) * search).r * 200.0 - 100.0;
         float hit = step(here + Bias, h);
         sum += h * hit;
         found += hit;
@@ -76,11 +76,11 @@ float blocked(vec3 p)
     float blur = max(above * u_shadowMap.z * u_shadowMap.x, 1.5 * u_floorShape.w);
 
     float hit = 0.0;
-    for (int i = 0; i < 24; i++) {
-        float h = texture(u_map, uv + spread(i, 24, turn) * blur).r * 200.0 - 100.0;
+    for (int i = 0; i < 16; i++) {
+        float h = texture(u_map, uv + spread(i, 16, turn) * blur).r * 200.0 - 100.0;
         hit += step(here + Bias, h);
     }
-    return inside * step(0.5, found) * hit / 24.0;
+    return inside * step(0.5, found) * hit / 16.0;
 }
 void main()
 {
@@ -104,7 +104,10 @@ void main()
 
     float shade = u_shadowMap.w > 0.5 ? blocked(p) : 0.0;
     shade = max(shade, close * 0.55);
-    float s = shade * u_shadow.a * (1.0 - smoothstep(reach * 0.6, reach, r));
+    // On a floor the shadow runs out where the floor does. With no floor under it, on a card or beside the editor, it
+    // stays close to the feet and is gone well before the edge of the picture.
+    float fade = u_floor.a > 0.0 ? 1.0 - smoothstep(reach * 0.6, reach, r) : 1.0 - smoothstep(reach * 0.25, reach * 0.6, r);
+    float s = shade * u_shadow.a * fade;
 
     // The floor: its tone lit by the key and the light all round, falling away into the stage's dark.
     float key = max(u_keyWorld.y, 0.0) * u_key.w;
