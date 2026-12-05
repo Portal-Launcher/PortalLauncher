@@ -151,6 +151,17 @@ Item {
         }
     }
 
+    // A launch, from the press on Play to the game window and back, told in the
+    // message lane. A message that comes meanwhile sits over it.
+    LaunchStrip {
+        objectName: "launchStrip"
+        x: bar.laneX
+        width: bar.laneWidth
+        height: Theme.controlHeight
+        anchors.verticalCenter: parent.verticalCenter
+        onOpenInstance: instance => bar.openInstance(instance)
+    }
+
     Row {
         id: controls
         anchors.right: parent.right
@@ -191,7 +202,7 @@ Item {
                             id: jobCount
                             anchors.centerIn: parent
                             text: Activity.failed > 0 ? "!" : String(Activity.busy)
-                            color: Activity.failed > 0 ? "#ffffff" : Theme.accentInk
+                            color: Activity.failed > 0 ? Theme.dangerInk : Theme.accentInk
                             font.pixelSize: 9
                             font.weight: Font.Bold
                         }
@@ -275,14 +286,14 @@ Item {
                 Accessible.name: modelData.tip
 
                 background: Rectangle {
-                    color: chrome.modelData.act === "close" ? (chrome.down ? "#b3202e" : chrome.hovered ? "#e5283a" : "transparent") : chrome.down ? Theme.pressed : chrome.hovered ? Theme.hover : "transparent"
+                    color: chrome.modelData.act === "close" ? (chrome.down ? Theme.closeDown : chrome.hovered ? Theme.closeHover : "transparent") : chrome.down ? Theme.pressed : chrome.hovered ? Theme.hover : "transparent"
                 }
                 contentItem: Item {
                     Icon {
                         anchors.centerIn: parent
                         name: chrome.modelData.icon
                         size: chrome.modelData.act === "max" ? 11 : 15
-                        color: chrome.hovered ? (chrome.modelData.act === "close" ? "#ffffff" : Theme.text) : Theme.textMuted
+                        color: chrome.hovered ? (chrome.modelData.act === "close" ? Theme.onArt : Theme.text) : Theme.textMuted
                     }
                 }
                 onClicked: {

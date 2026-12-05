@@ -12,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QTimer>
 #include <QUrlQuery>
 #include <QtConcurrentRun>
 
@@ -653,6 +654,9 @@ QString InstanceItem::folder() const
 
 void InstanceItem::markLaunchRequested()
 {
+    m_reachedGame = false;
+    if (!m_launchEnd.isEmpty())
+        endLaunch(QString(), QString());
     m_progress = 0;
     m_stage = tr("Getting ready");
     emit progressChanged();
@@ -691,14 +695,70 @@ void InstanceItem::setActivity(bool busy, bool gameUp)
         return;
     m_busy = busy;
     m_gameUp = gameUp;
+    if (gameUp)
+        m_reachedGame = true;
     emit activityChanged();
     m_library->activityChangedFor(this);
+}
+
+void InstanceItem::endLaunch(const QString& how, const QString& detail)
+{
+    if (m_launchEnd == how && m_launchEndDetail == detail)
+        return;
+    m_launchEnd = how;
+    m_launchEndDetail = detail;
+    emit launchEndChanged();
+    if (how.isEmpty())
+        return;
+    // Said for a moment, long enough to be read, and then the buttons are plain Play again.
+    const int turn = ++m_endTurn;
+    QTimer::singleShot(how == QLatin1String("failed") ? 8000 : 3000, this, [this, turn] {
+        if (turn == m_endTurn)
+            endLaunch(QString(), QString());
+    });
+}
+
+void InstanceItem::stageLaunch(const QString& state, double progress, const QString& stage)
+{
+    if (state == QLatin1String("preparing")) {
+        markLaunchRequested();
+    } else if (state == QLatin1String("stage")) {
+        if (!m_busy)
+            markLaunchRequested();
+        m_progress = progress;
+        m_stage = stage;
+        emit progressChanged();
+    } else if (state == QLatin1String("running")) {
+        m_progress = 0;
+        m_stage.clear();
+        emit progressChanged();
+        setActivity(true, true);
+    } else {
+        // failed, cancelled, or the game closed
+        m_progress = 0;
+        m_stage.clear();
+        emit progressChanged();
+        if (state == QLatin1String("failed") || state == QLatin1String("cancelled"))
+            endLaunch(state, stage);
+        setActivity(false, false);
+    }
 }
 
 void InstanceItem::attachLaunchTask(LaunchTask* task)
 {
     if (!task)
         return;
+    m_reachedGame = m_gameUp;
+    // A start that ends before the game is up is said on every Play for a moment. Once the
+    // game was up, an end is the game closing or crashing, which is told elsewhere.
+    connect(task, &Task::failed, this, [this](QString reason) {
+        if (!m_reachedGame)
+            endLaunch(QStringLiteral("failed"), reason.trimmed());
+    });
+    connect(task, &Task::aborted, this, [this] {
+        if (!m_reachedGame)
+            endLaunch(QStringLiteral("cancelled"), QString());
+    });
     connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {
         m_progress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
         emit progressChanged();

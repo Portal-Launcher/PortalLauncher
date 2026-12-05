@@ -1,11 +1,10 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
 // One instance in the library grid: cover art on top, identity underneath.
-// A resting card is as few items as possible; the shadow, the status pills,
+// A resting card is as few items as possible; the status pills,
 // the focus ring and the hover controls are only built when they are needed.
 Item {
     id: card
@@ -37,6 +36,9 @@ Item {
     }
 
     readonly property bool hot: hover.hovered || menuOpen
+    readonly property LaunchState launch: LaunchState {
+        instance: card.instance
+    }
     readonly property real coverHeight: Math.round(width * 9 / 16)
     readonly property bool active: instance !== null && (instance.running || instance.launching)
     readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned || instance.needsAttention)
@@ -47,16 +49,16 @@ Item {
             return ""
         if ((instance.launching || instance.fetching === true) && instance.stage.length > 0)
             return instance.stage
+        if (launch.phase === "failed" || launch.phase === "cancelled")
+            return launch.word
         return instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("New")
     }
     // Where the stamp ends, for a page that puts something else beside it.
     readonly property real stampEnd: stamp.x + stamp.width
-    // 1 while hot, easing back to 0; the shadow exists only while it is above 0.
-    property real lift: hot ? 1 : 0
 
     implicitHeight: coverHeight + 64
     visible: instance !== null
-    scale: (tap.pressed ? 0.985 : 1) * (0.82 + 0.18 * born)
+    scale: tap.pressed ? Theme.pressScaleLarge : 1
     opacity: born
 
     Accessible.role: Accessible.Button
@@ -81,16 +83,11 @@ Item {
         property: "born"
         from: 0
         to: 1
-        duration: Theme.slow
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Theme.emphasized
+        duration: Theme.fast
     }
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
-    }
-    Behavior on lift {
-        NumberAnimation { duration: Theme.normal }
     }
 
     HoverHandler {
@@ -112,29 +109,9 @@ Item {
         onTapped: eventPoint => card.menuRequested(eventPoint.position.x, eventPoint.position.y)
     }
 
-    transform: [
-        Translate {
-            y: card.hot ? -3 : 0
-            Behavior on y {
-                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-            }
-        },
-        Translate {
-            x: card.glideX * card.glide
-            y: card.glideY * card.glide
-        }
-    ]
-
-    Loader {
-        active: card.lift > 0
-        anchors.fill: body
-        sourceComponent: RectangularShadow {
-            offset.y: 12
-            radius: Theme.radiusLg
-            blur: 30
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.18)
-            opacity: card.lift
-        }
+    transform: Translate {
+        x: card.glideX * card.glide
+        y: card.glideY * card.glide
     }
 
     Rectangle {
@@ -165,11 +142,11 @@ Item {
         instance: card.instance
         // Enough pixels for a card on a scaled display, in two steps so cards share what is decoded.
         decodeSize: Screen.devicePixelRatio > 1.25 ? Qt.size(768, 432) : Qt.size(384, 216)
-        zoom: card.hot ? 1.06 : 1.0
+        zoom: card.hot ? Theme.artZoom : 1.0
         scrim: card.hot ? 0.55 : 0.12
 
         Behavior on zoom {
-            NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         Behavior on scrim {
             NumberAnimation { duration: Theme.normal }
@@ -193,19 +170,19 @@ Item {
             StatusPill {
                 visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
                 text: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
-                tone: "#ffffff"
+                tone: Theme.onArt
                 iconName: "arrow-up"
             }
             StatusPill {
                 visible: card.instance !== null && card.instance.shareRole !== ""
                 text: ""
-                tone: "#ffffff"
+                tone: Theme.onArt
                 iconName: "users"
             }
             StatusPill {
                 visible: card.instance !== null && card.instance.pinned
                 text: ""
-                tone: "#ffffff"
+                tone: Theme.onArt
                 iconName: "pin"
             }
             StatusPill {
@@ -217,9 +194,20 @@ Item {
         }
     }
 
-    // Launch progress along the bottom edge of the cover
+    // Launch progress along the bottom edge of the cover; a download of the game files ahead
+    // of time shows there the same way.
     Loader {
-        active: card.instance !== null && (card.instance.launching || card.instance.fetching === true)
+        active: card.instance !== null && (card.launch.phase !== "idle" && card.launch.phase !== "running")
+        x: 1
+        y: card.coverHeight - 2
+        width: card.width - 2
+        height: 3
+        sourceComponent: LaunchLine {
+            instance: card.instance
+        }
+    }
+    Loader {
+        active: card.instance !== null && card.instance.fetching === true
         x: 1
         y: card.coverHeight - 2
         sourceComponent: Rectangle {
@@ -228,7 +216,7 @@ Item {
             color: Theme.accent
 
             Behavior on width {
-                NumberAnimation { duration: 120 }
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
             }
         }
     }
@@ -241,7 +229,7 @@ Item {
         width: Math.min(stampLabel.implicitWidth + 16, card.width - 70)
         height: 22
         radius: 6
-        color: Qt.rgba(0.03, 0.02, 0.06, 0.78)
+        color: Theme.artTag
         visible: card.instance !== null
 
         Label {
@@ -251,13 +239,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: card.stampText
             role: "meta"
-            color: "#ffffff"
+            color: card.launch.phase === "failed" ? Theme.danger : Theme.onArt
         }
     }
 
     Loader {
         id: actions
-        active: card.hot || card.active
+        active: card.hot || card.active || card.launch.phase === "failed"
         anchors.fill: cover
         sourceComponent: Item {
             opacity: 0
@@ -274,7 +262,6 @@ Item {
                 anchors.margins: 8
                 extent: 30
                 iconName: "ellipsis"
-                iconColor: "#ffffff"
                 onImage: true
                 tip: qsTr("More")
                 onClicked: card.menuRequested(x, y + height + 4)
@@ -286,7 +273,7 @@ Item {
                 anchors.margins: 10
                 onArt: true
                 instance: card.instance
-                visible: card.hot || card.active
+                visible: card.hot || card.active || card.launch.phase === "failed"
             }
         }
     }

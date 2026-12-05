@@ -20,17 +20,21 @@ T.Button {
 
     readonly property color ink: primary ? Theme.accentInk : Theme.text
     readonly property bool installing: invite !== null && invite.state === "installing"
-    readonly property bool launching: instance !== null && instance.launching
-    readonly property bool running: instance !== null && instance.running
+    readonly property LaunchState launch: LaunchState {
+        instance: button.instance
+    }
+    readonly property bool launching: launch.starting
+    readonly property bool running: launch.running
+    readonly property bool failed: launch.phase === "failed"
     readonly property bool working: installing || launching
-    readonly property real progress: installing ? invite.progress : launching ? instance.progress : 0
+    readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
-    text: running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : instance === null ? qsTr("Install and join") : qsTr("Join")
+    text: running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
     implicitHeight: 30
     implicitWidth: Math.max(64, row.implicitWidth + 24)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down && !working && !running ? 0.975 : 1
+    scale: down && !working && !running ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: working ? qsTr("%1, %2 percent").arg(text).arg(Math.round(progress * 100)) : qsTr("%1 %2").arg(text).arg(friendName)
@@ -50,9 +54,9 @@ T.Button {
 
             Icon {
                 visible: !button.working && !button.running
-                name: button.instance === null ? "download" : "play"
+                name: button.failed ? "circle-alert" : button.instance === null ? "download" : "play"
                 size: 14
-                color: button.ink
+                color: button.failed ? Theme.danger : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Rectangle {
@@ -67,7 +71,7 @@ T.Button {
                 text: button.text
                 role: "strong"
                 font.weight: Font.DemiBold
-                color: button.running ? Theme.positive : button.working ? Theme.text : button.ink
+                color: button.running ? Theme.positive : button.working || button.failed ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
@@ -84,11 +88,11 @@ T.Button {
     background: Rectangle {
         radius: Theme.radius
         color: button.running ? Theme.alpha(Theme.positive, 0.12)
-             : button.working ? Theme.raised
+             : button.working || button.failed ? Theme.raised
              : button.primary ? (button.down ? Theme.accentPressed : button.hovered ? Theme.accentHover : Theme.accent)
              : (button.down ? Theme.pressed : button.hovered ? Theme.hover : Theme.raised)
-        border.width: button.working || !button.primary ? 1 : 0
-        border.color: Theme.line
+        border.width: button.working || button.failed || !button.primary ? 1 : 0
+        border.color: button.failed ? Theme.danger : Theme.line
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -102,7 +106,7 @@ T.Button {
             color: Theme.alpha(Theme.accent, 0.28)
 
             Behavior on width {
-                NumberAnimation { duration: 120 }
+                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
             }
         }
 
@@ -113,7 +117,8 @@ T.Button {
 
     Tip {
         text: button.running ? qsTr("You are in %1").arg(button.packName)
-            : button.working ? (button.installing && button.invite ? button.invite.stage : button.instance ? button.instance.stage : "")
+            : button.working ? (button.installing && button.invite ? button.invite.stage : button.launch.stage)
+            : button.failed ? button.launch.sentence
             : button.instance === null && button.invite ? (button.server.length > 0
                 ? qsTr("Installs %1, starts it and connects to %2").arg(button.packName).arg(button.server)
                 : qsTr("Installs %1, then starts it").arg(button.packName))

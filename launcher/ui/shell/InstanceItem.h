@@ -63,6 +63,11 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
     // True while the game files are being fetched ahead of a launch; progress and stage then speak for that.
     Q_PROPERTY(bool fetching READ fetching NOTIFY activityChanged)
+    // How the last start ended when it ended before the game was up: "failed" or "cancelled",
+    // for a few seconds afterwards so every Play can say so, then empty again.
+    Q_PROPERTY(QString launchEnd READ launchEnd NOTIFY launchEndChanged)
+    // Why it failed, in the launcher's words.
+    Q_PROPERTY(QString launchEndDetail READ launchEndDetail NOTIFY launchEndChanged)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
     Q_PROPERTY(QString shareRole READ shareRole NOTIFY changed)
     Q_PROPERTY(bool broken READ broken NOTIFY changed)
@@ -126,6 +131,11 @@ class InstanceItem : public QObject, public Listed {
     void setFetching(bool on, double progress = 0, const QString& stage = QString());
     double progress() const { return m_progress; }
     QString stage() const { return m_stage; }
+    QString launchEnd() const { return m_launchEnd; }
+    QString launchEndDetail() const { return m_launchEndDetail; }
+    // Scripted runs only: puts the instance through the states of a launch (preparing, stage,
+    // running, failed, cancelled, closed) without anything being started.
+    void stageLaunch(const QString& state, double progress, const QString& stage);
     int updateCount() const;
     QString shareRole() const;
     bool broken() const;
@@ -163,8 +173,10 @@ class InstanceItem : public QObject, public Listed {
     void pinnedChanged();
     void activityChanged();
     void progressChanged();
+    void launchEndChanged();
 
    private:
+    void endLaunch(const QString& how, const QString& detail);
     void attachLaunchTask(LaunchTask* task);
     void setActivity(bool busy, bool gameUp);
     void applyDetails(const Store::Details& details);
@@ -194,6 +206,12 @@ class InstanceItem : public QObject, public Listed {
     bool m_fetching = false;
     double m_progress = 0;
     QString m_stage;
+    QString m_launchEnd;
+    QString m_launchEndDetail;
+    // Counts the ends said, so an old timer does not clear a newer one.
+    int m_endTurn = 0;
+    // The game came up during this launch: a failure after that is a crash, not a start that failed.
+    bool m_reachedGame = false;
     int m_iconRevision = 0;
     PackArt::Answer m_pack;
     // Worked out when first asked for, and again after the cover changes.

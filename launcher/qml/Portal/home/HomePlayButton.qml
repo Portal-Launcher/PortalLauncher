@@ -4,28 +4,35 @@ import Portal
 import Portal.Backend
 
 // The big Play on the hero. While the game starts it says what is happening
-// and how far along it is, and a click cancels. While the game runs it is Stop.
+// and how far along it is, and a click cancels. While the game runs it says so,
+// and turns into Stop under the pointer. A start that fails says it for a moment.
 T.Button {
     id: control
 
     property var instance: null
 
-    readonly property bool launching: instance !== null && instance.launching
-    readonly property bool running: instance !== null && instance.running
-    readonly property bool busy: launching || running
+    readonly property LaunchState launch: LaunchState {
+        instance: control.instance
+    }
+    readonly property bool launching: launch.starting
+    readonly property bool running: launch.running
+    readonly property bool busy: launch.busy
+    readonly property bool failed: launch.phase === "failed"
     readonly property bool hot: hovered || visualFocus
-    readonly property color plate: Qt.rgba(0, 0, 0, 0.66)
-    readonly property color ink: running ? (hot ? "#000000" : "#ffffff") : launching ? "#ffffff" : Theme.accentInk
+    // The press that started a launch is not also the one that cancels it: a double
+    // click, or a second click a moment later, counts as the first one.
+    property double pressedAt: 0
+    readonly property color ink: running ? (hot ? Theme.dangerInk : Theme.onArt) : launching || failed ? Theme.onArt : Theme.accentInk
 
     implicitWidth: 208
     implicitHeight: 48
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? 0.98 : 1
+    scale: down ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
-    Accessible.description: launching && instance ? instance.stage : ""
+    Accessible.description: launch.sentence
     Accessible.onPressAction: clicked()
 
     Behavior on scale {
@@ -35,45 +42,41 @@ T.Button {
     onClicked: {
         if (!instance)
             return
-        if (busy)
-            Library.stop(instance)
-        else
-            Library.launch(instance)
+        if (busy) {
+            if (Date.now() - pressedAt > 600)
+                Library.stop(instance)
+            return
+        }
+        pressedAt = Date.now()
+        Library.launch(instance)
     }
-    Keys.onReturnPressed: clicked()
-    Keys.onEnterPressed: clicked()
+    Keys.onReturnPressed: event => {
+        if (!event.isAutoRepeat)
+            clicked()
+    }
+    Keys.onEnterPressed: event => {
+        if (!event.isAutoRepeat)
+            clicked()
+    }
 
     background: Rectangle {
         radius: Theme.radius
-        color: control.running ? (control.hot ? Theme.danger : control.plate)
-             : control.launching ? control.plate
+        color: control.running ? (control.hot ? Theme.danger : Theme.artTag)
+             : control.launching || control.failed ? Theme.artTag
              : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
-        border.width: control.busy ? 1 : 0
-        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: control.busy || control.failed ? 1 : 0
+        border.color: control.failed ? Theme.danger : Theme.onArtLine
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
         }
 
-        Rectangle {
-            visible: control.launching
+        LaunchLine {
             x: 14
             y: parent.height - 9
             width: parent.width - 28
             height: 3
-            radius: 1.5
-            color: Qt.rgba(1, 1, 1, 0.16)
-
-            Rectangle {
-                width: parent.width * (control.instance ? Math.max(0, Math.min(1, control.instance.progress)) : 0)
-                height: parent.height
-                radius: 1.5
-                color: Theme.accent
-
-                Behavior on width {
-                    NumberAnimation { duration: Theme.fast }
-                }
-            }
+            instance: control.instance
         }
 
         FocusRing {
@@ -87,14 +90,26 @@ T.Button {
             visible: !control.launching || control.hot
             spacing: 9
 
+            Rectangle {
+                visible: control.running && !control.hot
+                width: 8
+                height: 8
+                radius: 4
+                color: Theme.positive
+                anchors.verticalCenter: parent.verticalCenter
+            }
             Icon {
-                name: control.running ? "square" : control.launching ? "x" : "play"
+                visible: !(control.running && !control.hot)
+                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "circle-alert") : "play"
                 size: control.busy ? 15 : 18
-                color: control.ink
+                color: control.failed && !control.hot ? Theme.danger : control.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
-                text: control.running ? qsTr("Stop") : control.launching ? qsTr("Cancel") : qsTr("Play")
+                text: control.running ? (control.hot ? qsTr("Stop") : qsTr("Playing"))
+                    : control.launching ? qsTr("Cancel")
+                    : control.failed ? (control.hot ? qsTr("Try again") : qsTr("Didn't start"))
+                    : qsTr("Play")
                 role: "title"
                 color: control.ink
                 anchors.verticalCenter: parent.verticalCenter
@@ -114,19 +129,25 @@ T.Button {
                 anchors.right: percent.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                text: control.instance ? control.instance.stage : ""
+                text: control.launch.stage
                 role: "strong"
-                color: "#ffffff"
+                color: Theme.onArt
             }
             Label {
                 id: percent
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("%1%").arg(Math.round((control.instance ? control.instance.progress : 0) * 100))
+                text: control.launch.percent
                 role: "small"
                 tabular: true
-                color: Qt.rgba(1, 1, 1, 0.7)
+                color: Theme.onArtMuted
             }
         }
+    }
+
+    Tip {
+        text: control.failed ? control.launch.sentence : ""
+        shown: control.hovered && !control.down
+        side: "top"
     }
 }

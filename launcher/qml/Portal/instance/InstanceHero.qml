@@ -27,8 +27,11 @@ Item {
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
-    readonly property color ink: onArt ? "#ffffff" : Theme.text
-    readonly property color inkMuted: onArt ? Qt.rgba(1, 1, 1, 0.76) : Theme.textMuted
+    readonly property color ink: onArt ? Theme.onArt : Theme.text
+    readonly property color inkMuted: onArt ? Theme.onArtMuted : Theme.textMuted
+    readonly property LaunchState launch: LaunchState {
+        instance: hero.instance
+    }
     readonly property real tileSize: mix(64, 36)
     readonly property real tileX: mix(28, 58)
     readonly property real tileY: height - mix(22, 14) - tileSize
@@ -43,13 +46,13 @@ Item {
         property string iconName
         property string tip: ""
         property bool onArt: true
-        readonly property color tone: onArt ? "#ffffff" : hovered || down ? Theme.text : Theme.textMuted
+        readonly property color tone: onArt ? Theme.onArt : hovered || down ? Theme.text : Theme.textMuted
 
         implicitHeight: Theme.controlHeight
         implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
-        scale: down ? 0.96 : 1
+        scale: down ? Theme.pressScale : 1
 
         Accessible.role: Accessible.Button
         Accessible.name: text.length > 0 ? text : tip
@@ -81,7 +84,7 @@ Item {
         }
         background: Rectangle {
             radius: Theme.radius
-            color: hb.onArt ? (hb.down ? Qt.rgba(0, 0, 0, 0.72) : hb.hovered ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(0, 0, 0, 0.44))
+            color: hb.onArt ? (hb.down ? Theme.artPlateDown : hb.hovered ? Theme.artPlateHover : Theme.artPlate)
                             : (hb.down ? Theme.pressed : hb.hovered ? Theme.hover : Theme.surface)
 
             Behavior on color {
@@ -188,10 +191,18 @@ Item {
             pulsing: true
         }
         StatusPill {
+            visible: hero.launch.phase === "starting" || hero.launch.phase === "failed"
+            anchors.verticalCenter: parent.verticalCenter
+            text: hero.launch.word
+            tone: hero.launch.tone
+            iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
+            pulsing: hero.launch.phase === "starting"
+        }
+        StatusPill {
             visible: hero.instance !== null && hero.instance.fetching
             anchors.verticalCenter: parent.verticalCenter
             text: hero.instance ? qsTr("Downloading %1%").arg(Math.round(hero.instance.progress * 100)) : ""
-            tone: "#ffffff"
+            tone: Theme.onArt
             iconName: "download"
         }
         Label {
@@ -236,6 +247,15 @@ Item {
     Label { id: tailFull; visible: false; role: "meta"; text: "/  " + hero.facts.join("  /  ") }
     Label { id: tailTwo; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 2).join("  /  ") }
     Label { id: tailOne; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 1).join("  /  ") }
+
+    // The launch along the bottom edge of the banner, as on a card.
+    LaunchLine {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: 3
+        instance: hero.instance
+        tone: hero.tint
+    }
 
     Row {
         id: actions
