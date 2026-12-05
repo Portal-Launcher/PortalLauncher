@@ -28,16 +28,33 @@ namespace Portal {
 // which is different whenever the cards in a row are. The cards themselves are
 // read with cardAt(row, column), so a delegate that depends on token asks again
 // when its row changes.
+//
+// Filters are words in a list. Words of one kind widen each other (two loaders
+// show both), words of different kinds narrow (Fabric and 1.21.1 shows Fabric
+// instances on 1.21.1). The kinds: "modded" and "vanilla"; "loader:<name>";
+// "version:<version>"; and the flags "pinned", "updates", "shared", "never"
+// (never played) and "attention", each a kind of its own.
+//
+// The selection lives here too, by instance id, over the instances shown: what
+// the filter hides is let go of, so nothing acts on what is out of sight.
 class LibraryView : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY inputsChanged)
     Q_PROPERTY(QString sort READ sort WRITE setSort NOTIFY inputsChanged)
+    // One filter word, "all" for none and "custom" for more than one. Setting it replaces `filters`.
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY inputsChanged)
+    Q_PROPERTY(QStringList filters READ filters WRITE setFilters NOTIFY inputsChanged)
     Q_PROPERTY(bool grouped READ grouped WRITE setGrouped NOTIFY inputsChanged)
     Q_PROPERTY(int columns READ columns WRITE setColumns NOTIFY inputsChanged)
     Q_PROPERTY(QAbstractItemModel* rows READ rows CONSTANT)
     Q_PROPERTY(int rowTotal READ rowTotal NOTIFY shownChanged)
     Q_PROPERTY(int matchCount READ matchCount NOTIFY shownChanged)
+    // What there is to filter by, counted over the whole library, so a filter never offers an empty answer:
+    // [{ key, kind, label, count }], kind "flag", "kind", "loader" or "version", versions newest first.
+    Q_PROPERTY(QVariantList facets READ facets NOTIFY facetsChanged)
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    // Goes up with every change to the selection, for bindings that ask isSelected().
+    Q_PROPERTY(int selectionRevision READ selectionRevision NOTIFY selectionChanged)
 
    public:
     enum Role { KindRole = Qt::UserRole + 1, GroupRole, TokenRole };
@@ -52,8 +69,10 @@ class LibraryView : public QAbstractListModel {
     void setSearch(const QString& search);
     QString sort() const { return m_sort; }
     void setSort(const QString& sort);
-    QString filter() const { return m_filter; }
+    QString filter() const;
     void setFilter(const QString& filter);
+    QStringList filters() const { return m_filters; }
+    void setFilters(const QStringList& filters);
     bool grouped() const { return m_grouped; }
     void setGrouped(bool grouped);
     int columns() const { return m_columns; }
@@ -62,6 +81,33 @@ class LibraryView : public QAbstractListModel {
     QAbstractItemModel* rows() { return this; }
     int rowTotal() const { return static_cast<int>(m_rows.size()); }
     int matchCount() const { return static_cast<int>(m_flat.size()); }
+    QVariantList facets() const { return m_facets; }
+    int selectedCount() const { return static_cast<int>(m_selected.size()); }
+    int selectionRevision() const { return m_selectionRevision; }
+
+    Q_INVOKABLE bool hasFilter(const QString& word) const { return m_filters.contains(word); }
+    Q_INVOKABLE void toggleFilter(const QString& word);
+    Q_INVOKABLE void clearFilters();
+
+    // Clicks: no modifier picks only this one, Ctrl adds or takes it away, Shift takes
+    // everything from the last one picked to this one (and keeps the rest with Ctrl).
+    Q_INVOKABLE void select(QObject* item, int modifiers = 0);
+    Q_INVOKABLE void setSelected(QObject* item, bool on);
+    Q_INVOKABLE void selectAll();
+    Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE bool isSelected(QObject* item) const;
+    // In the order they are shown.
+    Q_INVOKABLE QVariantList selectedItems() const;
+    // A band dragged over the grid: rows and columns of the cards it covers, ends included.
+    // beginBand keeps what was selected when `add` is true (Ctrl held), else starts empty.
+    Q_INVOKABLE void beginBand(bool add);
+    Q_INVOKABLE void bandTo(int row0, int column0, int row1, int column1);
+    Q_INVOKABLE void endBand();
+
+    // Groups in an order of the person's own: `order` first in that order, the rest by name after.
+    static QStringList orderGroups(QStringList names, const QStringList& order);
+    // The order after `name` is moved to place `to` among `shown`.
+    static QStringList moveInOrder(QStringList shown, const QString& name, int to);
 
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;
     QVariant data(const QModelIndex& index, int role) const override;
@@ -95,6 +141,8 @@ class LibraryView : public QAbstractListModel {
     void aboutToApply(bool membershipOnly);
     // Instances that appeared in this change, when only a few did.
     void itemsEntered(const QVariantList& items);
+    void facetsChanged();
+    void selectionChanged();
 
    private:
     struct Slot {
@@ -133,15 +181,26 @@ class LibraryView : public QAbstractListModel {
     bool passes(const Key& key) const;
     bool before(const Key& a, const Key& b) const;
     void connectSource();
+    void countFacets(const QList<Listed*>& all);
+    QString idOf(QObject* item) const;
+    void selectionTouched();
 
     static ItemSource* s_source;
 
     QPointer<ItemSource> m_source;
     QString m_search;
     QString m_sort = QStringLiteral("lastPlayed");
-    QString m_filter = QStringLiteral("all");
+    QStringList m_filters;
+    // The filter words by kind: words of one kind widen, kinds narrow.
+    QHash<QString, QSet<QString>> m_facetSets;
+    QVariantList m_facets;
     bool m_grouped = true;
     int m_columns = 4;
+
+    QSet<QString> m_selected;
+    QString m_anchor;
+    QSet<QString> m_bandBase;
+    int m_selectionRevision = 0;
 
     QStringList m_words;
     QCollator m_collator;

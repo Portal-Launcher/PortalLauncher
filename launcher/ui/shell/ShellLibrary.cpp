@@ -2,7 +2,9 @@
 #include "ShellLibrary.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
+#include <QJsonArray>
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
@@ -28,6 +30,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
+#include "LibraryView.h"
 #include "ShellCatalog.h"
 #include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/BlockedModsDialog.h"
@@ -56,6 +59,7 @@ struct Library::Leaving {
     QList<ShortcutData> shortcuts;
     Store::Entry entry;
     bool forGood = false;
+    int batch = 0;
 };
 
 namespace {
@@ -353,7 +357,7 @@ QVariantList Library::groups() const
 
     QStringList names = list->getGroups();
     names.removeAll(QString());
-    names.sort(Qt::CaseInsensitive);
+    names = LibraryView::orderGroups(names, groupOrder());
 
     QVariantList out;
     auto add = [&](const QString& name) {
@@ -648,7 +652,7 @@ void Library::removeForGood(QObject* object)
 // The row leaves at once. Moving the folder to the recycle bin (or deleting it) can
 // take seconds, so it runs on another thread, and the instance list finds out from
 // the folder itself afterwards. Until then the instance is only hidden here.
-void Library::takeAway(InstanceItem* item, bool forGood)
+void Library::takeAway(InstanceItem* item, bool forGood, int batch)
 {
     if (!item || !item->instance() || item->running() || item->launching())
         return;
@@ -663,6 +667,9 @@ void Library::takeAway(InstanceItem* item, bool forGood)
     job.shortcuts = instance->shortcuts();
     job.entry = m_store->entry(job.id);
     job.forGood = forGood;
+    job.batch = batch;
+    if (batch != 0)
+        m_batches[batch].pending++;
 
     // As the list does before it deletes: out of its group first, so a group left empty goes with it.
     APPLICATION->instances()->setInstanceGroup(job.id, QString());
@@ -702,6 +709,24 @@ void Library::takeAway(InstanceItem* item, bool forGood)
 
 void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts)
 {
+    // A removal of many says so once, when the last of them is over.
+    auto batchStep = [this, &job](bool went) {
+        if (job.batch == 0)
+            return;
+        Batch& batch = m_batches[job.batch];
+        batch.pending--;
+        if (went) {
+            batch.done++;
+            batch.lastName = job.name;
+        }
+        if (batch.pending > 0)
+            return;
+        const Batch over = m_batches.take(job.batch);
+        if (over.done == 1)
+            emit removed(over.lastName, true);
+        else if (over.done > 1)
+            emit removed(tr("%1 instances").arg(over.done), true);
+    };
     if (!ok) {
         // Nothing was deleted, so it comes back as it was, and the person is told.
         m_leaving.remove(job.id);
@@ -711,14 +736,18 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
             emit removeFailed(job.name);
         else
             emit removeBlocked(job.id, job.name);
+        batchStep(false);
         return;
     }
     m_store->forget(job.id);
+    m_sizes.remove(job.id);
     // The pin, cover and group are given back if this is undone.
     if (!job.forGood)
-        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry });
+        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry, job.batch });
     emit leftLibrary(job.id, job.name, !job.forGood);
-    emit removed(job.name, !job.forGood);
+    if (job.batch == 0)
+        emit removed(job.name, !job.forGood);
+    batchStep(true);
 }
 
 bool Library::trashWorks() const
@@ -742,22 +771,31 @@ void Library::undoRemove()
 {
     if (m_trashed.isEmpty())
         return;
-    const Trashed back = m_trashed.takeLast();
-    // Out of the bin and back where it was: on the same drive that is a rename.
-    if (back.trashPath.isEmpty() || QDir(back.root).exists() || !QFile::rename(back.trashPath, back.root)) {
-        qWarning() << "Moving" << back.trashPath << "back to" << back.root << "failed";
-        emit undoFailed(back.name);
-        return;
+    // The last removal, which is every instance of it when many went together.
+    const int batch = m_trashed.last().batch;
+    QList<Trashed> going{ m_trashed.takeLast() };
+    while (batch != 0 && !m_trashed.isEmpty() && m_trashed.last().batch == batch)
+        going.prepend(m_trashed.takeLast());
+
+    bool regained = false;
+    for (const Trashed& back : std::as_const(going)) {
+        // Out of the bin and back where it was: on the same drive that is a rename.
+        if (back.trashPath.isEmpty() || QDir(back.root).exists() || !QFile::rename(back.trashPath, back.root)) {
+            qWarning() << "Moving" << back.trashPath << "back to" << back.root << "failed";
+            emit undoFailed(back.name);
+            continue;
+        }
+        for (const auto& [where, binned] : back.shortcuts) {
+            if (!QFileInfo::exists(where))
+                QFile::rename(binned, where);
+        }
+        m_restoring.insert(back.id, back.entry);
+        if (!back.group.isEmpty())
+            m_regroup.insert(back.id, back.group);
+        // Undone before the list had noticed it was gone: it never left the list, only this view.
+        regained = m_leaving.remove(back.id) || regained;
     }
-    for (const auto& [where, binned] : back.shortcuts) {
-        if (!QFileInfo::exists(where))
-            QFile::rename(binned, where);
-    }
-    m_restoring.insert(back.id, back.entry);
-    if (!back.group.isEmpty())
-        m_regroup.insert(back.id, back.group);
-    // Undone before the list had noticed it was gone: it never left the list, only this view.
-    if (m_leaving.remove(back.id))
+    if (regained)
         rebuild();
 }
 
@@ -768,6 +806,115 @@ void Library::setGroup(QObject* object, const QString& group)
         return;
     APPLICATION->instances()->setInstanceGroup(item->instanceId(), group);
     item->notifyChanged();
+}
+
+void Library::setGroupMany(const QVariantList& instances, const QString& group)
+{
+    InstanceList* list = APPLICATION->instances();
+    for (const QVariant& value : instances) {
+        if (InstanceItem* item = cast(value.value<QObject*>()); item && item->group() != group) {
+            list->setInstanceGroup(item->instanceId(), group);
+            item->notifyChanged();
+        }
+    }
+}
+
+void Library::setPinnedMany(const QVariantList& instances, bool pinned)
+{
+    bool any = false;
+    for (const QVariant& value : instances) {
+        InstanceItem* item = cast(value.value<QObject*>());
+        if (!item || item->pinned() == pinned)
+            continue;
+        m_store->setPinned(item->instanceId(), pinned);
+        item->notifyPinned();
+        any = true;
+    }
+    if (any)
+        touch();
+}
+
+void Library::removeMany(const QVariantList& instances)
+{
+    QList<InstanceItem*> going;
+    for (const QVariant& value : instances) {
+        if (InstanceItem* item = cast(value.value<QObject*>()))
+            going.append(item);
+    }
+    if (going.size() == 1) {
+        takeAway(going.first(), false);
+        return;
+    }
+    const int batch = ++m_nextBatch;
+    for (InstanceItem* item : std::as_const(going))
+        takeAway(item, false, batch);
+}
+
+QStringList Library::groupOrder() const
+{
+    QStringList order;
+    for (const QJsonValue& name : m_store->value(QStringLiteral("groupOrder")).toArray())
+        order.append(name.toString());
+    return order;
+}
+
+void Library::moveGroup(const QString& group, int to)
+{
+    if (group.isEmpty())
+        return;
+    QStringList shown = APPLICATION->instances()->getGroups();
+    shown.removeAll(QString());
+    shown = LibraryView::orderGroups(shown, groupOrder());
+    const QStringList next = LibraryView::moveInOrder(shown, group, to);
+    if (next == shown)
+        return;
+    m_store->setValue(QStringLiteral("groupOrder"), QJsonArray::fromStringList(next));
+    touch();
+}
+
+// Sizes are measured on another thread the first time something asks, then kept for the
+// session; an instance that was just played is measured again the next time.
+void Library::wantSizes()
+{
+    if (m_measuring)
+        return;
+    QList<QPair<QString, QString>> roots;
+    for (InstanceItem* item : std::as_const(m_items)) {
+        if (!m_sizes.contains(item->instanceId()) && item->instance())
+            roots.append({ item->instanceId(), item->instance()->instanceRoot() });
+    }
+    if (roots.isEmpty())
+        return;
+    m_measuring = true;
+    emit sizesChanged();
+    QPointer<Library> self(this);
+    (void)QtConcurrent::run([self, roots] {
+        QHash<QString, double> found;
+        for (const auto& [id, root] : roots) {
+            qint64 total = 0;
+            QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                it.next();
+                total += it.fileInfo().size();
+            }
+            found.insert(id, static_cast<double>(total));
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, found] {
+                if (!self)
+                    return;
+                self->m_measuring = false;
+                for (auto it = found.cbegin(); it != found.cend(); ++it) {
+                    self->m_sizes.insert(it.key(), it.value());
+                    if (InstanceItem* item = self->m_byId.value(it.key()))
+                        item->notifySize();
+                }
+                emit self->sizesChanged();
+                emit self->invalidated();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void Library::rename(QObject* object, const QString& name)
@@ -851,6 +998,12 @@ void Library::renameGroup(const QString& from, const QString& to)
         return;
     m_store->renameGroup(from, to);
     APPLICATION->instances()->renameGroup(from, to);
+    // A renamed group keeps its place.
+    QStringList order = groupOrder();
+    if (const qsizetype at = order.indexOf(from); at >= 0) {
+        order[at] = to;
+        m_store->setValue(QStringLiteral("groupOrder"), QJsonArray::fromStringList(order));
+    }
     touch();
 }
 
@@ -1032,8 +1185,11 @@ void Library::finishCreating()
     emit creatingChanged();
 }
 
-void Library::activityChangedFor(InstanceItem*)
+void Library::activityChangedFor(InstanceItem* item)
 {
+    // A game that ran has written worlds and logs, so its size is measured again when next asked.
+    if (item && item->running() && m_sizes.remove(item->instanceId()))
+        item->notifySize();
     emit runningChanged();
 }
 

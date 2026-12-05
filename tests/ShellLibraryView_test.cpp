@@ -23,7 +23,7 @@ class FakeItem : public QObject, public Listed {
     QString id() const override { return m_id; }
     QString name() const override { return m_name; }
     QString mcVersion() const override { return version; }
-    QString loader() const override { return kindValue == Kind::Modded ? QStringLiteral("Fabric") : kindValue == Kind::Vanilla ? QStringLiteral("Vanilla") : QString(); }
+    QString loader() const override { return kindValue == Kind::Modded ? loaderName : kindValue == Kind::Vanilla ? QStringLiteral("Vanilla") : QString(); }
     Kind kind() const override { return kindValue; }
     QString group() const override { return groupName; }
     bool pinnedValue = false;
@@ -35,7 +35,12 @@ class FakeItem : public QObject, public Listed {
     double playedSeconds() const override { return playedValue; }
     bool usesDefaultCover() const override { return defaultCover; }
     void setDefaultArt(const QString& art) override { arts.append(art); }
+    double sizeBytes() const override { return sizeValue; }
+    bool needsAttention() const override { return attentionValue; }
 
+    QString loaderName = QStringLiteral("Fabric");
+    double sizeValue = -1;
+    bool attentionValue = false;
     QString version = QStringLiteral("1.21.1");
     Kind kindValue = Kind::Vanilla;
     QString groupName;
@@ -77,6 +82,8 @@ class FakeSource : public ItemSource {
         return out;
     }
     const CoverPicker& covers() const override { return m_covers; }
+    void wantSizes() override { sizesWanted++; }
+    int sizesWanted = 0;
 
     FakeItem* add(const QString& name, const QString& group = QString())
     {
@@ -575,6 +582,214 @@ class ShellLibraryViewTest : public QObject {
         QCOMPARE(info.value("names").toStringList(), (QStringList{ "one", "two" }));
         QCOMPARE(info.value("firstId").toString(), source.list.at(0)->id());
         QVERIFY(view.rowInfo(5).isEmpty());
+    }
+
+    void filterWordsWidenWithinAKindAndNarrowAcross()
+    {
+        FakeSource source;
+        FakeItem* fabric21 = source.add("Fabric 21");
+        fabric21->kindValue = Listed::Kind::Modded;
+        FakeItem* fabric20 = source.add("Fabric 20");
+        fabric20->kindValue = Listed::Kind::Modded;
+        fabric20->version = "1.20.1";
+        FakeItem* neo21 = source.add("Neo 21");
+        neo21->kindValue = Listed::Kind::Modded;
+        neo21->loaderName = "NeoForge";
+        neo21->pinnedValue = true;
+        FakeItem* plain = source.add("Plain 21");
+        plain->lastPlayedValue = 5;
+        FakeItem* broken = source.add("Broken");
+        broken->kindValue = Listed::Kind::Unknown;
+        broken->attentionValue = true;
+        LibraryView view(&source);
+
+        auto shownWith = [&](const QStringList& words) {
+            view.setFilters(words);
+            view.flush();
+            QStringList names = shownNames(view);
+            names.sort();
+            return names;
+        };
+        QCOMPARE(shownWith({ "loader:fabric" }), (QStringList{ "Fabric 20", "Fabric 21" }));
+        QCOMPARE(shownWith({ "loader:fabric", "loader:neoforge" }), (QStringList{ "Fabric 20", "Fabric 21", "Neo 21" }));
+        QCOMPARE(shownWith({ "loader:fabric", "version:1.21.1" }), QStringList{ "Fabric 21" });
+        QCOMPARE(shownWith({ "version:1.21.1" }), (QStringList{ "Fabric 21", "Neo 21", "Plain 21" }));
+        QCOMPARE(shownWith({ "version:1.21.1", "pinned" }), QStringList{ "Neo 21" });
+        // Never played: everything but the one with a last played time.
+        QCOMPARE(shownWith({ "never" }).size(), 4);
+        QCOMPARE(shownWith({ "attention" }), QStringList{ "Broken" });
+        QCOMPARE(shownWith({ "modded", "vanilla" }).size(), 4);
+        // The single-word property still speaks for one word, and for none.
+        view.setFilters({ "pinned" });
+        QCOMPARE(view.filter(), QStringLiteral("pinned"));
+        view.setFilters({ "pinned", "never" });
+        QCOMPARE(view.filter(), QStringLiteral("custom"));
+        view.setFilter("all");
+        QVERIFY(view.filters().isEmpty());
+        view.toggleFilter("shared");
+        view.toggleFilter("shared");
+        QVERIFY(view.filters().isEmpty());
+        // Repeats and "all" are not words.
+        view.setFilters({ "pinned", "pinned", "all" });
+        QCOMPARE(view.filters(), QStringList{ "pinned" });
+    }
+
+    void facetsCountTheWholeLibrary()
+    {
+        FakeSource source;
+        for (int i = 0; i < 3; i++) {
+            FakeItem* item = source.add(QStringLiteral("Fabric %1").arg(i));
+            item->kindValue = Listed::Kind::Modded;
+        }
+        FakeItem* neo = source.add("Neo");
+        neo->kindValue = Listed::Kind::Modded;
+        neo->loaderName = "NeoForge";
+        neo->version = "1.20.1";
+        FakeItem* old = source.add("Old");
+        old->version = "1.8.9";
+        source.add("Unread")->kindValue = Listed::Kind::Unknown;
+        LibraryView view(&source);
+        view.setFilters({ "loader:neoforge" });
+        view.flush();
+
+        QHash<QString, int> counts;
+        QStringList versions;
+        for (const QVariant& value : view.facets()) {
+            const QVariantMap facet = value.toMap();
+            counts.insert(facet.value("key").toString(), facet.value("count").toInt());
+            if (facet.value("kind").toString() == QLatin1String("version"))
+                versions.append(facet.value("label").toString());
+        }
+        // Picking one loader leaves the others on offer.
+        QCOMPARE(counts.value("loader:fabric"), 3);
+        QCOMPARE(counts.value("loader:neoforge"), 1);
+        QCOMPARE(counts.value("modded"), 4);
+        QCOMPARE(counts.value("vanilla"), 1);
+        QCOMPARE(counts.value("never"), 6);
+        // Nothing pinned, so no pinned facet; an unreadable instance gives no version.
+        QVERIFY(!counts.contains("pinned"));
+        QCOMPARE(versions, (QStringList{ "1.21.1", "1.20.1", "1.8.9" }));
+    }
+
+    void sizeSortAsksForSizesAndPutsTheUnknownLast()
+    {
+        FakeSource source;
+        source.add("Small")->sizeValue = 10;
+        source.add("Unknown");
+        source.add("Big")->sizeValue = 3000;
+        LibraryView view(&source);
+        QCOMPARE(source.sizesWanted, 0);
+        view.setSort("size");
+        view.flush();
+        QCOMPARE(source.sizesWanted, 1);
+        QCOMPARE(shownNames(view), (QStringList{ "Big", "Small", "Unknown" }));
+    }
+
+    void clicksSelect()
+    {
+        FakeSource source;
+        for (int i = 0; i < 6; i++)
+            source.add(QStringLiteral("I%1").arg(i))->lastPlayedValue = 100 - i;
+        LibraryView view(&source);
+        view.flush();
+        QSignalSpy changed(&view, &LibraryView::selectionChanged);
+        auto at = [&](int i) { return view.flatAt(i); };
+        auto picked = [&] {
+            QStringList names;
+            for (const QVariant& value : view.selectedItems())
+                names.append(dynamic_cast<FakeItem*>(value.value<QObject*>())->name());
+            return names;
+        };
+
+        view.select(at(1));
+        QCOMPARE(picked(), QStringList{ "I1" });
+        view.select(at(3), Qt::ControlModifier);
+        QCOMPARE(picked(), (QStringList{ "I1", "I3" }));
+        // Shift reaches from the last one picked (I3), and replaces the rest.
+        view.select(at(5), Qt::ShiftModifier);
+        QCOMPARE(picked(), (QStringList{ "I3", "I4", "I5" }));
+        // Ctrl and Shift together add the range to what is there.
+        view.select(at(0), Qt::ControlModifier);
+        view.select(at(1), Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(picked(), (QStringList{ "I0", "I1", "I3", "I4", "I5" }));
+        // Ctrl on a picked one takes it away.
+        view.select(at(4), Qt::ControlModifier);
+        QVERIFY(!view.isSelected(at(4)));
+        QCOMPARE(view.selectedCount(), 4);
+        view.selectAll();
+        QCOMPARE(view.selectedCount(), 6);
+        view.clearSelection();
+        QCOMPARE(view.selectedCount(), 0);
+        QVERIFY(changed.size() >= 7);
+        // Shift with nothing picked before picks just the one.
+        view.select(at(2), Qt::ShiftModifier);
+        QCOMPARE(picked(), QStringList{ "I2" });
+    }
+
+    void whatTheFilterHidesIsLetGo()
+    {
+        FakeSource source;
+        FakeItem* keep = source.add("keep");
+        keep->pinnedValue = true;
+        FakeItem* hide = source.add("hide");
+        LibraryView view(&source);
+        view.selectAll();
+        QCOMPARE(view.selectedCount(), 2);
+        view.setFilters({ "pinned" });
+        view.flush();
+        QCOMPARE(view.selectedCount(), 1);
+        QVERIFY(view.isSelected(keep));
+        // Bringing it back into view does not select it again.
+        view.setFilters({});
+        view.flush();
+        QVERIFY(!view.isSelected(hide));
+        // A removed instance leaves the selection too.
+        view.selectAll();
+        source.remove(hide);
+        view.flush();
+        QCOMPARE(view.selectedCount(), 1);
+    }
+
+    void aBandPicksTheCardsItCovers()
+    {
+        FakeSource source;
+        for (int i = 0; i < 12; i++)
+            source.add(QStringLiteral("I%1").arg(i, 2, 10, QLatin1Char('0')))->lastPlayedValue = 100 - i;
+        LibraryView view(&source);
+        view.setColumns(4);
+        view.flush();
+        // Rows: I00-I03, I04-I07, I08-I11. A band over the middle two columns of the first two rows.
+        view.beginBand(false);
+        view.bandTo(0, 1, 1, 2);
+        QStringList names;
+        for (const QVariant& value : view.selectedItems())
+            names.append(dynamic_cast<FakeItem*>(value.value<QObject*>())->name());
+        QCOMPARE(names, (QStringList{ "I01", "I02", "I05", "I06" }));
+        // The band shrinking gives back what it no longer covers.
+        view.bandTo(0, 1, 0, 1);
+        QCOMPARE(view.selectedCount(), 1);
+        view.endBand();
+        // With Ctrl the band adds to what was there; past the last row and column it stops at the edge.
+        view.beginBand(true);
+        view.bandTo(2, 3, 9, 9);
+        view.endBand();
+        QCOMPARE(view.selectedCount(), 2);
+        QVERIFY(view.isSelected(view.flatAt(1)));
+        QVERIFY(view.isSelected(view.flatAt(11)));
+    }
+
+    void groupsKeepAnOrderOfTheirOwn()
+    {
+        const QStringList names{ "Survival", "alpha", "Modpacks", "Zed" };
+        // No order yet: by name, case ignored.
+        QCOMPARE(LibraryView::orderGroups(names, {}), (QStringList{ "alpha", "Modpacks", "Survival", "Zed" }));
+        // The ones placed come first, in their order; a new group goes after them by name.
+        QCOMPARE(LibraryView::orderGroups(names, { "Zed", "Survival" }), (QStringList{ "Zed", "Survival", "alpha", "Modpacks" }));
+        // A group in the order that no longer exists is ignored.
+        QCOMPARE(LibraryView::orderGroups({ "b", "a" }, { "gone", "b" }), (QStringList{ "b", "a" }));
+        QCOMPARE(LibraryView::moveInOrder({ "a", "b", "c" }, "c", 0), (QStringList{ "c", "a", "b" }));
+        QCOMPARE(LibraryView::moveInOrder({ "a", "b", "c" }, "a", 9), (QStringList{ "b", "c", "a" }));
+        QCOMPARE(LibraryView::moveInOrder({ "a", "b" }, "x", 0), (QStringList{ "a", "b" }));
     }
 
     void bigLibraryRebuildIsQuick()

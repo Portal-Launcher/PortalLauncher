@@ -604,6 +604,11 @@ bool InstanceItem::needsAttention() const
     return broken() || (m_ready && m_details.unreadable);
 }
 
+double InstanceItem::sizeBytes() const
+{
+    return m_library ? m_library->sizeOf(m_id) : -1;
+}
+
 QString InstanceItem::attention() const
 {
     if (m_ready && m_details.unreadable)

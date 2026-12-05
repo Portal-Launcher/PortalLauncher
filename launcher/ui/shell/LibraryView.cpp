@@ -52,13 +52,59 @@ void LibraryView::setSort(const QString& sort)
     schedule(Everything);
 }
 
+QString LibraryView::filter() const
+{
+    if (m_filters.isEmpty())
+        return QStringLiteral("all");
+    return m_filters.size() == 1 ? m_filters.first() : QStringLiteral("custom");
+}
+
 void LibraryView::setFilter(const QString& filter)
 {
-    if (m_filter == filter)
+    setFilters(filter.isEmpty() || filter == QLatin1String("all") ? QStringList{} : QStringList{ filter });
+}
+
+namespace {
+
+// Which kind a filter word belongs to. Words of one kind widen each other, kinds narrow.
+QString kindOfWord(const QString& word)
+{
+    if (word == QLatin1String("modded") || word == QLatin1String("vanilla"))
+        return QStringLiteral("kind");
+    const qsizetype colon = word.indexOf(QLatin1Char(':'));
+    return colon > 0 ? word.left(colon) : word;
+}
+
+}  // namespace
+
+void LibraryView::setFilters(const QStringList& filters)
+{
+    QStringList clean;
+    for (const QString& word : filters) {
+        if (!word.isEmpty() && word != QLatin1String("all") && !clean.contains(word))
+            clean.append(word);
+    }
+    if (m_filters == clean)
         return;
-    m_filter = filter;
+    m_filters = clean;
+    m_facetSets.clear();
+    for (const QString& word : std::as_const(m_filters))
+        m_facetSets[kindOfWord(word)].insert(word);
     emit inputsChanged();
     schedule(Everything);
+}
+
+void LibraryView::toggleFilter(const QString& word)
+{
+    QStringList next = m_filters;
+    if (!next.removeOne(word))
+        next.append(word);
+    setFilters(next);
+}
+
+void LibraryView::clearFilters()
+{
+    setFilters({});
 }
 
 void LibraryView::setGrouped(bool grouped)
@@ -121,6 +167,8 @@ LibraryView::Key LibraryView::makeKey(Listed* item) const
         key.number = item->playedSeconds();
     } else if (m_sort == QLatin1String("created")) {
         key.number = item->created();
+    } else if (m_sort == QLatin1String("size")) {
+        key.number = item->sizeBytes();
     } else {
         key.number = item->lastPlayed();
     }
@@ -130,16 +178,34 @@ LibraryView::Key LibraryView::makeKey(Listed* item) const
 bool LibraryView::passes(const Key& key) const
 {
     Listed* item = key.item;
-    if (m_filter == QLatin1String("pinned") && !item->pinned())
-        return false;
-    if (m_filter == QLatin1String("modded") && item->kind() != Listed::Kind::Modded)
-        return false;
-    if (m_filter == QLatin1String("vanilla") && item->kind() != Listed::Kind::Vanilla)
-        return false;
-    if (m_filter == QLatin1String("shared") && !item->shared())
-        return false;
-    if (m_filter == QLatin1String("updates") && !item->hasUpdate())
-        return false;
+    for (auto kind = m_facetSets.cbegin(); kind != m_facetSets.cend(); ++kind) {
+        const QSet<QString>& words = kind.value();
+        bool any = false;
+        for (const QString& word : words) {
+            if (word == QLatin1String("pinned"))
+                any = item->pinned();
+            else if (word == QLatin1String("modded"))
+                any = item->kind() == Listed::Kind::Modded;
+            else if (word == QLatin1String("vanilla"))
+                any = item->kind() == Listed::Kind::Vanilla;
+            else if (word == QLatin1String("shared"))
+                any = item->shared();
+            else if (word == QLatin1String("updates"))
+                any = item->hasUpdate();
+            else if (word == QLatin1String("never"))
+                any = item->lastPlayed() <= 0;
+            else if (word == QLatin1String("attention"))
+                any = item->needsAttention();
+            else if (word.startsWith(QLatin1String("loader:")))
+                any = item->kind() == Listed::Kind::Modded && item->loader().compare(word.mid(7), Qt::CaseInsensitive) == 0;
+            else if (word.startsWith(QLatin1String("version:")))
+                any = item->kind() != Listed::Kind::Unknown && key.version == word.mid(8);
+            if (any)
+                break;
+        }
+        if (!any)
+            return false;
+    }
     if (m_words.isEmpty())
         return true;
     const QString hay = (key.name + QLatin1Char(' ') + key.version + QLatin1Char(' ') + item->loader() + QLatin1Char(' ') + key.group).toLower();
@@ -161,6 +227,7 @@ bool LibraryView::before(const Key& a, const Key& b) const
             return !a.unknownVersion;
         return a.text->compare(*b.text) > 0;
     }
+    // Biggest, longest or latest first. A size that has not been measured (-1) goes last.
     return a.number > b.number;
 }
 
@@ -171,6 +238,8 @@ void LibraryView::collect()
     if (!m_source)
         return;
     m_words = m_search.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (m_sort == QLatin1String("size"))
+        m_source->wantSizes();
 
     const QList<Listed*> all = m_source->items();
     m_sorted.reserve(all.size());
@@ -180,6 +249,69 @@ void LibraryView::collect()
             m_sorted.append(std::move(key));
     }
     std::stable_sort(m_sorted.begin(), m_sorted.end(), [this](const Key& a, const Key& b) { return before(a, b); });
+    countFacets(all);
+}
+
+// What there is to filter by. Counted over everything, not over what the filter leaves,
+// so picking one loader does not make the others disappear from the choice.
+void LibraryView::countFacets(const QList<Listed*>& all)
+{
+    int pinned = 0, updates = 0, shared = 0, never = 0, attention = 0, modded = 0, vanilla = 0;
+    QHash<QString, int> loaders;
+    QHash<QString, QString> loaderNames;
+    QHash<QString, int> versions;
+    for (Listed* item : all) {
+        pinned += item->pinned() ? 1 : 0;
+        updates += item->hasUpdate() ? 1 : 0;
+        shared += item->shared() ? 1 : 0;
+        never += item->lastPlayed() <= 0 ? 1 : 0;
+        attention += item->needsAttention() ? 1 : 0;
+        const Listed::Kind kind = item->kind();
+        if (kind == Listed::Kind::Modded) {
+            modded++;
+            const QString loader = item->loader();
+            if (!loader.isEmpty()) {
+                loaders[loader.toLower()]++;
+                loaderNames.insert(loader.toLower(), loader);
+            }
+        } else if (kind == Listed::Kind::Vanilla) {
+            vanilla++;
+        }
+        if (kind != Listed::Kind::Unknown && !item->mcVersion().isEmpty())
+            versions[item->mcVersion()]++;
+    }
+
+    QVariantList next;
+    auto add = [&next](const QString& key, const QString& kind, const QString& label, int count) {
+        next.append(QVariantMap{ { "key", key }, { "kind", kind }, { "label", label }, { "count", count } });
+    };
+    // Flags with nothing behind them are left out; the page has its own words for them.
+    const QList<QPair<QString, int>> flags{ { "pinned", pinned }, { "updates", updates }, { "shared", shared }, { "never", never }, { "attention", attention } };
+    for (const auto& [key, count] : flags) {
+        if (count > 0)
+            add(key, QStringLiteral("flag"), QString(), count);
+    }
+    if (modded > 0)
+        add(QStringLiteral("modded"), QStringLiteral("kind"), QString(), modded);
+    if (vanilla > 0)
+        add(QStringLiteral("vanilla"), QStringLiteral("kind"), QString(), vanilla);
+
+    QStringList loaderKeys = loaders.keys();
+    std::sort(loaderKeys.begin(), loaderKeys.end(), [&loaders](const QString& a, const QString& b) {
+        return loaders.value(a) != loaders.value(b) ? loaders.value(a) > loaders.value(b) : a < b;
+    });
+    for (const QString& key : loaderKeys)
+        add(QStringLiteral("loader:") + key, QStringLiteral("loader"), loaderNames.value(key), loaders.value(key));
+
+    QStringList versionKeys = versions.keys();
+    std::sort(versionKeys.begin(), versionKeys.end(), [this](const QString& a, const QString& b) { return m_collator.compare(a, b) > 0; });
+    for (const QString& key : versionKeys)
+        add(QStringLiteral("version:") + key, QStringLiteral("version"), key, versions.value(key));
+
+    if (next != m_facets) {
+        m_facets = next;
+        emit facetsChanged();
+    }
 }
 
 // An instance came back or was made: it goes where it belongs, with no need to
@@ -385,6 +517,21 @@ void LibraryView::apply(QList<Row> next, QList<Slot> flat)
     m_added.clear();
     m_removed.clear();
 
+    // What is no longer shown is no longer selected.
+    if (!m_selected.isEmpty()) {
+        QSet<QString> shown;
+        for (const Slot& slot : std::as_const(m_flat)) {
+            if (slot.alive())
+                shown.insert(slot.item->id());
+        }
+        const qsizetype before = m_selected.size();
+        m_selected.intersect(shown);
+        if (!m_anchor.isEmpty() && !shown.contains(m_anchor))
+            m_anchor.clear();
+        if (m_selected.size() != before)
+            selectionTouched();
+    }
+
     if (changed || !entered.isEmpty())
         emit shownChanged();
     if (!entered.isEmpty())
@@ -480,6 +627,163 @@ QVariantMap LibraryView::rowInfo(int row) const
              { "group", r.group.value("name").toString() },
              { "firstId", firstId },
              { "names", names } };
+}
+
+QString LibraryView::idOf(QObject* item) const
+{
+    const int at = flatIndexOf(item);
+    return at >= 0 && m_flat.at(at).alive() ? m_flat.at(at).item->id() : QString();
+}
+
+void LibraryView::selectionTouched()
+{
+    m_selectionRevision++;
+    emit selectionChanged();
+}
+
+void LibraryView::select(QObject* item, int modifiers)
+{
+    const QString id = idOf(item);
+    if (id.isEmpty())
+        return;
+    const bool ctrl = (modifiers & Qt::ControlModifier) != 0;
+    const bool shift = (modifiers & Qt::ShiftModifier) != 0;
+    if (shift && !m_anchor.isEmpty()) {
+        int from = -1;
+        int to = flatIndexOf(item);
+        for (int i = 0; i < m_flat.size() && from < 0; i++) {
+            if (m_flat.at(i).alive() && m_flat.at(i).item->id() == m_anchor)
+                from = i;
+        }
+        if (from < 0)
+            from = to;
+        if (!ctrl)
+            m_selected.clear();
+        for (int i = std::min(from, to); i <= std::max(from, to); i++) {
+            if (m_flat.at(i).alive())
+                m_selected.insert(m_flat.at(i).item->id());
+        }
+    } else if (ctrl) {
+        if (!m_selected.remove(id))
+            m_selected.insert(id);
+        m_anchor = id;
+    } else {
+        m_selected = { id };
+        m_anchor = id;
+    }
+    selectionTouched();
+}
+
+void LibraryView::setSelected(QObject* item, bool on)
+{
+    const QString id = idOf(item);
+    if (id.isEmpty() || m_selected.contains(id) == on)
+        return;
+    if (on)
+        m_selected.insert(id);
+    else
+        m_selected.remove(id);
+    m_anchor = id;
+    selectionTouched();
+}
+
+void LibraryView::selectAll()
+{
+    QSet<QString> all;
+    for (const Slot& slot : std::as_const(m_flat)) {
+        if (slot.alive())
+            all.insert(slot.item->id());
+    }
+    if (all == m_selected)
+        return;
+    m_selected = all;
+    selectionTouched();
+}
+
+void LibraryView::clearSelection()
+{
+    m_anchor.clear();
+    if (m_selected.isEmpty())
+        return;
+    m_selected.clear();
+    selectionTouched();
+}
+
+bool LibraryView::isSelected(QObject* item) const
+{
+    if (m_selected.isEmpty())
+        return false;
+    const QString id = idOf(item);
+    return !id.isEmpty() && m_selected.contains(id);
+}
+
+QVariantList LibraryView::selectedItems() const
+{
+    QVariantList out;
+    for (const Slot& slot : m_flat) {
+        if (slot.alive() && m_selected.contains(slot.item->id()))
+            out.append(QVariant::fromValue(slot.guard.data()));
+    }
+    return out;
+}
+
+void LibraryView::beginBand(bool add)
+{
+    m_bandBase = add ? m_selected : QSet<QString>{};
+}
+
+void LibraryView::bandTo(int row0, int column0, int row1, int column1)
+{
+    QSet<QString> next = m_bandBase;
+    const int top = std::max(0, std::min(row0, row1));
+    const int bottom = std::min(static_cast<int>(m_rows.size()) - 1, std::max(row0, row1));
+    const int left = std::max(0, std::min(column0, column1));
+    const int right = std::max(column0, column1);
+    for (int r = top; r <= bottom; r++) {
+        const Row& row = m_rows.at(r);
+        if (row.header)
+            continue;
+        for (int c = left; c <= right && c < row.items.size(); c++) {
+            if (row.items.at(c).alive())
+                next.insert(row.items.at(c).item->id());
+        }
+    }
+    if (next == m_selected)
+        return;
+    m_selected = next;
+    selectionTouched();
+}
+
+void LibraryView::endBand()
+{
+    m_bandBase.clear();
+}
+
+QStringList LibraryView::orderGroups(QStringList names, const QStringList& order)
+{
+    std::stable_sort(names.begin(), names.end(), [&order](const QString& a, const QString& b) {
+        const qsizetype ia = order.indexOf(a);
+        const qsizetype ib = order.indexOf(b);
+        if (ia >= 0 || ib >= 0) {
+            if (ia < 0)
+                return false;
+            if (ib < 0)
+                return true;
+            return ia < ib;
+        }
+        return a.compare(b, Qt::CaseInsensitive) < 0;
+    });
+    return names;
+}
+
+QStringList LibraryView::moveInOrder(QStringList shown, const QString& name, int to)
+{
+    const qsizetype from = shown.indexOf(name);
+    if (from < 0)
+        return shown;
+    shown.removeAt(from);
+    shown.insert(std::clamp<qsizetype>(to, 0, shown.size()), name);
+    return shown;
 }
 
 }  // namespace Portal

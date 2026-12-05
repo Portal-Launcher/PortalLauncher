@@ -77,6 +77,8 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(bool needsAttention READ needsAttention NOTIFY detailsChanged)
     Q_PROPERTY(QString attention READ attention NOTIFY detailsChanged)
     Q_PROPERTY(QString notes READ notes WRITE setNotes NOTIFY changed)
+    // Bytes on disk, -1 until the library has measured it (it does when asked to sort or show by size).
+    Q_PROPERTY(double size READ sizeBytes NOTIFY sizeChanged)
     Q_PROPERTY(QString folder READ folder CONSTANT)
 
    public:
@@ -139,7 +141,7 @@ class InstanceItem : public QObject, public Listed {
     int updateCount() const;
     QString shareRole() const;
     bool broken() const;
-    bool needsAttention() const;
+    bool needsAttention() const override;
     QString attention() const;
     QString notes() const;
     void setNotes(const QString& notes);
@@ -155,6 +157,8 @@ class InstanceItem : public QObject, public Listed {
     bool shared() const override { return !shareRole().isEmpty(); }
     bool hasUpdate() const override { return updateCount() > 0; }
     double playedSeconds() const override { return playtime(); }
+    double sizeBytes() const override;
+    void notifySize() { emit sizeChanged(); }
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();
@@ -174,6 +178,7 @@ class InstanceItem : public QObject, public Listed {
     void activityChanged();
     void progressChanged();
     void launchEndChanged();
+    void sizeChanged();
 
    private:
     void endLaunch(const QString& how, const QString& detail);
