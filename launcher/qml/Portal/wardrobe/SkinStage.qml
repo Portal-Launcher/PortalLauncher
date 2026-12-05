@@ -143,8 +143,10 @@ Item {
         shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.66 : 0.24)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix("#ffffff", Theme.accent, 0.35)
-        // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole.
-        placeholderColor: Theme.dark ? Theme.mix(Theme.raised, Theme.text, 0.3) : Theme.mix(Theme.pressed, Theme.textDim, 0.3)
+        // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole,
+        // and cut from the accent so an empty stage is still Portal's and not a grey dummy.
+        placeholderColor: Theme.dark ? Theme.mix(Theme.mix(Theme.raised, Theme.text, 0.22), Theme.accent, 0.34)
+                                     : Theme.mix(Theme.mix(Theme.pressed, Theme.textDim, 0.25), Theme.accent, 0.3)
         fadeDuration: Theme.reduceMotion ? 0 : 440
         lookEnabled: stage.looking
         onDraggingChanged: if (dragging) stage.hinted = true
@@ -349,19 +351,40 @@ Item {
             tip: qsTr("More poses")
             onClicked: poseMenu.popup(moreButton, 0, -poseMenu.implicitHeight - 6)
 
+            // Written out instead of repeated: a Repeater's items are made beside the menu's own
+            // and Qt complained when it tried to stack them there.
             Menu {
                 id: poseMenu
 
-                Repeater {
-                    model: stage.morePoses
-
-                    MenuItem {
-                        required property var modelData
-                        objectName: "pose-" + modelData.value
-                        text: modelData.label
-                        iconName: stage.pose === modelData.value ? "check" : ""
-                        onTriggered: stage.pose = modelData.value
-                    }
+                MenuItem {
+                    objectName: "pose-look"
+                    text: stage.morePoses[0].label
+                    iconName: stage.pose === "look" ? "check" : ""
+                    onTriggered: stage.pose = "look"
+                }
+                MenuItem {
+                    objectName: "pose-crouch"
+                    text: stage.morePoses[1].label
+                    iconName: stage.pose === "crouch" ? "check" : ""
+                    onTriggered: stage.pose = "crouch"
+                }
+                MenuItem {
+                    objectName: "pose-sit"
+                    text: stage.morePoses[2].label
+                    iconName: stage.pose === "sit" ? "check" : ""
+                    onTriggered: stage.pose = "sit"
+                }
+                MenuItem {
+                    objectName: "pose-swim"
+                    text: stage.morePoses[3].label
+                    iconName: stage.pose === "swim" ? "check" : ""
+                    onTriggered: stage.pose = "swim"
+                }
+                MenuItem {
+                    objectName: "pose-fly"
+                    text: stage.morePoses[4].label
+                    iconName: stage.pose === "fly" ? "check" : ""
+                    onTriggered: stage.pose = "fly"
                 }
             }
         }

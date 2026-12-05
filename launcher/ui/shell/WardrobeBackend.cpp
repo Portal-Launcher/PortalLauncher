@@ -35,7 +35,10 @@
 #include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QMimeData>
+#include "BaseInstance.h"
+#include "InstanceList.h"
 #include "wardrobe/CapeTray.h"
+#include "wardrobe/LaunchOutfit.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -243,6 +246,11 @@ void WardrobeBackend::skinsRead(int serial, const QString& dir, const SkinList::
     m_reading = false;
     m_list->adopt(dir, listing);
     refreshAll();
+    // A launch that came while the folder was being read gets its outfit now.
+    if (!m_waitingInstance.isEmpty()) {
+        const QString instance = std::exchange(m_waitingInstance, QString());
+        wearForLaunch(instance, std::exchange(m_waitingAccount, QString()), false);
+    }
 }
 
 void WardrobeBackend::accountTouched()
@@ -322,12 +330,21 @@ void WardrobeBackend::refreshSkins()
     QList<Row> rows;
     QString worn;
     const QString accountUrl = accountSkinUrl();
+    // An account whose skin came without an address is known by its picture instead.
+    QString accountDigest;
+    if (accountUrl.isEmpty() && m_hasAccount && signedIn()) {
+        const QByteArray data = m_account->accountData()->minecraftProfile.skin.data;
+        if (!data.isEmpty())
+            accountDigest = Wardrobe::pictureDigest(data);
+    }
     for (int i = 0; i < m_list->rowCount(); i++) {
         const QString name = m_list->index(i).data(Qt::UserRole).toString();
         const SkinModel* model = m_list->skin(name);
         if (!model)
             continue;
         if (worn.isEmpty() && !accountUrl.isEmpty() && model->getURL() == accountUrl)
+            worn = name;
+        if (worn.isEmpty() && !accountDigest.isEmpty() && digestOf(model->getPath()) == accountDigest)
             worn = name;
         const QVariantMap map = skinMap(*model);
         rows.append({ static_cast<qint64>(map.value("added").toDouble()), map });
@@ -430,6 +447,9 @@ void WardrobeBackend::refreshCurrent()
         if (!m_accountSkin.isEmpty() && m_skinAt.contains(m_accountSkin)) {
             next["skinId"] = m_accountSkin;
             next["file"] = m_skins.at(m_skinAt.value(m_accountSkin)).toMap().value("file");
+        } else if (!m_reading) {
+            // Worn but not kept here: the page shows it and offers to keep it.
+            next["file"] = accountPicture();
         }
     }
 
@@ -449,6 +469,38 @@ void WardrobeBackend::refreshCurrent()
         m_currentOutfitId = outfit;
         emit currentChanged();
     }
+}
+
+QUrl WardrobeBackend::accountPicture()
+{
+    const QByteArray data = m_account->accountData()->minecraftProfile.skin.data;
+    if (data.isEmpty() || !Wardrobe::checkData(data).ok)
+        return {};
+    const QString digest = Wardrobe::pictureDigest(data);
+    if (m_tempDir.isEmpty()) {
+        m_tempDir = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(QStringLiteral("portal-wardrobe-%1").arg(QCoreApplication::applicationPid()));
+        QDir().mkpath(m_tempDir);
+    }
+    const QString path = QDir(m_tempDir).filePath(QStringLiteral("account-%1.png").arg(digest.left(16)));
+    if (m_accountFile != path) {
+        QFile out(path);
+        if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size())
+            return {};
+        m_accountFile = path;
+    }
+    return QUrl::fromLocalFile(path);
+}
+
+QString WardrobeBackend::digestOf(const QString& path) const
+{
+    const qint64 written = QFileInfo(path).lastModified().toMSecsSinceEpoch();
+    const auto known = m_digests.constFind(path);
+    if (known != m_digests.constEnd() && known->first == written)
+        return known->second;
+    QFile file(path);
+    const QString digest = file.open(QIODevice::ReadOnly) ? Wardrobe::pictureDigest(file.readAll()) : QString();
+    m_digests.insert(path, { written, digest });
+    return digest;
 }
 
 QVariantMap WardrobeBackend::outfitMap(const Wardrobe::Outfit& outfit) const
@@ -676,9 +728,31 @@ QVariant WardrobeBackend::addCurrent()
     refreshSkins();
     refreshCurrent();
     const QString id = m_current.value("skinId").toString();
-    if (id.isEmpty())
+    if (!id.isEmpty())
+        return skinById(id);
+    // The list only brings in a skin it has an address for. One that came without is kept from
+    // the picture the account carries, and is known as the worn one by that picture.
+    if (!signedIn() || !m_hasAccount)
         return none();
-    return skinById(id);
+    const auto& profile = m_account->accountData()->minecraftProfile;
+    const QByteArray data = profile.skin.data;
+    const QString shown = profile.name.isEmpty() ? tr("My skin") : profile.name;
+    const Wardrobe::Check check = Wardrobe::checkData(data);
+    if (!check.ok) {
+        fail(shown, check.message);
+        return none();
+    }
+    QString problem;
+    const QVariant kept = keep(
+        Wardrobe::nameProblem(shown).isEmpty() ? shown : tr("My skin"),
+        [&data](const QString& target) {
+            QFile out(target);
+            return out.open(QIODevice::WriteOnly) && out.write(data) == data.size();
+        },
+        isSlim(profile.skin.variant), profile.currentCape, profile.skin.url, QStringLiteral("account"), &problem);
+    if (isNone(kept))
+        fail(shown, problem);
+    return kept;
 }
 
 QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
@@ -912,6 +986,11 @@ QString WardrobeBackend::paste()
         const QString what = tr("The picture on the clipboard");
         if (image.size() != QSize(64, 64) && image.size() != QSize(64, 32)) {
             fail(what, tr("Skins are 64 by 64 pixels. This picture is %1 by %2.").arg(image.width()).arg(image.height()));
+            return QStringLiteral("image");
+        }
+        const QString noBody = Wardrobe::bodyProblem(image);
+        if (!noBody.isEmpty()) {
+            fail(what, noBody);
             return QStringLiteral("image");
         }
         QString problem;
@@ -1425,18 +1504,91 @@ void WardrobeBackend::removeOutfit(const QString& outfitId)
     m_store->remove(outfitId);
 }
 
+QVariant WardrobeBackend::restoreOutfit(const QVariantMap& outfit)
+{
+    const QString skin = outfit.value("skinId").toString();
+    const QString name = outfit.value("name").toString();
+    if (!m_skinAt.contains(skin) || name.trimmed().isEmpty())
+        return none();
+    const Wardrobe::Outfit again = m_store->add(name, skin, outfit.value("slim").toBool(), outfit.value("capeId").toString());
+    const QStringList instances = outfit.value("instanceIds").toStringList();
+    if (!instances.isEmpty())
+        m_store->assign(again.id, instances);
+    return outfitById(again.id);
+}
+
 void WardrobeBackend::assignOutfit(const QString& outfitId, const QStringList& instanceIds)
 {
     m_store->assign(outfitId, instanceIds);
 }
 
-bool WardrobeBackend::wearForLaunch(const QString& instanceId)
+QString WardrobeBackend::launchProfileFor(const QString& instanceId, const QString& accountId) const
+{
+    AccountList* accounts = APPLICATION->accounts();
+    QString named;
+    if (!accountId.isEmpty()) {
+        for (int i = 0; i < accounts->count(); i++) {
+            if (accounts->at(i)->internalId() == accountId)
+                named = accounts->at(i)->profileId();
+        }
+    }
+    QString own;
+    if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId))
+        own = instance->settings()->get("InstanceAccountId").toString();
+    const MinecraftAccountPtr fallback = accounts->defaultAccount();
+    return Wardrobe::launchProfile(named, own, !own.isEmpty() && accounts->findAccountByProfileId(own) >= 0, fallback ? fallback->profileId() : QString());
+}
+
+QString WardrobeBackend::instanceName(const QString& instanceId) const
+{
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+    return instance ? instance->name() : instanceId;
+}
+
+bool WardrobeBackend::wearForLaunch(const QString& instanceId, const QString& accountId, bool offline)
 {
     const Wardrobe::Outfit* outfit = m_store->forInstance(instanceId);
-    if (!outfit || m_applying)
-        return false;
-    wearOutfit(outfit->id);
-    return m_applying;
+    Wardrobe::LaunchFacts facts;
+    facts.hasOutfit = outfit != nullptr;
+    facts.skinSaved = outfit && m_skinAt.contains(outfit->skin);
+    facts.reading = m_reading;
+    facts.offline = offline;
+    facts.signedIn = signedIn();
+    facts.busy = m_applying;
+    facts.wardrobeProfile = m_hasAccount ? m_account->profileId() : QString();
+    facts.launchProfile = launchProfileFor(instanceId, accountId);
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted account may be told it is signed in without a profile of its own.
+    if (m_forceSignedIn == 1 && facts.wardrobeProfile.isEmpty())
+        facts.wardrobeProfile = facts.launchProfile;
+#endif
+
+    switch (Wardrobe::decideLaunchWear(facts)) {
+        case Wardrobe::LaunchWear::Wear:
+            startWear(outfit->skin, outfit->slim, capeOwned(outfit->capeId) ? outfit->capeId : QString(), outfit->id, instanceId);
+            return true;
+        case Wardrobe::LaunchWear::Wait:
+            m_waitingInstance = instanceId;
+            m_waitingAccount = accountId;
+            return false;
+        case Wardrobe::LaunchWear::SkinGone:
+            note(QStringLiteral("warning"), tr("%1 was not put on").arg(outfit->name), tr("Its skin is no longer in your wardrobe."));
+            return false;
+        case Wardrobe::LaunchWear::Busy:
+            note(QStringLiteral("warning"), tr("%1 was not put on").arg(outfit->name), tr("Another skin was still on its way to your account."));
+            return false;
+        case Wardrobe::LaunchWear::OtherAccount:
+            if (!facts.launchProfile.isEmpty())
+                note(QStringLiteral("info"), tr("%1 was not put on").arg(outfit->name),
+                     tr("%1 plays as another account. Outfits go on the account the Wardrobe dresses.").arg(instanceName(instanceId)));
+            return false;
+        // Nothing to say: no outfit, or a launch whose skin nobody sees.
+        case Wardrobe::LaunchWear::NoOutfit:
+        case Wardrobe::LaunchWear::Offline:
+        case Wardrobe::LaunchWear::SignedOut:
+            return false;
+    }
+    return false;
 }
 
 // ---- putting a skin on the account
@@ -1494,17 +1646,22 @@ Wardrobe::WearTransport* WardrobeBackend::makeTransport()
     return new Wardrobe::LiveWear(m_account, this);
 }
 
-void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId)
+void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId, const QString& forInstance)
 {
     if (m_applying)
         return;
     const QVariant skin = skinById(skinId);
     if (isNone(skin))
         return;
-    const auto refuse = [this, &skin](const QString& reason) {
+    const auto refuse = [this, &skin, &outfitId, &forInstance](const QString& reason) {
         m_applyError = reason;
         emit applyingChanged();
         emit wearFailed(skin, reason);
+        // A launch asked for it, so the page may not be there to say so.
+        if (!forInstance.isEmpty()) {
+            const Wardrobe::Outfit* outfit = m_store->find(outfitId);
+            note(QStringLiteral("error"), tr("%1 was not put on").arg(outfit ? outfit->name : skin.toMap().value("name").toString()), reason);
+        }
     };
     if (!signedIn()) {
         refuse(tr("Sign in with a Microsoft account first."));
@@ -1540,6 +1697,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     job.slim = slim;
     job.capeId = capeId;
     job.outfitId = outfitId;
+    job.forInstance = forInstance;
     job.plan = Wardrobe::planWear(now, wanted);
     if (job.plan.isEmpty()) {
         // Already how they asked for it.
@@ -1597,6 +1755,10 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
         emit applyProgressChanged();
         setApplying(false);
         emit wearFailed(skin, reason);
+        if (!job.forInstance.isEmpty()) {
+            const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
+            note(QStringLiteral("error"), tr("%1 was not put on for %2").arg(outfit ? outfit->name : job.skinId, instanceName(job.forInstance)), reason);
+        }
         return;
     }
 
@@ -1627,6 +1789,11 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
     refreshAll();
     emit applyProgressChanged();
     emit wearSucceeded(skinById(job.skinId));
+    // Said only when something was sent; an outfit that was already on goes without a word.
+    if (!job.forInstance.isEmpty() && !job.plan.isEmpty()) {
+        const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
+        note(QStringLiteral("success"), tr("Wearing %1").arg(outfit ? outfit->name : job.skinId), tr("Put on for %1.").arg(instanceName(job.forInstance)));
+    }
 }
 
 #ifdef LAUNCHER_UI_DRIVER
@@ -1676,13 +1843,13 @@ QVariant WardrobeBackend::lab(const QVariantMap& command)
     } else if (op == QLatin1String("lookup")) {
         lookupPlayer(command.value("name").toString());
     } else if (op == QLatin1String("assignOutfit")) {
-        // The page does not offer this yet; a script ties an outfit to an instance to try the lookup the launch path will use.
+        // The same as the page's launch dialog, without the clicks.
         assignOutfit(command.value("outfitId").toString(), command.value("instanceIds").toStringList());
     } else if (op == QLatin1String("wearForLaunch")) {
         const QString instance = command.value("instanceId").toString();
         m_lastLaunch = QVariantMap{ { "instanceId", instance },
                                     { "outfit", outfitForInstance(instance).toMap().value("outfitId").toString() },
-                                    { "started", wearForLaunch(instance) } };
+                                    { "started", wearForLaunch(instance, command.value("accountId").toString(), command.value("offline").toBool()) } };
     } else if (op == QLatin1String("state")) {
         // What the backend holds, for a script to check.
         return QVariantMap{ { "skins", m_skins.size() },

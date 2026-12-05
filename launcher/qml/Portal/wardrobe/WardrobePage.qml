@@ -25,6 +25,8 @@ Item {
     property var marked: ({})            // skinId: true for cards picked for a shared action
     property string markAnchor: ""
     property int lastRemoved: 0          // what Undo brings back
+    property var lastOutfit: null        // the outfit deleted last, for its Undo
+    property string wearAsked: ""        // the skin this page last asked to wear, until it is on or refused
     // For scripted runs that check the clocks: how far an ordinary animation and the figure's pose
     // have run since a moment that was also read off the wall clock.
     property real clockRun: 0
@@ -213,6 +215,7 @@ Item {
             return
         failedId = ""
         applyingOutfitId = ""
+        wearAsked = skin.skinId
         Wardrobe.wear(skin.skinId, lookSlim, lookCapeId)
     }
 
@@ -231,6 +234,7 @@ Item {
         }
         failedId = ""
         applyingOutfitId = outfit.outfitId
+        wearAsked = s.skinId
         Wardrobe.wearOutfit(outfit.outfitId)
     }
 
@@ -367,6 +371,7 @@ Item {
         case "mark": cardClicked(Wardrobe.skinById(c.skinId), Qt.ControlModifier); break
         case "deleteMarked": deleteMarked(); break
         case "undoLast": Wardrobe.undoRemove(lastRemoved); break
+        case "undoOutfit": App.toastActionTriggered("wardrobe.outfitBack"); break
         case "turntable": stage.turntable = c.on !== false; break
         case "layer": stage[c.name] = c.on !== false; break
         case "view": c.reset ? stage.view.resetView() : stage.view.turnTo(c.yaw || 0, c.pitch || 0); break
@@ -421,10 +426,16 @@ Item {
 
         function onWearSucceeded(skin) {
             page.failedId = ""
+            const asked = page.wearAsked === skin.skinId
+            page.wearAsked = ""
             if (page.mode === "browse" && page.selectedId === skin.skinId)
                 stage.greet()
+            else if (asked && page.visible)
+                // Done while something else was on the stage, so the stage cannot say it.
+                App.toast("success", qsTr("Wearing %1").arg(skin.name), qsTr("Minecraft shows it the next time you join a world."))
         }
         function onWearFailed(skin, reason) {
+            page.wearAsked = ""
             page.failedId = skin.skinId
             if (page.selectedId !== skin.skinId || page.mode !== "browse")
                 App.toast("error", qsTr("%1 was not put on").arg(skin.name), reason)
@@ -490,8 +501,14 @@ Item {
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
-            if (actionKey.indexOf("wardrobe.undo:") === 0)
+            if (actionKey.indexOf("wardrobe.undo:") === 0) {
                 Wardrobe.undoRemove(parseInt(actionKey.substring(14)))
+            } else if (actionKey === "wardrobe.outfitBack" && page.lastOutfit) {
+                const back = Wardrobe.restoreOutfit(page.lastOutfit)
+                page.lastOutfit = null
+                if (!back)
+                    App.toast("error", qsTr("The outfit could not be brought back"), qsTr("Its skin is no longer in your wardrobe."))
+            }
         }
     }
 
@@ -772,10 +789,11 @@ Item {
                 Rectangle {
                     id: markBar
                     objectName: "markBar"
-                    // As wide as the panels above and below it; only a little taller than the row it covers.
-                    anchors.fill: parent
-                    anchors.topMargin: -4
-                    anchors.bottomMargin: -4
+                    // As wide as the panels above and below it, and over the first row only: on two
+                    // rows the filter stays usable under it, and a bar twice as tall said nothing more.
+                    y: -4
+                    width: parent.width
+                    height: Theme.controlHeight + 8
                     visible: page.markedCount > 0 && page.tab === "skins"
                     radius: Theme.radius
                     color: Theme.raised
@@ -915,27 +933,165 @@ Item {
                     onFavoriteToggled: skin => Wardrobe.setFavorite(skin.skinId, !(skin.favorite === true))
                 }
 
-                // Nothing saved: the stage already shows the one figure there is, so this side is words and ways in.
-                EmptyState {
+                // Nothing saved: the stage already shows the one figure there is, so this side is
+                // the ways a skin can come in, each one a click.
+                Flickable {
+                    id: waysIn
                     objectName: "noSkins"
-                    y: problemBar.visible ? problemBar.y + problemBar.height : 0
+                    y: problemBar.visible ? problemBar.y + problemBar.height + 12 : 8
                     width: parent.width
-                    height: parent.height - y - 28
+                    height: parent.height - y - 12
                     visible: page.tab === "skins" && Wardrobe.skins.length === 0 && !Wardrobe.loading
-                    iconName: "shirt"
-                    title: qsTr("No saved skins yet")
-                    detail: qsTr("Keep the skins you like here and switch between them in one click. Drop a PNG anywhere on this page, paste one, or start with one of these.")
+                    clip: true
+                    contentHeight: waysColumn.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    interactive: contentHeight > height
 
-                    Button {
-                        variant: page.wearState === "unsaved" ? "secondary" : "primary"
-                        iconName: "file-image"
-                        text: qsTr("Add from a file")
-                        onClicked: Wardrobe.chooseFile("add")
+                    readonly property var ways: [
+                        { key: "file", icon: "file-image", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
+                        { key: "player", icon: "user-search", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
+                        { key: "paste", icon: "clipboard-paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "Ctrl V" },
+                        { key: "launchers", icon: "import", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
+                    ]
+
+                    function take(key) {
+                        if (key === "file")
+                            Wardrobe.chooseFile("add")
+                        else if (key === "player")
+                            playerDialog.open()
+                        else if (key === "paste")
+                            page.paste()
+                        else if (key === "launchers") {
+                            Wardrobe.scanOtherLaunchers()
+                            importDialog.open()
+                        }
                     }
-                    Button {
-                        iconName: "user-search"
-                        text: qsTr("Look up a player")
-                        onClicked: playerDialog.open()
+
+                    Column {
+                        id: waysColumn
+                        width: parent.width
+                        spacing: 8
+
+                        Label {
+                            width: parent.width
+                            text: qsTr("Start your wardrobe")
+                            role: "display"
+                            font.pixelSize: 24
+                        }
+                        Label {
+                            width: parent.width
+                            bottomPadding: 6
+                            text: qsTr("Every skin kept here is one click from your account, with its arms and cape remembered.")
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
+
+                        Repeater {
+                            model: waysIn.ways
+
+                            Rectangle {
+                                id: way
+
+                                required property var modelData
+
+                                objectName: "way-" + modelData.key
+                                width: waysColumn.width
+                                height: Math.max(58, wayWords.implicitHeight + 22)
+                                radius: Theme.radiusLg
+                                color: wayHover.hovered ? Theme.raised : Theme.surface
+                                border.width: 1
+                                border.color: wayHover.hovered ? Theme.lineStrong : Theme.line
+                                activeFocusOnTab: true
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.title
+                                Accessible.description: modelData.detail
+                                Accessible.onPressAction: waysIn.take(modelData.key)
+                                Keys.onReturnPressed: waysIn.take(modelData.key)
+                                Keys.onEnterPressed: waysIn.take(modelData.key)
+                                Keys.onSpacePressed: waysIn.take(modelData.key)
+
+                                Behavior on color {
+                                    ColorAnimation { duration: Theme.fast }
+                                }
+
+                                HoverHandler {
+                                    id: wayHover
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+                                TapHandler {
+                                    onTapped: waysIn.take(way.modelData.key)
+                                }
+
+                                Rectangle {
+                                    id: wayTile
+                                    x: 11
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 36
+                                    height: 36
+                                    radius: Theme.radius
+                                    color: Theme.accentWash
+
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        name: way.modelData.icon
+                                        size: 17
+                                        color: Theme.accentText
+                                    }
+                                }
+                                Column {
+                                    id: wayWords
+                                    anchors.left: wayTile.right
+                                    anchors.leftMargin: 12
+                                    anchors.right: wayHint.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+
+                                    Label {
+                                        width: parent.width
+                                        text: way.modelData.title
+                                        role: "strong"
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        text: way.modelData.detail
+                                        role: "small"
+                                        color: Theme.textDim
+                                        // A narrow window takes a second line rather than a cut one.
+                                        wrapMode: Text.WordWrap
+                                        elide: Text.ElideNone
+                                    }
+                                }
+                                Label {
+                                    id: wayHint
+                                    anchors.right: wayArrow.left
+                                    anchors.rightMargin: way.modelData.hint.length > 0 ? 10 : 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: way.modelData.hint.length > 0 ? implicitWidth : 0
+                                    text: way.modelData.hint
+                                    role: "meta"
+                                    color: Theme.textDim
+                                }
+                                Icon {
+                                    id: wayArrow
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "chevron-right"
+                                    size: 15
+                                    color: wayHover.hovered ? Theme.text : Theme.textDim
+                                }
+
+                                FocusRing {
+                                    visible: way.activeFocus
+                                    ringRadius: Theme.radiusLg
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -944,7 +1100,7 @@ Item {
                     height: parent.height - 28
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0 && page.shownSkins.length === 0
                     quiet: true
-        iconName: search.text.trim().length > 0 ? "search-x" : "star"
+                    iconName: search.text.trim().length > 0 ? "search-x" : "star"
                     title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favourites yet")
                     detail: search.text.trim().length > 0 ? qsTr("The filter looks at skin names only.") : qsTr("Press the star on a skin to keep it here.")
 
@@ -1093,13 +1249,15 @@ Item {
         }
         MenuSeparator {}
         MenuItem {
+            objectName: "outfitMenuDelete"
             text: qsTr("Delete")
             iconName: "trash-2"
             destructive: true
             onTriggered: {
                 const gone = outfitMenu.outfit
+                page.lastOutfit = gone
                 Wardrobe.removeOutfit(gone.outfitId)
-                App.toast("info", qsTr("Deleted the outfit %1").arg(gone.name), qsTr("Its skin is still in your wardrobe."))
+                App.toastAction("info", qsTr("Deleted the outfit %1").arg(gone.name), qsTr("Its skin is still in your wardrobe."), qsTr("Undo"), "wardrobe.outfitBack")
             }
         }
     }

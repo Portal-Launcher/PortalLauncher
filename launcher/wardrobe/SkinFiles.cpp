@@ -127,7 +127,13 @@ Check checkFile(const QString& path)
         return { false, false, say("That file could not be opened.") };
     if (info.size() > MaxSkinBytes)
         return { false, false, say("That file is far bigger than a skin ever is. Skins are PNG files under 1 MB.") };
-    return fromVerdict(SkinKit::inspect(path), QString());
+    Check check = fromVerdict(SkinKit::inspect(path), QString());
+    if (check.ok) {
+        const QImage picture(path);
+        if (!hasBody(picture))
+            check = { false, check.legacy, bodyProblem(picture) };
+    }
+    return check;
 }
 
 Check checkData(const QByteArray& data, const QString& what)
@@ -137,8 +143,38 @@ Check checkData(const QByteArray& data, const QString& what)
     if (data.size() > MaxSkinBytes)
         return { false, false, say("That is far bigger than a skin ever is. Skins are PNG files under 1 MB.") };
     SkinKit::Verdict verdict;
+    QImage picture;
+    picture.loadFromData(data, "PNG");
     SkinKit::decode(data, &verdict);
-    return fromVerdict(verdict, what);
+    Check check = fromVerdict(verdict, what);
+    if (check.ok && !hasBody(picture))
+        check = { false, check.legacy, bodyProblem(picture) };
+    return check;
+}
+
+bool hasBody(const QImage& picture)
+{
+    if (picture.width() < 56 || picture.height() < 32)
+        return false;
+    const QImage argb = picture.convertToFormat(QImage::Format_ARGB32);
+    // Legs, the lower body and arm ends: below where a cape (17 rows) or its wings (22) reach.
+    for (int y = 22; y < 32; y++) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(argb.constScanLine(y));
+        for (int x = 0; x < 56; x++) {
+            if (qAlpha(row[x]) > 0)
+                return true;
+        }
+    }
+    return false;
+}
+
+QString bodyProblem(const QImage& picture)
+{
+    if (hasBody(picture))
+        return {};
+    if (picture.size() == QSize(64, 32))
+        return say("That looks like a cape, not a skin: it has no body in it. Capes come with your account and are picked beside Cape.");
+    return say("That picture has no body in it, so there is nothing for Minecraft to wear.");
 }
 
 }  // namespace Wardrobe

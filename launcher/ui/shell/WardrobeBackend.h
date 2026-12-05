@@ -58,8 +58,7 @@ class WardrobeBackend : public QObject {
     Q_PROPERTY(bool fetching READ fetching NOTIFY fetchingChanged)
     Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY editingChanged)
     Q_PROPERTY(QString unsavedSkinName READ unsavedSkinName NOTIFY editingChanged)
-    // Tying an outfit to instances is stored and looked up, but nothing calls it at launch yet,
-    // so the page does not offer it.
+    // An outfit tied to instances goes on when one of them launches (see wearForLaunch).
     Q_PROPERTY(bool canTieOutfits READ canTieOutfits CONSTANT)
     // The skin the account wears is always among the saved ones (the skins list brings it back
     // if it is removed), so the page does not offer to delete it.
@@ -89,7 +88,7 @@ class WardrobeBackend : public QObject {
     bool fetching() const { return m_fetching; }
     bool hasUnsavedEdits() const;
     QString unsavedSkinName() const { return m_editName; }
-    bool canTieOutfits() const { return false; }
+    bool canTieOutfits() const { return true; }
     bool accountSkinStays() const { return true; }
     QVariantList found() const { return m_found; }
     bool scanning() const { return m_scanning; }
@@ -163,10 +162,12 @@ class WardrobeBackend : public QObject {
 
     Q_INVOKABLE void signIn();
 
-    // For the launch path: puts on the outfit that `instanceId` is tied to, if there is one.
-    // True when a request was started. Nothing calls this yet. Calling it at launch changes
-    // the account's skin, which wants the owner's say first.
-    bool wearForLaunch(const QString& instanceId);
+    // For the launch path: puts on the outfit that `instanceId` is tied to, if there is one and
+    // the game plays as the account the wardrobe dresses. True when a request was started.
+    // `accountId` is the account named for this launch, if any; `offline` an offline launch.
+    bool wearForLaunch(const QString& instanceId, const QString& accountId = QString(), bool offline = false);
+    // Puts an outfit back after it was deleted: the fields outfits gives, instanceIds included.
+    Q_INVOKABLE QVariant restoreOutfit(const QVariantMap& outfit);
 
 #ifdef LAUNCHER_UI_DRIVER
     // Scripted runs reach the test doubles through this: signedIn, loading, failNext,
@@ -205,6 +206,7 @@ class WardrobeBackend : public QObject {
         bool slim = false;
         QString capeId;
         QString outfitId;
+        QString forInstance;  // the instance whose launch asked for it, if one did
         Wardrobe::WearPlan plan;
     };
 
@@ -235,7 +237,12 @@ class WardrobeBackend : public QObject {
     void fail(const QString& what, const QString& reason);
     void note(const QString& kind, const QString& title, const QString& detail = QString());
 
-    void startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId);
+    void startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId, const QString& forInstance = QString());
+    // The account's own picture as a file, for showing it while it is not among the saved skins.
+    QUrl accountPicture();
+    QString digestOf(const QString& path) const;
+    QString launchProfileFor(const QString& instanceId, const QString& accountId) const;
+    QString instanceName(const QString& instanceId) const;
     void wearEnded(const WearJob& job, bool ok, const QString& reason);
     void setApplying(bool on);
     Wardrobe::WearTransport* makeTransport();
@@ -311,6 +318,12 @@ class WardrobeBackend : public QObject {
     QPointer<QNetworkReply> m_fetchReply;
 
     bool m_loadingNow = false;
+    // Pictures of saved skins by path, with the time they were written: found again only when they change.
+    mutable QHash<QString, QPair<qint64, QString>> m_digests;
+    QString m_accountFile;
+    // A launch that came while the skins folder was being read: instance, account, offline.
+    QString m_waitingInstance;
+    QString m_waitingAccount;
 #ifdef LAUNCHER_UI_DRIVER
     int m_forceSignedIn = -1;  // -1 as it is, 0 signed out, 1 signed in
     int m_forceLoading = -1;

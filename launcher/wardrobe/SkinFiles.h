@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QImage>
 #include <QString>
 #include <QUrl>
 
@@ -44,5 +45,12 @@ Check checkFile(const QString& path);
 // The same for bytes that were downloaded. `what` says where they came from in the
 // words of the message ("link" gives "That link does not lead to a PNG image.").
 Check checkData(const QByteArray& data, const QString& what = QString());
+
+// Whether a picture of skin size has legs to stand on. A cape file is 64 by 32 too, the
+// size of an old skin, but has nothing below its cape and wings, so as a skin it is a
+// floating head with no body. Every real skin has legs: the game draws that layer solid.
+bool hasBody(const QImage& picture);
+// Why a picture that is the right size still is not a skin. Empty when it is one.
+QString bodyProblem(const QImage& picture);
 
 }  // namespace Wardrobe
