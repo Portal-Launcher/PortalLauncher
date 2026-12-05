@@ -49,14 +49,14 @@ constexpr float Gravity = 157.0f;
 // swing back once or twice, high enough that it never flaps.
 constexpr float Drag = 2.6f;
 constexpr float SettleDrag = 14.0f;
-constexpr int Iterations = 4;
+constexpr int Iterations = 3;
 constexpr float PinZ = -2.36f;      // the back of the torso, over the jacket, where the cape is sewn on
 constexpr float FloorGap = 0.06f;  // the hem lies on the ground, not in it
 constexpr float MostSpeed = 420.0f;
 // A point that moves less than this in a tick is still, and the cape sleeps once every point has been still this long.
 constexpr float Still = 0.0012f;
 constexpr int StillTicks = 60;
-constexpr int SettleTicks = 420;
+constexpr int SettleTicks = 360;
 
 // What the cloth keeps clear of: each body part's box, grown by the outer layer that covers it and a little more.
 float margin(Part part)
@@ -77,6 +77,10 @@ struct Link {
     int b;
     float rest;
     float stiffness;
+    // Worked out once: whether each end can move, and how much of the fix each moving end takes.
+    float wa = 1;
+    float wb = 1;
+    float share = 0;
 };
 
 int index(int row, int column)
@@ -98,8 +102,7 @@ int anchorOf(int column)
 }
 
 // The threads of the sheet: along and across it, the two diagonals of every square, and a longer reach
-// both ways that keeps it from crumpling. Across it is stiff, the way a cape's width stays flat; down it is
-// soft, so it can fold over a knee or a heel.
+// across that keeps its width from crumpling. Down it has no such reach, so it can fold over a knee or a heel.
 const std::vector<Link>& links()
 {
     static const std::vector<Link> table = [] {
@@ -118,11 +121,19 @@ const std::vector<Link>& links()
                 }
                 if (c + 2 < Cloth::Across)
                     out.push_back({ index(r, c), index(r, c + 2), 2 * g, 0.45f });
-                if (r + 2 < Cloth::Down)
-                    out.push_back({ index(r, c), index(r + 2, c), 2 * g, 0.07f });
             }
         }
-        return out;
+        // The seam's own threads hold nothing and are left out.
+        std::vector<Link> kept;
+        for (Link link : out) {
+            link.wa = sewn(link.a) ? 0.0f : 1.0f;
+            link.wb = sewn(link.b) ? 0.0f : 1.0f;
+            if (link.wa + link.wb == 0)
+                continue;
+            link.share = link.stiffness / (link.wa + link.wb);
+            kept.push_back(link);
+        }
+        return kept;
     }();
     return table;
 }
@@ -307,6 +318,7 @@ bool Cloth::step(const Input& in, float seconds)
             m_last[i] = m_x[i];
         }
         m_asleep = true;
+        show(in);
         return false;
     }
     return true;
@@ -330,6 +342,19 @@ void Cloth::tick(const Input& in, bool settling)
     // that runs down the cloth from the shoulders to the hem.
     const float gust = in.wind * 5.0f * (std::sin(m_clock * 0.9f + 0.3f) * 0.6f + std::sin(m_clock * 2.1f + 1.7f) * 0.4f);
     const float ripple = airSpeed * 0.16f;
+    // The ripple's phase at each point is the clock's plus a fixed offset, so one sine and cosine a tick do for all of them.
+    static const std::array<std::array<float, 2>, Points> offsets = [] {
+        std::array<std::array<float, 2>, Points> out;
+        for (int r = 0; r < Down; r++) {
+            for (int c = 0; c < Across; c++) {
+                const float a = -float(r) * 0.85f + float(c) * 0.35f;
+                out[index(r, c)] = { std::sin(a), std::cos(a) };
+            }
+        }
+        return out;
+    }();
+    const float waveSin = std::sin(m_clock * 10.5f);
+    const float waveCos = std::cos(m_clock * 10.5f);
 
     for (int r = 0; r < Down; r++) {
         for (int c = 0; c < Across; c++) {
@@ -339,7 +364,7 @@ void Cloth::tick(const Input& in, bool settling)
             QVector3D air = flow;
             if (!settling) {
                 air += side * gust * (0.6f + 0.4f * float(r) / float(Down - 1));
-                air += QVector3D(0, ripple * std::sin(m_clock * 10.5f - float(r) * 0.85f + float(c) * 0.35f), 0);
+                air += QVector3D(0, ripple * (waveSin * offsets[i][1] + waveCos * offsets[i][0]), 0);
             }
             QVector3D& v = m_speed[i];
             v += (down + (air - v) * drag) * Tick;
@@ -369,17 +394,13 @@ void Cloth::solve(int iterations)
     const auto& threads = links();
     for (int n = 0; n < iterations; n++) {
         for (const Link& link : threads) {
-            const float wa = sewn(link.a) ? 0.0f : 1.0f;
-            const float wb = sewn(link.b) ? 0.0f : 1.0f;
-            if (wa + wb == 0)
-                continue;
             const QVector3D d = m_x[link.b] - m_x[link.a];
             const float length = size(d);
             if (length < 1e-6f)
                 continue;
-            const QVector3D fix = d * ((length - link.rest) / length * link.stiffness / (wa + wb));
-            m_x[link.a] += fix * wa;
-            m_x[link.b] -= fix * wb;
+            const QVector3D fix = d * ((length - link.rest) / length * link.share);
+            m_x[link.a] += fix * link.wa;
+            m_x[link.b] -= fix * link.wb;
         }
         for (int i = 0; i < Points; i++) {
             if (!sewn(i))
