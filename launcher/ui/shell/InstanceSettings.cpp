@@ -417,7 +417,13 @@ QString InstanceSettings::javaDefaultText() const
         return tr("not chosen");
     // The version says more than a long path does; the path is in Settings for whoever wants it.
     const QString version = launcher->get("JavaVersion").toString();
-    return version.isEmpty() ? QFileInfo(path).fileName() : tr("Java %1").arg(version);
+    if (!version.isEmpty())
+        return tr("Java %1").arg(version);
+    // javaw.exe says nothing; the folder it sits in (java-runtime-delta, jdk-21) does.
+    QDir dir = QFileInfo(path).dir();
+    if (dir.dirName().compare(QLatin1String("bin"), Qt::CaseInsensitive) == 0)
+        dir.cdUp();
+    return dir.dirName().isEmpty() ? QFileInfo(path).fileName() : dir.dirName();
 }
 
 QString InstanceSettings::javaPath() const

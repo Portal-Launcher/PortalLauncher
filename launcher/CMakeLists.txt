@@ -1641,6 +1641,13 @@ set(LAUNCHER_SOURCES
     ui/shell/InstancePackNotes.h
 )
 
+# Settings, round 4: what a search can find in panes that are not built yet.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsettings/PaneIndex.cpp
+    portalsettings/PaneIndex.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h

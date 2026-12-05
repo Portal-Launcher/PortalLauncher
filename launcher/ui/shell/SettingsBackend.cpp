@@ -16,6 +16,7 @@
 #include <QStyleHints>
 #include <QSysInfo>
 #include <QTimer>
+#include <QUrl>
 #include <QtConcurrentRun>
 #include <QtQml/qqml.h>
 
@@ -45,6 +46,9 @@
 #include "portalsettings/CreditsParser.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/MemoryAdvice.h"
+#include "portalsettings/PaneIndex.h"
+#include "portalsettings/SettingsCatalog.h"
+#include "portalsettings/SettingsInherit.h"
 #include "portalperf/FolderTally.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -183,6 +187,28 @@ const char* overrideFlag(const QString& key)
     if (key == QLatin1String("javaAutomatic"))
         return "OverrideJavaLocation";
     return nullptr;
+}
+
+bool onThisPlatform(const PortalSettings::CatalogEntry& entry)
+{
+#ifdef Q_OS_LINUX
+    Q_UNUSED(entry);
+    return true;
+#else
+    return entry.platform == PortalSettings::Platform::Any;
+#endif
+}
+
+// An instance's own value of a plain setting, in the few words its list on the Settings page shows.
+QString plainText(const PortalSettings::CatalogEntry& entry, const QVariant& stored)
+{
+    const QVariant page = PortalSettings::toPage(entry, stored);
+    if (page.typeId() == QMetaType::Bool)
+        return page.toBool() ? Settings::tr("on") : Settings::tr("off");
+    const QString text = page.toString();
+    if (text.isEmpty())
+        return Settings::tr("empty");
+    return text.size() > 40 ? text.left(39) + QChar(0x2026) : text;
 }
 
 }  // namespace
@@ -866,6 +892,14 @@ QVariantMap Settings::overrides() const
     QVariantList memory;
     QVariantList window;
     QVariantList java;
+    // The plain settings an instance can take over: every one behind a switch whose key the launcher has too.
+    QList<const PortalSettings::CatalogEntry*> plain;
+    for (const PortalSettings::CatalogEntry& one : PortalSettings::instanceCatalog()) {
+        if (*one.gate && PortalSettings::findEntry(PortalSettings::launcherCatalog(), QString::fromLatin1(one.key)) && onThisPlatform(one))
+            plain.append(&one);
+    }
+    QHash<QString, QVariantList> more;
+    SettingsObject* launcher = APPLICATION->settings();
     for (const InstanceItem* item : m_library->instances()) {
         BaseInstance* instance = item->instance();
         if (!instance)
@@ -875,6 +909,14 @@ QVariantMap Settings::overrides() const
         auto entry = [item](const QString& text) {
             return QVariantMap{ { "instanceId", item->instanceId() }, { "name", item->name() }, { "value", text } };
         };
+        const PortalSettings::InheritStore store{ [s](const QString& id) { return s->contains(id) ? s->get(id) : QVariant(); },
+                                                  [launcher](const QString& id) { return launcher->contains(id) ? launcher->get(id) : QVariant(); },
+                                                  [](const QString&, const QVariant&) {} };
+        for (const PortalSettings::CatalogEntry* one : plain) {
+            const QString id = QString::fromLatin1(one->id);
+            if (PortalSettings::isOwn(store, QString::fromLatin1(one->gate), { id }))
+                more[QString::fromLatin1(one->key)].append(entry(plainText(*one, s->get(id))));
+        }
         if (on("OverrideMemory"))
             memory.append(entry(memoryText(s->get("MaxMemAlloc").toInt())));
         if (on("OverrideWindow"))
@@ -890,6 +932,8 @@ QVariantMap Settings::overrides() const
         m_overrides.insert("windowMode", window);
     if (!java.isEmpty())
         m_overrides.insert("javaAutomatic", java);
+    for (auto it = more.constBegin(); it != more.constEnd(); ++it)
+        m_overrides.insert(it.key(), it.value());
     m_overridesFresh = true;
     return m_overrides;
 }
@@ -902,8 +946,10 @@ QVariantList Settings::overridesFor(const QString& key) const
 void Settings::clearOverrides(const QString& key)
 {
     const char* flag = overrideFlag(key);
-    if (!flag)
+    if (!flag) {
+        clearPlainOverrides(key);
         return;
+    }
     for (const QVariant& entry : overridesFor(key)) {
         if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
             item->instance()->settings()->set(QString::fromLatin1(flag), false);
@@ -912,13 +958,56 @@ void Settings::clearOverrides(const QString& key)
     emit overridesChanged();
 }
 
+// Puts every instance back on the launcher's value for one plain setting. What they had is
+// kept, so the Undo that follows can hand it back (`setOverrides` with the list from before).
+void Settings::clearPlainOverrides(const QString& key)
+{
+    const PortalSettings::CatalogEntry* one = PortalSettings::findEntry(PortalSettings::instanceCatalog(), key);
+    if (!one || !*one->gate)
+        return;
+    const QString gate = QString::fromLatin1(one->gate);
+    const QString id = QString::fromLatin1(one->id);
+    const QStringList ids = PortalSettings::gateIds(PortalSettings::instanceCatalog(), gate);
+    SettingsObject* launcher = APPLICATION->settings();
+    QList<Cleared> cleared;
+    for (const QVariant& listed : overridesFor(key)) {
+        const QString instanceId = listed.toMap().value("instanceId").toString();
+        auto* item = m_library->itemFor(instanceId);
+        if (!item || !item->instance())
+            continue;
+        SettingsObject* s = item->instance()->settings();
+        Cleared was{ instanceId, {} };
+        was.values.insert(gate, s->get(gate));
+        for (const QString& other : ids)
+            was.values.insert(other, s->get(other));
+        cleared.append(was);
+        const PortalSettings::InheritStore store{ [s](const QString& name) { return s->contains(name) ? s->get(name) : QVariant(); },
+                                                  [launcher](const QString& name) { return launcher->contains(name) ? launcher->get(name) : QVariant(); },
+                                                  [s](const QString& name, const QVariant& value) { s->set(name, value); } };
+        PortalSettings::resetOwn(store, gate, ids, { id });
+    }
+    m_cleared.insert(key, cleared);
+    m_overridesFresh = false;
+    emit overridesChanged();
+}
+
 // Gives instances their own value back: the values were never removed, only switched off.
+// For a plain setting the values themselves come back, from what the clearing kept.
 void Settings::setOverrides(const QVariantMap& map)
 {
     for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
         const char* flag = overrideFlag(it.key());
-        if (!flag)
+        if (!flag) {
+            for (const Cleared& was : m_cleared.take(it.key())) {
+                auto* item = m_library->itemFor(was.instanceId);
+                if (!item || !item->instance())
+                    continue;
+                SettingsObject* s = item->instance()->settings();
+                for (auto value = was.values.constBegin(); value != was.values.constEnd(); ++value)
+                    s->set(value.key(), value.value());
+            }
             continue;
+        }
         for (const QVariant& entry : it.value().toList()) {
             if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
                 item->instance()->settings()->set(QString::fromLatin1(flag), true);
@@ -1320,6 +1409,22 @@ QString Settings::licenseText() const
 {
     QFile file(QStringLiteral(":/documents/COPYING.md"));
     return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+QVariantMap Settings::paneIndex(const QStringList& urls) const
+{
+    QVariantMap out;
+    for (const QString& url : urls) {
+        const QUrl where(url);
+        // A qrc url reads through the resource system, a file url (QML from source) from disk.
+        const QString path = where.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + where.path() : where.toLocalFile();
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const auto index = PortalSettings::indexPane(QString::fromUtf8(file.readAll()));
+        out.insert(url, QVariantMap{ { "text", index.text }, { "keys", index.keys } });
+    }
+    return out;
 }
 
 QVariantList Settings::links() const

@@ -2,6 +2,8 @@
 #pragma once
 
 #include <QColor>
+#include <QHash>
+#include <QList>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -256,6 +258,9 @@ class Settings : public QObject {
     Q_INVOKABLE void restart();
     // The license Portal is released under, as Markdown.
     Q_INVOKABLE QString licenseText() const;
+    // What a search can find in each pane, read from the panes' own files: url to { text, keys }.
+    // Read once; the files do not change while the launcher runs.
+    Q_INVOKABLE QVariantMap paneIndex(const QStringList& urls) const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -287,6 +292,14 @@ class Settings : public QObject {
     void foldersCounted(const QVariantList& folders);
     void readLastCheck();
     void finishCheck(const PortalSettings::UpdateAnswer& answer);
+    void clearPlainOverrides(const QString& key);
+
+    // What `clearOverrides` took from each instance for a plain setting, so its Undo can give it back.
+    struct Cleared {
+        QString instanceId;
+        QVariantMap values;
+    };
+    QHash<QString, QList<Cleared>> m_cleared;
 
     App* m_app;
     Library* m_library;

@@ -86,4 +86,16 @@ QtObject {
 
     // A row asks to leave for an instance's own page.
     signal openInstance(string instanceId)
+
+    // A list of instances that set their own value asks to leave for one of them,
+    // landing on the row for that setting in its Settings tab. The tab takes the
+    // key when it shows that instance, and clears it.
+    property string landInstance: ""
+    property string landKey: ""
+
+    function openInstanceRow(instanceId, key) {
+        landInstance = instanceId
+        landKey = key
+        openInstance(instanceId)
+    }
 }

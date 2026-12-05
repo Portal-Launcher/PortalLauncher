@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "InstanceWords.js" as InstanceWords
+import "../settings/SettingsText.js" as SettingsText
 
 // Settings for this instance. Every control applies as you change it.
 //
@@ -10,6 +11,8 @@ import "InstanceWords.js" as InstanceWords
 // changed, and says which of the two it is. Rows only a guide or a pack author
 // asks for are advanced: they sit in the group they belong to and are there
 // only while Advanced settings is on, the same switch as on the Settings page.
+// The groups, rows and head are the Settings page's own, so the two read as
+// one system: the facts this instance starts with, then the rows.
 Item {
     id: tab
 
@@ -26,6 +29,110 @@ Item {
 
     function offerUndo(message, undo) {
         host.offerUndo(message, undo)
+    }
+
+    // The settings this instance keeps for itself, in the words of the head.
+    readonly property int ownCount: Object.keys(prefs.own).filter(k => prefs.own[k] === true).length
+
+    // A row the Settings page sent us to: scroll it into view and wash it in the accent.
+    function landOn(key) {
+        const row = findRow(groups, key)
+        if (!row)
+            return
+        if (row.advanced && !SettingsUi.advanced)
+            SettingsUi.setAdvanced(true)
+        landing.row = row
+        landing.restart()
+    }
+
+    // The tab may have just been made: its column lays itself out, and the banner
+    // settles, a moment after. The scroll waits for both.
+    Timer {
+        id: landing
+        property Item row: null
+        interval: Theme.page + 120
+        onTriggered: {
+            const row = landing.row
+            landing.row = null
+            if (!row)
+                return
+            const y = row.mapToItem(groups, 0, 0).y
+            flick.contentY = Math.max(flick.originY - flick.topMargin,
+                                      Math.min(flick.originY + flick.contentHeight - flick.height + flick.bottomMargin,
+                                               flick.originY - flick.topMargin + y - Math.round(flick.height * 0.25)))
+            row.flash()
+            const control = row.nextItemInFocusChain(true)
+            if (control && row.contains(row.mapFromItem(control, 0, 0)))
+                control.forceActiveFocus(Qt.OtherFocusReason)
+        }
+    }
+
+    function findRow(root, key) {
+        if (root.isInstanceSettingRow === true && root.shown !== false && (root.keys.indexOf(key) >= 0 || root.landsFor.indexOf(key) >= 0))
+            return root
+        const kids = root.children || []
+        for (let i = 0; i < kids.length; i++) {
+            const hit = findRow(kids[i], key)
+            if (hit)
+                return hit
+        }
+        return null
+    }
+
+    function takeLanding() {
+        if (!visible || !inst || SettingsUi.landInstance !== inst.instanceId || SettingsUi.landKey.length === 0)
+            return
+        const key = SettingsUi.landKey
+        SettingsUi.landKey = ""
+        SettingsUi.landInstance = ""
+        landOn(key)
+    }
+
+    Component.onCompleted: Qt.callLater(takeLanding)
+    onVisibleChanged: Qt.callLater(takeLanding)
+    onInstChanged: Qt.callLater(takeLanding)
+
+    Connections {
+        target: SettingsUi
+        function onLandKeyChanged() {
+            Qt.callLater(tab.takeLanding)
+        }
+    }
+
+    // Keeps the control the keyboard is on clear of the banner and the bottom edge.
+    function followFocus() {
+        const item = Window.activeFocusItem
+        if (!item || item.visualFocus !== true || !visible)
+            return
+        let target = item
+        let inside = false
+        for (let p = item; p; p = p.parent) {
+            if (p.isInstanceSettingRow === true && target === item && p.height < flick.height * 0.6)
+                target = p
+            if (p === groups) {
+                inside = true
+                break
+            }
+        }
+        if (!inside)
+            return
+        const top = target.mapToItem(flick.contentItem, 0, 0).y
+        const bottom = top + target.height
+        const viewTop = flick.contentY + tab.host.fullInset + 12
+        const viewBottom = flick.contentY + flick.height - 16
+        let to = flick.contentY
+        if (top < viewTop)
+            to = top - tab.host.fullInset - 24
+        else if (bottom > viewBottom)
+            to = bottom - flick.height + 32
+        flick.contentY = Math.max(flick.originY - flick.topMargin, Math.min(flick.originY + flick.contentHeight - flick.height + flick.bottomMargin, to))
+    }
+
+    Connections {
+        target: tab.Window.window
+        function onActiveFocusItemChanged() {
+            Qt.callLater(tab.followFocus)
+        }
     }
 
     function lab(c) {
@@ -82,7 +189,8 @@ Item {
             consoleMode: prefs.consoleMode,
             joinKind: prefs.joinKind,
             components: SettingsUi.advanced ? parts.all.map(p => p.uid + "@" + p.version + (p.custom ? "*" : "")) : [],
-            contentHeight: Math.round(flick.contentHeight)
+            contentHeight: Math.round(flick.contentHeight),
+            contentY: Math.round(flick.contentY)
         }
     }
 
@@ -122,6 +230,7 @@ Item {
         property string title
         property string note: ""
         default property alias rows: inner.data
+        readonly property bool isSettingsGroup: true
 
         readonly property int shownCount: {
             let n = 0
@@ -150,30 +259,16 @@ Item {
             NumberAnimation { duration: Theme.normal }
         }
 
-        Column {
-            x: 2
-            width: parent.width - 4
-            spacing: 4
-
-            Label {
-                text: group.title
-                role: "title"
-                Accessible.role: Accessible.Heading
-            }
-            Label {
-                visible: group.note.length > 0
-                width: parent.width
-                text: group.note
-                role: "small"
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.3
-            }
+        // The same head and ground as a group on the Settings page.
+        SettingsGroupHead {
+            title: group.title
+            caption: group.note
         }
-        Panel {
+        Rectangle {
             width: parent.width
             height: inner.height
+            radius: Theme.radius
+            color: Theme.surface
 
             Column {
                 id: inner
@@ -232,6 +327,52 @@ Item {
             width: tab.column
             spacing: 28
 
+            // What this instance starts with, the same band that heads each Settings pane.
+            SettingsFacts {
+                objectName: "instanceFacts"
+
+                SettingsFact {
+                    label: qsTr("Memory")
+                    value: tab.gigabytes(tab.prefs.memoryMb)
+                    detail: tab.prefs.own.memoryMb === true ? qsTr("Its own. Settings gives %1.").arg(tab.gigabytes(tab.prefs.memoryDefaultMb))
+                                                            : qsTr("From Settings")
+                    valueColor: tab.prefs.own.memoryMb === true ? Theme.accentText : Theme.text
+                    meter: Rectangle {
+                        visible: tab.prefs.systemMemoryMb > 0
+                        width: parent ? parent.width : 0
+                        height: 3
+                        radius: 1.5
+                        color: Theme.hover
+
+                        Rectangle {
+                            width: Math.min(1, tab.prefs.memoryMb / Math.max(1, tab.prefs.systemMemoryMb)) * parent.width
+                            height: parent.height
+                            radius: parent.radius
+                            color: Theme.accent
+                        }
+                    }
+                }
+                SettingsFact {
+                    readonly property string path: tab.prefs.javaPath
+                    label: qsTr("Java")
+                    display: false
+                    readonly property string inherited: tab.prefs.javaDefaultText
+                    value: tab.prefs.own.java === true ? SettingsText.javaName(path)
+                         : /[\\/]|\.exe$/i.test(inherited) ? SettingsText.javaName(inherited)
+                         : inherited.indexOf(" ") > 0 ? inherited.charAt(0).toUpperCase() + inherited.slice(1) : inherited
+                    detail: tab.prefs.own.java === true ? qsTr("Picked for this instance") : qsTr("From Settings")
+                    valueColor: tab.prefs.own.java === true ? Theme.accentText : Theme.text
+                }
+                SettingsFact {
+                    label: qsTr("Own values")
+                    value: String(tab.ownCount)
+                    detail: tab.ownCount === 0 ? qsTr("Every row follows Settings")
+                          : tab.ownCount === 1 ? qsTr("One row is set here; the rest follow Settings")
+                          : qsTr("Set here; the rest follow Settings")
+                    valueColor: tab.ownCount > 0 ? Theme.accentText : Theme.text
+                }
+            }
+
             // How to read the page, and the one switch that brings the advanced rows.
             Item {
                 width: parent.width
@@ -243,7 +384,7 @@ Item {
                     width: parent.width - advancedSwitch.width - 22
                     anchors.verticalCenter: parent.verticalCenter
                     text: tab.busy ? qsTr("The game is open. Changes here take effect the next time you launch.")
-                                   : qsTr("A row marked Default follows Settings. Change it here and it is set for this instance only.")
+                                   : qsTr("Change a row and it is set for this instance only. The arrow beside it goes back to Settings.")
                     color: tab.busy ? Theme.warning : Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -394,7 +535,7 @@ Item {
                                 width: parent.width
                                 height: 40
                                 radius: Theme.radius
-                                color: Theme.raised
+                                color: Theme.sunken
                                 opacity: modelData.enabled ? 1 : 0.6
 
                                 Column {
@@ -714,6 +855,7 @@ Item {
                     stacked: true
                     keys: ["memoryMb"]
                     defaultText: tab.gigabytes(tab.prefs.memoryDefaultMb)
+                    describe: values => tab.gigabytes(values[0])
                     title: qsTr("Memory")
                     detail: qsTr("How much RAM Minecraft may use. More is not always better: past what the pack needs, Java only spends longer tidying up.")
 
@@ -800,6 +942,7 @@ Item {
                 InstanceSettingRow {
                     id: javaRow
                     objectName: "javaRow"
+                    landsFor: ["javaAutomatic", "javaOverride"]
                     inherits: true
                     own: tab.prefs.own.java === true
                     defaultText: tab.prefs.javaDefaultText
@@ -862,6 +1005,7 @@ Item {
 
                 InstanceSettingRow {
                     key: "maximized"
+                    landsFor: ["windowMode"]
                     kind: "toggle"
                     title: qsTr("Open the game maximized")
                     detail: qsTr("The window fills the screen. Minecraft's own fullscreen is set in the game.")
@@ -915,6 +1059,8 @@ Item {
                     objectName: "consoleRow"
                     present: tab.prefs.has("console")
                     keys: ["showConsole", "showConsoleOnError"]
+                    landsFor: ["consoleMode"]
+                    describe: values => values[0] === true ? qsTr("always") : values[1] === true ? qsTr("if it crashes") : qsTr("never")
                     defaultText: tab.consoleWords[tab.prefs.consoleModeDefault] ?? ""
                     title: qsTr("Show the game log window")
                     detail: qsTr("A window with everything the game prints while it runs. The Logs tab has the same lines.")

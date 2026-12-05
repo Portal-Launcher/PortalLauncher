@@ -13,6 +13,8 @@ Item {
     property var sections: []
     property var panes: []
     property int current: 0
+    // How many values differ from the default in a section that is not built yet.
+    property var changedIn: i => 0
 
     signal picked(int index)
 
@@ -66,7 +68,7 @@ Item {
                 readonly property var pane: rail.panes[index] ? rail.panes[index].item : null
                 readonly property bool selected: rail.current === index
                 readonly property int shownCount: pane ? pane.shownCount : 0
-                readonly property int changedCount: pane ? pane.changedCount : 0
+                readonly property int changedCount: pane ? pane.changedCount : rail.changedIn(index)
                 readonly property bool reachable: !SettingsUi.filtering || shownCount > 0
 
                 objectName: "settingsNav-" + modelData.key
