@@ -52,7 +52,8 @@ int cleanScale(int percent)
 
 QString cleanLibraryView(const QString& saved)
 {
-    return saved.trimmed().toLower() == QLatin1String("list") ? QStringLiteral("list") : QStringLiteral("grid");
+    const QString view = saved.trimmed().toLower();
+    return view == QLatin1String("list") || view == QLatin1String("compact") ? view : QStringLiteral("grid");
 }
 
 QString widgetThemeFor(bool dark, const QString& current)

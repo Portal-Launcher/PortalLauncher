@@ -10,12 +10,20 @@ Item {
     id: card
 
     property var instance: null
+    // The card the keyboard is on.
     property bool selected: false
+    // Part of a selection of many, and whether a selection is being made at all:
+    // while one is, a click picks instead of opening and the hover Play stays away.
+    property bool picked: false
+    property bool picking: false
+    // Faded while it is being dragged somewhere.
+    property bool dragging: false
     property bool menuOpen: false
     // The list that holds the cards has keyboard focus, so the selected card shows a ring.
     property bool focusRing: false
 
-    signal opened()
+    // A plain click, or one with Ctrl or Shift held; the page decides what it means.
+    signal clicked(int modifiers)
     signal menuRequested(real x, real y)
 
     // A card that moves to another place in the grid slides there from where it was:
@@ -59,13 +67,13 @@ Item {
     implicitHeight: coverHeight + 64
     visible: instance !== null
     scale: tap.pressed ? Theme.pressScaleLarge : 1
-    opacity: born
+    opacity: born * (dragging ? 0.45 : 1)
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
     Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
-    Accessible.selected: selected
-    Accessible.onPressAction: card.opened()
+    Accessible.selected: selected || picked
+    Accessible.onPressAction: card.clicked(0)
 
     NumberAnimation {
         id: glideAnimation
@@ -96,11 +104,12 @@ Item {
     }
     TapHandler {
         id: tap
-        onTapped: card.opened()
+        acceptedModifiers: Qt.KeyboardModifierMask
+        onTapped: card.clicked(point.modifiers)
         // What a double click does is a setting: start the game, or only open the page
         // (which the first click of the two has already done).
         onDoubleTapped: {
-            if (Settings.doubleClickAction === "play")
+            if (Settings.doubleClickAction === "play" && !card.picking)
                 Library.launch(card.instance)
         }
     }
@@ -119,8 +128,8 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: card.hot ? Theme.raised : Theme.surface
-        border.width: 1
-        border.color: card.selected ? Theme.accent : card.hot ? Theme.lineStrong : Theme.line
+        border.width: card.picked ? 2 : 1
+        border.color: card.selected || card.picked ? Theme.accent : card.hot ? Theme.lineStrong : Theme.line
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -153,10 +162,35 @@ Item {
         }
     }
 
+    // The mark of a picked card, top left of the cover; while picking, an empty one on the
+    // card under the pointer says a click picks it.
+    readonly property bool marked: picked || (picking && hot)
+    Loader {
+        active: card.marked
+        x: 10
+        y: 10
+        sourceComponent: Rectangle {
+            width: 22
+            height: 22
+            radius: 11
+            color: card.picked ? Theme.accent : Theme.artTag
+            border.width: card.picked ? 0 : 1.5
+            border.color: Theme.onArtLineStrong
+
+            Icon {
+                anchors.centerIn: parent
+                visible: card.picked
+                name: "check"
+                size: 14
+                color: Theme.accentInk
+            }
+        }
+    }
+
     // Status, top left of the cover
     Loader {
         active: card.hasStatus
-        x: 10
+        x: card.marked ? 40 : 10
         y: 10
         sourceComponent: Row {
             spacing: 6
@@ -243,9 +277,11 @@ Item {
         }
     }
 
+    // While picking, hover only marks; Play stays for a launch that is under way.
+    readonly property bool offering: hot && !picking
     Loader {
         id: actions
-        active: card.hot || card.active || card.launch.phase === "failed"
+        active: card.offering || card.active || card.launch.phase === "failed"
         anchors.fill: cover
         sourceComponent: Item {
             opacity: 0
@@ -256,7 +292,7 @@ Item {
             }
 
             IconButton {
-                visible: card.hot
+                visible: card.offering
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 8
@@ -273,7 +309,7 @@ Item {
                 anchors.margins: 10
                 onArt: true
                 instance: card.instance
-                visible: card.hot || card.active || card.launch.phase === "failed"
+                visible: card.offering || card.active || card.launch.phase === "failed"
             }
         }
     }

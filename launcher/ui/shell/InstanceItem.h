@@ -121,7 +121,10 @@ class InstanceItem : public QObject, public Listed {
     // The loader, "Vanilla" for none, and empty while it is not known (not read yet, or unreadable).
     QString loader() const override;
     QString loaderVersion() const { return m_details.loaderVersion; }
-    int modCount() const { return m_details.modCount; }
+    int modCount() const { return m_contentMods >= 0 && m_contentStamp == m_details.stamp ? m_contentMods : m_details.modCount; }
+    // The Content tab has read the mods folder through the launcher's own model; its count is the one
+    // the banner, the card and the list say too, until the folder changes.
+    void correctModCount(int count);
     double lastPlayed() const override;
     double created() const override { return m_created; }
     int playtime() const;
@@ -218,6 +221,8 @@ class InstanceItem : public QObject, public Listed {
     // The game came up during this launch: a failure after that is a crash, not a start that failed.
     bool m_reachedGame = false;
     int m_iconRevision = 0;
+    int m_contentMods = -1;
+    qint64 m_contentStamp = 0;
     PackArt::Answer m_pack;
     // Worked out when first asked for, and again after the cover changes.
     mutable bool m_posterKnown = false;

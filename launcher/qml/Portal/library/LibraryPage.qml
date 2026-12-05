@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQml.Models
 import Portal
 import Portal.Backend
@@ -8,7 +9,7 @@ import "../instance/InstanceWords.js" as InstanceWords
 Item {
     id: page
 
-    property string view: "grid"   // grid, list
+    property string view: "grid"   // grid, compact, list
     // The view the rows are drawn in. It follows `view` with one step in between. A row that stays
     // where it is keeps the item it was drawn with, and the list keeps spare items to hand out again;
     // either way a row of cards would live on in the list view. So the list lets go of every row and
@@ -30,7 +31,9 @@ Item {
         id: spares
         interval: 400
         onTriggered: list.reuseItems = true
-    }    property var selected: null
+    }
+    // The card the keyboard is on. A selection of many is the view's (lib.selectedItems).
+    property var selected: null
     // Set by the shell: false while another page is open, or while a game is
     // running and the launcher is in the background.
     property bool active: true
@@ -54,14 +57,18 @@ Item {
     readonly property bool empty: Library.loaded && Library.count === 0
 
     readonly property int gutter: 28
-    readonly property int gap: 16
-    readonly property int minCard: 232
+    // Covers in the grid; in the compact view, tiles that are only the icon and the name.
+    readonly property bool columned: shownView !== "list"
+    readonly property int gap: shownView === "compact" ? 12 : 16
+    readonly property int minCard: shownView === "compact" ? 248 : 232
     readonly property real usable: Math.max(200, width - gutter * 2)
     readonly property int wantedColumns: Math.max(1, Math.floor((usable + gap) / (minCard + gap)))
     property int gridColumns: 4
     readonly property real cardWidth: Math.floor((usable - (gridColumns - 1) * gap) / gridColumns)
-    readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
-    readonly property bool filtering: lib.search.length > 0 || lib.filter !== "all"
+    readonly property real cardHeight: shownView === "compact" ? 64 : Math.round(cardWidth * 9 / 16) + 64
+    readonly property bool filtering: lib.search.length > 0 || lib.filters.length > 0
+    // A selection is being made: clicks pick instead of opening.
+    readonly property bool picking: lib.selectedCount > 0
     // While the instances are still coming in, a count is only how many have arrived.
     readonly property int expected: Library.expected !== undefined ? Library.expected : -1
     readonly property string arrivedText: {
@@ -73,26 +80,69 @@ Item {
     readonly property string loadingText: page.filtering ? Format.count(lib.matchCount, qsTr("1 match"), qsTr("%1 matches")) + qsTr(" in the first %1").arg(arrivedText)
                                                          : arrivedText
 
-    readonly property var filterChoices: [
-        { key: "all", label: qsTr("All"), icon: "" },
-        { key: "pinned", label: qsTr("Pinned"), icon: "pin" },
-        { key: "modded", label: qsTr("Modded"), icon: "" },
-        { key: "vanilla", label: qsTr("Vanilla"), icon: "" },
-        { key: "shared", label: qsTr("Shared"), icon: "users" },
-        { key: "updates", label: qsTr("Updates"), icon: "arrow-up" }
-    ]
-    // The chips that fit beside the search field; the rest wait in the Filters menu.
-    property int chipsShown: filterChoices.length
-    readonly property var hiddenChoices: filterChoices.slice(chipsShown)
-    readonly property int hiddenActive: lib.filter !== "all" && hiddenChoices.some(c => c.key === lib.filter) ? 1 : 0
+    // The words for a filter, wherever it is shown: in the panel and as an active chip.
+    readonly property var flagWords: ({
+        "pinned": qsTr("Pinned"),
+        "updates": qsTr("Has updates"),
+        "shared": qsTr("Shared"),
+        "never": qsTr("Never played"),
+        "attention": qsTr("Needs attention"),
+        "modded": qsTr("Modded"),
+        "vanilla": qsTr("Vanilla")
+    })
+    function filterLabel(key, label) {
+        if (flagWords[key] !== undefined)
+            return flagWords[key]
+        if (label && label.length > 0)
+            return label
+        // An active filter whose facet is gone (nothing has that loader any more) still has a name.
+        const colon = key.indexOf(":")
+        const rest = colon >= 0 ? key.slice(colon + 1) : key
+        return key.startsWith("loader:") ? rest.charAt(0).toUpperCase() + rest.slice(1) : rest
+    }
+    // What one filter that found nothing says, in words that fit it.
+    function missFor(key) {
+        switch (key) {
+        case "pinned": return qsTr("Nothing is pinned")
+        case "updates": return qsTr("No instance has an update waiting")
+        case "shared": return qsTr("No instance is shared")
+        case "never": return qsTr("Every instance has been played")
+        case "attention": return qsTr("Nothing needs attention")
+        case "modded": return qsTr("No modded instances")
+        case "vanilla": return qsTr("No vanilla instances")
+        }
+        if (key.startsWith("loader:"))
+            return qsTr("No instance runs %1").arg(filterLabel(key, ""))
+        return qsTr("No instance is on %1").arg(filterLabel(key, ""))
+    }
+    // The active filters as chips, as many as fit beside the search field; the rest are counted.
+    property int activeShown: lib.filters.length
+    readonly property real activeRoom: width - gutter * 2 - search.width - filterButton.width - clearButton.width - rightTools.width - 48
+
+    function fitActive() {
+        let used = 0
+        let n = 0
+        for (let i = 0; i < activeRepeater.count; i++) {
+            const chip = activeRepeater.itemAt(i)
+            if (!chip)
+                return
+            used += chip.implicitWidth + 6
+            if (used > activeRoom - 64)
+                break
+            n++
+        }
+        activeShown = n
+    }
+    onActiveRoomChanged: Qt.callLater(fitActive)
+
     readonly property var sortLabels: ({
         "lastPlayed": qsTr("Last played"),
         "name": qsTr("Name"),
         "playtime": qsTr("Most played"),
         "created": qsTr("Newest"),
-        "version": qsTr("Minecraft version")
+        "version": qsTr("Minecraft version"),
+        "size": qsTr("Size on disk")
     })
-    readonly property real chipRoom: width - gutter * 2 - search.width - 12 - rightTools.width - 16
 
     function focusSearch() {
         search.forceActiveFocus()
@@ -101,12 +151,17 @@ Item {
 
     function clearFilters() {
         search.clear()
-        lib.filter = "all"
+        lib.clearFilters()
     }
 
     function showMenu(instance, item, x, y) {
+        // On a picked card the menu speaks for the whole selection.
+        const many = lib.isSelected(instance) && lib.selectedCount > 1 ? lib.selectedItems() : []
+        if (many.length === 0 && lib.selectedCount > 0 && !lib.isSelected(instance))
+            lib.clearSelection()
         page.selected = instance
         menu.instance = instance
+        menu.many = many
         menu.popup(item, x, y)
     }
 
@@ -120,46 +175,56 @@ Item {
         menu.remove(instance)
     }
 
-    // Arrow keys walk the grid in reading order.
-    function moveSelection(delta) {
+    // Many at once go together: one message, one Undo for all of them.
+    function removeMany(instances) {
+        const going = instances.filter(i => !i.running && !i.launching)
+        if (going.length === 0)
+            return
+        if (going.length === 1) {
+            removeInstance(going[0])
+            return
+        }
+        if (page.selected !== null && going.indexOf(page.selected) >= 0)
+            page.selected = null
+        lib.clearSelection()
+        Library.removeMany(going)
+    }
+
+    // A click on a card. With nothing picked it opens the instance; Ctrl or Shift start a
+    // selection, and while there is one a plain click adds or takes away.
+    function cardClicked(instance, modifiers) {
+        if (!instance)
+            return
+        const picking = (modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) !== 0
+        if (picking || page.picking) {
+            list.forceActiveFocus(Qt.MouseFocusReason)
+            lib.select(instance, picking ? modifiers : Qt.ControlModifier)
+            page.selected = instance
+            return
+        }
+        page.selected = instance
+        page.openInstance(instance)
+    }
+
+    // Arrow keys walk the grid in reading order; with Shift they take the cards they pass.
+    function moveSelection(delta, extend) {
         const total = lib.matchCount
         if (total === 0)
             return
-        let i = lib.flatIndexOf(page.target)
+        const from = page.target
+        let i = lib.flatIndexOf(from)
         i = i < 0 ? 0 : Math.max(0, Math.min(total - 1, i + delta))
-        page.selected = lib.flatAt(i)
+        const to = lib.flatAt(i)
+        if (extend === true && to !== null) {
+            if (lib.selectedCount === 0 && from !== null)
+                lib.select(from, 0)
+            lib.select(to, Qt.ShiftModifier)
+        }
+        page.selected = to
         const row = lib.rowOf(page.selected)
         if (row >= 0)
             list.positionViewAtIndex(row, ListView.Contain)
     }
-
-    // Fits as many filter chips as there is room for. If they all fit there is no
-    // menu; otherwise the menu button takes its share and the rest go inside it.
-    function fitChips() {
-        let all = 0
-        let widths = []
-        for (let i = 0; i < chipRepeater.count; i++) {
-            const chip = chipRepeater.itemAt(i)
-            if (!chip)
-                return
-            widths.push(chip.implicitWidth)
-            all += chip.implicitWidth + (i > 0 ? 8 : 0)
-        }
-        if (all <= chipRoom) {
-            chipsShown = widths.length
-            return
-        }
-        let used = filterButton.implicitWidth + 8
-        let n = 0
-        for (let i = 0; i < widths.length; i++) {
-            used += widths[i] + (i > 0 ? 8 : 0)
-            if (used > chipRoom)
-                break
-            n++
-        }
-        chipsShown = Math.max(1, n)
-    }
-    onChipRoomChanged: Qt.callLater(fitChips)
 
     // The column count follows the width, except while the sidebar slides: then it
     // waits, and everything is laid out once when the slide ends.
@@ -174,6 +239,12 @@ Item {
     Component.onCompleted: {
         gridColumns = wantedColumns
         view = Settings.libraryView
+    }
+    // The list shows sizes, and a size sort needs them: measured once, off the window's thread.
+    readonly property bool wantsSizes: active && (shownView === "list" || lib.sort === "size")
+    onWantsSizesChanged: {
+        if (wantsSizes)
+            Library.wantSizes()
     }
     // The view the library opens in is a setting. Changing it there changes it here
     // too; switching views here is only for now.
@@ -237,7 +308,7 @@ Item {
 
     LibraryView {
         id: lib
-        columns: page.shownView === "grid" ? page.gridColumns : 1
+        columns: page.columned ? page.gridColumns : 1
         search: search.text
         onInputsChanged: page.rememberPlace()
         onShownChanged: {
@@ -282,6 +353,7 @@ Item {
             groupDialog.pending = instance
             groupDialog.create()
         }
+        onRemoveManyRequested: instances => page.removeMany(instances)
     }
 
     PersonalizeDialog {
@@ -290,9 +362,12 @@ Item {
 
     GroupDialog {
         id: groupDialog
+        // One instance, or a list of them from a selection.
         property var pending: null
         onCreated: name => {
-            if (pending)
+            if (Array.isArray(pending))
+                Library.setGroupMany(pending, name)
+            else if (pending)
                 Library.setGroup(pending, name)
             pending = null
         }
@@ -308,12 +383,50 @@ Item {
             view: view,
             rows: lib.rowTotal,
             shown: lib.matchCount,
+            found: lib.foundCount,
+            filters: lib.filters,
+            sort: lib.sort,
+            picked: lib.selectedItems().map(i => i.name),
+            cursor: page.target ? page.target.name : "",
+            facets: lib.facets.length,
             firstRow: row ? (row.kind === "header" ? ["group " + row.group] : row.names) : []
         }
     }
 
     function labFilter(key) {
         lib.filter = key
+    }
+
+    function labFilters(keys) {
+        lib.filters = keys
+    }
+
+    function labSort(key) {
+        lib.sort = key
+    }
+
+    // Clicks as a person makes them, by place in reading order: modifiers as Qt numbers.
+    function labClick(index, modifiers) {
+        cardClicked(lib.flatAt(index), modifiers || 0)
+    }
+
+    function labBand(row0, column0, row1, column1, add) {
+        lib.beginBand(add === true)
+        lib.bandTo(row0, column0, row1, column1)
+        lib.endBand()
+    }
+
+    function labFilterPanel(open) {
+        if (open)
+            filterPanel.open()
+        else
+            filterPanel.close()
+    }
+
+    function labMenu(index) {
+        const item = lib.flatAt(index)
+        if (item)
+            showMenu(item, list, page.gutter + 40, 120)
     }
 
     function labRemove(index) {
@@ -332,27 +445,56 @@ Item {
         page.createRequested(how)
     }
 
+    // The keys of the grid and the list. Arrows walk, Shift with an arrow takes what it
+    // passes, Ctrl+A takes everything shown, Space picks while picking (else opens), Enter
+    // plays (Ctrl+Enter opens), Delete sends the selection or the card to the recycle bin,
+    // F2 renames, Esc lets the selection go.
     Keys.onPressed: event => {
-        const step = page.shownView === "grid" ? page.gridColumns : 1
+        const step = page.columned ? page.gridColumns : 1
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+        const pageRows = Math.max(1, Math.floor(list.height / (page.columned ? page.cardHeight + page.gap : 52)))
         if (event.key === Qt.Key_Right) {
-            moveSelection(page.shownView === "grid" ? 1 : 0)
+            moveSelection(page.columned ? 1 : 0, shift)
         } else if (event.key === Qt.Key_Left) {
-            moveSelection(page.shownView === "grid" ? -1 : 0)
+            moveSelection(page.columned ? -1 : 0, shift)
         } else if (event.key === Qt.Key_Down) {
-            moveSelection(step)
+            moveSelection(step, shift)
         } else if (event.key === Qt.Key_Up) {
-            moveSelection(-step)
+            moveSelection(-step, shift)
+        } else if (event.key === Qt.Key_PageDown) {
+            moveSelection(step * pageRows, shift)
+        } else if (event.key === Qt.Key_PageUp) {
+            moveSelection(-step * pageRows, shift)
+        } else if (event.key === Qt.Key_Home) {
+            moveSelection(-lib.matchCount, shift)
+        } else if (event.key === Qt.Key_End) {
+            moveSelection(lib.matchCount, shift)
+        } else if (event.key === Qt.Key_A && ctrl) {
+            lib.selectAll()
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && page.target) {
-            if (event.modifiers & Qt.ControlModifier)
+            if (ctrl)
                 page.openInstance(page.target)
             else
                 Library.launch(page.target)
         } else if (event.key === Qt.Key_Space && page.target) {
-            page.openInstance(page.target)
-        } else if (event.key === Qt.Key_Delete && page.target) {
-            page.removeInstance(page.target)
+            if (page.picking || ctrl)
+                lib.select(page.target, Qt.ControlModifier)
+            else
+                page.openInstance(page.target)
+        } else if (event.key === Qt.Key_Delete && (page.target || lib.selectedCount > 0)) {
+            if (lib.selectedCount > 1)
+                page.removeMany(lib.selectedItems())
+            else
+                page.removeInstance(lib.selectedCount === 1 ? lib.selectedItems()[0] : page.target)
+        } else if (event.key === Qt.Key_F2 && page.target) {
+            personalize.show(page.target)
+        } else if (event.key === Qt.Key_Escape && lib.selectedCount > 0) {
+            lib.clearSelection()
         } else if (event.key === Qt.Key_Menu && page.target) {
-            showMenu(page.target, list, page.gutter, 80)
+            const row = list.itemAtIndex(lib.rowOf(page.target))
+            const at = row ? row.mapToItem(list, 0, 0) : Qt.point(0, 0)
+            showMenu(page.target, list, page.gutter + 24, Math.max(24, at.y + 24))
         } else {
             return
         }
@@ -480,59 +622,67 @@ Item {
                 }
             }
 
-            Item { width: 4; height: 1 }
-
-            Repeater {
-                id: chipRepeater
-                model: page.filterChoices
-                onItemAdded: Qt.callLater(page.fitChips)
-
-                Chip {
-                    required property var modelData
-                    required property int index
-                    visible: index < page.chipsShown
-                    anchors.verticalCenter: parent.verticalCenter
-                    quiet: true
-                    text: modelData.label
-                    iconName: modelData.icon
-                    checked: lib.filter === modelData.key
-                    onClicked: lib.filter = modelData.key
-                    onImplicitWidthChanged: Qt.callLater(page.fitChips)
-                }
-            }
-
-            // Whatever did not fit.
+            // Every filter lives in one panel; what is on shows beside it, each with its own way off.
             Button {
                 id: filterButton
                 objectName: "filterMenuButton"
-                visible: page.hiddenChoices.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 size: "sm"
+                variant: lib.filters.length > 0 ? "secondary" : "ghost"
                 iconName: "list-filter"
-                text: page.hiddenActive > 0 ? qsTr("Filters %1").arg(page.hiddenActive) : qsTr("Filters")
-                onClicked: filterMenu.popup(filterButton, 0, filterButton.height + 6)
+                text: lib.filters.length > 0 ? qsTr("Filters %1").arg(lib.filters.length) : qsTr("Filters")
+                tip: qsTr("Filter by loader, game version and more")
+                onClicked: filterPanel.opened ? filterPanel.close() : filterPanel.open()
 
-                // The chips that did not fit; the list follows the window.
-                LazyMenu {
-                    id: filterMenu
-                    menu: Menu {
-                        id: filterMenuBody
-
-                        Instantiator {
-                            model: page.hiddenChoices
-                            delegate: MenuItem {
-                                required property var modelData
-                                text: modelData.label
-                                iconName: modelData.icon
-                                checkable: true
-                                checked: lib.filter === modelData.key
-                                onTriggered: lib.filter = modelData.key
-                            }
-                            onObjectAdded: (index, object) => filterMenuBody.insertItem(index, object)
-                            onObjectRemoved: (index, object) => filterMenuBody.removeItem(object)
-                        }
-                    }
+                LibraryFilterPanel {
+                    id: filterPanel
+                    y: filterButton.height + 6
+                    view: lib
+                    label: (key, text) => page.filterLabel(key, text)
                 }
+            }
+
+            Repeater {
+                id: activeRepeater
+                model: lib.filters
+                onItemAdded: Qt.callLater(page.fitActive)
+                onItemRemoved: Qt.callLater(page.fitActive)
+
+                // An active filter: its name, and a press takes it off.
+                Chip {
+                    required property string modelData
+                    required property int index
+                    readonly property var facet: lib.facets.find(f => f.key === modelData)
+                    visible: index < page.activeShown
+                    anchors.verticalCenter: parent.verticalCenter
+                    quiet: true
+                    checkable: false
+                    checked: true
+                    text: page.filterLabel(modelData, facet ? facet.label : "")
+                    iconName: "x"
+                    onClicked: lib.toggleFilter(modelData)
+                    onImplicitWidthChanged: Qt.callLater(page.fitActive)
+                    Accessible.name: qsTr("Remove the filter %1").arg(text)
+                }
+            }
+            Label {
+                visible: lib.filters.length > page.activeShown
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("+%1").arg(lib.filters.length - page.activeShown)
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
+            }
+            Button {
+                id: clearButton
+                objectName: "clearFilters"
+                visible: page.filtering
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Clear")
+                tip: qsTr("Clear the search and every filter")
+                onClicked: page.clearFilters()
             }
         }
 
@@ -546,10 +696,11 @@ Item {
 
             Button {
                 id: sortButton
+                objectName: "librarySort"
                 variant: "ghost"
                 iconName: "arrow-down-up"
-                text: page.sortLabels[lib.sort]
-                tip: qsTr("Sort by")
+                text: page.width < 1000 ? "" : lib.sort === "size" && Library.measuringSizes ? qsTr("Measuring sizes") : page.sortLabels[lib.sort]
+                tip: qsTr("Sort by %1").arg(page.sortLabels[lib.sort].toLowerCase())
                 onClicked: sortMenu.popup(sortButton, 0, sortButton.height + 6)
 
                 LazyMenu {
@@ -585,6 +736,12 @@ Item {
                             checked: lib.sort === "version"
                             onTriggered: lib.sort = "version"
                         }
+                        MenuItem {
+                            text: page.sortLabels.size
+                            checkable: true
+                            checked: lib.sort === "size"
+                            onTriggered: lib.sort = "size"
+                        }
                     }
                 }
             }
@@ -600,6 +757,7 @@ Item {
                 value: page.view
                 options: [
                     { value: "grid", icon: "layout-grid", tip: qsTr("Grid") },
+                    { value: "compact", icon: "layout-list", tip: qsTr("Compact") },
                     { value: "list", icon: "list", tip: qsTr("List") }
                 ]
                 onPicked: v => page.view = v
@@ -626,6 +784,8 @@ Item {
                 width: page.usable
                 height: 44
                 group: headerItem.group
+                dropTarget: page.dropGroup !== null && page.dropGroup === headerItem.group.name
+                dragging: page.dragKind === "group" && page.dragged === headerItem.group.name
                 onEditRequested: groupDialog.edit(group)
             }
         }
@@ -665,13 +825,59 @@ Item {
                         // The token is what says this row now holds other cards.
                         instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
                         selected: instance !== null && page.selected === instance
+                        picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
+                        picking: page.picking
+                        dragging: page.dragKind === "cards" && page.dragged.indexOf(instance) >= 0
                         focusRing: list.activeFocus
                         menuOpen: menu.opened && menu.instance === instance
-                        onOpened: {
-                            page.selected = instance
-                            page.openInstance(instance)
-                        }
+                        onClicked: modifiers => page.cardClicked(instance, modifiers)
                         onMenuRequested: (x, y) => page.showMenu(instance, cardView, x, y)
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: tileRow
+
+        Item {
+            id: tileItem
+
+            required property int index
+            required property string kind
+            required property var group
+            required property string token
+
+            objectName: "cardRow"
+            width: list.width
+            height: page.cardHeight + page.gap
+
+            function cardAt(index) {
+                return tiles.itemAt(index)
+            }
+
+            Row {
+                x: page.gutter
+                spacing: page.gap
+
+                Repeater {
+                    id: tiles
+                    model: page.gridColumns
+
+                    InstanceTile {
+                        id: tileView
+                        required property int index
+                        width: page.cardWidth
+                        instance: { tileItem.token; return lib.cardAt(tileItem.index, index) }
+                        selected: instance !== null && page.selected === instance
+                        picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
+                        picking: page.picking
+                        dragging: page.dragKind === "cards" && page.dragged.indexOf(instance) >= 0
+                        focusRing: list.activeFocus
+                        menuOpen: menu.opened && menu.instance === instance
+                        onClicked: modifiers => page.cardClicked(instance, modifiers)
+                        onMenuRequested: (x, y) => page.showMenu(instance, tileView, x, y)
                     }
                 }
             }
@@ -703,12 +909,12 @@ Item {
                 width: page.usable + 20
                 instance: { listItem.token; return lib.cardAt(listItem.index, 0) }
                 selected: instance !== null && page.selected === instance
+                picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
+                picking: page.picking
+                dragging: page.dragKind === "cards" && page.dragged.indexOf(instance) >= 0
                 focusRing: list.activeFocus
                 menuOpen: menu.opened && menu.instance === instance
-                onOpened: {
-                    page.selected = instance
-                    page.openInstance(instance)
-                }
+                onClicked: modifiers => page.cardClicked(instance, modifiers)
                 onMenuRequested: (x, y) => page.showMenu(instance, rowView, x, y)
             }
         }
@@ -722,7 +928,7 @@ Item {
             const row = children[i]
             if (row.objectName !== "cardRow" || !row.visible)
                 continue
-            const count = shownView === "grid" ? gridColumns : 1
+            const count = columned ? gridColumns : 1
             for (let c = 0; c < count; c++) {
                 const card = row.cardAt(c)
                 if (card && card.instance)
@@ -730,6 +936,119 @@ Item {
             }
         }
         return out
+    }
+
+    // What is under a point of the list: { row, column, kind, instance, group }. The column is
+    // where the point falls even between cards, so a band can be measured from anywhere.
+    function hitAt(x, y) {
+        const row = list.indexAt(x, list.contentY + y)
+        const out = { row: row, column: 0, kind: "", instance: null, group: null, onCard: false }
+        if (row < 0)
+            return out
+        const item = list.itemAtIndex(row)
+        if (!item)
+            return out
+        out.kind = item.kind
+        if (item.kind === "header") {
+            out.group = item.group.name
+            return out
+        }
+        if (page.columned) {
+            const step = page.cardWidth + page.gap
+            const local = x - page.gutter
+            out.column = Math.max(0, Math.min(page.gridColumns - 1, Math.floor(local / step)))
+            out.onCard = local >= 0 && local - out.column * step <= page.cardWidth
+        } else {
+            out.onCard = x >= page.gutter - 10 && x <= page.gutter + page.usable + 10
+        }
+        out.instance = lib.cardAt(row, out.column)
+        out.onCard = out.onCard && out.instance !== null
+        return out
+    }
+
+    // A drag on the list: "cards" carries instances to a group heading, "group" carries a heading
+    // to another place, "band" picks what it covers. Rows and columns are kept, not points, so
+    // the band stays right while the list scrolls under it.
+    property string dragKind: ""
+    property var dragged: []
+    property var dropGroup: null
+    property var dragStart: null
+    property point dragAt: Qt.point(0, 0)
+    property int bandColumn: 0
+
+    function dragBegin(at, modifiers) {
+        const hit = hitAt(at.x, at.y)
+        dragAt = at
+        if (hit.kind === "header" && hit.group !== null && hit.group.length > 0 && lib.grouped) {
+            dragKind = "group"
+            dragged = hit.group
+        } else if (hit.onCard && lib.grouped && Library.groups.length > 0) {
+            dragKind = "cards"
+            dragged = lib.isSelected(hit.instance) ? lib.selectedItems() : [hit.instance]
+        } else if (!hit.onCard || !lib.grouped) {
+            dragKind = "band"
+            const ctrl = (modifiers & Qt.ControlModifier) !== 0
+            dragStart = { row: hit.row < 0 ? (at.y < 0 ? 0 : lib.rowTotal - 1) : hit.row, column: hit.column, y: at.y + list.contentY, x: at.x }
+            bandColumn = hit.column
+            lib.beginBand(ctrl)
+            list.forceActiveFocus(Qt.MouseFocusReason)
+        }
+        dragMove(at)
+    }
+
+    function dragMove(at) {
+        dragAt = at
+        if (dragKind === "")
+            return
+        const hit = hitAt(at.x, Math.max(1, Math.min(list.height - 1, at.y)))
+        if (dragKind === "band") {
+            const row = hit.row >= 0 ? hit.row : (at.y < 0 ? 0 : lib.rowTotal - 1)
+            // Over a heading the band keeps the column it had.
+            if (hit.kind === "cards")
+                bandColumn = hit.column
+            lib.bandTo(dragStart.row, page.columned ? dragStart.column : 0, row, page.columned ? bandColumn : 0)
+        } else {
+            const target = hit.kind === "header" ? hit.group : null
+            // A group they are all in already is no place to move them to.
+            dropGroup = dragKind === "group" ? (target === dragged ? null : target) : target !== null && dragged.every(i => i.group === target) ? null : target
+        }
+        edgeScroll.speed = at.y < 48 ? -Math.min(24, (48 - at.y) / 2) : at.y > list.height - 48 ? Math.min(24, (at.y - list.height + 48) / 2) : 0
+    }
+
+    function dragEnd() {
+        edgeScroll.speed = 0
+        const kind = dragKind
+        const target = dropGroup
+        const what = dragged
+        dragKind = ""
+        dragged = []
+        dropGroup = null
+        if (kind === "band") {
+            lib.endBand()
+        } else if (kind === "cards" && target !== null) {
+            Library.setGroupMany(what, target)
+            const group = Library.groups.find(g => g.name === target)
+            App.toast("success", what.length === 1 ? qsTr("%1 moved to %2").arg(what[0].name).arg(group ? group.title : target)
+                                                   : qsTr("%1 instances moved to %2").arg(what.length).arg(group ? group.title : target), "")
+        } else if (kind === "group" && target !== null) {
+            const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)
+            Library.moveGroup(what, names.indexOf(target))
+        }
+    }
+
+    // Near the top or bottom edge a drag keeps the list moving.
+    Timer {
+        id: edgeScroll
+        property real speed: 0
+        interval: 16
+        repeat: true
+        running: speed !== 0 && page.dragKind !== ""
+        onTriggered: {
+            const top = list.originY - list.topMargin
+            const bottom = Math.max(top, list.originY + list.contentHeight - list.height + list.bottomMargin)
+            list.contentY = Math.max(top, Math.min(bottom, list.contentY + speed))
+            page.dragMove(page.dragAt)
+        }
     }
 
     // Moving cards: where every card on screen is before the rows change, and what
@@ -767,7 +1086,8 @@ Item {
             data: {
                 name: item.name, icon: item.icon, cover: item.cover, coverColor: Theme.alpha(tint, tint.a), mcVersion: item.mcVersion,
                 loader: item.loader, versionKnown: item.versionKnown, needsAttention: false, running: false, launching: false,
-                updateCount: 0, shareRole: "", pinned: false, lastPlayed: item.lastPlayed, stage: "", progress: 0, playtime: item.playtime
+                updateCount: 0, shareRole: "", pinned: false, lastPlayed: item.lastPlayed, stage: "", progress: 0, playtime: item.playtime,
+                modCount: item.modCount, size: item.size, fetching: false
             }
         })
     }
@@ -832,7 +1152,7 @@ Item {
 
             Loader {
                 anchors.fill: parent
-                sourceComponent: page.shownView === "grid" ? ghostCardView : ghostRowView
+                sourceComponent: page.shownView === "grid" ? ghostCardView : page.shownView === "compact" ? ghostTileView : ghostRowView
             }
             Component {
                 id: ghostCardView
@@ -850,6 +1170,14 @@ Item {
                     enabled: false
                 }
             }
+            Component {
+                id: ghostTileView
+
+                InstanceTile {
+                    instance: ghost.snapshot
+                    enabled: false
+                }
+            }
         }
     }
 
@@ -861,11 +1189,15 @@ Item {
         width: parent.width
         clip: true
         topMargin: 6
-        bottomMargin: 28
+        // Room under the last row for the bar a selection brings up.
+        bottomMargin: 28 + (bulk.shown ? 70 : 0)
         model: page.swapping ? null : lib.rows
         reuseItems: true
         cacheBuffer: 600
         boundsBehavior: Flickable.StopAtBounds
+        // A press and a drag on the grid pick cards or move them, so the list does not
+        // follow the pointer; the wheel and the touchpad scroll it (below).
+        interactive: false
         activeFocusOnTab: true
         focus: true
         visible: lib.rowTotal > 0
@@ -874,9 +1206,45 @@ Item {
         Accessible.name: qsTr("Instances")
         Accessible.description: Format.count(lib.matchCount, qsTr("1 instance"), qsTr("%1 instances"))
 
+        // Coming in from Tab with nothing chosen yet, the first card is the one the keyboard is on,
+        // so the ring shows at once.
+        onActiveFocusChanged: {
+            if (activeFocus && page.target === null && lib.matchCount > 0)
+                page.moveSelection(0)
+        }
+
         SmoothWheel {
             flickable: list
             enabled: page.active
+        }
+        // A list that does not follow the pointer does not take the touchpad either.
+        WheelHandler {
+            target: null
+            enabled: page.active
+            acceptedDevices: PointerDevice.TouchPad
+            onWheel: event => {
+                const top = list.originY - list.topMargin
+                const bottom = Math.max(top, list.originY + list.contentHeight - list.height + list.bottomMargin)
+                const dy = event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y / 4
+                list.contentY = Math.max(top, Math.min(bottom, list.contentY - dy))
+            }
+        }
+
+        // Pressing on a card and dragging moves it (and the rest of the selection, if it is
+        // picked) onto a group heading; a heading dragged onto another one takes its place;
+        // pressing between cards and dragging draws a band that picks what it covers.
+        DragHandler {
+            id: drag
+            target: null
+            enabled: page.active
+            acceptedButtons: Qt.LeftButton
+            acceptedModifiers: Qt.KeyboardModifierMask
+            dragThreshold: 6
+            onActiveChanged: active ? page.dragBegin(centroid.pressPosition, centroid.modifiers) : page.dragEnd(centroid.position)
+            onCentroidChanged: {
+                if (active)
+                    page.dragMove(centroid.position)
+            }
         }
 
         ScrollBar.vertical: ScrollBar {}
@@ -890,7 +1258,7 @@ Item {
             }
             DelegateChoice {
                 roleValue: "cards"
-                delegate: page.shownView === "grid" ? cardRow : listRow
+                delegate: page.shownView === "grid" ? cardRow : page.shownView === "compact" ? tileRow : listRow
             }
         }
     }
@@ -917,20 +1285,115 @@ Item {
         }
     }
 
+    // A search or a filter that found nothing: words only, nothing is wrong.
     EmptyState {
+        objectName: "libraryNoMatch"
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         visible: Library.count > 0 && lib.matchCount === 0 && lib.rowTotal === 0
-        iconName: "search-x"
-        title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing here yet")
+        quiet: true
+        title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text)
+             : lib.filters.length === 1 ? page.missFor(lib.filters[0])
+             : qsTr("No instance fits all %1 filters").arg(lib.filters.length)
         detail: !Library.loaded ? qsTr("Your instances are still loading (%1). More may match once they are all in.").arg(page.arrivedText)
-              : search.text.length > 0 ? qsTr("Check the spelling, or search by Minecraft version, loader or group name.") : qsTr("No instance fits this filter.")
+              : search.text.length > 0 ? qsTr("The filter looks at names, groups, game versions and loaders.")
+              : lib.filters.length > 1 ? qsTr("Filters of one kind add up; different kinds narrow it down.") : ""
 
         Button {
             iconName: "x"
-            text: qsTr("Clear filters")
+            text: search.text.length > 0 && lib.filters.length === 0 ? qsTr("Clear the search") : qsTr("Clear filters")
             onClicked: page.clearFilters()
         }
+    }
+
+    // The band a drag between cards draws, over the cards it picks.
+    Rectangle {
+        visible: page.dragKind === "band"
+        readonly property real bandTop: page.dragStart ? page.dragStart.y - list.contentY : 0
+        x: page.dragStart ? Math.min(page.dragStart.x, page.dragAt.x) : 0
+        y: list.y + Math.max(0, Math.min(bandTop, page.dragAt.y))
+        width: page.dragStart ? Math.abs(page.dragAt.x - page.dragStart.x) : 0
+        height: page.dragStart ? Math.min(list.height, Math.max(bandTop, page.dragAt.y)) - Math.max(0, Math.min(bandTop, page.dragAt.y)) : 0
+        z: 3
+        radius: Theme.radiusSm
+        color: Theme.accentWash
+        border.width: 1
+        border.color: Theme.accentLine
+    }
+
+    // What a drag carries, under the pointer: the instance (or how many), and where it goes.
+    Rectangle {
+        id: carried
+        visible: page.dragKind === "cards" || page.dragKind === "group"
+        x: Math.min(page.width - width - 8, list.x + page.dragAt.x + 14)
+        y: list.y + page.dragAt.y + 14
+        z: 6
+        width: carriedRow.implicitWidth + 20
+        height: 36
+        radius: Theme.radius
+        color: Theme.raised
+        border.width: 1
+        border.color: page.dropGroup !== null ? Theme.accent : Theme.lineStrong
+
+        readonly property var first: page.dragKind === "cards" && page.dragged.length > 0 ? page.dragged[0] : null
+        readonly property var target: page.dropGroup !== null ? Library.groups.find(g => g.name === page.dropGroup) : null
+
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            offset.y: 8
+            radius: parent.radius
+            blur: 24
+            color: Theme.shadow
+        }
+        Row {
+            id: carriedRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Image {
+                visible: carried.first !== null
+                anchors.verticalCenter: parent.verticalCenter
+                width: 20
+                height: 20
+                source: carried.first ? carried.first.icon : ""
+                sourceSize: Qt.size(40, 40)
+                fillMode: Image.PreserveAspectFit
+            }
+            Icon {
+                visible: page.dragKind === "group"
+                anchors.verticalCenter: parent.verticalCenter
+                name: "folder"
+                size: 15
+                color: Theme.textMuted
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: page.dragKind === "group" ? (Library.groups.find(g => g.name === page.dragged) || { title: "" }).title
+                    : page.dragged.length > 1 ? qsTr("%1 instances").arg(page.dragged.length) : carried.first ? carried.first.name : ""
+                role: "strong"
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: carried.target === null ? (page.dragKind === "group" ? qsTr("onto another group") : qsTr("onto a group heading"))
+                    : page.dragKind === "group" ? qsTr("before %1").arg(carried.target.title) : qsTr("to %1").arg(carried.target.title)
+                role: "small"
+                color: carried.target !== null ? Theme.accentText : Theme.textDim
+            }
+        }
+    }
+
+    LibraryBulkBar {
+        id: bulk
+        objectName: "libraryBulkBar"
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 4
+        view: lib
+        onNewGroupRequested: instances => {
+            groupDialog.pending = instances
+            groupDialog.create()
+        }
+        onRemoveRequested: instances => page.removeMany(instances)
     }
 }

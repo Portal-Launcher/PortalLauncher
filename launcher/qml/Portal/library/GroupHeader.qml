@@ -7,8 +7,14 @@ Item {
     id: header
 
     property var group: null
+    // Something dragged is over it: cards to move into the group, or another group to put here.
+    property bool dropTarget: false
+    // The header itself is being dragged to another place.
+    property bool dragging: false
 
     signal editRequested()
+
+    opacity: dragging ? 0.45 : 1
 
     implicitHeight: 44
 
@@ -61,7 +67,7 @@ Item {
         Label {
             text: header.group ? header.group.title : ""
             role: "title"
-            color: hover.hovered ? Theme.text : Theme.text
+            color: header.dropTarget ? Theme.accentText : Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
@@ -79,8 +85,8 @@ Item {
         anchors.right: edit.visible ? edit.left : parent.right
         anchors.rightMargin: edit.visible ? 8 : 0
         anchors.verticalCenter: row.verticalCenter
-        height: 1
-        color: Theme.line
+        height: header.dropTarget ? 2 : 1
+        color: header.dropTarget ? Theme.accent : Theme.line
     }
 
     IconButton {

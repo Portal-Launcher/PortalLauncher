@@ -49,6 +49,8 @@ class LibraryView : public QAbstractListModel {
     Q_PROPERTY(QAbstractItemModel* rows READ rows CONSTANT)
     Q_PROPERTY(int rowTotal READ rowTotal NOTIFY shownChanged)
     Q_PROPERTY(int matchCount READ matchCount NOTIFY shownChanged)
+    // What the search and the filters let through, folded groups included (matchCount leaves those out).
+    Q_PROPERTY(int foundCount READ foundCount NOTIFY shownChanged)
     // What there is to filter by, counted over the whole library, so a filter never offers an empty answer:
     // [{ key, kind, label, count }], kind "flag", "kind", "loader" or "version", versions newest first.
     Q_PROPERTY(QVariantList facets READ facets NOTIFY facetsChanged)
@@ -81,6 +83,7 @@ class LibraryView : public QAbstractListModel {
     QAbstractItemModel* rows() { return this; }
     int rowTotal() const { return static_cast<int>(m_rows.size()); }
     int matchCount() const { return static_cast<int>(m_flat.size()); }
+    int foundCount() const { return static_cast<int>(m_sorted.size()); }
     QVariantList facets() const { return m_facets; }
     int selectedCount() const { return static_cast<int>(m_selected.size()); }
     int selectionRevision() const { return m_selectionRevision; }

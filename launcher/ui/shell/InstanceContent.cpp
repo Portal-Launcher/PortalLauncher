@@ -455,6 +455,8 @@ void InstanceContent::finishLoading()
         return;
     m_loading = false;
     m_loadTimer.stop();
+    if (m_item)
+        m_item->correctModCount(m_counts.value(QStringLiteral("mod")).toInt());
     emit loadingChanged();
 }
 
@@ -1318,6 +1320,9 @@ void InstanceContent::recount(){
         m_counts = counts;
         emit countsChanged();
     }
+    // Once the list is read, the banner, the card and the Library's list say the same number.
+    if (!m_loading && m_item)
+        m_item->correctModCount(counts.value(QStringLiteral("mod")).toInt());
     if (enabled != m_enabledCount) {
         m_enabledCount = enabled;
         emit enabledCountChanged();

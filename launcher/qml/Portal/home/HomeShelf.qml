@@ -164,7 +164,7 @@ FocusScope {
             instance: modelData
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
-            onOpened: shelf.opened(modelData)
+            onClicked: shelf.opened(modelData)
             onMenuRequested: (x, y) => shelf.menuRequested(modelData, card, x, y)
 
             // Who is in this pack right now.

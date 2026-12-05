@@ -9,19 +9,77 @@ Item {
     id: actions
 
     property var instance: null
+    // Set to more than one instance for the menu of a selection: what can be done to all of them.
+    property var many: []
+    readonly property bool bulk: many.length > 1
     readonly property bool busy: instance !== null && (instance.running || instance.launching)
-    readonly property bool opened: lazy.opened
+    readonly property bool opened: lazy.opened || bulkLazy.opened
+    readonly property bool allPinned: bulk && many.every(i => i.pinned)
+    readonly property bool anyBusy: bulk && many.some(i => i.running || i.launching)
 
     signal openRequested(var instance)
     signal packVersionsRequested(var instance)
     signal personalizeRequested(var instance)
+    // `instance` is one instance, or a list of them from the menu of a selection.
     signal newGroupRequested(var instance)
+    signal removeManyRequested(var instances)
 
     width: 0
     height: 0
 
     function popup(anchor, x, y) {
-        lazy.popup(anchor, x, y)
+        if (bulk)
+            bulkLazy.popup(anchor, x, y)
+        else
+            lazy.popup(anchor, x, y)
+    }
+
+    LazyMenu {
+        id: bulkLazy
+
+        menu: Menu {
+            MenuItem {
+                enabled: false
+                text: qsTr("%1 instances").arg(actions.many.length)
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: actions.allPinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
+                iconName: actions.allPinned ? "pin-off" : "pin"
+                onTriggered: Library.setPinnedMany(actions.many, !actions.allPinned)
+            }
+            Menu {
+                id: bulkGroupMenu
+                title: qsTr("Move to group")
+
+                Instantiator {
+                    model: Library.groups
+                    delegate: MenuItem {
+                        required property var modelData
+                        text: modelData.title
+                        iconName: modelData.icon
+                        onTriggered: Library.setGroupMany(actions.many, modelData.name)
+                    }
+                    onObjectAdded: (index, object) => bulkGroupMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => bulkGroupMenu.removeItem(object)
+                }
+                MenuSeparator {}
+                MenuItem {
+                    text: qsTr("New group")
+                    iconName: "folder-plus"
+                    onTriggered: actions.newGroupRequested(actions.many)
+                }
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Delete %1").arg(actions.many.length)
+                iconName: "trash-2"
+                destructive: true
+                enabled: !actions.anyBusy
+                shortcut: "Del"
+                onTriggered: actions.removeManyRequested(actions.many)
+            }
+        }
     }
 
     // Straight to the recycle bin; the toast the shell shows afterwards can undo it.

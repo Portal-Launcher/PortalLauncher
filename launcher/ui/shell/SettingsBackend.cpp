@@ -520,7 +520,7 @@ QString Settings::libraryView() const
 
 void Settings::setLibraryView(const QString& view)
 {
-    if (view == QLatin1String("grid") || view == QLatin1String("list"))
+    if (view == QLatin1String("grid") || view == QLatin1String("compact") || view == QLatin1String("list"))
         put("PortalLibraryView", view);
 }
 

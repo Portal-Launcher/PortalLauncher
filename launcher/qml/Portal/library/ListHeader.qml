@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Templates as T
 import Portal
+import "LibraryColumns.js" as Columns
 
-// Column titles for the list view. They line up with InstanceRow's columns
-// and the ones that can sort the list are clickable.
+// Column titles for the list view. They sit where InstanceRow puts its columns
+// (LibraryColumns.js), and the ones that can sort the list are clickable.
 Item {
     id: header
 
@@ -12,13 +13,15 @@ Item {
 
     implicitHeight: 28
 
+    readonly property var at: Columns.at(width)
     readonly property var columns: [
-        { label: qsTr("Name"), key: "name", x: 56, width: 120, right: false, minWidth: 0 },
-        { label: qsTr("Version"), key: "version", x: width - 520, width: 70, right: false, minWidth: 760 },
-        { label: qsTr("Loader"), key: "", x: width - 440, width: 80, right: false, minWidth: 680 },
-        { label: qsTr("Mods"), key: "", x: width - 350, width: 70, right: true, minWidth: 900 },
-        { label: qsTr("Last played"), key: "lastPlayed", x: width - 262, width: 110, right: true, minWidth: 600 },
-        { label: qsTr("Played"), key: "playtime", x: width - 140, width: 60, right: true, minWidth: 0 }
+        { label: qsTr("Name"), key: "name", x: 56, width: 120, right: false },
+        { label: qsTr("Version"), key: "version", x: at.version, width: at.versionWidth, right: false },
+        { label: qsTr("Loader"), key: "", x: at.loader, width: at.loaderWidth, right: false },
+        { label: qsTr("Mods"), key: "", x: at.mods, width: at.numberWidth, right: true },
+        { label: qsTr("Size"), key: "size", x: at.size, width: at.numberWidth, right: true },
+        { label: qsTr("Last played"), key: "lastPlayed", x: at.played, width: at.playedWidth, right: true },
+        { label: qsTr("Played"), key: "playtime", x: at.time, width: at.numberWidth, right: true }
     ]
 
     Repeater {
@@ -34,7 +37,7 @@ Item {
             x: modelData.x
             width: modelData.width
             height: header.height
-            visible: header.width > modelData.minWidth
+            visible: modelData.x > 0
             enabled: sortable
             hoverEnabled: true
             focusPolicy: sortable ? Qt.StrongFocus : Qt.NoFocus
@@ -42,6 +45,9 @@ Item {
 
             Accessible.role: Accessible.ColumnHeader
             Accessible.name: sortable ? qsTr("Sort by %1").arg(modelData.label) : modelData.label
+
+            Keys.onReturnPressed: click()
+            Keys.onEnterPressed: click()
 
             contentItem: Item {
                 Row {
@@ -57,7 +63,7 @@ Item {
                     }
                     Icon {
                         visible: column.current
-                        name: "arrow-down"
+                        name: column.modelData.key === "name" ? "arrow-down-a-z" : "arrow-down"
                         size: 10
                         color: Theme.text
                         anchors.verticalCenter: parent.verticalCenter

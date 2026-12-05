@@ -196,12 +196,13 @@ class SettingsBackendTest : public QObject {
         QCOMPARE(cleanScale(113), 115);
     }
 
-    void libraryViewIsGridUnlessItSaysList()
+    void libraryViewIsGridUnlessItSaysListOrCompact()
     {
         QCOMPARE(cleanLibraryView("list"), QString("list"));
         QCOMPARE(cleanLibraryView("LIST"), QString("list"));
         QCOMPARE(cleanLibraryView("grid"), QString("grid"));
         QCOMPARE(cleanLibraryView("tiles"), QString("grid"));
+        QCOMPARE(cleanLibraryView(" Compact"), QString("compact"));
     }
 
     void classicDialogsGetAThemeThatMatchesTheLook()
