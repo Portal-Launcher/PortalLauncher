@@ -30,13 +30,26 @@ namespace SkinKit {
 
 namespace {
 
+// Qt measures a vector the careful way, safe against overflow; a cape two blocks across needs none of that, and
+// it measures thousands of them a tick.
+float size(const QVector3D& v)
+{
+    return std::sqrt(QVector3D::dotProduct(v, v));
+}
+
+QVector3D unit(const QVector3D& v)
+{
+    const float s = size(v);
+    return s > 0 ? v / s : v;
+}
+
 // One unit is a texel, sixteen to a block, and a block is a metre: this is gravity as the game's people feel it.
 constexpr float Gravity = 157.0f;
 // How hard still air holds the cloth back, per second. Low enough that a turn carries it out and lets it
 // swing back once or twice, high enough that it never flaps.
 constexpr float Drag = 2.6f;
 constexpr float SettleDrag = 14.0f;
-constexpr int Iterations = 6;
+constexpr int Iterations = 4;
 constexpr float PinZ = -2.36f;      // the back of the torso, over the jacket, where the cape is sewn on
 constexpr float FloorGap = 0.06f;  // the hem lies on the ground, not in it
 constexpr float MostSpeed = 420.0f;
@@ -170,12 +183,12 @@ void Cloth::place(const Input& in)
         const QMatrix4x4 toRoom = m_room * in.rig.parts[box.part];
         collider.origin = toRoom.column(3).toVector3D();
         for (int axis = 0; axis < 3; axis++)
-            collider.axis[axis] = toRoom.column(axis).toVector3D().normalized();
+            collider.axis[axis] = unit(toRoom.column(axis).toVector3D());
         const float grow = margin(box.part);
         collider.lo = box.min - QVector3D(grow, grow, grow);
         collider.hi = box.max + QVector3D(grow, grow, grow);
         collider.centre = collider.room((collider.lo + collider.hi) / 2);
-        collider.reach = (collider.hi - collider.lo).length() / 2;
+        collider.reach = size(collider.hi - collider.lo) / 2;
         m_colliders.push_back(collider);
     }
 }
@@ -249,7 +262,7 @@ bool Cloth::step(const Input& in, float seconds)
 
     float moved = 0;
     for (int c = 0; c < Across; c++)
-        moved = std::max(moved, (m_pins[c] - pinsBefore[c]).length());
+        moved = std::max(moved, size(m_pins[c] - pinsBefore[c]));
     // The shoulders went somewhere at once (the view was turned by a number, not by a drag): the cloth goes with
     // them as it hangs instead of being torn after them.
     if (moved > 0.8f) {
@@ -280,7 +293,7 @@ bool Cloth::step(const Input& in, float seconds)
         tick(in, false);
         ticks++;
         for (int i = 0; i < Points; i++)
-            motion = std::max(motion, (m_x[i] - m_last[i]).length());
+            motion = std::max(motion, size(m_x[i] - m_last[i]));
     }
     show(in);
 
@@ -330,7 +343,7 @@ void Cloth::tick(const Input& in, bool settling)
             }
             QVector3D& v = m_speed[i];
             v += (down + (air - v) * drag) * Tick;
-            const float speed = v.length();
+            const float speed = size(v);
             if (speed > MostSpeed)
                 v *= MostSpeed / speed;
             m_last[i] = m_x[i];
@@ -361,7 +374,7 @@ void Cloth::solve(int iterations)
             if (wa + wb == 0)
                 continue;
             const QVector3D d = m_x[link.b] - m_x[link.a];
-            const float length = d.length();
+            const float length = size(d);
             if (length < 1e-6f)
                 continue;
             const QVector3D fix = d * ((length - link.rest) / length * link.stiffness / (wa + wb));
@@ -414,7 +427,7 @@ void Cloth::keepLength()
                 const int i = index(r, c);
                 const QVector3D up = m_x[index(r - 1, c)];
                 const QVector3D d = m_x[i] - up;
-                const float length = d.length();
+                const float length = size(d);
                 if (length > most)
                     m_x[i] = up + d * (most / length);
             }
@@ -422,7 +435,7 @@ void Cloth::keepLength()
             const int left = index(r, Across / 2 - 1);
             const int right = index(r, Across / 2);
             const QVector3D d = m_x[right] - m_x[left];
-            const float length = d.length();
+            const float length = size(d);
             if (length > most) {
                 const QVector3D fix = d * ((length - most) / length / 2);
                 m_x[left] += fix;
@@ -431,14 +444,14 @@ void Cloth::keepLength()
             for (int c = Across / 2 - 2; c >= 0; c--) {
                 const QVector3D inner = m_x[index(r, c + 1)];
                 const QVector3D e = m_x[index(r, c)] - inner;
-                if (e.length() > most)
-                    m_x[index(r, c)] = inner + e * (most / e.length());
+                if (size(e) > most)
+                    m_x[index(r, c)] = inner + e * (most / size(e));
             }
             for (int c = Across / 2 + 1; c < Across; c++) {
                 const QVector3D inner = m_x[index(r, c - 1)];
                 const QVector3D e = m_x[index(r, c)] - inner;
-                if (e.length() > most)
-                    m_x[index(r, c)] = inner + e * (most / e.length());
+                if (size(e) > most)
+                    m_x[index(r, c)] = inner + e * (most / size(e));
             }
         }
         for (int c = 0; c < Across; c++) {
@@ -449,8 +462,8 @@ void Cloth::keepLength()
             const QVector3D pin = m_pins[anchor];
             const QVector3D d = m_x[i] - pin;
             const float reach = Gap * std::sqrt(float(r * r + (c - anchor) * (c - anchor))) * 1.01f;
-            if (d.length() > reach)
-                m_x[i] = pin + d * (reach / d.length());
+            if (size(d) > reach)
+                m_x[i] = pin + d * (reach / size(d));
         }
     }
 }
@@ -578,10 +591,10 @@ void buildCape(const std::array<QVector3D, Cloth::Points>& points, std::vector<V
         for (int c = 0; c < columns; c++) {
             QVector3D side = at(r, std::min(c + 1, columns - 1)) - at(r, std::max(c - 1, 0));
             QVector3D down = at(std::min(r + 1, rows - 1), c) - at(std::max(r - 1, 0), c);
-            side = side.lengthSquared() > 1e-8f ? side.normalized() : QVector3D(1, 0, 0);
-            down = down.lengthSquared() > 1e-8f ? down.normalized() : QVector3D(0, -1, 0);
+            side = side.lengthSquared() > 1e-8f ? unit(side) : QVector3D(1, 0, 0);
+            down = down.lengthSquared() > 1e-8f ? unit(down) : QVector3D(0, -1, 0);
             QVector3D n = QVector3D::crossProduct(side, down);
-            n = n.lengthSquared() > 1e-8f ? n.normalized() : QVector3D(0, 0, -1);
+            n = n.lengthSquared() > 1e-8f ? unit(n) : QVector3D(0, 0, -1);
             away[r * columns + c] = n;
             across[r * columns + c] = side;
             along[r * columns + c] = down;
@@ -729,7 +742,7 @@ void buildWing(bool left, float spread, std::vector<Vertex>& out)
 
     auto quad = [&](const QVector3D p[4], const float uv[4][2], const QRectF& rect, const QVector3D& middle) {
         const QVector3D centre = (p[0] + p[1] + p[2] + p[3]) / 4;
-        QVector3D normal = QVector3D::crossProduct(p[1] - p[0], p[3] - p[0]).normalized();
+        QVector3D normal = unit(QVector3D::crossProduct(p[1] - p[0], p[3] - p[0]));
         if (QVector3D::dotProduct(normal, centre - middle) < 0)
             normal = -normal;
         const Corner c[4] = { { p[0], normal, uv[0][0], uv[0][1] },

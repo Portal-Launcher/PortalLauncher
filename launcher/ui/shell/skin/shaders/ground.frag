@@ -43,11 +43,12 @@ layout(binding = 1) uniform sampler2D u_map;
 
 const float Bias = 0.14;
 
-// Points spread evenly over a disc, the same ones for every pixel so the edge of a shadow never crawls.
-vec2 spread(int i, int n)
+// Points spread evenly over a disc, turned a different way at each pixel so a wide soft edge comes out as a fine
+// grain instead of steps. The turn belongs to the pixel, so nothing about it moves while the figure stands still.
+vec2 spread(int i, int n, float turn)
 {
     float r = sqrt((float(i) + 0.5) / float(n));
-    float a = float(i) * 2.3999632;
+    float a = float(i) * 2.3999632 + turn;
     return r * vec2(cos(a), sin(a));
 }
 
@@ -59,13 +60,14 @@ float blocked(vec3 p)
     vec2 uv = vec2(seen.x * 0.5 + 0.5, 0.5 - 0.5 * seen.y * u_shadowMap.y);
     float inside = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
     float here = seen.z;
+    float turn = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
     // How far above the ground whatever blocks the light is: that sets how soft the edge is.
     float search = 5.0 * u_shadowMap.x;
     float sum = 0.0;
     float found = 0.0;
     for (int i = 0; i < 10; i++) {
-        float h = texture(u_map, uv + spread(i, 10) * search).r * 200.0 - 100.0;
+        float h = texture(u_map, uv + spread(i, 10, turn) * search).r * 200.0 - 100.0;
         float hit = step(here + Bias, h);
         sum += h * hit;
         found += hit;
@@ -75,7 +77,7 @@ float blocked(vec3 p)
 
     float hit = 0.0;
     for (int i = 0; i < 24; i++) {
-        float h = texture(u_map, uv + spread(i, 24) * blur).r * 200.0 - 100.0;
+        float h = texture(u_map, uv + spread(i, 24, turn) * blur).r * 200.0 - 100.0;
         hit += step(here + Bias, h);
     }
     return inside * step(0.5, found) * hit / 24.0;
