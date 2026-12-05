@@ -85,6 +85,10 @@ Item {
                 form.tone = "info"
                 form.message = qsTr("That is your own account.")
                 break
+            case "limited":
+                form.tone = "bad"
+                form.message = qsTr("Modrinth is turning away requests for a moment. Try %1 again in a minute.").arg(username)
+                break
             case "notFound":
                 form.tone = "bad"
                 form.message = qsTr("Nobody on Modrinth is called \"%1\". Check the spelling.").arg(username)

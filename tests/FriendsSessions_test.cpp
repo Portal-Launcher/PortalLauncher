@@ -7,6 +7,7 @@
 #include "onboarding/ImportMarks.h"
 #include "portalsocial/PlaySessions.h"
 #include "ui/shell/FriendsBusts.h"
+#include "ui/shell/FriendsLinks.h"
 
 using namespace PortalSocial;
 
@@ -146,6 +147,53 @@ class FriendsSessionsTest : public QObject {
         QVERIFY(Onboarding::programCandidates("modrinth", "C:/x", places, true).isEmpty());
         QVERIFY(Onboarding::programCandidates("modrinth", "C:/x", places, false)
                     .contains(QStringLiteral("C:\\Users\\pat\\AppData\\Local\\Programs\\Modrinth App\\Modrinth App.exe")));
+    }
+
+    void pastedInvitesInEveryShape()
+    {
+        using Portal::FriendsLinks::inviteIdFromText;
+        QCOMPARE(inviteIdFromText("https://modrinth.com/share/Abc123"), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("  http://www.modrinth.com/share/Abc123?ref=chat  "), QStringLiteral("Abc123"));
+        // Chat apps drop the scheme.
+        QCOMPARE(inviteIdFromText("modrinth.com/share/Abc123"), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("WWW.Modrinth.com/share/Abc123/"), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("portal://pack/Abc123"), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("\"portal://pack/Abc123\""), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("Abc123"), QStringLiteral("Abc123"));
+
+        QVERIFY(inviteIdFromText("").isEmpty());
+        QVERIFY(inviteIdFromText("   ").isEmpty());
+        QVERIFY(inviteIdFromText("hello there").isEmpty());
+        QVERIFY(inviteIdFromText("https://modrinth.com/mod/sodium").isEmpty());
+        QVERIFY(inviteIdFromText("https://evil.example/share/Abc123").isEmpty());
+        QVERIFY(inviteIdFromText("example.com/share/Abc123").isEmpty());
+        QVERIFY(inviteIdFromText("portal://friend/Novaa").isEmpty());
+        QVERIFY(inviteIdFromText("https://modrinth.com/share/abc$def").isEmpty());
+        QVERIFY(inviteIdFromText(QString(65, QLatin1Char('a'))).isEmpty());
+    }
+
+    void inviteLookupsSayWhatHappened()
+    {
+        using Portal::FriendsLinks::inviteOutcome;
+        QCOMPARE(inviteOutcome(true, 200, "pack-1", false), QStringLiteral("found"));
+        QCOMPARE(inviteOutcome(true, 200, "pack-1", true), QStringLiteral("already"));
+        // An answer that names no pack is as good as a dead link.
+        QCOMPARE(inviteOutcome(true, 200, "", false), QStringLiteral("gone"));
+        QCOMPARE(inviteOutcome(false, 404, "", false), QStringLiteral("gone"));
+        QCOMPARE(inviteOutcome(false, 410, "", false), QStringLiteral("gone"));
+        QCOMPARE(inviteOutcome(false, 0, "", false), QStringLiteral("offline"));
+        QCOMPARE(inviteOutcome(false, 503, "", false), QStringLiteral("offline"));
+    }
+
+    void friendRequestsSayWhatHappened()
+    {
+        using Portal::FriendsLinks::requestOutcome;
+        QCOMPARE(requestOutcome(true, 200), QStringLiteral("sent"));
+        QCOMPARE(requestOutcome(true, 204), QStringLiteral("sent"));
+        QCOMPARE(requestOutcome(false, 404), QStringLiteral("notFound"));
+        QCOMPARE(requestOutcome(false, 429), QStringLiteral("limited"));
+        QCOMPARE(requestOutcome(false, 0), QStringLiteral("offline"));
+        QCOMPARE(requestOutcome(false, 500), QStringLiteral("offline"));
     }
 };
 

@@ -110,6 +110,8 @@ Item {
                 readOnly: true
                 selectByMouse: true
                 clip: true
+                // Shows the start of the link, not the cursor at its end with "https:" pushed off the edge.
+                autoScroll: activeFocus
                 color: Theme.text
                 selectionColor: Theme.alpha(Theme.accent, 0.4)
                 selectedTextColor: Theme.text
@@ -145,6 +147,19 @@ Item {
                 : qsTr("Anyone with the link can join until it runs out.")
             role: "small"
             color: pane.linkChanged ? Theme.accentText : Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.25
+        }
+        Item { width: 1; height: 4; visible: where.visible }
+        // Where the person at the other end puts it, so nobody has to ask.
+        Label {
+            id: where
+            visible: pane.pack !== null && pane.pack.link.length > 0
+            width: parent.width
+            text: qsTr("On Portal they paste it on the Friends page. On the Modrinth App the link opens it there.")
+            role: "small"
+            color: Theme.textDim
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.25
