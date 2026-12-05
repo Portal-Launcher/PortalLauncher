@@ -47,7 +47,7 @@ QVector3D unit(const QVector3D& v)
 constexpr float Gravity = 157.0f;
 // How hard still air holds the cloth back, per second. Low enough that a turn carries it out and lets it
 // swing back once or twice, high enough that it never flaps.
-constexpr float Drag = 2.6f;
+constexpr float Drag = 3.4f;
 constexpr float SettleDrag = 14.0f;
 constexpr int Iterations = 3;
 constexpr float PinZ = -2.36f;      // the back of the torso, over the jacket, where the cape is sewn on
@@ -102,7 +102,8 @@ int anchorOf(int column)
 }
 
 // The threads of the sheet: along and across it, the two diagonals of every square, and a longer reach
-// across that keeps its width from crumpling. Down it has no such reach, so it can fold over a knee or a heel.
+// both ways. Across it is stiff, the way a cape's width stays flat; down it is soft, enough to give the hem some
+// weight and still let it fold over a knee or a heel.
 const std::vector<Link>& links()
 {
     static const std::vector<Link> table = [] {
@@ -121,6 +122,9 @@ const std::vector<Link>& links()
                 }
                 if (c + 2 < Cloth::Across)
                     out.push_back({ index(r, c), index(r, c + 2), 2 * g, 0.45f });
+                // Not at the two edges, which have to give way round an arm swung back into them.
+                if (r + 2 < Cloth::Down && c > 0 && c + 1 < Cloth::Across)
+                    out.push_back({ index(r, c), index(r + 2, c), 2 * g, 0.12f });
             }
         }
         // The seam's own threads hold nothing and are left out.
@@ -341,7 +345,7 @@ void Cloth::tick(const Input& in, bool settling)
     // A little air that is never quite still while the figure is alive: a slow sway, and in a stride a ripple
     // that runs down the cloth from the shoulders to the hem.
     const float gust = in.wind * 5.0f * (std::sin(m_clock * 0.9f + 0.3f) * 0.6f + std::sin(m_clock * 2.1f + 1.7f) * 0.4f);
-    const float ripple = airSpeed * 0.16f;
+    const float ripple = airSpeed * 0.07f;
     // The ripple's phase at each point is the clock's plus a fixed offset, so one sine and cosine a tick do for all of them.
     static const std::array<std::array<float, 2>, Points> offsets = [] {
         std::array<std::array<float, 2>, Points> out;
