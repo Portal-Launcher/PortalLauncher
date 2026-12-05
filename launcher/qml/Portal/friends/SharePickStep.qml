@@ -193,6 +193,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         iconName: Library.count === 0 ? "box" : "search-x"
+        quiet: Library.count > 0 && search.text.length > 0
         title: Library.count === 0 ? qsTr("No instances to share") : search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Everything is already shared")
         detail: Library.count === 0 ? qsTr("Create an instance first, then come back to share it.") : qsTr("Instances you already share are managed from the Shared packs list.")
     }

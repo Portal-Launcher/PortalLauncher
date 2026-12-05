@@ -295,7 +295,8 @@ T.Popup {
             y: 112
             width: parent.width
             height: 150
-            iconName: "search-x"
+            iconName: picker.rows.length === 0 ? "box" : "search-x"
+            quiet: picker.rows.length > 0
             title: picker.rows.length === 0 ? qsTr("No instances yet") : qsTr("No instance matches")
             detail: picker.rows.length === 0 ? qsTr("Make an instance first, then add things to it.") : ""
         }

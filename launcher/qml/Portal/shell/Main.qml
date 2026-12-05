@@ -162,6 +162,126 @@ Item {
     Keys.onPressed: event => {
         Pace.touch()
         event.accepted = false
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0
+            if ((event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0 && shell.stepFocus(!back))
+                event.accepted = true
+        } else if (event.key === Qt.Key_F6) {
+            shell.hop((event.modifiers & Qt.ShiftModifier) === 0)
+            event.accepted = true
+        }
+    }
+
+    // Tab goes through the page in reading order (top to bottom, then left to right, as it
+    // would be with nothing scrolled), then the sidebar, then the top bar, and back to the
+    // page. Qt's own order follows the order things are written in, which put the sidebar
+    // ahead of every page and the instance page's banner after its tabs. F6 hops between
+    // the three. Popups and dialogs keep Tab to themselves.
+    function focusables(root, out) {
+        if (!root || !root.visible || !root.enabled || root.opacity < 0.01)
+            return out
+        if (root !== shell && root.activeFocusOnTab === true && root.width > 0 && root.height > 0)
+            out.push(root)
+        const kids = root.children
+        for (let i = 0; i < kids.length; i++)
+            focusables(kids[i], out)
+        return out
+    }
+
+    // Where an item is with every scroll undone, so a list that has moved does not reorder the page.
+    function readingPlace(item, root) {
+        const at = item.mapToItem(root, 0, 0)
+        let x = at.x
+        let y = at.y
+        // A scrolling view counts from where its rows begin.
+        if (item.contentItem !== undefined && item.topMargin !== undefined && item.originY !== undefined)
+            y += item.topMargin
+        for (let p = item.parent; p && p !== root; p = p.parent) {
+            if (p.contentY !== undefined && p.originY !== undefined && p.topMargin !== undefined && p.contentItem !== undefined) {
+                y += p.contentY - p.originY + p.topMargin
+                x += p.contentX - p.originX + (p.leftMargin || 0)
+            }
+        }
+        return { x: x, y: y }
+    }
+
+    function pageOrder() {
+        const root = pages.itemFor(page)
+        if (!root)
+            return []
+        const all = focusables(root, [])
+        const placed = all.map(item => ({ item: item, at: readingPlace(item, root) }))
+        // Things on one line (within half a control's height) go left to right.
+        placed.sort((a, b) => Math.abs(a.at.y - b.at.y) > 14 ? a.at.y - b.at.y : a.at.x - b.at.x)
+        return placed.map(p => p.item)
+    }
+
+    function regionOf(item) {
+        const root = pages.itemFor(page)
+        for (let p = item; p; p = p.parent) {
+            if (p === root)
+                return "page"
+            if (p === sidebar)
+                return "sidebar"
+            if (p === topBar)
+                return "bar"
+        }
+        return ""
+    }
+
+    function stepFocus(forward) {
+        const w = Window.window
+        const now = w ? w.activeFocusItem : null
+        if (!now)
+            return false
+        const region = regionOf(now)
+        if (region === "")
+            return false
+        const list = pageOrder().concat(focusables(sidebar, []), focusables(topBar, []))
+        if (list.length === 0)
+            return false
+        let at = -1
+        for (let p = now; p && at < 0; p = p.parent)
+            at = list.indexOf(p)
+        let next
+        if (at < 0)
+            next = forward ? list[0] : list[Math.max(0, pageOrder().length - 1)]
+        else
+            next = list[(at + (forward ? 1 : -1) + list.length) % list.length]
+        next.forceActiveFocus(Qt.TabFocusReason)
+        reveal(next)
+        return true
+    }
+
+    // Focus never sits out of sight: a control in a scrolling view is brought in, a third of
+    // the way down so a banner or a pinned bar over the top of the view does not hide it.
+    function reveal(item) {
+        for (let p = item.parent; p; p = p.parent) {
+            if (p.contentY === undefined || p.contentItem === undefined || p.originY === undefined || p.height <= 0)
+                continue
+            const top = item.mapToItem(p.contentItem, 0, 0).y
+            const bottom = top + item.height
+            if (top >= p.contentY + p.height * 0.3 && bottom <= p.contentY + p.height - 16)
+                return
+            const lowest = p.originY - p.topMargin
+            const highest = Math.max(lowest, p.originY + p.contentHeight - p.height + p.bottomMargin)
+            p.contentY = Math.max(lowest, Math.min(highest, top - p.height * 0.35))
+            return
+        }
+    }
+
+    // F6: the page, the sidebar, the top bar, in turn.
+    function hop(forward) {
+        const w = Window.window
+        const now = w ? w.activeFocusItem : null
+        const order = ["page", "sidebar", "bar"]
+        const here = Math.max(0, order.indexOf(now ? regionOf(now) : "page"))
+        const to = order[(here + (forward ? 1 : 2)) % 3]
+        const items = to === "page" ? pageOrder() : focusables(to === "sidebar" ? sidebar : topBar, [])
+        if (items.length > 0) {
+            items[0].forceActiveFocus(Qt.TabFocusReason)
+            reveal(items[0])
+        }
     }
 
     Shortcut { sequences: ["Ctrl+K", "Ctrl+P"]; onActivated: commander.summon() }
@@ -796,8 +916,11 @@ Item {
         }
         const at = item.mapToItem(null, 0, 0)
         const onScreen = item.visible && at.x + item.width > 0 && at.y + item.height > 0 && at.x < shell.width && at.y < shell.height
+        // What a person would call it: its accessible name or its text, after the object name.
+        const said = item.Accessible && item.Accessible.name ? item.Accessible.name : item.text !== undefined ? String(item.text) : ""
         return {
             item: item.objectName || String(item).split("(")[0],
+            said: said.slice(0, 40),
             page: page,
             inCurrentPage: inPage,
             inChrome: sidebarOrBar,

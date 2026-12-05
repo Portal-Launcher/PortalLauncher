@@ -373,6 +373,18 @@ Item {
                 }
             }
 
+            // The version file cannot be read: the rows still save, but the game will not start
+            // until the launcher knows which game this is. The one way out is to pick it again.
+            SettingsNote {
+                objectName: "unreadableNote"
+                visible: tab.inst !== null && !tab.inst.versionKnown
+                tone: "danger"
+                text: qsTr("mmc-pack.json cannot be read, so the launcher does not know which game this instance runs. These settings are kept and apply once a version is chosen.")
+                actionText: qsTr("Choose a version")
+                actionIcon: "git-branch"
+                onTriggered: tab.host.changeGame()
+            }
+
             // How to read the page, and the one switch that brings the advanced rows.
             Item {
                 width: parent.width

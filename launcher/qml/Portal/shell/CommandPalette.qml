@@ -726,6 +726,7 @@ T.Popup {
             width: parent.width
             height: parent.height - 63 - 40
             iconName: "search-x"
+            quiet: true
             title: qsTr("No matches")
             detail: qsTr("Nothing here goes by that name. Try fewer letters, or the start of a word.")
         }

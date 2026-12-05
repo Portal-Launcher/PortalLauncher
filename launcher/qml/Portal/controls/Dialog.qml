@@ -26,6 +26,11 @@ T.Popup {
     enter: PopupEnter {}
     exit: DialogExit {}
 
+    // Back to what opened it when it closes, not to the top of the window.
+    readonly property FocusReturn keeper: FocusReturn { popup: dialog }
+    onAboutToShow: keeper.take()
+    onClosed: keeper.give()
+
     T.Overlay.modal: Rectangle {
         color: Theme.scrim
 

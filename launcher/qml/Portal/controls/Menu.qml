@@ -15,6 +15,11 @@ T.Menu {
 
     delegate: MenuItem {}
 
+    // Back to what opened it when it closes, not to the top of the window.
+    readonly property FocusReturn keeper: FocusReturn { popup: menu }
+    onAboutToShow: keeper.take()
+    onClosed: keeper.give()
+
     enter: PopupEnter {}
     exit: PopupExit {}
 
