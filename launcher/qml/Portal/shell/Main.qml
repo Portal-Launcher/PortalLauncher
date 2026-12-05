@@ -162,14 +162,38 @@ Item {
     Keys.onPressed: event => {
         Pace.touch()
         event.accepted = false
-        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0
-            if ((event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) === 0 && shell.stepFocus(!back))
-                event.accepted = true
-        } else if (event.key === Qt.Key_F6) {
+        if (event.key === Qt.Key_F6) {
             shell.hop((event.modifiers & Qt.ShiftModifier) === 0)
             event.accepted = true
         }
+    }
+
+    // Qt moves the keyboard itself, before a page or the shell hears of the key, whenever the
+    // focused control takes Tab stops; so Tab is taken here first, while the keyboard is in the
+    // page, the sidebar or the top bar.
+    property string focusRegion: ""
+    // The keyboard was handed to a page or a tab when it opened (to a list inside it, say),
+    // not put somewhere by Tab or a click: the first Tab then starts at the top of the page.
+    property bool freshFocus: true
+    property bool stepping: false
+    Connections {
+        target: shell.Window.window
+        function onActiveFocusItemChanged() {
+            const item = shell.Window.window.activeFocusItem
+            shell.focusRegion = item ? shell.regionOf(item) : ""
+            if (!shell.stepping)
+                shell.freshFocus = item !== null && item.activeFocusOnTab !== true
+        }
+    }
+    Shortcut {
+        sequence: "Tab"
+        enabled: shell.focusRegion !== ""
+        onActivated: shell.stepFocus(true)
+    }
+    Shortcut {
+        sequences: ["Shift+Tab", "Backtab", "Shift+Backtab"]
+        enabled: shell.focusRegion !== ""
+        onActivated: shell.stepFocus(false)
     }
 
     // Tab goes through the page in reading order (top to bottom, then left to right, as it
@@ -241,14 +265,17 @@ Item {
         if (list.length === 0)
             return false
         let at = -1
-        for (let p = now; p && at < 0; p = p.parent)
+        for (let p = now; p && at < 0 && !(freshFocus && region === "page"); p = p.parent)
             at = list.indexOf(p)
         let next
         if (at < 0)
             next = forward ? list[0] : list[Math.max(0, pageOrder().length - 1)]
         else
             next = list[(at + (forward ? 1 : -1) + list.length) % list.length]
+        stepping = true
         next.forceActiveFocus(Qt.TabFocusReason)
+        stepping = false
+        freshFocus = false
         reveal(next)
         return true
     }
@@ -1005,6 +1032,14 @@ Item {
         case "toastPress": App.toastActionTriggered(c.key); break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
+        // The page's Tab stops in the order Tab takes them.
+        case "focusOrder": {
+            const root = pages.itemFor(page)
+            return JSON.stringify(pageOrder().map(i => {
+                const at = readingPlace(i, root)
+                return (i.objectName || String(i).split("(")[0]) + " " + Math.round(at.x) + "," + Math.round(at.y)
+            }))
+        }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
         case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running && commander.warmed && !commander.warming })
