@@ -13,7 +13,7 @@ Rectangle {
     implicitHeight: 22
     implicitWidth: text.length > 0 ? row.implicitWidth + 16 : 24
     radius: 6
-    color: Qt.rgba(0.03, 0.02, 0.06, 0.78)
+    color: Theme.artTag
 
     Row {
         id: row
@@ -39,7 +39,7 @@ Rectangle {
                 running: pill.pulsing && pill.visible && !Theme.reduceMotion && !Pace.asleep
                 from: 0
                 to: 18
-                duration: 1800
+                duration: Theme.pulse
                 loops: Animation.Infinite
             }
         }

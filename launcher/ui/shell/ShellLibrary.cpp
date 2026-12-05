@@ -603,6 +603,20 @@ void Library::launch(QObject* object, const QVariantMap& target)
         emit launchStarting(item->instanceId(), accountId, offline);
 }
 
+void Library::stageLaunch(QObject* object, const QString& state, double progress, const QString& stage)
+{
+#ifdef LAUNCHER_UI_DRIVER
+    InstanceItem* item = cast(object);
+    if (item && UiDriver::requested())
+        item->stageLaunch(state, progress, stage);
+#else
+    Q_UNUSED(object)
+    Q_UNUSED(state)
+    Q_UNUSED(progress)
+    Q_UNUSED(stage)
+#endif
+}
+
 void Library::stop(QObject* object)
 {
     InstanceItem* item = cast(object);

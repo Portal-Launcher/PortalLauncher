@@ -97,7 +97,7 @@ GridView {
             source: shot.modelData.url
             pixelated: true
             decodeSize: Qt.size(384, 216)
-            zoom: shot.hot ? 1.04 : 1.0
+            zoom: shot.hot ? Theme.artZoom : 1.0
             dim: shot.hot ? 0 : 0.06
 
             Behavior on zoom {

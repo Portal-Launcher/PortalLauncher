@@ -68,10 +68,10 @@ Column {
                 color: swatch.tone
                 border.width: swatch.glyph.length > 0 && !swatch.selected ? 1 : 0
                 border.color: Theme.lineStrong
-                scale: swatch.down ? 0.94 : swatch.hovered ? 1.06 : 1
+                scale: swatch.down ? Theme.pressScaleSmall : 1
 
                 Behavior on scale {
-                    NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
                 }
             }
             FocusRing {

@@ -17,26 +17,26 @@ T.Button {
     property bool quiet: false
     // Off while something the button opened is covering the place the tip would go.
     property bool showTip: true
-    property color iconColor: active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
+    property color iconColor: onImage ? Theme.onArt : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
     property bool onImage: false
 
     implicitWidth: extent
     implicitHeight: extent
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? 0.94 : 1
+    scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: tip
 
     // Enter presses a button that has the keyboard, as Space does.
     Keys.onReturnPressed: event => {
-        if (enabled)
+        if (enabled && !event.isAutoRepeat)
             click()
         event.accepted = true
     }
     Keys.onEnterPressed: event => {
-        if (enabled)
+        if (enabled && !event.isAutoRepeat)
             click()
         event.accepted = true
     }
@@ -62,7 +62,7 @@ T.Button {
         radius: Theme.radius
         color: {
             if (control.onImage)
-                return control.down ? Qt.rgba(0, 0, 0, 0.7) : control.hovered ? Qt.rgba(0, 0, 0, 0.6) : Qt.rgba(0, 0, 0, 0.42)
+                return control.down ? Theme.artPlateDown : control.hovered ? Theme.artPlateHover : Theme.artPlate
             if (control.active)
                 return control.quiet ? Theme.pressed : Theme.accentWash
             return control.down ? Theme.pressed : control.hovered ? Theme.hover : "transparent"

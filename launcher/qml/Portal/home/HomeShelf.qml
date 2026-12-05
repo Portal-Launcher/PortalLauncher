@@ -46,7 +46,7 @@ FocusScope {
         id: slide
         target: list
         property: "contentX"
-        duration: Theme.slow * 1.5
+        duration: Theme.glide
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.emphasized
     }
@@ -183,7 +183,7 @@ FocusScope {
                         name: modelData.name
                         image: modelData.avatar || ""
                         presence: "playing"
-                        ringColor: "#000000"
+                        ringColor: Theme.obsidian
                     }
                 }
             }

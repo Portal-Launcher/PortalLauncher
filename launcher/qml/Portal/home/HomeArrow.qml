@@ -15,7 +15,7 @@ T.Button {
     implicitHeight: 30
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
-    scale: down ? 0.94 : 1
+    scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: tip

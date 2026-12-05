@@ -27,7 +27,7 @@ T.CheckBox {
              : control.down ? Theme.pressed : control.hovered ? Theme.hover : Theme.raised
         border.width: control.checkState !== Qt.Unchecked ? 0 : 1
         border.color: control.enabled ? Theme.lineStrong : Theme.line
-        scale: control.down ? 0.92 : 1
+        scale: control.down ? Theme.pressScaleSmall : 1
 
         Behavior on scale {
             NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

@@ -153,7 +153,11 @@ Item {
     }
     // Background work waits for a moment when nobody is using the window.
     HoverHandler {
-        onPointChanged: Pace.touch()
+        onPointChanged: {
+            Pace.touch()
+            TipHost.follow(shell, point.position.x, point.position.y)
+        }
+        onHoveredChanged: if (!hovered) TipHost.follow(null, 0, 0)
     }
     Keys.onPressed: event => {
         Pace.touch()
@@ -516,8 +520,8 @@ Item {
 
                     ParallelAnimation {
                         id: enter
-                        NumberAnimation { target: slot; property: "opacity"; from: 0.3; to: 1; duration: Theme.fast }
-                        NumberAnimation { target: rise; property: "y"; from: 6; to: 0; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                        NumberAnimation { target: slot; property: "opacity"; from: Theme.enterFrom; to: 1; duration: Theme.fast }
+                        NumberAnimation { target: rise; property: "y"; from: Theme.rise; to: 0; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                     }
                     transform: Translate { id: rise }
                 }
@@ -863,7 +867,9 @@ Item {
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
         case "launch": Library.launch(Library.all[c.index], c.target); break
-        case "running": Library.setRunning(Library.all[c.index], c.on); break
+        case "running": Library.stageLaunch(Library.all[c.index], c.on ? "running" : "closed"); break
+        // Puts an instance (by id, else by place) through the states of a launch without starting anything.
+        case "launchState": Library.stageLaunch(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index], c.state, c.progress || 0, c.stage || ""); break
         case "remove": Library.remove(Library.all[c.index]); break
         case "background": forceBackground = c.on; break
         case "trash": Library.trashWorks = c.on; break

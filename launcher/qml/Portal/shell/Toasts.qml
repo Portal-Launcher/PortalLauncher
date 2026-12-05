@@ -79,8 +79,8 @@ T.Popup {
 
     enter: Transition {
         ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
-            NumberAnimation { property: "y"; from: host.laneY - 10; to: host.laneY; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
+            NumberAnimation { property: "y"; from: host.laneY - Theme.rise; to: host.laneY; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
     }
     exit: Transition {
@@ -115,7 +115,7 @@ T.Popup {
             offset.y: 8
             radius: panel.radius
             blur: 24
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.2)
+            color: Theme.shadowLow
         }
         Rectangle {
             id: panel
@@ -151,6 +151,8 @@ T.Popup {
 
             Label {
                 id: titleLabel
+                // Hovering the message says it in full already.
+                property bool tipWhenCut: false
                 width: parent.width
                 text: host.current === null ? "" : host.current.title
                 role: "strong"
@@ -160,6 +162,7 @@ T.Popup {
             }
             Label {
                 id: detailLabel
+                property bool tipWhenCut: false
                 visible: host.current !== null && host.current.detail.length > 0
                 width: parent.width
                 text: host.current === null ? "" : host.current.detail

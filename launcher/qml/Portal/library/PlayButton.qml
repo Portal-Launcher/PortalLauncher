@@ -4,8 +4,8 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 
-// Round play control for an instance. Shows launch progress as a ring and
-// turns into Stop while the game is running.
+// Round play control for an instance. Shows launch progress as a ring, turns
+// into Stop while the game is running, and says for a moment when a start failed.
 T.Button {
     id: control
 
@@ -14,36 +14,50 @@ T.Button {
     // True when the button sits on top of cover art rather than on a surface.
     property bool onArt: false
 
-    readonly property bool launching: instance !== null && instance.launching
-    readonly property bool running: instance !== null && instance.running
+    readonly property LaunchState launch: LaunchState {
+        instance: control.instance
+    }
+    readonly property bool launching: launch.starting
+    readonly property bool running: launch.running
+    readonly property bool failed: launch.phase === "failed"
+    // The press that started a launch is not also the one that cancels it.
+    property double pressedAt: 0
 
     implicitWidth: extent
     implicitHeight: extent
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
-    scale: down ? 0.92 : hovered ? 1.06 : 1
+    scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
-    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Launching") : qsTr("Play")
+    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
+    Accessible.description: launch.sentence
 
     Behavior on scale {
-        NumberAnimation { duration: Theme.fast; easing.type: Easing.OutBack; easing.overshoot: 2 }
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }
 
     onClicked: {
         if (!instance)
             return
-        if (running || launching)
-            Library.stop(instance)
-        else
-            Library.launch(instance)
+        if (running || launching) {
+            if (Date.now() - pressedAt > 600)
+                Library.stop(instance)
+            return
+        }
+        pressedAt = Date.now()
+        Library.launch(instance)
     }
 
     background: Rectangle {
         radius: width / 2
         // On artwork the dark disc reads in both themes; on a plain light surface it would be a hole.
-        readonly property color idle: control.onArt || Theme.dark ? Qt.rgba(0.03, 0.02, 0.06, 0.82) : Theme.pressed
-        color: control.running ? (control.hovered ? Theme.danger : idle) : control.launching ? idle : control.hovered ? Theme.accentHover : Theme.accent
+        readonly property color idle: control.onArt || Theme.dark ? Theme.artTag : Theme.pressed
+        color: control.running ? (control.hovered ? Theme.danger : idle)
+             : control.launching || (control.failed && !control.hovered) ? idle
+             : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
+        border.width: control.failed && !control.hovered ? 1.5 : 0
+        border.color: Theme.danger
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -53,10 +67,13 @@ T.Button {
     contentItem: Item {
         Icon {
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: control.running || control.launching ? 0 : 1
-            name: control.running ? "square" : control.launching ? "x" : "play"
-            size: control.running || control.launching ? 14 : 17
-            color: control.running ? (control.hovered ? "#1a0509" : Theme.positive) : control.launching ? (control.onArt || Theme.dark ? "#ffffff" : Theme.text) : Theme.accentInk
+            anchors.horizontalCenterOffset: control.running || control.launching || control.failed ? 0 : 1
+            name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "circle-alert") : "play"
+            size: control.running || control.launching || control.failed ? 14 : 17
+            color: control.running ? (control.hovered ? Theme.dangerInk : Theme.positive)
+                 : control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
+                 : control.failed && !control.hovered ? Theme.danger
+                 : Theme.accentInk
         }
 
         Shape {
@@ -76,14 +93,16 @@ T.Button {
                     radiusX: control.extent / 2 - 1.5
                     radiusY: radiusX
                     startAngle: -90
-                    sweepAngle: 360 * (control.instance ? control.instance.progress : 0)
+                    // Before anything is measured a short arc stands for "under way".
+                    sweepAngle: Math.max(18, 360 * control.launch.progress)
                 }
             }
         }
     }
 
     Tip {
-        text: control.running ? qsTr("Stop") : control.launching ? qsTr("Cancel launch") : qsTr("Play")
+        text: control.running ? qsTr("Stop") : control.launching ? qsTr("%1. Cancel launch").arg(control.launch.stage)
+            : control.failed ? control.launch.sentence : qsTr("Play")
         shown: control.hovered && !control.down
         side: "top"
     }

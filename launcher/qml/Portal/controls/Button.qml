@@ -26,7 +26,7 @@ T.Button {
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? "#1a0509" : Theme.text
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : Theme.text
 
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
     implicitWidth: Math.max(implicitHeight, row.implicitWidth + leftPadding + rightPadding)
@@ -34,19 +34,19 @@ T.Button {
     rightPadding: leftPadding
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? 0.975 : 1
+    scale: down ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
     Accessible.name: text.length > 0 ? text : tip
 
     // Enter presses a button that has the keyboard, as Space does.
     Keys.onReturnPressed: event => {
-        if (enabled && !busy)
+        if (enabled && !busy && !event.isAutoRepeat)
             click()
         event.accepted = true
     }
     Keys.onEnterPressed: event => {
-        if (enabled && !busy)
+        if (enabled && !busy && !event.isAutoRepeat)
             click()
         event.accepted = true
     }

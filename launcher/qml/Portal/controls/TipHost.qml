@@ -39,6 +39,37 @@ QtObject {
         owner = null
     }
 
+    // A label cut short (an elided name, a line that ran out of room) says the whole of
+    // itself when the pointer rests on it. The window looks at what is under the pointer
+    // as it moves, so no label carries a handler of its own. A label that shows its full
+    // text some other way says so with `property bool tipWhenCut: false`.
+    property Item cut: null
+
+    function follow(root, x, y) {
+        let found = null
+        let item = root
+        let px = x
+        let py = y
+        for (let depth = 0; item && depth < 80; depth++) {
+            const next = item.childAt(px, py)
+            if (!next)
+                break
+            const at = next.mapFromItem(item, px, py)
+            px = at.x
+            py = at.y
+            item = next
+            if (item.truncated === true && item.tipWhenCut !== false && item.text !== undefined && item.opacity > 0)
+                found = item
+        }
+        if (found === cut)
+            return
+        if (cut !== null)
+            release(cut)
+        cut = found
+        if (found !== null && owner === null)
+            request(found, String(found.text).replace(/\s+/g, " "), "", "bottom", -1)
+    }
+
     readonly property Timer wait: Timer {
         onTriggered: {
             if (!host.owner || !host.owner.visible)

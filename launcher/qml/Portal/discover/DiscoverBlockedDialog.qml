@@ -74,8 +74,8 @@ Dialog {
             SequentialAnimation on opacity {
                 running: !dialog.resumed && dialog.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
-                OpacityAnimator { from: 1; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                OpacityAnimator { from: 0.35; to: 1; duration: 900; easing.type: Easing.InOutSine }
+                OpacityAnimator { from: 1; to: 0.35; duration: Theme.pulse / 2; easing.type: Easing.InOutSine }
+                OpacityAnimator { from: 0.35; to: 1; duration: Theme.pulse / 2; easing.type: Easing.InOutSine }
             }
         }
         Label {

@@ -27,7 +27,7 @@ T.Button {
     implicitWidth: Math.ceil(label.implicitWidth + fixedWidth + sidePadding * 2)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    scale: down ? 0.98 : 1
+    scale: down ? Theme.pressScale : 1
     opacity: enabled ? 1 : 0.5
 
     Accessible.role: Accessible.Button
@@ -39,8 +39,14 @@ T.Button {
 
     Accessible.onPressAction: clicked()
 
-    Keys.onReturnPressed: clicked()
-    Keys.onEnterPressed: clicked()
+    Keys.onReturnPressed: event => {
+        if (!event.isAutoRepeat)
+            clicked()
+    }
+    Keys.onEnterPressed: event => {
+        if (!event.isAutoRepeat)
+            clicked()
+    }
 
     contentItem: Item {
         Row {
@@ -52,7 +58,7 @@ T.Button {
                 visible: control.iconName.length > 0 && !control.hasPicture
                 name: control.iconName
                 size: 16
-                color: "#ffffff"
+                color: Theme.onArt
                 anchors.verticalCenter: parent.verticalCenter
             }
             HomeServerMark {
@@ -71,7 +77,7 @@ T.Button {
                 text: control.text
                 role: "strong"
                 font.weight: control.pill ? Font.Medium : Font.DemiBold
-                color: "#ffffff"
+                color: Theme.onArt
                 anchors.verticalCenter: parent.verticalCenter
             }
             Row {
@@ -85,14 +91,14 @@ T.Button {
                     width: 6
                     height: 6
                     radius: 3
-                    color: control.live ? Theme.positive : Qt.rgba(1, 1, 1, 0.4)
+                    color: control.live ? Theme.positive : Theme.onArtDim
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
                     text: control.detail
                     role: "small"
                     tabular: true
-                    color: Qt.rgba(1, 1, 1, 0.72)
+                    color: Theme.onArtMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -101,9 +107,9 @@ T.Button {
 
     background: Rectangle {
         radius: control.pill ? height / 2 : Theme.radius
-        color: Qt.rgba(0, 0, 0, control.down ? 0.78 : control.hovered ? 0.68 : 0.5)
+        color: control.down ? Theme.artPlateDown : control.hovered ? Theme.artPlateHover : Theme.artPlate
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, control.hovered || control.visualFocus ? 0.4 : 0.18)
+        border.color: control.hovered || control.visualFocus ? Theme.onArtLineStrong : Theme.onArtLine
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }

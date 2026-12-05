@@ -202,8 +202,8 @@ FocusScope {
         SequentialAnimation {
             id: glow
             NumberAnimation { target: glowFill; property: "opacity"; from: 0; to: Theme.dark ? 0.2 : 0.16; duration: Theme.fast }
-            PauseAnimation { duration: 500 }
-            NumberAnimation { target: glowFill; property: "opacity"; to: 0; duration: 700; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: Theme.markHold }
+            NumberAnimation { target: glowFill; property: "opacity"; to: 0; duration: Theme.markFade; easing.type: Easing.OutCubic }
         }
     }
 

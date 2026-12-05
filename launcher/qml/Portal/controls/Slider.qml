@@ -24,7 +24,7 @@ T.Slider {
             width: control.visualPosition * parent.width
             height: parent.height
             radius: 2
-            color: control.enabled ? Theme.accent : Theme.textDisabled
+            color: !control.enabled ? Theme.textDisabled : control.hovered || control.pressed ? Theme.accentHover : Theme.accent
         }
     }
 
@@ -35,10 +35,12 @@ T.Slider {
         height: 16
         radius: 8
         color: control.enabled ? Theme.text : Theme.textDisabled
-        scale: control.pressed ? 1.2 : control.hovered ? 1.1 : 1
+        // The handle keeps its size: hovered it takes a ring, held the ring turns to the accent.
+        border.width: control.enabled && (control.hovered || control.pressed) ? 3 : 0
+        border.color: control.pressed ? Theme.accent : Theme.accentLine
 
-        Behavior on scale {
-            NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+        Behavior on border.color {
+            ColorAnimation { duration: Theme.fast }
         }
 
         FocusRing {

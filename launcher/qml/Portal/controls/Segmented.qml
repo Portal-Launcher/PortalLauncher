@@ -66,6 +66,16 @@ Rectangle {
                 tip: modelData.tip || ""
                 iconColor: seg.currentIndex === index ? Theme.text : hovered ? Theme.text : Theme.textDim
                 background: Item {
+                    // Under the thumb nothing shows; any other segment steps up like a button.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radius - 2
+                        color: seg.currentIndex === segment.index ? "transparent" : segment.down ? Theme.pressed : segment.hovered ? Theme.hover : "transparent"
+
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.fast }
+                        }
+                    }
                     FocusRing {
                         visible: parent.parent.visualFocus
                         ringRadius: Theme.radius - 2

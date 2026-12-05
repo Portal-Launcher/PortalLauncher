@@ -15,6 +15,11 @@ T.AbstractButton {
     implicitHeight: frame.height + 34
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    scale: down ? Theme.pressScaleLarge : 1
+
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: text
@@ -39,13 +44,6 @@ T.AbstractButton {
 
             Behavior on border.color {
                 ColorAnimation { duration: Theme.fast }
-            }
-
-            transform: Translate {
-                y: tile.down ? 0 : tile.hovered && !tile.selected ? -2 : 0
-                Behavior on y {
-                    NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                }
             }
 
             // The drawing sits inside the border, clipped to the rounded frame.

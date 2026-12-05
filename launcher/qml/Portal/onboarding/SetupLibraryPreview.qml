@@ -79,7 +79,7 @@ Item {
         offset.y: 18
         radius: Theme.radiusLg
         blur: 48
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.2)
+        color: Theme.shadow
     }
 
     // The cover shader gives the scaled copy its rounded corners.
