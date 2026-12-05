@@ -21,15 +21,8 @@ T.Popup {
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
     transformOrigin: T.Popup.TopRight
 
-    enter: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
-    }
+    enter: PopupEnter {}
+    exit: PopupExit {}
 
     background: Item {
         RectangularShadow {
@@ -37,7 +30,7 @@ T.Popup {
             offset.y: 10
             radius: panel.radius
             blur: 32
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+            color: Theme.shadow
         }
         Rectangle {
             id: panel

@@ -12,7 +12,7 @@ T.TextField {
     leftPadding: 34
     rightPadding: clearButton.visible ? 30 : hintLabel.visible ? hintLabel.width + 16 : 12
     verticalAlignment: TextInput.AlignVCenter
-    color: Theme.text
+    color: enabled ? Theme.text : Theme.textDisabled
     selectionColor: Theme.alpha(Theme.accent, 0.4)
     selectedTextColor: Theme.text
     placeholderTextColor: Theme.textDim
@@ -26,7 +26,7 @@ T.TextField {
 
     background: Rectangle {
         radius: Theme.radius
-        color: field.activeFocus ? Theme.surface : field.hovered ? Theme.hover : Theme.raised
+        color: !field.enabled ? Theme.window : field.activeFocus ? Theme.surface : field.hovered ? Theme.hover : Theme.raised
         border.width: 1
         border.color: field.activeFocus ? Theme.accentLine : Theme.line
 
@@ -47,7 +47,7 @@ T.TextField {
     }
 
     Label {
-        visible: field.text.length === 0 && !field.activeFocus && field.placeholderText.length > 0
+        visible: field.text.length === 0 && field.preeditText.length === 0 && field.placeholderText.length > 0
         x: field.leftPadding
         width: field.width - field.leftPadding - field.rightPadding
         anchors.verticalCenter: parent.verticalCenter

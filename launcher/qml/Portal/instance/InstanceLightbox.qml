@@ -41,17 +41,16 @@ T.Popup {
             index = all.length - 1
     }
 
+    // A picture shown on its own only fades: it is the page, not a panel over it.
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
     }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.fast }
-    }
+    exit: DialogExit {}
 
     T.Overlay.modal: Item {}
 
     background: Rectangle {
-        color: Qt.rgba(0.01, 0.008, 0.02, 0.94)
+        color: Theme.viewer
     }
 
     contentItem: Item {
@@ -128,13 +127,13 @@ T.Popup {
                 width: parent.width
                 text: box.shot ? box.shot.name : ""
                 role: "title"
-                color: "#ffffff"
+                color: Theme.onArt
             }
             Label {
                 width: parent.width
                 text: box.shot ? InstanceWords.day(box.shot.taken) + (box.shot.world.length > 0 ? "  /  " + box.shot.world : "") + "  /  " + box.shot.width + " x " + box.shot.height : ""
                 role: "small"
-                color: Qt.rgba(1, 1, 1, 0.66)
+                color: Theme.onArtMuted
             }
         }
 
@@ -152,7 +151,12 @@ T.Popup {
                 implicitWidth: coverRow.implicitWidth + 26
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
+                scale: down ? Theme.pressScale : 1
                 onClicked: box.shots.useAsCover(box.shot)
+
+                Behavior on scale {
+                    NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+                }
 
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Use as cover")
@@ -165,20 +169,24 @@ T.Popup {
                         Icon {
                             name: "image"
                             size: 16
-                            color: "#ffffff"
+                            color: Theme.onArt
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
                             text: qsTr("Use as cover")
                             role: "strong"
-                            color: "#ffffff"
+                            color: Theme.onArt
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
                 }
                 background: Rectangle {
                     radius: Theme.radius
-                    color: coverButton.down ? Qt.rgba(1, 1, 1, 0.26) : coverButton.hovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.12)
+                    color: coverButton.down ? Theme.onArtWashDown : coverButton.hovered ? Theme.onArtWashHover : Theme.onArtWash
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.fast }
+                    }
                     FocusRing {
                         visible: coverButton.visualFocus
                     }
@@ -186,14 +194,12 @@ T.Popup {
             }
             IconButton {
                 iconName: "copy"
-                iconColor: "#ffffff"
                 onImage: true
                 tip: qsTr("Copy")
                 onClicked: box.shots.copy(box.shot)
             }
             IconButton {
                 iconName: "external-link"
-                iconColor: "#ffffff"
                 onImage: true
                 tip: qsTr("Open the file")
                 onClicked: box.shots.open(box.shot)
@@ -201,7 +207,6 @@ T.Popup {
             IconButton {
                 objectName: "lightboxDelete"
                 iconName: "trash-2"
-                iconColor: "#ffffff"
                 onImage: true
                 tip: qsTr("Delete")
                 onClicked: box.shots.remove(box.shot)
@@ -213,7 +218,6 @@ T.Popup {
             IconButton {
                 objectName: "lightboxClose"
                 iconName: "x"
-                iconColor: "#ffffff"
                 onImage: true
                 tip: qsTr("Close")
                 shortcut: "Esc"
@@ -228,7 +232,6 @@ T.Popup {
             extent: 42
             iconSize: 20
             iconName: "chevron-left"
-            iconColor: "#ffffff"
             onImage: true
             visible: box.all.length > 1
             tip: qsTr("Previous")
@@ -242,7 +245,6 @@ T.Popup {
             extent: 42
             iconSize: 20
             iconName: "chevron-right"
-            iconColor: "#ffffff"
             onImage: true
             visible: box.all.length > 1
             tip: qsTr("Next")
@@ -255,7 +257,7 @@ T.Popup {
             anchors.bottomMargin: 20
             text: (box.index + 1) + " / " + box.all.length
             role: "meta"
-            color: Qt.rgba(1, 1, 1, 0.66)
+            color: Theme.onArtMuted
         }
     }
 }

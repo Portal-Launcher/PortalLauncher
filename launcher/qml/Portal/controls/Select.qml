@@ -97,7 +97,7 @@ T.ComboBox {
         }
         background: Rectangle {
             radius: Theme.radiusSm
-            color: hit.highlighted ? Theme.hover : "transparent"
+            color: hit.down ? Theme.pressed : hit.highlighted || hit.hovered ? Theme.hover : "transparent"
         }
     }
 
@@ -164,7 +164,7 @@ T.ComboBox {
         }
         background: Rectangle {
             radius: Theme.radiusSm
-            color: option.highlighted ? Theme.hover : "transparent"
+            color: option.down ? Theme.pressed : option.highlighted ? Theme.hover : "transparent"
         }
     }
 
@@ -203,6 +203,7 @@ T.ComboBox {
         implicitHeight: Math.min(contentItem.implicitHeight + 10, 320)
         padding: 5
         focus: control.searchable
+        transformOrigin: T.Popup.Top
         onAboutToShow: {
             if (!control.searchable)
                 return
@@ -220,15 +221,8 @@ T.ComboBox {
         }
         onClosed: control.listing = false
 
-        enter: Transition {
-            ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-                NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-            }
-        }
-        exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
-        }
+        enter: PopupEnter {}
+        exit: PopupExit {}
 
         contentItem: ListView {
             clip: true
@@ -254,7 +248,7 @@ T.ComboBox {
                 offset.y: 10
                 radius: panel.radius
                 blur: 32
-                color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+                color: Theme.shadow
             }
             Rectangle {
                 id: panel

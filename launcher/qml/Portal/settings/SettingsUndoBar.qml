@@ -75,7 +75,7 @@ Item {
         offset.y: 10
         radius: panel.radius
         blur: 28
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.2)
+        color: Theme.shadowLow
     }
     Rectangle {
         id: panel

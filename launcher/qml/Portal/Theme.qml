@@ -30,9 +30,37 @@ QtObject {
     readonly property color plateHover: dark ? "#241e33" : "#3b3450"
     // Text and marks on a picture, or on a ground that stays dark in both looks.
     readonly property color onArt: "#ffffff"
+    // The same ink a step and two steps back (facts under a name, a count), and the
+    // edges drawn on a picture: a control's outline, and the rim round the picture itself.
+    readonly property color onArtMuted: Qt.rgba(1, 1, 1, 0.8)
+    readonly property color onArtDim: Qt.rgba(1, 1, 1, 0.45)
+    readonly property color onArtLine: Qt.rgba(1, 1, 1, 0.18)
+    readonly property color onArtLineStrong: Qt.rgba(1, 1, 1, 0.4)
+    readonly property color onArtRim: Qt.rgba(1, 1, 1, 0.08)
+    // Light washes for a button that sits on a dark picture: rest, hover, held.
+    readonly property color onArtWash: Qt.rgba(1, 1, 1, 0.12)
+    readonly property color onArtWashHover: Qt.rgba(1, 1, 1, 0.2)
+    readonly property color onArtWashDown: Qt.rgba(1, 1, 1, 0.26)
+    // Dark plates a control sits on over a picture: rest, hover, held. A tag (a status
+    // pill, the last-played stamp, a Play that is busy) sits on the darkest, so it reads
+    // over any picture.
+    readonly property color artPlate: Qt.rgba(0.03, 0.02, 0.06, 0.5)
+    readonly property color artPlateHover: Qt.rgba(0.03, 0.02, 0.06, 0.66)
+    readonly property color artPlateDown: Qt.rgba(0.03, 0.02, 0.06, 0.76)
+    readonly property color artTag: Qt.rgba(0.03, 0.02, 0.06, 0.8)
+    // Behind a picture shown on its own (the screenshot viewer).
+    readonly property color viewer: Qt.rgba(0.01, 0.008, 0.02, 0.94)
     // Text on the danger colour.
     readonly property color dangerInk: "#1a0509"
     readonly property color scrim: dark ? Qt.rgba(0.02, 0.015, 0.04, 0.72) : Qt.rgba(0.12, 0.08, 0.2, 0.36)
+    // Shadows under what floats, by how far above the page it is: a card or a bar, a
+    // menu or a popover, a dialog or the palette.
+    readonly property color shadowLow: Qt.rgba(0, 0, 0, dark ? 0.5 : 0.18)
+    readonly property color shadow: Qt.rgba(0, 0, 0, dark ? 0.55 : 0.22)
+    readonly property color shadowHigh: Qt.rgba(0, 0, 0, dark ? 0.6 : 0.25)
+    // The window's own close button, red the way Windows draws it.
+    readonly property color closeHover: "#e5283a"
+    readonly property color closeDown: "#b3202e"
 
     readonly property color line: dark ? Qt.rgba(0.78, 0.68, 1, 0.09) : Qt.rgba(0.16, 0.08, 0.3, 0.1)
     readonly property color lineStrong: dark ? Qt.rgba(0.78, 0.68, 1, 0.2) : Qt.rgba(0.16, 0.08, 0.3, 0.22)
@@ -117,12 +145,62 @@ QtObject {
     readonly property FontLoader monoMedium: FontLoader { source: "fonts/JetBrainsMono-Medium.ttf" }
     readonly property FontLoader lucide: FontLoader { source: "fonts/lucide.ttf" }
 
-    // Motion. Short and decisive; anything spatial uses the emphasized curve.
+    // Motion. Every kind of thing moves one way, everywhere, with these numbers:
+    //
+    //   Hover      a step of tone (fill, border, ink) over `fast`. Nothing grows, lifts
+    //              or glows. A card with a picture lets the picture lean in to artZoom
+    //              over `slow`.
+    //   Press      held down, a control shrinks to pressScale over `instant`: cards and
+    //              tiles to pressScaleLarge, things the size of an icon to pressScaleSmall.
+    //              It acts on release and never waits for an animation to end. A key held
+    //              down presses once.
+    //   Focus      the FocusRing, at once. It is never animated, so the keyboard is never
+    //              behind the hand.
+    //   Selection  a marker slides from the old item to the new one (the sidebar, tabs,
+    //              segments, a switch's knob) over `normal`, emphasized.
+    //   Arriving   a page fades up from enterFrom and rises `rise` px over `normal`,
+    //              emphasized. A tab's content and a list that fills in only fade, over
+    //              `fast`. What is already on screen stays put.
+    //   Floating   menus, popovers, drop-downs, dialogs and the palette fade in over
+    //              `fast` and grow from popFrom out of the corner they hang from, `normal`,
+    //              emphasized (PopupEnter). Small ones leave with an `instant` fade
+    //              (PopupExit), dialogs and the palette with a `fast` one (DialogExit).
+    //   Messages   a toast drops `rise` px into its lane over `normal`; it leaves with a fade.
+    //   Size       something that opens, folds or changes width (the sidebar, the instance
+    //              banner, a Play that grows to show a launch) eases over `slow`,
+    //              emphasized, and only the thing itself moves.
+    //   Progress   follows the real value over `normal` on the standard curve, the one
+    //              thing that eases both ways. Work that has no measure yet runs a short
+    //              piece across over `sweep`.
+    //   Landing    a row somebody was sent to keeps a wash for markHold, then lets it go
+    //              over markFade.
+    //   Following  art that leans with the pointer catches up over `follow`.
+    //   Scrolling  a wheel notch glides over `wheel`; a jump the app makes (to a section,
+    //              a shelf's next page) over `glide`, emphasized.
+    //
+    // Nothing bounces or overshoots, nothing waits before it answers, and nothing keeps
+    // moving at rest. reduceMotion makes every duration 0, so each of these becomes a cut;
+    // the loops (`sweep`, `turn`, `pulse`) stand still or step instead.
     readonly property int instant: reduceMotion ? 0 : 70
     readonly property int fast: reduceMotion ? 0 : 120
     readonly property int normal: reduceMotion ? 0 : 180
     readonly property int slow: reduceMotion ? 0 : 280
     readonly property int page: reduceMotion ? 0 : 240
+    readonly property int follow: reduceMotion ? 0 : 520
+    readonly property int wheel: reduceMotion ? 0 : 240
+    readonly property int glide: reduceMotion ? 0 : 420
+    readonly property int markHold: 500
+    readonly property int markFade: reduceMotion ? 0 : 700
+    readonly property int sweep: 1100
+    readonly property int turn: 800
+    readonly property int pulse: 1800
+    readonly property real pressScale: 0.97
+    readonly property real pressScaleSmall: 0.92
+    readonly property real pressScaleLarge: 0.985
+    readonly property real popFrom: 0.96
+    readonly property real enterFrom: 0.3
+    readonly property int rise: 6
+    readonly property real artZoom: 1.04
     readonly property var emphasized: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
     readonly property var standard: [0.3, 0.0, 0.3, 1.0, 1.0, 1.0]
     readonly property var exit: [0.4, 0.0, 1.0, 1.0, 1.0, 1.0]

@@ -442,7 +442,7 @@ Item {
                     property: "opacity"
                     from: 0
                     to: 1
-                    duration: Theme.normal
+                    duration: Theme.fast
                 }
             }
         }

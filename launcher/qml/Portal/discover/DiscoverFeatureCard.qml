@@ -80,14 +80,14 @@ Item {
         source: feature.hit ? feature.hit.cover : ""
         placeholder: Theme.obsidian
         decodeSize: feature.compact ? Qt.size(640, 360) : Qt.size(960, 540)
-        zoom: feature.hot ? 1.04 : 1.0
+        zoom: feature.hot ? Theme.artZoom : 1.0
         scrim: 0.92
         scrimFrom: feature.compact ? 0.2 : 0.3
         scrimTone: Theme.obsidian
         dim: feature.hot ? 0.0 : 0.08
 
         Behavior on zoom {
-            NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         Behavior on dim {
             NumberAnimation { duration: Theme.normal }

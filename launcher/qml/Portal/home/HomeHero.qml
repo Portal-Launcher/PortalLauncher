@@ -21,7 +21,10 @@ FocusScope {
     signal menuRequested(Item anchor, real x, real y)
     signal quickPlay(var entry)
 
-    readonly property bool busy: instance !== null && (instance.running || instance.launching)
+    readonly property LaunchState launch: LaunchState {
+        instance: hero.instance
+    }
+    readonly property bool busy: launch.busy
     readonly property int pad: width < 760 ? 20 : 28
     readonly property string name: instance ? instance.name : ""
     readonly property real titleWidth: Math.max(220, Math.min(width - pad * 2, width * 0.74))
@@ -133,11 +136,11 @@ FocusScope {
 
         Behavior on panX {
             enabled: !Theme.reduceMotion
-            SmoothedAnimation { velocity: -1; duration: 520 }
+            SmoothedAnimation { velocity: -1; duration: Theme.follow }
         }
         Behavior on panY {
             enabled: !Theme.reduceMotion
-            SmoothedAnimation { velocity: -1; duration: 520 }
+            SmoothedAnimation { velocity: -1; duration: Theme.follow }
         }
     }
 
@@ -159,7 +162,16 @@ FocusScope {
         radius: Theme.radiusLg
         color: "transparent"
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: Theme.onArtRim
+    }
+
+    // The launch along the bottom edge of the banner, as on a card.
+    LaunchLine {
+        x: Theme.radiusLg
+        anchors.bottom: parent.bottom
+        width: parent.width - Theme.radiusLg * 2
+        height: 3
+        instance: hero.instance
     }
 
     Row {
@@ -174,21 +186,28 @@ FocusScope {
             pulsing: true
         }
         StatusPill {
-            visible: hero.instance !== null && !hero.instance.running
+            visible: hero.launch.phase === "starting" || hero.launch.phase === "failed"
+            text: hero.launch.word
+            tone: hero.launch.tone
+            iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
+            pulsing: hero.launch.phase === "starting"
+        }
+        StatusPill {
+            visible: hero.instance !== null && hero.launch.phase !== "running" && hero.launch.phase !== "starting" && hero.launch.phase !== "failed"
             text: !hero.instance ? "" : hero.instance.lastPlayed > 0 ? qsTr("Played %1").arg(Format.ago(hero.instance.lastPlayed)) : qsTr("Not played yet")
-            tone: "#ffffff"
+            tone: Theme.onArt
             iconName: "history"
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.updateCount > 0 && !hero.busy
             text: hero.instance ? Format.count(hero.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
-            tone: "#ffffff"
+            tone: Theme.onArt
             iconName: "arrow-up"
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.shareRole !== "" && hero.width >= 620
             text: hero.instance && hero.instance.shareRole === "owner" ? qsTr("Shared by you") : qsTr("Shared with you")
-            tone: "#ffffff"
+            tone: Theme.onArt
             iconName: "users"
         }
     }
@@ -239,7 +258,7 @@ FocusScope {
                 role: "hero"
                 font.pixelSize: hero.tight ? 40 : 56
                 lineHeight: 0.9
-                color: "#ffffff"
+                color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 onLineLaidOut: line => {
@@ -251,7 +270,7 @@ FocusScope {
             Icon {
                 name: "arrow-right"
                 size: hero.tight ? 28 : 36
-                color: "#ffffff"
+                color: Theme.onArt
                 x: title.tailX + (titleHit.hot ? 14 : 4)
                 y: title.tailY + Math.round((title.tailHeight - size) / 2)
                 opacity: titleHit.hot ? 1 : 0
@@ -292,7 +311,7 @@ FocusScope {
                 return parts.join("  /  ")
             }
             role: "meta"
-            color: Qt.rgba(1, 1, 1, 0.9)
+            color: Theme.onArtMuted
         }
 
         // One quiet line for what is different since last time. Hidden when nothing is.
@@ -328,7 +347,7 @@ FocusScope {
                         text: hero.friendsText
                         role: "small"
                         font.weight: Font.Medium
-                        color: "#ffffff"
+                        color: Theme.onArt
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -339,14 +358,14 @@ FocusScope {
                     Icon {
                         name: hero.pending && hero.pending.kind === "sync" ? "refresh-cw" : "download"
                         size: 14
-                        color: Qt.rgba(1, 1, 1, 0.82)
+                        color: Theme.onArtMuted
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
                         width: Math.min(implicitWidth, block.width - 30)
                         text: hero.pendingText
                         role: "small"
-                        color: Qt.rgba(1, 1, 1, 0.82)
+                        color: Theme.onArtMuted
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -397,7 +416,6 @@ FocusScope {
         anchors.top: parent.top
         anchors.margins: hero.pad - 6
         iconName: "ellipsis"
-        iconColor: "#ffffff"
         onImage: true
         tip: qsTr("More")
         onClicked: hero.menuRequested(more, 0, more.height + 6)

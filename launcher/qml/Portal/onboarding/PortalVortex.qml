@@ -66,10 +66,10 @@ Item {
 
     Behavior on aimX {
         enabled: !Theme.reduceMotion
-        SmoothedAnimation { velocity: -1; duration: 500 }
+        SmoothedAnimation { velocity: -1; duration: Theme.follow }
     }
     Behavior on aimY {
         enabled: !Theme.reduceMotion
-        SmoothedAnimation { velocity: -1; duration: 500 }
+        SmoothedAnimation { velocity: -1; duration: Theme.follow }
     }
 }

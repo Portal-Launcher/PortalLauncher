@@ -42,14 +42,16 @@ Item {
         RotationAnimator on rotation {
             from: 0
             to: 360
-            duration: 800
+            duration: Theme.turn
             loops: Animation.Infinite
-            running: !spinner.calm && spinner.running && spinner.visible && !Pace.asleep
+            running: !spinner.stepped && spinner.running && spinner.visible && !Pace.asleep
         }
     }
 
     // Calm ones all step on the one clock in Pace, so ten of them cost what one does.
-    readonly property bool stepping: calm && running && visible
+    // With motion reduced every spinner steps instead of turning.
+    readonly property bool stepped: calm || Theme.reduceMotion
+    readonly property bool stepping: stepped && running && visible
     onSteppingChanged: Pace.steppers += stepping ? 1 : -1
     Component.onDestruction: if (stepping) Pace.steppers -= 1
 

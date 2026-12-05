@@ -29,24 +29,27 @@ Item {
         color: bar.tone
 
         Behavior on width {
-            NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
         }
     }
     Rectangle {
         id: runner
         visible: bar.indeterminate
-        width: parent.width * 0.35
+        // Still when motion is reduced: the whole track at half strength.
+        width: Theme.reduceMotion ? parent.width : parent.width * 0.35
+        opacity: Theme.reduceMotion ? 0.5 : 1
         height: parent.height
         radius: height / 2
         color: bar.tone
 
         XAnimator on x {
-            running: bar.indeterminate && bar.visible
+            running: bar.indeterminate && bar.visible && !Theme.reduceMotion && !Pace.asleep
             from: -runner.width
             to: bar.width
-            duration: 1100
+            duration: Theme.sweep
             loops: Animation.Infinite
-            easing.type: Easing.InOutCubic
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.standard
         }
     }
 }

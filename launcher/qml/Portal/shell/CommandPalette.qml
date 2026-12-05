@@ -503,15 +503,8 @@ T.Popup {
         }
     }
 
-    enter: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
-    }
+    enter: PopupEnter {}
+    exit: DialogExit {}
 
     T.Overlay.modal: Rectangle {
         color: Theme.scrim
@@ -527,7 +520,7 @@ T.Popup {
             offset.y: 24
             radius: panel.radius
             blur: 60
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.6 : 0.25)
+            color: Theme.shadowHigh
         }
         Rectangle {
             id: panel

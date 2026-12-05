@@ -124,6 +124,9 @@ class Library : public ItemSource {
     Q_INVOKABLE void undoRemove();
     // Scripted runs never start the game; this is what the last request to start it asked for.
     Q_INVOKABLE QVariantMap lastLaunch() const { return m_scriptedLaunch; }
+    // Scripted runs only: puts an instance through the states of a launch (preparing, stage,
+    // running, failed, cancelled, closed) the way a real one would, without starting anything.
+    Q_INVOKABLE void stageLaunch(QObject* instance, const QString& state, double progress = 0, const QString& stage = QString());
     Q_INVOKABLE void setGroup(QObject* instance, const QString& group);
     Q_INVOKABLE void rename(QObject* instance, const QString& name);
     Q_INVOKABLE void setIcon(QObject* instance, const QUrl& icon);

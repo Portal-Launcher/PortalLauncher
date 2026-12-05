@@ -106,7 +106,7 @@ FocusScope {
                         width: tab.tileWidth
                         height: tab.tileHeight
                         visible: shot !== null
-                        scale: tileTap.pressed ? 0.985 : 1
+                        scale: tileTap.pressed ? Theme.pressScaleLarge : 1
 
                         Accessible.role: Accessible.Button
                         Accessible.name: shot ? qsTr("Screenshot %1").arg(shot.name) : ""
@@ -133,7 +133,7 @@ FocusScope {
                             radius: Theme.radius
                             source: tile.shot ? tile.shot.thumbnail : ""
                             decodeSize: Qt.size(384, 216)
-                            zoom: tile.hot ? 1.05 : 1
+                            zoom: tile.hot ? Theme.artZoom : 1
                             scrim: tile.hot ? 0.7 : 0
 
                             Behavior on zoom {
@@ -162,7 +162,7 @@ FocusScope {
                                     width: parent.width - 20
                                     text: tile.shot ? Format.ago(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
                                     role: "caption"
-                                    color: "#ffffff"
+                                    color: Theme.onArt
                                 }
                                 IconButton {
                                     anchors.right: parent.right
@@ -170,7 +170,6 @@ FocusScope {
                                     anchors.margins: 6
                                     extent: 30
                                     iconName: "image"
-                                    iconColor: "#ffffff"
                                     onImage: true
                                     tip: qsTr("Use as cover")
                                     onClicked: tab.shots.useAsCover(tile.shot)

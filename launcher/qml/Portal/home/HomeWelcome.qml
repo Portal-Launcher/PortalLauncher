@@ -46,11 +46,11 @@ FocusScope {
 
             Behavior on panX {
                 enabled: !Theme.reduceMotion
-                SmoothedAnimation { velocity: -1; duration: 520 }
+                SmoothedAnimation { velocity: -1; duration: Theme.follow }
             }
             Behavior on panY {
                 enabled: !Theme.reduceMotion
-                SmoothedAnimation { velocity: -1; duration: 520 }
+                SmoothedAnimation { velocity: -1; duration: Theme.follow }
             }
         }
 
@@ -59,7 +59,7 @@ FocusScope {
             radius: Theme.radiusLg
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.color: Theme.onArtRim
         }
 
         Column {
@@ -75,7 +75,7 @@ FocusScope {
                 role: "hero"
                 font.pixelSize: welcome.narrow ? 40 : 56
                 lineHeight: 0.9
-                color: "#ffffff"
+                color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
             }
@@ -83,7 +83,7 @@ FocusScope {
             Label {
                 width: Math.min(parent.width, 470)
                 text: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds. Make your first one, or bring over what you already play.")
-                color: Qt.rgba(1, 1, 1, 0.86)
+                color: Theme.onArtMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 lineHeight: 1.4
@@ -159,7 +159,7 @@ FocusScope {
                     anchors.fill: parent
                     interactive: true
                     hovered: tile.hot
-                    scale: tileTap.pressed ? 0.99 : 1
+                    scale: tileTap.pressed ? Theme.pressScaleLarge : 1
 
                     FocusRing {
                         visible: tile.activeFocus
