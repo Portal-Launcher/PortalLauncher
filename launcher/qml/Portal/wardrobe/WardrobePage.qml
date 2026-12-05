@@ -375,6 +375,7 @@ Item {
         case "turntable": stage.turntable = c.on !== false; break
         case "layer": stage[c.name] = c.on !== false; break
         case "view": c.reset ? stage.view.resetView() : stage.view.turnTo(c.yaw || 0, c.pitch || 0); break
+        case "stageSet": stage.view[c.name] = c.value; break
         case "tool": editor.tool = c.name; break
         case "hidePart": editor.togglePart(c.name); break
         case "resetPaintCost": editor.painter.resetCost(); break

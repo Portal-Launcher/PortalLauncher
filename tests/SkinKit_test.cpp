@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QBuffer>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
 #include <QJsonDocument>
@@ -93,6 +94,71 @@ Cloth::Input standing()
     input.rig = buildRig(RigInput());
     input.wind = 0;
     return input;
+}
+
+// The longest thread of the sheet, across or down: cloth that keeps its length never has one much over the gap.
+float longestThread(const Cloth& cloth)
+{
+    float most = 0;
+    for (int r = 0; r < Cloth::Down; r++) {
+        for (int c = 0; c < Cloth::Across; c++) {
+            if (c + 1 < Cloth::Across)
+                most = std::max(most, (cloth.point(r, c + 1) - cloth.point(r, c)).length());
+            if (r + 1 < Cloth::Down)
+                most = std::max(most, (cloth.point(r + 1, c) - cloth.point(r, c)).length());
+        }
+    }
+    return most;
+}
+
+QString longestAt(const Cloth& cloth)
+{
+    QString out;
+    for (int r = 0; r < Cloth::Down; r++) {
+        for (int c = 0; c < Cloth::Across; c++) {
+            if (c + 1 < Cloth::Across && (cloth.point(r, c + 1) - cloth.point(r, c)).length() > Cloth::Gap * 1.04f)
+                out += QStringLiteral(" across r%1c%2 %3").arg(r).arg(c).arg((cloth.point(r, c + 1) - cloth.point(r, c)).length());
+            if (r + 1 < Cloth::Down && (cloth.point(r + 1, c) - cloth.point(r, c)).length() > Cloth::Gap * 1.04f)
+                out += QStringLiteral(" down r%1c%2 %3").arg(r).arg(c).arg((cloth.point(r + 1, c) - cloth.point(r, c)).length());
+        }
+    }
+    return out;
+}
+
+// No point of the cloth, and nothing halfway along a thread, is inside a body part's box with the outer
+// layer round it, or under the floor.
+bool outsideTheBody(const Cloth& cloth, const Rig& rig, bool slim)
+{
+    std::vector<QVector3D> probes;
+    probes.push_back(cloth.point(0, 0));
+    probes.push_back(cloth.point(0, Cloth::Across - 1));
+    for (int r = 1; r < Cloth::Down; r++) {
+        for (int c = 0; c < Cloth::Across; c++) {
+            probes.push_back(cloth.point(r, c));
+            if (c + 1 < Cloth::Across)
+                probes.push_back((cloth.point(r, c) + cloth.point(r, c + 1)) / 2);
+            // The top row is sewn on, and where it is sewn is the pose's business.
+            if (r > 1)
+                probes.push_back((cloth.point(r, c) + cloth.point(r - 1, c)) / 2);
+        }
+    }
+    for (const QVector3D& p : probes) {
+        if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()) || p.y() < FloorY - 0.001f)
+            return false;
+        for (const Box& box : boxes()) {
+            // The torso, the arms and the legs. The cape is sewn on under the back of the hat, and how far a hat reaches is the skin's business.
+            if (!box.overlay || box.sheet != SkinSheet || !box.usedWith(slim) || box.part == Head)
+                continue;
+            const QVector3D q = rig.parts[box.part].inverted().map(p);
+            const QVector3D lo = box.min - QVector3D(box.inflate, box.inflate, box.inflate);
+            const QVector3D hi = box.max + QVector3D(box.inflate, box.inflate, box.inflate);
+            if (q.x() > lo.x() && q.x() < hi.x() && q.y() > lo.y() && q.y() < hi.y() && q.z() > lo.z() && q.z() < hi.z()) {
+                qWarning("inside %s at %.2f %.2f %.2f", qPrintable(partKey(box.part)), q.x(), q.y(), q.z());
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 }  // namespace
@@ -276,163 +342,261 @@ class SkinKitTest : public QObject {
     {
         Cloth cloth;
         cloth.reset(standing());
-        const auto& nodes = cloth.nodes();
-        QCOMPARE(nodes[0], QVector3D(0, 24, -2));
-        for (int i = 1; i < Cloth::Nodes; i++) {
-            QVERIFY(std::abs((nodes[i] - nodes[i - 1]).length() - Cloth::Segment) < 0.001f);
-            QVERIFY(nodes[i].y() < nodes[i - 1].y());
-            QVERIFY(nodes[i].z() < -2.0f);
+        // Sewn on along the top of the back, the full width of the cape.
+        // Sewn on along the top of the back, over the jacket, between the shoulder blades; the two corners hang free beside the seam.
+        for (int c = 1; c + 1 < Cloth::Across; c++)
+            QVERIFY((cloth.point(0, c) - QVector3D(-5.0f + 2.0f * float(c), 24, -2.36f)).length() < 0.001f);
+        QVERIFY(std::abs(cloth.point(0, 0).y() - 24.0f) < 0.3f);
+        QVERIFY(std::abs(cloth.point(0, Cloth::Across - 1).y() - 24.0f) < 0.3f);
+        for (int r = 1; r < Cloth::Down; r++) {
+            for (int c = 0; c < Cloth::Across; c++) {
+                const QVector3D p = cloth.point(r, c);
+                QVERIFY(p.y() < cloth.point(r - 1, c).y());
+                // Behind the back and the legs, and close to them: it hangs, it is not held out.
+                QVERIFY(p.z() < -2.2f);
+                QVERIFY(p.z() > -4.5f);
+            }
         }
-        // A few degrees off the back, the way the game hangs it, and no more.
-        QVERIFY(cloth.angle() >= 5.0f && cloth.angle() <= 9.0f);
+        QVERIFY(longestThread(cloth) < Cloth::Gap * 1.015f);
+        // Down to the backs of the knees and no further, the way the game hangs it.
+        QVERIFY(std::abs(cloth.point(Cloth::Down - 1, 2).y() - 8.0f) < 1.0f);
         // Standing still: it says so at once and costs nothing.
+        QVERIFY(cloth.asleep());
         QVERIFY(!cloth.step(standing(), 1.0f / 60));
     }
 
-    void capeSwingsOnATurnAndSettlesWithoutBouncing()
+    void capeKeepsItsLength()
     {
+        // Thrown about as hard as the stage ever throws it: a sprint, a fling of the mouse, a change of pose.
         Cloth cloth;
-        cloth.reset(standing());
-        Cloth::Input turning = standing();
-        turning.turnRate = 300;
-        float peak = 0;
-        for (int i = 0; i < 120; i++) {
-            QVERIFY(cloth.step(turning, 1.0f / 120));
-            peak = std::max(peak, cloth.angle());
-        }
-        QVERIFY(peak > 12.0f);
-        QVERIFY(std::abs(cloth.sway()) > 4.0f);
-
-        // The turn ends. The cape comes back down and stops: it never dips under where it rests and climbs back.
-        const float rest = 6.5f;
-        float lowest = 100;
-        float before = cloth.angle();
-        int rises = 0;
-        int frames = 0;
-        while (cloth.step(standing(), 1.0f / 120) && frames < 120 * 5) {
-            lowest = std::min(lowest, cloth.angle());
-            if (cloth.angle() > before + 0.001f)
-                rises++;
-            before = cloth.angle();
-            frames++;
-        }
-        QVERIFY2(frames < 120 * 2, "the cape took more than two seconds to come to rest");
-        QVERIFY(lowest > rest - 1.5f);
-        QVERIFY2(rises < 40, "the cape bounced on the way down");
-        QCOMPARE(cloth.sway(), 0.0f);
-    }
-
-    void capeLiftsWhenThePoseSaysSo()
-    {
-        Cloth still;
-        Cloth running;
-        still.reset(standing());
-        Cloth::Input run = standing();
-        run.lift = 40;
-        run.wind = 1;
-        running.reset(run);
-        QVERIFY(running.nodes()[Cloth::Nodes - 1].z() < still.nodes()[Cloth::Nodes - 1].z() - 4.0f);
-        QVERIFY(running.nodes()[Cloth::Nodes - 1].y() > still.nodes()[Cloth::Nodes - 1].y());
-        // And it never rests while the wind is in it.
-        QVERIFY(running.step(run, 1.0f / 60));
-        run.wind = 0;
-        run.lift = 0;
-        int frames = 0;
-        while (running.step(run, 1.0f / 60) && frames < 600)
-            frames++;
-        QVERIFY(frames < 180);
-    }
-
-    void capeMovesTheSameAtAnyFrameRate()
-    {
-        // One second of a run with a turn in it, drawn at 60 frames a second, at 240, and with frames running free.
         Cloth::Input input = standing();
-        input.wind = 1;
-        input.lift = 30;
-        input.turnRate = 180;
-        std::array<QVector3D, Cloth::Nodes> ends[3];
-        float angles[3];
-        const int rates[3] = { 60, 240, 2000 };
-        for (int r = 0; r < 3; r++) {
-            Cloth cloth;
-            cloth.reset(standing());
-            for (int frame = 0; frame < rates[r]; frame++)
-                cloth.step(input, 1.0f / float(rates[r]));
-            ends[r] = cloth.nodes();
-            angles[r] = cloth.angle();
-        }
-        for (int r = 1; r < 3; r++) {
-            QVERIFY(std::abs(angles[r] - angles[0]) < 0.25f);
-            for (int i = 0; i < Cloth::Nodes; i++)
-                QVERIFY((ends[r][i] - ends[0][i]).length() < 0.08f);
-        }
-        // And it did move: this is not three capes agreeing to hang still.
-        QVERIFY(angles[0] > 25.0f);
-    }
-
-    void capeIsASheetNotARibbon()
-    {
-        // Held out by a run, it sags a little toward the hem and no more: no link turns far from the one before it.
-        Cloth::Input run = standing();
-        run.wind = 1;
-        run.lift = 40;
-        Cloth cloth;
-        cloth.reset(run);
-        for (int frame = 0; frame < 480; frame++) {
-            run.turnRate = frame % 120 < 30 ? 300.0f : 0.0f;
-            cloth.step(run, 1.0f / 240);
-            const auto& nodes = cloth.nodes();
-            for (int i = 2; i < Cloth::Nodes; i++) {
-                const QVector3D a = (nodes[i - 1] - nodes[i - 2]).normalized();
-                const QVector3D b = (nodes[i] - nodes[i - 1]).normalized();
-                QVERIFY(QVector3D::dotProduct(a, b) > std::cos(qDegreesToRadians(6.0f)));
+        cloth.reset(input);
+        for (int frame = 0; frame < 240 * 6; frame++) {
+            const float t = float(frame) / 240;
+            RigInput rigged;
+            // Into a run and later into a sit, each blended in as the view blends a change of pose.
+            const Joints run = Joints::mix(evaluate(Pose::Stand, 0), evaluate(Pose::Run, t), std::min(1.0f, t / 0.4f));
+            rigged.joints = Joints::mix(run, evaluate(Pose::Sit, t), std::clamp((t - 3.0f) / 0.4f, 0.0f, 1.0f));
+            input.rig = buildRig(rigged);
+            input.air = rigged.joints.capeLift;
+            input.wind = 1;
+            input.turn = t < 2 ? t * 900.0f : 1800.0f;
+            cloth.step(input, 1.0f / 240);
+            // An arm swung back through the edge of the cape can draw one thread out a little for a moment; the sheet
+            // as a whole never gives, and no thread ever by more than a tenth.
+            QVERIFY2(longestThread(cloth) < Cloth::Gap * 1.1f, qPrintable(QStringLiteral("frame %1: %2").arg(frame).arg(longestAt(cloth))));
+            for (int c = 0; c < Cloth::Across; c++) {
+                float length = 0;
+                for (int r = 1; r < Cloth::Down; r++)
+                    length += (cloth.point(r, c) - cloth.point(r - 1, c)).length();
+                QVERIFY2(length < Cloth::Length * 1.03f, qPrintable(QStringLiteral("frame %1 column %2: %3").arg(frame).arg(c).arg(length)));
             }
         }
     }
 
-    void capeStaysOutOfTheBodyInEveryPose()
+    void capeStaysOutsideTheBodyInEveryPose()
     {
-        for (const QString& name : poseNames()) {
-            const Pose pose = poseFromName(name);
-            Cloth cloth;
-            for (int frame = 0; frame < 240; frame++) {
+        for (const bool slim : { false, true }) {
+            for (const QString& name : poseNames()) {
+                const Pose pose = poseFromName(name);
+                // Flying puts the elytra on, and a figure in its wings shows no cape.
+                if (pose == Pose::Fly)
+                    continue;
+                // From whatever the figure was doing before, so the change of pose itself is part of it.
+                Cloth cloth;
+                Cloth::Input input = standing();
                 RigInput rigged;
-                rigged.joints = evaluate(pose, float(frame) / 60);
-                Cloth::Input input;
+                rigged.slim = slim;
+                rigged.joints = evaluate(Pose::Walk, 0.3f);
                 input.rig = buildRig(rigged);
-                input.lift = rigged.joints.capeLift;
-                input.turnRate = frame % 80 < 20 ? 250.0f : 0.0f;
-                cloth.step(input, 1.0f / 60);
-
-                for (const QVector3D& node : cloth.nodes()) {
-                    QVERIFY2(std::isfinite(node.x()) && std::isfinite(node.y()) && std::isfinite(node.z()), qPrintable(name));
-                    // On or above the ground.
-                    QVERIFY2(node.y() >= FloorY - 0.001f, qPrintable(name));
-                    // Outside both legs and the torso.
-                    for (const Part part : { RightLeg, LeftLeg, Body }) {
-                        const QVector3D p = input.rig.parts[part].inverted().map(node);
-                        const bool inside = std::abs(p.x()) < 1.9f && p.y() > -11.9f && p.y() < -0.1f && std::abs(p.z()) < 1.9f;
-                        QVERIFY2(!inside, qPrintable(name + QStringLiteral(" frame %1").arg(frame)));
-                    }
+                cloth.reset(input);
+                const Joints from = rigged.joints;
+                for (int frame = 0; frame < 240 * 4; frame++) {
+                    const float t = float(frame) / 240;
+                    const float blend = std::min(1.0f, t / 0.4f);
+                    rigged.joints = Joints::mix(from, evaluate(pose, t), blend * blend * (3 - 2 * blend));
+                    input.rig = buildRig(rigged);
+                    input.air = std::max(0.0f, rigged.joints.capeLift);
+                    input.buoyancy = rigged.joints.buoyancy;
+                    input.wind = 1;
+                    // A drag of the mouse one way and back again, part of the way through.
+                    input.turn = t < 1.5f ? 0.0f : t < 2.2f ? (t - 1.5f) * 400.0f : std::max(0.0f, 280.0f - (t - 2.2f) * 500.0f);
+                    cloth.step(input, 1.0f / 240);
+                    const QString where = QStringLiteral("%1 %2, frame %3").arg(name, slim ? "slim" : "classic").arg(frame);
+                    QVERIFY2(outsideTheBody(cloth, input.rig, slim), qPrintable(where));
                 }
             }
         }
     }
+
+    void capeMovesTheSameAtAnyFrameRate()
+    {
+        // A second and a half of a run with a turn in it, drawn at 60 frames a second, at 144, at 240, and with frames running free.
+        Cloth::Input input = standing();
+        input.wind = 1;
+        input.air = 40;
+        input.turn = 35;
+        std::array<QVector3D, Cloth::Points> ends[4];
+        const int rates[4] = { 60, 144, 240, 2000 };
+        for (int r = 0; r < 4; r++) {
+            Cloth cloth;
+            cloth.reset(standing());
+            for (int frame = 0; frame < rates[r] * 3 / 2; frame++)
+                cloth.step(input, 1.0f / float(rates[r]));
+            ends[r] = cloth.points();
+        }
+        for (int r = 1; r < 4; r++) {
+            for (int i = 0; i < Cloth::Points; i++)
+                QVERIFY2((ends[r][i] - ends[0][i]).length() < 0.15f, qPrintable(QStringLiteral("at %1 frames a second").arg(rates[r])));
+        }
+        // And it did move: this is not four capes agreeing to hang still.
+        Cloth still;
+        still.reset(standing());
+        QVERIFY((ends[0][Cloth::Points - 1] - still.points()[Cloth::Points - 1]).length() > 4.0f);
+    }
+
+    void capeStreamsInARunAndSwingsOnATurn()
+    {
+        Cloth still;
+        still.reset(standing());
+        const QVector3D hem = still.point(Cloth::Down - 1, 2);
+
+        Cloth running;
+        running.reset(standing());
+        Cloth::Input run = standing();
+        run.air = 45;
+        run.wind = 1;
+        for (int frame = 0; frame < 240 * 2; frame++)
+            QVERIFY(running.step(run, 1.0f / 240));
+        // Thrown back and up behind the runner.
+        QVERIFY(running.point(Cloth::Down - 1, 2).z() < hem.z() - 6.0f);
+        QVERIFY(running.point(Cloth::Down - 1, 2).y() > hem.y() + 3.0f);
+
+        // Turned under the mouse, the hem is left behind to one side, and the two edges no longer hang alike.
+        Cloth turned;
+        turned.reset(standing());
+        Cloth::Input turning = standing();
+        float most = 0;
+        for (int frame = 0; frame < 120; frame++) {
+            turning.turn = float(frame) * 2.5f;
+            turned.step(turning, 1.0f / 240);
+            most = std::max(most, std::abs(turned.point(Cloth::Down - 1, 2).x() - hem.x()));
+        }
+        QVERIFY(most > 1.5f);
+    }
+
+    void capeGoesToSleepAndStaysStill()
+    {
+        Cloth cloth;
+        cloth.reset(standing());
+        Cloth::Input input = standing();
+        input.air = 40;
+        input.wind = 1;
+        for (int frame = 0; frame < 240; frame++)
+            cloth.step(input, 1.0f / 240);
+
+        // The air goes still. It settles, and says so, within a few seconds.
+        input.air = 0;
+        input.wind = 0;
+        int frames = 0;
+        while (cloth.step(input, 1.0f / 240) && frames < 240 * 10)
+            frames++;
+        QVERIFY2(frames < 240 * 5, "the cape took more than five seconds to come to rest");
+        QVERIFY(cloth.asleep());
+
+        // Asleep, nothing about it changes, not by a hair, however long it is asked.
+        const auto rest = cloth.points();
+        for (int frame = 0; frame < 2000; frame++)
+            QVERIFY(!cloth.step(input, 1.0f / 240));
+        QVERIFY(cloth.points() == rest);
+
+        // And it wakes for a turn.
+        input.turn = 10;
+        QVERIFY(cloth.step(input, 1.0f / 240));
+    }
+
+    void capeLivesThroughLongFramesAndJumps()
+    {
+        Cloth cloth;
+        Cloth::Input input = standing();
+        cloth.reset(input);
+        // A frame half a second long, the view turned round in one go, a pose put on with no blend.
+        input.air = 40;
+        input.wind = 1;
+        cloth.step(input, 0.5f);
+        input.turn = 180;
+        cloth.step(input, 1.0f / 60);
+        RigInput rigged;
+        rigged.joints = evaluate(Pose::Sit, 0);
+        input.rig = buildRig(rigged);
+        cloth.step(input, 1.0f / 60);
+        for (int frame = 0; frame < 240; frame++)
+            cloth.step(input, 1.0f / 240);
+        for (const QVector3D& p : cloth.points())
+            QVERIFY(std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z()));
+        QVERIFY(longestThread(cloth) < Cloth::Gap * 1.04f);
+        QVERIFY(outsideTheBody(cloth, input.rig, false));
+    }
+
+    void capeRestsTheSameEveryTime()
+    {
+        // Reduced motion and the cards both show the resting drape. It is the same drape each time it is asked for.
+        RigInput rigged;
+        rigged.joints = evaluate(Pose::Crouch, 0);
+        Cloth::Input input = standing();
+        input.rig = buildRig(rigged);
+        Cloth a;
+        Cloth b;
+        a.reset(input);
+        b.reset(input);
+        QVERIFY(a.points() == b.points());
+        QVERIFY(outsideTheBody(a, input.rig, false));
+        // Turned in the room, it is still the same drape on the figure.
+        input.turn = 120;
+        b.reset(input);
+        for (int i = 0; i < Cloth::Points; i++)
+            QVERIFY((a.points()[i] - b.points()[i]).length() < 0.001f);
+    }
+
     void capeMeshIsWhole()
     {
         Cloth cloth;
         cloth.reset(standing());
         std::vector<Vertex> mesh;
-        buildCape(cloth.nodes(), QVector3D(1, 0, 0), mesh);
-        QCOMPARE(int(mesh.size()), ((Cloth::Nodes - 1) * 4 + 2) * 6);
+        buildCape(cloth.points(), mesh);
+        QCOMPARE(int(mesh.size()), CapeVertices);
         QVERIFY(woundOutward(mesh));
         for (const Vertex& v : mesh) {
-            QVERIFY(std::abs(v.position[0]) <= 5.001f);
+            QVERIFY2(std::abs(v.position[0]) <= 5.6f, qPrintable(QStringLiteral("%1 %2 %3").arg(v.position[0]).arg(v.position[1]).arg(v.position[2])));
             // Every vertex reads from inside the unwrapped cape on the sheet.
             QVERIFY(v.uv[0] >= 0 && v.uv[0] <= 22 && v.uv[1] >= 0 && v.uv[1] <= 17);
         }
     }
 
+    void capeCost()
+    {
+        RigInput rigged;
+        Cloth cloth;
+        Cloth::Input input = standing();
+        cloth.reset(input);
+        std::vector<Vertex> mesh;
+        QElapsedTimer clock;
+        clock.start();
+        for (int frame = 0; frame < 2400; frame++) {
+            rigged.joints = evaluate(Pose::Run, float(frame) / 240);
+            input.rig = buildRig(rigged);
+            input.air = rigged.joints.capeLift;
+            input.turn = float(frame) * 0.5f;
+            input.wind = 1;
+            cloth.step(input, 1.0f / 240);
+            // The mesh is made once a picture, here as at 60 frames a second.
+            if (frame % 4 == 0) {
+                mesh.clear();
+                buildCape(cloth.points(), mesh);
+            }
+        }
+        qInfo("cape: %.1f microseconds a tick, mesh included", double(clock.nsecsElapsed()) / 1000.0 / 2400.0);
+    }
     // ---- poses
 
     void poseNamesRoundTrip()

@@ -21,7 +21,9 @@ layout(std140, binding = 0) uniform buf {
     mat4 u_view;
     mat4 u_part[9];
     mat4 u_partInv[6];
-    vec4 u_boxLo[6];     // a body part's box in its own space; w is 1 while the part is shown
+    mat4 u_light;
+    mat4 u_lightClip;
+    vec4 u_boxLo[6];    // a body part's box in its own space; w is 1 while the part is shown
     vec4 u_boxHi[6];     // w is the height of the part's joint when standing
     vec4 u_key;          // direction toward the light in eye space, strength in w
     vec4 u_fill;
@@ -34,12 +36,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_glow;         // the edge of a change of skin: rgb, strength
     vec4 u_cursor[2];    // brush outline rects in texels: x0, y0, x1, y1
     vec4 u_highlight;
-    vec4 u_floorTop;
-    vec4 u_floorStep;
-    vec4 u_floorSide;
-    vec4 u_floorLine;
+    vec4 u_floor;
+    vec4 u_floorShape;
     vec4 u_shadow;
-    vec4 u_ground;
+    vec4 u_shadowMap;
 };
 
 layout(binding = 1) uniform sampler2D u_from;

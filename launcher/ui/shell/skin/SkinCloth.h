@@ -28,75 +28,92 @@
 
 namespace SkinKit {
 
-// The cape: a heavy panel of cloth hinged at the shoulders, the way the game
-// hangs one, with enough give along its length to read as cloth.
+// The cape as cloth: a sheet of points across and down, sewn to the shoulders along its top edge.
 //
-// It is the game's cape, done with more care: one sheet that reads as rigid, lifted by
-// forward speed, bobbing with the stride, swung to the side by a turn, all of it
-// heavily smoothed. Two springs carry that, damped so they arrive without a bounce.
-// On top comes only what makes it cloth and not a board: a shallow curve along its
-// length that grows as it lifts, a hem that follows a change of direction a moment
-// late, a breath of movement when standing, and the legs behind it holding it off.
-// It never flaps and never curls.
+// It lives in the room, not on the figure. The figure turning under the mouse, its shoulders
+// rolling with a stride, a change of pose: all of that moves the top edge through the room and
+// the rest of the sheet follows as heavy cloth does, a moment late, with gravity and the air
+// doing the rest. It keeps its length, it stays outside the body and above the floor, and once
+// nothing moves it it settles and goes to sleep, and then costs nothing until something does.
 //
-// It moves in steps of one fixed length whatever the frame rate, so it looks the
-// same at 60 frames a second, at 240, and with frames running free.
+// It moves in steps of one fixed length whatever the frame rate, so it looks the same at 60
+// frames a second, at 240, and with frames running free.
 class Cloth {
    public:
-    static constexpr int Nodes = 9;
-    static constexpr float Length = 16.0f;
-    static constexpr float Segment = Length / (Nodes - 1);
+    // A point every two texels: six across the ten of the cape, nine down its sixteen.
+    static constexpr int Across = 6;
+    static constexpr int Down = 9;
+    static constexpr int Points = Across * Down;
+    static constexpr float Gap = 2.0f;
+    static constexpr float Width = Gap * (Across - 1);
+    static constexpr float Length = Gap * (Down - 1);
     static constexpr float Tick = 1.0f / 240.0f;
 
     struct Input {
-        Rig rig;              // where every body part is, in the figure's space
-        bool slim = false;
-        float lift = 0;       // degrees the pose throws the cape back (speed, mostly)
-        float turnRate = 0;   // degrees per second the figure is turning in the room
-        float wind = 1;       // 0 to 1: how alive the air is. 0 once the figure has slowed to a stop.
-        bool floor = true;    // there is ground under the figure for the hem to land on
+        Rig rig;           // where every body part is, in the figure's space
+        float turn = 0;    // degrees the figure is turned in the room
+        float air = 0;     // degrees the air the figure moves through would throw a hanging cloth back
+        float buoyancy = 0;  // how much of its weight the cloth loses, 0 to 1 (under water)
+        float wind = 0;    // 0 to 1: the little moving air around a figure that is alive
+        bool floor = true;  // there is ground under the figure for the hem to land on
     };
 
-    // Puts the cape where it would come to rest for this input.
+    // Hangs the cape the way it comes to rest for this input, and stops it there.
     void reset(const Input& input);
     // Returns true while the cape is still moving.
     bool step(const Input& input, float seconds);
 
     bool started() const { return m_started; }
-    // The centre line from the neck to the hem, in the figure's space.
-    const std::array<QVector3D, Nodes>& nodes() const { return m_nodes; }
-    float angle() const { return m_angle; }
-    float sway() const { return m_sway; }
-
-    // Points along the edges of both legs, in the space the cape hangs in (the body's), as down and back
-    // from the neck. Only those the cape could touch.
-    struct Behind {
-        float down;
-        float back;
-    };
-    static std::vector<Behind> behind(const Input& input);
+    bool asleep() const { return m_asleep; }
+    // Row by row from the neck down, each row from the right shoulder to the left, in the figure's space.
+    const std::array<QVector3D, Points>& points() const { return m_shown; }
+    QVector3D point(int row, int column) const { return m_shown[row * Across + column]; }
 
    private:
-    void aim(const Input& input, float& angle, float& sway) const;
-    void shape(const Input& input);
-    bool tick(const Input& input);
+    // A body part's box, grown a little. Body parts only ever turn and move, so its own axes take a point in and out of it.
+    struct Collider {
+        QVector3D origin;
+        QVector3D axis[3];
+        QVector3D lo;
+        QVector3D hi;
+        QVector3D centre;  // in the room, with the radius of a ball the box fits in, for a quick miss
+        float reach = 0;
+        QVector3D local(const QVector3D& p) const
+        {
+            const QVector3D d = p - origin;
+            return { QVector3D::dotProduct(d, axis[0]), QVector3D::dotProduct(d, axis[1]), QVector3D::dotProduct(d, axis[2]) };
+        }
+        QVector3D room(const QVector3D& q) const { return origin + axis[0] * q.x() + axis[1] * q.y() + axis[2] * q.z(); }
+    };
 
-    std::array<QVector3D, Nodes> m_nodes;
-    float m_angle = 6;
-    float m_angleSpeed = 0;
-    float m_sway = 0;
-    float m_swaySpeed = 0;
-    float m_curl = 0;
-    float m_hem = 0;      // the sway of the bottom edge, which follows the top a moment late
+    void place(const Input& input);
+    void tick(const Input& input, bool settling);
+    void solve(int iterations);
+    void keepLength();
+    void collide(int i);
+    QVector3D pushOut(QVector3D p, const QVector3D& last, bool& touched) const;
+    void show(const Input& input);
+
+    std::array<QVector3D, Points> m_x;     // in the room
+    std::array<QVector3D, Points> m_last;  // where each point was a tick ago
+    std::array<QVector3D, Points> m_speed;
+    std::array<QVector3D, Points> m_shown;  // in the figure's space
+    std::array<QVector3D, Across> m_pins;   // where the top row is sewn on, in the room
+    std::vector<Collider> m_colliders;
+    QMatrix4x4 m_room;                       // the figure's space to the room
+    QMatrix4x4 m_shoulders;                  // the shoulders in the room, as of the last tick
+    bool m_floor = true;
     float m_owed = 0;
-    bool m_moving = false;
-    std::vector<Behind> m_behind;
     float m_clock = 0;
+    float m_air = 0;
+    int m_quiet = 0;
+    bool m_asleep = false;
     bool m_started = false;
 };
 
-// The cape's mesh along its centre line. `across` is the unit vector from the figure's right shoulder to its left.
-void buildCape(const std::array<QVector3D, Cloth::Nodes>& nodes, const QVector3D& across, std::vector<Vertex>& out);
+// The cape's mesh: the sheet one texel thick, inside, outside, both edges, the top and the hem.
+constexpr int CapeVertices = ((Cloth::Across - 1) * (Cloth::Down - 1) * 2 + (Cloth::Down - 1) * 2 + (Cloth::Across - 1) * 2) * 6;
+void buildCape(const std::array<QVector3D, Cloth::Points>& points, std::vector<Vertex>& out);
 
 // An elytra wing as a mesh in its own joint space. Folded it is the flat board the game draws.
 // As it spreads it takes a shallow curve along its length and sweeps back toward the tip, like a wing.

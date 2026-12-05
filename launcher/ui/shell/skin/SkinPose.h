@@ -54,7 +54,8 @@ struct Joints {
     float stoop = 0;     // the torso bent forward from the neck, the way the game crouches
     float drop = 0;      // and lowered by this much
     float legsBack = 0;  // the legs moved back under a stooped torso
-    float capeLift = 0;  // how far the pose alone throws the cape back
+    float capeLift = 0;  // how far back the air the figure moves through would throw a hanging cape, in degrees
+    float buoyancy = 0;  // how much of a cape's weight the water takes, 0 to 1
     float wings = 0;     // elytra, 0 folded to 1 spread
     // What the camera has to fit: height, width, and the height it looks at.
     float tall = 36.5f;

@@ -80,20 +80,15 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(QColor wingColor READ wingColor WRITE setWingColor NOTIFY elytraChanged)
     // Body parts taken off the figure, by key: head, body, rightArm, leftArm, rightLeg, leftLeg.
     Q_PROPERTY(QStringList hiddenParts READ hiddenParts WRITE setHiddenParts NOTIFY hiddenPartsChanged)
+    // Ground under the feet that reaches a little way round them, or (stage) one that runs back into the dark.
     Q_PROPERTY(bool floor MEMBER m_floor NOTIFY framingChanged)
-    // A wide, low floor in two steps instead of the small pedestal.
     Q_PROPERTY(bool stage MEMBER m_stage NOTIFY framingChanged)
-    Q_PROPERTY(qreal floorRadius MEMBER m_floorRadius NOTIFY appearanceChanged)
-    Q_PROPERTY(qreal floorInner MEMBER m_floorInner NOTIFY appearanceChanged)
-    Q_PROPERTY(QColor floorStepColor MEMBER m_floorStepColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor glowColor MEMBER m_glowColor NOTIFY appearanceChanged)
     // Pixels at the top and bottom of the item that other things sit on. The figure is framed in what is left.
     Q_PROPERTY(qreal insetTop MEMBER m_insetTop NOTIFY framingChanged)
     Q_PROPERTY(qreal insetBottom MEMBER m_insetBottom NOTIFY framingChanged)
     Q_PROPERTY(bool shadow MEMBER m_shadow NOTIFY appearanceChanged)
     Q_PROPERTY(QColor floorColor MEMBER m_floorColor NOTIFY appearanceChanged)
-    Q_PROPERTY(QColor floorSideColor MEMBER m_floorSideColor NOTIFY appearanceChanged)
-    Q_PROPERTY(QColor floorLineColor MEMBER m_floorLineColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor shadowColor MEMBER m_shadowColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor rimColor MEMBER m_rimColor NOTIFY appearanceChanged)
     Q_PROPERTY(QColor placeholderColor READ placeholderColor WRITE setPlaceholderColor NOTIFY placeholderColorChanged)
@@ -348,9 +343,7 @@ class SkinView : public QQuickRhiItem {
     QVector2D m_lookSpeed;
 
     mutable SkinKit::Cloth m_cloth;
-    float m_turnRate = 0;
     float m_owed = 0;
-    float m_turnWas = 0;
     SkinKit::Cloth::Input clothInput() const;
     float lowPitch() const;
     mutable SkinKit::Rig m_rig;
@@ -381,17 +374,12 @@ class SkinView : public QQuickRhiItem {
     int m_framesDrawn = 0;
     bool m_floor = false;
     bool m_stage = false;
-    qreal m_floorRadius = 12.5;
-    qreal m_floorInner = 10.8;
     qreal m_insetTop = 0;
     qreal m_insetBottom = 0;
-    QColor m_floorStepColor = QColor(0x15, 0x12, 0x1e);
     QColor m_glowColor = QColor(255, 255, 255, 200);
     bool m_shadow = true;
     bool m_grid = false;
     QColor m_floorColor = QColor(0x1b, 0x17, 0x26);
-    QColor m_floorSideColor = QColor(0x13, 0x10, 0x1b);
-    QColor m_floorLineColor = QColor(255, 255, 255, 24);
     QColor m_shadowColor = QColor(0, 0, 0, 150);
     QColor m_rimColor = QColor(210, 200, 255);
     QColor m_placeholderColor = QColor(0, 0, 0, 0);
