@@ -27,6 +27,8 @@ Item {
     signal favoriteToggled()
 
     readonly property bool loading: wearState === "loading"
+    // Nothing on the stage that arms, a cape or layers could apply to.
+    readonly property bool bare: skin === null && !loading && wearState !== "unsaved"
     readonly property int pad: 16
     readonly property int labelWidth: 62
     readonly property string heading: {
@@ -36,7 +38,7 @@ Item {
             return qsTr("Your current skin")
         if (wearState === "signedOut")
             return qsTr("No account signed in")
-        return qsTr("Nothing to show yet")
+        return qsTr("The stage is empty")
     }
     readonly property string caption: {
         if (skin) {
@@ -54,8 +56,8 @@ Item {
         if (wearState === "unsaved")
             return qsTr("On your account, not in your wardrobe")
         if (wearState === "signedOut")
-            return qsTr("Sign in to see and change your skin")
-        return qsTr("Add a skin to get started")
+            return qsTr("Sign in to wear skins and capes")
+        return qsTr("Bring a skin in and it stands here")
     }
     readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
     readonly property alias capes: capeList
@@ -77,38 +79,32 @@ Item {
         width: parent.width - details.pad * 2
         spacing: details.compact ? 8 : 10
 
+        // The name is the loudest thing beside the stage, in the display face. What it is and
+        // when it was worn sits under it across the whole width, so it never has to be cut.
         Item {
             width: parent.width
-            height: 40
+            height: details.compact ? 32 : 38
 
-            Column {
-                id: names
+            Label {
+                id: nameLabel
+                objectName: "detailsName"
                 anchors.left: parent.left
-                anchors.right: actions.left
-                anchors.rightMargin: 10
+                anchors.right: actions.visible ? actions.left : parent.right
+                anchors.rightMargin: actions.visible ? 10 : 0
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
                 visible: !details.loading
-
-                Label {
-                    width: parent.width
-                    text: details.heading
-                    role: "title"
-                }
-                Label {
-                    width: parent.width
-                    text: details.caption
-                    role: "meta"
-                    color: Theme.textDim
-                }
+                text: details.heading
+                role: "display"
+                font.pixelSize: details.compact ? 22 : 27
+                // A long name steps down a size before it is cut.
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 18
             }
-            Column {
+            Skeleton {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 7
+                width: 150
+                height: 18
                 visible: details.loading
-
-                Skeleton { width: 150; height: 14 }
-                Skeleton { width: 210; height: 10 }
             }
 
             Row {
@@ -142,14 +138,33 @@ Item {
             }
         }
 
+        Label {
+            objectName: "detailsCaption"
+            width: parent.width
+            visible: !details.loading
+            topPadding: -4
+            text: details.caption
+            role: "meta"
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+        }
+        Skeleton {
+            visible: details.loading
+            width: 210
+            height: 10
+        }
+
         Rectangle {
             width: parent.width
             height: 1
+            visible: !details.bare
             color: Theme.line
         }
 
         Item {
             width: parent.width
+            visible: !details.bare
             height: Theme.controlHeight
 
             Label {
@@ -177,6 +192,7 @@ Item {
 
         Item {
             width: parent.width
+            visible: !details.bare
             height: details.canPickCape ? capeList.height : Theme.controlHeight
 
             Label {
@@ -218,7 +234,7 @@ Item {
         Item {
             width: parent.width
             height: Theme.controlHeightSm
-            visible: details.stage !== null && !details.compact
+            visible: details.stage !== null && !details.compact && !details.bare
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -256,6 +272,8 @@ Item {
         Item {
             id: slot
             width: parent.width
+            // Bare and signed in, the ways to bring a skin in are right under this panel.
+            visible: details.wearState !== "none"
             height: 44
 
             Button {
@@ -404,13 +422,6 @@ Item {
                 radius: Theme.radius
             }
 
-            Label {
-                anchors.centerIn: parent
-                visible: details.wearState === "none"
-                text: qsTr("Add a skin and it shows up on the stage")
-                role: "small"
-                color: Theme.textDim
-            }
         }
     }
 }

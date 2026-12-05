@@ -163,6 +163,8 @@ class Library : public ItemSource {
     void loadedChanged();
     void looksChanged();
     void trashWorksChanged();
+    // An instance is about to start; the wardrobe puts on the outfit tied to it.
+    void launchStarting(const QString& instanceId, const QString& accountId, bool offline);
 
    private:
     struct Leaving;
