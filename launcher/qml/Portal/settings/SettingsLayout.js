@@ -23,5 +23,7 @@ function columnX(width) {
 }
 
 function columnWidth(width) {
-    return Math.max(300, Math.min(760, width - columnX(width) - gutter))
+    // The column grows with a wide window, but never so far that a row's name and its control drift apart.
+    var cap = Math.max(760, Math.min(980, Math.round(width * 0.6)))
+    return Math.max(300, Math.min(cap, width - columnX(width) - gutter))
 }

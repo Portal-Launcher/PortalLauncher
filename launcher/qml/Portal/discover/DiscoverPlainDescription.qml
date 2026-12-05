@@ -19,8 +19,9 @@ Flickable {
     signal projectRequested(string projectId)
 
     readonly property bool sideBySide: showSide
-    readonly property real sideWidth: 268
-    readonly property real columnCap: width >= 1500 ? 840 : 720
+    // A wide window gives both columns more, and the facts keep to the right edge, under the install button.
+    readonly property real sideWidth: width >= 1500 ? 360 : 268
+    readonly property real columnCap: width >= 1500 ? 1040 : 720
     readonly property real mainWidth: sideBySide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap + 120, width - gutter * 2)
     readonly property var blocks: project ? Util.blocks(project.description) : []
     readonly property string sheet: "<style>"
@@ -171,7 +172,7 @@ Flickable {
     DiscoverProjectSide {
         id: side
         visible: desc.sideBySide
-        x: desc.gutter + desc.mainWidth + 28
+        x: Math.max(desc.gutter + desc.mainWidth + 28, desc.width - desc.gutter - desc.sideWidth)
         y: 4
         width: desc.sideWidth
         hit: desc.hit
