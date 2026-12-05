@@ -21,7 +21,7 @@ Item {
     readonly property var prefs: host.detail.settings
     readonly property var parts: prefs.components
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
-    readonly property real column: Math.min(host.usable, 780)
+    readonly property real column: Math.min(host.usable, 980)
     readonly property bool busy: inst !== null && (inst.running || inst.launching)
 
     // Rows find the tab by this, and through it the settings and the undo.
