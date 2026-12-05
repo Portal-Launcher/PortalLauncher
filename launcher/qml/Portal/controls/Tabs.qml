@@ -74,7 +74,11 @@ Item {
                     anchors.topMargin: 4
                     anchors.bottomMargin: 6
                     radius: Theme.radiusSm
-                    color: tab.hovered && !tab.selected ? Theme.raised : "transparent"
+                    color: tab.selected ? "transparent" : tab.down ? Theme.hover : tab.hovered ? Theme.raised : "transparent"
+
+                    Behavior on color {
+                        ColorAnimation { duration: Theme.fast }
+                    }
 
                     FocusRing {
                         visible: tab.visualFocus

@@ -1127,7 +1127,7 @@ FocusScope {
             offset.y: 12
             radius: bulkPanel.radius
             blur: 34
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.2)
+            color: Theme.shadow
         }
         Rectangle {
             id: bulkPanel

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
@@ -60,7 +59,7 @@ SetupStep {
 
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
-        scale: down ? 0.985 : 1
+        scale: down ? Theme.pressScaleLarge : 1
         Keys.onReturnPressed: clicked()
         Keys.onEnterPressed: clicked()
 
@@ -70,27 +69,8 @@ SetupStep {
             NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
         }
 
-        transform: Translate {
-            y: choice.hovered ? -3 : 0
-            Behavior on y {
-                NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-            }
-        }
-
+        // A card answers a hover with a step of tone, as every card does; it does not lift.
         background: Item {
-            RectangularShadow {
-                anchors.fill: plate
-                offset.y: 12
-                radius: plate.radius
-                blur: 30
-                color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.18)
-                opacity: choice.hovered ? 1 : 0
-                visible: opacity > 0
-
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.normal }
-                }
-            }
             Rectangle {
                 id: plate
                 anchors.fill: parent
@@ -154,11 +134,11 @@ SetupStep {
                 source: Setup.vanillaCover
                 pixelated: true
                 decodeSize: Qt.size(384, 216)
-                zoom: vanilla.hovered ? 1.06 : 1
+                zoom: vanilla.hovered ? Theme.artZoom : 1
                 scrim: 0.2
 
                 Behavior on zoom {
-                    NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
             }
             Rectangle {
@@ -289,7 +269,7 @@ SetupStep {
                             height: art.height + 6 + tileName.height + 3 + tileMeta.height + 2
                             hoverEnabled: true
                             focusPolicy: Qt.StrongFocus
-                            scale: down ? 0.97 : 1
+                            scale: down ? Theme.pressScale : 1
                             onClicked: Setup.createFirst(modelData.packId)
                             Keys.onReturnPressed: clicked()
                             Keys.onEnterPressed: clicked()
@@ -318,11 +298,11 @@ SetupStep {
                                     radius: Theme.radius
                                     source: tile.modelData.cover
                                     decodeSize: Qt.size(384, 216)
-                                    zoom: tile.hovered ? 1.08 : 1
+                                    zoom: tile.hovered ? Theme.artZoom : 1
                                     scrim: tile.hovered ? 0.5 : 0.1
 
                                     Behavior on zoom {
-                                        NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                                        NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                                     }
                                     Behavior on scrim {
                                         NumberAnimation { duration: Theme.normal }
@@ -341,7 +321,7 @@ SetupStep {
                                     anchors.bottom: art.bottom
                                     anchors.margins: 6
                                     text: Units.downloads(tile.modelData.downloads)
-                                    tone: "#ffffff"
+                                    tone: Theme.onArt
                                     iconName: "download"
                                 }
                                 Label {
@@ -402,11 +382,11 @@ SetupStep {
                 source: Setup.ownCover
                 pixelated: true
                 decodeSize: Qt.size(384, 216)
-                zoom: own.hovered ? 1.06 : 1
+                zoom: own.hovered ? Theme.artZoom : 1
                 scrim: own.hovered ? 0.3 : 0.5
 
                 Behavior on zoom {
-                    NumberAnimation { duration: Theme.slow * 1.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
                 Behavior on scrim {
                     NumberAnimation { duration: Theme.normal }

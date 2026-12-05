@@ -557,15 +557,15 @@ Item {
         // Rows travel to their new place when someone's status changes.
         move: Transition {
             enabled: view.settled
-            NumberAnimation { properties: "y"; duration: Theme.slow * 1.4; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         moveDisplaced: Transition {
             enabled: view.settled
-            NumberAnimation { properties: "y"; duration: Theme.slow * 1.4; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         add: Transition {
             enabled: view.settled
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.slow }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
         }
         addDisplaced: Transition {
             enabled: view.settled

@@ -81,8 +81,8 @@ Item {
             SequentialAnimation {
                 id: flash
                 NumberAnimation { target: wash; property: "opacity"; to: 1; duration: Theme.fast }
-                PauseAnimation { duration: 500 }
-                NumberAnimation { target: wash; property: "opacity"; to: 0; duration: 700; easing.type: Easing.OutCubic }
+                PauseAnimation { duration: Theme.markHold }
+                NumberAnimation { target: wash; property: "opacity"; to: 0; duration: Theme.markFade; easing.type: Easing.OutCubic }
             }
         }
 

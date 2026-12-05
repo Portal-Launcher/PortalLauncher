@@ -47,7 +47,7 @@ WheelHandler {
         target: wheel.flickable
         property: "contentY"
         velocity: -1
-        duration: 240
+        duration: Theme.wheel
         easing.type: Easing.OutCubic
     }
 

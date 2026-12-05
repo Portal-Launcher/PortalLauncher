@@ -583,7 +583,7 @@ FocusScope {
             id: jump
             target: scroller
             property: "contentY"
-            duration: Theme.slow * 1.5
+            duration: Theme.glide
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.emphasized
             onStopped: {
@@ -598,7 +598,7 @@ FocusScope {
             property: "jumpT"
             from: 0
             to: 1
-            duration: Theme.slow * 1.5
+            duration: Theme.glide
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.emphasized
             onFinished: {

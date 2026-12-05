@@ -77,15 +77,8 @@ T.Popup {
 
     onOpened: filter.forceActiveFocus()
 
-    enter: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fast }
-            NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Theme.instant }
-    }
+    enter: PopupEnter {}
+    exit: PopupExit {}
 
     background: Item {
         RectangularShadow {

@@ -765,7 +765,7 @@ Item {
             width: card ? card.item.width : page.cardWidth,
             height: card ? card.item.height : page.cardHeight,
             data: {
-                name: item.name, icon: item.icon, cover: item.cover, coverColor: Qt.rgba(tint.r, tint.g, tint.b, tint.a), mcVersion: item.mcVersion,
+                name: item.name, icon: item.icon, cover: item.cover, coverColor: Theme.alpha(tint, tint.a), mcVersion: item.mcVersion,
                 loader: item.loader, versionKnown: item.versionKnown, needsAttention: false, running: false, launching: false,
                 updateCount: 0, shareRole: "", pinned: false, lastPlayed: item.lastPlayed, stage: "", progress: 0, playtime: item.playtime
             }

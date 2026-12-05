@@ -520,14 +520,14 @@ FocusScope {
                         Accessible.name: modelData.tip
 
                         background: Rectangle {
-                            color: windowButton.modelData.act === "close" ? (windowButton.down ? "#b3202e" : windowButton.hovered ? "#e5283a" : "transparent") : windowButton.down ? Theme.pressed : windowButton.hovered ? Theme.hover : "transparent"
+                            color: windowButton.modelData.act === "close" ? (windowButton.down ? Theme.closeDown : windowButton.hovered ? Theme.closeHover : "transparent") : windowButton.down ? Theme.pressed : windowButton.hovered ? Theme.hover : "transparent"
                         }
                         contentItem: Item {
                             Icon {
                                 anchors.centerIn: parent
                                 name: windowButton.modelData.icon
                                 size: windowButton.modelData.act === "max" ? 11 : 15
-                                color: windowButton.hovered ? (windowButton.modelData.act === "close" ? "#ffffff" : Theme.text) : Theme.textMuted
+                                color: windowButton.hovered ? (windowButton.modelData.act === "close" ? Theme.onArt : Theme.text) : Theme.textMuted
                             }
                         }
                         onClicked: {

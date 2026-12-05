@@ -65,7 +65,7 @@ Column {
                     height: 32
                     hoverEnabled: true
                     focusPolicy: Qt.StrongFocus
-                    scale: down ? 0.92 : hovered ? 1.08 : 1
+                    scale: down ? Theme.pressScaleSmall : 1
                     onClicked: choices.setAccent(modelData.color)
 
                     Accessible.role: Accessible.RadioButton
