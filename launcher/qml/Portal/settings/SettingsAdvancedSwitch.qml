@@ -64,7 +64,7 @@ T.AbstractButton {
 
             Label {
                 width: parent.width - knob.width - 10
-                text: qsTr("Advanced settings")
+                text: control.width < 200 ? qsTr("Advanced") : qsTr("Advanced settings")
                 role: "strong"
                 color: SettingsUi.advanced || control.hovered ? Theme.text : Theme.textMuted
             }

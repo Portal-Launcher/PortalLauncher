@@ -475,7 +475,8 @@ FocusScope {
         x: page.gutter
         y: 86
         width: page.railWidth
-        placeholderText: qsTr("Search settings")
+        // The narrow rail has no room for both words and the shortcut.
+        placeholderText: Layout.narrow(page.width) ? qsTr("Search") : qsTr("Search settings")
         hint: "Ctrl F"
         onTextChanged: {
             page.ensureIndex()
