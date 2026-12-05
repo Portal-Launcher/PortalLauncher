@@ -789,10 +789,11 @@ Item {
                 Rectangle {
                     id: markBar
                     objectName: "markBar"
-                    // As wide as the panels above and below it; only a little taller than the row it covers.
-                    anchors.fill: parent
-                    anchors.topMargin: -4
-                    anchors.bottomMargin: -4
+                    // As wide as the panels above and below it, and over the first row only: on two
+                    // rows the filter stays usable under it, and a bar twice as tall said nothing more.
+                    y: -4
+                    width: parent.width
+                    height: Theme.controlHeight + 8
                     visible: page.markedCount > 0 && page.tab === "skins"
                     radius: Theme.radius
                     color: Theme.raised
@@ -947,10 +948,10 @@ Item {
                     interactive: contentHeight > height
 
                     readonly property var ways: [
-                        { key: "file", icon: "file-image", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one anywhere on this page"), hint: "" },
-                        { key: "player", icon: "user-search", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by their name"), hint: "" },
-                        { key: "paste", icon: "clipboard-paste", title: qsTr("Paste"), detail: qsTr("A skin picture, a link to one, or a name"), hint: "Ctrl V" },
-                        { key: "launchers", icon: "import", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep on this PC"), hint: "" }
+                        { key: "file", icon: "file-image", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
+                        { key: "player", icon: "user-search", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
+                        { key: "paste", icon: "clipboard-paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "Ctrl V" },
+                        { key: "launchers", icon: "import", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
                     ]
 
                     function take(key) {
@@ -997,7 +998,7 @@ Item {
 
                                 objectName: "way-" + modelData.key
                                 width: waysColumn.width
-                                height: 58
+                                height: Math.max(58, wayWords.implicitHeight + 22)
                                 radius: Theme.radiusLg
                                 color: wayHover.hovered ? Theme.raised : Theme.surface
                                 border.width: 1
@@ -1041,6 +1042,7 @@ Item {
                                     }
                                 }
                                 Column {
+                                    id: wayWords
                                     anchors.left: wayTile.right
                                     anchors.leftMargin: 12
                                     anchors.right: wayHint.left
@@ -1059,6 +1061,9 @@ Item {
                                         text: way.modelData.detail
                                         role: "small"
                                         color: Theme.textDim
+                                        // A narrow window takes a second line rather than a cut one.
+                                        wrapMode: Text.WordWrap
+                                        elide: Text.ElideNone
                                     }
                                 }
                                 Label {

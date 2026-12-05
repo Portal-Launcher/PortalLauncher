@@ -21,6 +21,8 @@ Dialog {
     subtitle: qsTr("Press Play on one of these instances and Portal puts this outfit on first. It stays on afterwards.")
 
     function show(o) {
+        if (!o)
+            return
         outfit = o
         const next = {}
         for (const id of o.instanceIds)

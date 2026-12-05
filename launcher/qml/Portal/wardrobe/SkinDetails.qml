@@ -38,7 +38,7 @@ Item {
             return qsTr("Your current skin")
         if (wearState === "signedOut")
             return qsTr("No account signed in")
-        return qsTr("Nothing to show yet")
+        return qsTr("The stage is empty")
     }
     readonly property string caption: {
         if (skin) {
