@@ -11,6 +11,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "wardrobe/LaunchOutfit.h"
 #include "wardrobe/OutfitStore.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
@@ -574,6 +575,85 @@ class WardrobeTest : public QObject {
         QVERIFY(Wardrobe::LiveWear::explain(503, fallback).contains("not working"));
         QCOMPARE(Wardrobe::LiveWear::explain(0, fallback), fallback);
         QCOMPARE(Wardrobe::LiveWear::explain(418, fallback), fallback);
+    }
+
+    // A cape file is the size of an old skin, so the size alone let one in as a floating hood.
+    void aCapeIsNotTakenForASkin()
+    {
+        QTemporaryDir dir;
+        QImage cape(64, 32, QImage::Format_ARGB32);
+        cape.fill(Qt::transparent);
+        for (int y = 0; y < 17; y++)
+            for (int x = 0; x < 22; x++)
+                cape.setPixel(x, y, qRgb(140, 30, 30));
+        // Its wings reach a little lower than the cape.
+        for (int y = 0; y < 22; y++)
+            for (int x = 22; x < 46; x++)
+                cape.setPixel(x, y, qRgb(90, 90, 90));
+        QVERIFY(!Wardrobe::hasBody(cape));
+        QVERIFY(Wardrobe::bodyProblem(cape).contains("cape"));
+        const QString capePath = dir.filePath("ember.png");
+        QVERIFY(cape.save(capePath, "PNG"));
+        const Wardrobe::Check fromFile = Wardrobe::checkFile(capePath);
+        QVERIFY(!fromFile.ok);
+        QVERIFY(fromFile.message.contains("cape"));
+        QVERIFY(!Wardrobe::checkData(readAll(capePath)).ok);
+
+        // One pixel of leg is enough to be a skin, in either layout.
+        QImage legacy = cape.copy();
+        legacy.setPixel(5, 28, qRgb(20, 20, 120));
+        QVERIFY(Wardrobe::hasBody(legacy));
+        QVERIFY(Wardrobe::bodyProblem(legacy).isEmpty());
+        QVERIFY(Wardrobe::hasBody(skinPicture(64, 64, qRgb(10, 120, 40))));
+        const QString skinPath = dir.filePath("skin.png");
+        QVERIFY(skinPicture(64, 64, qRgb(10, 120, 40)).save(skinPath, "PNG"));
+        QVERIFY(Wardrobe::checkFile(skinPath).ok);
+
+        // A see-through sheet is no skin either, and is not called a cape.
+        QImage empty(64, 64, QImage::Format_ARGB32);
+        empty.fill(Qt::transparent);
+        QVERIFY(!Wardrobe::hasBody(empty));
+        QVERIFY(!Wardrobe::bodyProblem(empty).contains("cape"));
+    }
+
+    void anOutfitGoesOnOnlyForALaunchThatPlaysAsTheDressedAccount()
+    {
+        using Wardrobe::LaunchWear;
+        Wardrobe::LaunchFacts ready;
+        ready.hasOutfit = true;
+        ready.skinSaved = true;
+        ready.signedIn = true;
+        ready.launchProfile = "abc";
+        ready.wardrobeProfile = "abc";
+        QCOMPARE(Wardrobe::decideLaunchWear(ready), LaunchWear::Wear);
+
+        auto with = [&ready](auto change) {
+            Wardrobe::LaunchFacts facts = ready;
+            change(facts);
+            return Wardrobe::decideLaunchWear(facts);
+        };
+        QCOMPARE(with([](auto& f) { f.hasOutfit = false; }), LaunchWear::NoOutfit);
+        QCOMPARE(with([](auto& f) { f.offline = true; }), LaunchWear::Offline);
+        QCOMPARE(with([](auto& f) { f.signedIn = false; }), LaunchWear::SignedOut);
+        QCOMPARE(with([](auto& f) { f.wardrobeProfile.clear(); }), LaunchWear::SignedOut);
+        QCOMPARE(with([](auto& f) { f.launchProfile = "other"; }), LaunchWear::OtherAccount);
+        // A launch that will ask which account is not assumed to be this one.
+        QCOMPARE(with([](auto& f) { f.launchProfile.clear(); }), LaunchWear::OtherAccount);
+        QCOMPARE(with([](auto& f) { f.reading = true; f.skinSaved = false; }), LaunchWear::Wait);
+        QCOMPARE(with([](auto& f) { f.skinSaved = false; }), LaunchWear::SkinGone);
+        QCOMPARE(with([](auto& f) { f.busy = true; }), LaunchWear::Busy);
+        // Offline wins over everything else: nothing is said for a launch whose skin nobody sees.
+        QCOMPARE(with([](auto& f) { f.offline = true; f.launchProfile = "other"; f.busy = true; }), LaunchWear::Offline);
+    }
+
+    void aLaunchPlaysAsTheAccountTheLauncherWouldPick()
+    {
+        QCOMPARE(Wardrobe::launchProfile("named", "own", true, "default"), QString("named"));
+        QCOMPARE(Wardrobe::launchProfile("", "own", true, "default"), QString("own"));
+        // The instance's own account was signed out, so the default plays.
+        QCOMPARE(Wardrobe::launchProfile("", "own", false, "default"), QString("default"));
+        QCOMPARE(Wardrobe::launchProfile("", "", false, "default"), QString("default"));
+        QCOMPARE(Wardrobe::launchProfile("", "", false, ""), QString());
     }
 };
 

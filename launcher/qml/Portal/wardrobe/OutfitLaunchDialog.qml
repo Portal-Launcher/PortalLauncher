@@ -37,7 +37,17 @@ Dialog {
     }
 
     function confirm() {
-        Wardrobe.assignOutfit(outfit.outfitId, Object.keys(chosen).filter(k => chosen[k]))
+        const ids = Object.keys(chosen).filter(k => chosen[k])
+        const before = outfit.instanceIds.length
+        Wardrobe.assignOutfit(outfit.outfitId, ids)
+        if (ids.length > 0) {
+            const first = Library.byId(ids[0])
+            const where = ids.length === 1 && first ? first.name : qsTr("%1 instances").arg(ids.length)
+            App.toast("success", qsTr("%1 goes on with %2").arg(outfit.name).arg(where),
+                      qsTr("Press Play there and Portal puts it on your account first."))
+        } else if (before > 0) {
+            App.toast("info", qsTr("%1 is no longer tied to an instance").arg(outfit.name), "")
+        }
         close()
     }
 

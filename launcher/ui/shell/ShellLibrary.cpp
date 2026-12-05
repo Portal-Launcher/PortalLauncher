@@ -599,6 +599,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
     if (!APPLICATION->launch(item->instance(), offline ? LaunchMode::Offline : LaunchMode::Normal, join, account,
                              target.value(QStringLiteral("offlineName")).toString()))
         item->markLaunchOver();
+    else
+        emit launchStarting(item->instanceId(), accountId, offline);
 }
 
 void Library::stop(QObject* object)

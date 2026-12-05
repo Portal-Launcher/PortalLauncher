@@ -190,6 +190,11 @@ bool Window::load()
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
     LibraryView::setSource(m_library);
+    // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
+    connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
+        if (WardrobeBackend* wardrobe = this->wardrobe())
+            wardrobe->wearForLaunch(instanceId, accountId, offline);
+    });
     s_active = this;
 #ifdef Q_OS_WIN
     m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());
