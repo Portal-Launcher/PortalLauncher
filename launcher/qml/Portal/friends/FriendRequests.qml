@@ -2,20 +2,25 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
+import "../Format.js" as Format
 
-// Friend requests waiting for an answer, and the ones you sent. Laid out like
-// the friend rows below it (same plate, same avatar, same right edge for the
-// buttons) so the page reads as one list.
+// Friend requests waiting for an answer, and the ones you sent. They sit with
+// the other things that wait on you, beside the list, so a pile of them never
+// pushes who is in game off the first screen. A few show; the rest unfold.
 Column {
     id: block
 
     // The request whose Accept is violet, when nothing else on the page matters more.
     property string primaryId: ""
+    // How many rows show before "Show all".
+    property int limit: 3
+    property bool expanded: false
 
     readonly property int total: Friends.requests.length + Friends.outgoing.length
-    // Known from the counts, so a list that holds this as its header does not
-    // start scrolled past it while the rows are still being laid out.
-    readonly property real wanted: total > 0 ? 40 + total * 56 : 0
+    readonly property var rows: {
+        const all = Friends.requests.map(r => ({ incoming: true, person: r })).concat(Friends.outgoing.map(r => ({ incoming: false, person: r })))
+        return expanded || all.length <= limit + 1 ? all : all.slice(0, limit)
+    }
 
     visible: total > 0
     spacing: 0
@@ -82,70 +87,86 @@ Column {
         }
     }
 
-    FriendSectionHeader {
+    Item {
         width: parent.width
-        title: qsTr("Requests")
-        count: block.total
-        foldable: false
-        glyph: "user-plus"
+        height: 34
+
+        Row {
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 5
+            spacing: 8
+
+            Label {
+                text: Friends.requests.length > 0 ? qsTr("Friend requests") : qsTr("Requests you sent")
+                role: "title"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: block.total
+                role: "small"
+                tabular: true
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
     }
 
     Repeater {
-        model: Friends.requests
+        model: block.rows
 
         Line {
-            id: incoming
+            id: request
 
             required property var modelData
+            readonly property var person: modelData.person
 
-            name: modelData.name
-            avatar: String(modelData.avatar)
-            status: qsTr("Wants to be friends, sent %1").arg(Social.ago(modelData.sentAt))
+            name: person.name
+            avatar: String(person.avatar)
+            // Short, so the name and both buttons fit the narrow column.
+            status: modelData.incoming ? qsTr("Asked %1").arg(Social.ago(person.sentAt)) : qsTr("You asked %1").arg(Social.ago(person.sentAt))
+            statusColor: modelData.incoming ? Theme.textMuted : Theme.textDim
+            quiet: !modelData.incoming
 
             Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1 wants to be friends").arg(modelData.name)
+            Accessible.name: modelData.incoming ? qsTr("%1 wants to be friends").arg(person.name) : qsTr("Request sent to %1").arg(person.name)
 
             Button {
+                visible: request.modelData.incoming
                 size: "sm"
                 variant: "ghost"
                 text: qsTr("Decline")
-                Accessible.name: qsTr("Decline %1").arg(incoming.modelData.name)
-                onClicked: Friends.decline(incoming.modelData.userId)
+                Accessible.name: qsTr("Decline %1").arg(request.person.name)
+                onClicked: Friends.decline(request.person.userId)
             }
             Button {
-                objectName: "requestAccept-" + incoming.modelData.userId
+                visible: request.modelData.incoming
+                objectName: "requestAccept-" + request.person.userId
                 size: "sm"
-                variant: block.primaryId === incoming.modelData.userId ? "primary" : "secondary"
+                variant: block.primaryId === request.person.userId ? "primary" : "secondary"
                 text: qsTr("Accept")
-                Accessible.name: qsTr("Accept %1").arg(incoming.modelData.name)
-                onClicked: Friends.accept(incoming.modelData.userId)
+                Accessible.name: qsTr("Accept %1").arg(request.person.name)
+                onClicked: Friends.accept(request.person.userId)
+            }
+            Button {
+                visible: !request.modelData.incoming
+                objectName: "requestCancel-" + request.person.userId
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Cancel")
+                Accessible.name: qsTr("Cancel request to %1").arg(request.person.name)
+                onClicked: Friends.cancelRequest(request.person.userId)
             }
         }
     }
 
-    Repeater {
-        model: Friends.outgoing
-
-        Line {
-            id: sent
-
-            required property var modelData
-
-            name: modelData.name
-            avatar: String(modelData.avatar)
-            status: qsTr("You asked %1. Waiting for an answer.").arg(Social.ago(modelData.sentAt))
-            statusColor: Theme.textDim
-            quiet: true
-
-            Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("Request sent to %1").arg(modelData.name)
-
-            Button {
-                size: "sm"
-                text: qsTr("Cancel")
-                Accessible.name: qsTr("Cancel request to %1").arg(sent.modelData.name)
-                onClicked: Friends.cancelRequest(sent.modelData.userId)
-            }
-        }
+    Button {
+        objectName: "requestsMore"
+        visible: block.total > block.limit + 1
+        x: 4
+        size: "sm"
+        variant: "ghost"
+        trailingIconName: block.expanded ? "chevron-up" : "chevron-down"
+        text: block.expanded ? qsTr("Show fewer") : Format.count(block.total - block.rows.length, qsTr("Show 1 more"), qsTr("Show %1 more"))
+        onClicked: block.expanded = !block.expanded
     }
 }

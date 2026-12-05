@@ -14,8 +14,14 @@ Item {
 
     readonly property int gutter: 28
     readonly property real usable: Math.max(200, width - gutter * 2)
-    readonly property real railWidth: Math.round(Math.max(288, Math.min(400, usable * 0.36)))
-    readonly property real listWidth: usable - railWidth - 28
+    // On a wide window the packs column grows a little and the list stops growing:
+    // a friend's name and their Join should stay within one glance of each other.
+    readonly property real railBase: Math.round(Math.max(288, Math.min(400, usable * 0.36)))
+    readonly property real listWidth: Math.min(usable - railBase - 28, 940)
+    readonly property real railWidth: Math.min(600, usable - listWidth - 28)
+    // Where the right column starts, and where the page's content ends.
+    readonly property real railX: gutter + listWidth + 28
+    readonly property real contentRight: railX + railWidth
     readonly property bool hasFriends: Friends.count > 0
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
@@ -75,6 +81,8 @@ Item {
                 addPopup.open()
             else
                 lonelyForm.focusField()
+        } else if (a.invite === true) {
+            inviteLink.focusField()
         } else if (a.userId !== undefined) {
             landOn(String(a.userId), true)
         }
@@ -436,7 +444,7 @@ Item {
             id: accountButton
             objectName: "modrinthAccount"
             visible: Friends.signedIn
-            x: page.width - page.gutter - width
+            x: page.contentRight - width
             y: 28
             variant: "ghost"
             text: Friends.me.name
@@ -545,17 +553,6 @@ Item {
         }
 
         ScrollBar.vertical: ScrollBar {}
-
-        header: Item {
-            width: list.width
-            height: requests.wanted
-
-            FriendRequests {
-                id: requests
-                width: parent.width
-                primaryId: page.requestPrimary
-            }
-        }
 
         // Rows travel to their new place when someone's status changes.
         move: Transition {
@@ -755,21 +752,14 @@ Item {
     Item {
         id: lonely
         visible: Friends.signedIn && !page.hasFriends
-        // The same box as the list, so waiting requests sit exactly where friends would.
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: page.listWidth + 20
 
-        FriendRequests {
-            id: lonelyRequests
-            width: parent.width
-            primaryId: page.requestPrimary
-        }
-
         // The picture needs room; a short window gets the plain icon.
         EmptyState {
-            anchors.top: lonelyRequests.visible ? lonelyRequests.bottom : parent.top
+            anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: parent.width
             scene: height >= 430 ? Qt.resolvedUrl("scene-nofriends.png") : ""
@@ -796,7 +786,7 @@ Item {
         id: rail
         objectName: "packRail"
         visible: Friends.signedIn
-        anchors.right: parent.right
+        x: page.railX
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: page.railWidth + page.gutter
@@ -820,6 +810,14 @@ Item {
             width: page.railWidth
             spacing: 10
 
+            // A link a friend sent over chat comes in here and lands just below, with the other invites.
+            InviteLinkField {
+                id: inviteLink
+                width: railColumn.width
+                onOpenRequested: id => page.navigate("instance", { id: id })
+                onFound: rail.contentY = 0
+            }
+
             Repeater {
                 model: Friends.invites
 
@@ -830,6 +828,11 @@ Item {
                     primary: page.primaryKey === "invite:" + modelData.inviteId
                     onOpenRequested: id => page.navigate("instance", { id: id })
                 }
+            }
+
+            FriendRequests {
+                width: railColumn.width
+                primaryId: page.requestPrimary
             }
 
             Item {

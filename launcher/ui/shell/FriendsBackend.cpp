@@ -25,6 +25,7 @@
 
 #include "FriendsBusts.h"
 #include "FriendsJoin.h"
+#include "FriendsLinks.h"
 #include "FriendsManifest.h"
 #include "FriendsPackInvite.h"
 #include "FriendsSharing.h"
@@ -832,13 +833,7 @@ void Friends::add(const QString& typed)
     m_api->addFriend(this, name, [this, name](const Response& res) {
         m_adding = false;
         emit addingChanged();
-        QString outcome = QStringLiteral("sent");
-        if (res.status == 404)
-            outcome = QStringLiteral("notFound");
-        else if (res.status == 401)
-            outcome = QStringLiteral("offline");
-        else if (!res.ok)
-            outcome = QStringLiteral("offline");
+        const QString outcome = FriendsLinks::requestOutcome(res.ok, res.status);
         if (res.status == 401)
             handleUnauthorized();
         if (res.ok)
@@ -861,21 +856,27 @@ void Friends::accept(const QString& userId)
     m_api->addFriend(this, userId, [this, name](const Response& res) {
         if (!res.ok)
             toast(QStringLiteral("error"), tr("Could not accept %1").arg(name.isEmpty() ? tr("the request") : name), tr("Check your connection and try again."));
+        else
+            toast(QStringLiteral("success"), name.isEmpty() ? tr("You have a new friend") : tr("You and %1 are friends").arg(name),
+                  tr("You see each other online from now on."));
         refresh();
     });
 }
 
 void Friends::decline(const QString& userId)
 {
+    const QString name = m_users.value(userId).username;
     const auto before = m_entries.size();
     m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.incoming; });
     if (m_entries.size() == before)
         return;
     ++m_generation;
     rebuildPeople();
-    m_api->removeFriend(this, userId, [this](const Response& res) {
+    m_api->removeFriend(this, userId, [this, name](const Response& res) {
         if (!res.ok)
             toast(QStringLiteral("error"), tr("Could not decline the request"), tr("It is back in your list. Try again."));
+        else
+            toast(QStringLiteral("info"), name.isEmpty() ? tr("Declined the request") : tr("Declined %1").arg(name), tr("You can still add them later."));
         refresh();
     });
 }
@@ -1070,11 +1071,13 @@ void Friends::declineInvite(QObject* object)
     rebuildPeople();
     // A link that was only looked at leaves nothing on Modrinth to decline.
     if (!invite->linkId.isEmpty()) {
+        toast(QStringLiteral("info"), tr("Put the invite to %1 away").arg(invite->pack), tr("The link still works if you open it again."));
         invite->deleteLater();
         return;
     }
     m_api->declinePendingInvite(this, invite->packId, [this, invite](const Response& res) {
         if (res.ok) {
+            toast(QStringLiteral("info"), tr("Declined the invite to %1").arg(invite->pack), QString());
             invite->deleteLater();
             return;
         }
@@ -1105,21 +1108,55 @@ void Friends::openInvite(const QString& linkId)
         toast(QStringLiteral("info"), tr("Sign in with Modrinth to open this invite"), tr("It opens as soon as you are signed in."));
         return;
     }
-    m_api->inviteInfo(this, linkId, [this, linkId](const Response& res) {
+    lookUpInvite(linkId, false);
+}
+
+QString Friends::inviteIdFrom(const QString& text) const
+{
+    return FriendsLinks::inviteIdFromText(text);
+}
+
+bool Friends::openInviteText(const QString& text)
+{
+    const QString linkId = FriendsLinks::inviteIdFromText(text);
+    if (linkId.isEmpty())
+        return false;
+    if (!signedIn()) {
+        openInvite(linkId);
+        return true;
+    }
+    lookUpInvite(linkId, true);
+    return true;
+}
+
+void Friends::lookUpInvite(const QString& linkId, bool pasted)
+{
+    m_api->inviteInfo(this, linkId, [this, linkId, pasted](const Response& res) {
         const QJsonObject info = res.json.object();
         const QString packId = info.value(QStringLiteral("instance_id")).toString();
-        if (!res.ok || packId.isEmpty()) {
-            toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It ran out or was used up. Ask your friend for a new link."));
-            return;
-        }
-        // Already in the library: the link has nothing left to do.
-        if (m_joined && m_joined().contains(packId)) {
-            toast(QStringLiteral("info"), tr("You already have this pack"), tr("It is in your shared packs."));
-            return;
-        }
         QString name = info.value(QStringLiteral("instance_name")).toString().trimmed();
         if (name.isEmpty())
             name = tr("Shared pack");
+        const QString outcome = FriendsLinks::inviteOutcome(res.ok, res.status, packId, m_joined && m_joined().contains(packId));
+        // A found one is said once its invite is on the page, so whatever listens can point at it.
+        if (pasted && outcome != QLatin1String("found"))
+            emit inviteLooked(linkId, outcome, packId, name);
+        if (outcome == QLatin1String("gone")) {
+            if (!pasted)
+                toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It ran out or was used up. Ask your friend for a new link."));
+            return;
+        }
+        if (outcome == QLatin1String("offline")) {
+            if (!pasted)
+                toast(QStringLiteral("error"), tr("Could not open the invite"), tr("Modrinth did not answer. Check your connection and open the link again."));
+            return;
+        }
+        // Already in the library: the link has nothing left to do.
+        if (outcome == QLatin1String("already")) {
+            if (!pasted)
+                toast(QStringLiteral("info"), tr("You already have this pack"), tr("It is in your shared packs."));
+            return;
+        }
         PackInvite* invite = nullptr;
         for (PackInvite* old : std::as_const(m_invites)) {
             if (old->packId == packId)
@@ -1139,8 +1176,10 @@ void Friends::openInvite(const QString& linkId)
         emit invite->changed();
         emit changed();
         rebuildPeople();
-        if (fresh)
+        if (fresh && !pasted)
             emit inviteReceived(invite);
+        if (pasted)
+            emit inviteLooked(linkId, outcome, packId, name);
     });
 }
 

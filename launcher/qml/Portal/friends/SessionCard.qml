@@ -119,17 +119,22 @@ Item {
         clip: true
 
         Row {
+            id: crowd
+            // Smaller the more there are, so three still stand whole on the step.
+            readonly property int shown: Math.min(3, card.members.length)
+            readonly property int face: shown >= 3 ? 42 : shown === 2 ? 50 : 56
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 4
-            spacing: -8
+            spacing: -6
 
             Repeater {
-                model: card.members.slice(0, 3)
+                model: card.members.slice(0, crowd.shown)
 
                 FriendAvatar {
                     required property var modelData
-                    size: 56
+                    size: crowd.face
                     name: modelData.name
                     image: String(modelData.avatar)
                     minecraftUuid: modelData.minecraftUuid || ""

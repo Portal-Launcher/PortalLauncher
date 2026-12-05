@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QList>
+#include <QString>
 #include <QUrl>
 
 namespace Portal {
@@ -15,6 +16,18 @@ namespace FriendsLinks {
 // left (files, modpack links, everything the older import code knows) stays in the list for
 // that code. Does nothing when the new window is not the one in use.
 void deliver(QList<QUrl>& urls);
+
+// The invite id in whatever a person pasted: a modrinth.com/share link with or without its
+// https://, a portal://pack link, or the bare id. Empty when it is none of those.
+QString inviteIdFromText(const QString& text);
+
+// What came of looking up an invite: "found", "already" (the pack is in the library),
+// "gone" (it ran out, was used up or never was) or "offline" (Modrinth did not answer).
+QString inviteOutcome(bool ok, int status, const QString& packId, bool alreadyHave);
+
+// What came of sending a friend request, from Modrinth's answer: "sent", "notFound",
+// "limited" (too many requests for now) or "offline".
+QString requestOutcome(bool ok, int status);
 
 }  // namespace FriendsLinks
 

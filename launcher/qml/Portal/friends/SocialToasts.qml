@@ -127,7 +127,7 @@ Item {
                     offset.y: 10
                     radius: panel.radius
                     blur: 28
-                    color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.2)
+                    color: Theme.alpha(Theme.obsidian, Theme.dark ? 0.5 : 0.2)
                 }
                 Rectangle {
                     id: panel
@@ -146,6 +146,8 @@ Item {
                     image: card.kind === "playing" ? (card.friend ? String(card.friend.avatar) : "") : (card.invite ? String(card.invite.fromAvatar) : "")
                     presence: card.kind === "playing" ? "playing" : ""
                     ringColor: Theme.raised
+                    minecraftUuid: card.kind === "playing" && card.friend ? (card.friend.minecraftUuid || "") : ""
+                    bust: true
                 }
 
                 Column {

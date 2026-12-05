@@ -23,9 +23,11 @@ Item {
     width: size
     height: size
 
+    // The letter stays under a picture until the picture is in, so a slow or
+    // broken address shows who it is instead of an empty square.
     Loader {
         anchors.fill: parent
-        active: root.image.length === 0 && !root.standing
+        active: !root.standing && (root.image.length === 0 || !(picture.item && picture.item.ready))
         sourceComponent: Avatar {
             name: root.name
             size: root.size
@@ -33,9 +35,11 @@ Item {
         }
     }
     Loader {
+        id: picture
         anchors.fill: parent
         active: root.image.length > 0 && !root.standing
         sourceComponent: Cover {
+            placeholder: "transparent"
             source: root.image
             radius: Math.round(root.size * 0.24)
             pixelated: true

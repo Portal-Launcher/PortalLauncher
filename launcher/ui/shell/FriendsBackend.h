@@ -124,6 +124,11 @@ class Friends : public QObject {
     // An invite that came as a link: asks Modrinth what it is for and puts it with the other
     // invites, where it can be accepted or declined. Nothing is joined by opening a link.
     Q_INVOKABLE void openInvite(const QString& linkId);
+    // The same for a link somebody pasted, in any of the shapes it comes in. False when the text
+    // is not an invite at all; otherwise the answer comes through inviteLooked.
+    Q_INVOKABLE bool openInviteText(const QString& text);
+    // The invite id in pasted text, or nothing.
+    Q_INVOKABLE QString inviteIdFrom(const QString& text) const;
 
     // A link the launcher was started with, or handed by a second launcher process. The page
     // that acts on it listens to linkReceived; one that arrives before the window is up waits
@@ -157,6 +162,8 @@ class Friends : public QObject {
     void startedPlaying(const QVariantMap& person);
     void inviteReceived(QObject* invite);
     void linkReceived(const QString& kind, const QString& id);
+    // A pasted invite was looked up: found, already, gone or offline (see FriendsLinks::inviteOutcome).
+    void inviteLooked(const QString& linkId, const QString& outcome, const QString& packId, const QString& name);
     // An invite was accepted and its pack is in the library now, downloaded or not.
     void packInstalled(const QString& instanceId);
 
@@ -187,6 +194,9 @@ class Friends : public QObject {
     bool entriesDiffer() const;
     PackInvite* inviteObject(const QString& inviteId) const;
     void launchInstance(const QString& instanceId, const QString& server);
+    // Asks Modrinth about an invite link. A pasted one answers through inviteLooked; one that came
+    // as a link to the launcher answers with a toast, since nothing on screen asked.
+    void lookUpInvite(const QString& linkId, bool pasted);
 
     Library* m_library;
     App* m_app;

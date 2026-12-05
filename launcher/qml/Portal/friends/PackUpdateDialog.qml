@@ -77,8 +77,10 @@ Dialog {
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
             : view === "working" ? qsTr("Your worlds and settings are not touched.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
-            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. Nothing changes until you update.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
-            : update ? qsTr("%1 pushed version %2. Nothing changes until you update.").arg(dialog.ownerName).arg(update.version)
+            // Starting the pack pulls the owner's version in before the game opens, so this is
+            // where to look at it first, not the only way it can arrive.
+            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
+            : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
             : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
             : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
             : qsTr("You are on version %1.").arg(pack.version)
