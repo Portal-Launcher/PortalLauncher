@@ -65,6 +65,8 @@ class Cloth {
 
     bool started() const { return m_started; }
     bool asleep() const { return m_asleep; }
+    // How far round the cloth has felt the view go so far. It trails the view in a fast turn.
+    float turnFelt() const { return m_turn; }
     // Row by row from the neck down, each row from the right shoulder to the left, in the figure's space.
     const std::array<QVector3D, Points>& points() const { return m_shown; }
     QVector3D point(int row, int column) const { return m_shown[row * Across + column]; }
@@ -87,10 +89,13 @@ class Cloth {
     };
 
     void place(const Input& input);
+    // How the cape comes to rest for this input, in the figure's space. Worked out once a pose and kept.
+    static std::array<QVector3D, Points> drapeFor(const Input& input);
     void tick(const Input& input, bool settling);
     void solve(int iterations);
     void keepLength();
     void collide(int i);
+    void keepBehind(int i);
     QVector3D pushOut(QVector3D p, const QVector3D& last, bool& touched) const;
     void show(const Input& input);
 
@@ -100,10 +105,15 @@ class Cloth {
     std::array<QVector3D, Points> m_shown;  // in the figure's space
     std::array<QVector3D, Across> m_pins;   // where the top row is sewn on, in the room
     std::vector<Collider> m_colliders;
+    Collider m_back;  // the torso's own frame, for the rule that keeps the cape behind it and below the shoulders
     QMatrix4x4 m_room;                       // the figure's space to the room
     QMatrix4x4 m_shoulders;                  // the shoulders in the room, as of the last tick
     bool m_floor = true;
     float m_owed = 0;
+    float m_drift = 1;
+    int m_calm = 0;
+    float m_jump = 0;  // how far the limbs moved in the last step, at their far ends    // steps, roughly, since anything last moved the figure  // the most any point moved in the last step
+    float m_turn = 0;  // how far round the cloth has felt the view go, which trails the view in a hard flick
     float m_clock = 0;
     float m_air = 0;
     int m_quiet = 0;

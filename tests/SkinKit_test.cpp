@@ -125,24 +125,59 @@ QString longestAt(const Cloth& cloth)
     return out;
 }
 
+// Every point of the cape behind the plane of the back and below the line of the shoulders, in the torso's frame:
+// a cape that has gone over the head or round onto the chest breaks one or the other.
+QString frontOrAbove(const Cloth& cloth, const Rig& rig)
+{
+    const QMatrix4x4 toTorso = rig.shoulders.inverted();
+    for (int i = 0; i < Cloth::Points; i++) {
+        const QVector3D q = toTorso.map(cloth.points()[i]);
+        if (q.z() > -2.34f || q.y() > 0.02f)
+            return QStringLiteral("point %1 at %2 %3 %4 in the torso's frame").arg(i).arg(q.x()).arg(q.y()).arg(q.z());
+    }
+    return QString();
+}
+
+// The middle of the hem, in the torso's frame.
+QVector3D hemInTorso(const Cloth& cloth, const Rig& rig)
+{
+    return rig.shoulders.inverted().map((cloth.point(Cloth::Down - 1, 2) + cloth.point(Cloth::Down - 1, 3)) / 2);
+}
+
+// How far the cape swings out from hanging straight down the back, in degrees.
+float swingOf(const Cloth& cloth, const Rig& rig)
+{
+    const QVector3D v = hemInTorso(cloth, rig) - QVector3D(0, 0, -2.36f);
+    return qRadiansToDegrees(std::acos(std::clamp(-v.y() / std::max(v.length(), 0.001f), -1.0f, 1.0f)));
+}
+
+// The furthest any point of one cape is from the same point of another.
+float apart(const Cloth& a, const Cloth& b)
+{
+    float most = 0;
+    for (int i = 0; i < Cloth::Points; i++)
+        most = std::max(most, (a.points()[i] - b.points()[i]).length());
+    return most;
+}
 // No point of the cloth, and nothing halfway along a thread, is inside a body part's box with the outer
 // layer round it, or under the floor.
-bool outsideTheBody(const Cloth& cloth, const Rig& rig, bool slim)
+bool outsideTheBody(const Cloth& cloth, const Rig& rig, bool slim, float slack = 0)
 {
-    std::vector<QVector3D> probes;
-    probes.push_back(cloth.point(0, 0));
-    probes.push_back(cloth.point(0, Cloth::Across - 1));
+    // Each probe with whether it is within a thread of the seam.
+    std::vector<std::pair<QVector3D, bool>> probes;
+    probes.push_back({ cloth.point(0, 0), true });
+    probes.push_back({ cloth.point(0, Cloth::Across - 1), true });
     for (int r = 1; r < Cloth::Down; r++) {
         for (int c = 0; c < Cloth::Across; c++) {
-            probes.push_back(cloth.point(r, c));
+            probes.push_back({ cloth.point(r, c), r <= 1 });
             if (c + 1 < Cloth::Across)
-                probes.push_back((cloth.point(r, c) + cloth.point(r, c + 1)) / 2);
+                probes.push_back({ (cloth.point(r, c) + cloth.point(r, c + 1)) / 2, r <= 1 });
             // The top row is sewn on, and where it is sewn is the pose's business.
             if (r > 1)
-                probes.push_back((cloth.point(r, c) + cloth.point(r - 1, c)) / 2);
+                probes.push_back({ (cloth.point(r, c) + cloth.point(r - 1, c)) / 2, false });
         }
     }
-    for (const QVector3D& p : probes) {
+    for (const auto& [p, seam] : probes) {
         if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()) || p.y() < FloorY - 0.001f)
             return false;
         for (const Box& box : boxes()) {
@@ -150,8 +185,13 @@ bool outsideTheBody(const Cloth& cloth, const Rig& rig, bool slim)
             if (!box.overlay || box.sheet != SkinSheet || !box.usedWith(slim) || box.part == Head)
                 continue;
             const QVector3D q = rig.parts[box.part].inverted().map(p);
-            const QVector3D lo = box.min - QVector3D(box.inflate, box.inflate, box.inflate);
-            const QVector3D hi = box.max + QVector3D(box.inflate, box.inflate, box.inflate);
+            // The block of an arm above its socket turns through the corner of the seam as the arm swings over; the
+            // game's own shoulder does the same. Only the cloth right at the seam is let off it.
+            if (seam && (box.part == RightArm || box.part == LeftArm) && q.y() > 0)
+                continue;
+            const float grow = box.inflate - slack;
+            const QVector3D lo = box.min - QVector3D(grow, grow, grow);
+            const QVector3D hi = box.max + QVector3D(grow, grow, grow);
             if (q.x() > lo.x() && q.x() < hi.x() && q.y() > lo.y() && q.y() < hi.y() && q.z() > lo.z() && q.z() < hi.z()) {
                 qWarning("inside %s at %.2f %.2f %.2f", qPrintable(partKey(box.part)), q.x(), q.y(), q.z());
                 return false;
@@ -482,7 +522,7 @@ class SkinKitTest : public QObject {
             turned.step(turning, 1.0f / 240);
             most = std::max(most, std::abs(turned.point(Cloth::Down - 1, 2).x() - hem.x()));
         }
-        QVERIFY(most > 1.5f);
+        QVERIFY(most > 0.5f);
     }
 
     void capeGoesToSleepAndStaysStill()
@@ -570,6 +610,169 @@ class SkinKitTest : public QObject {
             QVERIFY2(std::abs(v.position[0]) <= 5.6f, qPrintable(QStringLiteral("%1 %2 %3").arg(v.position[0]).arg(v.position[1]).arg(v.position[2])));
             // Every vertex reads from inside the unwrapped cape on the sheet.
             QVERIFY(v.uv[0] >= 0 && v.uv[0] <= 22 && v.uv[1] >= 0 && v.uv[1] <= 17);
+        }
+    }
+
+    void capeStaysBehindTheBackThroughEveryChangeOfPose()
+    {
+        // Every pose into every other, classic and slim, blended as the view blends them and put on at once. On every
+        // step the cape is behind the back and below the shoulders, and outside the body; once still, it hangs the way
+        // the pose's own resting drape does, whichever pose it came from.
+        const QStringList names = poseNames();
+        float worstRest = 0;
+        QString worstPair;
+        for (const bool slim : { false, true }) {
+            for (const bool blend : { true, false }) {
+                for (const QString& fromName : names) {
+                    for (const QString& toName : names) {
+                        if (fromName == toName)
+                            continue;
+                        const Pose from = poseFromName(fromName);
+                        const Pose to = poseFromName(toName);
+                        const QString where = QStringLiteral("%1 to %2, %3, %4").arg(fromName, toName, slim ? "slim" : "classic", blend ? "blended" : "at once");
+                        RigInput rigged;
+                        rigged.slim = slim;
+                        Cloth cloth;
+                        Cloth::Input input = standing();
+                        auto drive = [&](const Joints& joints, float wind) {
+                            rigged.joints = joints;
+                            input.rig = buildRig(rigged);
+                            input.air = std::max(0.0f, joints.capeLift) * wind;
+                            input.buoyancy = joints.buoyancy;
+                            input.wind = wind;
+                            cloth.step(input, 1.0f / 240);
+                            return frontOrAbove(cloth, input.rig);
+                        };
+                        rigged.joints = evaluate(from, 0);
+                        input.rig = buildRig(rigged);
+                        cloth.reset(input);
+                        for (int frame = 0; frame < 120; frame++) {
+                            const QString wrong = drive(evaluate(from, float(frame) / 240), 1);
+                            QVERIFY2(wrong.isEmpty(), qPrintable(where + QStringLiteral(" before: ") + wrong));
+                        }
+                        const Joints left = evaluate(from, 0.5f);
+                        for (int frame = 0; frame < 240 * 2; frame++) {
+                            const float t = float(frame) / 240;
+                            const float b = blend ? std::min(1.0f, t / 0.4f) : 1.0f;
+                            const QString wrong = drive(Joints::mix(left, evaluate(to, t), b * b * (3 - 2 * b)), 1);
+                            QVERIFY2(wrong.isEmpty(), qPrintable(where + QStringLiteral(" frame %1: ").arg(frame) + wrong));
+                            // A pose put on at once moves an arm through the cloth in no time at all. For the first few steps the
+                            // cloth is let off the outer layer by a fifth of a texel while it is put back outside; after that, nothing.
+                            const float slack = !blend && frame < 4 ? 0.2f : 0.0f;
+                            QVERIFY2(outsideTheBody(cloth, input.rig, slim, slack), qPrintable(where + QStringLiteral(" frame %1").arg(frame)));
+                        }
+                        // The figure slows to a stop, as the view lets it after a while, and the cape settles.
+                        const Joints still = evaluate(to, 2.0f);
+                        int frames = 0;
+                        do {
+                            const QString wrong = drive(still, 0);
+                            QVERIFY2(wrong.isEmpty(), qPrintable(where + QStringLiteral(" settling: ") + wrong));
+                        } while (!cloth.asleep() && ++frames < 240 * 8);
+                        QVERIFY2(cloth.asleep(), qPrintable(where + QStringLiteral(" never came to rest")));
+                        Cloth rest;
+                        rest.reset(input);
+                        const float off = apart(cloth, rest);
+                        if (off > worstRest) {
+                            worstRest = off;
+                            worstPair = where;
+                        }
+                        QVERIFY2(off < 1.0f, qPrintable(where + QStringLiteral(" settles %1 from its resting drape").arg(off)));
+                    }
+                }
+            }
+        }
+        qInfo("furthest a settled cape was from its pose's resting drape: %.3f (%s)", double(worstRest), qPrintable(worstPair));
+    }
+
+    void capeTrailsATurnWithWeight()
+    {
+        // An ordinary drag of the mouse: 300 degrees a second for 0.4 of a second, then let go, the view coasting
+        // to a stop as it does after a release. The cape stays within 35 degrees of the back, comes back once, and
+        // is still in about a second.
+        Cloth cloth;
+        Cloth::Input input = standing();
+        cloth.reset(input);
+        float turn = 0;
+        float spin = 300;
+        float most = 0;
+        float time = 0;
+        float settledAt = -1;
+        float lastBig = 0;
+        float caughtUp = -1;
+        for (int frame = 0; frame < 240 * 4; frame++) {
+            time = float(frame) / 240;
+            if (time > 0.4f)
+                spin *= std::exp(-(1.0f / 240) / 0.42f);
+            if (std::abs(spin) < 1.5f)
+                spin = 0;
+            turn += spin / 240;
+            input.turn = turn;
+            cloth.step(input, 1.0f / 240);
+            const float swing = swingOf(cloth, input.rig);
+            most = std::max(most, swing);
+            if (swing > 5.0f)
+                lastBig = time;
+            // When the view has all but stopped and the cloth has felt all of the turn.
+            if (caughtUp < 0 && std::abs(spin) < 20.0f && std::abs(cloth.turnFelt() - turn) < 1.0f)
+                caughtUp = time;
+            QVERIFY(frontOrAbove(cloth, input.rig).isEmpty());
+        }
+        settledAt = lastBig;
+        qInfo("ordinary drag: swung %.1f degrees at most, within 5 degrees from %.2f s, the turn over at %.2f s", double(most), double(settledAt), double(caughtUp));
+        QVERIFY2(most < 35.0f, qPrintable(QStringLiteral("swung %1 degrees").arg(most)));
+        // Hanging again within about a second of the turn being over.
+        QVERIFY(caughtUp > 0);
+        QVERIFY2(settledAt < caughtUp + 1.0f, qPrintable(QStringLiteral("still swinging at %1 s, the turn over at %2 s").arg(settledAt).arg(caughtUp)));
+    }
+
+    void capeHemStaysDownInAHardFlick()
+    {
+        // The hardest the view turns: a flick at 1100 degrees a second, coasting down after, in every pose, also
+        // while the pose is changing. The hem does not come up past the waist.
+        for (const QString& name : poseNames()) {
+            const Pose pose = poseFromName(name);
+            float steady = -100;
+            for (const bool changing : { false, true }) {
+                RigInput rigged;
+                Cloth cloth;
+                Cloth::Input input = standing();
+                rigged.joints = evaluate(changing ? Pose::Idle : pose, 0);
+                input.rig = buildRig(rigged);
+                cloth.reset(input);
+                float spin = 1100;
+                float turn = 0;
+                float highest = -100;
+                float before = -100;
+                for (int frame = 0; frame < 240 * 3; frame++) {
+                    const float t = float(frame) / 240;
+                    const float b = changing ? std::min(1.0f, t / 0.4f) : 1.0f;
+                    rigged.joints = Joints::mix(evaluate(Pose::Idle, t), evaluate(pose, t), b * b * (3 - 2 * b));
+                    input.rig = buildRig(rigged);
+                    input.air = std::max(0.0f, rigged.joints.capeLift);
+                    input.buoyancy = rigged.joints.buoyancy;
+                    input.wind = 1;
+                    // A second in the pose first, so the hem's own height in it is known; then the flick.
+                    if (t > 1.0f) {
+                        if (t > 1.15f)
+                            spin *= std::exp(-(1.0f / 240) / 0.42f);
+                        turn += spin / 240;
+                    }
+                    input.turn = turn;
+                    cloth.step(input, 1.0f / 240);
+                    const float hem = hemInTorso(cloth, input.rig).y();
+                    if (t > 0.6f && t <= 1.0f)
+                        before = std::max(before, hem);
+                    if (t > 1.0f)
+                        highest = std::max(highest, hem);
+                    QVERIFY2(frontOrAbove(cloth, input.rig).isEmpty(), qPrintable(name));
+                }
+                qInfo("%s%s: hem at most %.2f in the flick, %.2f before it (the waist is -12)", qPrintable(name), changing ? " while changing" : "",
+                      double(highest), double(before));
+                // A run and a swim already carry the hem up behind the figure; the flick may add no more than a texel and a half to that.
+                if (!changing)
+                    steady = before;
+                QVERIFY2(highest <= std::max(-12.0f, steady + 1.5f), qPrintable(name + QStringLiteral(" hem rose to %1").arg(highest)));
+            }
         }
     }
 

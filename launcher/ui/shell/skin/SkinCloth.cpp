@@ -45,9 +45,9 @@ QVector3D unit(const QVector3D& v)
 
 // One unit is a texel, sixteen to a block, and a block is a metre: this is gravity as the game's people feel it.
 constexpr float Gravity = 157.0f;
-// How hard still air holds the cloth back, per second. Low enough that a turn carries it out and lets it
-// swing back once or twice, high enough that it never flaps.
-constexpr float Drag = 3.4f;
+// How hard still air holds the cloth back, per second. About as much as stops a cape-long pendulum swinging back
+// past where it hangs: it trails, comes back once and stays.
+constexpr float Drag = 6.0f;
 constexpr float SettleDrag = 14.0f;
 constexpr int Iterations = 3;
 constexpr float PinZ = -2.36f;      // the back of the torso, over the jacket, where the cape is sewn on
@@ -57,6 +57,12 @@ constexpr float MostSpeed = 420.0f;
 constexpr float Still = 0.0012f;
 constexpr int StillTicks = 60;
 constexpr int SettleTicks = 360;
+// How fast, in degrees a second, the cloth feels the view going round the figure. The camera orbiting is not the
+// figure spinning on the spot, and a cape that felt a hard flick in full would be flung out level. Faster turns
+// reach the cloth spread out over a little longer, so it trails them and never whips round.
+constexpr float MostTurn = 120.0f;
+// Once nothing moves the figure, how fast the cape is drawn the last of the way into its resting drape, per second.
+constexpr float Rest = 4.0f;
 
 // What the cloth keeps clear of: each body part's box, grown by the outer layer that covers it and a little more.
 float margin(Part part)
@@ -68,7 +74,8 @@ float margin(Part part)
         case LeftLeg:
             return 0.34f;
         default:
-            return 0.3f;
+            // An arm swings fastest of anything, so it is given the widest berth.
+            return 0.36f;
     }
 }
 
@@ -178,13 +185,18 @@ QByteArray keyOf(const Cloth::Input& in)
 
 void Cloth::place(const Input& in)
 {
-    m_room = turned(in.turn);
+    m_room = turned(m_turn);
     m_floor = in.floor;
     const QMatrix4x4 shoulders = m_room * in.rig.shoulders;
+    m_back.origin = shoulders.column(3).toVector3D();
+    for (int axis = 0; axis < 3; axis++)
+        m_back.axis[axis] = unit(shoulders.column(axis).toVector3D());
     for (int c = 0; c < Across; c++)
         m_pins[c] = shoulders.map(QVector3D(-Width / 2 + Gap * float(c), 0, PinZ));
     m_shoulders = shoulders;
 
+    // How far the limbs went since the last step, at their far ends.
+    const std::vector<Collider> before = m_colliders;
     m_colliders.clear();
     for (const Box& box : boxes()) {
         // The head sits over the seam, and a hat hangs over the top of the cape the way it does in the game: the cape is
@@ -206,52 +218,62 @@ void Cloth::place(const Input& in)
         collider.reach = size(collider.hi - collider.lo) / 2;
         m_colliders.push_back(collider);
     }
+    m_jump = 0;
+    if (before.size() == m_colliders.size()) {
+        for (size_t k = 0; k < before.size(); k++) {
+            float turnedBy = 0;
+            for (int axis = 0; axis < 3; axis++)
+                turnedBy = std::max(turnedBy, size(m_colliders[k].axis[axis] - before[k].axis[axis]));
+            m_jump = std::max(m_jump, size(m_colliders[k].origin - before[k].origin) + turnedBy * 12.0f);
+        }
+    }
 }
 
-void Cloth::reset(const Input& in)
+std::array<QVector3D, Cloth::Points> Cloth::drapeFor(const Input& in)
 {
-    place(in);
     const QByteArray key = keyOf(in);
-    std::array<QVector3D, Points> drape;
-    bool known = false;
     {
         Drapes& table = drapes();
         std::lock_guard<std::mutex> lock(table.lock);
         const auto found = table.kept.constFind(key);
-        if (found != table.kept.constEnd()) {
-            drape = found.value();
-            known = true;
-        }
+        if (found != table.kept.constEnd())
+            return found.value();
     }
 
-    if (!known) {
-        // Laid down the back in the torso's own frame first, so a bent or tipped body starts with the cloth
-        // behind it and not through it, then let fall and settle with the air still.
-        Input still = in;
-        still.turn = 0;
-        still.air = 0;
-        still.wind = 0;
-        place(still);
-        for (int r = 0; r < Down; r++) {
-            for (int c = 0; c < Across; c++) {
-                const QVector3D p = in.rig.shoulders.map(QVector3D(-Width / 2 + Gap * float(c), -Gap * float(r), PinZ - 0.4f * float(std::min(r, 1))));
-                m_x[index(r, c)] = m_last[index(r, c)] = p;
-                m_speed[index(r, c)] = QVector3D();
-            }
+    // Laid down the back in the torso's own frame first, so a bent or tipped body starts with the cloth behind it
+    // and not through it, then let fall and settle with the air still. Worked out on a cloth of its own.
+    Cloth work;
+    Input still = in;
+    still.turn = 0;
+    still.air = 0;
+    still.wind = 0;
+    work.m_turn = 0;
+    work.place(still);
+    for (int r = 0; r < Down; r++) {
+        for (int c = 0; c < Across; c++) {
+            const QVector3D p = in.rig.shoulders.map(QVector3D(-Width / 2 + Gap * float(c), -Gap * float(r), PinZ - 0.4f * float(std::min(r, 1))));
+            work.m_x[index(r, c)] = work.m_last[index(r, c)] = p;
+            work.m_speed[index(r, c)] = QVector3D();
         }
-        for (int i = 0; i < SettleTicks; i++)
-            tick(still, true);
-        for (int i = 0; i < 60; i++)
-            tick(still, false);
-        drape = m_x;
-        Drapes& table = drapes();
-        std::lock_guard<std::mutex> lock(table.lock);
-        if (table.kept.size() > 48)
-            table.kept.clear();
-        table.kept.insert(key, drape);
-        place(in);
     }
+    for (int i = 0; i < SettleTicks; i++)
+        work.tick(still, true);
+    for (int i = 0; i < 60; i++)
+        work.tick(still, false);
 
+    Drapes& table = drapes();
+    std::lock_guard<std::mutex> lock(table.lock);
+    if (table.kept.size() > 48)
+        table.kept.clear();
+    table.kept.insert(key, work.m_x);
+    return work.m_x;
+}
+
+void Cloth::reset(const Input& in)
+{
+    m_turn = in.turn;
+    place(in);
+    const std::array<QVector3D, Points> drape = drapeFor(in);
     for (int i = 0; i < Points; i++) {
         m_x[i] = m_last[i] = m_room.map(drape[i]);
         m_speed[i] = QVector3D();
@@ -289,7 +311,7 @@ bool Cloth::step(const Input& in, float seconds)
         }
     }
 
-    const bool pushed = in.wind > 0.001f || in.air > 0.05f || std::abs(in.air - m_air) > 0.01f;
+    const bool pushed = in.wind > 0.001f || in.air > 0.05f || std::abs(in.air - m_air) > 0.01f || m_turn != in.turn;
     m_air = in.air;
     if (m_asleep) {
         if (!pushed && moved < 0.0005f) {
@@ -300,12 +322,52 @@ bool Cloth::step(const Input& in, float seconds)
         m_quiet = 0;
     }
 
+    // With nothing moving the figure, the cape finds its way into the pose's own resting drape, so how it comes to
+    // rest never depends on what it was doing before: the same pose always ends in the same drape.
+    const bool calm = !pushed && moved < 0.0005f;
+    // Half a second of nothing moving the figure is enough: whatever the cloth is still doing then is rubbing, not swinging.
+    m_calm = calm ? m_calm + int(std::lround(seconds / Tick)) : 0;
+    std::array<QVector3D, Points> goal;
+    if (calm) {
+        goal = drapeFor(in);
+        for (QVector3D& p : goal)
+            p = m_room.map(p);
+    }
+
     m_owed = std::min(m_owed + seconds, Tick * 24);
     float motion = 0;
     int ticks = 0;
     while (m_owed >= Tick * 0.999f) {
         m_owed -= Tick;
-        tick(in, false);
+        const float pull = 1.0f - std::exp(-Rest * Tick);
+        if (calm && (m_drift < 0.01f || m_calm > 120)) {
+            // All but still: the last of the way is an easing into the drape, not more falling and rubbing,
+            // which could leave it a fold away from where the same pose always rests.
+            for (int i = 0; i < Points; i++) {
+                m_last[i] = m_x[i];
+                if (!sewn(i)) {
+                    m_x[i] += (goal[i] - m_x[i]) * pull;
+                    keepBehind(i);
+                }
+                m_speed[i] = (m_x[i] - m_last[i]) / Tick;
+            }
+        } else {
+            // The view's turn reaches the cloth a step at a time, so it is felt the same at any frame rate.
+            if (m_turn != in.turn) {
+                m_turn += std::clamp(in.turn - m_turn, -MostTurn * Tick, MostTurn * Tick);
+                place(in);
+            }
+            tick(in, false);
+            if (calm) {
+                for (int i = 0; i < Points; i++) {
+                    if (!sewn(i))
+                        m_x[i] += (goal[i] - m_x[i]) * pull;
+                }
+            }
+        }
+        m_drift = 0;
+        for (int i = 0; i < Points; i++)
+            m_drift = std::max(m_drift, size(m_x[i] - m_last[i]));
         ticks++;
         for (int i = 0; i < Points; i++)
             motion = std::max(motion, size(m_x[i] - m_last[i]));
@@ -317,7 +379,10 @@ bool Cloth::step(const Input& in, float seconds)
     else
         m_quiet = 0;
     if (m_quiet >= StillTicks) {
+        // Asleep exactly in the drape it has been drawn to, not a hair off it.
         for (int i = 0; i < Points; i++) {
+            if (calm)
+                m_x[i] = goal[i];
             m_speed[i] = QVector3D();
             m_last[i] = m_x[i];
         }
@@ -407,18 +472,25 @@ void Cloth::solve(int iterations)
             m_x[link.b] -= fix * link.wb;
         }
         for (int i = 0; i < Points; i++) {
-            if (!sewn(i))
+            if (!sewn(i)) {
                 collide(i);
+                keepBehind(i);
+            }
         }
     }
 
-    // Cloth does not stretch, and nothing of it is inside the body. Twice over, so that neither has the last word
-    // alone: what the springs left too long is taken up, then whatever that pulled into a limb is put back out.
-    for (int round = 0; round < 2; round++) {
+    // Cloth does not stretch, and nothing of it is inside the body or in front of the back. Over a few rounds, so
+    // that none of those has the last word alone: what the springs left too long is taken up, whatever that pulled
+    // into a limb is put back out, and the rule about the back is kept. A limb that has jumped onto the cloth (a pose
+    // put on at once) gets more rounds. The rule about the back always has the very last word.
+    const int rounds = m_jump > 0.8f ? 6 : 2;
+    for (int round = 0; round < rounds; round++) {
         keepLength();
         for (int i = 0; i < Points; i++) {
-            if (!sewn(i))
+            if (!sewn(i)) {
                 collide(i);
+                keepBehind(i);
+            }
         }
         // Points two texels apart can sit either side of the corner of an arm or a leg with the thread between
         // them through it. The middle of every thread is kept out as well, by moving both its ends.
@@ -438,7 +510,29 @@ void Cloth::solve(int iterations)
             if (fb)
                 m_x[link.b] += fix;
         }
+        for (int i = 0; i < Points; i++) {
+            if (!sewn(i))
+                keepBehind(i);
+        }
     }
+}
+// The cape hangs from the back of the shoulders, so all of it is behind the plane of the back and none of it above
+// the line of the shoulders, whatever the figure does: that is what keeps it from going over the head or round to
+// the chest. It is a rule in the torso's own frame, not a body part the cloth could slip past.
+void Cloth::keepBehind(int i)
+{
+    QVector3D p = m_x[i];
+    QVector3D q = m_back.local(p);
+    if (q.z() > PinZ || q.y() > 0) {
+        q.setZ(std::min(q.z(), PinZ));
+        q.setY(std::min(q.y(), 0.0f));
+        p = m_back.room(q);
+    }
+    // Moved along the torso, it may have dipped under the ground. Lifted straight up it stays behind the back: the
+    // back never faces down.
+    if (m_floor)
+        p.setY(std::max(p.y(), FloorY + FloorGap));
+    m_x[i] = p;
 }
 
 // Each point no further from the one above it than a thread allows, no further from where its column is sewn
@@ -557,7 +651,7 @@ void Cloth::collide(int i)
 
 void Cloth::show(const Input& in)
 {
-    const QMatrix4x4 back = turned(-in.turn);
+    const QMatrix4x4 back = turned(-m_turn);
     for (int i = 0; i < Points; i++)
         m_shown[i] = back.map(m_x[i]);
 }
