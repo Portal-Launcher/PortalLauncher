@@ -152,7 +152,8 @@ void objectMade(QObject* object)
 void objectGone(QObject* object)
 {
     g_gone.fetch_add(1, std::memory_order_relaxed);
-    if (g_tracing.load(std::memory_order_relaxed) && QThread::isMainThread()) {
+    // From any thread: an object made on the window's thread can be handed to another and end there.
+    if (g_tracing.load(std::memory_order_relaxed)) {
         QMutexLocker lock(&g_originLock);
         g_traced.remove(object);
     }
