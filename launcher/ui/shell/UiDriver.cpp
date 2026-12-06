@@ -13,8 +13,9 @@
 #include <QKeySequence>
 #include <QPoint>
 #include <QQmlDebuggingEnabler>
+#include <QQmlContext>
 #include <QUrl>
-#include <private/qv4engine_p.h>
+#include <private/qqmldata_p.h>
 #include <QQmlEngine>
 #include <QQmlError>
 #include <QQuickItem>
@@ -111,39 +112,39 @@ std::atomic<qint64> g_gone{ 0 };
 QHooks::AddQObjectCallback g_nextMade = nullptr;
 QHooks::RemoveQObjectCallback g_nextGone = nullptr;
 
-// While a "trace" step runs, where each object on the window's thread was made: the QML
-// line running at the time, if any, and the native stack above the constructor.
+// While a "trace" step runs, where each object on the window's thread was made: the native
+// stack above its constructor, and, for one still there when the step ends, the QML file
+// whose component made it. Nothing is asked of the script engine while an object is being
+// made: doing that from inside the constructor brought the engine down.
 std::atomic<bool> g_tracing{ false };
-QQmlEngine* g_engine = nullptr;
 struct Origin {
+    QObject* object = nullptr;
     void* frames[24];
     unsigned short count = 0;
-    QString script;
 };
 QMutex g_originLock;
 std::vector<Origin> g_origins;
+QSet<QObject*> g_traced;
 
-void noteOrigin()
+void noteOrigin(QObject* object)
 {
     Origin origin;
+    origin.object = object;
 #ifdef Q_OS_WIN
     origin.count = RtlCaptureStackBackTrace(2, 24, origin.frames, nullptr);
 #endif
-    if (g_engine && g_engine->handle()) {
-        const QV4::StackTrace trace = g_engine->handle()->stackTrace(1);
-        if (!trace.isEmpty())
-            origin.script = QStringLiteral("%1:%2 %3").arg(QUrl(trace.first().source).fileName()).arg(trace.first().line).arg(trace.first().function);
-    }
     QMutexLocker lock(&g_originLock);
-    if (g_origins.size() < 200000)
-        g_origins.push_back(std::move(origin));
+    if (g_origins.size() < 200000) {
+        g_origins.push_back(origin);
+        g_traced.insert(object);
+    }
 }
 
 void objectMade(QObject* object)
 {
     g_made.fetch_add(1, std::memory_order_relaxed);
     if (g_tracing.load(std::memory_order_relaxed) && QThread::isMainThread())
-        noteOrigin();
+        noteOrigin(object);
     if (g_nextMade)
         g_nextMade(object);
 }
@@ -151,6 +152,10 @@ void objectMade(QObject* object)
 void objectGone(QObject* object)
 {
     g_gone.fetch_add(1, std::memory_order_relaxed);
+    if (g_tracing.load(std::memory_order_relaxed) && QThread::isMainThread()) {
+        QMutexLocker lock(&g_originLock);
+        g_traced.remove(object);
+    }
     if (g_nextGone)
         g_nextGone(object);
 }
@@ -232,13 +237,13 @@ QString frameName(void* address)
     }
     const char* file = strrchr(path, '\\');
     const QString name = QFileInfo(QString::fromLocal8Bit(file ? file + 1 : path)).completeBaseName();
-    char buffer[sizeof(SYMBOL_INFO) + 256] = {};
-    auto* symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
-    symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+    alignas(SYMBOL_INFOW) char buffer[sizeof(SYMBOL_INFOW) + 256 * sizeof(wchar_t)] = {};
+    auto* symbol = reinterpret_cast<SYMBOL_INFOW*>(buffer);
+    symbol->SizeOfStruct = sizeof(SYMBOL_INFOW);
     symbol->MaxNameLen = 255;
     DWORD64 displacement = 0;
-    if (SymFromAddr(process, reinterpret_cast<DWORD64>(address), &displacement, symbol))
-        return name + QLatin1Char('!') + QString::fromLatin1(symbol->Name);
+    if (SymFromAddrW(process, reinterpret_cast<DWORD64>(address), &displacement, symbol))
+        return name + QLatin1Char('!') + QString::fromWCharArray(symbol->Name);
     return name + QStringLiteral("+0x") + QString::number(reinterpret_cast<DWORD64>(address) - base, 16);
 }
 #endif
@@ -247,9 +252,11 @@ QString frameName(void* address)
 QJsonArray origins(int top)
 {
     std::vector<Origin> taken;
+    QSet<QObject*> alive;
     {
         QMutexLocker lock(&g_originLock);
         taken.swap(g_origins);
+        alive.swap(g_traced);
     }
     // A constructor on the way down only says that an object was made, not who made it.
     static const QRegularExpression constructor(QStringLiteral("!(\\w+)::\\1$"));
@@ -258,15 +265,27 @@ QJsonArray origins(int top)
     for (const Origin& origin : taken) {
         QStringList parts;
 #ifdef Q_OS_WIN
+        // Qt Core's own frames (the object, its private part, a timer) say nothing about the caller.
         for (int i = 0; i < origin.count && parts.size() < 5; i++) {
             auto known = names.constFind(origin.frames[i]);
             const QString name = known != names.cend() ? *known : *names.insert(origin.frames[i], frameName(origin.frames[i]));
-            if (!constructor.match(name).hasMatch())
+            if (!constructor.match(name).hasMatch() && !name.startsWith(QLatin1String("Qt6Core!")))
                 parts.append(name);
         }
 #endif
-        const QString where = (origin.script.isEmpty() ? QString() : QLatin1Char('[') + origin.script + QStringLiteral("] ")) + parts.join(QStringLiteral(" < "));
-        counts[where]++;
+        // One that is still there says which QML file's component it belongs to, and what it is.
+        QString made;
+        if (alive.contains(origin.object)) {
+            const QQmlContext* context = qmlContext(origin.object);
+            const QQmlData* data = QQmlData::get(origin.object);
+            QString place;
+            if (context)
+                place = context->baseUrl().fileName() + (data && data->lineNumber ? QLatin1Char(':') + QString::number(data->lineNumber) : QString()) + QLatin1Char(' ');
+            made = place + kindOf(origin.object);
+        } else {
+            made = QStringLiteral("(gone again)");
+        }
+        counts[made + QStringLiteral(" | ") + parts.join(QStringLiteral(" < "))]++;
     }
     QList<QPair<int, QString>> sorted;
     for (auto it = counts.cbegin(); it != counts.cend(); ++it)
@@ -551,7 +570,6 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
 {
     m_clock.start();
     m_startedAt = processAgeMs();
-    g_engine = engine;
 #ifdef Q_OS_WIN
     m_guiThread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, GetCurrentThreadId());
 #endif
