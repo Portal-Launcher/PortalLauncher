@@ -136,7 +136,7 @@ Item {
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
         // The ground is lit by the figure's own light and falls away into the well behind it.
         floorColor: Theme.dark ? Theme.hover : Theme.surface
-        shadowColor: Qt.rgba(Theme.obsidian.r, Theme.obsidian.g, Theme.obsidian.b, Theme.dark ? 0.72 : 0.34)
+        shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
         // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole,

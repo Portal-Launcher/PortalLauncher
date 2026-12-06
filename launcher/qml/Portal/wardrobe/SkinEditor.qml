@@ -464,7 +464,7 @@ Item {
                 hiddenParts: editor.hiddenParts
                 grid: editor.showGrid
                 highlightRect: editor.showParts ? brush.regionRect : editor.none
-                shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.24)
+                shadowColor: Theme.shadow
                 rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
                 placeholderColor: Theme.hover
                 fadeDuration: 0

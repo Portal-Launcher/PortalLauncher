@@ -87,7 +87,7 @@ Item {
         offset.y: 12
         radius: body.radius
         blur: 30
-        color: Qt.rgba(0, 0, 0, Theme.dark ? 0.5 : 0.18)
+        color: Theme.shadowLow
         opacity: card.hot ? 1 : 0
         visible: opacity > 0
 
@@ -183,7 +183,7 @@ Item {
         y: card.previewHeight - height - 6
         text: qsTr("Wearing")
         iconName: "check"
-        tone: "#ffffff"
+        tone: Theme.onArt
     }
 
     // Top right: the tick of a marked card, otherwise the star, and the menu while the pointer is here.
