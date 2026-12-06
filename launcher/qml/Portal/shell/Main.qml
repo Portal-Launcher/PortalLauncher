@@ -766,12 +766,22 @@ Item {
         }
     }
 
+    // Beside a running game the launcher should hold as little as it can. After half a
+    // minute out of sight with a game up, what it no longer uses is handed back and the
+    // rest left for the system to page out (see App.rest). Letting the pages go as well
+    // was tried: it gave back under 20 MB more and cost a second of building on return.
+    Timer {
+        interval: 30000
+        running: shell.asleep
+        onTriggered: App.rest()
+    }
+
     // The palette is built once the first page is up and the window is quiet, so
     // Ctrl+K never has to build it.
     Timer {
         interval: 600
         repeat: true
-        running: !commander.warmed && !warmer.running
+        running: !commander.warmed && !warmer.running && !shell.asleep
         onTriggered: {
             const slot = pages.slotFor(shell.page)
             if (shell.asleep || !slot || !slot.ready || pages.loading() || commander.showing || !Pace.quiet(800))
@@ -1058,6 +1068,8 @@ Item {
         case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
+        case "rest": App.rest(); break
+        case "built": return JSON.stringify(visited)
         case "prop": {
             const name = page
             pages.whenReady(name, item => { item[c.name] = c.value })
