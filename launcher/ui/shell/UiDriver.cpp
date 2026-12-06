@@ -6,11 +6,15 @@
 #include <QDir>
 #include <QEvent>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QMutexLocker>
 #include <QJsonDocument>
 #include <QKeySequence>
 #include <QPoint>
 #include <QQmlDebuggingEnabler>
+#include <QUrl>
+#include <private/qv4engine_p.h>
 #include <QQmlEngine>
 #include <QQmlError>
 #include <QQuickItem>
@@ -107,9 +111,39 @@ std::atomic<qint64> g_gone{ 0 };
 QHooks::AddQObjectCallback g_nextMade = nullptr;
 QHooks::RemoveQObjectCallback g_nextGone = nullptr;
 
+// While a "trace" step runs, where each object on the window's thread was made: the QML
+// line running at the time, if any, and the native stack above the constructor.
+std::atomic<bool> g_tracing{ false };
+QQmlEngine* g_engine = nullptr;
+struct Origin {
+    void* frames[24];
+    unsigned short count = 0;
+    QString script;
+};
+QMutex g_originLock;
+std::vector<Origin> g_origins;
+
+void noteOrigin()
+{
+    Origin origin;
+#ifdef Q_OS_WIN
+    origin.count = RtlCaptureStackBackTrace(2, 24, origin.frames, nullptr);
+#endif
+    if (g_engine && g_engine->handle()) {
+        const QV4::StackTrace trace = g_engine->handle()->stackTrace(1);
+        if (!trace.isEmpty())
+            origin.script = QStringLiteral("%1:%2 %3").arg(QUrl(trace.first().source).fileName()).arg(trace.first().line).arg(trace.first().function);
+    }
+    QMutexLocker lock(&g_originLock);
+    if (g_origins.size() < 200000)
+        g_origins.push_back(std::move(origin));
+}
+
 void objectMade(QObject* object)
 {
     g_made.fetch_add(1, std::memory_order_relaxed);
+    if (g_tracing.load(std::memory_order_relaxed) && QThread::isMainThread())
+        noteOrigin();
     if (g_nextMade)
         g_nextMade(object);
 }
@@ -174,6 +208,74 @@ QString kindOf(const QObject* object)
 {
     static const QRegularExpression made(QStringLiteral("_QML(TYPE)?_\\d+$"));
     return QString::fromLatin1(object->metaObject()->className()).remove(made);
+}
+
+#ifdef Q_OS_WIN
+// A return address as module!function, or module+offset where there is no name for it
+// (the launcher's own code carries no symbols in a release build).
+QString frameName(void* address)
+{
+    static bool ready = false;
+    const HANDLE process = GetCurrentProcess();
+    if (!ready) {
+        SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+        SymInitialize(process, nullptr, TRUE);
+        ready = true;
+    }
+    char path[MAX_PATH] = "?";
+    HMODULE module = nullptr;
+    DWORD64 base = 0;
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCSTR>(address), &module) &&
+        module) {
+        GetModuleFileNameA(module, path, MAX_PATH);
+        base = reinterpret_cast<DWORD64>(module);
+    }
+    const char* file = strrchr(path, '\\');
+    const QString name = QFileInfo(QString::fromLocal8Bit(file ? file + 1 : path)).completeBaseName();
+    char buffer[sizeof(SYMBOL_INFO) + 256] = {};
+    auto* symbol = reinterpret_cast<SYMBOL_INFO*>(buffer);
+    symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+    symbol->MaxNameLen = 255;
+    DWORD64 displacement = 0;
+    if (SymFromAddr(process, reinterpret_cast<DWORD64>(address), &displacement, symbol))
+        return name + QLatin1Char('!') + QString::fromLatin1(symbol->Name);
+    return name + QStringLiteral("+0x") + QString::number(reinterpret_cast<DWORD64>(address) - base, 16);
+}
+#endif
+
+// What the trace saw, the most common places first.
+QJsonArray origins(int top)
+{
+    std::vector<Origin> taken;
+    {
+        QMutexLocker lock(&g_originLock);
+        taken.swap(g_origins);
+    }
+    // A constructor on the way down only says that an object was made, not who made it.
+    static const QRegularExpression constructor(QStringLiteral("!(\\w+)::\\1$"));
+    QHash<void*, QString> names;
+    QHash<QString, int> counts;
+    for (const Origin& origin : taken) {
+        QStringList parts;
+#ifdef Q_OS_WIN
+        for (int i = 0; i < origin.count && parts.size() < 5; i++) {
+            auto known = names.constFind(origin.frames[i]);
+            const QString name = known != names.cend() ? *known : *names.insert(origin.frames[i], frameName(origin.frames[i]));
+            if (!constructor.match(name).hasMatch())
+                parts.append(name);
+        }
+#endif
+        const QString where = (origin.script.isEmpty() ? QString() : QLatin1Char('[') + origin.script + QStringLiteral("] ")) + parts.join(QStringLiteral(" < "));
+        counts[where]++;
+    }
+    QList<QPair<int, QString>> sorted;
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it)
+        sorted.append({ it.value(), it.key() });
+    std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    QJsonArray out;
+    for (qsizetype i = 0; i < std::min<qsizetype>(sorted.size(), top); i++)
+        out.append(QJsonObject{ { "count", sorted[i].first }, { "where", sorted[i].second } });
+    return out;
 }
 
 // Every object under `root`, by its QObject children and by its child items, each once.
@@ -449,6 +551,7 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
 {
     m_clock.start();
     m_startedAt = processAgeMs();
+    g_engine = engine;
 #ifdef Q_OS_WIN
     m_guiThread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, GetCurrentThreadId());
 #endif
@@ -717,6 +820,22 @@ void UiDriver::next()
     } else if (what == "stats") {
         note(step, stats(step));
         proceed();
+    } else if (what == "trace") {
+        // Where the objects made over `ms` came from (with `then` done a moment in, as in frames).
+        {
+            QMutexLocker lock(&g_originLock);
+            g_origins.clear();
+        }
+        g_tracing = true;
+        const Cost before = cost();
+        if (step.contains("then")) {
+            QTimer::singleShot(60, m_window, [this, then = step["then"].toObject()] { act(then); });
+        }
+        QTimer::singleShot(step["ms"].toInt(1000), m_window, [this, step, proceed, before] {
+            g_tracing = false;
+            note(step, { { "spent", spentSince(before) }, { "origins", origins(step["top"].toInt(25)) } });
+            proceed();
+        });
     } else if (what == "shot") {
         shot(step["name"].toString("shot"));
         proceed();
