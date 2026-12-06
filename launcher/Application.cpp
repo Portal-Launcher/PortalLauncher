@@ -55,6 +55,7 @@
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/FriendsLinks.h"
+#include "ui/shell/ShellGraphicsWarm.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "ui/shell/UiDriver.h"
 #endif
@@ -1031,6 +1032,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         PixmapCache::setInstance(new PixmapCache(this));
 
         qInfo() << "<> Settings loaded.";
+
+        // The graphics driver is woken beside the rest of start-up when the new window is coming.
+        if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty())
+            Portal::warmGraphics();
     }
 
     // Initialize playtime settings, stored separately so this data can be synced

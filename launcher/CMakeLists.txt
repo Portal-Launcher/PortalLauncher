@@ -1519,6 +1519,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstancePerformance.h
     portalperf/FolderTally.cpp
     portalperf/FolderTally.h
+    ui/shell/ShellGraphicsWarm.cpp
+    ui/shell/ShellGraphicsWarm.h
 )
 
 if (APPLE)
