@@ -92,12 +92,15 @@ T.Button {
             }
         }
 
-        Spinner {
+        // Built while the button is busy and not before: a window has a hundred buttons and
+        // hardly ever more than one of them working.
+        Loader {
             anchors.centerIn: parent
-            running: control.busy
-            visible: control.busy
-            size: 16
-            color: control.ink
+            active: control.busy
+            sourceComponent: Spinner {
+                size: 16
+                color: control.ink
+            }
         }
     }
 
