@@ -232,12 +232,26 @@ Item {
         if (!holdLayout)
             gridColumns = wantedColumns
     }
+    // The cards of a row are one per entry here. A count for a model made every row build all
+    // its cards again whenever the window crossed a column; with a list that only grows or
+    // shrinks at the end, a row keeps its cards and only the column that came or went is built.
+    ListModel {
+        id: columnSlots
+    }
+    function fitColumns() {
+        while (columnSlots.count < gridColumns)
+            columnSlots.append({ column: columnSlots.count })
+        while (columnSlots.count > gridColumns)
+            columnSlots.remove(columnSlots.count - 1)
+    }
+    onGridColumnsChanged: fitColumns()
     onHoldLayoutChanged: {
         if (!holdLayout)
             gridColumns = wantedColumns
     }
     Component.onCompleted: {
         gridColumns = wantedColumns
+        fitColumns()
         view = Settings.libraryView
     }
     // The list shows sizes, and a size sort needs them: measured once, off the window's thread.
@@ -816,7 +830,7 @@ Item {
 
                 Repeater {
                     id: cards
-                    model: page.gridColumns
+                    model: columnSlots
 
                     InstanceCard {
                         id: cardView
@@ -863,7 +877,7 @@ Item {
 
                 Repeater {
                     id: tiles
-                    model: page.gridColumns
+                    model: columnSlots
 
                     InstanceTile {
                         id: tileView
