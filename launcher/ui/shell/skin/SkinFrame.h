@@ -33,10 +33,12 @@
 // Everything the render thread needs to draw one frame. The view fills it in
 // on the GUI thread; the renderer only ever sees its own copy.
 struct SkinFrame {
-    enum Floor { NoFloor, Pedestal, Stage };
+    // A floor that reaches a little way round the feet, or one that runs back into the dark of a stage.
+    enum Floor { NoFloor, Close, Wide };
 
     QMatrix4x4 projection;
     QMatrix4x4 view;
+    float turn = 0;  // degrees the figure is turned in the room, which its key light stays fixed in
     std::array<QMatrix4x4, SkinKit::PartCount> parts;
 
     bool hat = true;
@@ -59,16 +61,10 @@ struct SkinFrame {
     QRectF mirrorCursor;
     QRectF highlight;
 
-    QColor floorTop;
-    QColor floorStep;
-    QColor floorSide;
-    QColor floorLine;
+    QColor floorColor;
     QColor shadowColor;
     QColor rimColor;
     QColor glowColor = QColor(255, 255, 255);
-    float floorRadius = 12.5f;
-    float floorInner = 10.8f;
-    float floorThickness = 1.6f;
 
     // The cape for this frame, already bent by its cloth. Empty when there is none.
     std::vector<SkinKit::Vertex> cloth;

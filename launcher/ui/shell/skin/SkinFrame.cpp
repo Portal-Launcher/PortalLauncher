@@ -45,6 +45,7 @@ float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size)
     frame.view.rotate(camera.pitch, 1, 0, 0);
     frame.view.translate(0, -camera.mid, 0);
     frame.view.rotate(camera.yaw, 0, 1, 0);
+    frame.turn = camera.yaw;
     return distance;
 }
 

@@ -687,7 +687,7 @@ SkinKit::Camera SkinView::camera(const QSizeF& size, bool framed) const
         camera.tall += m_stage ? 3.0f : 4.5f;
         camera.mid -= m_stage ? 0.9f : 0.8f;
         if (m_floor && !m_stage)
-            camera.wide = std::max(camera.wide, float(m_floorRadius) * 2 + 6.0f);
+            camera.wide = std::max(camera.wide, 31.0f);
     }
     if (framed) {
         camera.top = float(m_insetTop);
@@ -728,7 +728,7 @@ void SkinView::fillFrame(SkinFrame& frame) const
     frame.cape = m_showCape && !frame.elytra && !m_capeImage.isNull();
     frame.hidden = m_hidden;
     frame.figure = m_figure;
-    frame.floor = m_stage ? SkinFrame::Stage : m_floor ? SkinFrame::Pedestal : SkinFrame::NoFloor;
+    frame.floor = m_stage ? SkinFrame::Wide : m_floor ? SkinFrame::Close : SkinFrame::NoFloor;
     frame.shadow = m_shadow;
     frame.arrival = m_arrival;
     frame.capeFade = m_capeFade;
@@ -736,22 +736,17 @@ void SkinView::fillFrame(SkinFrame& frame) const
     frame.cursor = m_cursorRect;
     frame.mirrorCursor = m_mirrorCursorRect;
     frame.highlight = m_highlightRect;
-    frame.floorTop = m_floorColor;
-    frame.floorStep = m_floorStepColor;
-    frame.floorSide = m_floorSideColor;
-    frame.floorLine = m_floorLineColor;
+    frame.floorColor = m_floorColor;
     frame.shadowColor = m_shadowColor;
     frame.rimColor = m_rimColor;
     frame.glowColor = m_glowColor;
-    frame.floorRadius = float(m_floorRadius);
-    frame.floorInner = float(m_floorInner);
 
     frame.cloth.clear();
     frame.wings.clear();
     if (frame.cape && frame.figure) {
         if (!m_cloth.started())
             m_cloth.reset(clothInput());
-        SkinKit::buildCape(m_cloth.nodes(), m_rig.shoulders.mapVector(QVector3D(1, 0, 0)).normalized(), frame.cloth);
+        SkinKit::buildCape(m_cloth.points(), frame.cloth);
     }
     if (frame.elytra && frame.figure) {
         const float spread = std::clamp(std::max(m_wings, m_joints.wings), 0.0f, 1.0f);
@@ -782,10 +777,11 @@ SkinKit::Cloth::Input SkinView::clothInput() const
 {
     SkinKit::Cloth::Input input;
     input.rig = m_rig;
-    input.slim = m_slim;
-    input.lift = m_joints.capeLift * m_rate;
-    input.turnRate = m_turnRate;
-    // A figure that has slowed to a stop has no wind in its cape either, so the cloth can come to rest.
+    // The camera going round the figure is, for the cloth, the figure turning in the room.
+    input.turn = m_yaw + m_flourish;
+    // A figure that has slowed to a stop moves through no air and has no wind in its cape either, so the cloth can come to rest.
+    input.air = std::max(0.0f, m_joints.capeLift) * m_rate;
+    input.buoyancy = m_joints.buoyancy;
     input.wind = m_paused || !SkinKit::poseMoves(m_pose) ? 0.0f : m_rate;
     input.floor = m_floor || m_stage || m_shadow;
     return input;
@@ -793,27 +789,18 @@ SkinKit::Cloth::Input SkinView::clothInput() const
 
 void SkinView::stepCloth(float seconds, bool& busy)
 {
-    // How fast the figure is being turned, smoothed so a jerky drag does not shake the cape.
-    const float turn = m_yaw + m_flourish;
-    m_turnRate = approach(m_turnRate, (turn - m_turnWas) / std::max(seconds, 0.001f), seconds, 0.14f);
-    m_turnWas = turn;
-    if (std::abs(m_turnRate) < 0.05f)
-        m_turnRate = 0;
-
     if (!m_showCape || wingsOut() || m_capeImage.isNull() || !m_figure) {
         if (m_cloth.started())
             m_cloth = SkinKit::Cloth();
         return;
     }
     rebuild();
-    // With motion turned down the cape is a board again: it hangs where the pose puts it and nothing swings.
+    // With motion turned down the cape hangs as it comes to rest for the pose, and nothing swings.
     if (m_paused || !m_cloth.started()) {
-        m_turnRate = 0;
         m_cloth.reset(clothInput());
         return;
     }
     busy |= m_cloth.step(clothInput(), seconds);
-    busy |= m_turnRate != 0;
 }
 
 // The lowest the camera may go. With a floor under the figure the eye stays above it.

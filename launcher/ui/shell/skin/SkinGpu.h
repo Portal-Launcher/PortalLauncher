@@ -47,9 +47,14 @@ class SkinGpu {
     QRhiBuffer* vertices() const { return m_vertices.get(); }
     QRhiBuffer* groundVertices() const { return m_groundVertices.get(); }
     QRhiSampler* sampler() const { return m_sampler.get(); }
-    int groundVertexCount() const { return m_groundDisc + m_groundWall; }
+    QRhiSampler* mapSampler() const { return m_mapSampler.get(); }
+    // What the key light's picture of a figure is kept in. Unknown when the device has nothing that will do,
+    // and then the ground goes without a shadow.
+    QRhiTexture::Format mapFormat() const { return m_mapFormat; }
     // Pipelines for targets laid out like this one. Made on first use, then kept.
     const Pipelines* pipelinesFor(QRhiRenderTarget* target);
+    // The pipeline that draws the light's picture. Every painter makes its picture the same way.
+    QRhiGraphicsPipeline* shadowPipeline(QRhiRenderPassDescriptor* pass);
 
    private:
     explicit SkinGpu(QRhi* rhi) : m_rhi(rhi) {}
@@ -66,17 +71,21 @@ class SkinGpu {
     QShader m_skinFragment;
     QShader m_groundVertex;
     QShader m_groundFragment;
+    QShader m_shadowVertex;
+    QShader m_shadowFragment;
+    QRhiTexture::Format m_mapFormat = QRhiTexture::UnknownFormat;
     std::unique_ptr<QRhiBuffer> m_vertices;
     std::unique_ptr<QRhiBuffer> m_groundVertices;
     std::unique_ptr<QRhiBuffer> m_layoutBuffer;
     std::unique_ptr<QRhiTexture> m_layoutTexture;
     std::unique_ptr<QRhiSampler> m_sampler;
+    std::unique_ptr<QRhiSampler> m_mapSampler;
     // Stand-ins that give the pipelines their binding layout.
     std::unique_ptr<QRhiShaderResourceBindings> m_skinLayout;
     std::unique_ptr<QRhiShaderResourceBindings> m_groundLayout;
     std::vector<std::unique_ptr<Entry>> m_entries;
-    int m_groundDisc = 0;
-    int m_groundWall = 0;
+    std::unique_ptr<QRhiRenderPassDescriptor> m_shadowPass;
+    std::unique_ptr<QRhiGraphicsPipeline> m_shadowPipeline;
 };
 
 // One figure's own state on the device: its uniforms, its textures and its
@@ -95,7 +104,8 @@ class SkinPainter {
     void useTarget(QRhiRenderTarget* target);
     void release();
 
-    // One pass: uploads what is new, writes the uniforms, draws the figure.
+    // One pass for the light's picture when there is a shadow to cast, then one for the picture itself:
+    // uploads what is new, writes the uniforms, draws the ground and the figure.
     // `after` rides along with the end of the pass (a read back, for one).
     void draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const SkinFrame& frame, SkinUploads& uploads,
               QRhiResourceUpdateBatch* after = nullptr);
@@ -117,7 +127,9 @@ class SkinPainter {
 
     void dress(QRhiResourceUpdateBatch* batch, Dressed& look, const SkinKit::LookPtr& from);
     bool shown(const SkinKit::Box& box, const SkinFrame& frame, bool slim) const;
-    void writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& frame, const Dressed& look, float role);
+    void writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame& frame, const Dressed& look, float role, bool map);
+    bool ensureMap(const QSize& target);
+    void bindGround();
 
     std::shared_ptr<SkinGpu> m_gpu;
     const SkinGpu::Pipelines* m_pipelines = nullptr;
@@ -129,4 +141,12 @@ class SkinPainter {
     std::unique_ptr<QRhiBuffer> m_wings;
     int m_capeFront = 0;
     QSize m_capeSize = QSize(64, 32);
+
+    // The key light's picture of the figure, for the shadow on the ground.
+    std::unique_ptr<QRhiTexture> m_map;
+    std::unique_ptr<QRhiRenderBuffer> m_mapDepth;
+    std::unique_ptr<QRhiTextureRenderTarget> m_mapTarget;
+    std::unique_ptr<QRhiRenderPassDescriptor> m_mapPass;
+    std::unique_ptr<QRhiTexture> m_blankMap;
+    int m_mapSize = 0;
 };

@@ -86,9 +86,9 @@ QString StillSpec::id() const
         o["b"] = true;
     o["sc"] = colorText(shadowColor);
     o["rc"] = colorText(rimColor);
-    o["ft"] = colorText(floorTop);
-    o["fs"] = colorText(floorSide);
-    o["fl"] = colorText(floorLine);
+    o["ft"] = colorText(floorColor);
+    // What the pictures are drawn by: a new cape or floor makes new pictures, never old ones under a new name.
+    o["v"] = 2;
     const QByteArray json = QJsonDocument(o).toJson(QJsonDocument::Compact);
     return QString::fromLatin1(json.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
@@ -114,9 +114,7 @@ StillSpec StillSpec::fromId(const QString& id)
     spec.bust = o["b"].toBool();
     spec.shadowColor = colorFrom(o["sc"], spec.shadowColor);
     spec.rimColor = colorFrom(o["rc"], spec.rimColor);
-    spec.floorTop = colorFrom(o["ft"], spec.floorTop);
-    spec.floorSide = colorFrom(o["fs"], spec.floorSide);
-    spec.floorLine = colorFrom(o["fl"], spec.floorLine);
+    spec.floorColor = colorFrom(o["ft"], spec.floorColor);
     return spec;
 }
 
@@ -592,22 +590,19 @@ class StillRenderer : public QQuickRhiItemRenderer {
             const SkinKit::Rig rig = SkinKit::buildRig(input);
             frame.parts = rig.parts;
             frame.cape = !job->cape.isNull();
-            frame.floor = spec.pedestal ? SkinFrame::Pedestal : SkinFrame::NoFloor;
+            frame.floor = spec.pedestal ? SkinFrame::Close : SkinFrame::NoFloor;
             frame.shadow = spec.shadow;
             frame.figure = spec.figure && job->look;
-            frame.floorTop = spec.floorTop;
-            frame.floorStep = QColor(0, 0, 0, 0);
-            frame.floorSide = spec.floorSide;
-            frame.floorLine = spec.floorLine;
+            frame.floorColor = spec.floorColor;
             frame.shadowColor = spec.shadowColor;
             frame.rimColor = spec.rimColor;
             if (frame.cape) {
                 SkinKit::Cloth cloth;
                 SkinKit::Cloth::Input still;
                 still.rig = rig;
-                still.slim = spec.slim;
+                // The resting drape is worked out once for a standing figure and kept, so a shelf of cards pays for it once.
                 cloth.reset(still);
-                SkinKit::buildCape(cloth.nodes(), QVector3D(1, 0, 0), frame.cloth);
+                SkinKit::buildCape(cloth.points(), frame.cloth);
             }
         }
 
@@ -684,9 +679,7 @@ QUrl SkinStills::url(const QVariantMap& options) const
     spec.mannequin = color("mannequin", QColor());
     spec.shadowColor = color("shadowColor", spec.shadowColor);
     spec.rimColor = color("rimColor", spec.rimColor);
-    spec.floorTop = color("floorColor", spec.floorTop);
-    spec.floorSide = color("floorSideColor", spec.floorSide);
-    spec.floorLine = color("floorLineColor", spec.floorLine);
+    spec.floorColor = color("floorColor", spec.floorColor);
     return QUrl(QStringLiteral("image://skinstill/") + spec.id());
 }
 

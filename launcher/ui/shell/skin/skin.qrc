@@ -4,5 +4,7 @@
         <file>shaders/skin.frag.qsb</file>
         <file>shaders/ground.vert.qsb</file>
         <file>shaders/ground.frag.qsb</file>
+        <file>shaders/shadow.vert.qsb</file>
+        <file>shaders/shadow.frag.qsb</file>
     </qresource>
 </RCC>
