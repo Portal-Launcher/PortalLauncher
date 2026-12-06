@@ -146,6 +146,15 @@ Item {
 
     Component.onCompleted: go(page, {})
 
+    // When the first page stood there whole, when the library had been read under it, and
+    // when the warm-up below was over, by the window's clock (Date.now()). A scripted run
+    // times the start with them.
+    readonly property var marks: ({ shown: 0, useful: 0, warm: 0 })
+    readonly property bool useful: pages.started && Library.loaded
+    readonly property bool warmedUp: !warmer.running && commander.warmed && !commander.warming
+    onUsefulChanged: if (useful && marks.useful === 0) marks.useful = Date.now()
+    onWarmedUpChanged: if (warmedUp && marks.warm === 0) marks.warm = Date.now()
+
     Binding {
         target: Pace
         property: "asleep"
@@ -504,6 +513,8 @@ Item {
                 holding = ""
                 late = false
                 showing = shell.page
+                if (!started)
+                    shell.marks.shown = Date.now()
                 started = true
                 tookMs = Date.now() - askedAt
             }
@@ -572,6 +583,7 @@ Item {
 
                     required property string modelData
                     readonly property string name: modelData
+                    objectName: "pageSlot-" + name
                     readonly property bool current: shell.page === name
                     readonly property bool ready: status === Loader.Ready
                     readonly property bool shown: current && ready
@@ -1042,7 +1054,8 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running && commander.warmed && !commander.warming })
+        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "prop": {

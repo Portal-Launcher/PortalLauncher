@@ -65,6 +65,22 @@ class UiDriver : public QObject {
         QJsonObject end(double refreshHz);
     };
 
+    // What the process has spent so far, in figures a busy machine does not bend much:
+    // objects made and let go, and processor time (all threads, and the window's own).
+    struct Cost {
+        qint64 made = 0;
+        qint64 gone = 0;
+        double cpuMs = 0;
+        double guiCpuMs = 0;
+    };
+    Cost cost() const;
+    // What was spent since `before`, added to a step's row.
+    QJsonObject spentSince(const Cost& before) const;
+    // Memory, threads and objects right now; with `census` the window's objects by type.
+    QJsonObject stats(const QJsonObject& step) const;
+    // Something done a moment into a frames step: a key, a call, a click, or wheel turns.
+    void act(const QJsonObject& then);
+
     void run();
     void next();
     void finish(bool timedOut = false);
@@ -90,6 +106,8 @@ class UiDriver : public QObject {
     qint64 m_startedAt = 0;
     qint64 m_loadedAt = 0;
     qint64 m_firstFrameAt = -1;
+    // The window's thread, for its share of the processor (a HANDLE on Windows).
+    void* m_guiThread = nullptr;
 };
 
 }  // namespace Portal

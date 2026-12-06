@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QKeySequence>
 #include <QPoint>
+#include <QQmlDebuggingEnabler>
 #include <QQmlEngine>
 #include <QQmlError>
 #include <QQuickItem>
@@ -23,7 +24,12 @@
 #include <QApplication>
 #include <QtTest/qtestkeyboard.h>
 #include <QtTest/qtestmouse.h>
+#include <QtCore/private/qhooks_p.h>
 #include <qpa/qwindowsysteminterface.h>
+#include <QDateTime>
+#include <QHash>
+#include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 #include <atomic>
@@ -37,8 +43,10 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-// After windows.h, which it needs.
+// After windows.h, which they need.
 #include <dbghelp.h>
+#include <psapi.h>
+#include <tlhelp32.h>
 #pragma comment(lib, "dbghelp.lib")
 #endif
 
@@ -91,6 +99,97 @@ qint64 processAgeMs()
 }
 
 std::atomic<bool> g_finished{ false };
+
+// Every QObject made and let go, through the hooks Qt keeps for tools like this one. A count
+// says what a click built whatever else the machine is doing, which a frame time does not.
+std::atomic<qint64> g_made{ 0 };
+std::atomic<qint64> g_gone{ 0 };
+QHooks::AddQObjectCallback g_nextMade = nullptr;
+QHooks::RemoveQObjectCallback g_nextGone = nullptr;
+
+void objectMade(QObject* object)
+{
+    g_made.fetch_add(1, std::memory_order_relaxed);
+    if (g_nextMade)
+        g_nextMade(object);
+}
+
+void objectGone(QObject* object)
+{
+    g_gone.fetch_add(1, std::memory_order_relaxed);
+    if (g_nextGone)
+        g_nextGone(object);
+}
+
+void countObjects()
+{
+    static bool counting = false;
+    if (counting)
+        return;
+    counting = true;
+    g_nextMade = reinterpret_cast<QHooks::AddQObjectCallback>(qtHookData[QHooks::AddQObject]);
+    g_nextGone = reinterpret_cast<QHooks::RemoveQObjectCallback>(qtHookData[QHooks::RemoveQObject]);
+    qtHookData[QHooks::AddQObject] = reinterpret_cast<quintptr>(&objectMade);
+    qtHookData[QHooks::RemoveQObject] = reinterpret_cast<quintptr>(&objectGone);
+}
+
+#ifdef Q_OS_WIN
+double milliseconds(const FILETIME& time)
+{
+    ULARGE_INTEGER value;
+    value.LowPart = time.dwLowDateTime;
+    value.HighPart = time.dwHighDateTime;
+    return static_cast<double>(value.QuadPart) / 10000.0;
+}
+
+double threadCpuMs(HANDLE thread)
+{
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    if (!thread || !GetThreadTimes(thread, &created, &exited, &kernel, &user))
+        return 0;
+    return milliseconds(kernel) + milliseconds(user);
+}
+#endif
+
+double processCpuMs()
+{
+#ifdef Q_OS_WIN
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+        return 0;
+    return milliseconds(kernel) + milliseconds(user);
+#else
+    return 0;
+#endif
+}
+
+// "HomeQuickRow_QMLTYPE_12" and "HomeQuickRow_QML_3" are the same kind of thing.
+QString kindOf(const QObject* object)
+{
+    static const QRegularExpression made(QStringLiteral("_QML(TYPE)?_\\d+$"));
+    return QString::fromLatin1(object->metaObject()->className()).remove(made);
+}
+
+// Every object under `root`, by its QObject children and by its child items, each once.
+void tally(QObject* root, QSet<QObject*>& seen, QHash<QString, int>& kinds)
+{
+    if (!root || seen.contains(root))
+        return;
+    seen.insert(root);
+    kinds[kindOf(root)]++;
+    for (QObject* child : root->children())
+        tally(child, seen, kinds);
+    if (auto* item = qobject_cast<QQuickItem*>(root)) {
+        for (QQuickItem* child : item->childItems())
+            tally(child, seen, kinds);
+    }
+}
 
 #ifdef Q_OS_WIN
 // A hidden run that crashes leaves nothing to look at: no window, no dialog, and
@@ -296,6 +395,11 @@ bool UiDriver::requested()
 void UiDriver::guardWidgets(QObject* application)
 {
     application->installEventFilter(new WidgetGuard(application));
+    countObjects();
+    // PORTAL_QML_PROFILE lets Qt's QML profiler attach (with -qmljsdebugger on the command
+    // line), to see what building a page spends its time on. Never in a normal start.
+    if (!qEnvironmentVariableIsEmpty("PORTAL_QML_PROFILE"))
+        QQmlDebuggingEnabler::enableDebugging(false);
 #ifdef Q_OS_WIN
     SetUnhandledExceptionFilter(writeCrash);
 #endif
@@ -345,6 +449,9 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
 {
     m_clock.start();
     m_startedAt = processAgeMs();
+#ifdef Q_OS_WIN
+    m_guiThread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, GetCurrentThreadId());
+#endif
     m_out = qEnvironmentVariable("PORTAL_UI_OUT");
     QDir().mkpath(m_out);
 
@@ -367,7 +474,151 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
         m_warnings.append(QStringLiteral("The script could not be read: ") + script.fileName());
 }
 
-UiDriver::~UiDriver() = default;
+UiDriver::~UiDriver()
+{
+#ifdef Q_OS_WIN
+    if (m_guiThread)
+        CloseHandle(static_cast<HANDLE>(m_guiThread));
+#endif
+}
+
+UiDriver::Cost UiDriver::cost() const
+{
+    Cost now;
+    now.made = g_made.load(std::memory_order_relaxed);
+    now.gone = g_gone.load(std::memory_order_relaxed);
+    now.cpuMs = processCpuMs();
+#ifdef Q_OS_WIN
+    now.guiCpuMs = threadCpuMs(static_cast<HANDLE>(m_guiThread));
+#endif
+    return now;
+}
+
+QJsonObject UiDriver::spentSince(const Cost& before) const
+{
+    const Cost now = cost();
+    return QJsonObject{ { "made", static_cast<double>(now.made - before.made) },
+                        { "gone", static_cast<double>(now.gone - before.gone) },
+                        { "cpuMs", std::round((now.cpuMs - before.cpuMs) * 10) / 10 },
+                        { "guiCpuMs", std::round((now.guiCpuMs - before.guiCpuMs) * 10) / 10 } };
+}
+
+QJsonObject UiDriver::stats(const QJsonObject& step) const
+{
+    const Cost now = cost();
+    QJsonObject out{ { "made", static_cast<double>(now.made) },
+                     { "alive", static_cast<double>(now.made - now.gone) },
+                     { "cpuMs", std::round(now.cpuMs) },
+                     { "guiCpuMs", std::round(now.guiCpuMs) },
+                     // Converts the window's own clock (Date.now() in QML) to time since the process began.
+                     { "epochAtStart", static_cast<double>(QDateTime::currentMSecsSinceEpoch() - sinceProcessStart()) } };
+#ifdef Q_OS_WIN
+    PROCESS_MEMORY_COUNTERS_EX memory{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory))) {
+        out["workingMB"] = std::round(static_cast<double>(memory.WorkingSetSize) / 104857.6) / 10;
+        out["privateMB"] = std::round(static_cast<double>(memory.PrivateUsage) / 104857.6) / 10;
+        out["peakWorkingMB"] = std::round(static_cast<double>(memory.PeakWorkingSetSize) / 104857.6) / 10;
+    }
+    // The threads, and with `threads` the busiest of them by name, to say who spends the processor at rest.
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        THREADENTRY32 entry{};
+        entry.dwSize = sizeof(entry);
+        int count = 0;
+        QList<QPair<double, QString>> busy;
+        for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry)) {
+            if (entry.th32OwnerProcessID != GetCurrentProcessId())
+                continue;
+            count++;
+            if (!step["threads"].toBool())
+                continue;
+            const HANDLE thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
+            if (!thread)
+                continue;
+            QString name;
+            PWSTR description = nullptr;
+            if (SUCCEEDED(GetThreadDescription(thread, &description)) && description) {
+                name = QString::fromWCharArray(description);
+                LocalFree(description);
+            }
+            if (entry.th32ThreadID == GetCurrentThreadId())
+                name = QStringLiteral("gui");
+            busy.append({ threadCpuMs(thread), name.isEmpty() ? QStringLiteral("?") : name });
+            CloseHandle(thread);
+        }
+        CloseHandle(snapshot);
+        out["threads"] = count;
+        if (!busy.isEmpty()) {
+            std::sort(busy.begin(), busy.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            QJsonArray top;
+            for (qsizetype i = 0; i < std::min<qsizetype>(busy.size(), 14); i++)
+                top.append(QJsonObject{ { "name", busy[i].second }, { "cpuMs", std::round(busy[i].first) } });
+            out["busiestThreads"] = top;
+        }
+    }
+#endif
+    if (step["census"].toBool() && m_window) {
+        // Under one object (a page's slot, by its object name), or the whole window.
+        QObject* root = m_window->contentItem();
+        if (step.contains("under")) {
+            root = m_window->contentItem()->findChild<QObject*>(step["under"].toString());
+        }
+        QSet<QObject*> seen;
+        QHash<QString, int> kinds;
+        tally(root, seen, kinds);
+        QList<QPair<int, QString>> sorted;
+        for (auto it = kinds.cbegin(); it != kinds.cend(); ++it)
+            sorted.append({ it.value(), it.key() });
+        std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        QJsonObject top;
+        for (qsizetype i = 0; i < std::min<qsizetype>(sorted.size(), step["top"].toInt(30)); i++)
+            top[sorted[i].second] = sorted[i].first;
+        out["objects"] = static_cast<int>(seen.size());
+        out["kinds"] = top;
+        // Each page's share, by the object names the shell gives its slots.
+        QJsonObject pages;
+        for (QObject* object : seen) {
+            const QString name = object->objectName();
+            if (!name.startsWith(QLatin1String("pageSlot-")))
+                continue;
+            QSet<QObject*> under;
+            QHash<QString, int> ignored;
+            tally(object, under, ignored);
+            pages[name.mid(9)] = static_cast<int>(under.size());
+        }
+        out["pages"] = pages;
+    }
+    return out;
+}
+
+void UiDriver::act(const QJsonObject& then)
+{
+    const QString what = then["do"].toString();
+    if (what == "key") {
+        QTest::keySequence(m_window, QKeySequence(then["keys"].toString()));
+    } else if (what == "click") {
+        const QPoint pos = target(then);
+        if (pos.x() >= 0) {
+            QTest::mouseMove(m_window, pos);
+            QTest::mouseClick(m_window, Qt::LeftButton, {}, pos);
+        }
+    } else if (what == "wheel") {
+        // `repeat` turns `every` milliseconds apart, the way a fast hand scrolls.
+        const QPoint pos = target(then);
+        const int dy = then["dy"].toInt(-120);
+        const int repeat = std::max(1, then["repeat"].toInt(1));
+        const int every = then["every"].toInt(30);
+        for (int i = 0; i < repeat; i++) {
+            QTimer::singleShot(i * every, m_window, [this, pos, dy] {
+                QWheelEvent event(pos, m_window->mapToGlobal(pos), QPoint(), QPoint(0, dy), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                QCoreApplication::sendEvent(m_window, &event);
+            });
+        }
+    } else {
+        QVariant ret;
+        QMetaObject::invokeMethod(m_window, "lab", Q_RETURN_ARG(QVariant, ret), Q_ARG(QVariant, then.toVariantMap()));
+    }
+}
 
 qint64 UiDriver::sinceProcessStart() const
 {
@@ -463,6 +714,9 @@ void UiDriver::next()
 
     if (what == "wait") {
         QTimer::singleShot(step["ms"].toInt(200), m_window, [this] { next(); });
+    } else if (what == "stats") {
+        note(step, stats(step));
+        proceed();
     } else if (what == "shot") {
         shot(step["name"].toString("shot"));
         proceed();
@@ -570,7 +824,8 @@ void UiDriver::next()
         auto* ticker = new QTimer(m_window);
         connect(ticker, &QTimer::timeout, m_window, [this] { m_window->update(); });
         ticker->start(1);
-        QTimer::singleShot(60, m_window, [this, step, ticker, proceed] {
+        const Cost before = cost();
+        QTimer::singleShot(60, m_window, [this, step, ticker, proceed, before] {
             const QPoint pos = target(step);
             if (pos.x() < 0) {
                 note(step, { { "error", "target not found" } });
@@ -578,9 +833,11 @@ void UiDriver::next()
                 QTest::mouseMove(m_window, pos);
                 QTest::mouseClick(m_window, Qt::LeftButton, {}, pos);
             }
-            QTimer::singleShot(step["after"].toInt(1000), m_window, [this, step, ticker, proceed] {
+            QTimer::singleShot(step["after"].toInt(1000), m_window, [this, step, ticker, proceed, before] {
                 ticker->deleteLater();
-                note(step, m_frames.end(refresh()));
+                QJsonObject row = m_frames.end(refresh());
+                row["spent"] = spentSince(before);
+                note(step, row);
                 proceed();
             });
         });
@@ -589,8 +846,9 @@ void UiDriver::next()
         // a page that keeps animating gets caught.
         const int ms = step["ms"].toInt(1000);
         m_frames.begin();
-        QTimer::singleShot(ms, m_window, [this, step, ms, proceed] {
-            note(step, { { "frames", m_frames.count() }, { "ms", ms } });
+        const Cost before = cost();
+        QTimer::singleShot(ms, m_window, [this, step, ms, proceed, before] {
+            note(step, { { "frames", m_frames.count() }, { "ms", ms }, { "spent", spentSince(before) } });
             proceed();
         });
     } else if (what == "frames") {
@@ -600,20 +858,16 @@ void UiDriver::next()
         auto* ticker = new QTimer(m_window);
         connect(ticker, &QTimer::timeout, m_window, [this] { m_window->update(); });
         ticker->start(1);
-        // `then` is a call or a key pressed a moment in, so what it costs shows up as a long frame.
+        const Cost before = cost();
+        // `then` is done a moment in (a key, a call, a click, wheel turns), so what it costs shows up as a long frame.
         if (step.contains("then")) {
-            QTimer::singleShot(60, m_window, [this, then = step["then"].toObject()] {
-                if (then["do"].toString() == "key") {
-                    QTest::keySequence(m_window, QKeySequence(then["keys"].toString()));
-                } else {
-                    QVariant ret;
-                    QMetaObject::invokeMethod(m_window, "lab", Q_RETURN_ARG(QVariant, ret), Q_ARG(QVariant, then.toVariantMap()));
-                }
-            });
+            QTimer::singleShot(60, m_window, [this, then = step["then"].toObject()] { act(then); });
         }
-        QTimer::singleShot(step["ms"].toInt(1000), m_window, [this, step, ticker, proceed] {
+        QTimer::singleShot(step["ms"].toInt(1000), m_window, [this, step, ticker, proceed, before] {
             ticker->deleteLater();
-            note(step, m_frames.end(refresh()));
+            QJsonObject row = m_frames.end(refresh());
+            row["spent"] = spentSince(before);
+            note(step, row);
             proceed();
         });
     } else {
@@ -638,13 +892,16 @@ void UiDriver::drag(const QJsonObject& step, const std::function<void()>& procee
         animation->setEasingCurve(QEasingCurve::OutCubic);
     connect(animation, &QVariantAnimation::valueChanged, m_window, [this](const QVariant& value) { QTest::mouseMove(m_window, value.toPointF().toPoint()); });
     m_frames.begin();
-    connect(animation, &QVariantAnimation::finished, m_window, [this, step, to, release, animation, proceed] {
+    const Cost before = cost();
+    connect(animation, &QVariantAnimation::finished, m_window, [this, step, to, release, animation, proceed, before] {
         if (release)
             QTest::mouseRelease(m_window, Qt::LeftButton, {}, to);
         animation->deleteLater();
         // Keep measuring through the inertia that follows the release.
-        QTimer::singleShot(step["after"].toInt(0), m_window, [this, step, proceed] {
-            note(step, m_frames.end(refresh()));
+        QTimer::singleShot(step["after"].toInt(0), m_window, [this, step, proceed, before] {
+            QJsonObject row = m_frames.end(refresh());
+            row["spent"] = spentSince(before);
+            note(step, row);
             proceed();
         });
     });
@@ -666,9 +923,12 @@ void UiDriver::animate(const QJsonObject& step, const std::function<void()>& pro
     animation->setDuration(step["ms"].toInt(2000));
     connect(animation, &QVariantAnimation::valueChanged, item, [item, property](const QVariant& value) { item->setProperty(property, value); });
     m_frames.begin();
-    connect(animation, &QVariantAnimation::finished, m_window, [this, step, animation, proceed] {
+    const Cost before = cost();
+    connect(animation, &QVariantAnimation::finished, m_window, [this, step, animation, proceed, before] {
         animation->deleteLater();
-        note(step, m_frames.end(refresh()));
+        QJsonObject row = m_frames.end(refresh());
+        row["spent"] = spentSince(before);
+        note(step, row);
         proceed();
     });
     animation->start();
@@ -686,6 +946,7 @@ void UiDriver::note(const QJsonObject& step, const QJsonObject& data)
 {
     QJsonObject row = data;
     row["do"] = step["do"];
+    row["atMs"] = static_cast<double>(sinceProcessStart());
     if (step.contains("name"))
         row["name"] = step["name"];
     if (step.contains("cmd"))
