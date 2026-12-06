@@ -36,6 +36,10 @@ class Listed {
     virtual bool usesDefaultCover() const = 0;
     // The default picture the view picked for it (a name from the CoverPicker).
     virtual void setDefaultArt(const QString& art) = 0;
+    // Bytes on disk, or -1 while that has not been measured.
+    virtual double sizeBytes() const { return -1; }
+    // A version file that cannot be read, or anything else that wants the person's eyes.
+    virtual bool needsAttention() const { return false; }
 };
 
 // The list of instances, as far as the library view is concerned. Library is
@@ -50,6 +54,9 @@ class ItemSource : public QObject {
     // [{ name, title, count, icon, color, collapsed }] in the order the groups are shown
     virtual QVariantList groups() const = 0;
     virtual const CoverPicker& covers() const = 0;
+    // Somebody wants to sort or show by size: measure what has not been measured yet.
+    // The answers come back as `invalidated`.
+    virtual void wantSizes() {}
 
    signals:
     // Something an instance is filtered or sorted by changed; the view starts over.

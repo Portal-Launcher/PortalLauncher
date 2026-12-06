@@ -139,7 +139,7 @@ Store::Details scan(const QString& root, const QString& gameRoot, const Store::D
     const QDir mods(modsPath);
     if (mods.exists())
         // Mods that are switched off are still this instance's mods, and the Content tab counts them.
-        out.modCount = static_cast<int>(mods.entryList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled") }, QDir::Files).size());
+        out.modCount = static_cast<int>(mods.entryList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled"), QStringLiteral("*.zip"), QStringLiteral("*.zip.disabled"), QStringLiteral("*.litemod"), QStringLiteral("*.litemod.disabled") }, QDir::Files).size());
 
     // The newest picture of the game itself. Pictures of a menu are passed over; only
     // the few newest are opened, and only when something in the folders changed.
@@ -602,6 +602,22 @@ bool InstanceItem::broken() const
 bool InstanceItem::needsAttention() const
 {
     return broken() || (m_ready && m_details.unreadable);
+}
+
+void InstanceItem::correctModCount(int count)
+{
+    if (count < 0 || (count == modCount() && m_contentMods >= 0))
+        return;
+    const int before = modCount();
+    m_contentMods = count;
+    m_contentStamp = m_details.stamp;
+    if (before != count)
+        emit detailsChanged();
+}
+
+double InstanceItem::sizeBytes() const
+{
+    return m_library ? m_library->sizeOf(m_id) : -1;
 }
 
 QString InstanceItem::attention() const

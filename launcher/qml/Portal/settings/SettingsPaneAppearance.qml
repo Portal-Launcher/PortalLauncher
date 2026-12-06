@@ -161,13 +161,14 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Show instances as")
-            description: qsTr("A grid of cards with cover art, or a compact list with more detail per row.")
-            keywords: "grid list view layout"
+            description: qsTr("Cards with cover art, compact tiles that fit a big library on one screen, or a list with a column for each fact.")
+            keywords: "grid compact tiles list view layout"
             present: Settings.has.libraryView === true
             store: Settings
             settingKey: "libraryView"
             options: [
                 { value: "grid", label: qsTr("Grid"), icon: "layout-grid" },
+                { value: "compact", label: qsTr("Compact"), icon: "layout-list" },
                 { value: "list", label: qsTr("List"), icon: "list" }
             ]
         }
@@ -179,17 +180,17 @@ SettingsSection {
             present: Settings.has.libraryCovers === true
             store: Settings
             settingKey: "libraryCovers"
-            dim: Settings.libraryView === "list"
+            dim: Settings.libraryView !== "grid"
         }
 
         SettingsChoiceRow {
             label: qsTr("Card size")
-            description: Settings.libraryView === "list" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
+            description: Settings.libraryView !== "grid" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
             keywords: "grid cards small medium large"
             present: Settings.has.cardSize === true
             store: Settings
             settingKey: "cardSize"
-            dim: Settings.libraryView === "list"
+            dim: Settings.libraryView !== "grid"
             options: [
                 { value: "small", label: qsTr("Small") },
                 { value: "medium", label: qsTr("Medium") },

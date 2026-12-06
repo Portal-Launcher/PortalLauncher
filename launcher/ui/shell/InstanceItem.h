@@ -77,6 +77,8 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(bool needsAttention READ needsAttention NOTIFY detailsChanged)
     Q_PROPERTY(QString attention READ attention NOTIFY detailsChanged)
     Q_PROPERTY(QString notes READ notes WRITE setNotes NOTIFY changed)
+    // Bytes on disk, -1 until the library has measured it (it does when asked to sort or show by size).
+    Q_PROPERTY(double size READ sizeBytes NOTIFY sizeChanged)
     Q_PROPERTY(QString folder READ folder CONSTANT)
 
    public:
@@ -119,7 +121,10 @@ class InstanceItem : public QObject, public Listed {
     // The loader, "Vanilla" for none, and empty while it is not known (not read yet, or unreadable).
     QString loader() const override;
     QString loaderVersion() const { return m_details.loaderVersion; }
-    int modCount() const { return m_details.modCount; }
+    int modCount() const { return m_contentMods >= 0 && m_contentStamp == m_details.stamp ? m_contentMods : m_details.modCount; }
+    // The Content tab has read the mods folder through the launcher's own model; its count is the one
+    // the banner, the card and the list say too, until the folder changes.
+    void correctModCount(int count);
     double lastPlayed() const override;
     double created() const override { return m_created; }
     int playtime() const;
@@ -139,7 +144,7 @@ class InstanceItem : public QObject, public Listed {
     int updateCount() const;
     QString shareRole() const;
     bool broken() const;
-    bool needsAttention() const;
+    bool needsAttention() const override;
     QString attention() const;
     QString notes() const;
     void setNotes(const QString& notes);
@@ -155,6 +160,8 @@ class InstanceItem : public QObject, public Listed {
     bool shared() const override { return !shareRole().isEmpty(); }
     bool hasUpdate() const override { return updateCount() > 0; }
     double playedSeconds() const override { return playtime(); }
+    double sizeBytes() const override;
+    void notifySize() { emit sizeChanged(); }
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();
@@ -174,6 +181,7 @@ class InstanceItem : public QObject, public Listed {
     void activityChanged();
     void progressChanged();
     void launchEndChanged();
+    void sizeChanged();
 
    private:
     void endLaunch(const QString& how, const QString& detail);
@@ -213,6 +221,8 @@ class InstanceItem : public QObject, public Listed {
     // The game came up during this launch: a failure after that is a crash, not a start that failed.
     bool m_reachedGame = false;
     int m_iconRevision = 0;
+    int m_contentMods = -1;
+    qint64 m_contentStamp = 0;
     PackArt::Answer m_pack;
     // Worked out when first asked for, and again after the cover changes.
     mutable bool m_posterKnown = false;

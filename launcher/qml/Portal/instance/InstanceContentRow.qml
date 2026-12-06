@@ -42,7 +42,8 @@ Item {
     readonly property bool off: look === "off"
     readonly property bool wrong: look === "broken" || look === "duplicate"
     readonly property bool wide: width > 860
-    readonly property bool picking: row.hot || row.selected || row.selecting
+    // The mark on the picture shows while picking, or while the pointer is over the picture.
+    readonly property bool picking: row.selected || row.selecting || tileHover.hovered
     readonly property int tileSize: compact ? 22 : 36
     readonly property real textX: compact ? 44 : 60
     // What the second line says: what is wrong when something is, else what the file is.
@@ -130,13 +131,27 @@ Item {
         width: parent.width
         height: row.rowHeight
         acceptedButtons: Qt.LeftButton | Qt.RightButton
+        // As in the Library: Ctrl or Shift pick, a press on the picture picks, and while
+        // something is picked a plain click adds or takes away. Otherwise a click opens the row.
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton)
                 row.menuRequested(mouse.x, mouse.y)
             else if (mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
                 row.picked(mouse.modifiers)
+            else if (row.selecting || (mouse.x >= tile.x - 6 && mouse.x <= tile.x + tile.width + 6))
+                row.toggled()
             else
                 row.expandRequested()
+        }
+    }
+    Item {
+        id: tileZone
+        x: tile.x - 6
+        width: tile.width + 12
+        height: row.rowHeight
+
+        HoverHandler {
+            id: tileHover
         }
     }
 
@@ -150,7 +165,7 @@ Item {
         border.color: Theme.alpha(row.tint, 0.5)
     }
 
-    // The picture and the checkbox share one slot, so the list keeps a single left edge.
+    // The picture always stays; being picked is a mark on its corner, never in its place.
     Rectangle {
         id: tile
         x: 12
@@ -159,7 +174,7 @@ Item {
         height: row.tileSize
         radius: row.compact ? 6 : 8
         color: Theme.raised
-        opacity: row.picking ? 0 : row.off ? 0.45 : 1
+        opacity: row.off ? 0.45 : 1
 
         Loader {
             anchors.fill: parent
@@ -182,18 +197,23 @@ Item {
             }
         }
     }
-    Loader {
-        x: tile.x + Math.round((tile.width - width) / 2)
-        y: Math.round((row.rowHeight - height) / 2)
-        active: row.picking
-        sourceComponent: CheckBox {
-            checked: row.selected
-            focusPolicy: Qt.NoFocus
-            onClicked: {
-                row.toggled()
-                checked = Qt.binding(() => row.selected)
-            }
-            Accessible.name: qsTr("Select %1").arg(row.item ? row.item.name : "")
+    Rectangle {
+        visible: row.picking
+        x: tile.x - 5
+        y: tile.y - 5
+        width: row.compact ? 14 : 16
+        height: width
+        radius: width / 2
+        color: row.selected ? Theme.accent : Theme.window
+        border.width: row.selected ? 0 : 1.5
+        border.color: tileHover.hovered ? Theme.textMuted : Theme.lineStrong
+
+        Icon {
+            anchors.centerIn: parent
+            visible: row.selected
+            name: "check"
+            size: row.compact ? 10 : 11
+            color: Theme.accentInk
         }
     }
 

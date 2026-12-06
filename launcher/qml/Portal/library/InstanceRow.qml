@@ -2,17 +2,25 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
+import "LibraryColumns.js" as Columns
 
-// One instance in the library's list view: a dense, scannable row.
+// One instance in the library's list view: a dense, scannable row. The columns
+// are placed from the right edge, so they line up down the list and with ListHeader.
 Item {
     id: row
 
     property var instance: null
+    // The row the keyboard is on.
     property bool selected: false
+    // Part of a selection of many, and whether a selection is being made (see InstanceCard).
+    property bool picked: false
+    property bool picking: false
+    property bool dragging: false
     property bool menuOpen: false
     property bool focusRing: false
 
-    signal opened()
+    signal clicked(int modifiers)
     signal menuRequested(real x, real y)
 
     // Same as on a card: a row that moves slides from where it was, a new one grows in.
@@ -31,10 +39,17 @@ Item {
 
     readonly property bool hot: hover.hovered || menuOpen
     readonly property bool active: instance !== null && (instance.running || instance.launching)
+    readonly property LaunchState launch: LaunchState {
+        instance: row.instance
+    }
+    readonly property bool ended: launch.phase === "failed" || launch.phase === "cancelled"
+
+    // Where each column starts, from the right edge; ListHeader reads these.
+    readonly property var columns: Columns.at(width)
 
     implicitHeight: 52
     visible: instance !== null
-    opacity: born
+    opacity: born * (dragging ? 0.45 : 1)
     transform: Translate {
         y: row.glideY * row.glide
     }
@@ -42,8 +57,8 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: instance ? instance.name : ""
     Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
-    Accessible.selected: selected
-    Accessible.onPressAction: row.opened()
+    Accessible.selected: selected || picked
+    Accessible.onPressAction: row.clicked(0)
 
     NumberAnimation {
         id: glideAnimation
@@ -71,11 +86,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
     TapHandler {
-        onTapped: row.opened()
+        acceptedModifiers: Qt.KeyboardModifierMask
+        onTapped: row.clicked(point.modifiers)
         // What a double click does is a setting: start the game, or only open the page
         // (which the first click of the two has already done).
         onDoubleTapped: {
-            if (Settings.doubleClickAction === "play")
+            if (Settings.doubleClickAction === "play" && !row.picking)
                 Library.launch(row.instance)
         }
     }
@@ -90,7 +106,7 @@ Item {
         anchors.bottomMargin: 2
         radius: Theme.radius
         color: row.hot ? Theme.raised : "transparent"
-        border.width: row.selected ? (row.focusRing ? 2 : 1) : 0
+        border.width: row.selected && row.focusRing ? 2 : row.selected || row.picked ? 1 : 0
         border.color: Theme.accent
 
         Behavior on color {
@@ -127,18 +143,39 @@ Item {
             border.width: 2
             border.color: Theme.window
         }
+        // Picked: a mark on the corner of the icon, never in its place.
+        Rectangle {
+            visible: row.picked || (row.picking && row.hot)
+            x: -5
+            y: -5
+            width: 16
+            height: 16
+            radius: 8
+            color: row.picked ? Theme.accent : Theme.window
+            border.width: row.picked ? 0 : 1.5
+            border.color: Theme.lineStrong
+
+            Icon {
+                anchors.centerIn: parent
+                visible: row.picked
+                name: "check"
+                size: 11
+                color: Theme.accentInk
+            }
+        }
     }
 
     Label {
         id: nameLabel
         x: 56
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(implicitWidth, row.width * 0.36)
+        width: Math.min(implicitWidth, Math.max(80, row.columns.version - x - marks.width - 24))
         text: row.instance ? row.instance.name : ""
         role: "strong"
     }
 
     Row {
+        id: marks
         anchors.left: nameLabel.right
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
@@ -166,75 +203,108 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            visible: row.instance !== null && row.instance.updateCount > 0
+            visible: row.instance !== null && row.instance.updateCount > 0 && !row.active
             text: row.instance ? Format.count(row.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
             role: "meta"
             color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
+        // The launch, said the way the card and the banner say it.
         Label {
-            visible: row.instance !== null && row.instance.launching
-            text: row.instance ? row.instance.stage : ""
+            visible: row.instance !== null && (row.launch.starting || row.instance.fetching === true || row.ended)
+            text: row.ended ? row.launch.word : row.launch.starting ? row.launch.stage : row.instance ? row.instance.stage : ""
             role: "caption"
-            color: Theme.textMuted
+            color: row.launch.phase === "failed" ? Theme.danger : Theme.textMuted
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            visible: row.instance !== null && row.instance.running
+            text: qsTr("Playing")
+            role: "caption"
+            color: Theme.positive
             anchors.verticalCenter: parent.verticalCenter
         }
     }
 
-    // Columns, right aligned so they line up down the list
     Label {
-        x: row.width - 520
+        x: row.columns.version
         // An unknown version has no loader beside it, so it may use that column too.
-        width: row.instance && !row.instance.versionKnown ? 150 : 70
+        width: row.instance && !row.instance.versionKnown ? row.columns.loader + row.columns.loaderWidth - x : row.columns.versionWidth
         anchors.verticalCenter: parent.verticalCenter
-        visible: row.width > 760
+        visible: row.columns.version > 0
         text: row.instance ? row.instance.mcVersion : ""
         role: "meta"
-        color: Theme.textMuted
+        color: row.instance && !row.instance.versionKnown ? Theme.danger : Theme.textMuted
     }
     Label {
-        x: row.width - 440
-        width: 80
+        x: row.columns.loader
+        width: row.columns.loaderWidth
         anchors.verticalCenter: parent.verticalCenter
-        visible: row.width > 680
+        visible: row.columns.loader > 0 && row.instance !== null && row.instance.versionKnown
         text: row.instance ? row.instance.loader : ""
         role: "meta"
         color: row.instance ? Theme.loaderColor(row.instance.loader) : Theme.textDim
     }
+    // Vanilla has no mods to count, and says so in its loader column already.
     Label {
-        x: row.width - 350
-        width: 70
+        x: row.columns.mods
+        width: row.columns.numberWidth
         anchors.verticalCenter: parent.verticalCenter
-        visible: row.width > 900
+        visible: row.columns.mods > 0
         horizontalAlignment: Text.AlignRight
-        text: row.instance && row.instance.modCount > 0 ? row.instance.modCount : ""
+        text: !row.instance ? "" : row.instance.loader === "Vanilla" ? qsTr("None") : InstanceWords.count(row.instance.modCount)
         role: "small"
         tabular: true
-        color: Theme.textMuted
+        color: row.instance && row.instance.modCount > 0 ? Theme.textMuted : Theme.textDim
+    }
+    Item {
+        x: row.columns.size
+        width: row.columns.numberWidth
+        height: parent.height
+        visible: row.columns.size > 0
+
+        Label {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: row.instance !== null && row.instance.size >= 0
+            text: row.instance && row.instance.size >= 0 ? InstanceWords.bytes(row.instance.size) : ""
+            role: "small"
+            tabular: true
+            color: Theme.textMuted
+        }
+        // Still being measured: a still placeholder, the length of a size.
+        Skeleton {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: row.instance !== null && row.instance.size < 0
+            width: 38
+            height: 8
+        }
     }
     Label {
-        x: row.width - 262
-        width: 110
+        x: row.columns.played
+        width: row.columns.playedWidth
         anchors.verticalCenter: parent.verticalCenter
-        visible: row.width > 600
+        visible: row.columns.played > 0
         horizontalAlignment: Text.AlignRight
-        text: row.instance ? Format.ago(row.instance.lastPlayed) : ""
+        text: !row.instance ? "" : row.instance.lastPlayed > 0 ? Format.ago(row.instance.lastPlayed) : qsTr("Never")
         role: "small"
-        color: Theme.textMuted
+        color: row.instance && row.instance.lastPlayed > 0 ? Theme.textMuted : Theme.textDim
     }
     Label {
-        x: row.width - 140
-        width: 60
+        x: row.columns.time
+        width: row.columns.numberWidth
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignRight
-        text: row.instance && row.instance.playtime >= 60 ? Format.playtime(row.instance.playtime) : ""
+        text: !row.instance ? "" : row.instance.playtime >= 60 ? Format.playtime(row.instance.playtime) : qsTr("None")
         role: "small"
         tabular: true
-        color: Theme.textMuted
+        color: row.instance && row.instance.playtime >= 60 ? Theme.textMuted : Theme.textDim
     }
 
+    // Play sits in a column of its own at the right edge, so it never covers a fact.
     Loader {
-        active: row.hot || row.active
+        active: (row.hot && !row.picking) || row.active || row.ended
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -244,14 +314,27 @@ Item {
         }
     }
 
-    Rectangle {
-        visible: row.instance !== null && row.instance.launching
+    Loader {
+        active: row.instance !== null && (row.launch.phase !== "idle" && row.launch.phase !== "running")
         x: 10
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 2
+        width: parent.width - 20
         height: 2
-        radius: 1
-        width: (parent.width - 20) * (row.instance ? row.instance.progress : 0)
-        color: Theme.accent
+        sourceComponent: LaunchLine {
+            instance: row.instance
+        }
+    }
+    Loader {
+        active: row.instance !== null && row.instance.fetching === true
+        x: 10
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 2
+        sourceComponent: Rectangle {
+            height: 2
+            radius: 1
+            width: (row.width - 20) * (row.instance ? row.instance.progress : 0)
+            color: Theme.accent
+        }
     }
 }

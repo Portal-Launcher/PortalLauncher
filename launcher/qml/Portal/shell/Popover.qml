@@ -24,6 +24,11 @@ T.Popup {
     enter: PopupEnter {}
     exit: PopupExit {}
 
+    // Back to what opened it when it closes, not to the top of the window.
+    readonly property FocusReturn keeper: FocusReturn { popup: pop }
+    onAboutToShow: keeper.take()
+    onClosed: keeper.give()
+
     background: Item {
         RectangularShadow {
             anchors.fill: panel

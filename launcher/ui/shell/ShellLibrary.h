@@ -47,6 +47,8 @@ class Library : public ItemSource {
     Q_PROPERTY(int looks READ looks NOTIFY looksChanged)
     // Scripted runs only: false makes the stand-in recycle bin refuse, to see what the window does then.
     Q_PROPERTY(bool trashWorks READ trashWorks WRITE setTrashWorks NOTIFY trashWorksChanged)
+    // True while the sizes on disk are being measured (they are only measured when something asks).
+    Q_PROPERTY(bool measuringSizes READ measuringSizes NOTIFY sizesChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -74,6 +76,10 @@ class Library : public ItemSource {
     // ItemSource
     QList<Listed*> items() const override;
     const CoverPicker& covers() const override { return m_covers; }
+    Q_INVOKABLE void wantSizes() override;
+
+    bool measuringSizes() const { return m_measuring; }
+    double sizeOf(const QString& id) const { return m_sizes.value(id, -1); }
 
     // Default cover art.
     QStringList artNames() const { return m_artNames; }
@@ -128,6 +134,13 @@ class Library : public ItemSource {
     // running, failed, cancelled, closed) the way a real one would, without starting anything.
     Q_INVOKABLE void stageLaunch(QObject* instance, const QString& state, double progress = 0, const QString& stage = QString());
     Q_INVOKABLE void setGroup(QObject* instance, const QString& group);
+    // The same for many at once. A removal of many is one trip to the recycle bin: one
+    // message when it is over, and one undoRemove brings them all back.
+    Q_INVOKABLE void setGroupMany(const QVariantList& instances, const QString& group);
+    Q_INVOKABLE void setPinnedMany(const QVariantList& instances, bool pinned);
+    Q_INVOKABLE void removeMany(const QVariantList& instances);
+    // Moves a group to place `to` among the groups as they are shown. Ungrouped stays last.
+    Q_INVOKABLE void moveGroup(const QString& group, int to);
     Q_INVOKABLE void rename(QObject* instance, const QString& name);
     Q_INVOKABLE void setIcon(QObject* instance, const QUrl& icon);
     Q_INVOKABLE void setCover(QObject* instance, const QUrl& cover);
@@ -166,6 +179,7 @@ class Library : public ItemSource {
     void loadedChanged();
     void looksChanged();
     void trashWorksChanged();
+    void sizesChanged();
     // An instance is about to start; the wardrobe puts on the outfit tied to it.
     void launchStarting(const QString& instanceId, const QString& accountId, bool offline);
 
@@ -173,7 +187,8 @@ class Library : public ItemSource {
     struct Leaving;
     void rebuild();
     void rowsArrived();
-    void takeAway(InstanceItem* item, bool forGood);
+    void takeAway(InstanceItem* item, bool forGood, int batch = 0);
+    QStringList groupOrder() const;
     void leavingDone(const Leaving& job, bool ok, const QString& trashPath, const QList<QPair<QString, QString>>& shortcuts);
     void touch();
     void touchSoon();
@@ -208,8 +223,20 @@ class Library : public ItemSource {
         QString trashPath;  // where the recycle bin put it
         QList<QPair<QString, QString>> shortcuts;  // (where it was, where it is in the bin)
         Store::Entry entry;
+        // Removed together with others: undo brings back the whole batch.
+        int batch = 0;
     };
     QList<Trashed> m_trashed;
+    // Removals of many that are still under way: how many are left, and how many went.
+    struct Batch {
+        int pending = 0;
+        int done = 0;
+        QString lastName;
+    };
+    QHash<int, Batch> m_batches;
+    int m_nextBatch = 0;
+    QHash<QString, double> m_sizes;
+    bool m_measuring = false;
     QHash<QString, Store::Entry> m_restoring;
     QHash<QString, QString> m_regroup;
     // Instances on their way to the recycle bin (or gone for good). Their rows leave at once;
