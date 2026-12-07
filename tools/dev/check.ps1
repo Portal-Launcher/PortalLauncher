@@ -178,6 +178,8 @@ $steps.Add(@{ do = 'wait'; ms = 2500 })
 $steps.Add(@{ do = 'until'; name = 'warm'; call = @{ cmd = 'where' }; key = 'warm'; ms = 30000 })
 # Once the warm-up is over the window has nothing to draw: pages built out of sight used to keep
 # it drawing for seconds (pictures fading in where nobody could see them). And what it holds then.
+# The version lists are read in the first seconds after the warm-up, so the look starts after them.
+$steps.Add(@{ do = 'wait'; ms = 3000 })
 $steps.Add(@{ do = 'idle'; name = 'rest-after-warm'; ms = 4000 })
 $steps.Add(@{ do = 'stats'; name = 'rest-memory' })
 foreach ($page in $order) {
@@ -224,7 +226,7 @@ if ($warm) {
 }
 $rest = $walk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq 'rest-after-warm' } | Select-Object -First 1
 if ($rest) {
-    Add-Row 'at rest' ($rest.frames -le $IdleFrames) ('{0} frames in 4 s after the warm-up (allowed {1})' -f $rest.frames, $IdleFrames)
+    Add-Row 'at rest' ($rest.frames -le $IdleFrames) ('{0} frames in 4 s, from 3 s after the warm-up (allowed {1})' -f $rest.frames, $IdleFrames)
 }
 $held = $walk.steps | Where-Object { $_.do -eq 'stats' -and $_.name -eq 'rest-memory' } | Select-Object -First 1
 if ($held -and $null -ne $held.privateMB) {
