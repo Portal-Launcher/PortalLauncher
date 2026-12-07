@@ -131,35 +131,41 @@ Item {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
         }
-        Rectangle {
-            visible: tile.instance !== null && tile.instance.running
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: -2
-            width: 11
-            height: 11
-            radius: 5.5
-            color: Theme.positive
-            border.width: 2
-            border.color: Theme.surface
+        // The marks below are built only while they show: a compact view puts a hundred
+        // tiles on screen, and hardly any of them is running or picked.
+        Loader {
+            active: tile.instance !== null && tile.instance.running
+            x: 31
+            y: 31
+            sourceComponent: Rectangle {
+                width: 11
+                height: 11
+                radius: 5.5
+                color: Theme.positive
+                border.width: 2
+                border.color: Theme.surface
+            }
         }
-        Rectangle {
-            visible: tile.picked || (tile.picking && tile.hot)
+        Loader {
+            active: tile.picked || (tile.picking && tile.hot)
             x: -6
             y: -6
-            width: 18
-            height: 18
-            radius: 9
-            color: tile.picked ? Theme.accent : Theme.window
-            border.width: tile.picked ? 0 : 1.5
-            border.color: Theme.lineStrong
+            sourceComponent: Rectangle {
+                width: 18
+                height: 18
+                radius: 9
+                color: tile.picked ? Theme.accent : Theme.window
+                border.width: tile.picked ? 0 : 1.5
+                border.color: Theme.lineStrong
 
-            Icon {
-                anchors.centerIn: parent
-                visible: tile.picked
-                name: "check"
-                size: 12
-                color: Theme.accentInk
+                Icon {
+                    x: 3
+                    y: 3
+                    visible: tile.picked
+                    name: "check"
+                    size: 12
+                    color: Theme.accentInk
+                }
             }
         }
     }
@@ -202,41 +208,44 @@ Item {
     }
 
     // The right edge: what wants attention at rest, Play under the pointer or during a launch.
-    Row {
+    Loader {
         id: side
-        visible: !play.active && tile.instance !== null && (tile.instance.updateCount > 0 || tile.instance.needsAttention || tile.instance.pinned || tile.instance.shareRole !== "")
+        active: !play.active && tile.instance !== null && (tile.instance.updateCount > 0 || tile.instance.needsAttention || tile.instance.pinned || tile.instance.shareRole !== "")
+        visible: active
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        sourceComponent: Row {
+            spacing: 6
 
-        Icon {
-            visible: tile.instance !== null && tile.instance.pinned
-            name: "pin"
-            size: 12
-            color: Theme.textDim
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Icon {
-            visible: tile.instance !== null && tile.instance.shareRole !== ""
-            name: "users"
-            size: 12
-            color: Theme.textDim
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Icon {
-            visible: tile.instance !== null && tile.instance.needsAttention
-            name: "triangle-alert"
-            size: 13
-            color: Theme.warning
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Label {
-            visible: tile.instance !== null && tile.instance.updateCount > 0
-            text: tile.instance ? Format.count(tile.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
-            role: "meta"
-            color: Theme.text
-            anchors.verticalCenter: parent.verticalCenter
+            Icon {
+                visible: tile.instance !== null && tile.instance.pinned
+                name: "pin"
+                size: 12
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Icon {
+                visible: tile.instance !== null && tile.instance.shareRole !== ""
+                name: "users"
+                size: 12
+                color: Theme.textDim
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Icon {
+                visible: tile.instance !== null && tile.instance.needsAttention
+                name: "triangle-alert"
+                size: 13
+                color: Theme.warning
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                visible: tile.instance !== null && tile.instance.updateCount > 0
+                text: tile.instance ? Format.count(tile.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+                role: "meta"
+                color: Theme.text
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
     Loader {
