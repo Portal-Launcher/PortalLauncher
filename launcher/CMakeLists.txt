@@ -1441,8 +1441,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/LaunchOutfit.h
     ui/shell/skin/SkinBrush.cpp
     ui/shell/skin/SkinBrush.h
-    ui/shell/skin/SkinCloth.cpp
-    ui/shell/skin/SkinCloth.h
+    ui/shell/skin/SkinCape.cpp
+    ui/shell/skin/SkinCape.h
     ui/shell/skin/SkinPhoto.cpp
     ui/shell/skin/SkinPhoto.h
     ui/shell/skin/SkinShell.cpp

@@ -66,8 +66,8 @@ struct SkinFrame {
     QColor rimColor;
     QColor glowColor = QColor(255, 255, 255);
 
-    // The cape for this frame, already bent by its cloth. Empty when there is none.
-    std::vector<SkinKit::Vertex> cloth;
+    // The cape for this frame, laid out as it hangs. Empty when there is none.
+    std::vector<SkinKit::Vertex> capeMesh;
     // The elytra for this frame, both wings, shaped by how far they are spread.
     std::vector<SkinKit::Vertex> wings;
 };

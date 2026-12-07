@@ -18,7 +18,7 @@
 #pragma once
 
 #include "SkinBrush.h"
-#include "SkinCloth.h"
+#include "SkinCape.h"
 #include "SkinDocument.h"
 #include "SkinFrame.h"
 #include "SkinPose.h"
@@ -75,6 +75,7 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(bool showSleeves MEMBER m_showSleeves NOTIFY appearanceChanged)
     Q_PROPERTY(bool showPants MEMBER m_showPants NOTIFY appearanceChanged)
     Q_PROPERTY(bool showCape MEMBER m_showCape NOTIFY appearanceChanged)
+    Q_PROPERTY(bool gameCape MEMBER m_gameCape NOTIFY appearanceChanged)
     Q_PROPERTY(bool showElytra READ showElytra WRITE setShowElytra NOTIFY elytraChanged)
     Q_PROPERTY(bool elytraSpread READ elytraSpread WRITE setElytraSpread NOTIFY elytraChanged)
     Q_PROPERTY(QColor wingColor READ wingColor WRITE setWingColor NOTIFY elytraChanged)
@@ -252,7 +253,7 @@ class SkinView : public QQuickRhiItem {
     void showSkin(const QImage& image, bool arrive);
     void showCape(const QImage& image);
     void dressBack();
-    void stepCloth(float seconds, bool& busy);
+    void stepCape(float seconds, bool& busy);
     void fillFrame(SkinFrame& frame) const;
     SkinKit::Camera camera(const QSizeF& size, bool framed) const;
     bool wingsOut() const;
@@ -342,9 +343,13 @@ class SkinView : public QQuickRhiItem {
     QVector2D m_look;
     QVector2D m_lookSpeed;
 
-    mutable SkinKit::Cloth m_cloth;
+    mutable SkinKit::StageCape m_cape;
+    // For side by side pictures only: the game's own cape, as it moves in the game, in place of ours.
+    bool m_gameCape = false;
+    mutable SkinKit::GameCape m_game;
+    mutable SkinKit::CapePoints m_gamePoints;
     float m_owed = 0;
-    SkinKit::Cloth::Input clothInput() const;
+    SkinKit::CapeInput capeInput() const;
     float lowPitch() const;
     mutable SkinKit::Rig m_rig;
     float m_wings = 0;
