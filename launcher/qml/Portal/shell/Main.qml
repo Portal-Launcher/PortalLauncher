@@ -779,8 +779,8 @@ Item {
         // ahead only once they have been opened on some earlier start; until then the first click
         // builds them behind the skeleton, as any page that is not ready yet.
         readonly property var learned: ["discover", "wardrobe"]
-        property var opened: []
-        Component.onCompleted: opened = Array.from(Library.pref("openedPages", []) || [])
+        // Kept as one string: a script array handed to the store arrived there empty.
+        property var opened: String(Library.pref("openedPages", "") || "").split(",").filter(n => n.length > 0)
 
         function worth(name) {
             return learned.indexOf(name) < 0 || opened.indexOf(name) >= 0
@@ -789,7 +789,7 @@ Item {
             if (learned.indexOf(name) < 0 || opened.indexOf(name) >= 0)
                 return
             opened = opened.concat([name])
-            Library.setPref("openedPages", opened)
+            Library.setPref("openedPages", opened.join(","))
         }
     }
 
