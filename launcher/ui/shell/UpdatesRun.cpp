@@ -60,9 +60,30 @@ bool writeIndex(const Updates::SwapStep& step)
     return !Updates::entriesNaming(step.indexDir, plain).isEmpty();
 }
 
-QString siteName(const QString& site)
+// What went wrong in a few words that can follow a mod's name: "Krypton: it arrived damaged".
+QString clauseFor(const QString& problem)
 {
-    return site == QLatin1String("curseforge") ? QStringLiteral("CurseForge") : QStringLiteral("Modrinth");
+    if (problem == QLatin1String("offline"))
+        return UpdateRun::tr("no connection");
+    if (problem == QLatin1String("rateLimited"))
+        return UpdateRun::tr("the site asked to slow down");
+    if (problem == QLatin1String("server"))
+        return UpdateRun::tr("the site is having trouble");
+    if (problem == QLatin1String("hashMismatch"))
+        return UpdateRun::tr("it arrived damaged");
+    if (problem == QLatin1String("diskFull"))
+        return UpdateRun::tr("the disk is full");
+    if (problem == QLatin1String("inUse"))
+        return UpdateRun::tr("another program has it open");
+    if (problem == QLatin1String("withdrawn"))
+        return UpdateRun::tr("its author took that version down");
+    if (problem == QLatin1String("browser"))
+        return UpdateRun::tr("it only downloads in a browser");
+    if (problem == QLatin1String("noPermission"))
+        return UpdateRun::tr("Portal may not write to the folder");
+    if (problem == QLatin1String("missing"))
+        return UpdateRun::tr("the old file is gone");
+    return UpdateRun::tr("it could not be put in place");
 }
 
 }  // namespace
@@ -278,12 +299,16 @@ void UpdateRun::fetch(int at)
     net->addNetAction(action);
     item.net = net;
     const QString key = item.key;
-    connect(net.get(), &Task::progress, this, [this, key](qint64 current, qint64 total) {
-        if (Item* it = itemFor(key)) {
-            it->received = current;
-            if (total > 0)
-                it->size = total;
-        }
+    // A job of one download reports bytes while it runs and its count of tasks when it ends, so
+    // the size the site gave stands, and only bytes up to it are believed.
+    const qint64 expected = build.size;
+    connect(net.get(), &Task::progress, this, [this, key, expected](qint64 current, qint64 total) {
+        Item* it = itemFor(key);
+        if (!it || current <= 1)
+            return;
+        if (expected <= 0 && total > it->size)
+            it->size = total;
+        it->received = it->size > 0 ? std::min(current, it->size) : current;
     });
     connect(net.get(), &Task::succeeded, this, [this, key] {
         const int at = indexOf(key);
@@ -445,24 +470,25 @@ Updates::FileOps UpdateRun::ops() const
     Updates::FileOps real = Updates::FileOps::real(writeIndex);
     if (m_fault.isEmpty() || m_fault == QLatin1String("offline"))
         return real;
-    // A scripted run's fault: the step it names fails where that kind of fault would happen.
+    // A scripted run's fault: the step it names fails at the one move where that kind of fault happens
+    // (setting the old file aside for a file in use, bringing the new one in for a full disk or a folder
+    // that may not be written), and every other move, putting things back included, works.
     const QString fault = m_fault;
     const Updates::Journal journal = m_journal;
     const int at = m_faultAt;
-    auto names = [journal, at](const QString& path) {
-        if (at < 0 || at >= journal.steps.size())
-            return true;
-        const Updates::SwapStep& step = journal.steps.at(at);
-        const QString name = QFileInfo(path).fileName();
-        return name == step.oldName || name == step.newName || path == step.staged;
-    };
     Updates::FileOps faulty = real;
-    faulty.move = [real, fault, names](const QString& from, const QString& to) {
-        if (fault == QLatin1String("inUse") && names(from) && !from.contains(QLatin1String("/kept/")) && !to.contains(QLatin1String("/new/")))
-            return Updates::FileProblem::InUse;
-        if ((fault == QLatin1String("diskFull") || fault == QLatin1String("noPermission")) && names(to) && !to.contains(QLatin1String("/kept/"))
-            && !to.contains(QLatin1String("/new/")))
-            return fault == QLatin1String("diskFull") ? Updates::FileProblem::DiskFull : Updates::FileProblem::NoPermission;
+    faulty.move = [real, fault, journal, at](const QString& from, const QString& to) {
+        if (at >= 0 && at < journal.steps.size()) {
+            const Updates::SwapStep& step = journal.steps.at(at);
+            const bool oldOut = !step.oldName.isEmpty() && from == QDir(step.folder).filePath(step.oldName) && to.contains(QLatin1String("/kept/"));
+            const bool newIn = QFileInfo(from).fileName() == QFileInfo(step.staged).fileName() && to == QDir(step.folder).filePath(step.newName);
+            if (fault == QLatin1String("inUse") && oldOut)
+                return Updates::FileProblem::InUse;
+            if (fault == QLatin1String("diskFull") && newIn)
+                return Updates::FileProblem::DiskFull;
+            if (fault == QLatin1String("noPermission") && newIn)
+                return Updates::FileProblem::NoPermission;
+        }
         return real.move(from, to);
     };
     if (fault == QLatin1String("index")) {
@@ -531,6 +557,9 @@ void UpdateRun::swap()
             if (problem != Updates::FileProblem::None)
                 problems.insert(at, problem);
         }
+        // A mod whose old file could not even be put back is put back once more before anyone hears of it,
+        // the way a start after a crash would.
+        Updates::repair(journal, Updates::FileOps::real(writeIndex));
         return qMakePair(journal, problems);
     }));
 }
@@ -572,17 +601,28 @@ void UpdateRun::end()
     }
     m_journal.ended = QDateTime::currentMSecsSinceEpoch();
     const int done = m_journal.doneCount();
-    m_journal.state = done > 0 ? QStringLiteral("done") : QStringLiteral("empty");
-    // Files that were fetched and not used are let go; what was set aside stays for undo.
+    // Over, one way or the other: only a run that never got here is one a later start finishes.
+    m_journal.state = done > 0 ? QStringLiteral("done") : m_cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed");
+    // Files that were fetched and not used are let go; what was set aside stays for undo. A file that
+    // only failed to go in stays fetched for this session, so trying again does not fetch it again.
     bool keepStaged = false;
     for (int at = 0; at < m_items.size(); at++)
         keepStaged = keepStaged || (m_items.at(at).state == QLatin1String("failed") && m_journal.steps.at(at).state == QLatin1String("staged"));
     if (!keepStaged)
         QDir(m_journal.newDir()).removeRecursively();
-    if (done > 0)
+    if (done > 0 || keepStaged) {
         m_journal.save();
-    else if (!keepStaged)
+    } else {
         QDir(m_journal.dir).removeRecursively();
+        // A download stopped a moment ago can still put its folder back as it lets go; the empty folder goes too.
+        if (m_owner) {
+            const QString dir = m_journal.dir;
+            QTimer::singleShot(2000, m_owner.data(), [dir] {
+                if (!QFileInfo::exists(QDir(dir).filePath(QStringLiteral("run.json"))))
+                    QDir(dir).removeRecursively();
+            });
+        }
+    }
     publish();
     emit finished();
 }
@@ -849,7 +889,7 @@ void UpdateRun::publish()
         pooled += item.fromPool ? 1 : 0;
         if (item.state == QLatin1String("failed")) {
             failed++;
-            failedNames.append(step.title + QStringLiteral(": ") + problemText.at(0).toLower() + problemText.mid(1));
+            failedNames.append(step.title + QStringLiteral(": ") + clauseFor(item.problem));
         }
     }
     m_job->setFiles(files);

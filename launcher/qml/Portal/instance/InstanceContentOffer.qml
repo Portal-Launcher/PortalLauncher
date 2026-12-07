@@ -87,7 +87,9 @@ Column {
                             : offerView.offer.packSet ? qsTr("The pack sets this version")
                             : qsTr("Update available")
                     }
+                    // A held file says what it is held at in the words before; here only what is out.
                     Label {
+                        visible: !offerView.offer.held
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, 140)
                         text: offerView.offer.from || ""
@@ -113,7 +115,7 @@ Column {
                 Button {
                     id: take
                     objectName: "offerUpdate"
-                    visible: offerView.showActions
+                    visible: offerView.showActions && !offerView.offer.held
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"

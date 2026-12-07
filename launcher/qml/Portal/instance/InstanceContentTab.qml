@@ -1172,6 +1172,9 @@ FocusScope {
                 text: {
                     const s = updates.state
                     const j = updates.job
+                    // The job can leave the queue a moment before the mode hears of it.
+                    if (!j && (updates.mode === "running" || updates.mode === "failedRun"))
+                        return ""
                     switch (updates.mode) {
                     case "running":
                         if (j.waitingFor === "game")
@@ -1208,6 +1211,9 @@ FocusScope {
                 text: {
                     const s = updates.state
                     const j = updates.job
+                    // The job can leave the queue a moment before the mode hears of it.
+                    if (!j && (updates.mode === "running" || updates.mode === "failedRun"))
+                        return ""
                     switch (updates.mode) {
                     case "running": {
                         if (j.waitingFor === "game")
@@ -1236,11 +1242,12 @@ FocusScope {
                             bits.push(Format.count(s.held, qsTr("1 more held"), qsTr("%1 more held")))
                         if (s.skipped > 0)
                             bits.push(Format.count(s.skipped, qsTr("1 skipped"), qsTr("%1 skipped")))
-                        if (s.state === "failed" || s.state === "waiting")
-                            bits.push(qsTr("from the last look; %1").arg(s.problemText.charAt(0).toLowerCase() + s.problemText.slice(1)))
+                        const stale = s.state === "failed" || s.state === "waiting"
+                        if (stale)
+                            bits.push(qsTr("as of the last look"))
                         else if (s.checkedAt > 0)
                             bits.push(qsTr("looked %1").arg(updates.when(s.checkedAt)))
-                        return bits.join(", ")
+                        return bits.join(", ") + (stale ? ". " + s.problemText : "")
                     }
                     case "current": {
                         const bits = []
@@ -1284,7 +1291,7 @@ FocusScope {
             }
             Button {
                 objectName: "updatesRetry"
-                visible: updates.mode === "failedRun" && updates.job.files.some(f => f.state === "failed" && f.problem !== "withdrawn")
+                visible: updates.mode === "failedRun" && updates.job !== null && updates.job.files.some(f => f.state === "failed" && f.problem !== "withdrawn")
                 size: "sm"
                 variant: "primary"
                 iconName: "rotate-ccw"

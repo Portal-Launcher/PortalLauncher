@@ -29,13 +29,14 @@ Item {
     readonly property var stuck: jobs.find(j => j.phase === "blocked") || null
     readonly property string headline: {
         if (working)
-            return working.kind === "update" ? qsTr("Updating %1").arg(working.title) : working.kind === "rollback" ? qsTr("Rolling back %1").arg(working.title) : qsTr("Installing %1").arg(working.title)
+            return working.kind === "modUpdate" ? qsTr("Updating %1 in %2").arg(working.title).arg(working.instanceName)
+                 : working.kind === "update" ? qsTr("Updating %1").arg(working.title) : working.kind === "rollback" ? qsTr("Rolling back %1").arg(working.title) : qsTr("Installing %1").arg(working.title)
         if (Discover.activeCount > 0)
             return qsTr("Waiting to install")
         if (stuck)
             return qsTr("%1 needs files").arg(stuck.title)
         if (Discover.failedCount > 0)
-            return Discover.failedCount === 1 ? qsTr("1 install failed") : qsTr("%1 installs failed").arg(Discover.failedCount)
+            return Discover.failedCount === 1 ? qsTr("1 job in the queue did not go through") : qsTr("%1 jobs in the queue did not go through").arg(Discover.failedCount)
         return Discover.doneCount === 1 ? qsTr("1 install finished") : qsTr("%1 installs finished").arg(Discover.doneCount)
     }
     readonly property string detail: {
@@ -279,45 +280,6 @@ Item {
                 color: Theme.accent
             }
         }
-    }
-
-    // A run of updates, file by file.
-    Dialog {
-        id: filesView
-
-        property var job: null
-
-        function show(j) {
-            job = j
-            open()
-        }
-
-        objectName: "queueFiles"
-        width: Math.min(720, parent ? parent.width - 48 : 720)
-        title: job ? (job.kind === "modUpdate" ? qsTr("%1 in %2").arg(job.title).arg(job.instanceName) : job.title) : ""
-        subtitle: qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready.")
-
-        DiscoverQueueFiles {
-            width: parent.width
-            job: filesView.job
-        }
-
-        actions: [
-            Button {
-                text: qsTr("Open the instance")
-                visible: filesView.job !== null && filesView.job.instanceId.length > 0
-                onClicked: {
-                    const id = filesView.job.instanceId
-                    filesView.close()
-                    tray.instanceRequested(id)
-                }
-            },
-            Button {
-                variant: "primary"
-                text: qsTr("Done")
-                onClicked: filesView.close()
-            }
-        ]
     }
 
     // A run of updates, file by file.

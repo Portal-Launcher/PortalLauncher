@@ -1507,11 +1507,15 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
             QDir(path).removeRecursively();
             continue;
         }
-        bool live = false;
+        // A run of this session is known as it is; the folder only speaks for runs of earlier ones.
+        bool mine = false;
         for (const QPointer<UpdateRun>& run : std::as_const(m_runs))
-            live = live || (run && run->runId() == journal->id && !run->ended());
-        if (live)
+            mine = mine || (run && run->runId() == journal->id);
+        if (mine) {
+            if (journal->doneCount() > 0 && journal->state == QLatin1String("done"))
+                watch.runs.append(*journal);
             continue;
+        }
         if (journal->state == QLatin1String("running")) {
             // Cut off in the middle by a close or a crash: any mod caught halfway is put back as it was.
             ::Updates::repair(*journal, ::Updates::FileOps::real([](const ::Updates::SwapStep&) { return false; }));
@@ -1599,9 +1603,14 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
     if (!journal || journal->doneCount() == 0)
         return false;
     auto* watcher = new QFutureWatcher<QPair<bool, QStringList>>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId] {
         const auto result = watcher->result();
         watcher->deleteLater();
+        // What the queue still says about that run is over: it was taken back.
+        for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
+            if (run && run->runId() == runId && run->ended() && run->job() && Discover::active())
+                Discover::active()->dismiss(run->job());
+        }
         const InstanceItem* item = m_library->itemFor(instanceId);
         if (result.first)
             m_app->toast(QStringLiteral("success"), tr("Put back as it was"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
@@ -1611,6 +1620,8 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         loadRuns(instanceId);
         refreshLocal(instanceId);
         emit runEnded(instanceId);
+        // The old versions are back, so what is newer than them is worth knowing again.
+        check(instanceId);
     });
     const ::Updates::Journal copy = *journal;
     watcher->setFuture(QtConcurrent::run([copy] {

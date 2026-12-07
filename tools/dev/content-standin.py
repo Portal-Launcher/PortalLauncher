@@ -14,7 +14,7 @@
 # scripted build reads and nothing else does.
 #
 # POST /_control takes a JSON object that changes how it answers until the next
-# one: { "throttle": 429 count, "down": true, "slow": bytes per second,
+# one: { "throttle": 429 count, "throttleFiles": 429 count for downloads, "down": true, "slow": bytes per second,
 #        "badHash": [file names], "gone": [version ids], "status": { name: code } }
 
 import argparse
@@ -191,7 +191,7 @@ def changelog_for(name, old, new, rng):
     return "\n".join(lines)
 
 
-def make(fixture):
+def make(fixture, big=0):
     rng = random.Random(7)
     now = int(time.time())
     data = Data(os.path.join(fixture, "standin"))
@@ -217,7 +217,7 @@ def make(fixture):
         return game
 
     def toml_str(v):
-        return "'" + v.replace("'", "") + "'"
+        return json.dumps(v)
 
     def index_entry(folder, slug, name, file_name, provider, ids, version_number, hash_format, hash_value, url, origin="", loaders=("fabric",), mc="1.21.1"):
         lines = [f"filename = {toml_str(file_name)}", f"name = {toml_str(name)}", "side = 'both'",
@@ -384,6 +384,25 @@ def make(fixture):
                 index_entry(forge_mods, slug, name, file_name, "curseforge", (mid, fid), number, "sha1", info["sha1"], f"{{base}}/cdn/{file_name}",
                             loaders=("forge",), mc="1.20.1")
 
+    # ---- Big Pack: hundreds of mods, a run of fifty, for timing ----
+    if big > 0:
+        big_mods = os.path.join(instance("big-pack", "Big Pack", "1.21.1", "fabric", icon="gear", played_hours=1), "mods")
+        words = ["Better", "Simple", "Fast", "Tiny", "Quiet", "Clear", "Smooth", "Lazy", "Bright", "Deep", "Wild", "Cozy"]
+        things = ["Caves", "Lanterns", "Bridges", "Boats", "Doors", "Farms", "Signs", "Maps", "Tools", "Chests", "Rails", "Bees", "Clouds", "Leaves", "Paths"]
+        for n in range(big):
+            name = f"{words[n % len(words)]} {things[(n // len(words)) % len(things)]} {n // (len(words) * len(things)) + 1}"
+            slug = name.lower().replace(" ", "-")
+            pid = modrinth_project(slug, name, "maker" + str(n % 17))
+            old, new = "1.0." + str(n % 9), "1.1." + str(n % 9)
+            old_file = f"{slug}-{old}.jar"
+            vid, info = modrinth_version(pid, old, old_file, mod_jar(slug, name, old, "maker", 4000), age_days=90)
+            with open(os.path.join(big_mods, old_file), "wb") as f:
+                f.write(open(os.path.join(data.files_dir, old_file), "rb").read())
+            index_entry(big_mods, slug, name, old_file, "modrinth", (pid, vid), old, "sha512", info["sha512"], f"{{base}}/cdn/{old_file}")
+            if n % 6 == 0 and n // 6 < 50:
+                modrinth_version(pid, new, f"{slug}-{new}.jar", mod_jar(slug, name, new, "maker", 120_000, seed=1), age_days=2,
+                                 changelog=changelog_for(name, old, new, rng))
+
     # ---- Fresh Fabric: nothing in it yet ----
     os.makedirs(os.path.join(instance("fresh-fabric", "Fresh Fabric", "1.21.1", "fabric", icon="grass", played_hours=0), "mods"), exist_ok=True)
 
@@ -518,6 +537,11 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if c.get("down"):
             self.reply(503, {"error": "down"})
+            return True
+        if c.get("throttleFiles", 0) > 0 and path.startswith("/cdn/"):
+            with self.state.lock:
+                c["throttleFiles"] -= 1
+            self.reply(429, {"error": "slow down"}, headers={"Retry-After": "90"})
             return True
         if c.get("throttle", 0) > 0 and not path.startswith("/cdn/"):
             with self.state.lock:
@@ -747,12 +771,13 @@ def main():
     parser.add_argument("what", choices=["make", "serve"])
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--big", type=int, default=0, help="add an instance with this many mods, fifty of them with an update")
     args = parser.parse_args()
     fixture = os.path.abspath(args.fixture)
     if not os.path.exists(os.path.join(fixture, ".portal-fixture")):
         sys.exit(f"{fixture} was not made by make-fixture.ps1")
     if args.what == "make":
-        make(fixture)
+        make(fixture, args.big)
     else:
         serve(fixture, args.port)
 
