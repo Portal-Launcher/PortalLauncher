@@ -717,12 +717,14 @@ void InstanceItem::setActivity(bool busy, bool gameUp)
     m_library->activityChangedFor(this);
 }
 
-void InstanceItem::endLaunch(const QString& how, const QString& detail)
+void InstanceItem::endLaunch(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel)
 {
-    if (m_launchEnd == how && m_launchEndDetail == detail)
+    if (m_launchEnd == how && m_launchEndDetail == detail && m_launchEndFix == fix)
         return;
     m_launchEnd = how;
     m_launchEndDetail = detail;
+    m_launchEndFix = fix;
+    m_launchEndFixLabel = fixLabel;
     emit launchEndChanged();
     if (how.isEmpty())
         return;
@@ -732,6 +734,26 @@ void InstanceItem::endLaunch(const QString& how, const QString& detail)
         if (turn == m_endTurn)
             endLaunch(QString(), QString());
     });
+}
+
+void InstanceItem::setPlayStage(const QString& stage, double progress)
+{
+    if (!stage.isEmpty())
+        m_stage = stage;
+    if (progress >= 0)
+        m_progress = progress;
+    else if (progress > -1.5)
+        m_progress = 0;
+    emit progressChanged();
+}
+
+void InstanceItem::playEnded(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel)
+{
+    m_progress = 0;
+    m_stage.clear();
+    emit progressChanged();
+    endLaunch(how, detail, fix, fixLabel);
+    markLaunchOver();
 }
 
 void InstanceItem::stageLaunch(const QString& state, double progress, const QString& stage)
@@ -767,12 +789,13 @@ void InstanceItem::attachLaunchTask(LaunchTask* task)
     m_reachedGame = m_gameUp;
     // A start that ends before the game is up is said on every Play for a moment. Once the
     // game was up, an end is the game closing or crashing, which is told elsewhere.
+    // A start from the new window is told by its run instead, which also knows a cancel from a failure.
     connect(task, &Task::failed, this, [this](QString reason) {
-        if (!m_reachedGame)
+        if (!m_reachedGame && !m_driven)
             endLaunch(QStringLiteral("failed"), reason.trimmed());
     });
     connect(task, &Task::aborted, this, [this] {
-        if (!m_reachedGame)
+        if (!m_reachedGame && !m_driven)
             endLaunch(QStringLiteral("cancelled"), QString());
     });
     connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {

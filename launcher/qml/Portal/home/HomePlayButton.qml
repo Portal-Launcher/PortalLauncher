@@ -100,7 +100,7 @@ T.Button {
             }
             Icon {
                 visible: !(control.running && !control.hot)
-                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "circle-alert") : "play"
+                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "circle-alert") : control.launch.blocked ? "log-in" : "play"
                 size: control.busy ? 15 : 18
                 color: control.failed && !control.hot ? Theme.danger : control.ink
                 anchors.verticalCenter: parent.verticalCenter
@@ -109,7 +109,7 @@ T.Button {
                 text: control.running ? (control.hot ? qsTr("Stop") : qsTr("Playing"))
                     : control.launching ? qsTr("Cancel")
                     : control.failed ? (control.hot ? qsTr("Try again") : qsTr("Didn't start"))
-                    : qsTr("Play")
+                    : control.launch.word
                 role: "title"
                 color: control.ink
                 anchors.verticalCenter: parent.verticalCenter
@@ -146,7 +146,7 @@ T.Button {
     }
 
     Tip {
-        text: control.failed ? control.launch.sentence : ""
+        text: control.failed || control.launch.blocked ? control.launch.sentence : ""
         shown: control.hovered && !control.down
         side: "top"
     }

@@ -103,6 +103,9 @@ void LaunchTask::onStepFinished()
         // end?
         if (currentStep == m_steps.size() - 1) {
             finalizeSteps(true, QString());
+        } else if (m_stopPending) {
+            state = LaunchTask::Aborted;
+            finalizeSteps(false, tr("Stopped before the game started."));
         } else {
             currentStep++;
             step = m_steps[currentStep];

@@ -68,6 +68,9 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QString launchEnd READ launchEnd NOTIFY launchEndChanged)
     // Why it failed, in the launcher's words.
     Q_PROPERTY(QString launchEndDetail READ launchEndDetail NOTIFY launchEndChanged)
+    // The one thing that fixes it ("java", "signInAgain", "memory"...) and what its button says.
+    Q_PROPERTY(QString launchEndFix READ launchEndFix NOTIFY launchEndChanged)
+    Q_PROPERTY(QString launchEndFixLabel READ launchEndFixLabel NOTIFY launchEndChanged)
     Q_PROPERTY(int updateCount READ updateCount NOTIFY changed)
     Q_PROPERTY(QString shareRole READ shareRole NOTIFY changed)
     Q_PROPERTY(bool broken READ broken NOTIFY changed)
@@ -138,6 +141,8 @@ class InstanceItem : public QObject, public Listed {
     QString stage() const { return m_stage; }
     QString launchEnd() const { return m_launchEnd; }
     QString launchEndDetail() const { return m_launchEndDetail; }
+    QString launchEndFix() const { return m_launchEndFix; }
+    QString launchEndFixLabel() const { return m_launchEndFixLabel; }
     // Scripted runs only: puts the instance through the states of a launch (preparing, stage,
     // running, failed, cancelled, closed) without anything being started.
     void stageLaunch(const QString& state, double progress, const QString& stage);
@@ -166,6 +171,13 @@ class InstanceItem : public QObject, public Listed {
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();
     void markLaunchOver();
+    // While a press of Play from the new window is under way the run says how it ends (it can end
+    // before the launch task exists), and what each step before the launch task is doing.
+    void setDriven(bool driven) { m_driven = driven; }
+    // progress: 0 to 1, -1 for nothing to measure, -2 to keep what there was; empty text keeps the words.
+    void setPlayStage(const QString& stage, double progress);
+    // how: "failed" or "cancelled".
+    void playEnded(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel);
 
     void bumpIcon();
     void refreshDetails(bool force = false);
@@ -184,7 +196,7 @@ class InstanceItem : public QObject, public Listed {
     void sizeChanged();
 
    private:
-    void endLaunch(const QString& how, const QString& detail);
+    void endLaunch(const QString& how, const QString& detail, const QString& fix = QString(), const QString& fixLabel = QString());
     void attachLaunchTask(LaunchTask* task);
     void setActivity(bool busy, bool gameUp);
     void applyDetails(const Store::Details& details);
@@ -216,6 +228,9 @@ class InstanceItem : public QObject, public Listed {
     QString m_stage;
     QString m_launchEnd;
     QString m_launchEndDetail;
+    QString m_launchEndFix;
+    QString m_launchEndFixLabel;
+    bool m_driven = false;
     // Counts the ends said, so an old timer does not clear a newer one.
     int m_endTurn = 0;
     // The game came up during this launch: a failure after that is a crash, not a start that failed.

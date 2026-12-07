@@ -108,6 +108,54 @@ Item {
             App.openLegacy("accounts")
     }
 
+    // The New instance menus: from nothing, a pack in Discover, a file, link or code, or an invite.
+    function createWay(how) {
+        if (how === "create")
+            newInstance()
+        else if (how === "browse" && available("discover"))
+            go("discover", { type: "modpack" })
+        else if (how === "import")
+            newInstance({ from: "file" })
+        else if (how === "join" && available("friends"))
+            go("friends", { invite: true })
+        else if (how === "launchers" && available("onboarding"))
+            Setup.begin("import")
+        else
+            App.openLegacy(how)
+    }
+
+    // What fixes a start that could not happen, as LaunchAsk and a launch's toast offer it.
+    function fixLaunch(fix, instanceId, accountId) {
+        switch (fix) {
+        case "signIn":
+        case "signInAgain":
+            showAccounts()
+            Accounts.beginSignIn(fix === "signInAgain" ? accountId || "" : "")
+            break
+        case "java":
+        case "memory":
+            go("instance", { id: instanceId, tab: "settings" })
+            break
+        case "instance":
+            go("instance", { id: instanceId })
+            break
+        case "stop": {
+            const inst = Library.byId(instanceId)
+            if (inst)
+                Library.stop(inst)
+            break
+        }
+        }
+    }
+
+    // A pack update chosen before Play: Discover's own update, and the game starts when it is done.
+    function updateThenPlay(instanceId, projectKey) {
+        if (projectKey.length > 0 && available("discover"))
+            go("discover", { projectId: projectKey, type: "modpack", projectTab: "versions", packInstanceId: instanceId, update: true, thenPlay: instanceId })
+        else
+            go("instance", { id: instanceId })
+    }
+
     function go(name, args) {
         if (!available(name)) {
             if (name === "settings")
@@ -388,6 +436,11 @@ Item {
                 Library.undoRemove()
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
+            else if (actionKey.startsWith("play.fix:")) {
+                // play.fix:<fix>:<instance id>:<account id>
+                const parts = actionKey.split(":")
+                shell.fixLaunch(parts[1], parts[2], parts.slice(3).join(":"))
+            }
         }
     }
     Connections {
@@ -420,6 +473,13 @@ Item {
         fragmentShader: "../shaders/grain.frag.qsb"
     }
 
+    // Files, links and codes dropped anywhere or pasted with Ctrl V. Under everything, so a
+    // page that takes drops of its own is asked first.
+    WayInDrop {
+        id: wayIn
+        anchors.fill: parent
+    }
+
     Sidebar {
         id: sidebar
         z: 5
@@ -429,6 +489,7 @@ Item {
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)
         onAccountRequested: shell.showAccounts()
+        onSignInRequested: accountId => shell.fixLaunch(accountId.length > 0 ? "signInAgain" : "signIn", "", accountId)
     }
 
     // The top bar and the page are placed for the width the sidebar is going to
@@ -643,7 +704,7 @@ Item {
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
-                            item.createRequested.connect(how => how === "create" ? shell.newInstance() : how === "browse" && shell.available("discover") ? shell.go("discover", { type: "modpack" }) : App.openLegacy(how))
+                            item.createRequested.connect(shell.createWay)
                         if (item.navigate)
                             item.navigate.connect((name, args) => shell.go(name, args))
                         if (item.backRequested)
@@ -882,6 +943,7 @@ Item {
             item.navigate.connect((name, args) => shell.go(name, args))
             item.openInstance.connect(shell.openInstance)
             item.newInstanceRequested.connect(() => shell.newInstance())
+            item.importRequested.connect(() => shell.createWay("import"))
             item.accountsRequested.connect(shell.showAccounts)
             item.sidebarToggled.connect(() => shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen)
             item.backRequested.connect(shell.back)
@@ -907,6 +969,69 @@ Item {
         asynchronous: true
         source: active ? "../friends/FriendsOverlay.qml" : ""
         onLoaded: item.navigate.connect((name, args) => shell.go(name, args))
+    }
+
+    // What Play asks and says in the window: who is playing, an update or memory to decide on,
+    // files nobody checked, stopping a game that is up, and a start that cannot happen with the
+    // one thing that fixes it. Built the first time a start has something to ask.
+    Loader {
+        id: asker
+        property var waiting: null
+
+        function ask(question) {
+            if (item) {
+                item.show(question)
+            } else {
+                waiting = question
+                active = true
+            }
+        }
+
+        active: false
+        source: active ? "LaunchAsk.qml" : ""
+        onLoaded: {
+            item.fixRequested.connect((fix, question) => shell.fixLaunch(fix, question.instanceId, question.accountId || ""))
+            if (waiting) {
+                item.show(waiting)
+                waiting = null
+            }
+        }
+    }
+    Connections {
+        target: Library
+        function onLaunchAsked(question) {
+            asker.ask(question)
+        }
+        function onLaunchQuestionClosed(id) {
+            if (asker.item)
+                asker.item.retract(id)
+        }
+        function onPackUpdateForPlay(instanceId, projectKey) {
+            shell.updateThenPlay(instanceId, projectKey)
+        }
+    }
+    Connections {
+        target: WayIn
+        function onNavigateRequested(name, args) {
+            shell.go(name, args)
+        }
+        function onImportRequested(source) {
+            shell.newInstance({ from: "file", file: source })
+        }
+        function onLinkRequested(kind, id) {
+            if (social.item)
+                social.item.openLink(kind, id)
+            else if (kind === "instance")
+                shell.go("instance", { id: id })
+            else
+                shell.go("friends", { invite: true })
+        }
+    }
+    // The drop state, over everything but first-run setup. It takes no input.
+    WayInVeil {
+        anchors.fill: parent
+        z: 90
+        seen: wayIn.seen
     }
 
     // First run. Covers everything until setup is finished or skipped.
@@ -1016,10 +1141,25 @@ Item {
         case "libraryState": return JSON.stringify({ loaded: Library.loaded, count: Library.count, creating: Library.creating, exporting: exporter.active ? LibraryJobs.exporting : false, idle: !Library.creating && !LibraryJobs.exporting && Activity.busy === 0 })
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
-        case "launch": Library.launch(Library.all[c.index], c.target); break
+        case "launch": Library.launch(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index], c.target); break
+        case "stop": Library.stop(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index]); break
+        case "instanceState": {
+            const inst = Library.byId(c.id)
+            return JSON.stringify(inst ? { launching: inst.launching, running: inst.running, stage: inst.stage, progress: inst.progress, launchEnd: inst.launchEnd, launchEndDetail: inst.launchEndDetail, launchEndFix: inst.launchEndFix || "", over: !inst.launching && !inst.running } : {})
+        }
         case "running": Library.stageLaunch(Library.all[c.index], c.on ? "running" : "closed"); break
         // Puts an instance (by id, else by place) through the states of a launch without starting anything.
         case "launchState": Library.stageLaunch(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index], c.state, c.progress || 0, c.stage || ""); break
+        // Puts the question a start would ask on screen, in its real words, with nothing behind it.
+        case "stageAsk": Library.stageAsk(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index || 0], c.what); break
+        // Presses a choice in the open question (never a sign-in in a scripted run).
+        case "askPick": if (asker.item) asker.item.pick(c.key); break
+        case "asked": return JSON.stringify(asker.item && asker.item.question ? { visible: asker.item.visible, what: asker.item.question.what, title: asker.item.title, choices: asker.item.choices.map(x => x.key) } : { visible: false })
+        case "playBlock": return JSON.stringify(Library.playBlock)
+        // What the one way in makes of some text, does with it, or shows while it is dragged over the window.
+        case "wayIn": return JSON.stringify(WayIn.read(c.text))
+        case "wayInAct": WayIn.act(c.text, c.key || ""); break
+        case "drag": c.on === false ? wayIn.unstage() : wayIn.stage(c.urls || [], c.text || ""); break
         case "remove": Library.remove(Library.all[c.index]); break
         case "background": forceBackground = c.on; break
         case "trash": Library.trashWorks = c.on; break

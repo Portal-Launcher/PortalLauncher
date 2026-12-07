@@ -15,6 +15,7 @@
 #include <QSet>
 #include <QTemporaryDir>
 #include <atomic>
+#include <functional>
 
 #include "ModrinthSharedAttachment.h"
 #include "minecraft/ServersDat.h"
@@ -35,6 +36,11 @@ class ModrinthSharedSyncTask : public Task {
     bool updated() const { return m_updated; }
     /** The caller already showed what the update adds and the user agreed, so the task does not ask again. */
     void setExternalFilesConfirmed(bool confirmed) { m_externalConfirmed = confirmed; }
+    /** The new window asks about files Modrinth cannot vouch for itself: with an asker set the
+     *  task hands it the file names and the change list and waits for the answer instead of
+     *  opening a message box. */
+    using Asker = std::function<void(const QStringList& files, const QStringList& changes, std::function<void(bool)> answer)>;
+    void setAsker(Asker asker) { m_asker = std::move(asker); }
     QStringList changeLog() const { return m_changeLog; }
     bool abort() override;
 
@@ -72,6 +78,9 @@ class ModrinthSharedSyncTask : public Task {
     MinecraftInstance* m_instance = nullptr;
     bool m_soft = false;
     bool m_externalConfirmed = false;
+    Asker m_asker;
+    // Waiting for the asker's answer; an abort meanwhile ends the task at once.
+    bool m_askPending = false;
     bool m_updated = false;
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;

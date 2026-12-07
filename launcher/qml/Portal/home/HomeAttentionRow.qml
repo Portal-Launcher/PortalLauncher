@@ -5,7 +5,7 @@ import "../Format.js" as Format
 
 // One thing that wants a decision, with the one action that settles it.
 // item.kind: crash, crashes, invite, invites, updates (mod updates), update and
-// updatePacks (a modpack has a newer version), disk.
+// updatePacks (a modpack has a newer version), disk, account (Play cannot start until somebody signs in).
 HomeRow {
     id: row
 
@@ -32,10 +32,11 @@ HomeRow {
         case "update":
         case "updatePacks": return "arrow-up"
         case "disk": return "hard-drive"
+        case "account": return "log-in"
         default: return "mail"
         }
     }
-    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" ? Theme.warning : Theme.textMuted
+    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" || kind === "account" ? Theme.warning : Theme.textMuted
 
     readonly property string title: {
         switch (kind) {
@@ -56,6 +57,7 @@ HomeRow {
         case "update": return instance ? qsTr("%1 has a pack update").arg(instance.name) : ""
         case "updatePacks": return qsTr("%1 packs have an update").arg(item.count)
         case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
+        case "account": return item.block.title
         default: return ""
         }
     }
@@ -86,6 +88,7 @@ HomeRow {
             // How much could be given back is only known when something measured it.
             return item.reclaimableBytes > 0 ? qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
                                              : qsTr("Find mods and packs stored twice and make room.")
+        case "account": return item.block.detail
         default: return ""
         }
     }
@@ -99,6 +102,7 @@ HomeRow {
         case "update": return qsTr("Update")
         case "updates": return qsTr("Update all")
         case "disk": return qsTr("Free up space")
+        case "account": return item.block.fixLabel
         default: return ""
         }
     }

@@ -8,6 +8,8 @@ class QWidget;
  */
 namespace JavaCommon {
 bool checkJVMArgs(QString args, QWidget* parent);
+// What is wrong with these JVM arguments, in words; empty when nothing is. The same rules as checkJVMArgs, with no box.
+QString jvmArgsProblem(const QString& args);
 
 // Tuned garbage collection flags for the "Optimized garbage collection" setting.
 // Preset ids: "g1" (default), "shenandoah".

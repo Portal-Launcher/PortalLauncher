@@ -31,7 +31,9 @@ Dialog {
 
     signal created(var instance)
 
-    // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance.
+    // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance,
+    // or { from: "file", file } to start from a pack file, an address or a CurseForge share code
+    // (what was dropped, pasted or picked; empty to choose one here).
     function start(preset) {
         open()
         if (preset && preset.from === "instance") {
@@ -41,8 +43,25 @@ Dialog {
                 from = "instance"
                 source = inst
             }
+        } else if (preset && preset.from === "file") {
+            advanced = true
+            from = "file"
+            file = preset.file || ""
+            linkField.text = file.length > 0 && !local ? file : ""
+            if (file.length === 0)
+                Qt.callLater(linkField.forceActiveFocus)
         }
     }
+
+    // What the file source holds, read the way the rest of the window reads it.
+    readonly property var fileRead: from === "file" && file.length > 0 ? WayIn.read(file) : ({})
+    // A link that is not a pack to unpack (an invite, a project page) is said, with where it goes instead.
+    readonly property bool linkElsewhere: from === "file" && file.length > 0 && !local && ["packUrl", "shareCode", "packFile"].indexOf(fileRead.kind || "") < 0
+    readonly property string linkWhy: !linkElsewhere ? ""
+        : (fileRead.kind || "").length === 0 ? qsTr("Portal cannot make an instance from that. Paste a link to a .mrpack or .zip, or a CurseForge share code.")
+        : qsTr("That is %1, not a pack file.").arg(fileRead.title)
+    // A path on this PC, as opposed to an address or a code.
+    readonly property bool local: file.length > 0 && (fileRead.kind === "packFile" || /^[A-Za-z]:[\\\/]/.test(file) || file.startsWith("\\\\"))
 
     readonly property bool scratch: from === ""
     readonly property bool haveVersions: Catalog.versions.length > 0
@@ -67,7 +86,7 @@ Dialog {
     // What will be made, as the library will show it: the name, the icon, the version and the
     // cover that name would get. A plain object is enough for a card that cannot be pressed.
     readonly property string shownName: nameField.text.trim().length > 0 ? nameField.text.trim()
-        : from === "file" ? (fileName.length > 0 ? fileName.replace(/\.(zip|mrpack)$/i, "") : qsTr("New instance"))
+        : from === "file" ? (fileRead.kind === "shareCode" ? qsTr("Shared CurseForge pack") : fileName.length > 0 ? fileName.replace(/\.(zip|mrpack)$/i, "") : qsTr("New instance"))
         : suggestedName.length > 0 ? suggestedName : qsTr("New instance")
     readonly property bool sourced: from === "instance" && source !== null
     // A new instance has no picture yet, so its card is the one composed from its icon and version.
@@ -97,7 +116,7 @@ Dialog {
         progress: 0,
         playtime: 0
     })
-    readonly property bool canCreate: !waiting && (from === "instance" ? source !== null : from === "file" ? file.length > 0 : haveVersions && mcVersion.length > 0)
+    readonly property bool canCreate: !waiting && (from === "instance" ? source !== null : from === "file" ? file.length > 0 && !linkElsewhere : haveVersions && mcVersion.length > 0)
 
     title: qsTr("New instance")
     subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
@@ -116,6 +135,7 @@ Dialog {
         from = ""
         source = null
         file = ""
+        linkField.text = ""
         copyWorlds = true
         build = ""
         ownMemory = false
@@ -437,19 +457,58 @@ Dialog {
                         Button {
                             objectName: "createChooseFile"
                             iconName: "folder-open"
-                            text: dialog.file.length > 0 ? qsTr("Choose another") : qsTr("Choose a file")
+                            text: dialog.local ? qsTr("Choose another") : qsTr("Choose a file")
                             onClicked: {
                                 const picked = LibraryJobs.choosePackFile()
-                                if (picked.length > 0)
+                                if (picked.length > 0) {
                                     dialog.file = picked
+                                    linkField.text = ""
+                                }
                             }
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - x
-                            text: dialog.file.length > 0 ? dialog.fileName : qsTr("A .mrpack, a CurseForge zip or an exported instance.")
-                            color: dialog.file.length > 0 ? Theme.text : Theme.textDim
+                            text: dialog.local ? dialog.fileName : qsTr("A .mrpack, a CurseForge zip or an exported instance.")
+                            color: dialog.local ? Theme.text : Theme.textDim
                             elide: Text.ElideMiddle
+                        }
+                    }
+                    // Or what somebody sent: a link to a pack file, a Modrinth or CurseForge address, or a share code.
+                    TextField {
+                        id: linkField
+                        objectName: "createLink"
+                        visible: dialog.from === "file"
+                        width: parent.width
+                        iconName: "link"
+                        placeholderText: qsTr("Or paste a link or a CurseForge share code")
+                        invalid: text.trim().length > 0 && dialog.linkWhy.length > 0
+                        onTextEdited: {
+                            const typed = text.trim()
+                            if (typed.length > 0)
+                                dialog.file = typed
+                            else if (!dialog.local)
+                                dialog.file = ""
+                        }
+                    }
+                    Label {
+                        visible: dialog.from === "file" && linkField.text.trim().length > 0
+                        width: parent.width
+                        role: "small"
+                        color: dialog.linkWhy.length > 0 ? Theme.danger : Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: dialog.linkWhy.length > 0 ? dialog.linkWhy : dialog.fileRead.title || ""
+                    }
+                    Button {
+                        visible: dialog.linkElsewhere && (dialog.fileRead.kind || "").length > 0
+                        size: "sm"
+                        iconName: dialog.fileRead.icon || "link"
+                        text: dialog.fileRead.hint || ""
+                        onClicked: {
+                            const text = dialog.file
+                            dialog.close()
+                            WayIn.act(text, "")
                         }
                     }
                     Label {

@@ -55,6 +55,7 @@
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/FriendsLinks.h"
+#include "ui/shell/PlayWayIn.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "ui/shell/UiDriver.h"
 #endif
@@ -1648,6 +1649,13 @@ void Application::messageReceived(const QByteArray& message)
             }
         }
 
+        // With the new window up, a shortcut's start is a press of its Play. A warm start stays with the runtime.
+        if (!warm && Portal::WayIn::play(id, QVariantMap{ { "server", server },
+                                                          { "world", server.isEmpty() ? world : QString() },
+                                                          { "accountId", accountObject ? accountObject->internalId() : QString() },
+                                                          { "offline", offline },
+                                                          { "offlineName", offlineName } }))
+            return;
         launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm);
     } else if (command == "release") {
         QString reply;
@@ -1774,42 +1782,7 @@ bool Application::launch(BaseInstance* instance,
                 }
             }
         }
-        if (warm) {
-            // Portal Runtime reads this when the launch task is built
-            if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance))
-                minecraft->requestWarmLaunch();
-        }
-        QMutexLocker locker(&m_instanceExtrasMutex);
-        auto& extras = m_instanceExtras[instance->id()];
-        auto* window = extras.window;
-        if (window) {
-            if (!window->saveAll()) {
-                return false;
-            }
-        }
-        auto& controller = extras.controller;
-        controller = std::make_unique<LaunchController>();
-        controller->setInstance(instance);
-        controller->setLaunchMode(mode);
-        controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
-        controller->setTargetToJoin(std::move(targetToJoin));
-        controller->setAccountToUse(std::move(accountToUse));
-        controller->setOfflineName(offlineName);
-        if (window) {
-            controller->setParentWidget(window);
-        } else if (m_mainWindow) {
-            controller->setParentWidget(m_mainWindow);
-        }
-        connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
-        addRunningInstance();
-        // Let Modrinth friends see what we are playing.
-        if (ModrinthShared::isSignedIn()) {
-            ModrinthFriends::get()->ensureConnected();
-            ModrinthFriends::get()->setPlaying(instance->name());
-        }
-        DiscordPresence::get()->setPlaying(instance->name());
-        QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
-        return true;
+        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false) != nullptr;
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
         return true;
@@ -1818,6 +1791,89 @@ bool Application::launch(BaseInstance* instance,
         return true;
     }
     return false;
+}
+
+LaunchController* Application::startController(BaseInstance* instance,
+                                               LaunchMode mode,
+                                               MinecraftTarget::Ptr targetToJoin,
+                                               MinecraftAccountPtr accountToUse,
+                                               const QString& offlineName,
+                                               bool warm,
+                                               bool quiet)
+{
+    if (warm) {
+        // Portal Runtime reads this when the launch task is built
+        if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance))
+            minecraft->requestWarmLaunch();
+    }
+    QMutexLocker locker(&m_instanceExtrasMutex);
+    auto& extras = m_instanceExtras[instance->id()];
+    auto* window = extras.window;
+    if (window) {
+        if (!window->saveAll()) {
+            return nullptr;
+        }
+    }
+    auto& controller = extras.controller;
+    controller = std::make_unique<LaunchController>();
+    controller->setInstance(instance);
+    controller->setLaunchMode(mode);
+    controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
+    controller->setTargetToJoin(std::move(targetToJoin));
+    controller->setAccountToUse(std::move(accountToUse));
+    controller->setOfflineName(offlineName);
+    controller->setQuiet(quiet);
+    if (quiet) {
+        // No widget is its parent: nothing it does may open one.
+    } else if (window) {
+        controller->setParentWidget(window);
+    } else if (m_mainWindow) {
+        controller->setParentWidget(m_mainWindow);
+    }
+    connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
+    addRunningInstance();
+    // Let Modrinth friends see what we are playing.
+    if (ModrinthShared::isSignedIn()) {
+        ModrinthFriends::get()->ensureConnected();
+        ModrinthFriends::get()->setPlaying(instance->name());
+    }
+    DiscordPresence::get()->setPlaying(instance->name());
+    QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
+    return controller.get();
+}
+
+LaunchController* Application::launchQuietly(BaseInstance* instance,
+                                             LaunchMode mode,
+                                             MinecraftTarget::Ptr targetToJoin,
+                                             MinecraftAccountPtr accountToUse,
+                                             const QString& offlineName,
+                                             QString* why)
+{
+    QString reason;
+    LaunchController* controller = nullptr;
+    if (m_updateRunning)
+        reason = tr("Portal is updating itself. Play once that is done.");
+    else if (instance->isRunning())
+        reason = tr("It is already running.");
+    else if (!instance->canLaunch())
+        reason = tr("Its version files need repairing first.");
+    else if (!(controller = startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, false, true)))
+        reason = tr("An open settings window for this instance could not save its changes.");
+    if (why)
+        *why = reason;
+    return controller;
+}
+
+bool Application::stopQuietly(BaseInstance* instance)
+{
+    QMutexLocker locker(&m_instanceExtrasMutex);
+    const auto found = m_instanceExtras.find(instance->id());
+    LaunchController* controller = found != m_instanceExtras.end() ? found->second.controller.get() : nullptr;
+    locker.unlock();
+    if (!controller)
+        return false;
+    controller->setQuiet(true);
+    return controller->abort();
 }
 
 bool Application::kill(BaseInstance* instance)
