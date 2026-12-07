@@ -118,8 +118,6 @@ Item {
         attended: over.hovered && stage.awake
         interactive: true
         stage: true
-        floorRadius: 44
-        floorInner: 13.5
         // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
         insetTop: stage.compact ? 30 : 46
         insetBottom: stage.compact ? 58 : 76
@@ -135,14 +133,12 @@ Item {
         showCape: stage.showCape
         showElytra: stage.showElytra
         elytraSpread: stage.spreadWings
-        wingColor: Theme.dark ? "#8a869c" : "#9d98b0"
-        floorColor: Theme.dark ? Theme.raised : Theme.surface
-        floorStepColor: Theme.dark ? Theme.surface : Theme.raised
-        floorSideColor: Theme.dark ? Theme.surface : Theme.pressed
-        floorLineColor: Theme.lineStrong
-        shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.66 : 0.24)
+        wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
+        // The ground is lit by the figure's own light and falls away into the well behind it.
+        floorColor: Theme.dark ? Theme.hover : Theme.surface
+        shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
-        glowColor: Theme.mix("#ffffff", Theme.accent, 0.35)
+        glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
         // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole,
         // and cut from the accent so an empty stage is still Portal's and not a grey dummy.
         placeholderColor: Theme.dark ? Theme.mix(Theme.mix(Theme.raised, Theme.text, 0.22), Theme.accent, 0.34)
@@ -190,7 +186,7 @@ Item {
             visible: stage.worn && !stage.busy
             text: qsTr("Wearing")
             iconName: "check"
-            tone: "#ffffff"
+            tone: Theme.onArt
         }
         Row {
             visible: stage.busy

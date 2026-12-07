@@ -145,6 +145,7 @@ Joints Joints::mix(const Joints& a, const Joints& b, float t)
     out.drop = lerp(a.drop, b.drop, t);
     out.legsBack = lerp(a.legsBack, b.legsBack, t);
     out.capeLift = lerp(a.capeLift, b.capeLift, t);
+    out.buoyancy = lerp(a.buoyancy, b.buoyancy, t);
     out.wings = lerp(a.wings, b.wings, t);
     out.tall = lerp(a.tall, b.tall, t);
     out.wide = lerp(a.wide, b.wide, t);
@@ -197,7 +198,7 @@ Joints evaluate(Pose pose, float t)
             j.body.setY(std::sin(phase) * 6.0f);
             j.head = { -5.0f, -std::sin(phase) * 3.5f, 0 };
             j.lean = 9.0f;
-            j.capeLift = 40.0f + std::cos(phase * 2) * 5.0f;
+            j.capeLift = 50.0f + std::cos(phase * 2) * 6.0f;
             j.wide = 22.0f;
             break;
         }
@@ -262,7 +263,9 @@ Joints evaluate(Pose pose, float t)
             j.leftLeg.setX(-17.0f * std::sin(phase * 1.5f));
             j.body.setZ(std::sin(phase) * 5.0f);
             j.head = { -58.0f, 0, -std::sin(phase) * 4.0f };
-            j.capeLift = 8.0f;
+            // Under water the cape loses most of its weight and trails out behind in the stroke.
+            j.capeLift = 35.0f + std::sin(phase) * 6.0f;
+            j.buoyancy = 0.85f;
             j.tall = 30.0f;
             j.wide = 30.0f;
             j.mid = 16.5f;

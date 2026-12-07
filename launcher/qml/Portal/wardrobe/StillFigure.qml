@@ -18,7 +18,7 @@ Item {
     property real turnedYaw: yaw      // where turning ends; the same as yaw means it does not turn
     property bool turned: false
     property int steps: 5             // pictures after the first, up to the turned one
-    property color shadowColor: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.3)
+    property color shadowColor: Theme.shadow
     property color mannequin: Theme.hover
 
     readonly property int pixelWidth: Math.round(width)

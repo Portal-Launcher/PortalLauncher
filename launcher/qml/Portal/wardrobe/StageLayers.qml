@@ -40,7 +40,7 @@ T.Popup {
             offset.y: 10
             radius: panel.radius
             blur: 32
-            color: Qt.rgba(0, 0, 0, Theme.dark ? 0.55 : 0.22)
+            color: Theme.shadow
         }
         Rectangle {
             id: panel

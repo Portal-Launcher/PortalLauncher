@@ -21,6 +21,8 @@ layout(std140, binding = 0) uniform buf {
     mat4 u_view;
     mat4 u_part[9];
     mat4 u_partInv[6];
+    mat4 u_light;        // the figure's space as the key light sees it: x and y across its picture, z the height toward it
+    mat4 u_lightClip;    // and as clip space, for the pass that draws that picture
     vec4 u_boxLo[6];
     vec4 u_boxHi[6];
     vec4 u_key;
@@ -34,12 +36,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_glow;
     vec4 u_cursor[2];
     vec4 u_highlight;
-    vec4 u_floorTop;
-    vec4 u_floorStep;
-    vec4 u_floorSide;
-    vec4 u_floorLine;
-    vec4 u_shadow;
-    vec4 u_ground;
+    vec4 u_floor;        // rgb, and how much floor there is: 0 leaves the shadow alone on nothing
+    vec4 u_floorShape;   // how far the floor reaches, the height of the ground, the height of the eye
+    vec4 u_shadow;       // rgb, strength
+    vec4 u_shadowMap;    // the light's picture: uv per unit, which way v runs, softness per unit of distance, 1 when there is one
 };
 
 void main()
