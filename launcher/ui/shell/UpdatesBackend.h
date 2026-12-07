@@ -204,6 +204,10 @@ class UpdatesBackend : public QObject {
     QHash<QString, QString> m_titles;
     QHash<QString, QString> m_slugs;
     QSet<QString> m_toldUnfinished;
+    // A sweep nobody asked for, the instances it changed, and the ones somebody is looking at meanwhile.
+    bool m_quiet = false;
+    QSet<QString> m_untold;
+    QSet<QString> m_loud;
 
     static UpdatesBackend* s_active;
 };

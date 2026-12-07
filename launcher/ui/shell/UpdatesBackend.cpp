@@ -12,6 +12,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <utility>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -613,6 +614,7 @@ void UpdatesBackend::check(const QString& instanceId)
     m_sweep.removeAll(instanceId);
     m_sweep.prepend(instanceId);
     m_forced = true;
+    m_loud.insert(instanceId);
     Watch& watch = watchFor(instanceId);
     watch.state = QStringLiteral("checking");
     bump();
@@ -622,13 +624,18 @@ void UpdatesBackend::check(const QString& instanceId)
 
 void UpdatesBackend::look(const QString& instanceId)
 {
-    if (!m_library->itemFor(instanceId) || m_current == instanceId || m_sweep.contains(instanceId))
+    if (!m_library->itemFor(instanceId))
+        return;
+    m_loud.insert(instanceId);
+    if (m_current == instanceId)
         return;
     const Watch* watch = watchOf(instanceId);
-    if (watch && !watch->state.isEmpty())
+    if (watch && !watch->state.isEmpty() && !m_sweep.contains(instanceId))
         return;
-    // The one somebody just opened goes ahead of the rest of a sweep.
+    m_sweep.removeAll(instanceId);
+    // The one somebody just opened goes ahead of the rest of a sweep, and is told about as it goes.
     m_sweep.prepend(instanceId);
+    m_loud.insert(instanceId);
     bump();
     if (m_current.isEmpty() && !m_busy)
         nextInSweep();
@@ -648,6 +655,10 @@ void UpdatesBackend::startSweep(const QStringList& ids, bool forced)
             m_sweep.append(item->instanceId());
     }
     m_forced = m_forced || forced;
+    // A look across the library that nobody asked for says what it found once, at the end, rather
+    // than redrawing the window instance by instance while somebody is doing something else.
+    if (!forced && m_current.isEmpty() && !m_busy)
+        m_quiet = true;
     bump();
     if (m_current.isEmpty() && !m_busy)
         nextInSweep();
@@ -659,6 +670,15 @@ void UpdatesBackend::nextInSweep()
     if (m_sweep.isEmpty()) {
         m_forced = false;
         m_sweptAt = now();
+        m_loud.clear();
+        if (m_quiet) {
+            m_quiet = false;
+            const QSet<QString> told = std::exchange(m_untold, {});
+            for (const QString& id : told) {
+                if (InstanceItem* item = m_library->itemFor(id))
+                    item->notifyChanged();
+            }
+        }
         bump();
         return;
     }
@@ -1029,6 +1049,10 @@ void UpdatesBackend::checkPack(const QString& instanceId)
 
 void UpdatesBackend::publish(const QString& instanceId)
 {
+    if (m_quiet && !m_loud.contains(instanceId)) {
+        m_untold.insert(instanceId);
+        return;
+    }
     if (InstanceItem* item = m_library->itemFor(instanceId))
         item->notifyChanged();
     bump();
@@ -1036,6 +1060,8 @@ void UpdatesBackend::publish(const QString& instanceId)
 
 void UpdatesBackend::bump()
 {
+    if (m_quiet && m_loud.isEmpty())
+        return;
     if (!m_bumpTimer.isActive())
         m_bumpTimer.start();
 }
