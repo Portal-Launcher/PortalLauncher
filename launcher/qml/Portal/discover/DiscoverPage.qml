@@ -329,7 +329,48 @@ FocusScope {
             else if (popups.filters)
                 popups.filters.close()
         }
+        // Sent here to do something with the project once its page is in: a link to a mod opens
+        // the instance picker, Home's update row and "Update and play" open the pack's update.
+        pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "" } : a.pick === true ? { pick: true, version: a.pickVersion || "" } : null
         schedule()
+        Qt.callLater(openPending)
+    }
+
+    property var pendingOpen: null
+
+    function openPending() {
+        const want = pendingOpen
+        const project = Discover.project
+        if (!want)
+            return
+        if (Discover.projectState === "error") {
+            pendingOpen = null
+            return
+        }
+        if (Discover.projectState !== "ready" || !project || project.id !== projectId)
+            return
+        pendingOpen = null
+        if (want.update) {
+            withPopup("update", "DiscoverUpdateDialog.qml", d => {
+                d.openFor(asHit(project), "", "")
+                // The player already chose to update and play: it starts at once.
+                d.playAfter = want.thenPlay
+                if (want.thenPlay.length > 0)
+                    d.start()
+            })
+        } else if (want.version.length > 0) {
+            installVersion(project, want.version, page)
+        } else {
+            install(project, page)
+        }
+    }
+
+    Connections {
+        target: Discover
+        enabled: page.pendingOpen !== null
+        function onProjectChanged() {
+            page.openPending()
+        }
     }
 
     function restoreFocus() {

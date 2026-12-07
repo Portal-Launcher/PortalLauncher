@@ -9,6 +9,8 @@
 
 #include "tasks/Task.h"
 
+class QTimer;
+
 namespace Portal {
 
 // The launcher settings that need no code of their own: one value each, read
@@ -35,6 +37,11 @@ class SettingsMore : public QQmlPropertyMap {
     Q_PROPERTY(QString javaTestText READ javaTestText NOTIFY javaTestChanged)
     // True while the PC is being searched for Java installations.
     Q_PROPERTY(bool javaSearching READ javaSearching NOTIFY javaSearchChanged)
+    // The keys whose new value only counts from the next start, and that were changed since this one.
+    Q_PROPERTY(QStringList restartKeys READ restartKeys NOTIFY changed)
+    // { key: sentence } for a value that cannot work as it stands: a folder on a drive that is
+    // not there, a program that is gone. Worked out on a worker thread after every change.
+    Q_PROPERTY(QVariantMap problems READ problems NOTIFY problemsChanged)
 
    public:
     explicit SettingsMore(QObject* parent = nullptr);
@@ -47,6 +54,11 @@ class SettingsMore : public QQmlPropertyMap {
     QString javaTestState() const { return m_javaTestState; }
     QString javaTestText() const { return m_javaTestText; }
     bool javaSearching() const { return m_javaSearch != nullptr; }
+    QStringList restartKeys() const;
+    QVariantMap problems() const { return m_problems; }
+
+    // The keys that wait for a restart, whatever their value.
+    static const QStringList& restartOnly();
 
     Q_INVOKABLE void reset(const QString& key);
     // Sets one variable for every game. Returns what is wrong with the name, or nothing.
@@ -71,6 +83,7 @@ class SettingsMore : public QQmlPropertyMap {
     // A search for Java has finished, so the lists of installations can be read again.
     void javaFound();
     void fixedFontsChanged();
+    void problemsChanged();
 
    protected:
     QVariant updateValue(const QString& key, const QVariant& input) override;
@@ -81,8 +94,14 @@ class SettingsMore : public QQmlPropertyMap {
     void applied(const QString& key);
     void setJavaTest(const QString& state, const QString& text);
     void listFixedFonts();
+    void checkPaths();
+    void pathsChecked(const QVariantMap& problems);
 
     QVariantMap m_defaults;
+    QVariantMap m_problems;
+    QTimer* m_checkTimer = nullptr;
+    bool m_checking = false;
+    bool m_checkAgain = false;
     QString m_javaTestState = QStringLiteral("idle");
     QString m_javaTestText;
     Task::Ptr m_javaTest;

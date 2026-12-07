@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QMessageBox>
+#include <QPointer>
 
 #include "Application.h"
 #include "icons/IconList.h"
@@ -56,6 +57,11 @@ bool ModrinthSharedSyncTask::abort()
     m_aborted = true;
     if (m_downloadJob)
         m_downloadJob->abort();
+    // Nothing is in flight while the question is open, so nothing else would notice.
+    if (m_askPending) {
+        m_askPending = false;
+        bailIfAborted();
+    }
     return true;
 }
 
@@ -435,6 +441,26 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         for (const auto& target : m_targets) {
             if (target.source == QLatin1String("external") && !oldByRel.contains(target.rel))
                 newExternal.append(QFileInfo(target.rel).fileName());
+        }
+        if (!newExternal.isEmpty() && !m_externalConfirmed && m_asker) {
+            m_askPending = true;
+            QPointer<ModrinthSharedSyncTask> self(this);
+            m_asker(newExternal, m_changeLog, [self](bool take) {
+                if (!self || !self->m_askPending)
+                    return;
+                self->m_askPending = false;
+                if (self->bailIfAborted())
+                    return;
+                if (!take) {
+                    self->softOrFail(tr("Update skipped - the shared pack was left at version %1.")
+                                         .arg(self->m_attachment.appliedVersion < 0 ? tr("none") : QString::number(self->m_attachment.appliedVersion)));
+                    return;
+                }
+                // Everything up to here is worked out again from the same answers, now with the files allowed.
+                self->m_externalConfirmed = true;
+                self->buildTargetsAndDownload();
+            });
+            return;
         }
         if (!newExternal.isEmpty() && !m_externalConfirmed) {
             QString text = tr("The owner's update for \"%1\" adds files that are not verified by Modrinth:\n\n%2\n\n")

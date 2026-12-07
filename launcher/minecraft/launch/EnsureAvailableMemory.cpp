@@ -19,6 +19,7 @@
 #include "EnsureAvailableMemory.h"
 
 #include "HardwareInfo.h"
+#include "launch/LaunchTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 EnsureAvailableMemory::EnsureAvailableMemory(LaunchTask* parent, MinecraftInstance* instance) : LaunchStep(parent), m_instance(instance) {}
@@ -49,7 +50,8 @@ void EnsureAvailableMemory::executeTask()
 
     bool shouldAbort = false;
 
-    if (m_instance->settings()->get("LowMemWarning").toBool()) {
+    // A start from the new window asked about memory before it began.
+    if (m_instance->settings()->get("LowMemWarning").toBool() && !m_parent->quiet()) {
         auto* dialog = CustomMessageBox::selectable(nullptr, tr("High memory pressure"), text, QMessageBox::Icon::Warning,
                                                     QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No,
                                                     QMessageBox::StandardButton::No);
@@ -82,7 +84,8 @@ void EnsureAvailableMemory::executeTask()
     if (static_cast<double>(max) * 0.7 > static_cast<double>(available)) {
         bool shouldAbort = false;
 
-        if (m_instance->settings()->get("LowMemWarning").toBool()) {
+        // A start from the new window asked about memory before it began.
+        if (m_instance->settings()->get("LowMemWarning").toBool() && !m_parent->quiet()) {
             auto* dialog = CustomMessageBox::selectable(
                 nullptr, tr("Low free memory"),
                 tr("There might not be enough free RAM to launch this instance with the current memory settings.\n\n"

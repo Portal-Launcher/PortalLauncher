@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QColor>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -47,6 +48,9 @@ class App : public QObject {
                                  const QString& actionKey);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     Q_INVOKABLE void openExternal(const QString& url);
+    // The one pixel edge Windows draws round the window takes this tone, so it
+    // belongs to the interface instead of showing up as a pale line on a dark window.
+    Q_INVOKABLE void tintFrame(const QColor& edge, bool dark) { emit frameTinted(edge, dark); }
     // Every toast asked for so far, kept only in a scripted run so a script can check what was said.
     Q_INVOKABLE QVariantList toastLog() const { return m_toastLog; }
     // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
@@ -63,6 +67,7 @@ class App : public QObject {
     void legacyRequested(const QString& what, const QString& arg);
     void externalRequested(const QString& url);
     void navigateRequested(const QString& page, const QVariantMap& args);
+    void frameTinted(const QColor& edge, bool dark);
 
    private:
     void runOnMainWindow(const char* slot, const QString& instanceId = QString());
