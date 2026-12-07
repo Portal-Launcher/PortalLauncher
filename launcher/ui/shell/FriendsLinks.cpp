@@ -3,8 +3,11 @@
 
 #include <QRegularExpression>
 
+#include "BuildConfig.h"
 #include "FriendsBackend.h"
+#include "PlayWayIn.h"
 #include "ShellWindow.h"
+#include "playflow/PastedThing.h"
 #include "portalsocial/SocialLink.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -22,15 +25,26 @@ void deliver(QList<QUrl>& urls)
     using PortalSocial::Link;
     QList<QUrl> rest;
     bool took = false;
+    WayIn* way = WayIn::current();
     for (const QUrl& url : std::as_const(urls)) {
         const Link link = PortalSocial::parseLink(url);
-        // A modpack link is an install, which the older import code still does.
-        if (!link.valid() || link.kind == Link::Kind::Modpack) {
+        if (link.valid() && link.isPortal()) {
+            took = true;
+            friends->deliverLink(PortalSocial::kindName(link.kind), link.id);
+            continue;
+        }
+        // Everything else the new window opens itself: packs and their links, Modrinth's and
+        // CurseForge's, and a word for what it cannot use. Only a sign-in coming back on the
+        // launcher's own scheme goes on to the older code, which opens nothing for it.
+        const QString scheme = url.scheme().toLower();
+        const bool signInReply = !PlayFlow::readUrl(url).valid() &&
+                                 (scheme == QLatin1String("prismlauncher") || scheme == QString(BuildConfig.LAUNCHER_APP_BINARY_NAME).toLower());
+        if (!way || signInReply) {
             rest.append(url);
             continue;
         }
         took = true;
-        friends->deliverLink(PortalSocial::kindName(link.kind), link.id);
+        way->open(url);
     }
     urls = rest;
     if (!took)

@@ -1,0 +1,530 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Play from the new window: what Library::launch and Library::stop do, kept apart from the
+// rest of the library. Every question a start asks goes to the window as launchAsked, every
+// way it ends comes back to the instance as a launch end, and no widget is ever opened.
+#include "ShellLibrary.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QPointer>
+#include <QStandardPaths>
+
+#include <algorithm>
+#include <memory>
+
+#include "ActivityLedger.h"
+#include "Application.h"
+#include "BaseInstance.h"
+#include "FileSystem.h"
+#include "HardwareInfo.h"
+#include "InstanceItem.h"
+#include "LaunchController.h"
+#include "LaunchMode.h"
+#include "ShellApp.h"
+#include "discover/DiscoverMatch.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/launch/MinecraftTarget.h"
+#include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "playflow/PlayRun.h"
+#include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
+
+namespace Portal {
+
+using PlayFlow::PlayRun;
+
+namespace {
+
+bool scripted()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return UiDriver::requested();
+#else
+    return false;
+#endif
+}
+
+MinecraftAccountPtr accountById(const QString& id)
+{
+    AccountList* accounts = APPLICATION->accounts();
+    for (int i = 0; i < accounts->count(); i++) {
+        if (accounts->at(i)->internalId() == id)
+            return accounts->at(i);
+    }
+    return nullptr;
+}
+
+QList<MinecraftAccountPtr> usableAccounts()
+{
+    QList<MinecraftAccountPtr> out;
+    AccountList* accounts = APPLICATION->accounts();
+    for (int i = 0; i < accounts->count(); i++) {
+        const MinecraftAccountPtr account = accounts->at(i);
+        const AccountState state = account->accountState();
+        if (state != AccountState::Expired && state != AccountState::Disabled && state != AccountState::Gone)
+            out.append(account);
+    }
+    return out;
+}
+
+// The account a start of this instance would use: the one asked for, the instance's own,
+// the default, or the only one there is. Null when it has to be chosen.
+MinecraftAccountPtr accountFor(BaseInstance* instance, const QString& asked)
+{
+    if (!asked.isEmpty())
+        return accountById(asked);
+    AccountList* accounts = APPLICATION->accounts();
+    const QString own = instance ? instance->settings()->get("InstanceAccountId").toString() : QString();
+    if (!own.isEmpty()) {
+        const int at = accounts->findAccountByProfileId(own);
+        if (at >= 0)
+            return accounts->at(at);
+    }
+    if (MinecraftAccountPtr fallback = accounts->defaultAccount())
+        return fallback;
+    const QList<MinecraftAccountPtr> usable = usableAccounts();
+    return usable.size() == 1 ? usable.first() : nullptr;
+}
+
+// The account as Play would meet it (see PlayFlow::Facts::account).
+QString accountWord(const MinecraftAccountPtr& account)
+{
+    if (APPLICATION->accounts()->count() == 0)
+        return QStringLiteral("none");
+    if (!account)
+        return usableAccounts().isEmpty() ? QStringLiteral("none") : QStringLiteral("choose");
+    if (account->accountType() == AccountType::Offline)
+        return QStringLiteral("ready");
+    switch (account->accountState()) {
+        case AccountState::Expired:
+        case AccountState::Disabled:
+        case AccountState::Gone:
+            return QStringLiteral("expired");
+        case AccountState::Online:
+            if (!account->ownsMinecraft())
+                return QStringLiteral("noGame");
+            return account->shouldRefresh() ? QStringLiteral("check") : QStringLiteral("ready");
+        default:
+            if (!account->ownsMinecraft())
+                return QStringLiteral("noGame");
+            return QStringLiteral("check");
+    }
+}
+
+}  // namespace
+
+QVariantMap Library::playBlock() const
+{
+    return m_playBlock;
+}
+
+// The one thing worth saying on every Play before it is pressed: the default account cannot play.
+void Library::refreshPlayBlock()
+{
+    PlayFlow::Facts facts;
+    const MinecraftAccountPtr account = accountFor(nullptr, QString());
+    facts.account = accountWord(account);
+    facts.accountName = account ? account->profileName() : QString();
+    const PlayFlow::Stop stop = PlayFlow::accountStop(facts);
+    QVariantMap next;
+    if (!stop.go()) {
+        next = QVariantMap{ { "what", stop.what },   { "word", stop.word },         { "title", stop.title },
+                            { "detail", stop.detail }, { "fix", stop.fix },         { "fixLabel", stop.fixLabel },
+                            { "accountId", account ? account->internalId() : QString() } };
+    }
+    if (next == m_playBlock)
+        return;
+    m_playBlock = next;
+    emit playBlockChanged();
+}
+
+void Library::watchAccounts()
+{
+    AccountList* accounts = APPLICATION->accounts();
+    if (!accounts)
+        return;
+    const auto again = [this] { refreshPlayBlock(); };
+    connect(accounts, &AccountList::listChanged, this, again);
+    connect(accounts, &AccountList::defaultAccountChanged, this, again);
+    connect(accounts, &AccountList::listActivityChanged, this, again);
+    connect(accounts, &QAbstractItemModel::dataChanged, this, again);
+    refreshPlayBlock();
+}
+
+void Library::launch(QObject* object, const QVariantMap& target)
+{
+    InstanceItem* item = cast(object);
+    if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
+        return;
+    const QString instanceId = item->instanceId();
+
+    // The same pieces the classic window and the command line hand to the launcher.
+    MinecraftTarget::Ptr join;
+    const QString server = target.value(QStringLiteral("server")).toString().trimmed();
+    const QString world = target.value(QStringLiteral("world")).toString();
+    if (!server.isEmpty())
+        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(server, false));
+    else if (!world.isEmpty())
+        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
+    const bool offline = target.value(QStringLiteral("offline")).toBool();
+    const QString offlineName = target.value(QStringLiteral("offlineName")).toString();
+    const QString askedAccount = target.value(QStringLiteral("accountId")).toString();
+    // Started by the update that was chosen on the way here: it is not offered again.
+    const bool packChecked = target.value(QStringLiteral("packChecked")).toBool();
+
+    QPointer<InstanceItem> guard(item);
+    QPointer<Library> self(this);
+    // Set once the start was only written down (a scripted run), so it ends without a word.
+    auto dry = std::make_shared<bool>(false);
+
+    PlayRun::Hooks hooks;
+    hooks.facts = [guard, offline, askedAccount, packChecked] {
+        PlayFlow::Facts facts;
+        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        if (!inst) {
+            facts.cantLaunch = true;
+            facts.cantLaunchWhy = tr("The instance is gone.");
+            return facts;
+        }
+        facts.offline = offline;
+        if (!askedAccount.isEmpty() && !accountById(askedAccount)) {
+            facts.account = QStringLiteral("none");
+        } else {
+            const MinecraftAccountPtr account = accountFor(inst, askedAccount);
+            facts.account = accountWord(account);
+            facts.accountName = account ? account->profileName() : QString();
+            facts.accountId = account ? account->internalId() : QString();
+        }
+        // Started by something else (the classic window), or a start still being torn down.
+        facts.runningElsewhere = inst->isRunning();
+        facts.cantLaunch = !inst->isRunning() && !inst->canLaunch();
+        if (facts.cantLaunch)
+            facts.cantLaunchWhy = inst->hasVersionBroken() ? tr("Its version files could not be read. Open it to see what is wrong and repair them.")
+                                                           : tr("Open it to see what it needs.");
+
+        SettingsObject* settings = inst->settings();
+        // With the automatic switch on, the launcher finds or fetches a Java that fits by itself.
+        facts.javaChosenByHand = !APPLICATION->settings()->get("AutomaticJavaSwitch").toBool();
+        if (facts.javaChosenByHand) {
+            const QString path = settings->get("JavaPath").toString();
+            facts.javaPath = path;
+            facts.javaFound = !path.isEmpty() && !QStandardPaths::findExecutable(FS::ResolveExecutable(path)).isEmpty();
+        }
+        facts.maxMemory = std::max(settings->get("MinMemAlloc").toULongLong(), settings->get("MaxMemAlloc").toULongLong());
+        facts.availableMemory = HardwareInfo::availableRamMiB();
+        facts.totalMemory = HardwareInfo::totalRamMiB();
+        facts.warnLowMemory = settings->get("LowMemWarning").toBool();
+
+        facts.packUpdateWaiting = inst->isManagedPack() && inst->hasUpdateAvailable() && !inst->updateAvailableVersion().isEmpty();
+        facts.packUpdateOnPlay = !packChecked && settings->get("ManagedPackUpdateOnLaunch").toBool();
+        facts.packFrom = inst->getManagedPackVersionName();
+        facts.packTo = inst->updateAvailableVersion();
+        return facts;
+    };
+    hooks.accounts = [] {
+        QVariantList out;
+        for (const MinecraftAccountPtr& account : usableAccounts())
+            out.append(QVariantMap{ { "key", account->internalId() }, { "label", account->profileName() } });
+        return out;
+    };
+    hooks.sharedUpdate = [guard, dry](const PlayRun::Asker& ask) {
+        PlayRun::Shared none;
+        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        // A scripted run sends nothing to the shared-instance service.
+        if (!inst || scripted() || !ModrinthShared::isSignedIn())
+            return none;
+        const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
+        if (!attachment || !attachment->isMember())
+            return none;
+        // The update runs on every press; one that does not go through never stops the game.
+        auto* task = new ModrinthSharedSyncTask(inst, /*softFail*/ true);
+        task->setAsker(ask);
+        QPointer<ModrinthSharedSyncTask> held(task);
+        connect(task, &Task::finished, task, &QObject::deleteLater);
+        if (Activity* activity = Activity::current())
+            activity->track(task, QStringLiteral("share"), tr("Updating %1").arg(inst->name()), guard->instanceId());
+        PlayRun::Shared out;
+        out.task = task;
+        out.changes = [held] { return held ? held->changeLog() : QStringList(); };
+        return out;
+    };
+    hooks.sharedPush = [guard]() -> Task* {
+        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        if (!inst || scripted() || !ModrinthShared::isSignedIn())
+            return nullptr;
+        const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
+        if (!attachment || !attachment->isOwner() || !attachment->autoPush)
+            return nullptr;
+        auto* task = new ModrinthSharedPublishTask(inst, /*force*/ false);
+        connect(task, &Task::finished, task, &QObject::deleteLater);
+        if (Activity* activity = Activity::current())
+            activity->track(task, QStringLiteral("share"), tr("Sending your changes to %1").arg(inst->name()), guard->instanceId());
+        return task;
+    };
+    hooks.signIn = [guard, askedAccount](const QString& chosen) -> Task* {
+        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        // Microsoft is never asked from a scripted run.
+        if (!inst || scripted())
+            return nullptr;
+        const MinecraftAccountPtr account = accountFor(inst, chosen.isEmpty() ? askedAccount : chosen);
+        if (!account || account->accountType() == AccountType::Offline)
+            return nullptr;
+        const AccountState state = account->accountState();
+        const bool needed = state == AccountState::Unchecked || state == AccountState::Errored || state == AccountState::Offline ||
+                            state == AccountState::Working || account->shouldRefresh();
+        if (!needed)
+            return nullptr;
+        // The same check the launcher makes before every start, done here so it can show on Play and be cancelled.
+        return account->refresh().get();
+    };
+    hooks.start = [self, guard, dry, join, server, world, offline, offlineName, askedAccount](const QString& chosen, QString* why) -> Task* {
+        if (!self || !guard || !guard->instance()) {
+            *why = tr("The instance is gone.");
+            return nullptr;
+        }
+        const QString accountId = chosen.isEmpty() ? askedAccount : chosen;
+#ifdef LAUNCHER_UI_DRIVER
+        // A scripted run never starts the game. What it would have started is kept for the script to read.
+        if (UiDriver::requested() && !self->realLaunchAllowed(guard, offline)) {
+            self->m_scriptedLaunch = QVariantMap{ { "instanceId", guard->instanceId() }, { "server", server },     { "world", world },
+                                                  { "accountId", accountId },          { "offline", offline } };
+            qInfo() << "Scripted run, not starting" << guard->instanceId();
+            *dry = true;
+            return nullptr;
+        }
+#endif
+        const MinecraftAccountPtr account = accountId.isEmpty() ? accountFor(guard->instance(), QString()) : accountById(accountId);
+        LaunchController* controller = APPLICATION->launchQuietly(guard->instance(), offline ? LaunchMode::Offline : LaunchMode::Normal, join, account, offlineName, why);
+        if (controller)
+            emit self->launchStarting(guard->instanceId(), account ? account->internalId() : QString(), offline);
+        return controller;
+    };
+
+    auto* run = new PlayRun(std::move(hooks), this);
+    m_runs.insert(instanceId, run);
+    item->setDriven(true);
+    item->markLaunchRequested();
+
+    connect(run, &PlayRun::stage, item, [guard](const QString& text, double progress) {
+        if (guard)
+            guard->setPlayStage(text, progress);
+    });
+    connect(run, &PlayRun::asked, this, [this, guard, instanceId, askedAccount](const QVariantMap& question) {
+        QVariantMap out = question;
+        out["instanceId"] = instanceId;
+        out["instanceName"] = guard ? guard->name() : QString();
+        // Signing in again is for the account that ran out, not for a new one.
+        const MinecraftAccountPtr account = accountFor(guard ? guard->instance() : nullptr, askedAccount);
+        out["accountId"] = account ? account->internalId() : QString();
+        if (!out.value("blocked").toBool())
+            m_questions.insert(out.value("id").toString(), instanceId);
+        emit launchAsked(out);
+    });
+    connect(run, &PlayRun::questionClosed, this, [this](const QString& id) {
+        m_questions.remove(id);
+        emit launchQuestionClosed(id);
+    });
+    connect(run, &PlayRun::sharedChanged, this, [guard](const QStringList& changes) {
+        if (!App::current())
+            return;
+        const QString name = guard ? guard->name() : QString();
+        QStringList shown = changes.mid(0, 3);
+        if (changes.size() > 3)
+            shown.append(tr("and %n more", nullptr, static_cast<int>(changes.size() - 3)));
+        App::current()->toast(QStringLiteral("success"), tr("%1 has the owner's latest version").arg(name), shown.join(QStringLiteral(", ")));
+    });
+    connect(run, &PlayRun::pushTrouble, this, [guard](const QString& reason) {
+        if (App::current())
+            App::current()->toast(QStringLiteral("warning"), tr("Your changes to %1 were not sent").arg(guard ? guard->name() : QString()),
+                                  reason.isEmpty() ? tr("They go out with the next push.") : reason);
+    });
+    connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId] {
+        const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
+                                  : QString();
+        emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString());
+    });
+    // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
+    auto started = std::make_shared<bool>(false);
+    connect(run, &PlayRun::gameStarting, this, [started] { *started = true; });
+    connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
+        m_runs.remove(instanceId);
+        run->deleteLater();
+        if (!guard)
+            return;
+        guard->setDriven(false);
+        if (*dry || how == QLatin1String("handedOff") || how == QLatin1String("closed")) {
+            guard->markLaunchOver();
+            return;
+        }
+        guard->playEnded(how, detail, fix, fixLabel);
+        if (how == QLatin1String("failed") && *started && !fix.isEmpty() && App::current()) {
+            const MinecraftAccountPtr account = accountFor(guard->instance(), QString());
+            App::current()->toastAction(QStringLiteral("error"), tr("%1 didn't start").arg(guard->name()), detail, fixLabel,
+                                        QStringLiteral("play.fix:%1:%2:%3").arg(fix, instanceId, account ? account->internalId() : QString()));
+        }
+    });
+    // The game window came up: from here a stop loses what was not saved, so it asks first.
+    connect(item, &InstanceItem::activityChanged, run, [guard, run] {
+        if (guard && guard->running())
+            run->gameCameUp();
+    });
+    run->begin();
+}
+
+#ifdef LAUNCHER_UI_DRIVER
+// A scripted run may go all the way into the launch task only when the data folder is a
+// fixture, the start is offline (no account service is asked), and the instance's Java is a
+// stand-in kept inside that fixture: then nothing can show a window or reach the game.
+bool Library::realLaunchAllowed(InstanceItem* item, bool offline) const
+{
+    if (qEnvironmentVariable("PORTAL_UI_REAL_LAUNCH") != QLatin1String("standin") || !offline || !item || !item->instance())
+        return false;
+    const QString data = QDir(APPLICATION->dataRoot()).absolutePath();
+    if (!QFileInfo::exists(QDir(data).filePath(QStringLiteral(".portal-fixture"))))
+        return false;
+    SettingsObject* settings = item->instance()->settings();
+    const QString java = QFileInfo(settings->get("JavaPath").toString()).absoluteFilePath();
+    return settings->get("OverrideJavaLocation").toBool() && java.startsWith(data + QLatin1Char('/'), Qt::CaseInsensitive) &&
+           !APPLICATION->settings()->get("AutomaticJavaSwitch").toBool();
+}
+#endif
+
+void Library::stop(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item || !item->instance())
+        return;
+    if (PlayRun* run = m_runs.value(item->instanceId())) {
+        // Before the game is up there is nothing to lose: the start just stops.
+        if (!item->running() && run->phase() != PlayRun::Phase::Up) {
+            run->cancel();
+            return;
+        }
+    } else if (!item->running() && !item->instance()->isRunning()) {
+        return;
+    }
+    askToStop(item);
+}
+
+void Library::askToStop(InstanceItem* item)
+{
+    const QString id = QStringLiteral("stop:") + item->instanceId();
+    QVariantList choices{ QVariantMap{ { "key", "keep" }, { "label", tr("Keep playing") }, { "tone", "secondary" }, { "fix", false } },
+                          QVariantMap{ { "key", "stop" }, { "label", tr("Stop the game") }, { "tone", "danger" }, { "fix", false } } };
+    m_questions.insert(id, item->instanceId());
+    emit launchAsked(QVariantMap{
+        { "id", id },
+        { "what", "stopGame" },
+        { "instanceId", item->instanceId() },
+        { "instanceName", item->name() },
+        { "title", tr("Stop %1?").arg(item->name()) },
+        { "detail", item->running() ? tr("The game is closed at once, without saving. Whatever happened since your world last saved is lost; Minecraft saves every few "
+                                         "minutes and when you leave to the title screen.")
+                                    : tr("It is still starting from somewhere else. Stopping it now loses nothing.") },
+        { "items", QStringList() },
+        { "choices", choices },
+        { "blocked", false } });
+}
+
+void Library::answerLaunch(const QString& questionId, const QString& choice)
+{
+    const QString instanceId = m_questions.take(questionId);
+    if (instanceId.isEmpty())
+        return;
+    if (questionId.startsWith(QLatin1String("stop:"))) {
+        emit launchQuestionClosed(questionId);
+        if (choice != QLatin1String("stop"))
+            return;
+        InstanceItem* item = m_byId.value(instanceId);
+        if (!item || !item->instance())
+            return;
+        if (PlayRun* run = m_runs.value(instanceId))
+            run->cancel();
+        else if (!scripted())
+            APPLICATION->stopQuietly(item->instance());
+        else
+            item->stageLaunch(QStringLiteral("closed"), 0, QString());
+        return;
+    }
+    if (PlayRun* run = m_runs.value(instanceId))
+        run->answer(questionId, choice);
+}
+
+void Library::stageAsk(QObject* object, const QString& what)
+{
+#ifdef LAUNCHER_UI_DRIVER
+    InstanceItem* item = cast(object);
+    if (!item || !UiDriver::requested())
+        return;
+    if (what == QLatin1String("stopGame")) {
+        askToStop(item);
+        return;
+    }
+    // The words a real start would use, from the same checks, with made-up facts that lead there.
+    PlayFlow::Facts facts;
+    facts.accountName = item->name().isEmpty() ? QString() : QStringLiteral("FixturePlayer");
+    QSet<QString> answered;
+    if (what == QLatin1String("signIn"))
+        facts.account = QStringLiteral("none");
+    else if (what == QLatin1String("signInAgain"))
+        facts.account = QStringLiteral("expired");
+    else if (what == QLatin1String("java")) {
+        facts.javaChosenByHand = true;
+        facts.javaFound = false;
+        facts.javaPath = QStringLiteral("C:\\Program Files\\Java\\jdk-17\\bin\\javaw.exe");
+    } else if (what == QLatin1String("memory")) {
+        facts.maxMemory = 12288;
+        facts.availableMemory = 3584;
+        facts.totalMemory = 16384;
+    } else if (what == QLatin1String("packUpdate")) {
+        facts.packUpdateWaiting = true;
+        facts.packUpdateOnPlay = true;
+        facts.packFrom = QStringLiteral("2.1.0");
+        facts.packTo = QStringLiteral("2.2.0");
+    } else if (what == QLatin1String("running")) {
+        facts.runningElsewhere = true;
+    } else if (what == QLatin1String("chooseAccount")) {
+        facts.account = QStringLiteral("choose");
+    }
+    PlayRun::Hooks hooks;
+    hooks.facts = [facts] { return facts; };
+    hooks.accounts = [] {
+        return QVariantList{ QVariantMap{ { "key", "fixture-1" }, { "label", "FixturePlayer" } }, QVariantMap{ { "key", "fixture-2" }, { "label", "Alex_Builds" } } };
+    };
+    hooks.start = [](const QString&, QString* why) -> Task* {
+        *why = QString();
+        return nullptr;
+    };
+    hooks.sharedUpdate = [what](const PlayRun::Asker& ask) {
+        // The unverified-files question comes from inside a shared pack's update.
+        if (what == QLatin1String("unverified"))
+            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") },
+                { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") }, [](bool) {});
+        return PlayRun::Shared();
+    };
+    auto* run = new PlayRun(std::move(hooks), this);
+    const QString instanceId = item->instanceId();
+    const QString name = item->name();
+    connect(run, &PlayRun::asked, this, [this, run, instanceId, name](const QVariantMap& question) {
+        QVariantMap out = question;
+        out["instanceId"] = instanceId;
+        out["instanceName"] = name;
+        out["accountId"] = QString();
+        emit launchAsked(out);
+        // Nothing waits for the answer: the question is all a scripted run wants to see.
+        run->deleteLater();
+    });
+    connect(run, &PlayRun::ended, run, &QObject::deleteLater);
+    run->begin();
+#else
+    Q_UNUSED(object)
+    Q_UNUSED(what)
+#endif
+}
+
+}  // namespace Portal

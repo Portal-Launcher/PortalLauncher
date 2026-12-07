@@ -16,6 +16,8 @@ T.Popup {
     signal navigate(string page, var args)
     signal openInstance(var instance)
     signal newInstanceRequested()
+    // New instance from a pack file, an address or a share code (the create dialog's file source).
+    signal importRequested()
     signal accountsRequested()
     signal sidebarToggled()
     signal backRequested()
@@ -44,11 +46,11 @@ T.Popup {
         { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", more: "add make", run: () => commander.newInstanceRequested() },
         { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: "install pack discover", run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
         { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: "install discover", shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
-        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open", run: () => App.openLegacy("import") },
+        { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
         { title: qsTr("Bring in from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
         { title: qsTr("Add a friend"), hint: qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
-        { title: qsTr("Join a friend's shared pack"), hint: "", icon: "users", keys: "", more: "code invite", run: () => App.openLegacy("join") },
+        { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: "theme mode look", run: () => Theme.dark = !Theme.dark },
         { title: Theme.reduceMotion ? qsTr("Turn motion back on") : qsTr("Reduce motion"), hint: qsTr("Animations in Portal"), icon: "zap", keys: "", more: "animation accessibility", shown: available("settings"), run: () => Settings.reduceMotion = !Settings.reduceMotion },
@@ -366,13 +368,19 @@ T.Popup {
 
         groups.sort((a, b) => typed && a.best !== b.best ? b.best - a.best : a.order - b.order)
         const out = []
+        // A pasted link, file or code: what it is for comes first, before anything it happens to match.
+        const offers = typed ? WayIn.offers(text) : []
+        for (const o of offers) {
+            out.push({ s: 1000, section: qsTr("Pasted"), title: o.title, hint: o.hint, icon: o.icon, image: "", keys: "", verb: verbRun, altVerb: "",
+                       run: () => WayIn.act(text, o.key), alt: null })
+        }
         for (const g of groups) {
             for (const r of g.rows)
                 out.push(r)
         }
 
         // Always last, whatever else matched: the same words, looked for among what can be installed.
-        if (typed && available("discover")) {
+        if (typed && available("discover") && offers.length === 0) {
             const shown = text.length > 28 ? text.slice(0, 27) + "\u2026" : text
             out.push({ s: 0, section: qsTr("Discover"), title: qsTr("Find mods called \"%1\"").arg(shown), hint: "", icon: "puzzle", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => commander.navigate("discover", { type: "mod", query: text }), alt: null })
             out.push({ s: 0, section: qsTr("Discover"), title: qsTr("Find modpacks called \"%1\"").arg(shown), hint: "", icon: "compass", image: "", keys: "", verb: verbSearch, altVerb: "", run: () => commander.navigate("discover", { type: "modpack", query: text }), alt: null })

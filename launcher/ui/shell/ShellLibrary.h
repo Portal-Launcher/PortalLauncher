@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
@@ -14,6 +15,7 @@
 #include "ShellCovers.h"
 #include "ShellListed.h"
 #include "ShellStore.h"
+#include "playflow/PlayRun.h"
 
 class BaseInstance;
 
@@ -49,6 +51,9 @@ class Library : public ItemSource {
     Q_PROPERTY(bool trashWorks READ trashWorks WRITE setTrashWorks NOTIFY trashWorksChanged)
     // True while the sizes on disk are being measured (they are only measured when something asks).
     Q_PROPERTY(bool measuringSizes READ measuringSizes NOTIFY sizesChanged)
+    // Said on Play before it is pressed when the default account cannot play: { what, word, title,
+    // detail, fix, fixLabel, accountId }, or empty while it can.
+    Q_PROPERTY(QVariantMap playBlock READ playBlock NOTIFY playBlockChanged)
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
@@ -158,6 +163,14 @@ class Library : public ItemSource {
     //              at `file`. The game version and loader then come from the source.
     Q_INVOKABLE void create(const QVariantMap& spec);
 
+    // Play (ShellPlay.cpp). The answer to a question a start asked through launchAsked, by the
+    // key of the choice; "cancel" when the window closed it unanswered.
+    Q_INVOKABLE void answerLaunch(const QString& questionId, const QString& choice);
+    // Scripted runs only: asks the question a start would ask (packUpdate, unverified, memory,
+    // chooseAccount, java, signIn, signInAgain, running, stopGame) in its real words.
+    Q_INVOKABLE void stageAsk(QObject* instance, const QString& what);
+    QVariantMap playBlock() const;
+
     // InstanceItem tells us when it starts or stops being busy.
     void activityChangedFor(InstanceItem* item);
 
@@ -182,6 +195,13 @@ class Library : public ItemSource {
     void sizesChanged();
     // An instance is about to start; the wardrobe puts on the outfit tied to it.
     void launchStarting(const QString& instanceId, const QString& accountId, bool offline);
+    void playBlockChanged();
+    // A start has something to ask or say: { id, what, title, detail, items, choices, blocked,
+    // instanceId, instanceName, accountId }. The window answers with answerLaunch.
+    void launchAsked(const QVariantMap& question);
+    void launchQuestionClosed(const QString& id);
+    // "Update and play" was chosen: the window runs the pack's update, then starts the game.
+    void packUpdateForPlay(const QString& instanceId, const QString& projectKey);
 
    private:
     struct Leaving;
@@ -198,6 +218,12 @@ class Library : public ItemSource {
     void finishCreating();
     void applyAfterCreate(InstanceItem* item);
     InstanceItem* cast(QObject* object) const;
+    void watchAccounts();
+    void refreshPlayBlock();
+    void askToStop(InstanceItem* item);
+#ifdef LAUNCHER_UI_DRIVER
+    bool realLaunchAllowed(InstanceItem* item, bool offline) const;
+#endif
 
     Store* m_store;
     QList<InstanceItem*> m_items;
@@ -256,6 +282,10 @@ class Library : public ItemSource {
     // What the instance being made gets once it exists.
     int m_createMemoryMb = 0;
     bool m_createFromFile = false;
+    // Presses of Play under way, by instance id, and the questions they have open.
+    QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
+    QHash<QString, QString> m_questions;
+    QVariantMap m_playBlock;
 };
 
 }  // namespace Portal

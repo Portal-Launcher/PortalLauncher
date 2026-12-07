@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PlayRun.h"
+
+#include <QCoreApplication>
+
+#include "tasks/Task.h"
+
+namespace PlayFlow {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("PlayFlow", text);
+}
+
+QVariantMap choice(const QString& key, const QString& label, const QString& tone, bool fix = false)
+{
+    return QVariantMap{ { "key", key }, { "label", label }, { "tone", tone }, { "fix", fix } };
+}
+
+}  // namespace
+
+PlayRun::PlayRun(Hooks hooks, QObject* parent) : QObject(parent), m_hooks(std::move(hooks)) {}
+
+PlayRun::~PlayRun() = default;
+
+QString PlayRun::phaseName() const
+{
+    switch (m_phase) {
+        case Phase::Idle: return QStringLiteral("idle");
+        case Phase::Asking: return QStringLiteral("asking");
+        case Phase::Updating: return QStringLiteral("updating");
+        case Phase::Pushing: return QStringLiteral("pushing");
+        case Phase::SigningIn: return QStringLiteral("signingIn");
+        case Phase::Starting: return QStringLiteral("starting");
+        case Phase::Up: return QStringLiteral("up");
+        case Phase::Over: return QStringLiteral("over");
+    }
+    return {};
+}
+
+Task* PlayRun::game() const
+{
+    return m_game;
+}
+
+void PlayRun::setPhase(Phase phase)
+{
+    m_phase = phase;
+}
+
+void PlayRun::begin()
+{
+    emit stage(tr("Getting ready"), -1);
+    next();
+}
+
+// Picks up wherever the run is: the checks first (each answered question is not asked
+// again), then the shared pack, the sign-in and the start, each once.
+void PlayRun::next()
+{
+    if (m_over)
+        return;
+    const Facts facts = m_hooks.facts ? m_hooks.facts() : Facts();
+    Facts checked = facts;
+    // An account picked for this start answers "who is playing".
+    if (!m_accountId.isEmpty() && checked.account == QLatin1String("choose"))
+        checked.account = QStringLiteral("ready");
+    const Stop stop = firstStop(checked, m_answered);
+
+    if (stop.kind == Stop::Kind::Block) {
+        // Said on the button, and once in the window with the one thing that fixes it.
+        QVariantList choices;
+        choices.append(choice(QStringLiteral("close"), tr("Not now"), QStringLiteral("secondary")));
+        if (!stop.fix.isEmpty())
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("primary"), true));
+        const QString title = stop.title;
+        const QString detail = stop.detail;
+        const QString fix = stop.fix;
+        const QString fixLabel = stop.fixLabel;
+        finish(QStringLiteral("failed"), detail, fix, fixLabel);
+        QVariantMap question{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+                              { "what", stop.what },
+                              { "title", title },
+                              { "detail", detail },
+                              { "items", QStringList() },
+                              { "choices", choices },
+                              { "blocked", true } };
+        emit asked(question);
+        return;
+    }
+
+    if (stop.kind == Stop::Kind::Ask) {
+        const QString what = stop.what;
+        QVariantList choices;
+        if (what == QLatin1String("chooseAccount")) {
+            const QVariantList people = m_hooks.accounts ? m_hooks.accounts() : QVariantList();
+            for (const QVariant& person : people) {
+                const QVariantMap row = person.toMap();
+                choices.append(choice(row.value("key").toString(), row.value("label").toString(), QStringLiteral("account")));
+            }
+            choices.append(choice(QStringLiteral("cancel"), tr("Cancel"), QStringLiteral("secondary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("cancel"))
+                    return finish(QStringLiteral("cancelled"));
+                m_accountId = key;
+                m_answered.insert(QStringLiteral("chooseAccount"));
+                next();
+            });
+            return;
+        }
+        if (what == QLatin1String("memory")) {
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("secondary"), true));
+            choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("memory"));
+                next();
+            });
+            return;
+        }
+        if (what == QLatin1String("packUpdate")) {
+            choices.append(choice(QStringLiteral("go"), tr("Play as it is"), QStringLiteral("secondary")));
+            choices.append(choice(QStringLiteral("update"), stop.fixLabel, QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("update")) {
+                    emit packUpdateWanted();
+                    return finish(QStringLiteral("handedOff"));
+                }
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("packUpdate"));
+                next();
+            });
+            return;
+        }
+    }
+
+    if (!m_sharedDone)
+        return runShared();
+    if (!m_pushDone)
+        return runPush();
+    if (!m_signedIn && !checked.offline)
+        return runSignIn();
+    runStart();
+}
+
+void PlayRun::ask(const QString& what,
+                  const QString& title,
+                  const QString& detail,
+                  const QStringList& items,
+                  const QVariantList& choices,
+                  std::function<void(const QString&)> then)
+{
+    setPhase(Phase::Asking);
+    m_then = std::move(then);
+    m_question = QVariantMap{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+                              { "what", what },
+                              { "title", title },
+                              { "detail", detail },
+                              { "items", items },
+                              { "choices", choices },
+                              { "blocked", false } };
+    emit stage(tr("Waiting for you"), -1);
+    emit asked(m_question);
+}
+
+void PlayRun::closeQuestion()
+{
+    const QString id = openQuestion();
+    m_question.clear();
+    m_then = nullptr;
+    if (!id.isEmpty())
+        emit questionClosed(id);
+}
+
+void PlayRun::answer(const QString& questionId, const QString& key)
+{
+    if (m_over || questionId.isEmpty() || questionId != openQuestion())
+        return;
+    auto then = std::move(m_then);
+    closeQuestion();
+    if (then)
+        then(key);
+}
+
+void PlayRun::watch(Task* task, std::function<void()> done)
+{
+    m_task = task;
+    connect(task, &Task::progress, this, [this, task](qint64 current, qint64 total) {
+        if (!m_over && m_task == task && m_phase != Phase::Asking)
+            emit stage(QString(), total > 0 ? static_cast<double>(current) / static_cast<double>(total) : -1);
+    });
+    connect(task, &Task::status, this, [this, task](const QString& text) {
+        if (!m_over && m_task == task && m_phase != Phase::Asking && !text.trimmed().isEmpty())
+            emit stage(text.trimmed(), -2);
+    });
+    connect(task, &Task::finished, this, [this, task, done = std::move(done)] {
+        if (m_task == task)
+            m_task = nullptr;
+        if (!m_over)
+            done();
+    });
+    if (!task->isRunning())
+        task->start();
+}
+
+void PlayRun::runShared()
+{
+    m_sharedDone = true;
+    const Shared shared = m_hooks.sharedUpdate ? m_hooks.sharedUpdate([this](const QStringList& files, const QStringList& changes, std::function<void(bool)> reply) {
+        QVariantList choices{ choice(QStringLiteral("skip"), tr("Play without the update"), QStringLiteral("secondary")),
+                              choice(QStringLiteral("take"), tr("Add them and play"), QStringLiteral("primary")) };
+        const Phase was = m_phase;
+        const QString detail = files.size() == 1 ? tr("The owner's update adds a file that did not come from Modrinth, so nobody has checked it. Only add it "
+                                                      "if you trust whoever shares this pack.")
+                                                 : tr("The owner's update adds %1 files that did not come from Modrinth, so nobody has checked them. Only add "
+                                                      "them if you trust whoever shares this pack.")
+                                                       .arg(files.size());
+        ask(QStringLiteral("unverified"), files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size()),
+            changes.size() < 2 ? detail : detail + QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(changes.size()),
+            files, choices, [this, was, reply](const QString& key) {
+                setPhase(was);
+                emit stage(tr("Updating the shared pack"), -1);
+                reply(key == QLatin1String("take"));
+            });
+    }) : Shared();
+    if (!shared.task)
+        return next();
+    setPhase(Phase::Updating);
+    emit stage(tr("Updating the shared pack"), -1);
+    const auto changes = shared.changes;
+    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes] {
+        if (m_cancelled)
+            return finish(QStringLiteral("cancelled"));
+        // An update that did not go through never stops the game: the version on disk is played.
+        if (task && task->wasSuccessful() && changes) {
+            const QStringList log = changes();
+            if (!log.isEmpty())
+                emit sharedChanged(log);
+        }
+        next();
+    });
+}
+
+void PlayRun::runPush()
+{
+    m_pushDone = true;
+    Task* push = m_hooks.sharedPush ? m_hooks.sharedPush() : nullptr;
+    if (!push)
+        return next();
+    setPhase(Phase::Pushing);
+    emit stage(tr("Sending your changes"), -1);
+    watch(push, [this, task = QPointer<Task>(push)] {
+        if (m_cancelled)
+            return finish(QStringLiteral("cancelled"));
+        if (task && task->getState() == Task::State::Failed)
+            emit pushTrouble(task->failReason());
+        next();
+    });
+}
+
+void PlayRun::runSignIn()
+{
+    m_signedIn = true;
+    Task* check = m_hooks.signIn ? m_hooks.signIn(m_accountId) : nullptr;
+    if (!check)
+        return next();
+    setPhase(Phase::SigningIn);
+    emit stage(tr("Signing in"), -1);
+    watch(check, [this, task = QPointer<Task>(check)] {
+        if (m_cancelled)
+            return finish(QStringLiteral("cancelled"));
+        if (task && task->getState() == Task::State::AbortedByUser)
+            return finish(QStringLiteral("cancelled"));
+        // The account says how it went; the checks read it again.
+        next();
+    });
+}
+
+void PlayRun::runStart()
+{
+    setPhase(Phase::Starting);
+    emit stage(tr("Getting ready"), -1);
+    QString why;
+    Task* controller = m_hooks.start ? m_hooks.start(m_accountId, &why) : nullptr;
+    if (!controller)
+        return finish(QStringLiteral("failed"), why.isEmpty() ? tr("The launcher could not start this instance.") : why, fixForReason(why));
+    m_game = controller;
+    emit gameStarting(controller);
+    // Not `finished`: the launcher drops the controller in its own slot on that signal, which
+    // can come first and leave nobody to hear the rest. These three always come before it.
+    connect(controller, &Task::aborted, this, [this] {
+        if (!m_over)
+            finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
+    });
+    connect(controller, &Task::failed, this, [this](QString reason) {
+        if (m_over)
+            return;
+        if (m_cancelled)
+            return finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
+        // Up and then crashed: the instance page tells that story.
+        if (m_up)
+            return finish(QStringLiteral("closed"));
+        reason = reason.trimmed();
+        finish(QStringLiteral("failed"), reason, fixForReason(reason));
+    });
+    connect(controller, &Task::succeeded, this, [this] {
+        if (!m_over)
+            finish(m_cancelled && !m_up ? QStringLiteral("cancelled") : QStringLiteral("closed"));
+    });
+}
+
+void PlayRun::gameCameUp()
+{
+    if (m_over || m_up)
+        return;
+    m_up = true;
+    setPhase(Phase::Up);
+}
+
+void PlayRun::cancel()
+{
+    if (m_over)
+        return;
+    m_cancelled = true;
+    switch (m_phase) {
+        case Phase::Idle:
+        case Phase::Asking:
+            // A question from inside a task (the shared pack's files) leaves that task waiting.
+            if (m_task && m_task->isRunning())
+                m_task->abort();
+            closeQuestion();
+            finish(QStringLiteral("cancelled"));
+            return;
+        case Phase::Updating:
+        case Phase::Pushing:
+        case Phase::SigningIn:
+            // A task that cannot stop is left to finish on its own; nothing waits for it.
+            if (m_task && m_task->isRunning() && m_task->abort())
+                return;
+            finish(QStringLiteral("cancelled"));
+            return;
+        case Phase::Starting:
+        case Phase::Up:
+            if (m_game && m_game->isRunning()) {
+                m_game->abort();
+                return;
+            }
+            // Not running yet: the start is waiting for its turn, and the abort lands there.
+            if (m_game) {
+                m_game->abort();
+                return;
+            }
+            finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
+            return;
+        case Phase::Over:
+            return;
+    }
+}
+
+void PlayRun::finish(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel)
+{
+    if (m_over)
+        return;
+    m_over = true;
+    closeQuestion();
+    setPhase(Phase::Over);
+    QString label = fixLabel;
+    if (label.isEmpty()) {
+        if (fix == QLatin1String("java"))
+            label = tr("Choose Java");
+        else if (fix == QLatin1String("signInAgain") || fix == QLatin1String("signIn"))
+            label = tr("Sign in again");
+        else if (fix == QLatin1String("memory"))
+            label = tr("Give it less");
+    }
+    emit ended(how, detail, fix, label);
+}
+
+}  // namespace PlayFlow

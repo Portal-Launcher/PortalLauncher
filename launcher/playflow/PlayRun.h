@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+
+#include "LaunchCheck.h"
+
+class Task;
+
+namespace PlayFlow {
+
+// One press of Play from the new window, from the first check to the game closing. Every
+// question is put to the window (`asked`), every step reports on the button (`stage`), and
+// every way it can end comes out of `ended`, so a start that fails before the launch task
+// exists still says "Didn't start" with the reason. The work itself comes in through hooks,
+// so the same run is driven by the launcher and by tests.
+class PlayRun : public QObject {
+    Q_OBJECT
+   public:
+    // A shared pack's update found files Modrinth cannot vouch for; `answer(true)` takes them.
+    using Asker = std::function<void(const QStringList& files, const QStringList& changes, std::function<void(bool)> answer)>;
+
+    struct Shared {
+        Task* task = nullptr;
+        // What the update changed, read once it is done.
+        std::function<QStringList()> changes;
+    };
+
+    struct Hooks {
+        std::function<Facts()> facts;
+        // [{ key: accountId, label }] for "Who is playing?"
+        std::function<QVariantList()> accounts;
+        // Each returns a task that has not been started, or nothing when there is nothing to do.
+        std::function<Shared(const Asker& ask)> sharedUpdate;
+        std::function<Task*()> sharedPush;
+        std::function<Task*(const QString& accountId)> signIn;
+        // Starts the game. The task it returns is already on its way; null with `why` when it could not be made.
+        std::function<Task*(const QString& accountId, QString* why)> start;
+    };
+
+    // Where the run is.
+    enum class Phase { Idle, Asking, Updating, Pushing, SigningIn, Starting, Up, Over };
+
+    PlayRun(Hooks hooks, QObject* parent = nullptr);
+    ~PlayRun() override;
+
+    void begin();
+    // The answer to the open question, by the key of the choice.
+    void answer(const QString& questionId, const QString& choice);
+    // Stops the start wherever it is. Once the game is up it stops the game.
+    void cancel();
+    // The window saw the game window come up.
+    void gameCameUp();
+
+    Phase phase() const { return m_phase; }
+    QString phaseName() const;
+    QString openQuestion() const { return m_question.value(QStringLiteral("id")).toString(); }
+    QVariantMap question() const { return m_question; }
+    Task* game() const;
+
+   signals:
+    // What the button says while it works; progress is 0 to 1, or -1 while there is nothing to
+    // measure. An empty text keeps the words there were, a progress of -2 keeps the number.
+    void stage(const QString& text, double progress);
+    // { id, what, title, detail, items, choices: [{ key, label, tone, fix }] }. A choice with fix
+    // set is not an answer for the run but something for the window to open.
+    void asked(const QVariantMap& question);
+    void questionClosed(const QString& id);
+    // The launch itself has started; the window follows the task for its stages.
+    void gameStarting(Task* controller);
+    // how: "failed", "cancelled", "closed" (the game ran and was closed), "handedOff" (the
+    // player chose to update first, and that update starts the game when it is done).
+    void ended(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel);
+    void sharedChanged(const QStringList& changes);
+    void pushTrouble(const QString& reason);
+    // "Update and play" was chosen for a managed pack.
+    void packUpdateWanted();
+
+   private:
+    void next();
+    void ask(const QString& what, const QString& title, const QString& detail, const QStringList& items, const QVariantList& choices,
+             std::function<void(const QString&)> then);
+    void closeQuestion();
+    void runShared();
+    void runPush();
+    void runSignIn();
+    void runStart();
+    void watch(Task* task, std::function<void()> done);
+    void finish(const QString& how, const QString& detail = {}, const QString& fix = {}, const QString& fixLabel = {});
+    void setPhase(Phase phase);
+
+    Hooks m_hooks;
+    Phase m_phase = Phase::Idle;
+    QSet<QString> m_answered;
+    QString m_accountId;
+    bool m_sharedDone = false;
+    bool m_pushDone = false;
+    bool m_signedIn = false;
+    bool m_cancelled = false;
+    bool m_up = false;
+    bool m_over = false;
+    int m_serial = 0;
+    QVariantMap m_question;
+    std::function<void(const QString&)> m_then;
+    QPointer<Task> m_task;
+    QPointer<Task> m_game;
+};
+
+}  // namespace PlayFlow

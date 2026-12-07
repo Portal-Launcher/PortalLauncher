@@ -38,6 +38,7 @@
 #include "WardrobeBackend.h"
 #include "SyncBackend.h"
 #include "WindowFrame.h"
+#include "WindowPlace.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
 #include "SettingsBackend.h"
@@ -45,6 +46,7 @@
 #include "SettingsStorage.h"
 #include "FriendsBackend.h"
 #include "LibraryJobs.h"
+#include "PlayWayIn.h"
 #include "ShellPalette.h"
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
@@ -136,6 +138,7 @@ void registerBackend()
     });
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
+    qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
 }
 
 }  // namespace
@@ -190,6 +193,8 @@ bool Window::load()
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
     LibraryView::setSource(m_library);
+    // Made now, not when a page asks: links handed to the launcher at start come in through it.
+    m_wayIn = new WayIn(m_app, m_library, this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())
@@ -252,6 +257,9 @@ bool Window::load()
     if (m_app->customChrome() && !m_driver) {
         m_window->create();
         m_frame = new WindowFrame(m_window, this);
+        connect(m_app, &App::frameTinted, m_frame, &WindowFrame::setBorderColor);
+        // The window said its tone while it loaded, before there was a frame to hear it.
+        QMetaObject::invokeMethod(m_window, "tintFrame");
     }
 #endif
     connect(m_window, &QQuickWindow::closing, this, [this] {
@@ -351,16 +359,29 @@ void Window::deliverNotices()
 void Window::restoreGeometry()
 {
     const QStringList parts = APPLICATION->settings()->get("ShellWindowGeometry").toString().split(QLatin1Char(','));
-    if (parts.size() != 5)
+    const QRect saved = parts.size() == 5 ? QRect(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), parts[3].toInt()) : QRect();
+
+    // The screen the saved shape is mostly on, if that screen is still connected.
+    const QScreen* home = QGuiApplication::primaryScreen();
+    qint64 most = 0;
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        const QRect shared = screen->availableGeometry().intersected(saved);
+        const qint64 area = shared.isValid() ? qint64(shared.width()) * shared.height() : 0;
+        if (area > most) {
+            most = area;
+            home = screen;
+        }
+    }
+    if (!home)
         return;
-    const QRect rect(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), parts[3].toInt());
-    // Only reuse a saved position that still lands on a connected screen.
-    bool visible = false;
-    for (const QScreen* screen : QGuiApplication::screens())
-        visible = visible || screen->availableGeometry().intersects(rect);
-    if (visible && rect.width() >= m_window->minimumWidth() && rect.height() >= m_window->minimumHeight())
-        m_window->setGeometry(rect);
-    if (parts[4] == QLatin1String("1"))
+
+    const QSize usual(m_window->width(), m_window->height());
+    const QSize least(m_window->minimumWidth(), m_window->minimumHeight());
+    const QRect rect = openingRect(most > 0 ? saved : QRect(), home->availableGeometry(), usual, least);
+    m_window->setGeometry(rect);
+    // The shape the window goes back to from maximized, and the one saved on the way out.
+    m_window->setProperty("normalGeometry", QRectF(rect));
+    if (parts.size() == 5 && parts[4] == QLatin1String("1"))
         m_window->setProperty("startMaximized", true);
 }
 
@@ -368,9 +389,12 @@ void Window::saveGeometry()
 {
     if (m_driver)
         return;
-    const bool maximized = m_window->visibility() == QWindow::Maximized;
-    // While maximized, geometry() is the screen; keep the last normal one.
-    const QRect rect = maximized ? m_window->property("normalGeometry").toRect() : m_window->geometry();
+    // A window closed from the taskbar while minimized may have been maximized before that.
+    const bool maximized = m_window->windowStates().testFlag(Qt::WindowMaximized);
+    // Only an ordinary window's shape is its own. Maximized, geometry() is the screen, so the
+    // shape it had before is the one to keep.
+    const bool ordinary = m_window->visibility() == QWindow::Windowed;
+    const QRect rect = ordinary ? m_window->geometry() : m_window->property("normalGeometry").toRectF().toRect();
     if (!rect.isValid())
         return;
     APPLICATION->settings()->set("ShellWindowGeometry", QStringLiteral("%1,%2,%3,%4,%5")

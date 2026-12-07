@@ -10,6 +10,7 @@
 #endif
 #include <dwmapi.h>
 #include <windows.h>
+#include <shellapi.h>
 #include <windowsx.h>
 
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
@@ -24,6 +25,44 @@
 #endif
 
 namespace Portal {
+
+#ifdef Q_OS_WIN
+namespace {
+
+// With the title bar given to the interface, a maximized window's content
+// covers its screen exactly when the taskbar is set to hide itself. Windows
+// takes such a window for a full screen program and keeps the taskbar away
+// from it. One pixel left to Windows on the taskbar's edge is enough to stay
+// an ordinary maximized window.
+void leaveHiddenTaskbarItsEdge(HWND hwnd, RECT& client)
+{
+    APPBARDATA state{};
+    state.cbSize = sizeof(state);
+    if (!(SHAppBarMessage(ABM_GETSTATE, &state) & ABS_AUTOHIDE))
+        return;
+    MONITORINFO screen{};
+    screen.cbSize = sizeof(screen);
+    if (!GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &screen))
+        return;
+    const auto waitsAt = [&screen](UINT edge) {
+        APPBARDATA bar{};
+        bar.cbSize = sizeof(bar);
+        bar.uEdge = edge;
+        bar.rc = screen.rcMonitor;
+        return SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &bar) != 0;
+    };
+    if (waitsAt(ABE_BOTTOM))
+        client.bottom -= 1;
+    else if (waitsAt(ABE_TOP))
+        client.top += 1;
+    else if (waitsAt(ABE_LEFT))
+        client.left += 1;
+    else if (waitsAt(ABE_RIGHT))
+        client.right -= 1;
+}
+
+}  // namespace
+#endif
 
 WindowFrame::WindowFrame(QWindow* window, QObject* parent) : QObject(parent), m_window(window)
 {
@@ -91,6 +130,7 @@ bool WindowFrame::nativeEventFilter(const QByteArray& eventType, void* message, 
                 // thickness; pull the content back so nothing is cut off.
                 const UINT dpi = GetDpiForWindow(hwnd);
                 params->rgrc[0].top += GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+                leaveHiddenTaskbarItsEdge(hwnd, params->rgrc[0]);
             }
             *result = 0;
             return true;

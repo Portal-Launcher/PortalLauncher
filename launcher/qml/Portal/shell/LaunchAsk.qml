@@ -1,0 +1,205 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// Everything a press of Play has to ask, in the window: who is playing, a pack update
+// that is waiting, memory that is short, files in a shared pack nobody has checked, and
+// stopping a game that is up. A start that cannot happen says why here once, with the
+// one thing that fixes it. The shell mounts one and hands it each question.
+Dialog {
+    id: dialog
+
+    // { id, instanceId, instanceName, accountId, what, title, detail, items, choices, blocked }
+    property var question: null
+    readonly property var choices: question ? question.choices : []
+    readonly property var items: question ? question.items : []
+    readonly property bool picking: question !== null && question.what === "chooseAccount"
+    readonly property var people: picking ? choices.filter(c => c.tone === "account") : []
+    readonly property var buttons: picking ? choices.filter(c => c.tone !== "account") : choices
+    // The answer was given by a button, so closing is not a cancel.
+    property bool answered: false
+
+    signal fixRequested(string fix, var question)
+
+    function show(q) {
+        // A newer question for the same start replaces the one on screen.
+        if (opened && question && question.id !== q.id && !answered)
+            Library.answerLaunch(question.id, "cancel")
+        answered = false
+        question = q
+        if (!opened)
+            open()
+    }
+
+    function retract(id) {
+        if (question && question.id === id) {
+            answered = true
+            close()
+        }
+    }
+
+    function choose(c) {
+        if (!question)
+            return
+        const q = question
+        answered = true
+        close()
+        if (c.fix === true) {
+            // Something to open rather than an answer; a start that was still waiting stops.
+            if (!q.blocked)
+                Library.answerLaunch(q.id, "cancel")
+            dialog.fixRequested(c.key, q)
+        } else if (!q.blocked) {
+            Library.answerLaunch(q.id, c.key)
+        }
+    }
+
+    // For scripted runs: presses the choice with this key.
+    function pick(key) {
+        const c = choices.find(x => x.key === key)
+        if (c)
+            choose(c)
+    }
+
+    title: question ? question.title : ""
+    subtitle: question ? question.detail : ""
+    width: Math.min(picking ? 460 : 520, parent.width - 48)
+
+    onOpened: {
+        const first = picking ? peopleColumn.children[0] : actionsRow.primary
+        if (first)
+            first.forceActiveFocus()
+    }
+    onClosed: {
+        if (question && !answered && !question.blocked)
+            Library.answerLaunch(question.id, "cancel")
+        answered = false
+    }
+
+    // The instance it is about, for when the press came from somewhere that does not name it.
+    Row {
+        visible: dialog.question !== null && dialog.question.instanceName !== undefined && dialog.question.instanceName.length > 0
+        spacing: 8
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            name: dialog.question && dialog.question.blocked ? "circle-alert" : dialog.question && dialog.question.what === "stopGame" ? "square" : "play"
+            size: 13
+            color: dialog.question && dialog.question.blocked ? Theme.danger : dialog.question && dialog.question.what === "stopGame" ? Theme.warning : Theme.accentText
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: dialog.question ? dialog.question.instanceName : ""
+            role: "meta"
+            color: Theme.textMuted
+        }
+    }
+
+    // Files or changes the question is about, one per line.
+    Rectangle {
+        visible: dialog.items.length > 0
+        width: parent.width
+        height: Math.min(itemsColumn.height + 16, 168)
+        radius: Theme.radius
+        color: Theme.sunken
+        border.width: 1
+        border.color: Theme.line
+        clip: true
+
+        Flickable {
+            id: itemsFlick
+            anchors.fill: parent
+            anchors.margins: 8
+            contentHeight: itemsColumn.height
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+
+            ScrollBar.vertical: ScrollBar {}
+
+            Column {
+                id: itemsColumn
+                width: itemsFlick.width - 10
+                spacing: 2
+
+                Repeater {
+                    model: dialog.items
+
+                    Row {
+                        required property string modelData
+                        width: itemsColumn.width
+                        height: 24
+                        spacing: 8
+
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : "dot"
+                            size: 13
+                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : Theme.textDim
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 21
+                            text: parent.modelData
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                            color: Theme.text
+                            elide: Text.ElideMiddle
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Who is playing: one row per account.
+    Column {
+        id: peopleColumn
+        visible: dialog.picking
+        width: parent.width
+        spacing: 6
+
+        Repeater {
+            model: dialog.people
+
+            Button {
+                required property var modelData
+                required property int index
+                objectName: "launchAsk_" + modelData.key
+                width: peopleColumn.width
+                size: "lg"
+                iconName: "user-round"
+                text: modelData.label
+                variant: index === 0 ? "primary" : "secondary"
+                onClicked: dialog.choose(modelData)
+            }
+        }
+    }
+
+    actions: Row {
+        id: actionsRow
+        property Item primary: null
+        spacing: 8
+
+        Repeater {
+            model: dialog.buttons
+
+            Button {
+                id: choiceButton
+                required property var modelData
+                objectName: "launchAsk_" + modelData.key
+                text: modelData.label
+                variant: modelData.tone === "primary" ? "primary" : modelData.tone === "danger" ? "danger" : "secondary"
+                iconName: modelData.key === "signIn" || modelData.key === "signInAgain" ? "log-in"
+                        : modelData.key === "update" ? "arrow-up"
+                        : modelData.key === "stop" ? "square"
+                        : modelData.key === "java" ? "coffee"
+                        : ""
+                Component.onCompleted: {
+                    if (modelData.tone === "primary" || modelData.tone === "danger")
+                        actionsRow.primary = choiceButton
+                }
+                onClicked: dialog.choose(modelData)
+            }
+        }
+    }
+}

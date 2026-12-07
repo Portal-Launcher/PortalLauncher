@@ -15,8 +15,22 @@ Dialog {
     property var job: null
     property string group: "updated"
     property bool askBack: false
+    // The instance to start once the update is in, when the player chose "Update and play".
+    property string playAfter: ""
 
     signal openInstanceRequested(string instanceId)
+
+    onModeChanged: {
+        if (mode === "updated" && playAfter.length > 0) {
+            const inst = Library.byId(playAfter)
+            playAfter = ""
+            close()
+            if (inst)
+                Library.launch(inst, { packChecked: true })
+        } else if (mode === "failed") {
+            playAfter = ""
+        }
+    }
 
     // review, confirmBack, working, updated, rolledBack, failed
     readonly property string mode: {
@@ -52,6 +66,7 @@ Dialog {
     }
 
     function openFor(target, version, intent) {
+        playAfter = ""
         hit = target
         versionId = version
         askBack = intent === "rollback" && Discover.canRollback(target.id).available
