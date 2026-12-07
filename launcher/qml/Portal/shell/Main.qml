@@ -57,6 +57,7 @@ Item {
 
     function show(name, args) {
         ask(name)
+        warmer.note(name)
         if (name !== page)
             pages.askedAt = Date.now()
         pageArgs = args || {}
@@ -757,12 +758,31 @@ Item {
             // Every page, the likeliest next click first. The Library was missing from this
             // round, so the first click on it was the one click that had to wait for a build.
             for (const name of ["library", "home", "discover", "settings", "friends", "wardrobe", "instance"]) {
-                if (shell.available(name) && shell.visited[name] !== true) {
+                if (shell.available(name) && shell.visited[name] !== true && warmer.worth(name)) {
                     shell.ask(name)
                     return
                 }
             }
             stop()
+        }
+
+        // Discover and the Wardrobe cost the most to build out of sight: Discover asks the network
+        // for its front and fades its pictures in, the Wardrobe sets up its figure (about 50 MB, and
+        // hundreds of frames drawn for nobody). Plenty of people never open them, so they are built
+        // ahead only once they have been opened on some earlier start; until then the first click
+        // builds them behind the skeleton, as any page that is not ready yet.
+        readonly property var learned: ["discover", "wardrobe"]
+        property var opened: []
+        Component.onCompleted: opened = Array.from(Library.pref("openedPages", []) || [])
+
+        function worth(name) {
+            return learned.indexOf(name) < 0 || opened.indexOf(name) >= 0
+        }
+        function note(name) {
+            if (learned.indexOf(name) < 0 || opened.indexOf(name) >= 0)
+                return
+            opened = opened.concat([name])
+            Library.setPref("openedPages", opened)
         }
     }
 
