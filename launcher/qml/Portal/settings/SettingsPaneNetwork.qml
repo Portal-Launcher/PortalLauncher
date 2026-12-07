@@ -57,7 +57,8 @@ SettingsSection {
             store: pane.more
             settingKeys: ["proxyAddress", "proxyPort"]
             problemKey: "proxyAddress"
-            advanced: true
+            // Needed as soon as the proxy is one you set up yourself, so it is on the page then.
+            advanced: !pane.proxyByHand
             defaultText: "127.0.0.1 : 8080"
             dim: !pane.proxyByHand
 
@@ -89,12 +90,20 @@ SettingsSection {
                 invalid: !acceptableInput
                 Accessible.name: qsTr("Proxy port")
                 Accessible.description: qsTr("1 to 65535")
+                onTextChanged: {
+                    if (activeFocus)
+                        proxyServerRow.refusedText = acceptableInput ? "" : qsTr("A port is a whole number from 1 to 65535.")
+                }
+                onActiveFocusChanged: {
+                    if (activeFocus || acceptableInput)
+                        return
+                    proxyServerRow.refusedText = qsTr("A port is a whole number from 1 to 65535. It stays at %1.").arg(pane.more.proxyPort)
+                    text = Qt.binding(() => pane.more ? pane.more.proxyPort : "")
+                }
                 onEditingFinished: {
                     if (acceptableInput) {
                         pane.more.proxyPort = parseInt(text)
                         proxyServerRow.refusedText = ""
-                    } else {
-                        proxyServerRow.refusedText = qsTr("A port is a number from 1 to 65535. It stays at %1.").arg(pane.more.proxyPort)
                     }
                     text = Qt.binding(() => pane.more ? pane.more.proxyPort : "")
                 }
@@ -107,7 +116,8 @@ SettingsSection {
             keywords: "proxy user username password login authentication"
             store: pane.more
             settingKeys: ["proxyUser", "proxyPassword"]
-            advanced: true
+            // Needed as soon as the proxy is one you set up yourself, so it is on the page then.
+            advanced: !pane.proxyByHand
             defaultText: qsTr("empty")
             describe: values => (String(values[0]).length > 0 ? values[0] : qsTr("no user")) + ", " + (String(values[1]).length > 0 ? qsTr("a password") : qsTr("no password"))
             dim: !pane.proxyByHand

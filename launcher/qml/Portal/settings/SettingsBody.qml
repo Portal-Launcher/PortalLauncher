@@ -119,7 +119,7 @@ FocusScope {
     // Where a section starts, worked out from the heights above it so it is right
     // before the column has laid itself out.
     function slotTop(index) {
-        let y = restartNotice.visible ? restartNotice.height + stack.spacing : 0
+        let y = 0
         for (let i = 0; i < index; i++) {
             const slot = panes[i]
             if (slot && slot.wanted)
@@ -499,7 +499,7 @@ FocusScope {
         panes: page.panes
         current: page.current
         // Room is kept under the list for the Changed chip and the Advanced settings switch.
-        rowHeight: Math.max(26, Math.min(34, Math.floor((page.height - y - 118) / Math.max(1, page.sections.length))))
+        rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112)) / Math.max(1, page.sections.length))))
         changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }
@@ -531,8 +531,10 @@ FocusScope {
     }
     SettingsAdvancedSwitch {
         id: advancedSwitch
+        // A short window keeps the switch to one line, so the list above it still fits.
+        explain: page.height >= 640
         x: page.gutter + 8
-        y: Math.max(rail.y + rail.height + (changedChip.active ? 62 : 22), page.height - height - 18)
+        y: Math.max(rail.y + rail.height + (changedChip.active ? 56 : 18), page.height - height - (explain ? 18 : 10))
         width: page.railWidth - 8
     }
 
@@ -618,25 +620,6 @@ FocusScope {
             y: page.topPad
             width: page.columnWidth
             spacing: 44
-
-            // At the head of the column while a change waits for Portal's next start. It
-            // comes and goes above what is in view without moving it.
-            Loader {
-                id: restartNotice
-                property real lastHeight: 0
-                active: SettingsUi.restartKeys.length > 0 && !SettingsUi.filtering
-                visible: active
-                width: parent.width
-                height: active && item ? item.height : 0
-                source: active ? "SettingsRestartNotice.qml" : ""
-                onLoaded: item.maxWidth = Qt.binding(() => page.columnWidth)
-                onHeightChanged: {
-                    const delta = height - lastHeight
-                    lastHeight = height
-                    if (scroller.contentY > 0)
-                        scroller.contentY += delta
-                }
-            }
 
             // What the filter found, in place of a page header.
             Loader {
@@ -769,6 +752,24 @@ FocusScope {
     }
 
     // Built when the first undo is offered.
+    // While something changed here waits for Portal's next start: at the foot of the
+    // column on every section, so it is seen wherever the change was made, and lifted
+    // above the Undo bar while that is open.
+    Loader {
+        id: restartNotice
+        x: scroller.x + 16 + page.columnWidth - width
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 22 + (SettingsUi.undoText.length > 0 ? 58 : 0)
+        z: 4
+        active: SettingsUi.restartKeys.length > 0
+        source: active ? "SettingsRestartNotice.qml" : ""
+        onLoaded: item.maxWidth = Qt.binding(() => page.columnWidth)
+
+        Behavior on anchors.bottomMargin {
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+    }
+
     Loader {
         x: scroller.x + 16 + Math.round((page.columnWidth - width) / 2)
         anchors.bottom: parent.bottom

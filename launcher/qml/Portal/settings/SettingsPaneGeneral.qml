@@ -29,8 +29,8 @@ SettingsSection {
         }
         SettingsFact {
             label: qsTr("Played")
-            value: Settings.totalPlayTime >= 60 ? Format.playtime(Settings.totalPlayTime) : ""
-            detail: pane.more !== null && pane.more.recordPlayTime === false ? qsTr("Not counting right now") : qsTr("across every instance")
+            value: Settings.totalPlayTime >= 3600 ? Format.hours(Settings.totalPlayTime) : ""
+            detail: pane.more !== null && pane.more.recordPlayTime === false ? qsTr("hours. Not counting right now") : qsTr("hours across every instance")
         }
         SettingsFact {
             label: qsTr("Language")

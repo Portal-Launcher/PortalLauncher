@@ -50,7 +50,16 @@ FocusScope {
     property alias below: belowSlot.data
 
     readonly property bool isSettingRow: true
-    readonly property bool matches: !SettingsUi.searching || SettingsText.matches(label + " " + description + " " + keywords + (advanced ? " advanced" : ""), SettingsUi.words)
+    // The name of the group the row sits in, which it answers to as well.
+    readonly property string groupTitle: {
+        for (let p = parent; p; p = p.parent) {
+            if (p.isSettingsGroup)
+                return p.title
+        }
+        return ""
+    }
+    readonly property bool matches: !SettingsUi.searching
+        || SettingsText.matches(label + " " + keywords + " " + groupTitle + (SettingsUi.strongOnly ? "" : " " + description) + (advanced ? " advanced" : ""), SettingsUi.words)
     readonly property bool changed: {
         if (!store || !store.changedKeys)
             return false
@@ -142,6 +151,7 @@ FocusScope {
     function resetToDefault() {
         for (const key of settingKeys)
             store.reset(key)
+        refusedText = ""
         resetDone()
     }
 
@@ -336,10 +346,9 @@ FocusScope {
                         visible: row.waitsForRestart
                         tone: "info"
                         iconName: "rotate-cw"
+                        // The restart itself is offered once, at the foot of the page.
                         text: qsTr("Takes effect the next time Portal starts.")
-                        actionText: qsTr("Restart now")
-                        actionName: "restart-" + row.settingKeys.join("-")
-                        onTriggered: Settings.restart()
+
                     }
                 }
             }

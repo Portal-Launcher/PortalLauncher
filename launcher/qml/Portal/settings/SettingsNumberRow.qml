@@ -26,14 +26,23 @@ SettingRow {
         inputMethodHints: Qt.ImhDigitsOnly
         Accessible.name: row.label
         Accessible.description: qsTr("%1 to %2").arg(row.from).arg(row.to)
+        // A field that will not take what is typed says so under the row while it is typed,
+        // and again when it is left: the old number comes back, and the row says which.
+        onTextChanged: {
+            if (activeFocus)
+                row.refusedText = acceptableInput ? "" : qsTr("A whole number from %1 to %2.").arg(row.from).arg(row.to)
+        }
+        onActiveFocusChanged: {
+            if (activeFocus || acceptableInput)
+                return
+            row.refusedText = text.trim().length === 0 ? qsTr("A number is needed here, from %1 to %2. It stays at %3.").arg(row.from).arg(row.to).arg(row.value)
+                                                       : qsTr("%1 is not a whole number from %2 to %3. It stays at %4.").arg(text.trim()).arg(row.from).arg(row.to).arg(row.value)
+            text = Qt.binding(() => row.value)
+        }
         onEditingFinished: {
             if (acceptableInput && row.store !== null) {
                 row.store[row.settingKey] = parseInt(text)
                 row.refusedText = ""
-            } else if (!acceptableInput) {
-                // Said in the row, with what is kept, rather than put back without a word.
-                row.refusedText = text.trim().length === 0 ? qsTr("A number is needed here, from %1 to %2. It stays at %3.").arg(row.from).arg(row.to).arg(row.value)
-                                                           : qsTr("%1 is not a whole number from %2 to %3. It stays at %4.").arg(text.trim()).arg(row.from).arg(row.to).arg(row.value)
             }
             text = Qt.binding(() => row.value)
         }

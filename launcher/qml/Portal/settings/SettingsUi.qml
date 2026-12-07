@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Portal
 import Portal.Backend
+import "SettingsSections.js" as SettingsSections
 import "SettingsText.js" as SettingsText
 
 // What the settings page is showing right now. Rows read it to decide whether
@@ -29,6 +30,24 @@ QtObject {
     // backend reads them the same way for the command palette, so both find the same rows.
     readonly property var words: Settings.searchWords ? Settings.searchWords(query) : query.toLowerCase().split(/\s+/).filter(word => word.length > 0)
     readonly property bool searching: words.length > 0
+    // What each row is called and answers to, without its long description, read from the
+    // pane files once. While some row answers a search by those alone, only such rows
+    // show: "instances" then finds the instance folders, not every sentence that says it.
+    property var strongHay: null
+    readonly property bool strongOnly: {
+        if (!searching)
+            return false
+        if (strongHay === null)
+            Qt.callLater(readStrongHay)
+        const list = strongHay ?? []
+        return list.some(hay => SettingsText.matches(hay, words))
+    }
+    function readStrongHay() {
+        if (strongHay !== null || Settings.searchRows === undefined)
+            return
+        const sections = SettingsSections.all().map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl(s.source)) }))
+        strongHay = Settings.searchRows(sections).map(r => (r.label + " " + r.keywords + " " + r.group).toLowerCase())
+    }
     property bool changedOnly: false
     readonly property bool filtering: searching || changedOnly
 

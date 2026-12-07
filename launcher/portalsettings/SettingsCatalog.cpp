@@ -49,11 +49,11 @@ const QList<CatalogEntry>& launcherCatalog()
         { "moveBlockedMods", "MoveModsFromDownloadsDir", Kind::Toggle, A },
 
         // Downloads and the network
-        { "concurrentDownloads", "NumberOfConcurrentDownloads", Kind::Number, A, 1, 32 },
+        { "concurrentDownloads", "NumberOfConcurrentDownloads", Kind::Number, B, 1, 32 },
         { "concurrentTasks", "NumberOfConcurrentTasks", Kind::Number, A, 1, 32 },
         { "downloadRetries", "NumberOfManualRetries", Kind::Number, A, 0, 10 },
         { "requestTimeout", "RequestTimeout", Kind::Number, A, 5, 600 },
-        { "proxyType", "ProxyType", Kind::Choice, A, 0, 0, "Default=system;None=none;SOCKS5=socks5;HTTP=http" },
+        { "proxyType", "ProxyType", Kind::Choice, B, 0, 0, "Default=system;None=none;SOCKS5=socks5;HTTP=http" },
         { "proxyAddress", "ProxyAddr", Kind::Text, A },
         { "proxyPort", "ProxyPort", Kind::Number, A, 1, 65535 },
         { "proxyUser", "ProxyUser", Kind::Text, A },
