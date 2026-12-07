@@ -360,6 +360,7 @@ QVariantMap UpdatesBackend::stateFor(const QString& instanceId) const
     const InstanceItem* item = m_library->itemFor(instanceId);
     const bool pack = item && item->instance() && item->instance()->isManagedPack();
     out.insert(QStringLiteral("packManaged"), pack);
+    out.insert(QStringLiteral("packName"), pack ? item->instance()->getManagedPackName() : QString());
     out.insert(QStringLiteral("packUpdate"), pack && item->instance()->hasUpdateAvailable() ? item->instance()->updateAvailableVersion() : QString());
     out.insert(QStringLiteral("everyHours"), everyHours());
     if (!watch) {
@@ -746,6 +747,10 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
         (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge") ? needsFlame : needsModrinth) = true;
     const qint64 at = now();
     const ::Updates::Backoff* waiting = needsModrinth && m_modrinth.waiting(at) ? &m_modrinth : needsFlame && m_curseforge.waiting(at) ? &m_curseforge : nullptr;
+    // Somebody pressing "Look now" after the network came back is answered at once; a site that
+    // asked for a pause still gets its pause.
+    if (waiting && forced && waiting->problem() != QLatin1String("rateLimited"))
+        waiting = nullptr;
     if (waiting) {
         watch.state = QStringLiteral("waiting");
         watch.problem = waiting->problem();
@@ -1144,6 +1149,16 @@ QObject* UpdatesBackend::runFor(const QString& instanceId) const
     return nullptr;
 }
 
+QObject* UpdatesBackend::lastRun(const QString& instanceId) const
+{
+    for (qsizetype i = m_runs.size() - 1; i >= 0; i--) {
+        const QPointer<UpdateRun>& run = m_runs.at(i);
+        if (run && run->instanceId() == instanceId && run->job())
+            return run->job();
+    }
+    return nullptr;
+}
+
 UpdateRun* UpdatesBackend::runOf(QObject* job) const
 {
     for (const QPointer<UpdateRun>& run : m_runs) {
@@ -1267,6 +1282,7 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
             m_runs.removeAll(guard);
             guard->deleteLater();
         }
+        bump();
     });
     Watch& watch = watchFor(instanceId);
     if (watch.unfinished == journal.id) {
@@ -1367,28 +1383,35 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     const QString instanceId = run->instanceId();
     const ::Updates::Journal& journal = run->journal();
     DiscoverJob* job = run->job();
-    const int done = journal.doneCount();
-    QStringList names;
+    int updated = 0;
+    int added = 0;
+    QString single;
     for (const ::Updates::SwapStep& step : journal.steps) {
-        if (step.finished())
-            names.append(step.title);
+        if (!step.finished())
+            continue;
+        (step.oldName.isEmpty() ? added : updated)++;
+        single = step.oldName.isEmpty() ? tr("%1 added").arg(step.title) : tr("%1 updated to %2").arg(step.title, step.toVersion);
     }
+    const int done = updated + added;
     const int failed = job ? job->failedFiles() : 0;
+    // A version its author took down is looked for again at once: the offer it came from is out of date.
+    bool withdrawn = false;
+    if (job) {
+        for (const QVariant& value : job->files())
+            withdrawn = withdrawn || value.toMap().value(QStringLiteral("problem")).toString() == QLatin1String("withdrawn");
+    }
     const InstanceItem* item = m_library->itemFor(instanceId);
     const QString where = item ? item->name() : QString();
     if (Discover* discover = Discover::active(); discover && job)
         discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
     if (done > 0) {
-        const QString title = done == 1 ? tr("%1 updated to %2").arg(names.constFirst(), journal.steps.constFirst().finished() ? journal.steps.constFirst().toVersion : QString())
-                                        : tr("%1 mods updated in %2").arg(done).arg(where);
-        QString detail = failed > 0 ? tr("%1 did not. The queue says why.").arg(failed) : tr("Undo puts every one of them back.");
-        if (done == 1) {
-            for (const ::Updates::SwapStep& step : journal.steps) {
-                if (step.finished())
-                    detail = failed > 0 ? detail : tr("In %1. Undo puts %2 back.").arg(where, step.fromVersion.isEmpty() ? step.title : step.fromVersion);
-            }
-        }
-        const QString heading = done == 1 ? tr("%1 updated").arg(names.constFirst()) : title;
+        QString heading = single;
+        if (done > 1)
+            heading = added == 0 ? tr("%1 mods updated in %2").arg(updated).arg(where)
+                                 : tr("%1 updated and %2 added in %3").arg(updated).arg(added).arg(where);
+        const QString detail = failed > 0 ? (failed == 1 ? tr("1 did not; the queue says why. Undo puts the rest back.") : tr("%1 did not; the queue says why. Undo puts the rest back.").arg(failed))
+                                          : done == 1 ? tr("In %1. Undo puts it back.").arg(where)
+                                                      : tr("Undo puts every one of them back.");
         m_app->toastAction(failed > 0 ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
                            QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
     } else if (failed > 0 && job) {
@@ -1398,6 +1421,8 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     loadRuns(instanceId);
     refreshLocal(instanceId);
     emit runEnded(instanceId);
+    if (withdrawn)
+        check(instanceId);
 }
 
 QObject* UpdatesBackend::retryFailed(QObject* object)
@@ -1534,7 +1559,12 @@ QVariantList UpdatesBackend::runs(const QString& instanceId) const
                 names.append(step.title);
         }
         const int count = static_cast<int>(names.size());
-        QString title = count == 1 ? tr("Updated %1").arg(names.constFirst()) : tr("Updated %1 mods").arg(count);
+        int added = 0;
+        for (const ::Updates::SwapStep& step : journal.steps)
+            added += step.finished() && step.oldName.isEmpty() ? 1 : 0;
+        QString title = count == 1 ? tr("Updated %1").arg(names.constFirst())
+                        : added > 0 ? tr("Updated %1 mods, added %2").arg(count - added).arg(added)
+                                    : tr("Updated %1 mods").arg(count);
         if (count == 1) {
             for (const ::Updates::SwapStep& step : journal.steps) {
                 if (step.finished() && !step.fromVersion.isEmpty())

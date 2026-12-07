@@ -1225,8 +1225,16 @@ void Discover::cancel(QObject* object)
             return;
         }
         run->cancelled = true;
-        if (run->external.cancel)
+        // Off the queue first: what the owner says while it stops is no longer about a job in it.
+        if (run->external.cancel) {
+            m_queue.removeAll(job);
+            m_runs.remove(job);
             run->external.cancel();
+            job->deleteLater();
+            changed();
+            pump();
+            return;
+        }
         if (run->files)
             run->files->abort();
         if (run->waiting)

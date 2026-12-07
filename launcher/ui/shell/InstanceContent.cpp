@@ -1872,6 +1872,17 @@ QString InstanceContent::updateKey(QObject* object) const
     return item && !item->project().isEmpty() ? Discovery::projectKey(item->source(), item->project()) : QString();
 }
 
+QObject* InstanceContent::byUpdateKey(const QString& key) const
+{
+    if (key.isEmpty())
+        return nullptr;
+    for (ContentItem* item : m_all) {
+        if (!item->project().isEmpty() && Discovery::projectKey(item->source(), item->project()) == key)
+            return item;
+    }
+    return nullptr;
+}
+
 // The backend says what is newer; every row and count here takes it from there.
 void InstanceContent::applyOffers()
 {
@@ -2005,6 +2016,14 @@ void InstanceContent::skipVersion(QObject* object)
         if (UpdatesBackend* updates = UpdatesBackend::active())
             updates->unskip(id, key);
     });
+}
+
+void InstanceContent::updateNow(QObject* object)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    const QString key = updateKey(object);
+    if (m_item && updates && !key.isEmpty())
+        updates->start(m_item->instanceId(), { key });
 }
 
 void InstanceContent::unskipVersion(QObject* object)

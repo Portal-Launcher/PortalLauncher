@@ -73,6 +73,8 @@ struct Build {
 
 Build modrinthBuild(const QJsonObject& version);
 Build flameBuild(const QJsonObject& file);
+// The version a CurseForge file is of, from a display name that is often its whole file name.
+QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions);
 
 // The release channels a person accepts, from the launcher's ModUpdateReleaseTypes
 // setting (a JSON list; empty means every kind).

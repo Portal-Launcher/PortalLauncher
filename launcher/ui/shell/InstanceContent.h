@@ -302,9 +302,13 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void hold(const QVariantList& list, const QString& reason);
     Q_INVOKABLE void release(const QVariantList& list);
     Q_INVOKABLE void skipVersion(QObject* item);
+    // Takes the newer version of one file even when it is skipped or the pack sets it.
+    Q_INVOKABLE void updateNow(QObject* item);
     Q_INVOKABLE void unskipVersion(QObject* item);
     // The key the updates backend knows a file's project by, or "" for a file no site tracks.
     Q_INVOKABLE QString updateKey(QObject* item) const;
+    // The file of a project, by that key; null when no file here is of it.
+    Q_INVOKABLE QObject* byUpdateKey(const QString& key) const;
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
     // Every version the site has of a file, newest first:

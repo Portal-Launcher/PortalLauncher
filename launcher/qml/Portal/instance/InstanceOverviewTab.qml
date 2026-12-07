@@ -542,7 +542,12 @@ Item {
                 title: qsTr("Updates")
                 iconName: "circle-arrow-up"
                 iconTone: tab.pendingUpdates.length > 0 ? Theme.accentText : Theme.textDim
-                note: tab.pendingUpdates.length > 0 ? qsTr("%1 available").arg(tab.pendingUpdates.length) : ""
+                note: tab.pendingUpdates.length > 0 ? qsTr("%1 waiting").arg(tab.pendingUpdates.length) : ""
+                // Where the updates backend stands for this instance, the same as the Content tab says it.
+                readonly property var look: {
+                    const r = Updates.revision
+                    return tab.inst ? Updates.stateFor(tab.inst.instanceId) : ({})
+                }
                 trailing: [
                     Button {
                         objectName: "checkUpdates"
@@ -550,8 +555,8 @@ Item {
                         variant: "ghost"
                         size: "sm"
                         iconName: "refresh-cw"
-                        text: qsTr("Check for updates")
-                        busy: tab.detail.content.checking
+                        text: updatesPanel.look.state === "failed" ? qsTr("Try now") : qsTr("Look now")
+                        busy: updatesPanel.look.state === "checking"
                         onClicked: tab.detail.content.check()
                     },
                     Button {
@@ -561,7 +566,7 @@ Item {
                         text: qsTr("Review")
                         onClicked: {
                             tab.host.openTab("content")
-                            Qt.callLater(() => tab.host.currentTab.showUpdates())
+                            Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
                         }
                     },
                     Button {
@@ -643,7 +648,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
-                        text: Format.count(tab.heldUpdates, qsTr("1 pinned mod has a newer version and is skipped"), qsTr("%1 pinned mods have newer versions and are skipped"))
+                        text: Format.count(tab.heldUpdates, qsTr("1 mod is held at its version; Update all leaves it"), qsTr("%1 mods are held at their versions; Update all leaves them"))
                         role: "small"
                         color: Theme.textDim
                         anchors.verticalCenter: parent.verticalCenter
@@ -652,10 +657,19 @@ Item {
                 Label {
                     visible: tab.pendingUpdates.length === 0
                     width: parent.width
-                    text: tab.detail.content.loading ? qsTr("Looking for updates")
-                        : tab.detail.content.checking ? qsTr("Asking Modrinth and CurseForge")
-                        : tab.detail.content.checkedAt === 0 ? qsTr("Newer versions are looked for when you ask. Changes you make can be undone from History on the Content tab.")
-                        : qsTr("Everything is up to date. Changes you make can be undone from History on the Content tab.")
+                    text: {
+                        const s = updatesPanel.look
+                        if (tab.detail.content.loading || s.state === "checking")
+                            return qsTr("Looking for newer versions on Modrinth and CurseForge.")
+                        if (s.state === "failed" || s.state === "waiting") {
+                            const again = s.retryAt > Date.now() ? " " + qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
+                            return qsTr("Could not look for updates. %1").arg(s.problemText) + again
+                        }
+                        if (s.state === "ready" && s.checkedAt > 0)
+                            return qsTr("Everything is up to date, looked %1. Updates can be undone from History on the Content tab.").arg(Format.ago(s.checkedAt).toLowerCase())
+                        return s.everyHours > 0 ? qsTr("Portal looks for newer versions on its own every %1 hours, and when it starts.").arg(s.everyHours)
+                                                : qsTr("Portal looks for newer versions when you ask.")
+                    }
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

@@ -411,7 +411,8 @@ class State:
         self.control = {}
         self.log = []
         self.lock = threading.Lock()
-        self.checked = False
+        # Versions the update lookup has handed out at least once.
+        self.offered = set()
 
 
 def mr_version(state, base, v):
@@ -512,7 +513,7 @@ class Handler(BaseHTTPRequestHandler):
         """Applies the outage and throttling a test asked for. True when it answered already."""
         c = self.state.control
         with self.state.lock:
-            self.state.log.append(f"{self.command} {path}")
+            self.state.log.append(f"{self.command} {self.path}")
         if path.startswith("/_"):
             return False
         if c.get("down"):
@@ -586,7 +587,7 @@ class Handler(BaseHTTPRequestHandler):
                 best = None
                 for cand in s.projects[pid]["versions"]:
                     v = s.versions[cand]
-                    if v["status"] != "listed" or v["version_type"] not in types:
+                    if v["status"] != "listed" or v["version_type"] not in types or self.withdrawn(cand):
                         continue
                     if loaders and not loaders.intersection(v["loaders"]):
                         continue
@@ -596,7 +597,8 @@ class Handler(BaseHTTPRequestHandler):
                         best = v
                 if best:
                     out[h] = mr_version(s, base, best)
-            s.checked = True
+            with s.lock:
+                s.offered.update(v["id"] for v in out.values())
             return self.reply(200, out)
         if path == "/curseforge/v1/mods":
             out = []
@@ -620,7 +622,8 @@ class Handler(BaseHTTPRequestHandler):
         if vid in self.state.control.get("gone", []):
             return True
         p = self.state.projects.get(v["project_id"], {})
-        return p.get("withdrawnAfterCheck") and p["versions"][-1] == vid and self.state.checked and self.state.control.get("withdrawAfterCheck", True)
+        # Taken down a moment after the launcher first looked, as happens when an author pulls a bad build.
+        return bool(p.get("withdrawnAfterCheck") and p["versions"][-1] == vid and vid in self.state.offered and self.state.control.get("withdrawAfterCheck", True))
 
     def serve_file(self, name):
         s = self.state

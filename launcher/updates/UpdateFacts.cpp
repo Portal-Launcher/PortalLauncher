@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -73,6 +74,31 @@ QByteArray json(const QJsonObject& object)
 }
 
 }  // namespace
+
+QString flameVersionNumber(const QString& displayName, const QStringList& gameVersions)
+{
+    // CurseForge files are often named the way their jar is: "create-forge-1.20.1-0.5.1.j".
+    // What follows the game version is the mod's own version; failing that, the last part that starts with a digit.
+    static const QRegularExpression loaderFirst(QStringLiteral("^(neoforge|forge|fabric|quilt)[-_]"), QRegularExpression::CaseInsensitiveOption);
+    for (const QString& game : gameVersions) {
+        for (const QChar join : { QLatin1Char('-'), QLatin1Char('_'), QLatin1Char('+') }) {
+            const QString marker = game + join;
+            const qsizetype at = displayName.lastIndexOf(marker);
+            if (at >= 0 && at + marker.size() < displayName.size()) {
+                QString rest = displayName.mid(at + marker.size());
+                rest.remove(loaderFirst);
+                if (rest.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+                    rest.chop(4);
+                return rest;
+            }
+        }
+    }
+    static const QRegularExpression tail(QStringLiteral("[-_ ]v?(\\d[\\w.+-]*)$"));
+    const QRegularExpressionMatch match = tail.match(displayName);
+    if (match.hasMatch() && match.capturedStart(1) > 0)
+        return match.captured(1);
+    return displayName;
+}
 
 QStringList Build::requiredKeys() const
 {
@@ -169,6 +195,7 @@ Build flameBuild(const QJsonObject& file)
         else if (known.contains(name.toLower()))
             build.loaders.append(name.toLower());
     }
+    build.number = flameVersionNumber(build.number, build.gameVersions);
     for (const QJsonValue& value : file.value(QStringLiteral("dependencies")).toArray()) {
         const QJsonObject dependency = value.toObject();
         Build::Need need;

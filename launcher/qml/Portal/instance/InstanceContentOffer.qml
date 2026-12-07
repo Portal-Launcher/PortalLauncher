@@ -1,0 +1,380 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
+
+// One file's newer version, as the updates backend has it: from what to what,
+// how new and how big, what its author says changed, what it would bring in or
+// leave behind, what makes it risky, and the choices about it (take it, hold the
+// file where it is with a reason, skip just this version). Also what was chosen
+// before: a hold says why, a skip says which version, and both can be undone.
+Column {
+    id: offerView
+
+    property var item: null
+    property var content: null
+    property color tint: Theme.accentText
+    // In the review dialog the changelog has the room to be read in full.
+    property bool roomy: false
+    // Choices made here are said and undone by whoever shows it; the dialog keeps its own list.
+    property bool showActions: true
+
+    signal updateRequested()
+    signal jumpRequested(string fileId)
+
+    readonly property string instanceId: content && content.instance ? content.instance.instanceId : ""
+    readonly property string key: item && content ? content.updateKey(item) : ""
+    readonly property var offer: {
+        const r = Updates.revision
+        return key.length > 0 && instanceId.length > 0 ? Updates.offer(instanceId, key) : ({})
+    }
+    readonly property bool known: offer.key !== undefined
+    readonly property var notes: {
+        const r = Updates.revision
+        return known && visible ? Updates.changelog(instanceId, key) : ({ state: "" })
+    }
+    property bool holding: false
+    property bool fullNotes: false
+
+    visible: known
+    spacing: 10
+
+    function sizeText(bytes) {
+        if (!bytes || bytes <= 0)
+            return ""
+        if (bytes < 1024 * 1024)
+            return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
+        return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0))
+    }
+
+    Rectangle {
+        width: parent.width
+        height: body.height + 24
+        radius: Theme.radius
+        color: offerView.offer.counted ? Theme.alpha(offerView.tint, Theme.dark ? 0.1 : 0.08) : Theme.raised
+        border.width: offerView.offer.counted ? 0 : 1
+        border.color: Theme.line
+
+        Column {
+            id: body
+            x: 12
+            y: 12
+            width: parent.width - 24
+            spacing: 10
+
+            // From what to what, and the facts that decide whether to take it.
+            Item {
+                width: parent.width
+                height: 28
+
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - take.width - 10
+                    spacing: 8
+
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: offerView.offer.held ? "pin" : offerView.offer.skipped ? "skip-forward" : offerView.offer.packSet ? "package" : "arrow-up"
+                        size: 14
+                        color: offerView.offer.counted ? offerView.tint : Theme.textMuted
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "strong"
+                        text: offerView.offer.held ? qsTr("Held at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
+                            : offerView.offer.skipped ? qsTr("You skipped %1").arg(offerView.offer.to)
+                            : offerView.offer.packSet ? qsTr("The pack sets this version")
+                            : qsTr("Update available")
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, 140)
+                        text: offerView.offer.from || ""
+                        role: "meta"
+                        font.capitalization: Font.MixedCase
+                        color: Theme.textMuted
+                    }
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "arrow-right"
+                        size: 12
+                        color: Theme.textDim
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, 160)
+                        text: offerView.offer.to || ""
+                        role: "meta"
+                        font.capitalization: Font.MixedCase
+                        color: offerView.offer.counted ? offerView.tint : Theme.text
+                    }
+                }
+                Button {
+                    id: take
+                    objectName: "offerUpdate"
+                    visible: offerView.showActions
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    variant: offerView.offer.counted ? "primary" : "secondary"
+                    iconName: "arrow-up"
+                    busy: offerView.item !== null && offerView.item.updating
+                    enabled: offerView.item !== null && !offerView.item.updating && !offerView.offer.held
+                    text: offerView.offer.packSet || offerView.offer.skipped ? qsTr("Update anyway") : qsTr("Update")
+                    tip: offerView.offer.held ? qsTr("Held: let go of it first") : ""
+                    onClicked: offerView.offer.counted ? offerView.updateRequested() : offerView.content.updateNow(offerView.item)
+                }
+            }
+
+            // Channel, age and size: the three things people weigh first.
+            Row {
+                spacing: 6
+
+                Repeater {
+                    model: {
+                        const o = offerView.offer
+                        const out = []
+                        if (o.channel === "beta" || o.channel === "alpha")
+                            out.push({ text: InstanceWords.channel(o.channel), tone: Theme.warning })
+                        else if (o.channel)
+                            out.push({ text: qsTr("Release"), tone: Theme.textMuted })
+                        if (o.published > 0)
+                            out.push({ text: qsTr("Out %1").arg(Format.ago(o.published)), tone: Theme.textMuted })
+                        const size = offerView.sizeText(o.size)
+                        if (size.length > 0)
+                            out.push({ text: size, tone: Theme.textMuted })
+                        if (o.site)
+                            out.push({ text: o.site === "curseforge" ? "CurseForge" : "Modrinth", tone: Theme.textMuted })
+                        return out
+                    }
+
+                    Rectangle {
+                        required property var modelData
+
+                        width: factText.implicitWidth + 14
+                        height: 20
+                        radius: 5
+                        color: Theme.alpha(modelData.tone, 0.12)
+
+                        Label {
+                            id: factText
+                            anchors.centerIn: parent
+                            text: parent.modelData.text
+                            role: "caption"
+                            color: parent.modelData.tone
+                        }
+                    }
+                }
+            }
+
+            // Why it is held, in the words of whoever held it.
+            Row {
+                visible: offerView.offer.held === true
+                width: parent.width
+                spacing: 10
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - letGo.width - 10
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    role: "small"
+                    color: Theme.textMuted
+                    text: offerView.offer.heldReason ? qsTr("\"%1\", held %2.").arg(offerView.offer.heldReason).arg(Format.ago(offerView.offer.heldSince))
+                                                     : qsTr("Update all leaves it as it is. No reason was given.")
+                }
+                Button {
+                    id: letGo
+                    objectName: "offerRelease"
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    iconName: "pin-off"
+                    text: qsTr("Let go")
+                    onClicked: offerView.content.release([offerView.item])
+                }
+            }
+            Row {
+                visible: offerView.offer.skipped === true
+                width: parent.width
+                spacing: 10
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - offerAgain.width - 10
+                    wrapMode: Text.WordWrap
+                    role: "small"
+                    color: Theme.textMuted
+                    text: qsTr("It is not counted or offered. A version newer than %1 is.").arg(offerView.offer.to)
+                }
+                Button {
+                    id: offerAgain
+                    objectName: "offerUnskip"
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    iconName: "rotate-ccw"
+                    text: qsTr("Offer it again")
+                    onClicked: offerView.content.unskipVersion(offerView.item)
+                }
+            }
+            Label {
+                visible: offerView.offer.packSet === true
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "small"
+                color: Theme.textMuted
+                text: qsTr("It came with the modpack, which decides its version. An update here lasts until the pack's next update puts the pack's own back.")
+            }
+
+            // What would go wrong, each in a sentence.
+            Repeater {
+                model: offerView.offer.risks || []
+
+                Row {
+                    required property var modelData
+
+                    width: body.width
+                    spacing: 8
+
+                    Icon {
+                        name: modelData.kind === "channel" ? "flask-conical" : modelData.kind === "browser" ? "globe" : "triangle-alert"
+                        size: 13
+                        color: modelData.kind === "channel" ? Theme.textMuted : Theme.warning
+                        anchors.top: parent.top
+                        anchors.topMargin: 2
+                    }
+                    Label {
+                        width: parent.width - 21
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        role: "small"
+                        color: parent.modelData.kind === "channel" ? Theme.textMuted : Theme.text
+                        text: parent.modelData.text
+                    }
+                }
+            }
+
+            // What it brings along, and what it no longer needs.
+            Label {
+                visible: (offerView.offer.adds || []).length > 0
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "small"
+                color: Theme.text
+                text: qsTr("Brings in %1, which it now needs.").arg((offerView.offer.adds || []).map(a => a.title).join(", "))
+            }
+            Label {
+                visible: (offerView.offer.drops || []).length > 0
+                width: parent.width
+                wrapMode: Text.WordWrap
+                role: "small"
+                color: Theme.textMuted
+                text: qsTr("No longer needs %1. Nothing else here does either; it stays until you remove it.").arg((offerView.offer.drops || []).map(a => a.title).join(", "))
+            }
+
+            // What its author says changed.
+            Item {
+                width: parent.width
+                height: offerView.notes.state === "ready" ? notesText.height + (more.visible ? 26 : 0) : notesLine.height
+                clip: true
+
+                Label {
+                    id: notesLine
+                    visible: offerView.notes.state !== "ready"
+                    width: parent.width
+                    role: "small"
+                    color: Theme.textDim
+                    text: offerView.notes.state === "loading" ? qsTr("Reading what changed")
+                        : offerView.notes.state === "failed" ? qsTr("What changed could not be loaded. It is read again when the details open next.")
+                        : qsTr("Its author did not write down what changed.")
+                }
+                Text {
+                    id: notesText
+                    visible: offerView.notes.state === "ready"
+                    width: parent.width
+                    height: offerView.fullNotes || offerView.roomy ? implicitHeight : Math.min(implicitHeight, 150)
+                    clip: true
+                    text: offerView.notes.html || ""
+                    textFormat: Text.RichText
+                    wrapMode: Text.WordWrap
+                    color: Theme.textMuted
+                    linkColor: offerView.tint
+                    font.family: Theme.fontUi
+                    font.pixelSize: 12
+                    lineHeight: 1.25
+                    onLinkActivated: link => App.openExternal(link)
+                }
+                Button {
+                    id: more
+                    visible: !offerView.roomy && offerView.notes.state === "ready" && notesText.implicitHeight > 150
+                    anchors.top: notesText.bottom
+                    anchors.topMargin: 4
+                    size: "sm"
+                    variant: "ghost"
+                    text: offerView.fullNotes ? qsTr("Show less") : qsTr("Read all of it")
+                    onClicked: offerView.fullNotes = !offerView.fullNotes
+                }
+            }
+
+            // Not this one, or not this version.
+            Row {
+                visible: offerView.showActions && !offerView.offer.held && !offerView.offer.skipped && !offerView.holding
+                spacing: 6
+
+                Button {
+                    objectName: "offerHold"
+                    size: "sm"
+                    variant: "ghost"
+                    iconName: "pin"
+                    text: qsTr("Hold at %1").arg(offerView.offer.from || "")
+                    onClicked: {
+                        offerView.holding = true
+                        Qt.callLater(() => reason.forceActiveFocus())
+                    }
+                }
+                Button {
+                    objectName: "offerSkip"
+                    size: "sm"
+                    variant: "ghost"
+                    iconName: "skip-forward"
+                    text: qsTr("Skip %1").arg(offerView.offer.to || "")
+                    onClicked: offerView.content.skipVersion(offerView.item)
+                }
+            }
+            Row {
+                visible: offerView.holding
+                width: parent.width
+                spacing: 6
+
+                TextField {
+                    id: reason
+                    objectName: "holdReason"
+                    width: parent.width - holdNow.width - holdCancel.width - 12
+                    placeholderText: qsTr("Why, for later: breaks my waypoints")
+                    onAccepted: holdNow.clicked()
+                    Keys.onEscapePressed: offerView.holding = false
+                }
+                Button {
+                    id: holdNow
+                    objectName: "holdConfirm"
+                    size: "sm"
+                    variant: "primary"
+                    iconName: "pin"
+                    text: qsTr("Hold")
+                    onClicked: {
+                        offerView.content.hold([offerView.item], reason.text)
+                        reason.text = ""
+                        offerView.holding = false
+                    }
+                }
+                Button {
+                    id: holdCancel
+                    size: "sm"
+                    variant: "ghost"
+                    text: qsTr("Cancel")
+                    onClicked: offerView.holding = false
+                }
+            }
+        }
+    }
+}

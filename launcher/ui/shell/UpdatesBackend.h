@@ -116,6 +116,8 @@ class UpdatesBackend : public QObject {
     // Starts the parts of a finished run that did not go through, as a new run.
     Q_INVOKABLE QObject* retryFailed(QObject* job);
     Q_INVOKABLE QObject* runFor(const QString& instanceId) const;
+    // The newest run of the instance still in the queue, finished or not: a failed one stays to be looked at.
+    Q_INVOKABLE QObject* lastRun(const QString& instanceId) const;
 
     // Steps for scripted runs: { op: "standin", body } talks to the local stand-in,
     // { op: "fail", what: "diskFull" | "inUse" | "noPermission" | "index", at } makes the next run fail there,

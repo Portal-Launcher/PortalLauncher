@@ -219,88 +219,15 @@ Item {
             }
         }
 
-        // The update that is waiting: from what to what, and what its author says changed.
-        Rectangle {
-            visible: panel.item !== null && panel.item.updateVersion.length > 0
+        // The update that is waiting, or the choice made about it: from what to what, when, how big,
+        // what it changes, what it brings in or leaves behind, and anything that makes it risky.
+        InstanceContentOffer {
             width: parent.width
-            height: updateColumn.height + 24
-            radius: Theme.radius
-            color: Theme.alpha(panel.tint, Theme.dark ? 0.1 : 0.08)
-
-            Column {
-                id: updateColumn
-                x: 12
-                y: 12
-                width: parent.width - 24
-                spacing: 8
-
-                Item {
-                    width: parent.width
-                    height: 28
-
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-
-                        Label {
-                            text: panel.item && panel.item.pinned ? qsTr("A newer version is held back") : qsTr("Update available")
-                            role: "strong"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            width: Math.min(implicitWidth, 150)
-                            text: panel.item ? panel.item.version : ""
-                            role: "meta"
-                            font.capitalization: Font.MixedCase
-                            color: Theme.textMuted
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Icon {
-                            name: "arrow-right"
-                            size: 12
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            width: Math.min(implicitWidth, Math.max(80, updateColumn.width - 330))
-                            text: panel.item ? panel.item.updateVersion : ""
-                            role: "meta"
-                            font.capitalization: Font.MixedCase
-                            color: panel.tint
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    Button {
-                        objectName: "detailUpdate"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: "sm"
-                        variant: "primary"
-                        iconName: "arrow-up"
-                        busy: panel.item !== null && panel.item.updating
-                        enabled: panel.item !== null && panel.item.hasUpdate && !panel.item.updating
-                        text: panel.item && panel.item.pinned ? qsTr("Pinned") : qsTr("Update")
-                        onClicked: panel.updateRequested()
-                    }
-                }
-                Label {
-                    visible: text.length > 0
-                    width: parent.width
-                    text: panel.item ? panel.item.changelog : ""
-                    role: "small"
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 9
-                    lineHeight: 1.3
-                }
-                Label {
-                    visible: panel.item !== null && panel.item.changelog.length === 0
-                    width: parent.width
-                    text: qsTr("Its author did not write down what changed.")
-                    role: "small"
-                    color: Theme.textDim
-                }
-            }
+            item: panel.item
+            content: panel.content
+            tint: panel.tint
+            onUpdateRequested: panel.updateRequested()
+            onJumpRequested: fileId => panel.jumpRequested(fileId)
         }
 
         // Resource packs: where it stands in the game's own list.

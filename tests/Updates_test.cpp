@@ -241,6 +241,16 @@ class UpdatesTest : public QObject {
         QCOMPARE(flameNewest(body, forge, channelsFrom("[]")).value("cf:238222"), QStringLiteral("600"));
     }
 
+    void curseforgeVersionsAreReadOutOfFileNames()
+    {
+        QCOMPARE(flameVersionNumber("create-forge-1.20.1-0.5.1.j", { "1.20.1" }), QStringLiteral("0.5.1.j"));
+        QCOMPARE(flameVersionNumber("jei-1.20.1-forge-15.3.0.4", { "1.20.1" }), QStringLiteral("15.3.0.4"));
+        QCOMPARE(flameVersionNumber("Waystones 14.1.6", {}), QStringLiteral("14.1.6"));
+        QCOMPARE(flameVersionNumber("Supplementaries", { "1.20.1" }), QStringLiteral("Supplementaries"));
+        QCOMPARE(flameBuild(QJsonObject{ { "id", 1 }, { "modId", 2 }, { "displayName", "balm-forge-1.20.1-7.3.10.jar" }, { "gameVersions", QJsonArray{ "1.20.1", "Forge" } } }).number,
+                 QStringLiteral("7.3.10"));
+    }
+
     void aBrowserOnlyFileIsKnownAsOne()
     {
         const Build blocked = flameBuild(QJsonObject{ { "id", 9 }, { "modId", 4 }, { "fileStatus", 4 }, { "displayName", "s.jar" }, { "fileName", "s.jar" }, { "downloadUrl", QJsonValue() } });

@@ -13,6 +13,17 @@ Dialog {
     readonly property var hunt: health ? health.hunt : null
     readonly property bool found: hunt !== null && hunt.culprit.length > 0
     readonly property bool testing: instance !== null && (instance.launching || instance.running)
+    // The mod it found, and whether a newer version of it is known: that is the update offered below.
+    readonly property var culprit: found && health && health.content ? health.content.find(hunt.culprit) : null
+    readonly property var culpritOffer: {
+        const r = Updates.revision
+        return culprit && instance ? Updates.offer(instance.instanceId, health.content.updateKey(culprit)) : ({})
+    }
+    readonly property bool looking: {
+        const r = Updates.revision
+        return instance !== null && Updates.stateFor(instance.instanceId).state === "checking"
+    }
+    property bool asked: false
 
     objectName: "huntDialog"
     width: Math.min(540, parent.width - 48)
@@ -122,6 +133,15 @@ Dialog {
             elide: Text.ElideNone
             lineHeight: 1.3
         }
+        Label {
+            visible: dialog.asked && !dialog.looking && dialog.culpritOffer.to === undefined && dialog.culprit !== null
+            width: parent.width
+            text: dialog.culprit && dialog.culprit.source.length === 0 ? qsTr("%1 did not come from Modrinth or CurseForge, so there is nowhere to look for a newer version.").arg(dialog.culprit.name)
+                                                                       : qsTr("No newer version of %1 is out yet. Keeping it off is the safe choice until there is.").arg(dialog.hunt ? dialog.hunt.culprit : "")
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+        }
     }
 
     actions: [
@@ -132,12 +152,21 @@ Dialog {
             onClicked: dialog.close()
         },
         Button {
-            visible: dialog.found
+            objectName: "huntUpdate"
+            visible: dialog.found && dialog.culprit !== null
             variant: "ghost"
-            text: qsTr("Look for an update")
+            iconName: "arrow-up"
+            busy: dialog.looking
+            // A newer version that is known is taken as one run; otherwise the sites are asked now.
+            text: dialog.culpritOffer.to !== undefined ? qsTr("Update to %1").arg(dialog.culpritOffer.to) : dialog.looking ? qsTr("Looking for a newer version") : qsTr("Look for an update")
             onClicked: {
-                App.openLegacy("projectPage", dialog.hunt.culprit)
-                dialog.close()
+                if (dialog.culpritOffer.to !== undefined) {
+                    dialog.health.content.updateNow(dialog.culprit)
+                    dialog.close()
+                } else {
+                    dialog.asked = true
+                    dialog.health.content.check()
+                }
             }
         },
         Button {

@@ -755,58 +755,58 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
     const QString site = m_items.isEmpty() ? QString() : QString();
     Q_UNUSED(site)
     if (problem == QLatin1String("offline")) {
-        *fix = tr("Check the connection, then try again.");
+        *fix = tr("Check the connection, then retry.");
         *fixLabel = tr("Retry");
         return tr("No connection");
     }
     if (problem == QLatin1String("rateLimited")) {
-        *fix = tr("Asked to slow down. It tries again by itself in a moment.");
+        *fix = tr("It tries again by itself in a moment.");
         *fixLabel = tr("Retry now");
-        return tr("Too many requests");
+        return tr("The site asked Portal to slow down");
     }
     if (problem == QLatin1String("server")) {
-        *fix = tr("The service is having trouble. It usually clears up within minutes.");
+        *fix = tr("It usually clears up within minutes.");
         *fixLabel = tr("Retry");
-        return tr("Service trouble");
+        return tr("The site is having trouble");
     }
     if (problem == QLatin1String("hashMismatch")) {
-        *fix = tr("The file arrived damaged and was thrown away. Nothing was changed.");
+        *fix = tr("It was thrown away and nothing was changed. Download it again.");
         *fixLabel = tr("Download again");
-        return tr("Damaged download");
+        return tr("The file arrived damaged");
     }
     if (problem == QLatin1String("diskFull")) {
-        *fix = tr("Free some space on this disk, then try again.");
+        *fix = tr("Free some space on this disk, then retry.");
         *fixLabel = tr("Retry");
-        return tr("Disk full");
+        return tr("The disk is full");
     }
     if (problem == QLatin1String("inUse")) {
-        *fix = tr("Another program has the old file open, usually the game. Close it, then try again.");
+        *fix = tr("Close what has it open, usually the game, then retry.");
         *fixLabel = tr("Retry");
-        return tr("File in use");
+        return tr("Another program has the old file open");
     }
     if (problem == QLatin1String("withdrawn")) {
-        *fix = tr("Its author took this version down. Look again for the newest one.");
+        *fix = tr("Look again for the newest one.");
         *fixLabel = tr("Look again");
-        return tr("Taken down");
+        return tr("Its author took this version down");
     }
     if (problem == QLatin1String("browser")) {
-        *fix = tr("The author only allows downloads in a browser. Portal picks the file up from your downloads folder.");
+        *fix = tr("Download it in your browser; Portal picks it up from your downloads folder.");
         *fixLabel = tr("Download in browser");
-        return tr("Download by hand");
+        return tr("Its author only allows downloads in a browser");
     }
     if (problem == QLatin1String("noPermission")) {
-        *fix = tr("Portal is not allowed to write to the mods folder. Check the folder's permissions.");
+        *fix = tr("Check who may write to the mods folder, then retry.");
         *fixLabel = tr("Retry");
-        return tr("No permission");
+        return tr("Portal may not write to the mods folder");
     }
     if (problem == QLatin1String("missing")) {
-        *fix = tr("The old file is gone from the folder. Look again to see what is there now.");
+        *fix = tr("Look again to see what is there now.");
         *fixLabel = tr("Look again");
-        return tr("File missing");
+        return tr("The old file is gone from the folder");
     }
-    *fix = tr("Something went wrong putting it in place. Nothing was changed.");
+    *fix = tr("Nothing was changed. Retry.");
     *fixLabel = tr("Retry");
-    return tr("Did not update");
+    return tr("It could not be put in place");
 }
 
 void UpdateRun::publish()
@@ -849,7 +849,7 @@ void UpdateRun::publish()
         pooled += item.fromPool ? 1 : 0;
         if (item.state == QLatin1String("failed")) {
             failed++;
-            failedNames.append(step.title);
+            failedNames.append(step.title + QStringLiteral(": ") + problemText.at(0).toLower() + problemText.mid(1));
         }
     }
     m_job->setFiles(files);
@@ -865,8 +865,7 @@ void UpdateRun::publish()
     m_job->setNote(notes.join(QStringLiteral(". ")));
     m_job->setCounts(done, failed);
     if (failed > 0)
-        m_job->setError(failed == 1 ? tr("%1 did not update").arg(failedNames.constFirst())
-                                    : tr("%1 did not update: %2").arg(failed).arg(failedNames.mid(0, 3).join(QStringLiteral(", "))));
+        m_job->setError(failed == 1 ? failedNames.constFirst() : tr("%1 did not update: %2").arg(failed).arg(failedNames.mid(0, 3).join(QStringLiteral("; "))));
     else
         m_job->setError(QString());
 }

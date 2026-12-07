@@ -41,6 +41,11 @@ Item {
     readonly property string detail: {
         if (working) {
             const bits = [Util.stageTitle(working.stage), qsTr("%1%").arg(Math.round(working.progress * 100))]
+            // A run of updates says how fast and how long, as its files come in.
+            if (working.kind === "modUpdate" && working.speed > 1 && !working.paused)
+                bits.push(qsTr("%1/s").arg(Util.fileSize(working.speed)))
+            if (working.kind === "modUpdate" && working.secondsLeft >= 0 && !working.paused)
+                bits.push(working.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, working.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(working.secondsLeft / 60)))
             if (waiting > 0)
                 bits.push(waiting === 1 ? qsTr("1 more waiting") : qsTr("%1 more waiting").arg(waiting))
             return bits.join("  /  ")
@@ -118,7 +123,9 @@ Item {
             readonly property bool blocked: job.phase === "blocked"
 
             function open() {
-                if (blocked)
+                if (job.kind === "modUpdate")
+                    filesView.show(job)
+                else if (blocked)
                     tray.manualRequested(job)
                 else if (done && job.type === "modpack" && job.kind === "install")
                     tray.instanceRequested(job.instanceId)
@@ -180,6 +187,14 @@ Item {
                     const where = j.type === "modpack" && j.kind === "install" ? qsTr("New instance") : j.instanceName
                     if (entry.failed)
                         return j.error
+                    if (j.kind === "modUpdate") {
+                        if (entry.done)
+                            return qsTr("In %1. Undo is in its History.").arg(j.instanceName)
+                        if (j.waitingFor === "game")
+                            return qsTr("Waits for %1 to close").arg(j.instanceName)
+                        const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
+                        return qsTr("%1, %2 of %3 ready").arg(j.instanceName).arg(ready).arg(j.files.length) + (j.note.length > 0 ? ". " + j.note : "")
+                    }
                     if (j.kind === "update")
                         return entry.done ? qsTr("Now on %1").arg(j.versionNumber) : qsTr("%1 to %2").arg(j.fromVersion).arg(j.versionNumber)
                     if (j.kind === "rollback")
@@ -219,12 +234,21 @@ Item {
                     color: Theme.positive
                 }
                 Button {
+                    visible: entry.job.kind === "modUpdate"
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    variant: "ghost"
+                    iconName: "list-checks"
+                    text: qsTr("Files")
+                    onClicked: filesView.show(entry.job)
+                }
+                Button {
                     visible: entry.failed
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "rotate-ccw"
                     text: qsTr("Retry")
-                    onClicked: Discover.retry(entry.job)
+                    onClicked: entry.job.kind === "modUpdate" ? Updates.retryFailed(entry.job) : Discover.retry(entry.job)
                 }
                 Button {
                     visible: entry.blocked
@@ -255,6 +279,84 @@ Item {
                 color: Theme.accent
             }
         }
+    }
+
+    // A run of updates, file by file.
+    Dialog {
+        id: filesView
+
+        property var job: null
+
+        function show(j) {
+            job = j
+            open()
+        }
+
+        objectName: "queueFiles"
+        width: Math.min(720, parent ? parent.width - 48 : 720)
+        title: job ? (job.kind === "modUpdate" ? qsTr("%1 in %2").arg(job.title).arg(job.instanceName) : job.title) : ""
+        subtitle: qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready.")
+
+        DiscoverQueueFiles {
+            width: parent.width
+            job: filesView.job
+        }
+
+        actions: [
+            Button {
+                text: qsTr("Open the instance")
+                visible: filesView.job !== null && filesView.job.instanceId.length > 0
+                onClicked: {
+                    const id = filesView.job.instanceId
+                    filesView.close()
+                    tray.instanceRequested(id)
+                }
+            },
+            Button {
+                variant: "primary"
+                text: qsTr("Done")
+                onClicked: filesView.close()
+            }
+        ]
+    }
+
+    // A run of updates, file by file.
+    Dialog {
+        id: filesView
+
+        property var job: null
+
+        function show(j) {
+            job = j
+            open()
+        }
+
+        objectName: "queueFiles"
+        width: Math.min(720, parent ? parent.width - 48 : 720)
+        title: job ? (job.kind === "modUpdate" ? qsTr("%1 in %2").arg(job.title).arg(job.instanceName) : job.title) : ""
+        subtitle: qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready.")
+
+        DiscoverQueueFiles {
+            width: parent.width
+            job: filesView.job
+        }
+
+        actions: [
+            Button {
+                text: qsTr("Open the instance")
+                visible: filesView.job !== null && filesView.job.instanceId.length > 0
+                onClicked: {
+                    const id = filesView.job.instanceId
+                    filesView.close()
+                    tray.instanceRequested(id)
+                }
+            },
+            Button {
+                variant: "primary"
+                text: qsTr("Done")
+                onClicked: filesView.close()
+            }
+        ]
     }
 
     // The one-line summary. Click it to open or close the list.

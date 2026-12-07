@@ -1,0 +1,247 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../Format.js" as Format
+
+// The files of one run of updates in the queue: how far each one is, what went
+// wrong with it in a few words, and the one thing that puts it right. Each file
+// can be paused, resumed, let go or tried again on its own, and the whole run at once.
+Item {
+    id: files
+
+    property var job: null
+    // Rows shown before the list scrolls.
+    property int visibleRows: 7
+
+    readonly property var rows: job ? job.files : []
+    readonly property int rowHeight: 50
+    readonly property bool live: job !== null && (job.phase === "working" || job.phase === "queued" || job.phase === "blocked")
+
+    implicitHeight: head.height + 8 + Math.min(rows.length, visibleRows) * rowHeight
+
+    function sizeText(bytes) {
+        if (!bytes || bytes <= 0)
+            return "0 KB"
+        if (bytes < 1024 * 1024)
+            return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
+        return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(1))
+    }
+
+    function timeText(seconds) {
+        if (seconds < 0)
+            return ""
+        if (seconds < 60)
+            return qsTr("about %1 s left").arg(Math.max(1, seconds))
+        return qsTr("about %1 min left").arg(Math.ceil(seconds / 60))
+    }
+
+    // The run as a whole: how much is in, how fast, how long still.
+    Item {
+        id: head
+        width: parent.width
+        height: 34
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - controls.width - 12
+            role: "small"
+            tabular: true
+            color: Theme.textMuted
+            text: {
+                const j = files.job
+                if (!j)
+                    return ""
+                const total = files.rows.length
+                const bits = [qsTr("%1 of %2 in place").arg(j.doneFiles).arg(total)]
+                if (j.total > 0 && j.received < j.total && files.live)
+                    bits.push(qsTr("%1 of %2").arg(files.sizeText(j.received)).arg(files.sizeText(j.total)))
+                if (j.speed > 1 && files.live && !j.paused)
+                    bits.push(qsTr("%1/s").arg(files.sizeText(j.speed)))
+                const left = files.timeText(j.secondsLeft)
+                if (left.length > 0 && files.live && !j.paused)
+                    bits.push(left)
+                if (j.note.length > 0)
+                    bits.push(j.note)
+                return bits.join("  /  ")
+            }
+        }
+        Row {
+            id: controls
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            Button {
+                objectName: "runPause"
+                visible: files.job !== null && files.job.phase === "working" && files.job.waitingFor.length === 0
+                size: "sm"
+                variant: "ghost"
+                iconName: files.job && files.job.paused ? "play" : "pause"
+                text: files.job && files.job.paused ? qsTr("Resume all") : qsTr("Pause all")
+                onClicked: files.job.paused ? Updates.resume(files.job) : Updates.pause(files.job)
+            }
+            Button {
+                objectName: "runCancel"
+                visible: files.live
+                size: "sm"
+                variant: "ghost"
+                iconName: "x"
+                text: qsTr("Cancel")
+                tip: qsTr("Stops it. Mods already in place stay, each one whole; the rest are left as they were.")
+                onClicked: Discover.cancel(files.job)
+            }
+            Button {
+                objectName: "runRetryAll"
+                visible: files.job !== null && files.job.failedFiles > 0 && !files.live
+                size: "sm"
+                iconName: "rotate-ccw"
+                text: qsTr("Retry what failed")
+                onClicked: Updates.retryFailed(files.job)
+            }
+        }
+    }
+
+    ListView {
+        id: list
+        y: head.height + 8
+        width: parent.width
+        height: Math.min(files.rows.length, files.visibleRows) * files.rowHeight
+        clip: true
+        model: files.rows
+        boundsBehavior: Flickable.StopAtBounds
+        activeFocusOnTab: true
+        interactive: files.rows.length > files.visibleRows
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Files")
+
+        ScrollBar.vertical: ScrollBar {}
+
+        delegate: Item {
+            id: file
+
+            required property var modelData
+            readonly property var f: modelData
+            readonly property bool bad: f.state === "failed"
+
+            width: list.width
+            height: files.rowHeight
+
+            Item {
+                x: 4
+                width: 20
+                height: 20
+                anchors.verticalCenter: parent.verticalCenter
+
+                Spinner {
+                    anchors.centerIn: parent
+                    visible: file.f.state === "fetching" || file.f.state === "placing"
+                    running: visible
+                    size: 14
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    visible: file.f.state !== "fetching" && file.f.state !== "placing"
+                    size: 15
+                    name: file.f.state === "done" ? "circle-check" : file.f.state === "paused" ? "circle-pause" : file.f.state === "cancelled" ? "ban"
+                        : file.bad ? "circle-alert" : file.f.state === "browser" ? "globe" : file.f.state === "staged" ? "check" : "clock"
+                    color: file.f.state === "done" ? Theme.positive : file.bad ? Theme.danger : file.f.state === "browser" ? Theme.warning : Theme.textDim
+                }
+            }
+            Label {
+                x: 34
+                y: 7
+                width: parent.width - x - actions.width - 12
+                text: file.f.isNew ? qsTr("%1, newly needed").arg(file.f.title) : file.f.title
+                role: "strong"
+                color: file.f.state === "cancelled" ? Theme.textDim : Theme.text
+            }
+            Label {
+                x: 34
+                y: 26
+                width: parent.width - x - actions.width - 12
+                role: "small"
+                tabular: true
+                color: file.bad ? Theme.danger : Theme.textDim
+                text: {
+                    const f = file.f
+                    const versions = f.isNew ? f.to : qsTr("%1 to %2").arg(f.from).arg(f.to)
+                    switch (f.state) {
+                    case "fetching": return qsTr("%1 of %2").arg(files.sizeText(f.received)).arg(files.sizeText(f.size))
+                    case "queued": return versions + "  /  " + qsTr("Waiting its turn")
+                    case "paused": return versions + "  /  " + qsTr("Paused")
+                    case "staged": return versions + "  /  " + (f.fromPool ? qsTr("Already on this PC, copied over") : qsTr("Fetched and checked"))
+                    case "placing": return qsTr("Putting it in place")
+                    case "done": return versions + "  /  " + (f.fromPool ? qsTr("In place, copied from this PC") : qsTr("In place"))
+                    case "cancelled": return versions + "  /  " + qsTr("Let go, left as it was")
+                    case "browser":
+                    case "failed": return f.problemText + ". " + f.fix + (f.retryIn > 0 ? " " + qsTr("(in %1 s)").arg(f.retryIn) : "")
+                    }
+                    return versions
+                }
+            }
+            Rectangle {
+                visible: file.f.state === "fetching"
+                x: 34
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 5
+                width: parent.width - 34 - actions.width - 12
+                height: 3
+                radius: 1.5
+                color: Theme.line
+
+                Rectangle {
+                    width: file.f.size > 0 ? parent.width * Math.min(1, file.f.received / file.f.size) : 0
+                    height: parent.height
+                    radius: 1.5
+                    color: Theme.accent
+                }
+            }
+
+            Row {
+                id: actions
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Button {
+                    visible: file.bad || file.f.state === "browser" || file.f.state === "cancelled"
+                    size: "sm"
+                    iconName: file.f.state === "browser" ? "external-link" : file.f.problem === "withdrawn" ? "refresh-cw" : "rotate-ccw"
+                    text: file.f.state === "cancelled" ? qsTr("Get it after all") : file.f.fixLabel
+                    onClicked: {
+                        if (file.f.state === "browser")
+                            App.openExternal(file.f.url)
+                        else
+                            Updates.retryFile(files.job, file.f.key)
+                    }
+                }
+                IconButton {
+                    visible: file.f.state === "fetching" || file.f.state === "queued"
+                    extent: 28
+                    iconSize: 14
+                    iconName: "pause"
+                    tip: qsTr("Pause this one")
+                    onClicked: Updates.pauseFile(files.job, file.f.key)
+                }
+                IconButton {
+                    visible: file.f.state === "paused"
+                    extent: 28
+                    iconSize: 14
+                    iconName: "play"
+                    tip: qsTr("Resume this one")
+                    onClicked: Updates.resumeFile(files.job, file.f.key)
+                }
+                IconButton {
+                    visible: file.f.state === "fetching" || file.f.state === "queued" || file.f.state === "paused" || file.f.state === "browser" || file.bad
+                    extent: 28
+                    iconSize: 14
+                    iconName: "x"
+                    tip: qsTr("Leave this one as it is")
+                    onClicked: Updates.cancelFile(files.job, file.f.key)
+                }
+            }
+        }
+    }
+}
