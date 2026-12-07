@@ -44,6 +44,10 @@ class WayIn : public QObject {
     // A link Windows or a second launcher process handed over. Portal's own social links
     // go to Friends first (FriendsLinks); the rest land here.
     void open(const QUrl& url);
+    // A start asked for from outside (a desktop shortcut, a second launcher process) while
+    // the new window is up: it goes through Play like a press, so it asks in the window.
+    // False when there is no such window or no such instance, and the caller does it the old way.
+    static bool play(const QString& instanceId, const QVariantMap& target);
 
    signals:
     void navigateRequested(const QString& page, const QVariantMap& args);

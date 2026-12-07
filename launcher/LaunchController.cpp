@@ -611,7 +611,11 @@ bool LaunchController::abort()
         // Not started yet: it ends as soon as its turn comes.
         if (!m_launcher)
             return true;
-        return m_launcher->abort();
+        if (m_launcher->abort())
+            return true;
+        // The step under way cannot be cut off; the start ends when it is done.
+        m_launcher->stopAtNextStep();
+        return true;
     }
     if (!m_launcher) {
         return true;

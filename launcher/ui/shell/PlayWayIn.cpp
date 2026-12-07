@@ -247,6 +247,18 @@ void WayIn::open(const QUrl& url)
         m_app->toast(QStringLiteral("warning"), tr("Portal cannot open that"), url.toString(QUrl::RemoveUserInfo | QUrl::RemoveQuery));
 }
 
+bool WayIn::play(const QString& instanceId, const QVariantMap& target)
+{
+    WayIn* way = s_current;
+    if (!way || !way->m_library || !way->isSignalConnected(QMetaMethod::fromSignal(&WayIn::navigateRequested)))
+        return false;
+    QObject* item = way->m_library->byId(instanceId);
+    if (!item)
+        return false;
+    way->m_library->launch(item, target);
+    return true;
+}
+
 void WayIn::openWaiting()
 {
     if (!isSignalConnected(QMetaMethod::fromSignal(&WayIn::navigateRequested)) && ++m_waitedTurns < 60) {

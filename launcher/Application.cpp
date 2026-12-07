@@ -55,6 +55,7 @@
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/FriendsLinks.h"
+#include "ui/shell/PlayWayIn.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "ui/shell/UiDriver.h"
 #endif
@@ -1648,6 +1649,13 @@ void Application::messageReceived(const QByteArray& message)
             }
         }
 
+        // With the new window up, a shortcut's start is a press of its Play. A warm start stays with the runtime.
+        if (!warm && Portal::WayIn::play(id, QVariantMap{ { "server", server },
+                                                          { "world", server.isEmpty() ? world : QString() },
+                                                          { "accountId", accountObject ? accountObject->internalId() : QString() },
+                                                          { "offline", offline },
+                                                          { "offlineName", offlineName } }))
+            return;
         launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm);
     } else if (command == "release") {
         QString reply;
