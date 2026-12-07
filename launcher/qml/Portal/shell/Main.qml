@@ -57,6 +57,7 @@ Item {
 
     function show(name, args) {
         ask(name)
+        warmer.note(name)
         if (name !== page)
             pages.askedAt = Date.now()
         pageArgs = args || {}
@@ -193,6 +194,22 @@ Item {
     }
 
     Component.onCompleted: go(page, {})
+
+    // When the first page stood there whole, when the library had been read under it, and
+    // when the warm-up below was over, by the window's clock (Date.now()). A scripted run
+    // times the start with them.
+    readonly property var marks: ({ shown: 0, useful: 0, warm: 0 })
+    readonly property bool useful: pages.started && Library.loaded
+    readonly property bool warmedUp: !warmer.running && commander.warmed && !commander.warming
+    onUsefulChanged: if (useful && marks.useful === 0) marks.useful = Date.now()
+    onWarmedUpChanged: {
+        if (!warmedUp)
+            return
+        if (marks.warm === 0)
+            marks.warm = Date.now()
+        // The version lists for the create and version dialogs, read now that nothing else is.
+        Catalog.prepare()
+    }
 
     Binding {
         target: Pace
@@ -565,6 +582,8 @@ Item {
                 holding = ""
                 late = false
                 showing = shell.page
+                if (!started)
+                    shell.marks.shown = Date.now()
                 started = true
                 tookMs = Date.now() - askedAt
             }
@@ -633,6 +652,7 @@ Item {
 
                     required property string modelData
                     readonly property string name: modelData
+                    objectName: "pageSlot-" + name
                     readonly property bool current: shell.page === name
                     readonly property bool ready: status === Loader.Ready
                     readonly property bool shown: current && ready
@@ -806,13 +826,42 @@ Item {
             // Every page, the likeliest next click first. The Library was missing from this
             // round, so the first click on it was the one click that had to wait for a build.
             for (const name of ["library", "home", "discover", "settings", "friends", "wardrobe", "instance"]) {
-                if (shell.available(name) && shell.visited[name] !== true) {
+                if (shell.available(name) && shell.visited[name] !== true && warmer.worth(name)) {
                     shell.ask(name)
                     return
                 }
             }
             stop()
         }
+
+        // Discover and the Wardrobe cost the most to build out of sight: Discover asks the network
+        // for its front and fades its pictures in, the Wardrobe sets up its figure (about 50 MB, and
+        // hundreds of frames drawn for nobody). Plenty of people never open them, so they are built
+        // ahead only once they have been opened on some earlier start; until then the first click
+        // builds them behind the skeleton, as any page that is not ready yet.
+        readonly property var learned: ["discover", "wardrobe"]
+        // Kept as one string: a script array handed to the store arrived there empty.
+        property var opened: String(Library.pref("openedPages", "") || "").split(",").filter(n => n.length > 0)
+
+        function worth(name) {
+            return learned.indexOf(name) < 0 || opened.indexOf(name) >= 0
+        }
+        function note(name) {
+            if (learned.indexOf(name) < 0 || opened.indexOf(name) >= 0)
+                return
+            opened = opened.concat([name])
+            Library.setPref("openedPages", opened.join(","))
+        }
+    }
+
+    // Beside a running game the launcher should hold as little as it can. After half a
+    // minute out of sight with a game up, what it no longer uses is handed back and the
+    // rest left for the system to page out (see App.rest). Letting the pages go as well
+    // was tried: it gave back under 20 MB more and cost a second of building on return.
+    Timer {
+        interval: 30000
+        running: shell.asleep
+        onTriggered: App.rest()
     }
 
     // The palette is built once the first page is up and the window is quiet, so
@@ -820,7 +869,7 @@ Item {
     Timer {
         interval: 600
         repeat: true
-        running: !commander.warmed && !warmer.running
+        running: !commander.warmed && !warmer.running && !shell.asleep
         onTriggered: {
             const slot = pages.slotFor(shell.page)
             if (shell.asleep || !slot || !slot.ready || pages.loading() || commander.showing || !Pace.quiet(800))
@@ -1182,9 +1231,14 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: !warmer.running && commander.warmed && !commander.warming })
+        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
+        case "rest": App.rest(); break
+        case "built": return JSON.stringify(visited)
+        // Builds a page out of sight the way the warm-up does, to see what each one costs.
+        case "ask": ask(c.page); break
         case "prop": {
             const name = page
             pages.whenReady(name, item => { item[c.name] = c.value })

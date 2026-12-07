@@ -131,36 +131,41 @@ Item {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
         }
-        Rectangle {
-            visible: row.instance !== null && row.instance.running
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: -2
-            width: 10
-            height: 10
-            radius: 5
-            color: Theme.positive
-            border.width: 2
-            border.color: Theme.window
+        // Built only while they show, as on a compact tile.
+        Loader {
+            active: row.instance !== null && row.instance.running
+            x: 26
+            y: 26
+            sourceComponent: Rectangle {
+                width: 10
+                height: 10
+                radius: 5
+                color: Theme.positive
+                border.width: 2
+                border.color: Theme.window
+            }
         }
         // Picked: a mark on the corner of the icon, never in its place.
-        Rectangle {
-            visible: row.picked || (row.picking && row.hot)
+        Loader {
+            active: row.picked || (row.picking && row.hot)
             x: -5
             y: -5
-            width: 16
-            height: 16
-            radius: 8
-            color: row.picked ? Theme.accent : Theme.window
-            border.width: row.picked ? 0 : 1.5
-            border.color: Theme.lineStrong
+            sourceComponent: Rectangle {
+                width: 16
+                height: 16
+                radius: 8
+                color: row.picked ? Theme.accent : Theme.window
+                border.width: row.picked ? 0 : 1.5
+                border.color: Theme.lineStrong
 
-            Icon {
-                anchors.centerIn: parent
-                visible: row.picked
-                name: "check"
-                size: 11
-                color: Theme.accentInk
+                Icon {
+                    x: 2.5
+                    y: 2.5
+                    visible: row.picked
+                    name: "check"
+                    size: 11
+                    color: Theme.accentInk
+                }
             }
         }
     }

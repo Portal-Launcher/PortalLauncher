@@ -53,6 +53,8 @@ class App : public QObject {
     Q_INVOKABLE void tintFrame(const QColor& edge, bool dark) { emit frameTinted(edge, dark); }
     // Every toast asked for so far, kept only in a scripted run so a script can check what was said.
     Q_INVOKABLE QVariantList toastLog() const { return m_toastLog; }
+    // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
+    Q_INVOKABLE void rest();
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

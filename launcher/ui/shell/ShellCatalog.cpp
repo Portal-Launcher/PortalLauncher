@@ -3,6 +3,7 @@
 
 #include <QDate>
 #include <QDebug>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -70,24 +71,60 @@ QString kindOf(const QString& type)
 
 Catalog::Catalog(Library* library, QObject* parent) : QObject(parent), m_library(library)
 {
-    // The lists the dialogs need are fetched now, so they are ready by the
-    // time anyone opens one. Cached copies make this quick, and a failure only
-    // shows up when something asks for the lists.
-    start(false);
+    // Nothing is fetched here. Reading a version list makes thousands of objects on the window's
+    // thread, a tenth to a fifth of a second per list, and at start that landed beside the first
+    // frame and the library filling in. The window asks once its warm-up is over (prepare), and a
+    // dialog that wants the lists before then starts the fetch itself.
+}
+
+void Catalog::prepare()
+{
+    if (!m_started)
+        start(false);
+}
+
+void Catalog::wanted() const
+{
+    if (m_started)
+        return;
+    // A getter cannot start work while QML is in the middle of reading it; a turn later it can.
+    QMetaObject::invokeMethod(const_cast<Catalog*>(this), &Catalog::prepare, Qt::QueuedConnection);
 }
 
 void Catalog::start(bool force)
 {
+    m_started = true;
     m_error.clear();
+    // Held until the last list is in, so `loading` stays on between one list and the next.
+    if (m_pending++ == 0)
+        emit loadingChanged();
     Meta::Index* index = APPLICATION->metadataIndex();
     // The index first, then each list on its own. Going through the lists'
     // own load tasks would fetch the index once per list.
     track(index->loadTask(Net::Mode::Online, force), [this, force] {
-        Meta::Index* index = APPLICATION->metadataIndex();
-        track(index->get(QLatin1String(kGameUid))->loadTask(Net::Mode::Online, force), nullptr);
+        m_queue = QStringList{ QLatin1String(kGameUid) };
         for (const LoaderInfo& loader : kLoaders)
-            track(index->get(QLatin1String(loader.uid))->loadTask(Net::Mode::Online, force), nullptr);
-        track(index->get(QLatin1String(kIntermediaryUid))->loadTask(Net::Mode::Online, force), nullptr);
+            m_queue.append(QLatin1String(loader.uid));
+        m_queue.append(QLatin1String(kIntermediaryUid));
+        loadNext(force);
+    });
+}
+
+// One list, then a breath for the window before the next: each is read on this thread in one go.
+void Catalog::loadNext(bool force)
+{
+    if (m_queue.isEmpty()) {
+        rebuildVersions();
+        if (--m_pending == 0) {
+            if (m_versions.isEmpty())
+                m_error = tr("The list of Minecraft versions could not be loaded. Check your connection and try again.");
+            emit loadingChanged();
+        }
+        return;
+    }
+    const QString uid = m_queue.takeFirst();
+    track(APPLICATION->metadataIndex()->get(uid)->loadTask(Net::Mode::Online, force), [this, force] {
+        QTimer::singleShot(120, this, [this, force] { loadNext(force); });
     });
 }
 

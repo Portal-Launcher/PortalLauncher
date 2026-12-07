@@ -80,8 +80,10 @@ Item {
 
         onOpacityChanged: if (opacity === 1) cover.fade = false
 
+        // Only where it can be seen: pages built ahead out of sight load their pictures too, and
+        // a fade there would keep the window drawing for nobody.
         Behavior on opacity {
-            enabled: cover.fade
+            enabled: cover.fade && cover.visible
             NumberAnimation { duration: Theme.slow }
         }
     }

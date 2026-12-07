@@ -35,10 +35,19 @@ class Catalog : public QObject {
    public:
     explicit Catalog(Library* library, QObject* parent = nullptr);
 
-    bool loading() const { return m_pending > 0; }
+    // Not fetched yet counts as loading: the first look starts the fetch.
+    bool loading() const
+    {
+        wanted();
+        return !m_started || m_pending > 0;
+    }
     QString error() const { return m_error; }
     // Newest first: [{ id, kind: "release" | "snapshot" | "old", date }]
-    QVariantList versions() const { return m_versions; }
+    QVariantList versions() const
+    {
+        wanted();
+        return m_versions;
+    }
     QStringList loaders() const;
     QVariantList icons() const;
     QVariantList covers() const;
@@ -53,6 +62,9 @@ class Catalog : public QObject {
     Q_INVOKABLE QVariantList loaderBuilds(const QString& loader, const QString& mcVersion) const;
     // Fetches every list again, for the "try again" after a failure.
     Q_INVOKABLE void reload();
+    // Fetches the lists if nobody has yet. The window asks once its warm-up is over; anything
+    // that reads the lists before then starts the fetch itself.
+    Q_INVOKABLE void prepare();
 
     // The metadata uid behind a loader name ("Fabric", "NeoForge", ...), empty for Vanilla.
     static QString loaderUid(const QString& loader);
@@ -63,6 +75,8 @@ class Catalog : public QObject {
 
    private:
     void start(bool force);
+    void wanted() const;
+    void loadNext(bool force);
     void track(const Task::Ptr& task, std::function<void()> then);
     void rebuildVersions();
     Meta::Version::Ptr newestFor(const Meta::VersionList::Ptr& list, const QString& mcVersion, bool perGameVersion) const;
@@ -73,6 +87,9 @@ class Catalog : public QObject {
     QList<Task::Ptr> m_tasks;
     int m_pending = 0;
     QString m_error;
+    bool m_started = false;
+    // The lists still to read, one at a time (see loadNext).
+    QStringList m_queue;
 };
 
 }  // namespace Portal
