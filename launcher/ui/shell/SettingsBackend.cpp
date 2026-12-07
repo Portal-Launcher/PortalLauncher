@@ -48,7 +48,9 @@
 #include "portalsettings/MemoryAdvice.h"
 #include "portalsettings/PaneIndex.h"
 #include "portalsettings/SettingsCatalog.h"
+#include "portalsettings/SettingsChecks.h"
 #include "portalsettings/SettingsInherit.h"
+#include "portalsettings/SettingsSearch.h"
 #include "portalperf/FolderTally.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -125,7 +127,7 @@ const QStringList kWatched = { "Language",
                                "MinMemAlloc" };
 
 // The properties with a stored value behind them: the ones that can differ from their default.
-const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts",
+const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "updateIntervalHours", "doubleClickAction", "closeWhenGameStarts",
                               "theme",            "accent",        "uiScale",             "reduceMotion",      "libraryView",
                               "sidebarCollapsed", "memoryMb",      "windowMode",          "windowWidth",       "windowHeight",
                               "javaAutomatic",    "javaOverride",  "consoleMode",         "discordPresence",   "discordApplicationId",
@@ -263,6 +265,12 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     m_dark = PortalSettings::themeIsDark(theme(), systemDark());
     applyWidgetTheme();
     readLastCheck();
+
+    // The total grows each time a game ends.
+    if (SettingsObject* times = APPLICATION->playtimeSettings()) {
+        if (Setting* total = times->getSetting(QStringLiteral("TotalPlayTime")).get())
+            connect(total, &Setting::SettingChanged, this, &Settings::playTimeChanged);
+    }
 }
 
 Setting* Settings::setting(const QString& id) const
@@ -300,6 +308,7 @@ void Settings::registerKeys()
     m_defaults = QVariantMap{ { "language", QStringLiteral("en_US") },
                               { "updateChannel", QStringLiteral("stable") },
                               { "checkUpdatesOnStart", true },
+                              { "updateIntervalHours", 24 },
                               { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
                               { "closeWhenGameStarts", def("CloseAfterLaunch").toBool() },
                               { "theme", QStringLiteral("dark") },
@@ -442,6 +451,27 @@ void Settings::setCheckUpdatesOnStart(bool on)
         updater->setAutomaticallyChecksForUpdates(on);
         emit changed();
     }
+}
+
+int Settings::updateIntervalHours() const
+{
+    ExternalUpdater* updater = APPLICATION->updater();
+    return updater ? PortalSettings::intervalHours(updater->getUpdateCheckInterval()) : 24;
+}
+
+void Settings::setUpdateIntervalHours(int hours)
+{
+    ExternalUpdater* updater = APPLICATION->updater();
+    if (!updater || hours == updateIntervalHours())
+        return;
+    updater->setUpdateCheckInterval(PortalSettings::intervalSeconds(hours));
+    emit changed();
+}
+
+double Settings::totalPlayTime() const
+{
+    SettingsObject* times = APPLICATION->playtimeSettings();
+    return times ? times->get(QStringLiteral("TotalPlayTime")).toDouble() : 0;
 }
 
 QString Settings::doubleClickAction() const
@@ -825,6 +855,7 @@ QVariantMap Settings::has() const
     return QVariantMap{ { "updates", updates },
                         // The updater checks by itself once a day; only it can be told not to.
                         { "updateAuto", APPLICATION->updater() != nullptr },
+                        { "updateInterval", APPLICATION->updater() != nullptr },
                         { "uiScale", true },
                         { "doubleClick", kLibraryReadsSettings },
                         { "libraryView", kLibraryReadsSettings },
@@ -1423,6 +1454,42 @@ QVariantMap Settings::paneIndex(const QStringList& urls) const
             continue;
         const auto index = PortalSettings::indexPane(QString::fromUtf8(file.readAll()));
         out.insert(url, QVariantMap{ { "text", index.text }, { "keys", index.keys } });
+    }
+    return out;
+}
+
+QStringList Settings::searchWords(const QString& query) const
+{
+    return PortalSettings::searchWords(query);
+}
+
+QVariantList Settings::searchRows(const QVariantList& sections) const
+{
+    // What the catalogs call advanced, for rows that do not say so themselves.
+    QSet<QString> advancedKeys;
+    const QVariantMap levels = m_more->levels();
+    for (auto it = levels.constBegin(); it != levels.constEnd(); ++it) {
+        if (it.value().toString() == QLatin1String("advanced"))
+            advancedKeys.insert(it.key());
+    }
+    QVariantList out;
+    for (const QVariant& value : sections) {
+        const QVariantMap section = value.toMap();
+        const QUrl where(section.value("url").toString());
+        const QString path = where.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + where.path() : where.toLocalFile();
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        for (const PortalSettings::SearchRow& row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()))) {
+            const bool advanced = row.advanced || std::any_of(row.keys.begin(), row.keys.end(), [&](const QString& key) { return advancedKeys.contains(key); });
+            out.append(QVariantMap{ { "label", row.label },
+                                    { "description", row.description },
+                                    { "keywords", row.keywords },
+                                    { "group", row.group },
+                                    { "section", section.value("title") },
+                                    { "sectionKey", section.value("key") },
+                                    { "advanced", advanced } });
+        }
     }
     return out;
 }

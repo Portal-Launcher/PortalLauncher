@@ -11,6 +11,8 @@ FocusScope {
     id: page
 
     signal navigate(string page, var args)
+    // Escape with no search to clear: the shell goes back to where Settings was opened from.
+    signal backRequested()
 
     // Set from outside to jump somewhere: a section key, or text for the search field.
     property string section: ""
@@ -65,6 +67,7 @@ FocusScope {
         asynchronous: true
         onLoaded: {
             item.navigate.connect(page.navigate)
+            item.backRequested.connect(page.backRequested)
             if (page.typedEarly.length > 0)
                 item.startSearch(page.typedEarly)
             else if (page.activeFocus)

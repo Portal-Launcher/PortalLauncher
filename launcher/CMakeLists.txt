@@ -1666,6 +1666,15 @@ set(LAUNCHER_SOURCES
     portalsettings/PaneIndex.h
 )
 
+# Settings, round 7: one search for the page and the palette, and the checks a row says out loud.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsettings/SettingsSearch.cpp
+    portalsettings/SettingsSearch.h
+    portalsettings/SettingsChecks.cpp
+    portalsettings/SettingsChecks.h
+)
+
 # Mod updates: looking without being asked, what an update would bring, and runs that put files
 # in place a whole mod at a time and can be taken back.
 set(LAUNCHER_SOURCES

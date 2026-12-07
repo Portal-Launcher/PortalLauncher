@@ -135,14 +135,15 @@ SettingsSection {
                 }
             }
 
-            notes: SettingsNote {
-                visible: Settings.uiScale !== Settings.appliedUiScale
-                tone: "info"
-                iconName: "rotate-cw"
-                text: qsTr("The new size shows up the next time Portal starts.")
-                actionText: qsTr("Restart now")
-                onTriggered: Settings.restart()
-            }
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Use Windows' own title bar")
+            description: qsTr("Off, Portal's top bar is the title bar and has its own window buttons. On, Windows draws its usual title bar above it, which some window tools and themes expect.")
+            keywords: "title bar window frame chrome caption native system border"
+            store: SettingsUi.more
+            settingKey: "systemTitleBar"
+            switchName: "systemTitleBarSwitch"
         }
 
         SettingsToggleRow {

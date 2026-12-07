@@ -11,7 +11,8 @@ SettingRow {
     property real fieldWidth: 250
     property string placeholder: qsTr("None")
     property bool mono: false
-    // Hides what is typed, for passwords and tokens.
+    // Hides what is typed, for passwords and tokens: dots, even while it is being typed,
+    // so a screen share or a screenshot never holds it.
     property bool secret: false
     property bool wide: false
     // "folder" or "program" adds a Browse button that opens the system picker.
@@ -41,6 +42,8 @@ SettingRow {
         const def = String(store.defaults[settingKey] ?? "")
         return def.length > 0 ? def : qsTr("empty")
     }
+    // "Saved, was ..." must not spell out a key or a password either.
+    describe: secret ? (values => String(values[0] ?? "").length > 0 ? qsTr("one set") : qsTr("empty")) : null
 
     notes: [
         SettingsNote {
@@ -69,7 +72,7 @@ SettingRow {
                 width: (row.wide ? row.width - 32 - row.textInset : Math.min(row.fieldWidth, row.width - 32)) - (browseButton.visible ? browseButton.width + 8 : 0)
                 text: row.value
                 placeholderText: row.placeholder
-                echoMode: row.secret && !activeFocus ? TextInput.Password : TextInput.Normal
+                echoMode: row.secret ? TextInput.Password : TextInput.Normal
                 font.family: row.mono ? Theme.fontMono : Theme.fontUi
                 font.pixelSize: row.mono ? 12 : 13
                 invalid: row.problem.length > 0

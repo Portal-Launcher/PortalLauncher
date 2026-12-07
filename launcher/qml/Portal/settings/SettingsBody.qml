@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 
 import "SettingsLayout.js" as Layout
+import "SettingsSections.js" as SettingsSections
 import "SettingsText.js" as SettingsText
 
 // The settings page proper: a section list on the left, every section on one
@@ -22,6 +23,7 @@ FocusScope {
     required property Item host
 
     signal navigate(string page, var args)
+    signal backRequested()
 
     // Set from outside to jump somewhere: a section key, or text for the search field.
     readonly property string section: host.section
@@ -42,18 +44,7 @@ FocusScope {
     // Performance is all about the runtime boost and Sync about settings sync. Each is left out
     // while its backend is not part of the build; both answers are fixed for the run, so the list is made once.
     readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
-    readonly property var allSections: [
-        { key: "general", title: qsTr("General"), icon: "sliders-horizontal", source: "SettingsPaneGeneral.qml", estimate: 1460 },
-        { key: "appearance", title: qsTr("Appearance"), icon: "palette", source: "SettingsPaneAppearance.qml", estimate: 969 },
-        { key: "minecraft", title: qsTr("Minecraft"), icon: "pickaxe", source: "SettingsPaneMinecraft.qml", estimate: 1162 },
-        { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1363 },
-        { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 600 },
-        { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 701 },
-        { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1024 },
-        { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 857 },
-        { key: "shortcuts", title: qsTr("Shortcuts"), icon: "keyboard", source: "SettingsPaneShortcuts.qml", estimate: 1482 },
-        { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1301 }
-    ]
+    readonly property var allSections: SettingsSections.all()
 
     // One entry per section: the slot that holds it, built or not.
     property var panes: []
@@ -438,6 +429,16 @@ FocusScope {
         } else if (event.matches(StandardKey.Undo) && SettingsUi.undoAction !== null) {
             SettingsUi.takeUndo()
             event.accepted = true
+        } else if (event.key === Qt.Key_Escape && event.modifiers === Qt.NoModifier) {
+            // A search or the Changed filter goes first; with neither, Escape leaves the page.
+            if (search.text.length > 0 || SettingsUi.changedOnly) {
+                search.clear()
+                SettingsUi.changedOnly = false
+                search.forceActiveFocus()
+            } else {
+                page.backRequested()
+            }
+            event.accepted = true
         } else if (event.text.length === 1 && event.text.charCodeAt(0) > 32 && event.text.charCodeAt(0) !== 127 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             // Typing anywhere on the page starts a search.
             search.forceActiveFocus()
@@ -497,6 +498,8 @@ FocusScope {
         sections: page.sections
         panes: page.panes
         current: page.current
+        // Room is kept under the list for the Changed chip and the Advanced settings switch.
+        rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112)) / Math.max(1, page.sections.length))))
         changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }
@@ -528,8 +531,10 @@ FocusScope {
     }
     SettingsAdvancedSwitch {
         id: advancedSwitch
+        // A short window keeps the switch to one line, so the list above it still fits.
+        explain: page.height >= 640
         x: page.gutter + 8
-        y: Math.max(rail.y + rail.height + (changedChip.active ? 62 : 22), page.height - height - 18)
+        y: Math.max(rail.y + rail.height + (changedChip.active ? 56 : 18), page.height - height - (explain ? 18 : 10))
         width: page.railWidth - 8
     }
 
@@ -747,6 +752,24 @@ FocusScope {
     }
 
     // Built when the first undo is offered.
+    // While something changed here waits for Portal's next start: at the foot of the
+    // column on every section, so it is seen wherever the change was made, and lifted
+    // above the Undo bar while that is open.
+    Loader {
+        id: restartNotice
+        x: scroller.x + 16 + page.columnWidth - width
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 22 + (SettingsUi.undoText.length > 0 ? 58 : 0)
+        z: 4
+        active: SettingsUi.restartKeys.length > 0
+        source: active ? "SettingsRestartNotice.qml" : ""
+        onLoaded: item.maxWidth = Qt.binding(() => page.columnWidth)
+
+        Behavior on anchors.bottomMargin {
+            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+    }
+
     Loader {
         x: scroller.x + 16 + Math.round((page.columnWidth - width) / 2)
         anchors.bottom: parent.bottom

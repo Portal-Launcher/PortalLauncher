@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "SettingsSearch.h"
+
+#include <QRegularExpression>
+#include <QSet>
+
+namespace PortalSettings {
+
+namespace {
+
+// Words that say how a person asks, not what for. "change java" means java,
+// "turn off update checks" means update check.
+const QSet<QString>& littleWords()
+{
+    static const QSet<QString> words = {
+        QStringLiteral("a"),      QStringLiteral("an"),       QStringLiteral("the"),     QStringLiteral("my"),     QStringLiteral("me"),
+        QStringLiteral("i"),      QStringLiteral("to"),       QStringLiteral("of"),      QStringLiteral("for"),    QStringLiteral("in"),
+        QStringLiteral("on"),     QStringLiteral("off"),      QStringLiteral("is"),      QStringLiteral("are"),    QStringLiteral("where"),
+        QStringLiteral("what"),   QStringLiteral("how"),      QStringLiteral("do"),      QStringLiteral("does"),   QStringLiteral("can"),
+        QStringLiteral("change"), QStringLiteral("set"),      QStringLiteral("turn"),    QStringLiteral("make"),   QStringLiteral("switch"),
+        QStringLiteral("enable"), QStringLiteral("disable"),  QStringLiteral("use"),     QStringLiteral("want"),   QStringLiteral("more"),
+        QStringLiteral("less"),   QStringLiteral("find"),     QStringLiteral("get"),     QStringLiteral("setting"), QStringLiteral("settings"),
+        QStringLiteral("option"), QStringLiteral("options"),  QStringLiteral("please"),  QStringLiteral("it"),     QStringLiteral("and"),
+        QStringLiteral("or"),     QStringLiteral("with"),     QStringLiteral("at"),      QStringLiteral("be"),     QStringLiteral("give"),
+        QStringLiteral("add"),    QStringLiteral("show"),     QStringLiteral("stop"),    QStringLiteral("let"),    QStringLiteral("which"),
+    };
+    return words;
+}
+
+// "checks" to "check", "libraries" to "librar", "downloading" to "download".
+// Only ever shorter, so the stem still stands inside the full word in the text.
+QString stem(const QString& word)
+{
+    if (word.size() > 4 && word.endsWith(QLatin1String("ies")))
+        return word.left(word.size() - 3);
+    if (word.size() > 5 && word.endsWith(QLatin1String("ing")))
+        return word.left(word.size() - 3);
+    if (word.size() > 3 && word.endsWith(QLatin1Char('s')) && !word.endsWith(QLatin1String("ss")))
+        return word.left(word.size() - 1);
+    return word;
+}
+
+// Every "quoted" piece of a line, with \" and \\ read as the characters they stand for.
+// `translated` keeps only the ones inside qsTr(...).
+QStringList literals(const QString& line, bool translated)
+{
+    QStringList out;
+    QString current;
+    bool inside = false;
+    bool wanted = false;
+    for (int i = 0; i < line.size(); i++) {
+        const QChar c = line.at(i);
+        if (!inside) {
+            if (c == QLatin1Char('"')) {
+                inside = true;
+                current.clear();
+                wanted = !translated || line.left(i).trimmed().endsWith(QLatin1String("qsTr("));
+            }
+            continue;
+        }
+        if (c == QLatin1Char('\\') && i + 1 < line.size()) {
+            current += line.at(++i);
+        } else if (c == QLatin1Char('"')) {
+            inside = false;
+            if (wanted)
+                out.append(current);
+        } else {
+            current += c;
+        }
+    }
+    return out;
+}
+
+// How many blocks a line opens, less how many it closes, outside quotes and comments.
+int braceDelta(const QString& line)
+{
+    int delta = 0;
+    bool inside = false;
+    for (int i = 0; i < line.size(); i++) {
+        const QChar c = line.at(i);
+        if (inside) {
+            if (c == QLatin1Char('\\'))
+                i++;
+            else if (c == QLatin1Char('"'))
+                inside = false;
+            continue;
+        }
+        if (c == QLatin1Char('"'))
+            inside = true;
+        else if (c == QLatin1Char('/') && i + 1 < line.size() && line.at(i + 1) == QLatin1Char('/'))
+            break;
+        else if (c == QLatin1Char('{'))
+            delta++;
+        else if (c == QLatin1Char('}'))
+            delta--;
+    }
+    return delta;
+}
+
+// "%1 instances" reads as "instances".
+QString plain(QString text)
+{
+    static const QRegularExpression placeholder(QStringLiteral("%\\d"));
+    return text.remove(placeholder).simplified();
+}
+
+}  // namespace
+
+QStringList searchWords(const QString& query)
+{
+    static const QRegularExpression gaps(QStringLiteral("\\s+"));
+    static const QRegularExpression edges(QStringLiteral("^[\\p{P}]+|[\\p{P}]+$"));
+    QStringList typed;
+    for (QString word : query.toLower().split(gaps, Qt::SkipEmptyParts)) {
+        word.remove(edges);
+        if (!word.isEmpty())
+            typed.append(word);
+    }
+    QStringList out;
+    for (const QString& word : typed) {
+        if (littleWords().contains(word))
+            continue;
+        const QString root = stem(word);
+        if (!out.contains(root))
+            out.append(root);
+    }
+    if (out.isEmpty()) {
+        for (const QString& word : typed) {
+            if (!out.contains(word))
+                out.append(word);
+        }
+    }
+    return out;
+}
+
+bool matchesAll(const QString& text, const QStringList& words)
+{
+    for (const QString& word : words) {
+        if (!text.contains(word))
+            return false;
+    }
+    return true;
+}
+
+QString SearchRow::hay() const
+{
+    return QStringList{ label, description, keywords, group }.join(QLatin1Char(' ')).toLower();
+}
+
+QList<SearchRow> paneRows(const QString& source)
+{
+    static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
+    static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
+    static const QRegularExpression field(QStringLiteral("^\\s*(label|title|description|keywords|advanced)\\s*:"));
+    static const QRegularExpression oneKey(QStringLiteral("^\\s*(settingKey|key)\\s*:\\s*\"([^\"]+)\""));
+    static const QRegularExpression manyKeys(QStringLiteral("^\\s*(settingKeys|keys)\\s*:\\s*\\[([^\\]]*)\\]"));
+
+    struct Open {
+        enum Kind { Row, Group, Other } kind;
+        int depth;
+        SearchRow row;
+        QString title;
+    };
+
+    QList<SearchRow> out;
+    QList<Open> open;
+    int depth = 0;
+    // The field a line that goes on ("? qsTr(...)", ": qsTr(...)") belongs to.
+    QString goingOn;
+
+    for (const QString& line : source.split(QLatin1Char('\n'))) {
+        const QString trimmed = line.trimmed();
+        Open* top = open.isEmpty() ? nullptr : &open.last();
+        const bool own = top && depth == top->depth + 1;
+
+        if (own && top->kind != Open::Other) {
+            QString name;
+            if (const auto m = field.match(line); m.hasMatch()) {
+                name = m.captured(1);
+                goingOn = name;
+            } else if (!goingOn.isEmpty() && (trimmed.startsWith(QLatin1Char('?')) || trimmed.startsWith(QLatin1Char(':')) || trimmed.startsWith(QLatin1Char('+')))) {
+                name = goingOn;
+            } else {
+                goingOn.clear();
+            }
+
+            if (top->kind == Open::Group) {
+                if (name == QLatin1String("title") && top->title.isEmpty())
+                    top->title = plain(literals(line, true).value(0));
+            } else if (name == QLatin1String("label")) {
+                // Of a label that reads one way or another, the last is the one at rest.
+                const QStringList found = literals(line, true);
+                if (!found.isEmpty())
+                    top->row.label = plain(found.last());
+            } else if (name == QLatin1String("description")) {
+                top->row.description += QLatin1Char(' ') + plain(literals(line, true).join(QLatin1Char(' ')));
+            } else if (name == QLatin1String("keywords")) {
+                top->row.keywords += QLatin1Char(' ') + literals(line, false).join(QLatin1Char(' '));
+            } else if (name == QLatin1String("advanced")) {
+                top->row.advanced = trimmed.endsWith(QLatin1String("true"));
+            }
+
+            if (top->kind == Open::Row) {
+                if (const auto m = oneKey.match(line); m.hasMatch())
+                    top->row.keys.append(m.captured(2));
+                else if (const auto many = manyKeys.match(line); many.hasMatch())
+                    top->row.keys += literals(many.captured(2), false);
+            }
+        }
+
+        const int delta = braceDelta(line);
+        if (delta > 0) {
+            Open::Kind kind = rowStart.match(line).hasMatch() ? Open::Row : groupStart.match(line).hasMatch() ? Open::Group : Open::Other;
+            open.append(Open{ kind, depth, {}, {} });
+            // A line that opens more than one block opens plain ones after the first.
+            for (int i = 1; i < delta; i++)
+                open.append(Open{ Open::Other, depth + i, {}, {} });
+            goingOn.clear();
+        }
+        depth += delta;
+        while (!open.isEmpty() && depth <= open.last().depth) {
+            Open done = open.takeLast();
+            if (done.kind == Open::Row && !done.row.label.isEmpty()) {
+                for (auto it = open.crbegin(); it != open.crend(); ++it) {
+                    if (it->kind == Open::Group) {
+                        done.row.group = it->title;
+                        break;
+                    }
+                }
+                done.row.description = done.row.description.simplified();
+                done.row.keywords = done.row.keywords.simplified();
+                done.row.keys.removeDuplicates();
+                out.append(done.row);
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace PortalSettings

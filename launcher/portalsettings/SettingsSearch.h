@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+// How the settings search reads what a person types, and what every row of a
+// pane answers to. The page, the command palette and the tests all go through
+// here, so "where are my instances" finds the same rows everywhere.
+namespace PortalSettings {
+
+// The words of a query that carry meaning: lower case, without the little
+// words of a sentence ("where", "my", "turn", "off"), and without a plural
+// ending, so "checks" finds "check". A query made only of little words keeps
+// them all, so typing "off" alone still searches for it.
+QStringList searchWords(const QString& query);
+
+// Whether every word is somewhere in the text. The text is matched as it is,
+// lower case, so a word may stand inside a longer one.
+bool matchesAll(const QString& text, const QStringList& words);
+
+struct SearchRow {
+    QString label;
+    QString description;
+    QString keywords;
+    // The name of the group the row sits in, if it has one.
+    QString group;
+    QStringList keys;
+    // Said by the row itself ("advanced: true").
+    bool advanced = false;
+
+    // Everything the row can be found by, lower case.
+    QString hay() const;
+};
+
+// Every row of one pane file, read from its source: the first literal of the
+// label, every literal of the description and keywords, the keys it binds.
+// A row whose label is not written out (one made by a Repeater) is left out.
+QList<SearchRow> paneRows(const QString& source);
+
+}  // namespace PortalSettings
