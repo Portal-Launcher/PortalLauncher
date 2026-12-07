@@ -23,6 +23,7 @@
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "discover/DiscoverFetch.h"
+#include "discover/DiscoverHide.h"
 #include "meta/Index.h"
 #include "meta/VersionList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -466,26 +467,25 @@ void Discover::finishPage()
                 m_results->replace(at, row);
         }
     }
-    QList<QVariantMap> added;
-    int hiddenNow = 0;
+    QList<QVariantMap> arrived;
     for (qsizetype i = before; i < s.rows.size(); i++) {
         const QVariantMap row = s.rows.at(i).toMap();
         remember(row);
-        if (hides(row)) {
-            hiddenNow++;
-            continue;
-        }
-        added.append(row);
+        arrived.append(row);
     }
+    bool more = false;
+    for (const Stream& stream : std::as_const(s.streams))
+        more = more || !stream.done;
+    const Discovery::Thinned thinned = Discovery::thinPage(arrived, [this](const QVariantMap& row) { return hides(row); }, !s.hideFor.isEmpty(), s.pageShown,
+                                                           kPageSize, s.refills, more);
+    const QList<QVariantMap>& added = thinned.shown;
+    const int hiddenNow = thinned.hidden;
     s.hidden += hiddenNow;
     m_results->append(added);
 
     qint64 total = 0;
-    bool more = false;
-    for (const Stream& stream : std::as_const(s.streams)) {
+    for (const Stream& stream : std::as_const(s.streams))
         total += stream.total;
-        more = more || !stream.done;
-    }
     // Rows that were the same project on both sites are counted once.
     // What was hidden is not counted as a result: the number is of what can be shown.
     m_total = more ? static_cast<int>(std::max<qint64>(total - s.hidden, m_results->count())) : m_results->count();
@@ -509,7 +509,7 @@ void Discover::finishPage()
     // A page thinned out by hiding what the instance has is filled up from the next ones,
     // a few at most, so hiding never leaves half a page and never asks the sites without end.
     s.pageShown += static_cast<int>(added.size());
-    if (!s.hideFor.isEmpty() && more && s.pageShown < kPageSize && s.refills < 4) {
+    if (thinned.askAgain) {
         s.refills++;
         m_loadingMore = true;
         emit searchChanged();
@@ -537,7 +537,7 @@ void Discover::hideNowInstalled()
     m_search.pageShown = std::max(0, m_search.pageShown - gone);
     m_total = std::max(m_results->count(), m_total - gone);
     emit searchChanged();
-    if (hasMore() && !m_loadingMore && m_search.pageShown < kPageSize && m_search.refills < 4) {
+    if (hasMore() && !m_loadingMore && m_search.pageShown < kPageSize && m_search.refills < Discovery::kMostRefills) {
         m_search.refills++;
         m_loadingMore = true;
         emit searchChanged();

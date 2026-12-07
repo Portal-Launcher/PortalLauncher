@@ -1680,6 +1680,8 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
+    discover/DiscoverHide.cpp
+    discover/DiscoverHide.h
 )
 
 if(WIN32)

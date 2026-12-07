@@ -307,33 +307,23 @@ void UpdatesBackend::reloadChoices(const QString& instanceId)
     publish(instanceId);
 }
 
-bool UpdatesBackend::counted(const Watch& watch, const ::Updates::Offer& offer) const
+::Updates::Tally UpdatesBackend::tallyFor(const QString& instanceId) const
 {
-    const QString pin = ::Updates::pinKey(offer.have.key);
-    if (watch.pins.isPinned(pin))
-        return false;
-    if (watch.choices.skips.value(pin) == offer.to.id)
-        return false;
-    return true;
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return {};
+    const Pins& pins = watch->pins;
+    return ::Updates::tally(watch->saved.found.offers, [&pins](const QString& pin) { return pins.isPinned(pin); }, watch->choices, packManaged(instanceId));
 }
 
 QStringList UpdatesBackend::countedKeys(const QString& instanceId) const
 {
-    QStringList out;
-    const Watch* watch = watchOf(instanceId);
-    if (!watch)
-        return out;
-    const bool pack = packManaged(instanceId);
-    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
-        if (counted(*watch, offer) && !(pack && offer.have.origin == QLatin1String("pack")))
-            out.append(offer.have.key);
-    }
-    return out;
+    return tallyFor(instanceId).counted;
 }
 
 int UpdatesBackend::countFor(const QString& instanceId) const
 {
-    return static_cast<int>(countedKeys(instanceId).size());
+    return static_cast<int>(tallyFor(instanceId).counted.size());
 }
 
 int UpdatesBackend::total() const
@@ -377,27 +367,16 @@ QVariantMap UpdatesBackend::stateFor(const QString& instanceId) const
         out.insert(QStringLiteral("count"), 0);
         return out;
     }
-    int held = 0;
-    int skipped = 0;
-    int packSet = 0;
-    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
-        const QString pin = ::Updates::pinKey(offer.have.key);
-        if (watch->pins.isPinned(pin))
-            held++;
-        else if (watch->choices.skips.value(pin) == offer.to.id)
-            skipped++;
-        else if (pack && offer.have.origin == QLatin1String("pack"))
-            packSet++;
-    }
+    const ::Updates::Tally counts = tallyFor(instanceId);
     out.insert(QStringLiteral("state"), watch->state);
     out.insert(QStringLiteral("checkedAt"), static_cast<double>(watch->saved.checkedAt));
     out.insert(QStringLiteral("problem"), watch->problem);
     out.insert(QStringLiteral("problemText"), watch->problem.isEmpty() ? QString() : problemText(watch->problem, watch->problemSite));
     out.insert(QStringLiteral("retryAt"), static_cast<double>(watch->retryAt));
-    out.insert(QStringLiteral("count"), countFor(instanceId));
-    out.insert(QStringLiteral("held"), held);
-    out.insert(QStringLiteral("skipped"), skipped);
-    out.insert(QStringLiteral("packSet"), packSet);
+    out.insert(QStringLiteral("count"), static_cast<int>(counts.counted.size()));
+    out.insert(QStringLiteral("held"), counts.held);
+    out.insert(QStringLiteral("skipped"), counts.skipped);
+    out.insert(QStringLiteral("packSet"), counts.packSet);
     out.insert(QStringLiteral("tracked"), static_cast<int>(watch->haves.size()));
     out.insert(QStringLiteral("untracked"), watch->untracked);
     out.insert(QStringLiteral("cached"), watch->cached);
@@ -470,21 +449,7 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
 
 QHash<QString, QString> UpdatesBackend::rowVersions(const QString& instanceId) const
 {
-    QHash<QString, QString> out;
-    const Watch* watch = watchOf(instanceId);
-    if (!watch)
-        return out;
-    const bool pack = packManaged(instanceId);
-    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
-        const QString pin = ::Updates::pinKey(offer.have.key);
-        const bool held = watch->pins.isPinned(pin);
-        if (!held && watch->choices.skips.value(pin) == offer.to.id)
-            continue;
-        if (!held && pack && offer.have.origin == QLatin1String("pack"))
-            continue;
-        out.insert(offer.have.key, offer.to.number);
-    }
-    return out;
+    return tallyFor(instanceId).rowVersions;
 }
 
 QStringList UpdatesBackend::keysRunning(const QString& instanceId) const

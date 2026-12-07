@@ -155,7 +155,7 @@ class UpdatesBackend : public QObject {
     bool packManaged(const QString& instanceId) const;
     void loadChoices(Watch& watch, const QString& instanceId);
     void saveChoices(const QString& instanceId);
-    bool counted(const Watch& watch, const ::Updates::Offer& offer) const;
+    ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;
 
     void schedule();

@@ -179,6 +179,20 @@ struct Choices {
 // Pins and choices are kept by site and project ("modrinth:AANobbMI").
 QString pinKey(const QString& key);
 
+// How the offers of one instance are counted. Every place that shows a number of
+// waiting updates reads it from here, so they cannot disagree.
+struct Tally {
+    // The updates that count: not held, not skipped, not set by the instance's modpack.
+    QStringList counted;
+    int held = 0;
+    int skipped = 0;
+    int packSet = 0;
+    // What a row of the instance's lists says is newer: held ones included (they say what
+    // they are held from), skipped and pack-set ones left out.
+    QHash<QString, QString> rowVersions;
+};
+Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged);
+
 // What taking some of the offered updates would do.
 struct Risk {
     QString kind;  // pack, needsOld, browser, channel, game, loader, withdrawn

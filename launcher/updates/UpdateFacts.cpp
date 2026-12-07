@@ -560,6 +560,31 @@ QString pinKey(const QString& key)
                                                                       : QStringLiteral("modrinth:") + key;
 }
 
+Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged)
+{
+    Tally out;
+    for (const Offer& offer : offers) {
+        const QString pin = pinKey(offer.have.key);
+        if (pinned && pinned(pin)) {
+            out.held++;
+            out.rowVersions.insert(offer.have.key, offer.to.number);
+            continue;
+        }
+        if (choices.skips.value(pin) == offer.to.id) {
+            out.skipped++;
+            continue;
+        }
+        if (packManaged && offer.have.origin == QLatin1String("pack")) {
+            out.packSet++;
+            continue;
+        }
+        out.counted.append(offer.have.key);
+        out.rowVersions.insert(offer.have.key, offer.to.number);
+    }
+    out.counted.sort();
+    return out;
+}
+
 Plan plan(const PlanInput& input)
 {
     Plan out;
