@@ -144,8 +144,9 @@ Joints Joints::mix(const Joints& a, const Joints& b, float t)
     out.stoop = lerp(a.stoop, b.stoop, t);
     out.drop = lerp(a.drop, b.drop, t);
     out.legsBack = lerp(a.legsBack, b.legsBack, t);
-    out.capeLift = lerp(a.capeLift, b.capeLift, t);
-    out.buoyancy = lerp(a.buoyancy, b.buoyancy, t);
+    out.speed = lerp(a.speed, b.speed, t);
+    out.bob = a.bob + (b.bob - a.bob) * t;
+    out.crouch = lerp(a.crouch, b.crouch, t);
     out.wings = lerp(a.wings, b.wings, t);
     out.tall = lerp(a.tall, b.tall, t);
     out.wide = lerp(a.wide, b.wide, t);
@@ -174,7 +175,6 @@ Joints evaluate(Pose pose, float t)
             shiftWeight(j, t);
             j.head = { std::sin(t * 0.83f) * 1.5f, std::sin(t * 0.41f) * 3.0f, 0 };
             j.body.setY(std::sin(t * 0.41f - 0.7f) * 1.8f);
-            j.capeLift = 1.5f * std::sin(t * 1.9f - 1.4f);
             break;
 
         case Pose::Walk: {
@@ -185,7 +185,9 @@ Joints evaluate(Pose pose, float t)
             j.body.setY(std::sin(phase) * 3.5f);
             j.head.setY(-std::sin(phase) * 2.0f);
             j.lean = 2.0f;
-            j.capeLift = 13.0f + std::cos(phase * 2) * 2.5f;
+            // The game's walking speed, 4.317 blocks a second.
+            j.speed = 4.317f;
+            j.bob = { std::sin(phase * 2), std::cos(phase * 2) };
             break;
         }
 
@@ -198,7 +200,9 @@ Joints evaluate(Pose pose, float t)
             j.body.setY(std::sin(phase) * 6.0f);
             j.head = { -5.0f, -std::sin(phase) * 3.5f, 0 };
             j.lean = 9.0f;
-            j.capeLift = 50.0f + std::cos(phase * 2) * 6.0f;
+            // And its sprint, 5.612.
+            j.speed = 5.612f;
+            j.bob = { std::sin(phase * 2), std::cos(phase * 2) };
             j.wide = 22.0f;
             break;
         }
@@ -209,7 +213,6 @@ Joints evaluate(Pose pose, float t)
             j.rightArm = { -8.0f, 0, -(148.0f + std::sin(t * 8.5f) * 17.0f) };
             j.head = { -2.0f, std::sin(t * 0.5f) * 2.0f, 5.0f };
             j.body.setZ(1.4f);
-            j.capeLift = 1.5f * std::sin(t * 1.9f - 1.4f);
             j.wide = 23.0f;
             break;
 
@@ -221,7 +224,6 @@ Joints evaluate(Pose pose, float t)
             j.body.setY(linger(phase - 0.55f) * 15.0f);
             j.rightArm.setX(linger(phase - 0.55f) * 6.0f);
             j.leftArm.setX(-linger(phase - 0.55f) * 6.0f);
-            j.capeLift = 2.0f;
             break;
         }
 
@@ -234,7 +236,7 @@ Joints evaluate(Pose pose, float t)
             j.rightArm.setX(j.rightArm.x() - 23.0f);
             j.leftArm.setX(j.leftArm.x() - 23.0f);
             j.head = { 4.0f + std::sin(t * 0.7f) * 2.0f, std::sin(t * 0.45f) * 14.0f, 0 };
-            j.capeLift = 3.0f;
+            j.crouch = 1.0f;
             j.tall = 35.0f;
             j.mid = 15.0f;
             break;
@@ -247,7 +249,6 @@ Joints evaluate(Pose pose, float t)
             j.rightArm.setX(j.rightArm.x() - 34.0f);
             j.leftArm.setX(j.leftArm.x() - 34.0f);
             j.head = { -4.0f + std::sin(t * 0.6f) * 2.5f, std::sin(t * 0.37f) * 12.0f, 0 };
-            j.capeLift = -4.0f;
             j.tall = 31.0f;
             j.wide = 24.0f;
             j.mid = 10.5f;
@@ -263,9 +264,6 @@ Joints evaluate(Pose pose, float t)
             j.leftLeg.setX(-17.0f * std::sin(phase * 1.5f));
             j.body.setZ(std::sin(phase) * 5.0f);
             j.head = { -58.0f, 0, -std::sin(phase) * 4.0f };
-            // Under water the cape loses most of its weight and trails out behind in the stroke.
-            j.capeLift = 35.0f + std::sin(phase) * 6.0f;
-            j.buoyancy = 0.85f;
             j.tall = 30.0f;
             j.wide = 30.0f;
             j.mid = 16.5f;
@@ -282,7 +280,6 @@ Joints evaluate(Pose pose, float t)
             j.rightLeg.setX(std::sin(t * 2.1f) * 3.0f + 4.0f);
             j.leftLeg.setX(-std::sin(t * 2.1f) * 3.0f + 4.0f);
             j.head = { -52.0f, std::sin(t * 0.5f) * 8.0f, 0 };
-            j.capeLift = 4.0f;
             j.tall = 34.0f;
             j.wide = 62.0f;
             j.mid = 18.0f;
@@ -330,8 +327,9 @@ Rig buildRig(const RigInput& in)
     rig.parts[RightLeg] = hinge(root, joint(RightLeg, in.slim) + back, j.rightLeg);
     rig.parts[LeftLeg] = hinge(root, joint(LeftLeg, in.slim) + back, j.leftLeg);
     rig.shoulders = rig.parts[Body];
+    rig.hunch = j.lean + j.stoop;
 
-    // The cape is cloth and is built in the figure's own space, so its matrix does nothing.
+    // The cape is laid out in the figure's own space, so its matrix does nothing.
     rig.parts[Cape] = QMatrix4x4();
 
     // Folded, the wings hang down the back in a narrow V, the way the game holds them. Spread, they reach out level.

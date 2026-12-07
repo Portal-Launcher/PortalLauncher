@@ -17,7 +17,7 @@
 
 #include "SkinStills.h"
 
-#include "SkinCloth.h"
+#include "SkinCape.h"
 #include "SkinFrame.h"
 #include "SkinGpu.h"
 #include "SkinImage.h"
@@ -597,13 +597,11 @@ class StillRenderer : public QQuickRhiItemRenderer {
             frame.shadowColor = spec.shadowColor;
             frame.rimColor = spec.rimColor;
             if (frame.cape) {
-                SkinKit::Cloth cloth;
-                SkinKit::Cloth::Input still;
+                SkinKit::CapeInput still;
                 still.rig = rig;
-                // The resting drape is worked out once for a standing figure and kept, so a shelf of cards pays for it once.
-                cloth.reset(still);
-                SkinKit::buildCape(cloth.points(), frame.cloth);
+                SkinKit::buildCape(SkinKit::StageCape::rest(still), frame.capeMesh);
             }
+
         }
 
         SkinUploads uploads;

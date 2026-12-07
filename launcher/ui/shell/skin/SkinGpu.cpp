@@ -17,7 +17,7 @@
 
 #include "SkinGpu.h"
 
-#include "SkinCloth.h"
+#include "SkinCape.h"
 
 #include <QFile>
 
@@ -319,7 +319,7 @@ void SkinPainter::release()
         look = Dressed();
     for (auto& texture : m_capeTexture)
         texture.reset();
-    m_cloth.reset();
+    m_capeMesh.reset();
     m_wings.reset();
     m_mapTarget.reset();
     m_mapPass.reset();
@@ -353,8 +353,8 @@ void SkinPainter::create(QRhi* rhi, QRhiCommandBuffer* cb)
     QImage nothing(1, 1, QImage::Format_RGBA8888_Premultiplied);
     nothing.fill(Qt::transparent);
     batch->uploadTexture(m_blankMap.get(), nothing);
-    m_cloth.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, SkinKit::CapeVertices * sizeof(SkinKit::Vertex)));
-    m_cloth->create();
+    m_capeMesh.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, SkinKit::CapeVertices * sizeof(SkinKit::Vertex)));
+    m_capeMesh->create();
     m_wings.reset(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, 2 * SkinKit::WingVertices * sizeof(SkinKit::Vertex)));
     m_wings->create();
 
@@ -612,9 +612,9 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
     if (both)
         writeUniforms(batch, frame, leaving, -1.0f, map);
 
-    const bool cloth = frame.figure && frame.cape && int(frame.cloth.size()) == SkinKit::CapeVertices;
-    if (cloth)
-        batch->updateDynamicBuffer(m_cloth.get(), 0, quint32(frame.cloth.size() * sizeof(SkinKit::Vertex)), frame.cloth.data());
+    const bool cape = frame.figure && frame.cape && int(frame.capeMesh.size()) == SkinKit::CapeVertices;
+    if (cape)
+        batch->updateDynamicBuffer(m_capeMesh.get(), 0, quint32(frame.capeMesh.size() * sizeof(SkinKit::Vertex)), frame.capeMesh.data());
 
     const bool wings = frame.figure && frame.elytra && int(frame.wings.size()) == 2 * SkinKit::WingVertices;
     if (wings)
@@ -646,9 +646,9 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
                     cb->draw(range.solidCount, 1, range.solidFirst);
             }
         }
-        if (cloth || wings) {
+        if (cape || wings) {
             cb->setShaderResources(front.capeBindings[m_capeFront].get());
-            const QRhiCommandBuffer::VertexInput input(wings ? m_wings.get() : m_cloth.get(), 0);
+            const QRhiCommandBuffer::VertexInput input(wings ? m_wings.get() : m_capeMesh.get(), 0);
             cb->setVertexInput(0, 1, &input);
             cb->draw(wings ? 2 * SkinKit::WingVertices : SkinKit::CapeVertices, 1, 0);
         }
@@ -698,9 +698,9 @@ void SkinPainter::draw(QRhiCommandBuffer* cb, QRhiRenderTarget* target, const Sk
 
     // Everything that can be see-through goes last: cape or wings, then the glass of the outer layer.
     cb->setGraphicsPipeline(m_pipelines->blended.get());
-    if (cloth || wings) {
+    if (cape || wings) {
         cb->setShaderResources(front.capeBindings[m_capeFront].get());
-        const QRhiCommandBuffer::VertexInput input(wings ? m_wings.get() : m_cloth.get(), 0);
+        const QRhiCommandBuffer::VertexInput input(wings ? m_wings.get() : m_capeMesh.get(), 0);
         cb->setVertexInput(0, 1, &input);
         cb->draw(wings ? 2 * SkinKit::WingVertices : SkinKit::CapeVertices, 1, 0);
     }
