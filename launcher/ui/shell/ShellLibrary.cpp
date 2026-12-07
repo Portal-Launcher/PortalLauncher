@@ -1091,8 +1091,10 @@ void Library::create(const QVariantMap& spec)
         const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
         if (blocked > 0)
-            emit createFailed(tr("This pack needs %n file(s) that CurseForge only gives out on its own site. Install the pack from Discover, "
-                                 "which walks you through them.", nullptr, blocked));
+            emit createFailed(blocked == 1 ? tr("This pack needs a file that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                                "which walks you through it.")
+                                           : tr("This pack needs %1 files that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                                "which walks you through them.").arg(blocked));
         else
             emit createFailed(reason);
     });
@@ -1100,8 +1102,10 @@ void Library::create(const QVariantMap& spec)
         const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
         if (blocked > 0)
-            emit createFailed(tr("This pack needs %n file(s) that CurseForge only gives out on its own site. Install the pack from Discover, "
-                                 "which walks you through them.", nullptr, blocked));
+            emit createFailed(blocked == 1 ? tr("This pack needs a file that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                                "which walks you through it.")
+                                           : tr("This pack needs %1 files that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                                "which walks you through them.").arg(blocked));
         else
             emit createFailed(tr("Creating the instance was cancelled."));
     });

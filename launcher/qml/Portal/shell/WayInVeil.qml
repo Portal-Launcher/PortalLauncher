@@ -12,7 +12,13 @@ Item {
     // Kept while it fades, so the words do not go blank on the way out.
     property var said: ({})
 
-    onSeenChanged: if (shown) said = seen
+    // Read from seen itself: `shown` may not have caught up yet when this runs.
+    onSeenChanged: {
+        if (seen.kind !== undefined && seen.kind.length > 0) {
+            said = seen
+            arrive.restart()
+        }
+    }
 
     readonly property string kindWords: {
         switch (said.kind) {
@@ -88,7 +94,6 @@ Item {
     }
 
     // Arriving: the words rise into place as the veil comes up.
-    onShownChanged: if (shown) arrive.restart()
     NumberAnimation {
         id: arrive
         target: lift

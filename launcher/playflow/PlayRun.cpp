@@ -220,7 +220,7 @@ void PlayRun::runShared()
                                                       "them if you trust whoever shares this pack.")
                                                        .arg(files.size());
         ask(QStringLiteral("unverified"), files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size()),
-            changes.isEmpty() ? detail : detail + QLatin1Char(' ') + QCoreApplication::translate("PlayFlow", "It changes %n thing(s) in all.", nullptr, static_cast<int>(changes.size())),
+            changes.size() < 2 ? detail : detail + QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(changes.size()),
             files, choices, [this, was, reply](const QString& key) {
                 setPhase(was);
                 emit stage(tr("Updating the shared pack"), -1);
@@ -290,17 +290,26 @@ void PlayRun::runStart()
         return finish(QStringLiteral("failed"), why.isEmpty() ? tr("The launcher could not start this instance.") : why, fixForReason(why));
     m_game = controller;
     emit gameStarting(controller);
-    connect(controller, &Task::finished, this, [this, controller] {
+    // Not `finished`: the launcher drops the controller in its own slot on that signal, which
+    // can come first and leave nobody to hear the rest. These three always come before it.
+    connect(controller, &Task::aborted, this, [this] {
+        if (!m_over)
+            finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
+    });
+    connect(controller, &Task::failed, this, [this](QString reason) {
         if (m_over)
             return;
-        if (m_cancelled || controller->getState() == Task::State::AbortedByUser)
+        if (m_cancelled)
             return finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
-        if (controller->getState() == Task::State::Failed && !m_up) {
-            const QString reason = controller->failReason().trimmed();
-            return finish(QStringLiteral("failed"), reason, fixForReason(reason));
-        }
-        // Up and closed, or crashed after it was up: the instance page tells that story.
-        finish(QStringLiteral("closed"));
+        // Up and then crashed: the instance page tells that story.
+        if (m_up)
+            return finish(QStringLiteral("closed"));
+        reason = reason.trimmed();
+        finish(QStringLiteral("failed"), reason, fixForReason(reason));
+    });
+    connect(controller, &Task::succeeded, this, [this] {
+        if (!m_over)
+            finish(m_cancelled && !m_up ? QStringLiteral("cancelled") : QStringLiteral("closed"));
     });
 }
 

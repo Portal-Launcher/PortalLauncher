@@ -439,6 +439,23 @@ class PlayFlowTest : public QObject {
         delete rig.game;
     }
 
+    // The launcher drops its controller in a slot on `finished` that was connected first.
+    void aFailureIsHeardEvenWhenTheControllerIsDroppedOnFinished()
+    {
+        Rig rig;
+        auto* game = new HandTask;
+        rig.game = game;
+        QObject owner;
+        QObject::connect(game, &Task::finished, &owner, [game] { delete game; });
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        game->fail(QStringLiteral("Could not start java!"));
+        QCOMPARE(ended.count(), 1);
+        QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
+        QCOMPARE(ended.at(0).at(2).toString(), QStringLiteral("java"));
+    }
+
     void aCrashAfterTheGameWasUpIsNotDidntStart()
     {
         Rig rig;
