@@ -1070,6 +1070,8 @@ Item {
         case "warm": warmPages = c.on; break
         case "rest": App.rest(); break
         case "built": return JSON.stringify(visited)
+        // Builds a page out of sight the way the warm-up does, to see what each one costs.
+        case "ask": ask(c.page); break
         case "prop": {
             const name = page
             pages.whenReady(name, item => { item[c.name] = c.value })
