@@ -332,11 +332,26 @@ def make(fixture, big=0):
 
     # ---- Fabulously Optimized: made from a pack ----
     pack_pid = modrinth_project("fabulously-optimized", "Fabulously Optimized", "robotkoer", ptype="modpack")
-    old_pack, _ = modrinth_version(pack_pid, "6.2.0", "Fabulously.Optimized-6.2.0.mrpack", b"PK\x05\x06" + b"\x00" * 18, age_days=50)
-    modrinth_version(pack_pid, "6.3.0", "Fabulously.Optimized-6.3.0.mrpack", b"PK\x05\x06" + b"\x00" * 18, age_days=3,
+    def mrpack(version, slugs):
+        # A pack whose mods ride along as overrides: nothing in it is fetched from anywhere else.
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("modrinth.index.json", json.dumps({"formatVersion": 1, "game": "minecraft", "versionId": version, "name": "Fabulously Optimized",
+                                                          "files": [], "dependencies": {"minecraft": "1.21.1", "fabric-loader": "0.16.9"}}, indent=1))
+            for slug in slugs:
+                name, _, author, old, new, extra, pid = by_slug[slug]
+                number = new if (version == "6.3.0" and new) else old
+                z.writestr(f"overrides/mods/{slug}-fabric-{number}.jar", mod_jar(slug, name, number, author, 2000, seed=7))
+        return buf.getvalue()
+
+    old_pack, _ = modrinth_version(pack_pid, "6.2.0", "Fabulously.Optimized-6.2.0.mrpack", mrpack("6.2.0", PACK_MODS), age_days=50)
+    modrinth_version(pack_pid, "6.3.0", "Fabulously.Optimized-6.3.0.mrpack", mrpack("6.3.0", [s for s in PACK_MODS if s != "indium"]), age_days=3,
                      changelog="## 6.3.0\n\n- Updated Sodium and Lithium\n- Added More Culling\n- Removed Indium, which Sodium no longer needs")
     pack_cfg = (f"ManagedPack=true\nManagedPackType=modrinth\nManagedPackID={pack_pid}\nManagedPackName=Fabulously Optimized\n"
-                f"ManagedPackVersionID={old_pack}\nManagedPackVersionName=6.2.0\n")
+                f"ManagedPackVersionID={old_pack}\nManagedPackVersionName=6.2.0\nManagedPackUpdateOnLaunch=true\n")
+    # Play asks about a waiting pack update only where the launcher is told to.
+    with open(os.path.join(fixture, "prismlauncher.cfg"), "a", encoding="utf-8") as f:
+        f.write("ManagedPackUpdateOnLaunch=true\n")
     pack_mods = os.path.join(instance("fabulously-optimized", "Fabulously Optimized 6.2.0", "1.21.1", "fabric", pack_cfg, icon="flame", played_hours=30), "mods")
     index_files = []
     for slug in PACK_MODS + ADDED_TO_PACK:

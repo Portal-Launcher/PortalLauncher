@@ -110,6 +110,7 @@ class UpdateRun : public QObject {
     QTimer m_sampler;
     QTimer m_retryTimer;
     QTimer m_downloadsTimer;
+    QTimer m_saveTimer;
     QElapsedTimer m_clock;
     qint64 m_lastBytes = 0;
     qint64 m_lastAt = 0;

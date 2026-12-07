@@ -121,6 +121,9 @@ UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::
         publish();
         pump();
     });
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(1000);
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { m_journal.save(); });
     m_downloadsTimer.setInterval(2000);
     connect(&m_downloadsTimer, &QTimer::timeout, this, [this] {
         if (Discover* discover = Discover::active())
@@ -349,7 +352,9 @@ void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
         item.state = QStringLiteral("staged");
         item.received = std::max(item.received, build.size);
         step.state = QStringLiteral("staged");
-        m_journal.save();
+        // Written down at most once a second while files come in: a run of fifty is not fifty writes.
+        if (!m_saveTimer.isActive())
+            m_saveTimer.start();
     } else {
         QFile::remove(step.staged);
         item.state = QStringLiteral("failed");
@@ -530,6 +535,8 @@ void UpdateRun::swap()
         publish();
         return;
     }
+    m_saveTimer.stop();
+    m_journal.save();
     m_swapping = true;
     for (int at = 0; at < m_items.size(); at++) {
         if (m_items.at(at).state == QLatin1String("staged"))
@@ -591,6 +598,7 @@ void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Update
 void UpdateRun::end()
 {
     m_ended = true;
+    m_saveTimer.stop();
     m_sampler.stop();
     m_retryTimer.stop();
     m_downloadsTimer.stop();
