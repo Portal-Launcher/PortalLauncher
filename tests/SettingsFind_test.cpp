@@ -1,0 +1,372 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
+#include <QFile>
+#include <QSet>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "portalsettings/SettingsCatalog.h"
+#include "portalsettings/SettingsChecks.h"
+#include "portalsettings/SettingsSearch.h"
+
+using namespace PortalSettings;
+
+namespace {
+
+// The panes the page lists, read from the tree, so the tests see what a person sees.
+const QStringList kPanes = { "SettingsPaneGeneral.qml", "SettingsPaneAppearance.qml", "SettingsPaneMinecraft.qml", "SettingsPanePerformance.qml",
+                             "SettingsPaneMods.qml",    "SettingsPaneFolders.qml",    "SettingsPaneNetwork.qml",   "SettingsPaneAccounts.qml",
+                             "SettingsPaneSync.qml",    "SettingsPaneStorage.qml",    "SettingsPanePrivacy.qml",   "SettingsPaneShortcuts.qml",
+                             "SettingsPaneAbout.qml" };
+
+struct Found {
+    QString pane;
+    SearchRow row;
+};
+
+QList<Found> everyRow()
+{
+    QList<Found> out;
+    for (const QString& pane : kPanes) {
+        QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath(pane));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll())))
+            out.append({ pane, row });
+    }
+    return out;
+}
+
+QStringList labelsFor(const QList<Found>& rows, const QString& query)
+{
+    const QStringList words = searchWords(query);
+    QStringList out;
+    for (const Found& found : rows) {
+        if (matchesAll(found.row.hay(), words))
+            out.append(found.row.label);
+    }
+    return out;
+}
+
+}  // namespace
+
+class SettingsFindTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    // ---- How a query is read
+
+    void littleWordsAndPluralsGo_data()
+    {
+        QTest::addColumn<QString>("query");
+        QTest::addColumn<QStringList>("words");
+        QTest::newRow("a sentence") << "where are my instances" << QStringList{ "instance" };
+        QTest::newRow("a wish") << "more memory" << QStringList{ "memory" };
+        QTest::newRow("a verb") << "change java" << QStringList{ "java" };
+        QTest::newRow("turning off") << "turn off update checks" << QStringList{ "update", "check" };
+        QTest::newRow("one word") << "Proxy" << QStringList{ "proxy" };
+        QTest::newRow("punctuation") << "proxy?" << QStringList{ "proxy" };
+        QTest::newRow("a word said twice") << "java javas" << QStringList{ "java" };
+        QTest::newRow("libraries") << "libraries" << QStringList{ "librar" };
+        QTest::newRow("downloading") << "downloading" << QStringList{ "download" };
+        QTest::newRow("only little words keep them") << "off" << QStringList{ "off" };
+        QTest::newRow("nothing") << "   " << QStringList{};
+        QTest::newRow("not a plural") << "glass" << QStringList{ "glass" };
+    }
+
+    void littleWordsAndPluralsGo()
+    {
+        QFETCH(QString, query);
+        QTEST(searchWords(query), "words");
+    }
+
+    void everyWordHasToBeThere()
+    {
+        QVERIFY(matchesAll("memory for the game", { "memory", "game" }));
+        QVERIFY(!matchesAll("memory for the game", { "memory", "java" }));
+        QVERIFY(matchesAll("anything", {}));
+    }
+
+    // ---- What a pane file says about its rows
+
+    void readsARowAndItsGroup()
+    {
+        const QString source = QStringLiteral(
+            "SettingsSection {\n"
+            "    SettingsGroup {\n"
+            "        title: qsTr(\"Updates\")\n"
+            "        SettingRow {\n"
+            "            label: phase === \"available\" ? qsTr(\"Portal %1 is available\").arg(v)\n"
+            "                 : qsTr(\"Check for updates\")\n"
+            "            description: phase === \"x\" ? qsTr(\"One way.\")\n"
+            "                       : qsTr(\"The other way.\")\n"
+            "            keywords: \"update version\"\n"
+            "            advanced: true\n"
+            "            settingKeys: [\"a\", \"b\"]\n"
+            "            notes: SettingsNote {\n"
+            "                text: qsTr(\"Not the row's words\")\n"
+            "                label: qsTr(\"Not the row's label\")\n"
+            "            }\n"
+            "        }\n"
+            "        Repeater {\n"
+            "            SettingRow { label: modelData.path }\n"
+            "        }\n"
+            "        SettingsToggleRow {\n"
+            "            label: qsTr(\"Second\") // a { in a comment\n"
+            "            settingKey: \"c\"\n"
+            "        }\n"
+            "    }\n"
+            "}\n");
+        const QList<SearchRow> rows = paneRows(source);
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows.at(0).label, QStringLiteral("Check for updates"));
+        QCOMPARE(rows.at(0).group, QStringLiteral("Updates"));
+        QVERIFY(rows.at(0).description.contains("One way."));
+        QVERIFY(rows.at(0).description.contains("The other way."));
+        QVERIFY(!rows.at(0).description.contains("Not the row"));
+        QCOMPARE(rows.at(0).keywords, QStringLiteral("update version"));
+        QVERIFY(rows.at(0).advanced);
+        QCOMPARE(rows.at(0).keys, (QStringList{ "a", "b" }));
+        QCOMPARE(rows.at(1).label, QStringLiteral("Second"));
+        QCOMPARE(rows.at(1).keys, QStringList{ "c" });
+        QVERIFY(!rows.at(1).advanced);
+    }
+
+    // ---- The real panes
+
+    void thePanesAreThere()
+    {
+        const QList<Found> rows = everyRow();
+        QVERIFY2(rows.size() > 100, qPrintable(QString::number(rows.size())));
+        QSet<QString> panes;
+        for (const Found& found : rows)
+            panes.insert(found.pane);
+        // Every pane but the two that hold lists rather than rows.
+        for (const QString& pane : kPanes) {
+            if (pane != QLatin1String("SettingsPaneShortcuts.qml") && pane != QLatin1String("SettingsPaneSync.qml"))
+                QVERIFY2(panes.contains(pane), qPrintable(pane));
+        }
+    }
+
+    // Every row comes up when its own name is typed.
+    void everyRowIsFoundByItsName()
+    {
+        for (const Found& found : everyRow()) {
+            const QStringList words = searchWords(found.row.label);
+            QVERIFY2(matchesAll(found.row.hay(), words), qPrintable(found.pane + ": " + found.row.label));
+        }
+    }
+
+    // What people type, and the row they mean.
+    void findsWhatPeopleAskFor_data()
+    {
+        QTest::addColumn<QString>("query");
+        QTest::addColumn<QString>("row");
+        QTest::newRow("more memory") << "more memory" << "Memory for the game";
+        QTest::newRow("ram") << "ram" << "Memory for the game";
+        QTest::newRow("give it more ram") << "give it more ram" << "Memory for the game";
+        QTest::newRow("change java") << "change java" << "Use this Java instead";
+        QTest::newRow("java version") << "java version" << "Get another Java";
+        QTest::newRow("where are my instances") << "where are my instances" << "Add a folder";
+        QTest::newRow("instance folder") << "instance folder" << "Add a folder";
+        QTest::newRow("second drive") << "second drive" << "Add a folder";
+        QTest::newRow("turn off update checks") << "turn off update checks" << "Check for updates by itself";
+        QTest::newRow("automatic updates") << "automatic updates" << "Check for updates by itself";
+        QTest::newRow("how often updates") << "how often update" << "How often to look";
+        QTest::newRow("proxy") << "proxy" << "Proxy";
+        QTest::newRow("proxy password") << "proxy password" << "Proxy sign-in";
+        QTest::newRow("socks") << "socks" << "Proxy";
+        QTest::newRow("dark mode") << "dark mode" << "Theme";
+        QTest::newRow("bigger text") << "font size" << "Interface size";
+        QTest::newRow("title bar") << "title bar" << "Use Windows' own title bar";
+        QTest::newRow("date format") << "date format" << "Dates and numbers the way Windows writes them";
+        QTest::newRow("language") << "language" << "Language";
+        QTest::newRow("fullscreen") << "fullscreen" << "Start the game";
+        QTest::newRow("resolution") << "resolution" << "Window size";
+        QTest::newRow("console") << "console" << "Show the game log window";
+        QTest::newRow("jvm args") << "jvm args" << "Java arguments";
+        QTest::newRow("aikar flags") << "aikar" << "Steadier frames";
+        QTest::newRow("wrapper") << "wrapper" << "Wrapper";
+        QTest::newRow("env vars") << "environment variables" << "Variables set for the game";
+        QTest::newRow("mods folder") << "mods folder" << "Mods folder";
+        QTest::newRow("blocked mods") << "blocked mods" << "Look for them on Modrinth first";
+        QTest::newRow("dependencies") << "dependencies" << "Install what a mod needs";
+        QTest::newRow("modpack updates") << "modpack update" << "Look for modpack updates";
+        QTest::newRow("timeout") << "timeout" << "Wait for a server";
+        QTest::newRow("parallel downloads") << "parallel downloads" << "Downloads at once";
+        QTest::newRow("curseforge key") << "curseforge key" << "CurseForge API key";
+        QTest::newRow("discord") << "discord" << "Show on Discord that I am playing";
+        QTest::newRow("play time") << "play time" << "Keep track of play time";
+        QTest::newRow("close launcher") << "close launcher" << "Close Portal when the game starts";
+        QTest::newRow("json editor") << "json editor" << "Editor for component files";
+        QTest::newRow("glfw") << "glfw" << "Use the system's GLFW";
+        QTest::newRow("animations") << "animations" << "Reduce motion";
+    }
+
+    void findsWhatPeopleAskFor()
+    {
+        QFETCH(QString, query);
+        QFETCH(QString, row);
+        const QStringList hits = labelsFor(everyRow(), query);
+        QVERIFY2(hits.contains(row), qPrintable(QStringLiteral("\"%1\" found: %2").arg(query, hits.join(QStringLiteral(" | ")))));
+    }
+
+    // Every setting in the table has a row that binds it, so nothing the table carries is
+    // left without a place on the page.
+    void everySettingHasARow()
+    {
+        QSet<QString> bound;
+        for (const Found& found : everyRow()) {
+            for (const QString& key : found.row.keys)
+                bound.insert(key);
+        }
+        for (const CatalogEntry& entry : launcherCatalog())
+            QVERIFY2(bound.contains(QString::fromLatin1(entry.key)), entry.key);
+    }
+
+    // ---- The settings ported this round: read, write, check, reset
+
+    void systemLocaleReadsAndWrites()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "systemLocale");
+        QVERIFY(entry);
+        QCOMPARE(QString::fromLatin1(entry->id), QStringLiteral("UseSystemLocale"));
+        QCOMPARE(toPage(*entry, true).toBool(), true);
+        QCOMPARE(toStored(*entry, false).toBool(), false);
+        // Reset is the launcher's default put back through the same path.
+        QCOMPARE(toStored(*entry, toPage(*entry, false)).toBool(), false);
+    }
+
+    void titleBarIsTheOtherWayRound()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "systemTitleBar");
+        QVERIFY(entry);
+        QCOMPARE(QString::fromLatin1(entry->id), QStringLiteral("ShellCustomTitleBar"));
+        // The launcher keeps "Portal draws its own"; the row says "Windows draws it".
+        QCOMPARE(toPage(*entry, true).toBool(), false);
+        QCOMPARE(toStored(*entry, true).toBool(), false);
+        QCOMPARE(toStored(*entry, toPage(*entry, true)).toBool(), true);
+    }
+
+    void modsFolderIsOneLine()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "modsDir");
+        QVERIFY(entry);
+        QCOMPARE(QString::fromLatin1(entry->id), QStringLiteral("CentralModsDir"));
+        QCOMPARE(toStored(*entry, "  D:\\mods\n").toString(), QStringLiteral("D:\\mods"));
+        QCOMPARE(toPage(*entry, "mods").toString(), QStringLiteral("mods"));
+    }
+
+    void logUploadAddressMustBeOne()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "logUploadUrl");
+        QVERIFY(entry);
+        QCOMPARE(toStored(*entry, "https://paste.example.org/api").toString(), QStringLiteral("https://paste.example.org/api"));
+        QCOMPARE(toStored(*entry, "http://localhost:8080").toString(), QStringLiteral("http://localhost:8080"));
+        // Kept as typed: the paste services add their own paths to it.
+        QCOMPARE(toStored(*entry, " https://a.example/x ").toString(), QStringLiteral("https://a.example/x"));
+        QVERIFY(!toStored(*entry, "paste.example.org").isValid());
+        QVERIFY(!toStored(*entry, "ftp://paste.example.org").isValid());
+        QVERIFY(!toStored(*entry, "https://two words").isValid());
+        // Empty is the service's own address again.
+        QCOMPARE(toStored(*entry, "").toString(), QString());
+    }
+
+    void microsoftIdMustBeOne()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "msaClientId");
+        QVERIFY(entry);
+        QCOMPARE(toStored(*entry, "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb").toString(), QStringLiteral("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        // Pasted in capitals, kept the way Microsoft writes it.
+        QCOMPARE(toStored(*entry, " C36A9FB6-4F2A-41FF-90BD-AE7CC92031EB ").toString(), QStringLiteral("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        QVERIFY(!toStored(*entry, "my-app").isValid());
+        // Not version 4.
+        QVERIFY(!toStored(*entry, "c36a9fb6-4f2a-31ff-90bd-ae7cc92031eb").isValid());
+        QCOMPARE(toStored(*entry, "").toString(), QString());
+        QVERIFY(isClientId("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        QVERIFY(isLink("https://x.example"));
+    }
+
+    void instanceCountsTowardTheTotal()
+    {
+        const CatalogEntry* entry = findEntry(instanceCatalog(), "countPlayTime");
+        QVERIFY(entry);
+        QCOMPARE(QString::fromLatin1(entry->id), QStringLiteral("CountGameTime"));
+        // The instance's alone: nothing in the launcher stands behind it.
+        QCOMPARE(QString::fromLatin1(entry->gate), QString());
+        QCOMPARE(toPage(*entry, false).toBool(), false);
+    }
+
+    void updateIntervalStaysInRange()
+    {
+        QCOMPARE(intervalHours(86400), 24);
+        QCOMPARE(intervalHours(3600), 1);
+        QCOMPARE(intervalHours(60), 1);
+        QCOMPARE(intervalHours(86400.0 * 30), 168);
+        // Nothing stored yet reads as the updater's own day.
+        QCOMPARE(intervalHours(0), 24);
+        QCOMPARE(intervalSeconds(6), 21600.0);
+        QCOMPARE(intervalSeconds(0), 3600.0);
+        QCOMPARE(intervalSeconds(1000), 168 * 3600.0);
+    }
+
+    // ---- Paths that cannot work
+
+    void drivesOfPaths()
+    {
+        QCOMPARE(pathDrive("E:\\Games\\instances"), QStringLiteral("E:/"));
+        QCOMPARE(pathDrive("e:/x"), QStringLiteral("E:/"));
+        QCOMPARE(pathDrive("\\\\nas\\games\\mc"), QStringLiteral("//nas/games"));
+        QCOMPARE(pathDrive("instances"), QString());
+    }
+
+    void foldersThatAreNotThere()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile file(dir.filePath("a file"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QCOMPARE(folderState(dir.path()), PathState::Fine);
+        QCOMPARE(folderState(dir.filePath("gone")), PathState::Missing);
+        QCOMPARE(folderState(dir.filePath("a file")), PathState::NotAFolder);
+        // Inside the data folder the launcher makes what it needs.
+        QCOMPARE(folderState("icons"), PathState::Fine);
+        QCOMPARE(folderState(""), PathState::Fine);
+#ifdef Q_OS_WIN
+        // A drive letter that no PC hands out first.
+        QString unused;
+        for (char letter = 'Z'; letter > 'D'; letter--) {
+            if (!QDir(QStringLiteral("%1:/").arg(QChar(letter))).exists()) {
+                unused = QStringLiteral("%1:/Games/instances").arg(QChar(letter));
+                break;
+            }
+        }
+        if (!unused.isEmpty())
+            QCOMPARE(folderState(unused), PathState::DriveGone);
+#endif
+    }
+
+    void programsAndFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile file(dir.filePath("lib.dll"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QCOMPARE(fileState(dir.filePath("lib.dll")), PathState::Fine);
+        QCOMPARE(fileState(dir.filePath("gone.dll")), PathState::Missing);
+        QCOMPARE(fileState(dir.path()), PathState::NotAFile);
+        QCOMPARE(programState(dir.filePath("gone.exe")), PathState::Missing);
+        QCOMPARE(programState("surely-no-program-is-called-this"), PathState::Missing);
+        QCOMPARE(programState(""), PathState::Fine);
+#ifdef Q_OS_WIN
+        QCOMPARE(programState("cmd"), PathState::Fine);
+        QCOMPARE(programState(dir.filePath("lib.dll")), PathState::NotAProgram);
+#endif
+    }
+};
+
+QTEST_GUILESS_MAIN(SettingsFindTest)
+
+#include "SettingsFind_test.moc"

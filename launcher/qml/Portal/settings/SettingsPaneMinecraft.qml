@@ -674,6 +674,7 @@ SettingsSection {
             keywords: "native glfw library workaround wayland"
             store: pane.more
             settingKeys: ["nativeGlfw", "glfwPath"]
+            problemKey: "glfwPath"
             advanced: true
             toggle: glfwSwitch
             defaultText: qsTr("off")
@@ -709,6 +710,7 @@ SettingsSection {
             keywords: "native openal library sound audio workaround"
             store: pane.more
             settingKeys: ["nativeOpenAl", "openAlPath"]
+            problemKey: "openAlPath"
             advanced: true
             toggle: openAlSwitch
             defaultText: qsTr("off")
@@ -744,6 +746,7 @@ SettingsSection {
             keywords: "native sdl library input controller workaround"
             store: pane.more
             settingKeys: ["nativeSdl", "sdlPath"]
+            problemKey: "sdlPath"
             advanced: true
             toggle: sdlSwitch
             defaultText: qsTr("off")

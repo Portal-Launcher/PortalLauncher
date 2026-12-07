@@ -9,12 +9,16 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <utility>
 
 #include "Application.h"
 #include "InstanceSettings.h"
+#include "portalsettings/SettingsChecks.h"
+#include "translations/TranslationsModel.h"
 #include "java/JavaChecker.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/auth/AccountList.h"
@@ -62,7 +66,72 @@ bool onThisPlatform(const CatalogEntry& entry)
 // Rows of the settings page that are advanced and are built by hand, so they are not in the table.
 const QStringList kHandBuiltAdvanced = { QStringLiteral("environment"), QStringLiteral("offlineAccount"), QStringLiteral("javaTest") };
 
+// What the keys that wait for a restart held when this run began. Taken once per process:
+// the window can be made again, the run it belongs to cannot.
+QVariantMap& startValues()
+{
+    static QVariantMap values;
+    return values;
+}
+
+// What a check of a path found, as the row says it.
+QString folderWords(PortalSettings::PathState state, const QString& path)
+{
+    using PortalSettings::PathState;
+    switch (state) {
+        case PathState::DriveGone: {
+            const QString drive = QDir::toNativeSeparators(PortalSettings::pathDrive(path));
+            return drive.startsWith(QLatin1String("\\\\")) ? SettingsMore::tr("%1 does not answer. Is the network drive connected?").arg(drive)
+                                                            : SettingsMore::tr("Drive %1 is not connected. Plug it in, or pick another folder.").arg(drive.left(2));
+        }
+        case PathState::Missing:
+            return SettingsMore::tr("There is no folder here any more. Pick one that exists.");
+        case PathState::NotAFolder:
+            return SettingsMore::tr("That is a file, not a folder.");
+        default:
+            return {};
+    }
+}
+
+QString programWords(PortalSettings::PathState state, const QString& path)
+{
+    using PortalSettings::PathState;
+    switch (state) {
+        case PathState::DriveGone:
+            return SettingsMore::tr("Drive %1 is not connected, so this program cannot start.").arg(QDir::toNativeSeparators(PortalSettings::pathDrive(path)).left(2));
+        case PathState::Missing:
+            return QDir::isRelativePath(path) ? SettingsMore::tr("Windows cannot find a program called %1.").arg(path.trimmed())
+                                              : SettingsMore::tr("There is no program at that path any more.");
+        case PathState::NotAProgram:
+            return SettingsMore::tr("That file is not a program Windows can start.");
+        default:
+            return {};
+    }
+}
+
+QString fileWords(PortalSettings::PathState state, const QString& path)
+{
+    using PortalSettings::PathState;
+    switch (state) {
+        case PathState::DriveGone:
+            return SettingsMore::tr("Drive %1 is not connected.").arg(QDir::toNativeSeparators(PortalSettings::pathDrive(path)).left(2));
+        case PathState::Missing:
+            return SettingsMore::tr("There is no file at that path. The game will not start with it.");
+        case PathState::NotAFile:
+            return SettingsMore::tr("That is a folder. Point to the library file itself.");
+        default:
+            return {};
+    }
+}
+
 }  // namespace
+
+const QStringList& SettingsMore::restartOnly()
+{
+    static const QStringList keys = { QStringLiteral("javaDir"), QStringLiteral("skinsDir"), QStringLiteral("systemTitleBar"),
+                                      QStringLiteral("systemLocale") };
+    return keys;
+}
 
 SettingsMore::SettingsMore(QObject* parent) : QQmlPropertyMap(this, parent)
 {
@@ -90,6 +159,114 @@ SettingsMore::SettingsMore(QObject* parent) : QQmlPropertyMap(this, parent)
         connect(env, &Setting::settingReset, this, &SettingsMore::changed);
     }
     listFixedFonts();
+
+    if (startValues().isEmpty()) {
+        for (const QString& key : restartOnly())
+            startValues().insert(key, value(key));
+    }
+
+    // The paths are looked at a moment after the last change of a burst, off the window's thread:
+    // a drive that was unplugged can keep a question about it waiting for seconds.
+    m_checkTimer = new QTimer(this);
+    m_checkTimer->setSingleShot(true);
+    m_checkTimer->setInterval(150);
+    connect(m_checkTimer, &QTimer::timeout, this, &SettingsMore::checkPaths);
+    connect(this, &SettingsMore::changed, m_checkTimer, qOverload<>(&QTimer::start));
+    for (const char* id : { "JavaPath", "AutomaticJavaSwitch" }) {
+        if (Setting* java = settings->getSetting(QString::fromLatin1(id)).get()) {
+            connect(java, &Setting::SettingChanged, m_checkTimer, qOverload<>(&QTimer::start));
+            connect(java, &Setting::settingReset, m_checkTimer, qOverload<>(&QTimer::start));
+        }
+    }
+    m_checkTimer->start();
+}
+
+QStringList SettingsMore::restartKeys() const
+{
+    QStringList out;
+    for (const QString& key : restartOnly()) {
+        if (startValues().contains(key) && value(key) != startValues().value(key))
+            out.append(key);
+    }
+    return out;
+}
+
+void SettingsMore::checkPaths()
+{
+    if (m_checking) {
+        m_checkAgain = true;
+        return;
+    }
+    m_checking = true;
+
+    struct Ask {
+        QString key;
+        QString path;
+        enum { Folder, Program, File } kind;
+    };
+    QList<Ask> asks;
+    for (const char* key : { "modsDir", "iconsDir", "javaDir", "skinsDir", "downloadsDir" })
+        asks.append({ QString::fromLatin1(key), value(QString::fromLatin1(key)).toString(), Ask::Folder });
+    asks.append({ QStringLiteral("jsonEditor"), value(QStringLiteral("jsonEditor")).toString(), Ask::Program });
+    // A library path only counts while its switch is on.
+    const QList<QPair<const char*, const char*>> libraries = { { "nativeGlfw", "glfwPath" }, { "nativeOpenAl", "openAlPath" }, { "nativeSdl", "sdlPath" } };
+    for (const auto& [toggle, key] : libraries) {
+        if (value(QString::fromLatin1(toggle)).toBool())
+            asks.append({ QString::fromLatin1(key), value(QString::fromLatin1(key)).toString(), Ask::File });
+    }
+    SettingsObject* settings = APPLICATION->settings();
+    if (!settings->get(QStringLiteral("AutomaticJavaSwitch")).toBool())
+        asks.append({ QStringLiteral("javaOverride"), settings->get(QStringLiteral("JavaPath")).toString(), Ask::File });
+
+    QVariantMap found;
+    // Said at once: nothing on disk to ask.
+    const QString proxy = value(QStringLiteral("proxyType")).toString();
+    if ((proxy == QLatin1String("socks5") || proxy == QLatin1String("http")) && value(QStringLiteral("proxyAddress")).toString().trimmed().isEmpty())
+        found.insert(QStringLiteral("proxyAddress"), tr("A proxy needs an address. Until it has one, downloads go out directly."));
+
+    QPointer<SettingsMore> self(this);
+    (void)QtConcurrent::run([self, asks, found] {
+        QVariantMap out = found;
+        for (const Ask& ask : asks) {
+            QString words;
+            if (ask.kind == Ask::Folder) {
+                words = folderWords(PortalSettings::folderState(ask.path), ask.path);
+            } else if (ask.kind == Ask::Program) {
+                words = programWords(PortalSettings::programState(ask.path), ask.path);
+            } else {
+                const PortalSettings::PathState state = PortalSettings::fileState(ask.path);
+                if (ask.key == QLatin1String("javaOverride") && state != PortalSettings::PathState::Fine)
+                    words = state == PortalSettings::PathState::DriveGone ? fileWords(state, ask.path)
+                                                                          : SettingsMore::tr("That Java is no longer on this PC. Pick another, or let Portal manage Java.");
+                else
+                    words = fileWords(state, ask.path);
+            }
+            if (!words.isEmpty())
+                out.insert(ask.key, words);
+        }
+        if (QCoreApplication* app = QCoreApplication::instance()) {
+            QMetaObject::invokeMethod(
+                app,
+                [self, out] {
+                    if (self)
+                        self->pathsChecked(out);
+                },
+                Qt::QueuedConnection);
+        }
+    });
+}
+
+void SettingsMore::pathsChecked(const QVariantMap& problems)
+{
+    m_checking = false;
+    if (std::exchange(m_checkAgain, false)) {
+        checkPaths();
+        return;
+    }
+    if (problems == m_problems)
+        return;
+    m_problems = problems;
+    emit problemsChanged();
 }
 
 void SettingsMore::load(const QString& key)
@@ -124,7 +301,13 @@ void SettingsMore::store(const QString& key, const QVariant& stored)
     const QString id = QString::fromLatin1(entry->id);
     QVariant value = stored;
 
-    if (key == QLatin1String("minMemoryMb")) {
+    if (key == QLatin1String("systemLocale")) {
+        // The same way the classic language page sets it, which also tells Qt the new locale.
+        if (TranslationsModel* translations = APPLICATION->translations()) {
+            translations->setUseSystemLocale(value.toBool());
+            return;
+        }
+    } else if (key == QLatin1String("minMemoryMb")) {
         // The launcher refuses a start whose minimum is above its maximum.
         value = std::min(value.toInt(), settings->get(QStringLiteral("MaxMemAlloc")).toInt());
     } else if (key == QLatin1String("jsonEditor")) {

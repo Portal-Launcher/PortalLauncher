@@ -27,7 +27,11 @@ enum class Kind {
     // A web address: gets its closing slash, and plain http only for this PC itself.
     Url,
     // One of a few stored values, each with a short name for the page ("stored=page;...").
-    Choice
+    Choice,
+    // A web address kept as it is typed, as long as it is one ("https://...").
+    Link,
+    // An application id Microsoft hands out: five groups of hex digits, version 4.
+    ClientId
 };
 enum class Platform { Any, Linux };
 
@@ -68,6 +72,10 @@ QVariant toStored(const CatalogEntry& entry, const QVariant& page);
 
 // "example.org/meta" style addresses the way the launcher wants them.
 QString tidyUrl(const QString& text);
+
+// The same checks the classic API page makes with its validators.
+bool isLink(const QString& text);
+bool isClientId(const QString& text);
 
 // The page's short names for the kinds of mod update on offer, and the list the launcher stores.
 QString updateTypesToPage(const QString& stored);

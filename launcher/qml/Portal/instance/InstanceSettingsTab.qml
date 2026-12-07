@@ -856,6 +856,13 @@ Item {
                     title: qsTr("Keep track of play time")
                     detail: qsTr("Off, the hours played in this instance stop where they are.")
                 }
+                InstanceSettingRow {
+                    key: "countPlayTime"
+                    kind: "toggle"
+                    present: tab.prefs.has("playTime")
+                    title: qsTr("Count toward your total play time")
+                    detail: qsTr("The total under Settings, General adds up every instance that counts. Off for a test or a server instance you leave running.")
+                }
             }
 
             Group {

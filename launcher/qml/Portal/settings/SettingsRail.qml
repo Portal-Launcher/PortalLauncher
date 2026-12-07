@@ -18,13 +18,26 @@ Item {
 
     signal picked(int index)
 
-    readonly property int rowHeight: 34
+    // Shorter in a short window, so every section and the switches under the list still fit.
+    property int rowHeight: 34
 
     // Puts the keyboard on the section list, on the section in view.
     function focusCurrent() {
         const button = entries.itemAt(current)
         if (button && button.enabled)
             button.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    // The nearest section from `index` on, going `step`, that a filter has not emptied.
+    function focusAt(index, step) {
+        for (let i = index; i >= 0 && i < sections.length; i += step) {
+            const button = entries.itemAt(i)
+            if (button && button.enabled) {
+                button.forceActiveFocus(Qt.TabFocusReason)
+                return true
+            }
+        }
+        return false
     }
 
     implicitHeight: sections.length * rowHeight
@@ -86,8 +99,22 @@ Item {
                 // Up and Down walk the list, Enter picks, like Space does.
                 Keys.onReturnPressed: item.click()
                 Keys.onEnterPressed: item.click()
-                Keys.onDownPressed: item.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
-                Keys.onUpPressed: item.nextItemInFocusChain(false).forceActiveFocus(Qt.TabFocusReason)
+                // Up and Down stay in the list. Up from the first section goes back to the search
+                // field above it; Down from the last one stays put.
+                Keys.onDownPressed: rail.focusAt(index + 1, 1)
+                Keys.onUpPressed: {
+                    if (!rail.focusAt(index - 1, -1))
+                        item.nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+                }
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Home) {
+                        rail.focusAt(0, 1)
+                        event.accepted = true
+                    } else if (event.key === Qt.Key_End) {
+                        rail.focusAt(rail.sections.length - 1, -1)
+                        event.accepted = true
+                    }
+                }
 
                 background: Rectangle {
                     anchors.fill: parent
