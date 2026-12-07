@@ -137,7 +137,7 @@ class SkinPainter {
     Dressed m_looks[2];
     int m_front = 0;
     std::unique_ptr<QRhiTexture> m_capeTexture[2];
-    std::unique_ptr<QRhiBuffer> m_cloth;
+    std::unique_ptr<QRhiBuffer> m_capeMesh;
     std::unique_ptr<QRhiBuffer> m_wings;
     int m_capeFront = 0;
     QSize m_capeSize = QSize(64, 32);

@@ -22,6 +22,7 @@
 #include <QMatrix4x4>
 #include <QString>
 #include <QStringList>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <array>
@@ -54,8 +55,12 @@ struct Joints {
     float stoop = 0;     // the torso bent forward from the neck, the way the game crouches
     float drop = 0;      // and lowered by this much
     float legsBack = 0;  // the legs moved back under a stooped torso
-    float capeLift = 0;  // how far back the air the figure moves through would throw a hanging cape, in degrees
-    float buoyancy = 0;  // how much of a cape's weight the water takes, 0 to 1
+    // What the cape needs to know of a pose that plays on the spot: how fast it would carry the figure
+    // forward in blocks a second, where in its stride it is (the sine and cosine of twice the legs' phase,
+    // one bob a step), and how far it crouches, 0 to 1.
+    float speed = 0;
+    QVector2D bob;
+    float crouch = 0;
     float wings = 0;     // elytra, 0 folded to 1 spread
     // What the camera has to fit: height, width, and the height it looks at.
     float tall = 36.5f;
@@ -79,6 +84,8 @@ struct Rig {
     std::array<QMatrix4x4, PartCount> parts;
     // Where the cape hangs from: the body's joint space, whatever the pose did to the torso.
     QMatrix4x4 shoulders;
+    // Degrees the torso is bent forward from the upright figure, by a lean or a crouch's stoop.
+    float hunch = 0;
 };
 
 Rig buildRig(const RigInput& input);

@@ -571,7 +571,7 @@ void SkinView::loadCape()
     const int serial = ++m_capeSerial;
     if (m_capeSource.isEmpty()) {
         m_capeImage = {};
-        m_cloth = SkinKit::Cloth();
+        m_cape = SkinKit::StageCape();
         dressBack();
         refresh();
         return;
@@ -741,12 +741,20 @@ void SkinView::fillFrame(SkinFrame& frame) const
     frame.rimColor = m_rimColor;
     frame.glowColor = m_glowColor;
 
-    frame.cloth.clear();
+    frame.capeMesh.clear();
     frame.wings.clear();
     if (frame.cape && frame.figure) {
-        if (!m_cloth.started())
-            m_cloth.reset(clothInput());
-        SkinKit::buildCape(m_cloth.points(), frame.cloth);
+        if (m_gameCape) {
+            if (!m_game.started()) {
+                m_game.reset(capeInput());
+                m_gamePoints = SkinKit::layCape(capeInput(), m_game.angles(), {}, false);
+            }
+            SkinKit::buildCape(m_gamePoints, frame.capeMesh);
+        } else {
+            if (!m_cape.started())
+                m_cape.reset(capeInput());
+            SkinKit::buildCape(m_cape.points(), frame.capeMesh);
+        }
     }
     if (frame.elytra && frame.figure) {
         const float spread = std::clamp(std::max(m_wings, m_joints.wings), 0.0f, 1.0f);
@@ -773,34 +781,45 @@ void SkinView::takeFrame(SkinFrame& frame, SkinUploads& uploads)
     m_pending = {};
 }
 
-SkinKit::Cloth::Input SkinView::clothInput() const
+SkinKit::CapeInput SkinView::capeInput() const
 {
-    SkinKit::Cloth::Input input;
+    SkinKit::CapeInput input;
     input.rig = m_rig;
-    // The camera going round the figure is, for the cloth, the figure turning in the room.
+    // The camera going round the figure is, for the cape, the figure turning on the spot.
     input.turn = m_yaw + m_flourish;
-    // A figure that has slowed to a stop moves through no air and has no wind in its cape either, so the cloth can come to rest.
-    input.air = std::max(0.0f, m_joints.capeLift) * m_rate;
-    input.buoyancy = m_joints.buoyancy;
-    input.wind = m_paused || !SkinKit::poseMoves(m_pose) ? 0.0f : m_rate;
+    // A figure that has slowed to a stop is going nowhere, and its cape comes to rest.
+    input.speed = m_joints.speed * m_rate;
+    input.bob = m_joints.bob;
+    input.crouch = m_joints.crouch;
     input.floor = m_floor || m_stage || m_shadow;
     return input;
 }
 
-void SkinView::stepCloth(float seconds, bool& busy)
+void SkinView::stepCape(float seconds, bool& busy)
 {
     if (!m_showCape || wingsOut() || m_capeImage.isNull() || !m_figure) {
-        if (m_cloth.started())
-            m_cloth = SkinKit::Cloth();
+        if (m_cape.started())
+            m_cape = SkinKit::StageCape();
+        if (m_game.started())
+            m_game = SkinKit::GameCape();
         return;
     }
     rebuild();
-    // With motion turned down the cape hangs as it comes to rest for the pose, and nothing swings.
-    if (m_paused || !m_cloth.started()) {
-        m_cloth.reset(clothInput());
+    const SkinKit::CapeInput input = capeInput();
+    if (m_gameCape) {
+        if (m_paused || !m_game.started())
+            m_game.reset(input);
+        else
+            busy |= m_game.step(input, seconds);
+        m_gamePoints = SkinKit::layCape(input, m_game.angles(), {}, false);
         return;
     }
-    busy |= m_cloth.step(clothInput(), seconds);
+    // With motion turned down the cape hangs as it rests for the pose, and nothing swings.
+    if (m_paused || !m_cape.started()) {
+        m_cape.reset(input);
+        return;
+    }
+    busy |= m_cape.step(input, seconds);
 }
 
 // The lowest the camera may go. With a floor under the figure the eye stays above it.
@@ -826,6 +845,11 @@ void SkinView::takePhoto(int width, int height, const QString& purpose)
     SkinFrame frame = m_frame;
     SkinKit::placeCamera(frame, camera(QSizeF(pixels), false), QSizeF(pixels));
     fillFrame(frame);
+    // A photo shows the cape as it rests for the pose, not wherever it had swung to a moment before.
+    if (frame.cape && frame.figure && !m_gameCape) {
+        frame.capeMesh.clear();
+        SkinKit::buildCape(SkinKit::StageCape::rest(capeInput()), frame.capeMesh);
+    }
     frame.floor = SkinFrame::NoFloor;
     frame.shadow = false;
     frame.arrival = 1;
@@ -980,7 +1004,7 @@ bool SkinView::tick(float seconds)
         m_wingsWereOut = wingsOut();
         dressBack();
     }
-    stepCloth(seconds, busy);
+    stepCape(seconds, busy);
     m_stale = true;
     return busy;
 }
