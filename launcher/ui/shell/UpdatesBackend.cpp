@@ -670,7 +670,12 @@ void UpdatesBackend::nextInSweep()
 void UpdatesBackend::lookAt(const QString& instanceId, bool forced)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
-    if (!item || !dynamic_cast<MinecraftInstance*>(item->instance())) {
+    // An instance whose files a run is swapping is looked at once the run is over (it asks then).
+    if (!item || !dynamic_cast<MinecraftInstance*>(item->instance()) || runFor(instanceId)) {
+        if (Watch* skipped = m_watches.value(instanceId).get(); skipped && skipped->state == QLatin1String("checking")) {
+            skipped->state = skipped->saved.checkedAt > 0 ? QStringLiteral("ready") : QString();
+            bump();
+        }
         QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
         return;
     }
@@ -1174,8 +1179,11 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
     auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
     if (!instance)
         return nullptr;
-    if (QObject* running = runFor(instanceId))
+    if (QObject* running = runFor(instanceId)) {
+        // One run per instance at a time, so two never swap the same folder; the rest waits for this one.
+        m_app->toast(QStringLiteral("info"), tr("%1 is already updating").arg(item->name()), tr("What else was chosen can be taken once this run is done."));
         return running;
+    }
     Watch& watch = watchFor(instanceId);
     const QStringList chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
     QList<const ::Updates::Offer*> offers;

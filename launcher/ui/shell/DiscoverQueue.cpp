@@ -179,6 +179,13 @@ QObject* Discover::jobFor(const QString& projectId, const QString& instanceId) c
         if (job->projectId() == projectId && (instanceId.isEmpty() || job->instanceId() == instanceId))
             return job;
     }
+    // A run of updates that this project is part of speaks for it while it goes.
+    if (UpdatesBackend* updates = UpdatesBackend::active(); updates && !instanceId.isEmpty()) {
+        const auto content = m_content.constFind(instanceId);
+        const Discovery::Installed* have = content == m_content.constEnd() ? nullptr : installedOf(content.value(), projectId);
+        if (have && updates->keysRunning(instanceId).contains(have->key))
+            return updates->runFor(instanceId);
+    }
     return nullptr;
 }
 
@@ -216,6 +223,15 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     const QString target = type == QLatin1String("modpack") ? QString() : instanceId;
     if (type != QLatin1String("modpack") && !m_library->itemFor(target))
         return nullptr;
+    // Something the instance has, with a newer version waiting: that is a run of updates, swapped whole
+    // and kept for undo, rather than an install over the top of it.
+    if (type != QLatin1String("modpack")) {
+        UpdatesBackend* updates = UpdatesBackend::active();
+        const Discovery::Installed* have = installedOf(contentFor(target), projectId);
+        const QVariantMap offer = updates && have ? updates->offer(target, have->key) : QVariantMap();
+        if (!offer.isEmpty() && (versionId.isEmpty() || versionId == offer.value(QStringLiteral("toId")).toString()))
+            return updates->start(target, { have->key });
+    }
     for (DiscoverJob* job : std::as_const(m_queue)) {
         const bool sameTarget = type == QLatin1String("modpack") ? job->kind() == QLatin1String("install") : job->instanceId() == target;
         if (job->projectId() == projectId && sameTarget && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
