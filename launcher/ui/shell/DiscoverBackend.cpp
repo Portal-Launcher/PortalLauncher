@@ -494,27 +494,22 @@ void Discover::finishPage()
     else if (s.first && s.failedSources.contains(QLatin1String("modrinth")) && s.filters.source == QLatin1String("all"))
         m_failedSource = QStringLiteral("modrinth");
     m_searchState = QStringLiteral("ready");
-    m_loadingMore = false;
     const bool firstPage = s.first;
     s.first = false;
-    emit searchChanged();
-
-    // A page that was all repeats shows nothing new; ask for the next one rather than stop.
-    if (added.isEmpty() && more && firstPage && hiddenNow == 0) {
-        m_loadingMore = true;
-        emit searchChanged();
-        fetchPage();
-        return;
-    }
-    // A page thinned out by hiding what the instance has is filled up from the next ones,
-    // a few at most, so hiding never leaves half a page and never asks the sites without end.
+    // A page that was all repeats shows nothing new: the next one is asked for rather than stop.
+    // A page thinned out by hiding what the instance has is filled up from the next ones, a few at
+    // most, so hiding never leaves half a page and never asks the sites without end. Either way the
+    // page hears that more is coming in the same breath as the rows, so nothing it does on hearing
+    // them can ask for the same page a second time.
+    const bool repeats = added.isEmpty() && more && firstPage && hiddenNow == 0;
     s.pageShown += static_cast<int>(added.size());
-    if (thinned.askAgain) {
+    const bool refill = !repeats && thinned.askAgain;
+    if (refill)
         s.refills++;
-        m_loadingMore = true;
-        emit searchChanged();
+    m_loadingMore = repeats || refill;
+    emit searchChanged();
+    if (repeats || refill)
         fetchPage();
-    }
 }
 
 bool Discover::hides(const QVariantMap& row) const
@@ -536,13 +531,14 @@ void Discover::hideNowInstalled()
     m_search.hidden += gone;
     m_search.pageShown = std::max(0, m_search.pageShown - gone);
     m_total = std::max(m_results->count(), m_total - gone);
-    emit searchChanged();
-    if (hasMore() && !m_loadingMore && m_search.pageShown < kPageSize && m_search.refills < Discovery::kMostRefills) {
+    const bool refill = hasMore() && !m_loadingMore && m_search.pageShown < kPageSize && m_search.refills < Discovery::kMostRefills;
+    if (refill) {
         m_search.refills++;
         m_loadingMore = true;
-        emit searchChanged();
-        fetchPage();
     }
+    emit searchChanged();
+    if (refill)
+        fetchPage();
 }
 
 void Discover::loadMore()
