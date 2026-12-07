@@ -32,6 +32,7 @@
 #include "ShellAccounts.h"
 #include "ShellApp.h"
 #include "ShellCatalog.h"
+#include "ShellGraphicsWarm.h"
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
@@ -292,6 +293,7 @@ bool Window::load()
         [this] {
             if (m_framed.exchange(true))
                 return;
+            releaseWarmGraphics();
             qDebug() << "<> Shell: first frame.";
             QMetaObject::invokeMethod(
                 this,

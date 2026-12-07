@@ -1519,6 +1519,9 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstancePerformance.h
     portalperf/FolderTally.cpp
     portalperf/FolderTally.h
+    ui/shell/ShellGraphicsWarm.cpp
+    ui/shell/ShellGraphicsWarm.h
+    ui/shell/ShellRest.cpp
 )
 
 if (APPLE)
@@ -1950,9 +1953,10 @@ if(WIN32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.
-    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate)
+    # It also reads where a QML object was declared, to say which code made the objects of a step.
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate QmlPrivate)
     target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_UI_DRIVER)
-    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::GuiPrivate)
+    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::GuiPrivate Qt${QT_VERSION_MAJOR}::QmlPrivate)
 endif()
 if (TARGET ${Launcher_QT_DBUS})
     target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)
