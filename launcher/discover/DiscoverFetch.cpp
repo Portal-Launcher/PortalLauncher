@@ -110,14 +110,28 @@ bool pretendOffline()
     return s_pretendOffline;
 }
 
+// A scripted run can point both sites at a local stand-in (tools\dev\content-standin.py),
+// so a hidden test never asks the real services for anything. Other builds never look.
+QString standIn()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    static const QString base = qEnvironmentVariableIsEmpty("PORTAL_UI_SCRIPT") ? QString() : qEnvironmentVariable("PORTAL_CONTENT_STANDIN");
+    return base;
+#else
+    return {};
+#endif
+}
+
 QString modrinthBase()
 {
-    return BuildConfig.MODRINTH_PROD_URL;
+    const QString local = standIn();
+    return local.isEmpty() ? BuildConfig.MODRINTH_PROD_URL : local + QStringLiteral("/modrinth/v2");
 }
 
 QString curseforgeBase()
 {
-    return BuildConfig.FLAME_BASE_URL;
+    const QString local = standIn();
+    return local.isEmpty() ? BuildConfig.FLAME_BASE_URL : local + QStringLiteral("/curseforge/v1");
 }
 
 QString apiBase(const QString& source)
