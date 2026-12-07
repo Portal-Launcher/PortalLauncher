@@ -12,6 +12,8 @@ Item {
     signal navigate(string page)
     signal openInstance(var instance)
     signal accountRequested()
+    // The account cannot play: start signing it in (an empty id adds a new one).
+    signal signInRequested(string accountId)
 
     // Only the pages that have a backend yet (App.pages).
     readonly property var destinations: [
@@ -308,20 +310,32 @@ Item {
 
             activeFocusOnTab: true
 
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
-            Accessible.onPressAction: sidebar.accountRequested()
+            // No account, or the default one's sign-in ran out: Play cannot start, so the chip
+            // says so and a press goes straight to signing in.
+            readonly property var block: Library.playBlock ? Library.playBlock : ({})
+            readonly property bool needsSignIn: block.word !== undefined && block.word.length > 0
 
-            Keys.onReturnPressed: sidebar.accountRequested()
-            Keys.onEnterPressed: sidebar.accountRequested()
-            Keys.onSpacePressed: sidebar.accountRequested()
+            function press() {
+                if (needsSignIn)
+                    sidebar.signInRequested(block.accountId || "")
+                else
+                    sidebar.accountRequested()
+            }
+
+            Accessible.role: Accessible.Button
+            Accessible.name: needsSignIn ? qsTr("Account: %1").arg(block.title) : qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
+            Accessible.onPressAction: press()
+
+            Keys.onReturnPressed: press()
+            Keys.onEnterPressed: press()
+            Keys.onSpacePressed: press()
 
             HoverHandler {
                 id: accountHover
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                onTapped: sidebar.accountRequested()
+                onTapped: account.press()
             }
 
             Rectangle {
@@ -329,7 +343,7 @@ Item {
                 radius: Theme.radiusLg
                 color: accountHover.hovered ? Theme.hover : Theme.surface
                 border.width: 1
-                border.color: Theme.line
+                border.color: account.needsSignIn ? Theme.alpha(Theme.warning, 0.5) : Theme.line
 
                 Behavior on color {
                     ColorAnimation { duration: Theme.fast }
@@ -359,13 +373,13 @@ Item {
                 slim: account.skin.slim === true
             }
             Rectangle {
-                visible: figure.ready && Accounts.active !== null && Accounts.active.online
+                visible: account.needsSignIn || (figure.ready && Accounts.active !== null && Accounts.active.online)
                 x: avatar.x + avatar.width - width + 2
                 y: avatar.y + avatar.height - height + 2
                 width: 11
                 height: 11
                 radius: 5.5
-                color: Theme.positive
+                color: account.needsSignIn ? Theme.warning : Theme.positive
                 border.width: 2
                 border.color: accountHover.hovered ? Theme.hover : Theme.surface
             }
@@ -388,9 +402,9 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
+                    text: account.needsSignIn ? account.block.word : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
                     role: "caption"
-                    color: Theme.textDim
+                    color: account.needsSignIn ? Theme.warning : Theme.textDim
                 }
             }
             Icon {
@@ -398,9 +412,14 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                name: "chevrons-up-down"
+                name: account.needsSignIn ? "log-in" : "chevrons-up-down"
                 size: 14
-                color: Theme.textDim
+                color: account.needsSignIn ? Theme.warning : Theme.textDim
+            }
+            Tip {
+                text: account.needsSignIn ? account.block.detail : ""
+                shown: accountHover.hovered && account.needsSignIn
+                side: "right"
             }
         }
     }

@@ -28,7 +28,10 @@ FocusScope {
     // Pack invites come from Friends. They sit after the crashes and before the
     // rest, unless the feed already lists them.
     property var attention: {
-        const own = Feed.attention
+        // Nothing starts until somebody signs in, so that comes first of all.
+        const block = Library.playBlock
+        const signIn = block && block.word !== undefined && block.word.length > 0 ? [{ itemId: "account", kind: "account", block: block }] : []
+        const own = signIn.concat(Feed.attention)
         if (!friendsOn)
             return own
         const listed = own.map(i => i.itemId)
@@ -36,7 +39,7 @@ FocusScope {
                                         .filter(i => listed.indexOf(i.itemId) < 0)
         if (invites.length === 0)
             return own
-        const at = own.findIndex(i => i.kind !== "crash")
+        const at = own.findIndex(i => i.kind !== "crash" && i.kind !== "account")
         return at < 0 ? own.concat(invites) : own.slice(0, at).concat(invites, own.slice(at))
     }
     property var friends: friendsOn && Friends.signedIn ? Friends.online : []
@@ -142,9 +145,20 @@ FocusScope {
         case "invites":
             page.navigate("friends", {})
             break
-        case "update":
-            // Updating a pack is still the older dialog; it asks what to keep.
-            App.openLegacy("updatePack", item.instanceId)
+        case "update": {
+            // Discover's update: what changes, what is kept, and the way back.
+            const inst = Library.byId(item.instanceId)
+            const pack = inst ? inst.pack : ({})
+            if (pack.project !== undefined && String(pack.project).length > 0)
+                page.navigate("discover", { projectId: pack.type === "flame" ? "cf:" + pack.project : String(pack.project), type: "modpack", projectTab: "versions", packInstanceId: item.instanceId, update: true })
+            else if (inst)
+                page.openInstance(inst)
+            break
+        }
+        case "account":
+            // Straight into the sign-in the Accounts section already has.
+            page.navigate("settings", { section: "accounts" })
+            Accounts.beginSignIn(item.block.accountId || "")
             break
         case "updatePacks":
             page.navigate("library", {})

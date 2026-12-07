@@ -31,7 +31,7 @@ Item {
     readonly property bool playable: instance !== null && (instance.versionKnown || !idle)
 
     implicitHeight: Theme.controlHeightLg
-    implicitWidth: launching ? 250 : running ? 116 : 162
+    implicitWidth: launching ? 250 : running ? 116 : launch.blocked ? 204 : 162
     width: implicitWidth
     enabled: playable
     opacity: playable ? 1 : 0.45
@@ -118,13 +118,13 @@ Item {
                 readonly property bool said: launcher.failed && !main.hovered
 
                 Icon {
-                    name: launcher.failed ? (main.hovered ? "rotate-ccw" : "circle-alert") : "play"
+                    name: launcher.failed ? (main.hovered ? "rotate-ccw" : "circle-alert") : launcher.launch.blocked ? "log-in" : "play"
                     size: launcher.failed ? 16 : 18
                     color: parent.said ? Theme.danger : Theme.accentInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: launcher.failed ? (main.hovered ? qsTr("Try again") : qsTr("Didn't start")) : qsTr("Play")
+                    text: launcher.failed ? (main.hovered ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
                     role: "title"
                     color: parent.said ? Theme.onArt : Theme.accentInk
                     anchors.verticalCenter: parent.verticalCenter
