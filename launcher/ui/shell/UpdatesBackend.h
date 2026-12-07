@@ -89,6 +89,8 @@ class UpdatesBackend : public QObject {
     Q_INVOKABLE QVariantMap changelog(const QString& instanceId, const QString& key);
 
     Q_INVOKABLE void check(const QString& instanceId);
+    // The same when nothing is known yet; what was found and is still fresh stands.
+    Q_INVOKABLE void look(const QString& instanceId);
     Q_INVOKABLE void checkAll();
     // Starts a run in the queue and returns its job. No keys: every counted update.
     Q_INVOKABLE QObject* start(const QString& instanceId, const QStringList& keys);
@@ -124,6 +126,11 @@ class UpdatesBackend : public QObject {
     void refreshLocal(const QString& instanceId);
     // Pins changed somewhere else (the instance's own version dialog).
     void reloadChoices(const QString& instanceId);
+    // For the instance's rows, cheaply: project key -> the newer version, for every offer that is not
+    // skipped and not set by the pack (held ones are in, so a held row can say what it is held from).
+    QHash<QString, QString> rowVersions(const QString& instanceId) const;
+    // The project keys of the files a run of this instance is working on now.
+    QStringList keysRunning(const QString& instanceId) const;
 
    signals:
     void revisionChanged();

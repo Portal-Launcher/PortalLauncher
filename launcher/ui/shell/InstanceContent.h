@@ -31,7 +31,6 @@ class ModLoadouts;
 
 namespace Portal {
 
-struct UpdatePlan;
 struct VersionChoice;
 
 class InstanceItem;
@@ -292,11 +291,20 @@ class InstanceContent : public QObject {
     // place in the order the game applies them. Both rewrite one line of options.txt and nothing else.
     Q_INVOKABLE void setInUse(QObject* item, bool on);
     Q_INVOKABLE void moveInOrder(QObject* item, int to);
-    // Looks for newer versions of the mods that came from Modrinth or CurseForge,
-    // then installs the ones asked for. Without a list, everything with an update.
+    // Looks for newer versions now, whatever the last look said, and installs the ones asked
+    // for as one run in the queue. Without a list, every update that is not held or skipped.
+    // Both go through the updates backend, which every other count reads too.
     Q_INVOKABLE void check();
     Q_INVOKABLE void update(const QVariantList& list);
     Q_INVOKABLE void updateAll();
+    // Holding a file at the version it has, with a reason a person can read later, and letting it go.
+    // Skipping only the newer version on offer now. History can undo each of them.
+    Q_INVOKABLE void hold(const QVariantList& list, const QString& reason);
+    Q_INVOKABLE void release(const QVariantList& list);
+    Q_INVOKABLE void skipVersion(QObject* item);
+    Q_INVOKABLE void unskipVersion(QObject* item);
+    // The key the updates backend knows a file's project by, or "" for a file no site tracks.
+    Q_INVOKABLE QString updateKey(QObject* item) const;
     // The file in its folder, selected where the system can do that.
     Q_INVOKABLE void reveal(QObject* item);
     // Every version the site has of a file, newest first:
@@ -386,6 +394,7 @@ class InstanceContent : public QObject {
     void loadGoodSets();
     void loadVersions(ContentItem* item, int lookup = 0);
     void storePins();
+    void applyOffers();
     QVariantList versionRows() const;
     void probeIcons();
     void probeRemoteIcons();
@@ -432,8 +441,9 @@ class InstanceContent : public QObject {
     QSet<QString> m_iconRequests;
     QHash<QString, QString> m_packAuthors;
     QSet<QString> m_authorProbing;
-    // What the last check found: the downloads that would install each newer version.
-    std::unique_ptr<UpdatePlan> m_plan;
+    // What the updates backend has for this instance: project key -> newer version, and the keys a run is working on.
+    QHash<QString, QString> m_offerVersions;
+    QSet<QString> m_running;
     // Update history read from the launcher's snapshots, by file name.
     QHash<QString, QPair<QString, double>> m_before;
     Pins m_pins;

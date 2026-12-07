@@ -468,6 +468,37 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "drops", row.value(QStringLiteral("drops")) } };
 }
 
+QHash<QString, QString> UpdatesBackend::rowVersions(const QString& instanceId) const
+{
+    QHash<QString, QString> out;
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return out;
+    const bool pack = packManaged(instanceId);
+    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
+        const QString pin = ::Updates::pinKey(offer.have.key);
+        const bool held = watch->pins.isPinned(pin);
+        if (!held && watch->choices.skips.value(pin) == offer.to.id)
+            continue;
+        if (!held && pack && offer.have.origin == QLatin1String("pack"))
+            continue;
+        out.insert(offer.have.key, offer.to.number);
+    }
+    return out;
+}
+
+QStringList UpdatesBackend::keysRunning(const QString& instanceId) const
+{
+    QStringList out;
+    for (const QPointer<UpdateRun>& run : m_runs) {
+        if (!run || run->instanceId() != instanceId || run->ended())
+            continue;
+        for (const ::Updates::SwapStep& step : run->journal().steps)
+            out.append(step.key);
+    }
+    return out;
+}
+
 QVariantMap UpdatesBackend::offerForFile(const QString& instanceId, const QString& fileName) const
 {
     const Watch* watch = watchOf(instanceId);
@@ -618,6 +649,20 @@ void UpdatesBackend::check(const QString& instanceId)
     m_forced = true;
     Watch& watch = watchFor(instanceId);
     watch.state = QStringLiteral("checking");
+    bump();
+    if (m_current.isEmpty() && !m_busy)
+        nextInSweep();
+}
+
+void UpdatesBackend::look(const QString& instanceId)
+{
+    if (!m_library->itemFor(instanceId) || m_current == instanceId || m_sweep.contains(instanceId))
+        return;
+    const Watch* watch = watchOf(instanceId);
+    if (watch && !watch->state.isEmpty())
+        return;
+    // The one somebody just opened goes ahead of the rest of a sweep.
+    m_sweep.prepend(instanceId);
     bump();
     if (m_current.isEmpty() && !m_busy)
         nextInSweep();
