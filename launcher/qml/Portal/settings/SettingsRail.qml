@@ -46,7 +46,10 @@ Item {
         radius: 1.5
         color: Theme.accent
 
+        // Not while the page is out of sight: built ahead, the rail finds its section after
+        // the panes are laid out, and the slide kept the window drawing for nobody.
         Behavior on y {
+            enabled: rail.visible
             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
     }
