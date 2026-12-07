@@ -1,0 +1,674 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "UpdateFacts.h"
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+
+#include <algorithm>
+
+#include "discover/DiscoverQuery.h"
+
+namespace Updates {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("Updates", text);
+}
+
+QString text(const QJsonObject& object, const char* name)
+{
+    return object.value(QLatin1String(name)).toString();
+}
+
+qint64 number(const QJsonObject& object, const char* name)
+{
+    return static_cast<qint64>(object.value(QLatin1String(name)).toDouble());
+}
+
+qint64 millis(const QString& iso)
+{
+    QDateTime when = QDateTime::fromString(iso, Qt::ISODateWithMs);
+    if (!when.isValid())
+        when = QDateTime::fromString(iso, Qt::ISODate);
+    return when.isValid() ? when.toMSecsSinceEpoch() : 0;
+}
+
+QStringList strings(const QJsonValue& value)
+{
+    QStringList out;
+    for (const QJsonValue& entry : value.toArray())
+        out.append(entry.toString());
+    return out;
+}
+
+const QStringList& allChannels()
+{
+    static const QStringList all{ QStringLiteral("release"), QStringLiteral("beta"), QStringLiteral("alpha") };
+    return all;
+}
+
+// What the sites call the loaders a kind of file is made for, in a hash lookup.
+QJsonArray loadersFor(const QString& type, const Discovery::Target& target)
+{
+    if (type == QLatin1String("resourcepack"))
+        return { QStringLiteral("minecraft") };
+    if (type == QLatin1String("shader"))
+        return { QStringLiteral("iris"), QStringLiteral("optifine"), QStringLiteral("canvas"), QStringLiteral("vanilla") };
+    if (type == QLatin1String("datapack"))
+        return { QStringLiteral("datapack") };
+    QJsonArray out{ target.loader };
+    if (target.loader == QLatin1String("quilt"))
+        out.append(QStringLiteral("fabric"));
+    return out;
+}
+
+QByteArray json(const QJsonObject& object)
+{
+    return QJsonDocument(object).toJson(QJsonDocument::Compact);
+}
+
+}  // namespace
+
+QStringList Build::requiredKeys() const
+{
+    QStringList out;
+    for (const Need& need : needs) {
+        if (need.kind == QLatin1String("required") && !need.key.isEmpty() && !out.contains(need.key))
+            out.append(need.key);
+    }
+    return out;
+}
+
+Build modrinthBuild(const QJsonObject& version)
+{
+    Build build;
+    build.site = QStringLiteral("modrinth");
+    build.raw = version;
+    build.key = text(version, "project_id");
+    build.id = text(version, "id");
+    build.number = text(version, "version_number");
+    const QString type = text(version, "version_type");
+    build.channel = type.isEmpty() ? QStringLiteral("release") : type;
+    const QString status = text(version, "status");
+    build.status = status.isEmpty() || status == QLatin1String("listed") ? QStringLiteral("listed") : status;
+    build.published = millis(text(version, "date_published"));
+    build.gameVersions = strings(version.value(QStringLiteral("game_versions")));
+    build.loaders = strings(version.value(QStringLiteral("loaders")));
+    build.changelog = text(version, "changelog");
+    const QJsonArray files = version.value(QStringLiteral("files")).toArray();
+    for (const QJsonValue& value : files) {
+        const QJsonObject file = value.toObject();
+        if (!build.fileName.isEmpty() && !file.value(QStringLiteral("primary")).toBool())
+            continue;
+        build.fileName = text(file, "filename");
+        build.url = text(file, "url");
+        build.size = number(file, "size");
+        const QJsonObject hashes = file.value(QStringLiteral("hashes")).toObject();
+        build.hashType = hashes.contains(QStringLiteral("sha512")) ? QStringLiteral("sha512") : QStringLiteral("sha1");
+        build.hash = text(hashes, build.hashType == QLatin1String("sha512") ? "sha512" : "sha1");
+    }
+    for (const QJsonValue& value : version.value(QStringLiteral("dependencies")).toArray()) {
+        const QJsonObject dependency = value.toObject();
+        Build::Need need;
+        need.key = text(dependency, "project_id");
+        need.versionId = text(dependency, "version_id");
+        need.kind = text(dependency, "dependency_type");
+        if (!need.key.isEmpty())
+            build.needs.append(need);
+    }
+    return build;
+}
+
+Build flameBuild(const QJsonObject& file)
+{
+    Build build;
+    build.site = QStringLiteral("curseforge");
+    build.raw = file;
+    build.changelogHtml = true;
+    const qint64 mod = number(file, "modId");
+    build.key = mod > 0 ? Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod)) : QString();
+    const qint64 id = number(file, "id");
+    build.id = id > 0 ? QString::number(id) : QString();
+    build.number = text(file, "displayName");
+    if (build.number.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) || build.number.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive))
+        build.number.chop(4);
+    switch (number(file, "releaseType")) {
+        case 2:
+            build.channel = QStringLiteral("beta");
+            break;
+        case 3:
+            build.channel = QStringLiteral("alpha");
+            break;
+        default:
+            build.channel = QStringLiteral("release");
+    }
+    // Approved and released are the two states a file can be downloaded in.
+    const qint64 fileStatus = number(file, "fileStatus");
+    const bool available = !file.contains(QStringLiteral("isAvailable")) || file.value(QStringLiteral("isAvailable")).toBool();
+    build.status = available && (fileStatus == 0 || fileStatus == 4 || fileStatus == 10) ? QStringLiteral("listed") : QStringLiteral("unavailable");
+    build.published = millis(text(file, "fileDate"));
+    build.size = number(file, "fileLength");
+    build.fileName = text(file, "fileName");
+    build.url = text(file, "downloadUrl");
+    for (const QJsonValue& value : file.value(QStringLiteral("hashes")).toArray()) {
+        const QJsonObject hash = value.toObject();
+        if (number(hash, "algo") == 1) {
+            build.hash = text(hash, "value");
+            build.hashType = QStringLiteral("sha1");
+        }
+    }
+    static const QStringList known{ QStringLiteral("forge"), QStringLiteral("neoforge"), QStringLiteral("fabric"), QStringLiteral("quilt") };
+    for (const QString& name : strings(file.value(QStringLiteral("gameVersions")))) {
+        if (!name.isEmpty() && name.at(0).isDigit())
+            build.gameVersions.append(name);
+        else if (known.contains(name.toLower()))
+            build.loaders.append(name.toLower());
+    }
+    for (const QJsonValue& value : file.value(QStringLiteral("dependencies")).toArray()) {
+        const QJsonObject dependency = value.toObject();
+        Build::Need need;
+        need.key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(number(dependency, "modId")));
+        switch (number(dependency, "relationType")) {
+            case 1:
+            case 6:
+                need.kind = QStringLiteral("embedded");
+                break;
+            case 3:
+                need.kind = QStringLiteral("required");
+                break;
+            case 5:
+                need.kind = QStringLiteral("incompatible");
+                break;
+            default:
+                need.kind = QStringLiteral("optional");
+        }
+        if (number(dependency, "modId") > 0)
+            build.needs.append(need);
+    }
+    return build;
+}
+
+QStringList channelsFrom(const QString& setting)
+{
+    QStringList out;
+    for (const QJsonValue& value : QJsonDocument::fromJson(setting.toUtf8()).array()) {
+        const QString channel = value.toString().toLower();
+        if (allChannels().contains(channel) && !out.contains(channel))
+            out.append(channel);
+    }
+    return out.isEmpty() ? allChannels() : out;
+}
+
+bool accepts(const QStringList& channels, const QString& channel)
+{
+    return channels.contains(channel.isEmpty() ? QStringLiteral("release") : channel);
+}
+
+QList<Ask> modrinthAsks(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels, int batch)
+{
+    // Grouped by hash kind and kind of file, since one request names one of each.
+    QMap<QString, QStringList> groups;
+    for (const Have& have : haves) {
+        if (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge") || have.hash.isEmpty())
+            continue;
+        const QString format = have.hashFormat.isEmpty() ? QStringLiteral("sha1") : have.hashFormat;
+        if (format != QLatin1String("sha1") && format != QLatin1String("sha512"))
+            continue;
+        QStringList& list = groups[format + QLatin1Char('|') + have.type];
+        if (!list.contains(have.hash))
+            list.append(have.hash);
+    }
+    QList<Ask> out;
+    const QJsonArray games{ Discovery::modrinthGameVersion(target.mcVersion) };
+    QJsonArray types;
+    for (const QString& channel : channels)
+        types.append(channel);
+    for (auto it = groups.constBegin(); it != groups.constEnd(); ++it) {
+        const QString format = it.key().section(QLatin1Char('|'), 0, 0);
+        const QString type = it.key().section(QLatin1Char('|'), 1);
+        const QStringList& all = it.value();
+        for (qsizetype at = 0; at < all.size(); at += batch) {
+            QJsonArray hashes;
+            for (const QString& hash : all.mid(at, batch))
+                hashes.append(hash);
+            Ask current{ QStringLiteral("modrinth"), QStringLiteral("current"), QStringLiteral("/version_files"),
+                         json({ { "hashes", hashes }, { "algorithm", format } }), static_cast<int>(hashes.size()) };
+            Ask newest{ QStringLiteral("modrinth"), QStringLiteral("newest"), QStringLiteral("/version_files/update"),
+                        json({ { "hashes", hashes }, { "algorithm", format }, { "loaders", loadersFor(type, target) }, { "game_versions", games }, { "version_types", types } }),
+                        static_cast<int>(hashes.size()) };
+            out.append(current);
+            out.append(newest);
+        }
+    }
+    return out;
+}
+
+QList<Ask> flameModAsks(const QList<Have>& haves, int batch)
+{
+    QList<qint64> ids;
+    for (const Have& have : haves) {
+        if (Discovery::sourceOfKey(have.key) != QLatin1String("curseforge"))
+            continue;
+        const qint64 id = Discovery::rawIdOfKey(have.key).toLongLong();
+        if (id > 0 && !ids.contains(id))
+            ids.append(id);
+    }
+    QList<Ask> out;
+    for (qsizetype at = 0; at < ids.size(); at += batch) {
+        QJsonArray list;
+        for (qint64 id : ids.mid(at, batch))
+            list.append(static_cast<double>(id));
+        out.append({ QStringLiteral("curseforge"), QStringLiteral("mods"), QStringLiteral("/mods"), json({ { "modIds", list } }), static_cast<int>(list.size()) });
+    }
+    return out;
+}
+
+QList<Ask> flameFileAsks(const QStringList& fileIds, int batch)
+{
+    QStringList unique;
+    for (const QString& id : fileIds) {
+        if (id.toLongLong() > 0 && !unique.contains(id))
+            unique.append(id);
+    }
+    QList<Ask> out;
+    for (qsizetype at = 0; at < unique.size(); at += batch) {
+        QJsonArray list;
+        for (const QString& id : unique.mid(at, batch))
+            list.append(static_cast<double>(id.toLongLong()));
+        out.append({ QStringLiteral("curseforge"), QStringLiteral("files"), QStringLiteral("/mods/files"), json({ { "fileIds", list } }), static_cast<int>(list.size()) });
+    }
+    return out;
+}
+
+QHash<QString, Build> parseModrinthByHash(const QByteArray& body)
+{
+    QHash<QString, Build> out;
+    const QJsonObject root = QJsonDocument::fromJson(body).object();
+    for (auto it = root.constBegin(); it != root.constEnd(); ++it) {
+        const Build build = modrinthBuild(it.value().toObject());
+        if (build.valid())
+            out.insert(it.key(), build);
+    }
+    return out;
+}
+
+QHash<QString, QString> flameNewest(const QByteArray& body, const Discovery::Target& target, const QStringList& channels)
+{
+    QHash<QString, QString> out;
+    QList<int> loaders;
+    for (const QString& loader : { target.loader, target.loader == QLatin1String("quilt") ? QStringLiteral("fabric") : QString() }) {
+        const int id = loader.isEmpty() ? 0 : Discovery::curseforgeLoaderId(loader);
+        if (id > 0)
+            loaders.append(id);
+    }
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).toArray()) {
+        const QJsonObject mod = value.toObject();
+        const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(number(mod, "id")));
+        qint64 best = 0;
+        for (const QJsonValue& entry : mod.value(QStringLiteral("latestFilesIndexes")).toArray()) {
+            const QJsonObject index = entry.toObject();
+            if (text(index, "gameVersion") != target.mcVersion)
+                continue;
+            // Files that are not mods carry no loader; a mod's must be one this instance runs.
+            const QJsonValue loader = index.value(QStringLiteral("modLoader"));
+            if (!loader.isNull() && !loader.isUndefined() && !loaders.isEmpty() && !loaders.contains(loader.toInt()))
+                continue;
+            const qint64 release = number(index, "releaseType");
+            const QString channel = release == 2 ? QStringLiteral("beta") : release == 3 ? QStringLiteral("alpha") : QStringLiteral("release");
+            if (!accepts(channels, channel))
+                continue;
+            best = std::max(best, number(index, "fileId"));
+        }
+        if (best > 0)
+            out.insert(key, QString::number(best));
+    }
+    return out;
+}
+
+QList<Build> parseFlameFiles(const QByteArray& body)
+{
+    QList<Build> out;
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).toArray()) {
+        const Build build = flameBuild(value.toObject());
+        if (build.valid())
+            out.append(build);
+    }
+    return out;
+}
+
+Found settle(const QList<Have>& haves,
+             const QHash<QString, Build>& currentByKey,
+             const QHash<QString, Build>& newestByKey,
+             const QStringList& channels,
+             const Discovery::Target& target)
+{
+    Q_UNUSED(target)
+    Found found;
+    for (const Have& have : haves) {
+        const auto current = currentByKey.constFind(have.key);
+        const auto newest = newestByKey.constFind(have.key);
+        if (current == currentByKey.constEnd() && newest == newestByKey.constEnd()) {
+            found.unknown.append(have.key);
+            continue;
+        }
+        if (current != currentByKey.constEnd())
+            found.current.insert(have.key, current.value());
+        if (newest == newestByKey.constEnd() || !newest->valid())
+            continue;
+        const Build& to = newest.value();
+        if (!to.listed()) {
+            found.withdrawn.append(have.key);
+            continue;
+        }
+        if (to.id == have.versionId || (!to.hash.isEmpty() && to.hash.compare(have.hash, Qt::CaseInsensitive) == 0))
+            continue;
+        if (!accepts(channels, to.channel))
+            continue;
+        // A newer build of an older line is no update: someone on a beta is not offered the release before it.
+        if (current != currentByKey.constEnd() && current->published > 0 && to.published > 0 && to.published < current->published)
+            continue;
+        Offer offer;
+        offer.have = have;
+        offer.to = to;
+        if (current != currentByKey.constEnd()) {
+            offer.from = current.value();
+            offer.fromKnown = true;
+        }
+        found.offers.insert(have.key, offer);
+    }
+    return found;
+}
+
+qint64 Backoff::waitFor(const QString& problem, int retryAfterSeconds, int strikes)
+{
+    qint64 base = 300;
+    qint64 cap = 3600;
+    if (problem == QLatin1String("rateLimited")) {
+        base = std::max(30, retryAfterSeconds);
+        cap = std::max<qint64>(base, 3600);
+    } else if (problem == QLatin1String("offline")) {
+        base = 60;
+        cap = 1800;
+    } else if (problem == QLatin1String("server")) {
+        base = 120;
+        cap = 3600;
+    }
+    qint64 wait = base;
+    for (int i = 1; i < strikes && wait < cap; i++)
+        wait *= 2;
+    return std::min(wait, cap);
+}
+
+void Backoff::failed(const QString& problem, int retryAfterSeconds, qint64 now)
+{
+    m_strikes++;
+    m_problem = problem;
+    m_until = now + waitFor(problem, retryAfterSeconds, m_strikes) * 1000;
+}
+
+void Backoff::succeeded()
+{
+    m_strikes = 0;
+    m_until = 0;
+    m_problem.clear();
+}
+
+QString fingerprint(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels)
+{
+    QStringList lines;
+    for (const Have& have : haves)
+        lines.append(have.key + QLatin1Char('|') + have.versionId + QLatin1Char('|') + have.hash);
+    lines.sort();
+    lines.append(target.mcVersion + QLatin1Char('|') + target.loader + QLatin1Char('|') + channels.join(QLatin1Char(',')));
+    return QString::fromLatin1(QCryptographicHash::hash(lines.join(QLatin1Char('\n')).toUtf8(), QCryptographicHash::Sha1).toHex());
+}
+
+namespace {
+
+QJsonObject saveBuild(const Build& build)
+{
+    return { { "site", build.site }, { "raw", build.raw }, { "changelog", build.changelog } };
+}
+
+Build loadBuild(const QJsonObject& object)
+{
+    const QJsonObject raw = object.value(QStringLiteral("raw")).toObject();
+    Build build = text(object, "site") == QLatin1String("curseforge") ? flameBuild(raw) : modrinthBuild(raw);
+    const QString changelog = text(object, "changelog");
+    if (!changelog.isEmpty())
+        build.changelog = changelog;
+    return build;
+}
+
+QJsonObject saveHave(const Have& have)
+{
+    return { { "key", have.key },         { "versionId", have.versionId }, { "versionNumber", have.versionNumber }, { "fileName", have.fileName },
+             { "hash", have.hash },       { "hashFormat", have.hashFormat }, { "type", have.type },                 { "title", have.title },
+             { "slug", have.slug },       { "origin", have.origin },       { "disabled", have.disabled } };
+}
+
+Have loadHave(const QJsonObject& object)
+{
+    Have have;
+    have.key = text(object, "key");
+    have.versionId = text(object, "versionId");
+    have.versionNumber = text(object, "versionNumber");
+    have.fileName = text(object, "fileName");
+    have.hash = text(object, "hash");
+    have.hashFormat = text(object, "hashFormat");
+    have.type = text(object, "type");
+    have.title = text(object, "title");
+    have.slug = text(object, "slug");
+    have.origin = text(object, "origin");
+    have.disabled = object.value(QStringLiteral("disabled")).toBool();
+    return have;
+}
+
+}  // namespace
+
+QByteArray writeSaved(const Saved& saved)
+{
+    QJsonArray offers;
+    for (const Offer& offer : saved.found.offers) {
+        QJsonObject entry{ { "have", saveHave(offer.have) }, { "to", saveBuild(offer.to) } };
+        if (offer.fromKnown)
+            entry.insert(QStringLiteral("from"), saveBuild(offer.from));
+        offers.append(entry);
+    }
+    QJsonArray current;
+    for (const Build& build : saved.found.current)
+        current.append(saveBuild(build));
+    const QJsonObject root{ { "formatVersion", 1 },
+                            { "fingerprint", saved.fingerprint },
+                            { "checkedAt", static_cast<double>(saved.checkedAt) },
+                            { "offers", offers },
+                            { "current", current },
+                            { "withdrawn", QJsonArray::fromStringList(saved.found.withdrawn) },
+                            { "unknown", QJsonArray::fromStringList(saved.found.unknown) } };
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
+}
+
+bool readSaved(const QByteArray& bytes, Saved* out)
+{
+    const QJsonObject root = QJsonDocument::fromJson(bytes).object();
+    if (root.value(QStringLiteral("formatVersion")).toInt() != 1)
+        return false;
+    Saved saved;
+    saved.fingerprint = text(root, "fingerprint");
+    saved.checkedAt = number(root, "checkedAt");
+    for (const QJsonValue& value : root.value(QStringLiteral("offers")).toArray()) {
+        const QJsonObject entry = value.toObject();
+        Offer offer;
+        offer.have = loadHave(entry.value(QStringLiteral("have")).toObject());
+        offer.to = loadBuild(entry.value(QStringLiteral("to")).toObject());
+        if (entry.contains(QStringLiteral("from"))) {
+            offer.from = loadBuild(entry.value(QStringLiteral("from")).toObject());
+            offer.fromKnown = offer.from.valid();
+        }
+        if (offer.to.valid() && !offer.have.key.isEmpty())
+            saved.found.offers.insert(offer.have.key, offer);
+    }
+    for (const QJsonValue& value : root.value(QStringLiteral("current")).toArray()) {
+        const Build build = loadBuild(value.toObject());
+        if (build.valid())
+            saved.found.current.insert(build.key, build);
+    }
+    saved.found.withdrawn = strings(root.value(QStringLiteral("withdrawn")));
+    saved.found.unknown = strings(root.value(QStringLiteral("unknown")));
+    *out = saved;
+    return true;
+}
+
+Choices Choices::parse(const QByteArray& bytes)
+{
+    Choices out;
+    const QJsonObject root = QJsonDocument::fromJson(bytes).object();
+    const QJsonObject reasons = root.value(QStringLiteral("reasons")).toObject();
+    for (auto it = reasons.constBegin(); it != reasons.constEnd(); ++it) {
+        const QJsonObject entry = it.value().toObject();
+        out.reasons.insert(it.key(), { text(entry, "text"), number(entry, "when") });
+    }
+    const QJsonObject skips = root.value(QStringLiteral("skips")).toObject();
+    for (auto it = skips.constBegin(); it != skips.constEnd(); ++it) {
+        if (!it.value().toString().isEmpty())
+            out.skips.insert(it.key(), it.value().toString());
+    }
+    return out;
+}
+
+QByteArray Choices::write() const
+{
+    QJsonObject reasonList;
+    for (auto it = reasons.constBegin(); it != reasons.constEnd(); ++it)
+        reasonList.insert(it.key(), QJsonObject{ { "text", it.value().text }, { "when", static_cast<double>(it.value().when) } });
+    QJsonObject skipList;
+    for (auto it = skips.constBegin(); it != skips.constEnd(); ++it)
+        skipList.insert(it.key(), it.value());
+    return QJsonDocument(QJsonObject{ { "formatVersion", 1 }, { "reasons", reasonList }, { "skips", skipList } }).toJson(QJsonDocument::Indented);
+}
+
+QString pinKey(const QString& key)
+{
+    if (key.isEmpty())
+        return {};
+    return Discovery::sourceOfKey(key) == QLatin1String("curseforge") ? QStringLiteral("curseforge:") + Discovery::rawIdOfKey(key)
+                                                                      : QStringLiteral("modrinth:") + key;
+}
+
+Plan plan(const PlanInput& input)
+{
+    Plan out;
+    auto title = [&input](const QString& key) {
+        const QString known = input.titleOf ? input.titleOf(key) : QString();
+        return known.isEmpty() ? key : known;
+    };
+    QHash<QString, const Have*> haves;
+    for (const Have& have : input.haves)
+        haves.insert(have.key, &have);
+    QSet<QString> chosen;
+    for (const QString& key : input.chosen) {
+        if (input.offers.contains(key))
+            chosen.insert(key);
+    }
+    // What each installed project will need once the chosen updates are in.
+    auto needsAfter = [&](const QString& key) -> QList<Build::Need> {
+        if (chosen.contains(key))
+            return input.offers.value(key).to.needs;
+        return input.current.value(key).needs;
+    };
+    auto neededByOthers = [&](const QString& wanted, const QString& except) {
+        for (const Have& have : input.haves) {
+            if (have.key == except || have.key == wanted)
+                continue;
+            for (const Build::Need& need : needsAfter(have.key)) {
+                if (need.key == wanted && need.kind == QLatin1String("required"))
+                    return true;
+            }
+        }
+        return false;
+    };
+
+    for (const QString& key : input.chosen) {
+        if (!chosen.contains(key))
+            continue;
+        const Offer& offer = input.offers[key];
+        PlanRow row;
+        row.key = key;
+        row.title = offer.have.title.isEmpty() ? title(key) : offer.have.title;
+        row.from = offer.have.versionNumber.isEmpty() && offer.fromKnown ? offer.from.number : offer.have.versionNumber;
+        row.to = offer.to.number;
+        row.channel = offer.to.channel;
+        row.published = offer.to.published;
+        row.size = offer.to.size;
+        row.changelog = offer.to.changelog;
+        row.changelogHtml = offer.to.changelogHtml;
+        row.browserOnly = offer.to.browserOnly();
+
+        const QStringList newNeeds = offer.to.requiredKeys();
+        for (const QString& need : newNeeds) {
+            if (!haves.contains(need) && !row.adds.contains(need))
+                row.adds.append(need);
+        }
+        for (const QString& old : input.current.value(key).requiredKeys()) {
+            if (newNeeds.contains(old) || !haves.contains(old) || chosen.contains(old))
+                continue;
+            if (!neededByOthers(old, key))
+                row.drops.append(old);
+        }
+
+        if (input.packManaged && offer.have.origin == QLatin1String("pack"))
+            row.risks.append({ QStringLiteral("pack"), tr("The modpack sets this version. The next pack update puts its own back."), QString() });
+        for (const Have& other : input.haves) {
+            if (other.key == key)
+                continue;
+            for (const Build::Need& need : needsAfter(other.key)) {
+                if (need.key == key && !need.versionId.isEmpty() && need.versionId == offer.have.versionId && need.versionId != offer.to.id) {
+                    row.risks.append({ QStringLiteral("needsOld"), tr("%1 needs the version you have now.").arg(title(other.key)), other.key });
+                    break;
+                }
+            }
+        }
+        if (row.browserOnly)
+            row.risks.append({ QStringLiteral("browser"), tr("Its author only allows downloads in a browser. Portal opens the page and picks the file up."), QString() });
+        if (row.channel == QLatin1String("beta"))
+            row.risks.append({ QStringLiteral("channel"), tr("A beta: newer, and not yet called finished by its author."), QString() });
+        else if (row.channel == QLatin1String("alpha"))
+            row.risks.append({ QStringLiteral("channel"), tr("An alpha: an early build its author expects to have problems."), QString() });
+        if (!offer.to.gameVersions.isEmpty() && !input.target.mcVersion.isEmpty() && !offer.to.gameVersions.contains(input.target.mcVersion)) {
+            row.risks.append({ QStringLiteral("game"), tr("Made for Minecraft %1, and this instance runs %2.").arg(offer.to.gameVersions.constFirst(), input.target.mcVersion), QString() });
+        } else if (offer.have.type == QLatin1String("mod") && !offer.to.loaders.isEmpty() && !input.target.loader.isEmpty()
+                   && !Discovery::versionFits(QStringLiteral("mod"), offer.to.gameVersions.isEmpty() ? QStringList{ input.target.mcVersion } : offer.to.gameVersions,
+                                              offer.to.loaders, input.target)) {
+            row.risks.append({ QStringLiteral("loader"), tr("Made for %1, and this instance runs %2.").arg(offer.to.loaders.join(QStringLiteral(", ")), input.target.loader), QString() });
+        }
+        if (!offer.to.listed())
+            row.risks.append({ QStringLiteral("withdrawn"), tr("Its author took this version down."), QString() });
+
+        for (const QString& add : std::as_const(row.adds)) {
+            if (!out.adds.contains(add) && !chosen.contains(add))
+                out.adds.append(add);
+        }
+        for (const QString& drop : std::as_const(row.drops)) {
+            if (!out.drops.contains(drop))
+                out.drops.append(drop);
+        }
+        out.size += row.size;
+        // A beta is something to know, not a danger; it does not count as one.
+        const bool risky = std::any_of(row.risks.cbegin(), row.risks.cend(), [](const Risk& risk) { return risk.kind != QLatin1String("channel"); });
+        out.risky += risky ? 1 : 0;
+        out.browser += row.browserOnly ? 1 : 0;
+        out.rows.append(row);
+    }
+    // A library one update drops may be one another update brings back in.
+    for (const QString& add : std::as_const(out.adds))
+        out.drops.removeAll(add);
+    std::stable_sort(out.rows.begin(), out.rows.end(), [](const PlanRow& a, const PlanRow& b) { return a.title.compare(b.title, Qt::CaseInsensitive) < 0; });
+    return out;
+}
+
+}  // namespace Updates

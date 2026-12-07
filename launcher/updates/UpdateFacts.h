@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QByteArray>
+#include <QHash>
+#include <QJsonObject>
+#include <QList>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
+#include "discover/DiscoverMatch.h"
+
+// What the launcher needs to know to say which mods have a newer version: the
+// requests to send (few, and batched), what the answers mean, how long to wait
+// after a service says no, and what taking a set of updates would bring along.
+// Plain values in and out: nothing here touches the network or the disk.
+namespace Updates {
+
+// One installed file, as the check needs it.
+struct Have {
+    QString key;  // Discovery's project key: a Modrinth id, or "cf:" and a CurseForge id
+    QString versionId;
+    QString versionNumber;
+    QString fileName;  // without .disabled
+    QString hash;
+    QString hashFormat;  // sha1 or sha512
+    QString type = QStringLiteral("mod");
+    QString title;
+    QString slug;
+    // "pack" for a file the instance's modpack brought, "added" for one put in later, else "".
+    QString origin;
+    bool disabled = false;
+};
+
+// One build of a project, as much of it as updating needs.
+struct Build {
+    struct Need {
+        QString key;
+        QString versionId;  // a build of exactly this version, when the site says so
+        QString kind;       // required, optional, incompatible, embedded
+    };
+
+    QString key;
+    QString id;
+    QString number;
+    QString channel = QStringLiteral("release");
+    // "listed" unless the author took it down (Modrinth's archived, unlisted, draft; CurseForge's unavailable).
+    QString status = QStringLiteral("listed");
+    qint64 published = 0;
+    qint64 size = 0;
+    QString fileName;
+    // Empty when the site does not let launchers download it: it is fetched in a browser.
+    QString url;
+    QString hash;
+    QString hashType;
+    QStringList gameVersions;
+    QStringList loaders;
+    QList<Need> needs;
+    QString changelog;
+    bool changelogHtml = false;
+    // The site's own answer, kept for the installer and the cache.
+    QJsonObject raw;
+    QString site;  // modrinth or curseforge
+
+    bool valid() const { return !key.isEmpty() && !id.isEmpty(); }
+    bool listed() const { return status == QLatin1String("listed"); }
+    bool browserOnly() const { return url.isEmpty(); }
+    QStringList requiredKeys() const;
+};
+
+Build modrinthBuild(const QJsonObject& version);
+Build flameBuild(const QJsonObject& file);
+
+// The release channels a person accepts, from the launcher's ModUpdateReleaseTypes
+// setting (a JSON list; empty means every kind).
+QStringList channelsFrom(const QString& setting);
+bool accepts(const QStringList& channels, const QString& channel);
+
+// One request to one of the sites.
+struct Ask {
+    QString site;  // modrinth or curseforge
+    QString kind;  // current, newest, mods, files
+    QString path;  // after the site's base address
+    QByteArray body;
+    int size = 0;  // how many things it asks about
+};
+
+// The most a single request asks about. Both sites take more; fewer is kinder
+// and a failure loses less.
+constexpr int kBatch = 100;
+
+// Modrinth: per batch of hashes, what the installed files are and the newest
+// build of each that fits. Both by hash, two requests a batch.
+QList<Ask> modrinthAsks(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels, int batch = kBatch);
+// CurseForge: the projects (whose newest files per game version say whether there is
+// anything newer), then the files themselves, installed and newest, in one go.
+QList<Ask> flameModAsks(const QList<Have>& haves, int batch = kBatch);
+QList<Ask> flameFileAsks(const QStringList& fileIds, int batch = kBatch);
+
+// Modrinth's answers to the asks above: hash -> build.
+QHash<QString, Build> parseModrinthByHash(const QByteArray& body);
+// CurseForge's /mods answer: project key -> the newest file id that fits and is accepted.
+QHash<QString, QString> flameNewest(const QByteArray& body, const Discovery::Target& target, const QStringList& channels);
+QList<Build> parseFlameFiles(const QByteArray& body);
+
+struct Offer {
+    Have have;
+    Build to;
+    // The build installed now, when the site still lists it.
+    Build from;
+    bool fromKnown = false;
+};
+
+struct Found {
+    QHash<QString, Offer> offers;
+    // What each installed file is, by project: the needs of what is there now come from it.
+    QHash<QString, Build> current;
+    // Projects whose newer build was taken down by its author.
+    QStringList withdrawn;
+    // Installed files no site knew.
+    QStringList unknown;
+};
+
+// Puts the answers together. `currentByKey` and `newestByKey` are what the sites said
+// about each installed project.
+Found settle(const QList<Have>& haves,
+             const QHash<QString, Build>& currentByKey,
+             const QHash<QString, Build>& newestByKey,
+             const QStringList& channels,
+             const Discovery::Target& target);
+
+// Waiting before asking again after a service said no. Each failure in a row
+// doubles the wait, up to a cap; one success forgets them all.
+class Backoff {
+   public:
+    // `problem` is Discovery's word: offline, rateLimited, server, notFound or failed.
+    void failed(const QString& problem, int retryAfterSeconds, qint64 now);
+    void succeeded();
+    bool waiting(qint64 now) const { return now < m_until; }
+    qint64 until() const { return m_until; }
+    int strikes() const { return m_strikes; }
+    QString problem() const { return m_problem; }
+
+    static qint64 waitFor(const QString& problem, int retryAfterSeconds, int strikes);
+
+   private:
+    qint64 m_until = 0;
+    int m_strikes = 0;
+    QString m_problem;
+};
+
+// The same files on the same game asking for the same channels: the last answer stands
+// for as long as `fresh` allows.
+QString fingerprint(const QList<Have>& haves, const Discovery::Target& target, const QStringList& channels);
+
+struct Saved {
+    QString fingerprint;
+    qint64 checkedAt = 0;
+    Found found;
+};
+QByteArray writeSaved(const Saved& saved);
+bool readSaved(const QByteArray& bytes, Saved* out);
+
+// A person's choices about updates that are not pins: why a mod is held, and versions to skip.
+struct Choices {
+    struct Reason {
+        QString text;
+        qint64 when = 0;
+    };
+    QHash<QString, Reason> reasons;  // pin key -> why it is held
+    QHash<QString, QString> skips;   // pin key -> the version id passed over
+    static Choices parse(const QByteArray& json);
+    QByteArray write() const;
+};
+
+// Pins and choices are kept by site and project ("modrinth:AANobbMI").
+QString pinKey(const QString& key);
+
+// What taking some of the offered updates would do.
+struct Risk {
+    QString kind;  // pack, needsOld, browser, channel, game, loader, withdrawn
+    QString text;
+    QString by;    // the project the risk comes from, when it is another one
+};
+
+struct PlanRow {
+    QString key;
+    QString title;
+    QString from;
+    QString to;
+    QString channel;
+    qint64 published = 0;
+    qint64 size = 0;
+    QString changelog;
+    bool changelogHtml = false;
+    QStringList adds;   // projects the new build needs that are not here
+    QStringList drops;  // projects only the old build needed
+    QList<Risk> risks;
+    bool browserOnly = false;
+};
+
+struct Plan {
+    QList<PlanRow> rows;
+    QStringList adds;   // all of them, once
+    QStringList drops;  // all of them, once
+    qint64 size = 0;
+    int risky = 0;
+    int browser = 0;
+};
+
+struct PlanInput {
+    QList<Have> haves;
+    QHash<QString, Offer> offers;
+    QHash<QString, Build> current;
+    QStringList chosen;
+    // An instance made from a modpack: its files' versions are the pack's.
+    bool packManaged = false;
+    Discovery::Target target;
+    std::function<QString(const QString& key)> titleOf;
+};
+
+Plan plan(const PlanInput& input);
+
+}  // namespace Updates

@@ -337,6 +337,12 @@ void Discover::search(const QString& query, const QVariantMap& filters)
 
     if (!m_search.filters.fitVersion.isEmpty() && !filters.value(QStringLiteral("compatibleWith")).toString().isEmpty())
         ensureContent(filters.value(QStringLiteral("compatibleWith")).toString());
+    // What the instance has is left out, and pages are asked for until there is a page of the rest.
+    m_search.hideFor = filters.value(QStringLiteral("hideInstalledIn")).toString();
+    if (!m_library->itemFor(m_search.hideFor))
+        m_search.hideFor.clear();
+    if (!m_search.hideFor.isEmpty())
+        ensureContent(m_search.hideFor);
 
     bool skipCurseforge = false;
     if (!m_labFail.isEmpty()) {
@@ -454,15 +460,24 @@ void Discover::finishPage()
         const QVariantMap row = s.rows.at(i).toMap();
         if (row.value(QStringLiteral("alsoOn")).toString() != seenAlso.at(i)) {
             remember(row);
-            m_results->replace(static_cast<int>(i), row);
+            // Hidden rows are not in the list, so a row is found by its id rather than its place.
+            const int at = m_results->rowOf(row.value(QStringLiteral("id")).toString());
+            if (at >= 0)
+                m_results->replace(at, row);
         }
     }
     QList<QVariantMap> added;
+    int hiddenNow = 0;
     for (qsizetype i = before; i < s.rows.size(); i++) {
         const QVariantMap row = s.rows.at(i).toMap();
         remember(row);
+        if (hides(row)) {
+            hiddenNow++;
+            continue;
+        }
         added.append(row);
     }
+    s.hidden += hiddenNow;
     m_results->append(added);
 
     qint64 total = 0;
@@ -472,7 +487,8 @@ void Discover::finishPage()
         more = more || !stream.done;
     }
     // Rows that were the same project on both sites are counted once.
-    m_total = more ? static_cast<int>(std::max<qint64>(total, s.rows.size())) : static_cast<int>(s.rows.size());
+    // What was hidden is not counted as a result: the number is of what can be shown.
+    m_total = more ? static_cast<int>(std::max<qint64>(total - s.hidden, m_results->count())) : m_results->count();
     if (s.first && !s.failedSources.isEmpty() && s.filters.source == QLatin1String("all") && !s.failedSources.contains(QLatin1String("modrinth")))
         m_failedSource = s.failedSources.constFirst();
     else if (s.first && s.failedSources.contains(QLatin1String("modrinth")) && s.filters.source == QLatin1String("all"))
@@ -484,7 +500,45 @@ void Discover::finishPage()
     emit searchChanged();
 
     // A page that was all repeats shows nothing new; ask for the next one rather than stop.
-    if (added.isEmpty() && more && firstPage) {
+    if (added.isEmpty() && more && firstPage && hiddenNow == 0) {
+        m_loadingMore = true;
+        emit searchChanged();
+        fetchPage();
+        return;
+    }
+    // A page thinned out by hiding what the instance has is filled up from the next ones,
+    // a few at most, so hiding never leaves half a page and never asks the sites without end.
+    s.pageShown += static_cast<int>(added.size());
+    if (!s.hideFor.isEmpty() && more && s.pageShown < kPageSize && s.refills < 4) {
+        s.refills++;
+        m_loadingMore = true;
+        emit searchChanged();
+        fetchPage();
+    }
+}
+
+bool Discover::hides(const QVariantMap& row) const
+{
+    if (m_search.hideFor.isEmpty())
+        return false;
+    const auto content = m_content.constFind(m_search.hideFor);
+    return content != m_content.constEnd() && content->ready && installedOf(content.value(), row.value(QStringLiteral("id")).toString()) != nullptr;
+}
+
+// What the instance has became known after some results were shown: those leave now.
+void Discover::hideNowInstalled()
+{
+    if (m_search.hideFor.isEmpty() || m_searchState != QLatin1String("ready"))
+        return;
+    const int gone = m_results->removeWhere([this](const QVariantMap& row) { return hides(row); });
+    if (gone == 0)
+        return;
+    m_search.hidden += gone;
+    m_search.pageShown = std::max(0, m_search.pageShown - gone);
+    m_total = std::max(m_results->count(), m_total - gone);
+    emit searchChanged();
+    if (hasMore() && !m_loadingMore && m_search.pageShown < kPageSize && m_search.refills < 4) {
+        m_search.refills++;
         m_loadingMore = true;
         emit searchChanged();
         fetchPage();
@@ -495,6 +549,8 @@ void Discover::loadMore()
 {
     if (!hasMore() || m_loadingMore)
         return;
+    m_search.pageShown = 0;
+    m_search.refills = 0;
     m_loadingMore = true;
     emit searchChanged();
     fetchPage();

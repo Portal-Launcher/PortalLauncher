@@ -33,6 +33,20 @@ class DiscoverJob : public QObject {
     Q_PROPERTY(int attempts READ attempts NOTIFY changed)
     Q_PROPERTY(QVariantList manual READ manual NOTIFY changed)
     Q_PROPERTY(bool resumed READ resumed NOTIFY changed)
+    // A run of updates says how each of its files is doing: [{ key, title, from, to, isNew, state,
+    // problem, problemText, fix, fixLabel, received, size, fromPool, retryIn, url }]. Other jobs leave it empty.
+    Q_PROPERTY(QVariantList files READ files NOTIFY filesChanged)
+    // Bytes in so far and in all, how fast they are coming, and the seconds left (-1 when there is no telling).
+    Q_PROPERTY(double received READ received NOTIFY filesChanged)
+    Q_PROPERTY(double total READ total NOTIFY filesChanged)
+    Q_PROPERTY(double speed READ speed NOTIFY filesChanged)
+    Q_PROPERTY(int secondsLeft READ secondsLeft NOTIFY filesChanged)
+    Q_PROPERTY(bool paused READ paused NOTIFY changed)
+    // "game" while it waits for the instance's game to close before it puts files in place.
+    Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY changed)
+    Q_PROPERTY(QString note READ note NOTIFY changed)
+    Q_PROPERTY(int doneFiles READ doneFiles NOTIFY changed)
+    Q_PROPERTY(int failedFiles READ failedFiles NOTIFY changed)
 
    public:
     explicit DiscoverJob(QObject* parent = nullptr) : QObject(parent) {}
@@ -57,6 +71,69 @@ class DiscoverJob : public QObject {
     int attempts() const { return m_attempts; }
     QVariantList manual() const { return m_manual; }
     bool resumed() const { return m_resumed; }
+    QVariantList files() const { return m_files; }
+    double received() const { return m_received; }
+    double total() const { return m_total; }
+    double speed() const { return m_speed; }
+    int secondsLeft() const { return m_secondsLeft; }
+    bool paused() const { return m_paused; }
+    QString waitingFor() const { return m_waitingFor; }
+    QString note() const { return m_note; }
+    int doneFiles() const { return m_doneFiles; }
+    int failedFiles() const { return m_failedFiles; }
+
+    void setFiles(const QVariantList& files)
+    {
+        if (files == m_files)
+            return;
+        m_files = files;
+        emit filesChanged();
+    }
+    void setBytes(double received, double total)
+    {
+        if (qFuzzyCompare(m_received + 1, received + 1) && qFuzzyCompare(m_total + 1, total + 1))
+            return;
+        m_received = received;
+        m_total = total;
+        emit filesChanged();
+    }
+    void setSpeed(double speed, int secondsLeft)
+    {
+        if (qFuzzyCompare(m_speed + 1, speed + 1) && m_secondsLeft == secondsLeft)
+            return;
+        m_speed = speed;
+        m_secondsLeft = secondsLeft;
+        emit filesChanged();
+    }
+    void setPaused(bool paused)
+    {
+        if (m_paused == paused)
+            return;
+        m_paused = paused;
+        emit changed();
+    }
+    void setWaitingFor(const QString& what)
+    {
+        if (m_waitingFor == what)
+            return;
+        m_waitingFor = what;
+        emit changed();
+    }
+    void setNote(const QString& note)
+    {
+        if (m_note == note)
+            return;
+        m_note = note;
+        emit changed();
+    }
+    void setCounts(int done, int failed)
+    {
+        if (m_doneFiles == done && m_failedFiles == failed)
+            return;
+        m_doneFiles = done;
+        m_failedFiles = failed;
+        emit changed();
+    }
 
     void setIdentity(const QString& jobId, const QString& projectId, const QString& title, const QUrl& icon, const QString& type, const QString& kind,
                      const QString& source)
@@ -116,6 +193,8 @@ class DiscoverJob : public QObject {
     }
     void setError(const QString& error)
     {
+        if (m_error == error)
+            return;
         m_error = error;
         emit changed();
     }
@@ -138,6 +217,7 @@ class DiscoverJob : public QObject {
    signals:
     void changed();
     void phaseChanged();
+    void filesChanged();
 
    private:
     QString m_jobId;
@@ -160,6 +240,16 @@ class DiscoverJob : public QObject {
     int m_attempts = 0;
     QVariantList m_manual;
     bool m_resumed = false;
+    QVariantList m_files;
+    double m_received = 0;
+    double m_total = 0;
+    double m_speed = 0;
+    int m_secondsLeft = -1;
+    bool m_paused = false;
+    QString m_waitingFor;
+    QString m_note;
+    int m_doneFiles = 0;
+    int m_failedFiles = 0;
 };
 
 }  // namespace Portal

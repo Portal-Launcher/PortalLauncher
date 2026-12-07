@@ -1666,6 +1666,22 @@ set(LAUNCHER_SOURCES
     portalsettings/PaneIndex.h
 )
 
+# Mod updates: looking without being asked, what an update would bring, and runs that put files
+# in place a whole mod at a time and can be taken back.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    updates/UpdateFacts.cpp
+    updates/UpdateFacts.h
+    updates/UpdateScan.cpp
+    updates/UpdateScan.h
+    updates/UpdateSwap.cpp
+    updates/UpdateSwap.h
+    ui/shell/UpdatesBackend.cpp
+    ui/shell/UpdatesBackend.h
+    ui/shell/UpdatesRun.cpp
+    ui/shell/UpdatesRun.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h

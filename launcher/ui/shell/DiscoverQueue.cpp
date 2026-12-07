@@ -27,6 +27,7 @@
 #include "InstanceList.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -117,6 +118,9 @@ struct Discover::Run {
     // A pack update: the version the instance is leaving, for the way back.
     QString fromId;
     QString fromName;
+
+    // Work done elsewhere (a run of mod updates); empty for the queue's own installs.
+    External external;
 };
 
 // ---- the list ----
@@ -285,30 +289,54 @@ QObject* Discover::rollback(const QString& projectId)
     return job;
 }
 
+// The mods' own updates are a run of the updates backend; it is the one that knows what is held and skipped.
 QObject* Discover::updateAll(const QString& instanceId)
 {
-    const InstanceItem* item = m_library->itemFor(instanceId);
-    const Content content = m_content.value(instanceId);
-    if (!item || content.latest.isEmpty())
-        return nullptr;
-    const QString id = QStringLiteral("updates:") + instanceId;
-    for (DiscoverJob* job : std::as_const(m_queue)) {
-        if (job->projectId() == id && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
-            return job;
-    }
-    const int count = static_cast<int>(content.latest.size());
-    DiscoverJob* job = makeJob(id, QStringLiteral("install"), instanceId, count == 1 ? tr("1 mod update") : tr("%1 mod updates").arg(count), QStringLiteral("mod"));
+    UpdatesBackend* updates = UpdatesBackend::active();
+    return updates ? updates->start(instanceId, {}) : nullptr;
+}
+
+DiscoverJob* Discover::addExternal(const QString& projectId, const QString& kind, const QString& instanceId, const QString& title, External hooks)
+{
+    DiscoverJob* job = makeJob(projectId, kind, instanceId, title, QStringLiteral("mod"));
     auto run = std::make_shared<Run>();
     run->job = job;
-    run->key = id;
+    run->key = projectId;
     run->instanceId = instanceId;
     run->type = QStringLiteral("mod");
-    for (auto it = content.latest.constBegin(); it != content.latest.constEnd(); ++it)
-        run->updates.append({ it.key(), it.value().first });
+    run->external = std::move(hooks);
     m_runs.insert(job, run);
     changed();
     pump();
     return job;
+}
+
+void Discover::externalFinished(DiscoverJob* job, bool ok, const QString& stage)
+{
+    if (!job || !m_queue.contains(job))
+        return;
+    if (ok)
+        finishJob(job, stage);
+    else
+        failJob(job, stage);
+}
+
+void Discover::reopenExternal(DiscoverJob* job)
+{
+    if (!job || !m_queue.contains(job))
+        return;
+    job->setError(QString());
+    job->setStage(tr("Queued"));
+    job->setPhase(QStringLiteral("queued"));
+    changed();
+    pump();
+}
+
+Discover* Discover::ensure(Library* library, App* app, QObject* window)
+{
+    if (!s_active || s_active->parent() != window)
+        new Discover(library, app, window);
+    return s_active;
 }
 
 void Discover::pump()
@@ -335,6 +363,11 @@ void Discover::startJob(DiscoverJob* job)
     }
     job->setPhase(QStringLiteral("working"));
     changed();
+    if (run->external.start) {
+        job->addAttempt();
+        run->external.start();
+        return;
+    }
     if (run->resume) {
         run->resume = false;
         placeFound(run);
@@ -355,6 +388,11 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
     job->setPhase(QStringLiteral("failed"));
     changed();
     emit installFailed(job);
+    // A run of mod updates says itself what went through and what did not.
+    if (job->kind() == QLatin1String("modUpdate")) {
+        pump();
+        return;
+    }
     const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
                              : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
@@ -371,6 +409,10 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     bump();
     changed();
     emit installFinished(job);
+    if (job->kind() == QLatin1String("modUpdate")) {
+        pump();
+        return;
+    }
     const QString where = job->instanceName();
     QString title = tr("%1 installed").arg(job->title());
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);
@@ -707,10 +749,10 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     }
     auto done = [this, run] {
         DiscoverJob* job = run->job;
-        Content& content = contentFor(run->instanceId);
-        for (const Resolved& part : std::as_const(run->parts))
-            content.latest.remove(part.key);
         ensureContent(run->instanceId, true);
+        // What the instance has changed; the counts of waiting updates follow without asking the sites again.
+        if (UpdatesBackend* updates = UpdatesBackend::active())
+            updates->refreshLocal(run->instanceId);
         m_allScannedAt = 0;
         finishJob(job, run->updates.isEmpty() ? tr("Installed") : tr("Updated"));
     };
@@ -814,7 +856,8 @@ void Discover::checkDownloads()
             continue;
         any = true;
         std::shared_ptr<Run> run = runOf(job);
-        if (!run || run->hashing)
+        // A run of updates watches the folder for its own files.
+        if (!run || run->hashing || run->external.start)
             continue;
         // name -> { path, hash type, hash wanted, id }
         struct Wanted {
@@ -905,7 +948,12 @@ void Discover::skipFile(QObject* object, const QString& fileId)
 void Discover::rescan(QObject* object)
 {
     auto* job = qobject_cast<DiscoverJob*>(object);
-    if (job && job->phase() == QLatin1String("blocked"))
+    if (!job || job->phase() != QLatin1String("blocked"))
+        return;
+    std::shared_ptr<Run> run = runOf(job);
+    if (run && run->external.rescan)
+        run->external.rescan();
+    else
         checkDownloads();
 }
 
@@ -1177,6 +1225,8 @@ void Discover::cancel(QObject* object)
             return;
         }
         run->cancelled = true;
+        if (run->external.cancel)
+            run->external.cancel();
         if (run->files)
             run->files->abort();
         if (run->waiting)
@@ -1200,6 +1250,8 @@ void Discover::retry(QObject* object)
     run->cancelled = false;
     run->resume = false;
     run->blocked.clear();
+    if (run->external.retry)
+        run->external.retry();
     job->setError(QString());
     job->setProgress(0);
     job->setManual({});

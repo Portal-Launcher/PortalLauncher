@@ -18,6 +18,7 @@
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
 
@@ -26,7 +27,6 @@ namespace Portal {
 namespace {
 
 constexpr qint64 kRescanAfter = 60 * 1000;
-constexpr qint64 kRecheckAfter = 15 * 60 * 1000;
 
 QString hashMemoFile()
 {
@@ -485,11 +485,16 @@ void Discover::ensureContent(const QString& instanceId, bool force)
                 }
             }
         }
+        const bool known = content.ready;
         content.set = next;
         content.scanning = false;
         content.ready = true;
         content.scannedAt = QDateTime::currentMSecsSinceEpoch();
         bump();
+        // Only the first reading takes rows away: something installed from these results stays
+        // where it is, saying it is installed, rather than vanishing under the pointer.
+        if (!known && instanceId == m_search.hideFor)
+            hideNowInstalled();
         if (hashToo) {
             content.asked = true;
             lookupUnknown(instanceId, scan.unknown);
@@ -559,143 +564,28 @@ void Discover::lookupUnknown(const QString& instanceId, const QList<Discovery::U
             content.set.add(have);
             added++;
         }
-        if (added > 0)
+        if (added > 0) {
             bump();
+            if (instanceId == m_search.hideFor)
+                hideNowInstalled();
+        }
     });
 }
 
-// Asks which of an instance's mods have a newer build for its game version and
-// loader: Modrinth by the files' hashes, CurseForge by the projects' ids, one
-// request each however many mods there are.
-void Discover::checkUpdates(const QString& instanceId)
-{
-    const InstanceItem* item = m_library->itemFor(instanceId);
-    Content& content = contentFor(instanceId);
-    if (!item || !content.ready || content.updatesState == QLatin1String("checking"))
-        return;
-    const Discovery::Target target = targetOf(item);
-    QHash<QString, QJsonArray> byFormat;
-    QJsonArray flame;
-    for (const Discovery::Installed& have : content.set.all()) {
-        if (have.type != QLatin1String("mod"))
-            continue;
-        if (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge")) {
-            if (flame.size() < 1000)
-                flame.append(Discovery::rawIdOfKey(have.key).toInt());
-            continue;
-        }
-        if (have.hash.isEmpty())
-            continue;
-        const QString format = have.hashFormat.isEmpty() ? QStringLiteral("sha1") : have.hashFormat;
-        if (format == QLatin1String("sha1") || format == QLatin1String("sha512"))
-            byFormat[format].append(have.hash);
-    }
-    content.latest.clear();
-    if ((byFormat.isEmpty() && flame.isEmpty()) || target.mcVersion.isEmpty() || target.isVanilla()) {
-        content.updatesState = QStringLiteral("checked");
-        bump();
-        return;
-    }
-    content.updatesState = QStringLiteral("checking");
-    bump();
-    QJsonArray loaders{ target.loader };
-    if (target.loader == QLatin1String("quilt"))
-        loaders.append(QStringLiteral("fabric"));
-    auto pending = std::make_shared<int>(static_cast<int>(byFormat.size()) + (flame.isEmpty() ? 0 : 1));
-    if (!flame.isEmpty()) {
-        // CurseForge lists each project's newest file per game version and loader, which is all this needs.
-        const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), flame } }).toJson(QJsonDocument::Compact);
-        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this, instanceId, target, pending](const Discovery::Reply& reply) {
-            Content& content = contentFor(instanceId);
-            QStringList wanted{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                wanted.append(QStringLiteral("fabric"));
-            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
-                const QJsonObject mod = value.toObject();
-                const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInt()));
-                const Discovery::Installed* have = content.set.find(key);
-                if (!reply.ok || !have)
-                    continue;
-                qint64 newest = 0;
-                QString name;
-                bool release = false;
-                for (const QJsonValue& entry : mod.value(QStringLiteral("latestFilesIndexes")).toArray()) {
-                    const QJsonObject index = entry.toObject();
-                    const int loader = index.value(QStringLiteral("modLoader")).toInt(-1);
-                    bool fits = false;
-                    for (const QString& one : std::as_const(wanted))
-                        fits = fits || Discovery::curseforgeLoaderId(one) == loader;
-                    if (!fits || index.value(QStringLiteral("gameVersion")).toString() != target.mcVersion)
-                        continue;
-                    // Releases before betas and alphas, then the newer file.
-                    const bool isRelease = index.value(QStringLiteral("releaseType")).toInt() == 1;
-                    const qint64 id = static_cast<qint64>(index.value(QStringLiteral("fileId")).toDouble());
-                    if ((isRelease && !release) || (isRelease == release && id > newest)) {
-                        newest = id;
-                        release = isRelease;
-                        name = index.value(QStringLiteral("filename")).toString();
-                    }
-                }
-                if (newest > have->versionId.toLongLong()) {
-                    if (name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
-                        name.chop(4);
-                    content.latest.insert(key, { QString::number(newest), name });
-                }
-            }
-            if (--*pending == 0) {
-                content.updatesState = QStringLiteral("checked");
-                bump();
-            }
-        });
-    }
-    for (auto it = byFormat.constBegin(); it != byFormat.constEnd(); ++it) {
-        const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("hashes"), it.value() },
-                                                           { QStringLiteral("algorithm"), it.key() },
-                                                           { QStringLiteral("loaders"), loaders },
-                                                           { QStringLiteral("game_versions"), QJsonArray{ Discovery::modrinthGameVersion(target.mcVersion) } } })
-                                    .toJson(QJsonDocument::Compact);
-        Discovery::fetchPost(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/version_files/update")), body, [this, instanceId, pending](const Discovery::Reply& reply) {
-            Content& content = contentFor(instanceId);
-            if (reply.ok) {
-                const QJsonObject found = QJsonDocument::fromJson(reply.body).object();
-                for (auto it = found.constBegin(); it != found.constEnd(); ++it) {
-                    const QJsonObject version = it.value().toObject();
-                    const Discovery::Installed* have = content.set.findByHash(it.key());
-                    const QString id = version.value(QStringLiteral("id")).toString();
-                    if (!have || id.isEmpty() || id == have->versionId)
-                        continue;
-                    // The same file under another id is not an update.
-                    bool sameFile = false;
-                    for (const QJsonValue& file : version.value(QStringLiteral("files")).toArray()) {
-                        const QJsonObject sums = file.toObject().value(QStringLiteral("hashes")).toObject();
-                        sameFile = sameFile || sums.value(QStringLiteral("sha1")).toString() == it.key() || sums.value(QStringLiteral("sha512")).toString() == it.key();
-                    }
-                    if (!sameFile)
-                        content.latest.insert(have->key, { id, version.value(QStringLiteral("version_number")).toString() });
-                }
-            }
-            if (--*pending == 0) {
-                content.updatesState = QStringLiteral("checked");
-                bump();
-            }
-        });
-    }
-}
-
+// The counts come from the updates backend, which every other place reads too.
 int Discover::updateCount(const QString& instanceId)
 {
-    if (!m_library->itemFor(instanceId))
-        return 0;
-    ensureContent(instanceId);
-    Content& content = contentFor(instanceId);
-    if (content.ready && content.updatesState.isEmpty())
-        checkUpdates(instanceId);
-    return static_cast<int>(content.latest.size());
+    UpdatesBackend* updates = UpdatesBackend::active();
+    return updates && m_library->itemFor(instanceId) ? updates->countFor(instanceId) : 0;
 }
 
 QString Discover::updatesState(const QString& instanceId)
 {
-    return m_content.value(instanceId).updatesState;
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!updates)
+        return {};
+    const QString state = updates->stateFor(instanceId).value(QStringLiteral("state")).toString();
+    return state == QLatin1String("checking") ? state : state.isEmpty() ? QString() : QStringLiteral("checked");
 }
 
 const Discovery::Installed* Discover::installedOf(const Content& content, const QString& key) const
@@ -756,9 +646,18 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
 {
     const auto content = m_content.constFind(instanceId);
     if (content != m_content.constEnd()) {
-        const auto known = content.value().latest.constFind(key);
-        if (known != content.value().latest.constEnd())
-            return known.value();
+        // What the updates backend found decides. A held or skipped update, or one the instance's pack
+        // sets, reads as nothing newer: the card says "Installed", as the instance's own lists do.
+        if (const Discovery::Installed* have = installedOf(content.value(), key); have && UpdatesBackend::active()) {
+            const QVariantMap offer = UpdatesBackend::active()->offer(instanceId, have->key);
+            if (!offer.isEmpty()) {
+                if (offer.value(QStringLiteral("counted")).toBool())
+                    return { offer.value(QStringLiteral("toId")).toString(), offer.value(QStringLiteral("to")).toString() };
+                return { have->versionId, have->versionNumber };
+            }
+            if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
+                return { have->versionId, have->versionNumber };
+        }
     }
     const auto data = m_projects.constFind(key);
     if (data == m_projects.constEnd() || !data.value().versionsLoaded)

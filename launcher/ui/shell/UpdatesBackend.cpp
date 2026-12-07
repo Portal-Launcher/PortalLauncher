@@ -1,0 +1,1715 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "UpdatesBackend.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFutureWatcher>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRandomGenerator>
+#include <QSaveFile>
+#include <QtConcurrentRun>
+
+#include <algorithm>
+
+#include "ActivityLedger.h"
+#include "Application.h"
+#include "BaseInstance.h"
+#include "DiscoverBackend.h"
+#include "DiscoverJob.h"
+#include "FileSystem.h"
+#include "InstanceItem.h"
+#include "InstancePins.h"
+#include "ShellApp.h"
+#include "ShellLibrary.h"
+#include "ShellWindow.h"
+#include "UpdatesRun.h"
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverInstall.h"
+#include "discover/DiscoverParse.h"
+#include "discover/DiscoverQuery.h"
+#include "minecraft/MinecraftInstance.h"
+#include "modplatform/PackUpdateChecker.h"
+#include "settings/SettingsObject.h"
+
+namespace Portal {
+
+UpdatesBackend* UpdatesBackend::s_active = nullptr;
+
+namespace {
+
+const char* const kOnStart = "PortalUpdatesOnStart";
+const char* const kEvery = "PortalUpdatesEveryHours";
+
+QUrl apiUrl(const QString& text)
+{
+    return QUrl::fromEncoded(text.toUtf8());
+}
+
+qint64 now()
+{
+    return QDateTime::currentMSecsSinceEpoch();
+}
+
+QString siteWord(const QString& site)
+{
+    return site == QLatin1String("curseforge") ? QStringLiteral("CurseForge") : QStringLiteral("Modrinth");
+}
+
+QString problemText(const QString& problem, const QString& site)
+{
+    if (problem == QLatin1String("offline"))
+        return UpdatesBackend::tr("No connection to %1.").arg(siteWord(site));
+    if (problem == QLatin1String("rateLimited"))
+        return UpdatesBackend::tr("%1 asked Portal to slow down.").arg(siteWord(site));
+    if (problem == QLatin1String("server"))
+        return UpdatesBackend::tr("%1 is having trouble.").arg(siteWord(site));
+    return UpdatesBackend::tr("%1 gave an answer Portal could not read.").arg(siteWord(site));
+}
+
+}  // namespace
+
+struct UpdatesBackend::Watch {
+    // "", checking, ready, failed, waiting
+    QString state;
+    QString problem;
+    QString problemSite;
+    qint64 retryAt = 0;
+    bool cached = false;
+    bool loadedSaved = false;
+    ::Updates::Saved saved;
+    QList<::Updates::Have> haves;
+    int untracked = 0;
+    bool scanned = false;
+    ::Updates::Choices choices;
+    Pins pins;
+    bool choicesLoaded = false;
+    QHash<QString, QVariantMap> changelogs;
+    QList<::Updates::Journal> runs;
+    QString unfinished;
+    int unfinishedCount = 0;
+};
+
+struct UpdatesBackend::Sweep {
+    QString instanceId;
+    bool forced = false;
+    Discovery::Target target;
+    QStringList channels;
+    QList<::Updates::Have> haves;
+    QString fingerprint;
+    QHash<QString, ::Updates::Build> current;
+    QHash<QString, ::Updates::Build> newest;
+    QHash<QString, QString> flameNewest;
+    int pending = 0;
+    bool failed = false;
+    QString problem;
+    QString site;
+    int retryAfter = 0;
+};
+
+UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app)
+{
+    s_active = this;
+    auto settings = APPLICATION->settings();
+    if (!settings->contains(QLatin1String(kOnStart)))
+        settings->registerSetting(QLatin1String(kOnStart), true);
+    if (!settings->contains(QLatin1String(kEvery)))
+        settings->registerSetting(QLatin1String(kEvery), 6);
+
+    m_bumpTimer.setSingleShot(true);
+    m_bumpTimer.setInterval(60);
+    connect(&m_bumpTimer, &QTimer::timeout, this, [this] {
+        m_revision++;
+        emit revisionChanged();
+    });
+    // A look at the clock every ten minutes; the hours between looks are the setting's.
+    m_timer.setTimerType(Qt::VeryCoarseTimer);
+    m_timer.setInterval(10 * 60 * 1000);
+    connect(&m_timer, &QTimer::timeout, this, &UpdatesBackend::tick);
+    m_timer.start();
+
+    connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+        if (key.startsWith(QLatin1String("updates.undo:"))) {
+            const QStringList parts = key.mid(13).split(QLatin1Char('|'));
+            if (parts.size() == 2)
+                undoRun(parts.at(0), parts.at(1));
+        } else if (key.startsWith(QLatin1String("updates.finish:"))) {
+            finishUnfinished(key.mid(15));
+        } else if (key.startsWith(QLatin1String("updates.open:"))) {
+            emit m_app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", key.mid(13) }, { "tab", QStringLiteral("content") } });
+        } else if (key.startsWith(QLatin1String("updates.retry:"))) {
+            for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
+                if (run && run->runId() == key.mid(14) && run->job())
+                    retryFailed(run->job());
+            }
+        }
+    });
+
+    // The library may still be coming in; the first look waits for it and for the window to settle.
+    auto begin = [this] {
+        if (m_started)
+            return;
+        m_started = true;
+        for (const InstanceItem* item : m_library->instances())
+            loadRuns(item->instanceId());
+        schedule();
+    };
+    if (m_library->loaded())
+        QTimer::singleShot(0, this, begin);
+    else
+        connect(m_library, &Library::loadedChanged, this, [this, begin] {
+            if (m_library->loaded())
+                begin();
+        });
+}
+
+UpdatesBackend::~UpdatesBackend()
+{
+    if (s_active == this)
+        s_active = nullptr;
+}
+
+UpdatesBackend* UpdatesBackend::of(Window* window)
+{
+    if (!window || !window->library() || !window->app())
+        return nullptr;
+    if (auto* there = window->findChild<UpdatesBackend*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new UpdatesBackend(window->library(), window->app(), window);
+}
+
+// ---- settings ----
+
+bool UpdatesBackend::lookOnStart() const
+{
+    return APPLICATION->settings()->get(QLatin1String(kOnStart)).toBool();
+}
+
+void UpdatesBackend::setLookOnStart(bool on)
+{
+    if (on == lookOnStart())
+        return;
+    APPLICATION->settings()->set(QLatin1String(kOnStart), on);
+    emit settingsChanged();
+}
+
+int UpdatesBackend::everyHours() const
+{
+    return std::max(0, APPLICATION->settings()->get(QLatin1String(kEvery)).toInt());
+}
+
+void UpdatesBackend::setEveryHours(int hours)
+{
+    hours = std::clamp(hours, 0, 24 * 7);
+    if (hours == everyHours())
+        return;
+    APPLICATION->settings()->set(QLatin1String(kEvery), hours);
+    emit settingsChanged();
+    bump();
+}
+
+// ---- where things are ----
+
+UpdatesBackend::Watch& UpdatesBackend::watchFor(const QString& instanceId)
+{
+    auto found = m_watches.find(instanceId);
+    if (found == m_watches.end())
+        found = m_watches.insert(instanceId, std::make_shared<Watch>());
+    Watch& watch = *found.value();
+    if (!watch.choicesLoaded)
+        loadChoices(watch, instanceId);
+    return watch;
+}
+
+const UpdatesBackend::Watch* UpdatesBackend::watchOf(const QString& instanceId) const
+{
+    const auto found = m_watches.constFind(instanceId);
+    return found == m_watches.constEnd() ? nullptr : found.value().get();
+}
+
+QString UpdatesBackend::rootOf(const QString& instanceId) const
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    return item && item->instance() ? item->instance()->instanceRoot() : QString();
+}
+
+QString UpdatesBackend::runsDir(const QString& instanceId) const
+{
+    const QString root = rootOf(instanceId);
+    return root.isEmpty() ? QString() : QDir(root).filePath(QStringLiteral(".portal-updates"));
+}
+
+QString UpdatesBackend::savedFile(const QString& instanceId) const
+{
+    const QString runs = runsDir(instanceId);
+    return runs.isEmpty() ? QString() : QDir(runs).filePath(QStringLiteral("found.json"));
+}
+
+QList<::Updates::Place> UpdatesBackend::placesOf(const InstanceItem* item) const
+{
+    QList<::Updates::Place> out;
+    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance)
+        return out;
+    out.append({ QStringLiteral("mod"), instance->modsRoot() });
+    out.append({ QStringLiteral("resourcepack"), instance->resourcePacksDir() });
+    out.append({ QStringLiteral("shader"), instance->shaderPacksDir() });
+    return out;
+}
+
+Discovery::Target UpdatesBackend::targetOf(const InstanceItem* item) const
+{
+    Discovery::Target target;
+    if (!item)
+        return target;
+    target.mcVersion = item->versionKnown() ? item->mcVersion() : QString();
+    const QString loader = item->loader().trimmed().toLower();
+    target.loader = loader == QLatin1String("vanilla") || loader.contains(QLatin1String("unknown")) ? QString() : loader;
+    return target;
+}
+
+bool UpdatesBackend::packManaged(const QString& instanceId) const
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    return item && item->instance() && item->instance()->isManagedPack();
+}
+
+void UpdatesBackend::loadChoices(Watch& watch, const QString& instanceId)
+{
+    const QString root = rootOf(instanceId);
+    watch.choicesLoaded = !root.isEmpty();
+    if (root.isEmpty())
+        return;
+    QFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
+    watch.choices = file.open(QIODevice::ReadOnly) ? ::Updates::Choices::parse(file.readAll()) : ::Updates::Choices();
+    watch.pins = Pins(root);
+    watch.pins.load();
+}
+
+void UpdatesBackend::saveChoices(const QString& instanceId)
+{
+    const QString root = rootOf(instanceId);
+    if (root.isEmpty())
+        return;
+    const Watch& watch = watchFor(instanceId);
+    QSaveFile file(QDir(root).filePath(QStringLiteral("portal-update-choices.json")));
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(watch.choices.write());
+        file.commit();
+    }
+}
+
+void UpdatesBackend::reloadChoices(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    loadChoices(watch, instanceId);
+    publish(instanceId);
+}
+
+bool UpdatesBackend::counted(const Watch& watch, const ::Updates::Offer& offer) const
+{
+    const QString pin = ::Updates::pinKey(offer.have.key);
+    if (watch.pins.isPinned(pin))
+        return false;
+    if (watch.choices.skips.value(pin) == offer.to.id)
+        return false;
+    return true;
+}
+
+QStringList UpdatesBackend::countedKeys(const QString& instanceId) const
+{
+    QStringList out;
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return out;
+    const bool pack = packManaged(instanceId);
+    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
+        if (counted(*watch, offer) && !(pack && offer.have.origin == QLatin1String("pack")))
+            out.append(offer.have.key);
+    }
+    return out;
+}
+
+int UpdatesBackend::countFor(const QString& instanceId) const
+{
+    return static_cast<int>(countedKeys(instanceId).size());
+}
+
+int UpdatesBackend::total() const
+{
+    int sum = 0;
+    for (auto it = m_watches.constBegin(); it != m_watches.constEnd(); ++it) {
+        if (m_library->itemFor(it.key()))
+            sum += countFor(it.key());
+    }
+    return sum;
+}
+
+QVariantList UpdatesBackend::waiting() const
+{
+    QVariantList out;
+    for (const InstanceItem* item : m_library->instances()) {
+        const int count = countFor(item->instanceId());
+        const BaseInstance* instance = item->instance();
+        const bool pack = instance && instance->isManagedPack() && instance->hasUpdateAvailable();
+        if (count == 0 && !pack)
+            continue;
+        out.append(QVariantMap{ { "instanceId", item->instanceId() },
+                                { "name", item->name() },
+                                { "count", count },
+                                { "pack", pack ? instance->updateAvailableVersion() : QString() } });
+    }
+    return out;
+}
+
+QVariantMap UpdatesBackend::stateFor(const QString& instanceId) const
+{
+    QVariantMap out;
+    const Watch* watch = watchOf(instanceId);
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const bool pack = item && item->instance() && item->instance()->isManagedPack();
+    out.insert(QStringLiteral("packManaged"), pack);
+    out.insert(QStringLiteral("packUpdate"), pack && item->instance()->hasUpdateAvailable() ? item->instance()->updateAvailableVersion() : QString());
+    out.insert(QStringLiteral("everyHours"), everyHours());
+    if (!watch) {
+        out.insert(QStringLiteral("state"), QString());
+        out.insert(QStringLiteral("count"), 0);
+        return out;
+    }
+    int held = 0;
+    int skipped = 0;
+    int packSet = 0;
+    for (const ::Updates::Offer& offer : watch->saved.found.offers) {
+        const QString pin = ::Updates::pinKey(offer.have.key);
+        if (watch->pins.isPinned(pin))
+            held++;
+        else if (watch->choices.skips.value(pin) == offer.to.id)
+            skipped++;
+        else if (pack && offer.have.origin == QLatin1String("pack"))
+            packSet++;
+    }
+    out.insert(QStringLiteral("state"), watch->state);
+    out.insert(QStringLiteral("checkedAt"), static_cast<double>(watch->saved.checkedAt));
+    out.insert(QStringLiteral("problem"), watch->problem);
+    out.insert(QStringLiteral("problemText"), watch->problem.isEmpty() ? QString() : problemText(watch->problem, watch->problemSite));
+    out.insert(QStringLiteral("retryAt"), static_cast<double>(watch->retryAt));
+    out.insert(QStringLiteral("count"), countFor(instanceId));
+    out.insert(QStringLiteral("held"), held);
+    out.insert(QStringLiteral("skipped"), skipped);
+    out.insert(QStringLiteral("packSet"), packSet);
+    out.insert(QStringLiteral("tracked"), static_cast<int>(watch->haves.size()));
+    out.insert(QStringLiteral("untracked"), watch->untracked);
+    out.insert(QStringLiteral("cached"), watch->cached);
+    out.insert(QStringLiteral("running"), runFor(instanceId) != nullptr);
+    if (!watch->unfinished.isEmpty())
+        out.insert(QStringLiteral("unfinished"), QVariantMap{ { "runId", watch->unfinished }, { "count", watch->unfinishedCount } });
+    return out;
+}
+
+// ---- rows for the page ----
+
+QVariantList UpdatesBackend::offers(const QString& instanceId) const
+{
+    QVariantList out;
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return out;
+    QList<const ::Updates::Offer*> sorted;
+    for (const ::Updates::Offer& one : watch->saved.found.offers)
+        sorted.append(&one);
+    std::sort(sorted.begin(), sorted.end(), [](const ::Updates::Offer* a, const ::Updates::Offer* b) { return a->have.title.compare(b->have.title, Qt::CaseInsensitive) < 0; });
+    for (const ::Updates::Offer* one : std::as_const(sorted))
+        out.append(offer(instanceId, one->have.key));
+    return out;
+}
+
+QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key) const
+{
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return {};
+    const auto found = watch->saved.found.offers.constFind(key);
+    if (found == watch->saved.found.offers.constEnd())
+        return {};
+    const ::Updates::Offer& o = found.value();
+    const QString pin = ::Updates::pinKey(key);
+    const bool held = watch->pins.isPinned(pin);
+    const bool skipped = !held && watch->choices.skips.value(pin) == o.to.id;
+    const bool pack = packManaged(instanceId) && o.have.origin == QLatin1String("pack");
+    // What it would take, worked out the same way as for a whole run, so the warnings agree.
+    const QVariantMap planned = plan(instanceId, { key });
+    const QVariantList rows = planned.value(QStringLiteral("rows")).toList();
+    const QVariantMap row = rows.isEmpty() ? QVariantMap() : rows.constFirst().toMap();
+    const auto reason = watch->choices.reasons.constFind(pin);
+    return { { "key", key },
+             { "pinKey", pin },
+             { "title", o.have.title },
+             { "fileName", o.have.fileName },
+             { "type", o.have.type },
+             { "from", o.have.versionNumber },
+             { "to", o.to.number },
+             { "toId", o.to.id },
+             { "channel", o.to.channel },
+             { "published", static_cast<double>(o.to.published) },
+             { "size", static_cast<double>(o.to.size) },
+             { "site", o.to.site },
+             { "counted", !held && !skipped && !pack },
+             { "held", held },
+             { "heldVersion", held ? watch->pins.versionOf(pin) : QString() },
+             { "heldReason", reason != watch->choices.reasons.constEnd() ? reason->text : QString() },
+             { "heldSince", reason != watch->choices.reasons.constEnd() ? static_cast<double>(reason->when) : 0.0 },
+             { "skipped", skipped },
+             { "packSet", pack },
+             { "browserOnly", o.to.browserOnly() },
+             { "risks", row.value(QStringLiteral("risks")) },
+             { "risky", row.value(QStringLiteral("risky")) },
+             { "adds", row.value(QStringLiteral("adds")) },
+             { "drops", row.value(QStringLiteral("drops")) } };
+}
+
+QVariantMap UpdatesBackend::offerForFile(const QString& instanceId, const QString& fileName) const
+{
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return {};
+    const QString plain = fileName.endsWith(QLatin1String(".disabled")) ? fileName.chopped(9) : fileName;
+    for (const ::Updates::Offer& o : watch->saved.found.offers) {
+        if (o.have.fileName == plain)
+            return offer(instanceId, o.have.key);
+    }
+    return {};
+}
+
+QVariantMap UpdatesBackend::plan(const QString& instanceId, const QStringList& keys) const
+{
+    const Watch* watch = watchOf(instanceId);
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    if (!watch || !item)
+        return {};
+    ::Updates::PlanInput input;
+    input.haves = watch->haves;
+    input.offers = watch->saved.found.offers;
+    input.current = watch->saved.found.current;
+    input.chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
+    input.packManaged = packManaged(instanceId);
+    input.target = targetOf(item);
+    QHash<QString, QString> titles;
+    for (const ::Updates::Have& have : watch->haves)
+        titles.insert(have.key, have.title);
+    const QHash<QString, QString> known = m_titles;
+    input.titleOf = [titles, known](const QString& key) { return titles.value(key, known.value(key)); };
+    const ::Updates::Plan made = ::Updates::plan(input);
+
+    auto named = [&input](const QStringList& list) {
+        QVariantList out;
+        for (const QString& key : list) {
+            const QString title = input.titleOf(key);
+            out.append(QVariantMap{ { "key", key }, { "title", title.isEmpty() ? UpdatesBackend::tr("A library it needs") : title } });
+        }
+        return out;
+    };
+    QVariantList rows;
+    for (const ::Updates::PlanRow& row : made.rows) {
+        QVariantList risks;
+        bool risky = false;
+        for (const ::Updates::Risk& risk : row.risks) {
+            risks.append(QVariantMap{ { "kind", risk.kind }, { "text", risk.text }, { "by", risk.by } });
+            risky = risky || risk.kind != QLatin1String("channel");
+        }
+        rows.append(QVariantMap{ { "key", row.key },
+                                 { "title", row.title },
+                                 { "from", row.from },
+                                 { "to", row.to },
+                                 { "channel", row.channel },
+                                 { "published", static_cast<double>(row.published) },
+                                 { "size", static_cast<double>(row.size) },
+                                 { "adds", named(row.adds) },
+                                 { "drops", named(row.drops) },
+                                 { "risks", risks },
+                                 { "risky", risky },
+                                 { "browserOnly", row.browserOnly } });
+    }
+    const BaseInstance* instance = item->instance();
+    return { { "count", static_cast<int>(made.rows.size()) },
+             { "size", static_cast<double>(made.size) },
+             { "risky", made.risky },
+             { "browser", made.browser },
+             { "rows", rows },
+             { "adds", named(made.adds) },
+             { "drops", named(made.drops) },
+             { "packFirst", input.packManaged && instance && instance->hasUpdateAvailable() },
+             { "packVersion", instance && instance->isManagedPack() ? instance->updateAvailableVersion() : QString() } };
+}
+
+QVariantMap UpdatesBackend::changelog(const QString& instanceId, const QString& key)
+{
+    Watch& watch = watchFor(instanceId);
+    const auto known = watch.changelogs.constFind(key);
+    if (known != watch.changelogs.constEnd())
+        return known.value();
+    auto found = watch.saved.found.offers.find(key);
+    if (found == watch.saved.found.offers.end())
+        return { { "state", QStringLiteral("none") } };
+    ::Updates::Offer& offer = found.value();
+    if (!offer.to.changelog.trimmed().isEmpty()) {
+        const QVariantMap ready{ { "state", QStringLiteral("ready") }, { "html", Discovery::descriptionHtml(offer.to.changelog, !offer.to.changelogHtml) } };
+        watch.changelogs.insert(key, ready);
+        return ready;
+    }
+    if (offer.to.site != QLatin1String("curseforge")) {
+        const QVariantMap none{ { "state", QStringLiteral("none") } };
+        watch.changelogs.insert(key, none);
+        return none;
+    }
+    // CurseForge keeps the changes apart from the file; they are asked for once, when someone looks.
+    watch.changelogs.insert(key, { { "state", QStringLiteral("loading") } });
+    const QString url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files/%2/changelog").arg(Discovery::rawIdOfKey(key), offer.to.id);
+    Discovery::fetch(this, apiUrl(url), [this, instanceId, key](const Discovery::Reply& reply) {
+        Watch& watch = watchFor(instanceId);
+        const QString html = reply.ok ? QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toString() : QString();
+        if (!reply.ok) {
+            watch.changelogs.insert(key, { { "state", QStringLiteral("failed") }, { "problem", reply.problem } });
+        } else if (html.trimmed().isEmpty()) {
+            watch.changelogs.insert(key, { { "state", QStringLiteral("none") } });
+        } else {
+            watch.changelogs.insert(key, { { "state", QStringLiteral("ready") }, { "html", Discovery::descriptionHtml(html, false) } });
+            auto found = watch.saved.found.offers.find(key);
+            if (found != watch.saved.found.offers.end())
+                found->to.changelog = html;
+        }
+        bump();
+    });
+    return watch.changelogs.value(key);
+}
+
+// ---- looking ----
+
+void UpdatesBackend::schedule()
+{
+    if (!lookOnStart())
+        return;
+    // A little after start, so the window's own first moments are not shared with it.
+    QTimer::singleShot(6000, this, [this] { startSweep({}, false); });
+}
+
+void UpdatesBackend::tick()
+{
+    const int hours = everyHours();
+    if (hours <= 0 || checking())
+        return;
+    if (now() - m_sweptAt >= qint64(hours) * 3600 * 1000)
+        startSweep({}, false);
+}
+
+void UpdatesBackend::checkAll()
+{
+    startSweep({}, true);
+}
+
+void UpdatesBackend::check(const QString& instanceId)
+{
+    if (!m_library->itemFor(instanceId))
+        return;
+    if (m_current == instanceId)
+        return;
+    m_sweep.removeAll(instanceId);
+    m_sweep.prepend(instanceId);
+    m_forced = true;
+    Watch& watch = watchFor(instanceId);
+    watch.state = QStringLiteral("checking");
+    bump();
+    if (m_current.isEmpty() && !m_busy)
+        nextInSweep();
+}
+
+void UpdatesBackend::startSweep(const QStringList& ids, bool forced)
+{
+    QList<InstanceItem*> items;
+    for (InstanceItem* item : m_library->instances()) {
+        if ((ids.isEmpty() || ids.contains(item->instanceId())) && dynamic_cast<MinecraftInstance*>(item->instance()))
+            items.append(item);
+    }
+    // The instances played lately first: those are the ones somebody is about to open.
+    std::stable_sort(items.begin(), items.end(), [](const InstanceItem* a, const InstanceItem* b) { return a->lastPlayed() > b->lastPlayed(); });
+    for (const InstanceItem* item : std::as_const(items)) {
+        if (!m_sweep.contains(item->instanceId()) && m_current != item->instanceId())
+            m_sweep.append(item->instanceId());
+    }
+    m_forced = m_forced || forced;
+    bump();
+    if (m_current.isEmpty() && !m_busy)
+        nextInSweep();
+}
+
+void UpdatesBackend::nextInSweep()
+{
+    m_current.clear();
+    if (m_sweep.isEmpty()) {
+        m_forced = false;
+        m_sweptAt = now();
+        bump();
+        return;
+    }
+    const QString next = m_sweep.takeFirst();
+    m_current = next;
+    lookAt(next, m_forced);
+}
+
+void UpdatesBackend::lookAt(const QString& instanceId, bool forced)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item || !dynamic_cast<MinecraftInstance*>(item->instance())) {
+        QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
+        return;
+    }
+    Watch& watch = watchFor(instanceId);
+    if (!watch.loadedSaved) {
+        watch.loadedSaved = true;
+        QFile file(savedFile(instanceId));
+        if (file.open(QIODevice::ReadOnly))
+            ::Updates::readSaved(file.readAll(), &watch.saved);
+        if (m_labAge > 0)
+            watch.saved.checkedAt -= m_labAge;
+    }
+    loadChoices(watch, instanceId);
+    watch.state = QStringLiteral("checking");
+    bump();
+    const QList<::Updates::Place> places = placesOf(item);
+    m_busy = true;
+    auto* watcher = new QFutureWatcher<::Updates::Scanned>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, forced] {
+        const ::Updates::Scanned scan = watcher->result();
+        watcher->deleteLater();
+        m_busy = false;
+        scanned(instanceId, scan, forced);
+    });
+    watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
+}
+
+void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned& scan, bool forced)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item) {
+        nextInSweep();
+        return;
+    }
+    Watch& watch = watchFor(instanceId);
+    watch.haves = scan.haves;
+    watch.untracked = scan.untracked;
+    watch.scanned = true;
+
+    auto sweep = std::make_shared<Sweep>();
+    sweep->instanceId = instanceId;
+    sweep->forced = forced;
+    sweep->target = targetOf(item);
+    sweep->channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+    sweep->haves = scan.haves;
+    sweep->fingerprint = ::Updates::fingerprint(scan.haves, sweep->target, sweep->channels);
+
+    // The same files on the same game: the last answer still stands while it is fresh.
+    const int hours = everyHours();
+    const qint64 fresh = hours > 0 ? qint64(hours) * 3600 * 1000 : std::numeric_limits<qint64>::max() / 2;
+    if (!forced && watch.saved.fingerprint == sweep->fingerprint && watch.saved.checkedAt > 0 && now() - watch.saved.checkedAt < fresh) {
+        watch.state = QStringLiteral("ready");
+        watch.cached = true;
+        watch.problem.clear();
+        publish(instanceId);
+        checkPack(instanceId);
+        QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
+        return;
+    }
+    if (scan.haves.isEmpty() || sweep->target.mcVersion.isEmpty()) {
+        watch.saved = { sweep->fingerprint, now(), {} };
+        watch.state = QStringLiteral("ready");
+        watch.cached = false;
+        watch.problem.clear();
+        publish(instanceId);
+        checkPack(instanceId);
+        QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
+        return;
+    }
+    // A site that said to wait is not asked again before it is time, however often a look comes round.
+    bool needsModrinth = false;
+    bool needsFlame = false;
+    for (const ::Updates::Have& have : scan.haves)
+        (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge") ? needsFlame : needsModrinth) = true;
+    const qint64 at = now();
+    const ::Updates::Backoff* waiting = needsModrinth && m_modrinth.waiting(at) ? &m_modrinth : needsFlame && m_curseforge.waiting(at) ? &m_curseforge : nullptr;
+    if (waiting) {
+        watch.state = QStringLiteral("waiting");
+        watch.problem = waiting->problem();
+        watch.problemSite = waiting == &m_modrinth ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
+        watch.retryAt = waiting->until();
+        publish(instanceId);
+        QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
+        // Once the wait is over, this instance is looked at again.
+        QTimer::singleShot(static_cast<int>(std::min<qint64>(waiting->until() - at + 500, 60LL * 60 * 1000)), this, [this, instanceId] {
+            const Watch* watch = watchOf(instanceId);
+            if (watch && watch->state == QLatin1String("waiting"))
+                startSweep({ instanceId }, false);
+        });
+        return;
+    }
+    ask(sweep);
+}
+
+void UpdatesBackend::ask(const std::shared_ptr<Sweep>& sweep)
+{
+    const QList<::Updates::Ask> modrinth = ::Updates::modrinthAsks(sweep->haves, sweep->target, sweep->channels);
+    const QList<::Updates::Ask> flame = ::Updates::flameModAsks(sweep->haves);
+    QHash<QString, const ::Updates::Have*> byHash;
+    for (const ::Updates::Have& have : sweep->haves) {
+        if (!have.hash.isEmpty())
+            byHash.insert(have.hash, &have);
+    }
+    sweep->pending = static_cast<int>(modrinth.size() + flame.size());
+    if (sweep->pending == 0) {
+        settled(sweep);
+        return;
+    }
+    for (const ::Updates::Ask& ask : modrinth) {
+        const bool current = ask.kind == QLatin1String("current");
+        Discovery::fetchPost(this, apiUrl(Discovery::modrinthBase() + ask.path), ask.body, [this, sweep, current](const Discovery::Reply& reply) {
+            if (sweep->failed)
+                return;
+            if (!reply.ok) {
+                failed(sweep, QStringLiteral("modrinth"), reply.problem, reply.retryAfter);
+                return;
+            }
+            const QHash<QString, ::Updates::Build> found = ::Updates::parseModrinthByHash(reply.body);
+            for (const ::Updates::Have& have : sweep->haves) {
+                const auto build = found.constFind(have.hash);
+                if (build == found.constEnd())
+                    continue;
+                (current ? sweep->current : sweep->newest).insert(have.key, build.value());
+            }
+            if (--sweep->pending == 0)
+                settled(sweep);
+        });
+    }
+    for (const ::Updates::Ask& ask : flame) {
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + ask.path), ask.body, [this, sweep](const Discovery::Reply& reply) {
+            if (sweep->failed)
+                return;
+            if (!reply.ok) {
+                failed(sweep, QStringLiteral("curseforge"), reply.problem, reply.retryAfter);
+                return;
+            }
+            const QHash<QString, QString> newest = ::Updates::flameNewest(reply.body, sweep->target, sweep->channels);
+            QStringList files;
+            for (auto it = newest.constBegin(); it != newest.constEnd(); ++it) {
+                sweep->flameNewest.insert(it.key(), it.value());
+                files.append(it.value());
+            }
+            for (const ::Updates::Have& have : sweep->haves) {
+                if (newest.contains(have.key))
+                    files.append(have.versionId);
+            }
+            // The files themselves, installed and newest, say what each needs, how big it is and where it is.
+            const QList<::Updates::Ask> asks = ::Updates::flameFileAsks(files);
+            sweep->pending += static_cast<int>(asks.size());
+            for (const ::Updates::Ask& filesAsk : asks) {
+                Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + filesAsk.path), filesAsk.body, [this, sweep](const Discovery::Reply& reply) {
+                    if (sweep->failed)
+                        return;
+                    if (!reply.ok) {
+                        failed(sweep, QStringLiteral("curseforge"), reply.problem, reply.retryAfter);
+                        return;
+                    }
+                    for (const ::Updates::Build& build : ::Updates::parseFlameFiles(reply.body)) {
+                        for (const ::Updates::Have& have : sweep->haves) {
+                            if (have.key != build.key)
+                                continue;
+                            if (build.id == have.versionId)
+                                sweep->current.insert(have.key, build);
+                            if (build.id == sweep->flameNewest.value(have.key))
+                                sweep->newest.insert(have.key, build);
+                        }
+                    }
+                    if (--sweep->pending == 0)
+                        settled(sweep);
+                });
+            }
+            if (--sweep->pending == 0)
+                settled(sweep);
+        });
+    }
+}
+
+void UpdatesBackend::failed(const std::shared_ptr<Sweep>& sweep, const QString& site, const QString& problem, int retryAfter)
+{
+    sweep->failed = true;
+    sweep->site = site;
+    sweep->problem = problem.isEmpty() ? QStringLiteral("failed") : problem;
+    sweep->retryAfter = retryAfter;
+    ::Updates::Backoff& backoff = site == QLatin1String("curseforge") ? m_curseforge : m_modrinth;
+    backoff.failed(sweep->problem, retryAfter, now());
+    // No network means neither site is there.
+    if (sweep->problem == QLatin1String("offline"))
+        (site == QLatin1String("curseforge") ? m_modrinth : m_curseforge).failed(sweep->problem, 0, now());
+    settled(sweep);
+}
+
+void UpdatesBackend::settled(const std::shared_ptr<Sweep>& sweep)
+{
+    const QString instanceId = sweep->instanceId;
+    Watch& watch = watchFor(instanceId);
+    if (sweep->failed) {
+        // What was found before still shows, marked as from earlier; the page says why it is not newer.
+        watch.state = QStringLiteral("failed");
+        watch.problem = sweep->problem;
+        watch.problemSite = sweep->site;
+        const ::Updates::Backoff& backoff = sweep->site == QLatin1String("curseforge") ? m_curseforge : m_modrinth;
+        watch.retryAt = backoff.until();
+        publish(instanceId);
+        // Nothing more is asked of anyone while there is no network or a site wants a pause.
+        if (sweep->problem == QLatin1String("offline") || sweep->problem == QLatin1String("rateLimited")) {
+            for (const QString& id : std::as_const(m_sweep)) {
+                Watch& other = watchFor(id);
+                other.state = QStringLiteral("waiting");
+                other.problem = sweep->problem;
+                other.problemSite = sweep->site;
+                other.retryAt = watch.retryAt;
+            }
+            m_sweep.clear();
+            const qint64 wait = std::max<qint64>(1000, watch.retryAt - now() + 500);
+            QTimer::singleShot(static_cast<int>(std::min<qint64>(wait, 60LL * 60 * 1000)), this, [this] {
+                QStringList again;
+                for (auto it = m_watches.constBegin(); it != m_watches.constEnd(); ++it) {
+                    if (it.value()->state == QLatin1String("waiting") || it.value()->state == QLatin1String("failed"))
+                        again.append(it.key());
+                }
+                if (!again.isEmpty())
+                    startSweep(again, false);
+            });
+        }
+        QTimer::singleShot(300, this, &UpdatesBackend::nextInSweep);
+        return;
+    }
+    if (sweep->site.isEmpty()) {
+        m_modrinth.succeeded();
+        m_curseforge.succeeded();
+    }
+    ::Updates::Saved saved;
+    saved.fingerprint = sweep->fingerprint;
+    saved.checkedAt = now();
+    saved.found = ::Updates::settle(sweep->haves, sweep->current, sweep->newest, sweep->channels, sweep->target);
+    watch.saved = saved;
+    watch.state = QStringLiteral("ready");
+    watch.cached = false;
+    watch.problem.clear();
+    watch.retryAt = 0;
+    watch.changelogs.clear();
+    const QString file = savedFile(instanceId);
+    if (!file.isEmpty() && QDir().mkpath(QFileInfo(file).absolutePath())) {
+        QSaveFile out(file);
+        if (out.open(QIODevice::WriteOnly)) {
+            out.write(::Updates::writeSaved(saved));
+            out.commit();
+        }
+    }
+    nameUnknown(instanceId);
+    publish(instanceId);
+    checkPack(instanceId);
+    // A short breath between instances: the sites are shared by everybody.
+    QTimer::singleShot(300, this, &UpdatesBackend::nextInSweep);
+}
+
+// The libraries a newer version would bring in are named before anyone reads about them.
+void UpdatesBackend::nameUnknown(const QString& instanceId)
+{
+    const Watch& watch = watchFor(instanceId);
+    QSet<QString> have;
+    for (const ::Updates::Have& h : watch.haves)
+        have.insert(h.key);
+    QStringList modrinth;
+    QJsonArray flame;
+    for (const ::Updates::Offer& offer : watch.saved.found.offers) {
+        for (const QString& key : offer.to.requiredKeys()) {
+            if (have.contains(key) || m_titles.contains(key))
+                continue;
+            if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
+                flame.append(Discovery::rawIdOfKey(key).toLongLong());
+            else if (!modrinth.contains(key))
+                modrinth.append(key);
+        }
+    }
+    if (!modrinth.isEmpty()) {
+        QJsonArray ids;
+        for (const QString& id : modrinth)
+            ids.append(id);
+        const QString list = QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact))));
+        Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + list), [this](const Discovery::Reply& reply) {
+            if (!reply.ok)
+                return;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject project = value.toObject();
+                m_titles.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("title")).toString());
+                m_slugs.insert(project.value(QStringLiteral("id")).toString(), project.value(QStringLiteral("slug")).toString());
+            }
+            bump();
+        });
+    }
+    if (!flame.isEmpty()) {
+        const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), flame } }).toJson(QJsonDocument::Compact);
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this](const Discovery::Reply& reply) {
+            if (!reply.ok)
+                return;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
+                const QJsonObject mod = value.toObject();
+                const QString key = Discovery::projectKey(QStringLiteral("curseforge"), QString::number(mod.value(QStringLiteral("id")).toInteger()));
+                m_titles.insert(key, mod.value(QStringLiteral("name")).toString());
+                m_slugs.insert(key, mod.value(QStringLiteral("slug")).toString());
+            }
+            bump();
+        });
+    }
+}
+
+// The pack an instance was made from is looked at in the same round as its mods.
+void UpdatesBackend::checkPack(const QString& instanceId)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    BaseInstance* instance = item ? item->instance() : nullptr;
+    if (!instance || !instance->isManagedPack() || instance->getManagedPackID().isEmpty())
+        return;
+    if (!APPLICATION->settings()->get("CheckPackUpdates").toBool())
+        return;
+    const QString type = instance->getManagedPackType();
+    if (type != QLatin1String("modrinth") && type != QLatin1String("flame"))
+        return;
+    const bool flame = type == QLatin1String("flame");
+    if ((flame ? m_curseforge : m_modrinth).waiting(now()))
+        return;
+    const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50").arg(instance->getManagedPackID())
+                              : Discovery::modrinthBase() + QStringLiteral("/project/%1/version?include_changelog=false").arg(instance->getManagedPackID());
+    QPointer<InstanceItem> guard(item);
+    Discovery::fetch(this, apiUrl(url), [this, guard, flame, type](const Discovery::Reply& reply) {
+        if (!guard || !guard->instance() || !reply.ok)
+            return;
+        const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+        QVector<ModPlatform::IndexedVersion> versions;
+        for (const QJsonValue& value : list) {
+            const Discovery::ParsedVersion parsed = flame ? Discovery::curseforgeVersion(value.toObject()) : Discovery::modrinthVersion(value.toObject());
+            if (parsed.indexed.fileId.isValid())
+                versions.append(parsed.indexed);
+        }
+        BaseInstance* instance = guard->instance();
+        const auto newer = PackUpdateChecker::findNewerVersion(instance, type, versions);
+        const bool was = instance->hasUpdateAvailable();
+        const QString before = instance->updateAvailableVersion();
+        instance->setUpdateAvailableVersion(newer ? newer->version : QString());
+        instance->setUpdateAvailable(newer.has_value());
+        if (was != instance->hasUpdateAvailable() || before != instance->updateAvailableVersion())
+            publish(guard->instanceId());
+    });
+}
+
+void UpdatesBackend::publish(const QString& instanceId)
+{
+    if (InstanceItem* item = m_library->itemFor(instanceId))
+        item->notifyChanged();
+    bump();
+}
+
+void UpdatesBackend::bump()
+{
+    if (!m_bumpTimer.isActive())
+        m_bumpTimer.start();
+}
+
+// After files changed here (an install, a run, an undo): what is offered follows the folder, without asking the sites.
+void UpdatesBackend::refreshLocal(const QString& instanceId)
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item)
+        return;
+    const QList<::Updates::Place> places = placesOf(item);
+    auto* watcher = new QFutureWatcher<::Updates::Scanned>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+        const ::Updates::Scanned scan = watcher->result();
+        watcher->deleteLater();
+        Watch& watch = watchFor(instanceId);
+        watch.haves = scan.haves;
+        watch.untracked = scan.untracked;
+        QHash<QString, const ::Updates::Have*> now;
+        for (const ::Updates::Have& have : watch.haves)
+            now.insert(have.key, &have);
+        for (auto it = watch.saved.found.offers.begin(); it != watch.saved.found.offers.end();) {
+            const ::Updates::Have* have = now.value(it.key());
+            // Gone, or no longer the version the offer was made against: that offer is over.
+            if (!have || have->versionId != it->have.versionId) {
+                it = watch.saved.found.offers.erase(it);
+                continue;
+            }
+            it->have = *have;
+            ++it;
+        }
+        const InstanceItem* item = m_library->itemFor(instanceId);
+        const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+        watch.saved.fingerprint = ::Updates::fingerprint(watch.haves, targetOf(item), channels);
+        const QString file = savedFile(instanceId);
+        if (!file.isEmpty() && QDir().mkpath(QFileInfo(file).absolutePath())) {
+            QSaveFile out(file);
+            if (out.open(QIODevice::WriteOnly)) {
+                out.write(::Updates::writeSaved(watch.saved));
+                out.commit();
+            }
+        }
+        publish(instanceId);
+    });
+    watcher->setFuture(QtConcurrent::run([places] { return ::Updates::scanPlaces(places); }));
+}
+
+// ---- choices ----
+
+void UpdatesBackend::hold(const QString& instanceId, const QString& key, const QString& reason)
+{
+    Watch& watch = watchFor(instanceId);
+    const QString pin = ::Updates::pinKey(key);
+    QString version;
+    for (const ::Updates::Have& have : watch.haves) {
+        if (have.key == key)
+            version = have.versionNumber;
+    }
+    if (pin.isEmpty())
+        return;
+    watch.pins.load();
+    watch.pins.pin(pin, version);
+    watch.pins.save();
+    if (reason.trimmed().isEmpty())
+        watch.choices.reasons.remove(pin);
+    else
+        watch.choices.reasons.insert(pin, { reason.trimmed(), now() });
+    saveChoices(instanceId);
+    publish(instanceId);
+    emit choicesChanged(instanceId);
+}
+
+void UpdatesBackend::release(const QString& instanceId, const QString& key)
+{
+    Watch& watch = watchFor(instanceId);
+    const QString pin = ::Updates::pinKey(key);
+    watch.pins.load();
+    watch.pins.unpin(pin);
+    watch.pins.save();
+    watch.choices.reasons.remove(pin);
+    saveChoices(instanceId);
+    publish(instanceId);
+    emit choicesChanged(instanceId);
+}
+
+void UpdatesBackend::skip(const QString& instanceId, const QString& key)
+{
+    Watch& watch = watchFor(instanceId);
+    const auto found = watch.saved.found.offers.constFind(key);
+    if (found == watch.saved.found.offers.constEnd())
+        return;
+    watch.choices.skips.insert(::Updates::pinKey(key), found->to.id);
+    saveChoices(instanceId);
+    publish(instanceId);
+    emit choicesChanged(instanceId);
+}
+
+void UpdatesBackend::unskip(const QString& instanceId, const QString& key)
+{
+    Watch& watch = watchFor(instanceId);
+    if (watch.choices.skips.remove(::Updates::pinKey(key)) == 0)
+        return;
+    saveChoices(instanceId);
+    publish(instanceId);
+    emit choicesChanged(instanceId);
+}
+
+// ---- runs ----
+
+QObject* UpdatesBackend::runFor(const QString& instanceId) const
+{
+    for (const QPointer<UpdateRun>& run : m_runs) {
+        if (run && run->instanceId() == instanceId && !run->ended() && run->job())
+            return run->job();
+    }
+    return nullptr;
+}
+
+UpdateRun* UpdatesBackend::runOf(QObject* job) const
+{
+    for (const QPointer<UpdateRun>& run : m_runs) {
+        if (run && run->job() == job)
+            return run;
+    }
+    return nullptr;
+}
+
+QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& keys)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance)
+        return nullptr;
+    if (QObject* running = runFor(instanceId))
+        return running;
+    Watch& watch = watchFor(instanceId);
+    const QStringList chosen = keys.isEmpty() ? countedKeys(instanceId) : keys;
+    QList<const ::Updates::Offer*> offers;
+    for (const QString& key : chosen) {
+        const auto found = watch.saved.found.offers.constFind(key);
+        if (found != watch.saved.found.offers.constEnd())
+            offers.append(&found.value());
+    }
+    if (offers.isEmpty())
+        return nullptr;
+
+    ::Updates::Journal journal;
+    journal.id = QStringLiteral("run-%1-%2").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))).arg(QRandomGenerator::global()->bounded(1000, 9999));
+    journal.dir = QDir(runsDir(instanceId)).filePath(journal.id);
+    journal.instanceId = instanceId;
+    journal.started = now();
+    auto folderOf = [instance](const QString& type) {
+        return type == QLatin1String("resourcepack") ? instance->resourcePacksDir() : type == QLatin1String("shader") ? instance->shaderPacksDir() : instance->modsRoot();
+    };
+    for (const ::Updates::Offer* offer : std::as_const(offers)) {
+        ::Updates::SwapStep step;
+        step.key = offer->have.key;
+        step.title = offer->have.title.isEmpty() ? offer->to.fileName : offer->have.title;
+        step.folder = folderOf(offer->have.type);
+        step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+        step.oldName = offer->have.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
+        step.newName = offer->to.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
+        step.fromVersion = offer->have.versionNumber;
+        step.toVersion = offer->to.number;
+        step.install = { { "site", offer->to.site },
+                         { "raw", offer->to.raw },
+                         { "slug", offer->have.slug },
+                         { "name", offer->have.title },
+                         { "addonId", Discovery::rawIdOfKey(offer->have.key) },
+                         { "origin", offer->have.origin } };
+        journal.steps.append(step);
+    }
+    return enqueue(instanceId, journal, true);
+}
+
+QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Journal& journal, bool resolveNeeds)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item)
+        return nullptr;
+    auto* run = new UpdateRun(this, instanceId, journal, this);
+    m_runs.append(run);
+    if (!m_labFail.isEmpty()) {
+        run->injectFault(m_labFail, m_labFailAt);
+        m_labFail.clear();
+    }
+    run->holdBeforeSwap(m_labHold);
+    auto* window = qobject_cast<Window*>(parent());
+    Discover* discover = Discover::ensure(m_library, m_app, parent());
+    if (window && window->activity())
+        window->activity()->watchDiscover(discover);
+
+    const int count = static_cast<int>(journal.steps.size());
+    const QString title = count == 1 ? tr("%1 update").arg(journal.steps.constFirst().title) : tr("%1 mod updates").arg(count);
+    QPointer<UpdateRun> guard(run);
+    const QString folder = discover->downloadsFolder();
+    Discover::External hooks;
+    hooks.start = [this, guard, resolveNeeds] {
+        if (!guard)
+            return;
+        // Started from the event loop: the queue may be in the middle of something of its own.
+        QMetaObject::invokeMethod(
+            this,
+            [this, guard, resolveNeeds] {
+                if (!guard)
+                    return;
+                if (resolveNeeds)
+                    prepare(guard, [guard] {
+                        if (guard)
+                            guard->begin();
+                    });
+                else
+                    guard->begin();
+            },
+            Qt::QueuedConnection);
+    };
+    hooks.cancel = [guard] {
+        if (guard)
+            guard->cancel();
+    };
+    hooks.retry = [guard] {
+        if (guard)
+            guard->retryFailed();
+    };
+    hooks.rescan = [guard, discover] {
+        if (guard && discover)
+            guard->offerDownloads(discover->downloadsFolder());
+    };
+    Q_UNUSED(folder)
+    connect(run, &UpdateRun::finished, this, [this, guard] {
+        if (guard)
+            runFinished(guard);
+    });
+    DiscoverJob* job = discover->addExternal(QStringLiteral("updates:") + instanceId, QStringLiteral("modUpdate"), instanceId, title, std::move(hooks));
+    run->setJob(job);
+    connect(job, &QObject::destroyed, run, [this, guard] {
+        // The job was taken off the queue (cancelled, cleared): the run goes with it.
+        if (guard && guard->ended()) {
+            m_runs.removeAll(guard);
+            guard->deleteLater();
+        }
+    });
+    Watch& watch = watchFor(instanceId);
+    if (watch.unfinished == journal.id) {
+        watch.unfinished.clear();
+        watch.unfinishedCount = 0;
+    }
+    publish(instanceId);
+    return job;
+}
+
+// Finds a build of each library the new versions need that the instance does not have,
+// and adds it to the run as a file of its own.
+void UpdatesBackend::prepare(UpdateRun* run, std::function<void()> then)
+{
+    const QString instanceId = run->instanceId();
+    const Watch& watch = watchFor(instanceId);
+    QSet<QString> have;
+    for (const ::Updates::Have& h : watch.haves)
+        have.insert(h.key);
+    QStringList missing;
+    for (const ::Updates::SwapStep& step : run->journal().steps) {
+        const auto offer = watch.saved.found.offers.constFind(step.key);
+        if (offer == watch.saved.found.offers.constEnd())
+            continue;
+        for (const QString& key : offer->to.requiredKeys()) {
+            if (!have.contains(key) && !missing.contains(key))
+                missing.append(key);
+        }
+    }
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+    if (missing.isEmpty() || !instance) {
+        then();
+        return;
+    }
+    if (run->job())
+        run->job()->setStage(tr("Finding what the new versions need"));
+    const Discovery::Target target = targetOf(item);
+    const QStringList channels = ::Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+    auto pending = std::make_shared<int>(static_cast<int>(missing.size()));
+    QPointer<UpdateRun> guard(run);
+    const QString mods = instance->modsRoot();
+    for (const QString& key : std::as_const(missing)) {
+        const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+        QString url;
+        if (flame) {
+            url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50&gameVersion=%2").arg(Discovery::rawIdOfKey(key), target.mcVersion);
+            if (const int loader = Discovery::curseforgeLoaderId(target.loader); loader > 0)
+                url += QStringLiteral("&modLoaderType=%1").arg(loader);
+        } else {
+            QStringList loaders{ target.loader };
+            if (target.loader == QLatin1String("quilt"))
+                loaders.append(QStringLiteral("fabric"));
+            url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version?game_versions=%2&loaders=%3")
+                                                  .arg(key, QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(target.mcVersion))),
+                                                       QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))))));
+        }
+        Discovery::fetch(this, apiUrl(url), [this, guard, key, flame, channels, pending, then, mods](const Discovery::Reply& reply) {
+            if (guard && reply.ok) {
+                const QJsonDocument document = QJsonDocument::fromJson(reply.body);
+                const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+                ::Updates::Build best;
+                for (const QJsonValue& value : list) {
+                    const ::Updates::Build build = flame ? ::Updates::flameBuild(value.toObject()) : ::Updates::modrinthBuild(value.toObject());
+                    if (!build.valid() || !build.listed() || !::Updates::accepts(channels, build.channel))
+                        continue;
+                    // Releases before betas, then the newest.
+                    const bool better = !best.valid() || (build.channel == QLatin1String("release") && best.channel != QLatin1String("release"))
+                                        || (build.channel == best.channel && build.published > best.published);
+                    if (better)
+                        best = build;
+                }
+                if (best.valid()) {
+                    ::Updates::SwapStep step;
+                    step.key = key;
+                    step.title = m_titles.value(key, best.fileName);
+                    step.folder = mods;
+                    step.indexDir = QDir(mods).filePath(QStringLiteral(".index"));
+                    step.newName = best.fileName;
+                    step.toVersion = best.number;
+                    step.install = { { "site", best.site },
+                                     { "raw", best.raw },
+                                     { "slug", m_slugs.value(key, key) },
+                                     { "name", m_titles.value(key, best.fileName) },
+                                     { "addonId", Discovery::rawIdOfKey(key) },
+                                     { "origin", QStringLiteral("added") } };
+                    guard->addStep(step);
+                }
+            }
+            if (--*pending == 0)
+                then();
+        });
+    }
+}
+
+void UpdatesBackend::runFinished(UpdateRun* run)
+{
+    const QString instanceId = run->instanceId();
+    const ::Updates::Journal& journal = run->journal();
+    DiscoverJob* job = run->job();
+    const int done = journal.doneCount();
+    QStringList names;
+    for (const ::Updates::SwapStep& step : journal.steps) {
+        if (step.finished())
+            names.append(step.title);
+    }
+    const int failed = job ? job->failedFiles() : 0;
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const QString where = item ? item->name() : QString();
+    if (Discover* discover = Discover::active(); discover && job)
+        discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
+    if (done > 0) {
+        const QString title = done == 1 ? tr("%1 updated to %2").arg(names.constFirst(), journal.steps.constFirst().finished() ? journal.steps.constFirst().toVersion : QString())
+                                        : tr("%1 mods updated in %2").arg(done).arg(where);
+        QString detail = failed > 0 ? tr("%1 did not. The queue says why.").arg(failed) : tr("Undo puts every one of them back.");
+        if (done == 1) {
+            for (const ::Updates::SwapStep& step : journal.steps) {
+                if (step.finished())
+                    detail = failed > 0 ? detail : tr("In %1. Undo puts %2 back.").arg(where, step.fromVersion.isEmpty() ? step.title : step.fromVersion);
+            }
+        }
+        const QString heading = done == 1 ? tr("%1 updated").arg(names.constFirst()) : title;
+        m_app->toastAction(failed > 0 ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
+                           QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
+    } else if (failed > 0 && job) {
+        m_app->toastAction(QStringLiteral("error"), tr("Nothing was updated in %1").arg(where), job->error() + QLatin1Char('.'), tr("Retry"),
+                           QStringLiteral("updates.retry:") + journal.id);
+    }
+    loadRuns(instanceId);
+    refreshLocal(instanceId);
+    emit runEnded(instanceId);
+}
+
+QObject* UpdatesBackend::retryFailed(QObject* object)
+{
+    UpdateRun* run = runOf(object);
+    if (!run)
+        return nullptr;
+    if (Discover* discover = Discover::active()) {
+        auto* job = qobject_cast<DiscoverJob*>(object);
+        if (job && job->phase() == QLatin1String("failed")) {
+            discover->retry(job);
+            return job;
+        }
+        run->retryFailed();
+        discover->reopenExternal(run->job());
+    }
+    return object;
+}
+
+void UpdatesBackend::pause(QObject* job)
+{
+    if (UpdateRun* run = runOf(job))
+        run->pauseAll();
+}
+
+void UpdatesBackend::resume(QObject* job)
+{
+    if (UpdateRun* run = runOf(job))
+        run->resumeAll();
+}
+
+void UpdatesBackend::pauseFile(QObject* job, const QString& key)
+{
+    if (UpdateRun* run = runOf(job))
+        run->pauseFile(key);
+}
+
+void UpdatesBackend::resumeFile(QObject* job, const QString& key)
+{
+    if (UpdateRun* run = runOf(job))
+        run->resumeFile(key);
+}
+
+void UpdatesBackend::cancelFile(QObject* job, const QString& key)
+{
+    if (UpdateRun* run = runOf(job))
+        run->cancelFile(key);
+}
+
+void UpdatesBackend::retryFile(QObject* job, const QString& key)
+{
+    UpdateRun* run = runOf(job);
+    if (!run)
+        return;
+    // A version taken down is looked for again rather than fetched again.
+    for (const QVariant& value : run->job() ? run->job()->files() : QVariantList()) {
+        const QVariantMap file = value.toMap();
+        if (file.value(QStringLiteral("key")).toString() == key && file.value(QStringLiteral("problem")).toString() == QLatin1String("withdrawn")) {
+            run->cancelFile(key);
+            check(run->instanceId());
+            return;
+        }
+    }
+    run->retryFile(key);
+}
+
+// ---- what was done, and taking it back ----
+
+void UpdatesBackend::loadRuns(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    watch.runs.clear();
+    const QString dir = runsDir(instanceId);
+    if (dir.isEmpty() || !QDir(dir).exists())
+        return;
+    const QStringList names = QDir(dir).entryList({ QStringLiteral("run-*") }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed);
+    int kept = 0;
+    for (const QString& name : names) {
+        const QString path = QDir(dir).filePath(name);
+        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path);
+        if (!journal) {
+            QDir(path).removeRecursively();
+            continue;
+        }
+        bool live = false;
+        for (const QPointer<UpdateRun>& run : std::as_const(m_runs))
+            live = live || (run && run->runId() == journal->id && !run->ended());
+        if (live)
+            continue;
+        if (journal->state == QLatin1String("running")) {
+            // Cut off in the middle by a close or a crash: any mod caught halfway is put back as it was.
+            ::Updates::repair(*journal, ::Updates::FileOps::real([](const ::Updates::SwapStep&) { return false; }));
+            if (journal->unfinishedCount() > 0 && watch.unfinished.isEmpty()) {
+                watch.unfinished = journal->id;
+                watch.unfinishedCount = journal->unfinishedCount();
+            }
+            if (journal->doneCount() == 0)
+                continue;
+        }
+        if (journal->state == QLatin1String("undone") || journal->state == QLatin1String("empty") || (journal->doneCount() == 0 && journal->state != QLatin1String("running"))) {
+            QDir(path).removeRecursively();
+            continue;
+        }
+        // The old files of the last few runs are kept for undo; older ones are let go.
+        if (++kept > 5) {
+            QDir(path).removeRecursively();
+            continue;
+        }
+        watch.runs.append(*journal);
+    }
+    if (!watch.unfinished.isEmpty() && !m_toldUnfinished.contains(instanceId)) {
+        m_toldUnfinished.insert(instanceId);
+        const InstanceItem* item = m_library->itemFor(instanceId);
+        m_app->toastAction(QStringLiteral("info"),
+                           watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
+                                                      : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString()),
+                           tr("Portal closed before they were in. Nothing was left halfway."), tr("Finish them"), QStringLiteral("updates.finish:") + instanceId);
+    }
+    bump();
+}
+
+QVariantList UpdatesBackend::runs(const QString& instanceId) const
+{
+    QVariantList out;
+    const Watch* watch = watchOf(instanceId);
+    if (!watch)
+        return out;
+    for (const ::Updates::Journal& journal : watch->runs) {
+        if (journal.doneCount() == 0)
+            continue;
+        QStringList names;
+        for (const ::Updates::SwapStep& step : journal.steps) {
+            if (step.finished())
+                names.append(step.title);
+        }
+        const int count = static_cast<int>(names.size());
+        QString title = count == 1 ? tr("Updated %1").arg(names.constFirst()) : tr("Updated %1 mods").arg(count);
+        if (count == 1) {
+            for (const ::Updates::SwapStep& step : journal.steps) {
+                if (step.finished() && !step.fromVersion.isEmpty())
+                    title = tr("Updated %1 to %2").arg(step.title, step.toVersion);
+            }
+        }
+        out.append(QVariantMap{ { "runId", journal.id },
+                                { "when", static_cast<double>(journal.ended > 0 ? journal.ended : journal.started) },
+                                { "title", title },
+                                { "detail", names.mid(0, 3).join(QStringLiteral(", ")) + (count > 3 ? tr(" and %1 more").arg(count - 3) : QString()) },
+                                { "count", count },
+                                { "names", names } });
+    }
+    return out;
+}
+
+bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item)
+        return false;
+    if (item->running() || item->launching()) {
+        m_app->toast(QStringLiteral("info"), tr("Close %1 first").arg(item->name()), tr("The game has these files open. Undo works once it is closed."));
+        return false;
+    }
+    if (runFor(instanceId)) {
+        m_app->toast(QStringLiteral("info"), tr("An update of %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        return false;
+    }
+    const QString dir = QDir(runsDir(instanceId)).filePath(runId);
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir);
+    if (!journal || journal->doneCount() == 0)
+        return false;
+    auto* watcher = new QFutureWatcher<QPair<bool, QStringList>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId] {
+        const auto result = watcher->result();
+        watcher->deleteLater();
+        const InstanceItem* item = m_library->itemFor(instanceId);
+        if (result.first)
+            m_app->toast(QStringLiteral("success"), tr("Put back as it was"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
+        else
+            m_app->toast(QStringLiteral("error"), tr("Some could not be put back"),
+                         tr("%1. Close anything that has the mods folder open and try again.").arg(result.second.join(QStringLiteral(", "))));
+        loadRuns(instanceId);
+        refreshLocal(instanceId);
+        emit runEnded(instanceId);
+    });
+    const ::Updates::Journal copy = *journal;
+    watcher->setFuture(QtConcurrent::run([copy] {
+        ::Updates::Journal journal = copy;
+        QStringList problems;
+        const bool all = ::Updates::undo(journal,::Updates::FileOps::real([](const ::Updates::SwapStep&) { return true; }), &problems);
+        return qMakePair(all, problems);
+    }));
+    return true;
+}
+
+QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    if (watch.unfinished.isEmpty())
+        return nullptr;
+    if (QObject* running = runFor(instanceId))
+        return running;
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    if (!journal) {
+        watch.unfinished.clear();
+        bump();
+        return nullptr;
+    }
+    // Only what it did not get to; the steps it finished stay finished and in its undo.
+    ::Updates::Journal next = *journal;
+    next.steps.clear();
+    for (const ::Updates::SwapStep& step : journal->steps) {
+        if (!step.finished())
+            next.steps.append(step);
+    }
+    if (next.steps.isEmpty()) {
+        watch.unfinished.clear();
+        bump();
+        return nullptr;
+    }
+    journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),
+                         journal->steps.end());
+    journal->state = journal->steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
+    if (journal->steps.isEmpty())
+        QDir(journal->dir).removeRecursively();
+    else
+        journal->save();
+    next.id = journal->id + QStringLiteral("-b");
+    next.dir = journal->dir + QStringLiteral("-b");
+    next.state = QStringLiteral("running");
+    // The files it had already fetched move with it.
+    QDir().mkpath(next.newDir());
+    for (::Updates::SwapStep& step : next.steps) {
+        if (!step.staged.isEmpty() && QFileInfo::exists(step.staged)) {
+            const QString moved = QDir(next.newDir()).filePath(QFileInfo(step.staged).fileName());
+            if (QFile::rename(step.staged, moved))
+                step.staged = moved;
+        }
+        if (step.state != QLatin1String("staged") || !QFileInfo::exists(step.staged))
+            step.state = QStringLiteral("pending");
+    }
+    next.save();
+    watch.unfinished.clear();
+    watch.unfinishedCount = 0;
+    return enqueue(instanceId, next, false);
+}
+
+void UpdatesBackend::dropUnfinished(const QString& instanceId)
+{
+    Watch& watch = watchFor(instanceId);
+    if (watch.unfinished.isEmpty())
+        return;
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    if (journal) {
+        QDir(journal->newDir()).removeRecursively();
+        journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),
+                             journal->steps.end());
+        journal->state = journal->steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
+        if (journal->steps.isEmpty())
+            QDir(journal->dir).removeRecursively();
+        else
+            journal->save();
+    }
+    watch.unfinished.clear();
+    watch.unfinishedCount = 0;
+    loadRuns(instanceId);
+}
+
+// ---- scripted runs ----
+
+void UpdatesBackend::lab(const QVariantMap& command)
+{
+    const QString op = command.value(QStringLiteral("op")).toString();
+#ifdef LAUNCHER_UI_DRIVER
+    if (op == QLatin1String("standin")) {
+        const QString base = qEnvironmentVariable("PORTAL_CONTENT_STANDIN");
+        if (base.isEmpty() || qEnvironmentVariableIsEmpty("PORTAL_UI_SCRIPT"))
+            return;
+        const QByteArray body = QJsonDocument(QJsonObject::fromVariantMap(command.value(QStringLiteral("body")).toMap())).toJson(QJsonDocument::Compact);
+        Discovery::fetchPost(this, QUrl(base + QStringLiteral("/_control")), body, [](const Discovery::Reply&) {});
+        return;
+    }
+#endif
+    if (op == QLatin1String("fail")) {
+        m_labFail = command.value(QStringLiteral("what")).toString();
+        m_labFailAt = command.value(QStringLiteral("at"), 0).toInt();
+    } else if (op == QLatin1String("hold")) {
+        m_labHold = command.value(QStringLiteral("on")).toBool();
+        for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
+            if (run)
+                run->holdBeforeSwap(m_labHold);
+        }
+    } else if (op == QLatin1String("age")) {
+        m_labAge = qint64(command.value(QStringLiteral("hours")).toDouble() * 3600 * 1000);
+        for (auto it = m_watches.begin(); it != m_watches.end(); ++it)
+            it.value()->saved.checkedAt -= m_labAge;
+        bump();
+    } else if (op == QLatin1String("check")) {
+        const QString id = command.value(QStringLiteral("instance")).toString();
+        if (id.isEmpty())
+            checkAll();
+        else
+            check(id);
+    } else if (op == QLatin1String("offline")) {
+        Discovery::setPretendOffline(command.value(QStringLiteral("on")).toBool());
+    } else if (op == QLatin1String("forgetWaits")) {
+        m_modrinth.succeeded();
+        m_curseforge.succeeded();
+    } else if (op == QLatin1String("start")) {
+        start(command.value(QStringLiteral("instance")).toString(), command.value(QStringLiteral("keys")).toStringList());
+    } else if (op == QLatin1String("startNamed")) {
+        // By title, which a script knows, rather than by project id, which it does not.
+        const QString id = command.value(QStringLiteral("instance")).toString();
+        QStringList keys;
+        if (const Watch* watch = watchOf(id)) {
+            const QStringList names = command.value(QStringLiteral("names")).toStringList();
+            for (const ::Updates::Offer& offer : watch->saved.found.offers) {
+                if (names.contains(offer.have.title))
+                    keys.append(offer.have.key);
+            }
+        }
+        start(id, keys);
+    }
+}
+
+}  // namespace Portal
