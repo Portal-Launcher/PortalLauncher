@@ -45,6 +45,7 @@
 #include "SettingsStorage.h"
 #include "FriendsBackend.h"
 #include "LibraryJobs.h"
+#include "PlayWayIn.h"
 #include "ShellPalette.h"
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
@@ -136,6 +137,7 @@ void registerBackend()
     });
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
+    qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
 }
 
 }  // namespace
@@ -190,6 +192,8 @@ bool Window::load()
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
     LibraryView::setSource(m_library);
+    // Made now, not when a page asks: links handed to the launcher at start come in through it.
+    m_wayIn = new WayIn(m_app, m_library, this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())

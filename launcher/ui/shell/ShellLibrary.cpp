@@ -41,6 +41,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "playflow/PastedThing.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "tasks/SequentialTask.h"
@@ -120,6 +121,9 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     m_fillTimer.setSingleShot(true);
     m_fillTimer.setInterval(120);
     connect(&m_fillTimer, &QTimer::timeout, this, &Library::rebuild);
+
+    // Play says on every button when the default account cannot play.
+    watchAccounts();
 
     InstanceList* list = APPLICATION->instances();
     connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rowsArrived);
@@ -559,54 +563,6 @@ void Library::downloadGameFiles(QObject* object)
     job->start();
 }
 
-void Library::launch(QObject* object, const QVariantMap& target)
-{
-    InstanceItem* item = cast(object);
-    if (!item || !item->instance() || item->running() || item->launching())
-        return;
-
-    // The same pieces the classic window and the command line hand to the launcher.
-    MinecraftTarget::Ptr join;
-    const QString server = target.value(QStringLiteral("server")).toString().trimmed();
-    const QString world = target.value(QStringLiteral("world")).toString();
-    if (!server.isEmpty())
-        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(server, false));
-    else if (!world.isEmpty())
-        join = std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world, true));
-
-    MinecraftAccountPtr account;
-    const QString accountId = target.value(QStringLiteral("accountId")).toString();
-    if (!accountId.isEmpty()) {
-        AccountList* accounts = APPLICATION->accounts();
-        for (int i = 0; i < accounts->count() && !account; i++) {
-            if (accounts->at(i)->internalId() == accountId)
-                account = accounts->at(i);
-        }
-        if (!account) {
-            qWarning() << "Launch asked for an account that is not signed in:" << accountId;
-            return;
-        }
-    }
-
-#ifdef LAUNCHER_UI_DRIVER
-    // A scripted run never starts the game. What it would have started is kept for the script to read.
-    if (UiDriver::requested()) {
-        m_scriptedLaunch = QVariantMap{ { "instanceId", item->instanceId() }, { "server", server }, { "world", world } };
-        qInfo() << "Scripted run, not starting" << item->instanceId() << server << world;
-        return;
-    }
-#endif
-
-    // Offline mode asks for a player name unless one comes with the request.
-    const bool offline = target.value(QStringLiteral("offline")).toBool();
-    item->markLaunchRequested();
-    if (!APPLICATION->launch(item->instance(), offline ? LaunchMode::Offline : LaunchMode::Normal, join, account,
-                             target.value(QStringLiteral("offlineName")).toString()))
-        item->markLaunchOver();
-    else
-        emit launchStarting(item->instanceId(), accountId, offline);
-}
-
 void Library::stageLaunch(QObject* object, const QString& state, double progress, const QString& stage)
 {
 #ifdef LAUNCHER_UI_DRIVER
@@ -619,14 +575,6 @@ void Library::stageLaunch(QObject* object, const QString& state, double progress
     Q_UNUSED(progress)
     Q_UNUSED(stage)
 #endif
-}
-
-void Library::stop(QObject* object)
-{
-    InstanceItem* item = cast(object);
-    if (!item || !item->instance())
-        return;
-    APPLICATION->kill(item->instance());
 }
 
 void Library::togglePinned(QObject* object)
@@ -1055,9 +1003,24 @@ void Library::create(const QVariantMap& spec)
         task = new InstanceCopyTask(source->instance(), prefs);
         iconFallback = source->iconKey();
     } else if (from == QLatin1String("file")) {
-        const QString file = spec.value("file").toString();
-        if (file.isEmpty() || !QFileInfo::exists(file)) {
-            emit createFailed(tr("The file could not be found."));
+        // A file on this PC, an address to download a pack from, or a CurseForge share code.
+        const QString file = spec.value("file").toString().trimmed();
+        const PlayFlow::Pasted read = PlayFlow::readPasted(file);
+        QUrl source;
+        if (read.kind == PlayFlow::Pasted::Kind::ShareCode) {
+            source = QUrl(PlayFlow::shareCodeDownload(read.id));
+            if (name.isEmpty())
+                name = tr("Shared CurseForge pack");
+        } else if (read.kind == PlayFlow::Pasted::Kind::PackUrl) {
+            source = QUrl(read.id);
+            if (name.isEmpty())
+                name = QFileInfo(source.path()).completeBaseName();
+            if (name.isEmpty())
+                name = tr("Imported pack");
+        } else if (!file.isEmpty() && QFileInfo::exists(file)) {
+            source = QUrl::fromLocalFile(file);
+        } else {
+            emit createFailed(file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can make an instance from.") : tr("The file could not be found."));
             return;
         }
         // Only one install at a time can have its questions answered in the window.
@@ -1068,7 +1031,8 @@ void Library::create(const QVariantMap& spec)
         // Without a name of its own it is called what the file is called.
         if (name.isEmpty())
             name = QFileInfo(file).completeBaseName();
-        task = new InstanceImportTask(QUrl::fromLocalFile(file), false, nullptr);
+        // A share code comes from CurseForge itself, as the classic import treats it.
+        task = new InstanceImportTask(source, read.kind == PlayFlow::Pasted::Kind::ShareCode, nullptr);
         m_createFromFile = true;
     } else {
         Meta::Index* index = APPLICATION->metadataIndex();
@@ -1127,8 +1091,8 @@ void Library::create(const QVariantMap& spec)
         const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
         if (blocked > 0)
-            emit createFailed(tr("This pack needs %n file(s) downloaded by hand, which only the older import can walk you through "
-                                 "(New instance, Import a file or link).", nullptr, blocked));
+            emit createFailed(tr("This pack needs %n file(s) that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                 "which walks you through them.", nullptr, blocked));
         else
             emit createFailed(reason);
     });
@@ -1136,8 +1100,8 @@ void Library::create(const QVariantMap& spec)
         const int blocked = m_createFromFile ? filePrompts().blocked : 0;
         finishCreating();
         if (blocked > 0)
-            emit createFailed(tr("This pack needs %n file(s) downloaded by hand, which only the older import can walk you through "
-                                 "(New instance, Import a file or link).", nullptr, blocked));
+            emit createFailed(tr("This pack needs %n file(s) that CurseForge only gives out on its own site. Install the pack from Discover, "
+                                 "which walks you through them.", nullptr, blocked));
         else
             emit createFailed(tr("Creating the instance was cancelled."));
     });

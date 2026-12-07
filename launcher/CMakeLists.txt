@@ -1594,6 +1594,22 @@ set(LAUNCHER_SOURCES
     ui/shell/ShellPalette.h
 )
 
+# Play from the new window without the older dialogs, and the one way in for files, links and codes.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    playflow/LaunchCheck.cpp
+    playflow/LaunchCheck.h
+    playflow/PastedThing.cpp
+    playflow/PastedThing.h
+    playflow/PlayRun.cpp
+    playflow/PlayRun.h
+    playflow/ProtocolKey.cpp
+    playflow/ProtocolKey.h
+    ui/shell/PlayWayIn.cpp
+    ui/shell/PlayWayIn.h
+    ui/shell/ShellPlay.cpp
+)
+
 if (NOT Apple)
     set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
