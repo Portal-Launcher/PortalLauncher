@@ -232,12 +232,31 @@ class Application : public QApplication {
     bool releaseWarm(const QString& instanceId, QString* message = nullptr);
     bool kill(BaseInstance* instance);
     static void closeCurrentWindow();
+    // The new window's start: it asked every question itself, so nothing here opens a widget.
+    // The start is on its way when this returns it; null, with the reason, when it could not begin.
+    LaunchController* launchQuietly(BaseInstance* instance,
+                                    LaunchMode mode,
+                                    std::shared_ptr<MinecraftTarget> targetToJoin,
+                                    shared_qobject_ptr<MinecraftAccount> accountToUse,
+                                    const QString& offlineName,
+                                    QString* why);
+    // Stops a start or a game without asking first; the window asked already.
+    bool stopQuietly(BaseInstance* instance);
 
    private slots:
     void on_windowClose();
     void shellClosed();
     void shellFailed(const QString& reason);
     void messageReceived(const QByteArray& message);
+
+   private:
+    LaunchController* startController(BaseInstance* instance,
+                                      LaunchMode mode,
+                                      std::shared_ptr<MinecraftTarget> targetToJoin,
+                                      shared_qobject_ptr<MinecraftAccount> accountToUse,
+                                      const QString& offlineName,
+                                      bool warm,
+                                      bool quiet);
     void controllerFinished();
 
    private:

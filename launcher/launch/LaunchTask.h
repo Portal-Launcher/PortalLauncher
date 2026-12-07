@@ -67,6 +67,10 @@ class LaunchTask : public Task {
 
     qint64 pid() { return m_pid; }
 
+    // Started from the new window, which asked its questions before: no step opens a widget.
+    void setQuiet(bool quiet) { m_quiet = quiet; }
+    bool quiet() const { return m_quiet; }
+
     /**
      * @brief prepare the process for launch (for multi-stage launch)
      */
@@ -125,6 +129,7 @@ class LaunchTask : public Task {
     int currentStep = -1;
     State state = NotStarted;
     qint64 m_pid = -1;
+    bool m_quiet = false;
     LogParser m_stdoutParser;
     LogParser m_stderrParser;
 };

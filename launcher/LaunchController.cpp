@@ -64,12 +64,23 @@ LaunchController::LaunchController() = default;
 
 void LaunchController::executeTask()
 {
+    // Stopped while it was still waiting for its turn.
+    if (m_quiet && m_abortAsked) {
+        emitAborted();
+        return;
+    }
     if (!m_instance) {
         emitFailed(tr("No instance specified!"));
         return;
     }
 
-    if (!JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
+    if (m_quiet) {
+        const QString problem = JavaCommon::jvmArgsProblem(m_instance->settings()->get("JvmArgs").toString());
+        if (!problem.isEmpty()) {
+            emitFailed(problem);
+            return;
+        }
+    } else if (!JavaCommon::checkJVMArgs(m_instance->settings()->get("JvmArgs").toString(), m_parentWidget)) {
         emitFailed(tr("Invalid Java arguments specified. Please fix this first."));
         return;
     }
@@ -92,6 +103,10 @@ void LaunchController::decideAccount()
     } else {
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
+
+    // The window picked the account, or there is none to pick; it never asks here.
+    if (m_quiet)
+        return;
 
     if (!accounts->anyAccountIsValid()) {
         // Tell the user they need to log in at least one account in order to play.
@@ -134,6 +149,8 @@ LaunchDecision LaunchController::decideLaunchMode()
         m_actualLaunchMode = LaunchMode::Demo;
         return LaunchDecision::Continue;
     }
+    if (m_quiet)
+        return decideQuietly();
 
     const auto* accounts = APPLICATION->accounts();
     MinecraftAccountPtr accountToCheck = nullptr;
@@ -209,6 +226,47 @@ LaunchDecision LaunchController::decideLaunchMode()
     return LaunchDecision::Abort;
 }
 
+// The same choice as below, made without asking anybody and without signing in here: the new
+// window has checked the account with Microsoft already, so what it finds now is the answer.
+LaunchDecision LaunchController::decideQuietly()
+{
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        m_actualLaunchMode = LaunchMode::Offline;
+        return LaunchDecision::Continue;
+    }
+    if (!m_accountToUse->ownsMinecraft()) {
+        m_quietReason = tr("%1 does not own Minecraft.").arg(m_accountToUse->profileName());
+        return LaunchDecision::Abort;
+    }
+    const auto state = m_accountToUse->accountState();
+    // Offline play needs no sign-in, whatever state it is in.
+    if (m_wantedLaunchMode == LaunchMode::Offline) {
+        m_actualLaunchMode = LaunchMode::Offline;
+        return LaunchDecision::Continue;
+    }
+    switch (state) {
+        case AccountState::Online:
+            m_actualLaunchMode = LaunchMode::Normal;
+            return LaunchDecision::Continue;
+        case AccountState::Offline:
+            // Microsoft could not be reached: the game starts offline, as it always has.
+            m_actualLaunchMode = LaunchMode::Offline;
+            return LaunchDecision::Continue;
+        case AccountState::Expired:
+            m_quietReason = tr("'%1' has expired and needs to be reauthenticated").arg(m_accountToUse->profileName());
+            return LaunchDecision::Abort;
+        case AccountState::Disabled:
+            m_quietReason = tr("The launcher's client identification has changed; sign in again");
+            return LaunchDecision::Abort;
+        case AccountState::Gone:
+            m_quietReason = tr("'%1' no longer exists on the servers; sign in with another account").arg(m_accountToUse->profileName());
+            return LaunchDecision::Abort;
+        default:
+            m_quietReason = tr("The sign-in for '%1' could not be checked. Press Play to try again.").arg(m_accountToUse->profileName());
+            return LaunchDecision::Abort;
+    }
+}
+
 bool LaunchController::askPlayDemo() const
 {
     QMessageBox box(m_parentWidget);
@@ -231,6 +289,14 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
 {
     if (ok != nullptr) {
         *ok = false;
+    }
+
+    if (m_quiet) {
+        // No question: the name asked for, the last one used, or the account's own.
+        const QString last = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
+        if (ok != nullptr)
+            *ok = true;
+        return !m_offlineName.isEmpty() ? m_offlineName : !last.isEmpty() ? last : playerName;
     }
 
     QString title, message;
@@ -285,11 +351,18 @@ void LaunchController::login()
         decision = decideLaunchMode();
     }
     if (decision == LaunchDecision::Abort) {
-        emitAborted();
+        if (m_quiet && !m_quietReason.isEmpty())
+            emitFailed(m_quietReason);
+        else
+            emitAborted();
         return;
     }
 
     if (m_actualLaunchMode == LaunchMode::Demo) {
+        if (m_quiet && m_wantedLaunchMode != LaunchMode::Demo) {
+            emitFailed(m_accountToUse ? tr("This account does not own Minecraft.") : tr("No account to play with. Sign in first."));
+            return;
+        }
         if (m_wantedLaunchMode == LaunchMode::Demo || askPlayDemo()) {
             bool ok = false;
             auto name = askOfflineName("Player", &ok);
@@ -312,6 +385,10 @@ void LaunchController::login()
     if (m_accountToUse->accountType() != AccountType::Offline) {
         if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
             // Now handle setting up a profile name here...
+            if (m_quiet) {
+                emitFailed(tr("This Microsoft account has no Minecraft profile yet. Make one at minecraft.net, then press Play again."));
+                return;
+            }
             if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
                 emitAborted();
                 return;
@@ -372,7 +449,8 @@ void LaunchController::launchInstance()
     Q_ASSERT(m_session.get() != nullptr);
 
     if (!m_instance->reloadSettings()) {
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
+        if (!m_quiet)
+            QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
         return;
     }
@@ -383,8 +461,10 @@ void LaunchController::launchInstance()
         return;
     }
 
+    m_launcher->setQuiet(m_quiet);
     const auto* console = qobject_cast<InstanceWindow*>(m_parentWidget);
-    const auto showConsole = m_instance->settings()->get("ShowConsole").toBool();
+    // The new window has the log on the instance's own page; the classic console is not opened from it.
+    const auto showConsole = m_instance->settings()->get("ShowConsole").toBool() && !m_quiet;
     if (!console && showConsole) {
         APPLICATION->showInstanceWindow(m_instance);
     }
@@ -392,6 +472,11 @@ void LaunchController::launchInstance()
     connect(m_launcher, &LaunchTask::succeeded, this, &LaunchController::onSucceeded);
     connect(m_launcher, &LaunchTask::failed, this, &LaunchController::onFailed);
     connect(m_launcher, &LaunchTask::requestProgress, this, &LaunchController::onProgressRequested);
+    // A launch task stopped before its first step says so with aborted, and nothing else.
+    connect(m_launcher, &Task::aborted, this, [this] {
+        if (isRunning())
+            emitAborted();
+    });
 
     // Prepend Online and Auth Status
     QString online_mode;
@@ -427,11 +512,29 @@ void LaunchController::readyForLaunch()
     QString error;
     if (!m_profiler->check(&error)) {
         m_launcher->abort();
+        if (m_quiet) {
+            emitFailed(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
+            return;
+        }
         emitFailed("Profiler startup failed!");
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
         return;
     }
     BaseProfiler* profilerInstance = m_profiler->createProfiler(m_launcher->instance(), this);
+    if (m_quiet) {
+        // No pause to set the profiler up: what it says goes to the log, and the game starts.
+        connect(profilerInstance, &BaseProfiler::readyToLaunch, this, [this](const QString& message) {
+            qInfo() << "Profiler ready:" << message;
+            m_launcher->proceed();
+        });
+        connect(profilerInstance, &BaseProfiler::abortLaunch, this, [this](const QString& message) {
+            m_launcher->abort();
+            if (isRunning())
+                emitFailed(tr("Couldn't start the profiler: %1").arg(message));
+        });
+        profilerInstance->beginProfiling(m_launcher);
+        return;
+    }
 
     connect(profilerInstance, &BaseProfiler::readyToLaunch, this, [this](const QString& message) {
         QMessageBox msg(m_parentWidget);
@@ -472,6 +575,16 @@ void LaunchController::onSucceeded()
 
 void LaunchController::onFailed(QString reason)
 {
+    if (!isRunning())
+        return;
+    if (m_quiet) {
+        // A stop that was asked for ends the steps as a failure; it is a stop.
+        if (m_abortAsked)
+            emitAborted();
+        else
+            emitFailed(std::move(reason));
+        return;
+    }
     if (m_instance->settings()->get("ShowConsoleOnError").toBool()) {
         APPLICATION->showInstanceWindow(m_instance, "console");
     }
@@ -480,6 +593,11 @@ void LaunchController::onFailed(QString reason)
 
 void LaunchController::onProgressRequested(Task* task) const
 {
+    // The new window follows the step's own progress on Play.
+    if (m_quiet) {
+        m_launcher->proceed();
+        return;
+    }
     ProgressDialog progDialog(m_parentWidget);
     progDialog.showSkipButton();
     m_launcher->proceed();
@@ -488,6 +606,13 @@ void LaunchController::onProgressRequested(Task* task) const
 
 bool LaunchController::abort()
 {
+    if (m_quiet) {
+        m_abortAsked = true;
+        // Not started yet: it ends as soon as its turn comes.
+        if (!m_launcher)
+            return true;
+        return m_launcher->abort();
+    }
     if (!m_launcher) {
         return true;
     }

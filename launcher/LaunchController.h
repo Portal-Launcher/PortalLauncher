@@ -72,11 +72,18 @@ class LaunchController : public Task {
 
     bool abort() override;
 
+    // The new window asks everything a start needs before it gets here. A quiet start opens no
+    // widget at all: whatever would have asked ends the start with the reason instead, and
+    // stopping it asks nothing.
+    void setQuiet(bool quiet) { m_quiet = quiet; }
+    bool quiet() const { return m_quiet; }
+
    private:
     void login();
     void launchInstance();
     void decideAccount();
     LaunchDecision decideLaunchMode();
+    LaunchDecision decideQuietly();
     bool askPlayDemo() const;
     QString askOfflineName(const QString& playerName, bool* ok = nullptr);
     bool reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason);
@@ -100,4 +107,9 @@ class LaunchController : public Task {
     AuthSessionPtr m_session = nullptr;
     LaunchTask* m_launcher = nullptr;
     MinecraftTarget::Ptr m_targetToJoin = nullptr;
+    bool m_quiet = false;
+    // Asked to stop: a failure that follows is the stop, not a failure.
+    bool m_abortAsked = false;
+    // Why a quiet start gave up while deciding how to sign in.
+    QString m_quietReason;
 };

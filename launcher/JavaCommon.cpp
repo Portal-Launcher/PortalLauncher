@@ -77,6 +77,18 @@ bool JavaCommon::argsSelectGarbageCollector(const QString& args)
     return args.contains(s_gcRegex);
 }
 
+QString JavaCommon::jvmArgsProblem(const QString& jvmargs)
+{
+    static const QRegularExpression s_memRegex("-Xm[sx]");
+    static const QRegularExpression s_versionRegex("-version:.*");
+    if (jvmargs.contains("-XX:PermSize=") || jvmargs.contains(s_memRegex) || jvmargs.contains("-XX-MaxHeapSize") ||
+        jvmargs.contains("-XX:InitialHeapSize"))
+        return QObject::tr("The Java arguments set the memory by hand (-Xmx, -Xms or a heap size). Take them out and set the memory in the instance's settings.");
+    if (jvmargs.contains(s_versionRegex))
+        return QObject::tr("The Java arguments ask for a Java version (-version:), which is not allowed. Take it out of the instance's settings.");
+    return {};
+}
+
 bool JavaCommon::checkJVMArgs(QString jvmargs, QWidget* parent)
 {
     static const QRegularExpression s_memRegex("-Xm[sx]");
