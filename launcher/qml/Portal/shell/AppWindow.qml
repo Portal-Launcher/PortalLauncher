@@ -11,12 +11,31 @@ Window {
 
     // Where the window was the last time it was neither maximized nor
     // minimized. The launcher saves this, not the maximized size.
-    property rect normalGeometry: Qt.rect(x, y, width, height)
+    // The launcher sets it when it places the window, before the window shows.
+    property rect normalGeometry
     property bool startMaximized: false
 
+    // A maximize arrives as a move to the screen's corner first and the word
+    // "maximized" after, so a new shape is kept only once the window has been
+    // still for a moment and is still an ordinary window. Kept at once, the
+    // screen's own size became the normal one, and the window came back from
+    // maximized as large as the screen.
     function remember() {
-        if (visibility === Window.Windowed)
-            normalGeometry = Qt.rect(x, y, width, height)
+        settle.restart()
+    }
+
+    Timer {
+        id: settle
+        interval: 250
+        onTriggered: {
+            if (window.visibility === Window.Windowed)
+                window.normalGeometry = Qt.rect(window.x, window.y, window.width, window.height)
+        }
+    }
+
+    // The edge Windows draws round the window, a shade off the window's own tone.
+    function tintFrame() {
+        App.tintFrame(Theme.mix(Theme.sunken, Theme.text, 0.1), Theme.dark)
     }
 
     width: 1280
@@ -49,6 +68,8 @@ Window {
         function onDarkChanged() {
             if (Theme.dark !== Settings.dark)
                 Settings.theme = Theme.dark ? "dark" : "light"
+            // After the tones that follow from it have changed too.
+            Qt.callLater(window.tintFrame)
         }
     }
     // A backend object can ask for a page: the wardrobe's sign-in button opens the accounts section.
