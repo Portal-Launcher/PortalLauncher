@@ -418,7 +418,7 @@ Dialog {
             variant: "primary"
             iconName: "arrow-up"
             enabled: review.chosenKeys.length > 0
-            text: review.chosenKeys.length === 1 ? qsTr("Update 1") : qsTr("Update %1").arg(review.chosenKeys.length)
+            text: review.chosenKeys.length === 0 ? qsTr("Update") : review.chosenKeys.length === 1 ? qsTr("Update 1") : qsTr("Update %1").arg(review.chosenKeys.length)
             onClicked: review.start()
         }
     ]
