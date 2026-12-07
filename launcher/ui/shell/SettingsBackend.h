@@ -41,6 +41,10 @@ class Settings : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(QString updateChannel READ updateChannel WRITE setUpdateChannel NOTIFY changed)
     Q_PROPERTY(bool checkUpdatesOnStart READ checkUpdatesOnStart WRITE setCheckUpdatesOnStart NOTIFY changed)
+    // Hours between the checks the updater makes by itself.
+    Q_PROPERTY(int updateIntervalHours READ updateIntervalHours WRITE setUpdateIntervalHours NOTIFY changed)
+    // Seconds played in every instance that counts toward the total, as the launcher keeps it.
+    Q_PROPERTY(double totalPlayTime READ totalPlayTime NOTIFY playTimeChanged)
     Q_PROPERTY(QString doubleClickAction READ doubleClickAction WRITE setDoubleClickAction NOTIFY changed)
     Q_PROPERTY(bool closeWhenGameStarts READ closeWhenGameStarts WRITE setCloseWhenGameStarts NOTIFY changed)
 
@@ -142,6 +146,9 @@ class Settings : public QObject {
     void setUpdateChannel(const QString& channel);
     bool checkUpdatesOnStart() const;
     void setCheckUpdatesOnStart(bool on);
+    int updateIntervalHours() const;
+    void setUpdateIntervalHours(int hours);
+    double totalPlayTime() const;
     QString doubleClickAction() const;
     void setDoubleClickAction(const QString& action);
     bool closeWhenGameStarts() const;
@@ -261,6 +268,12 @@ class Settings : public QObject {
     // What a search can find in each pane, read from the panes' own files: url to { text, keys }.
     // Read once; the files do not change while the launcher runs.
     Q_INVOKABLE QVariantMap paneIndex(const QStringList& urls) const;
+    // What a search looks for in what was typed: the words that carry meaning, plural endings off.
+    Q_INVOKABLE QStringList searchWords(const QString& query) const;
+    // Every row of the panes, for the command palette, read from their files:
+    // [{ label, description, keywords, group, section, sectionKey, advanced }].
+    // `sections` is [{ key, title, url }].
+    Q_INVOKABLE QVariantList searchRows(const QVariantList& sections) const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -273,6 +286,7 @@ class Settings : public QObject {
     void foldersChanged();
     void overridesChanged();
     void updateChanged();
+    void playTimeChanged();
     // The folder is in the list; its instances show up in the library on their own.
     void instanceFolderAdded(const QString& path);
 

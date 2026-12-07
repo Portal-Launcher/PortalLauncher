@@ -5,6 +5,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "PaletteData.js" as PaletteData
+import "../settings/SettingsSections.js" as SettingsSections
 
 // Ctrl+K: type to find an instance, a world, a server, a mod, a page, a setting,
 // a friend or an action, Enter to run it. Call summon() to open it; warm() builds
@@ -74,7 +75,9 @@ T.Popup {
     ]
     // Until the settings page has been built, a short list of its sections and main rows stands in.
     readonly property var settingsFallback: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, query: "", hay: e.title.toLowerCase(), more: e.text.toLowerCase() }))
-    readonly property var settingsList: settingsRows.length > 0 ? settingsRows : settingsFallback
+    // Every row of every settings section, read from the section files once, so a row is found before the page was ever opened.
+    property var settingsIndex: []
+    readonly property var settingsList: settingsIndex.length > 0 ? settingsIndex : settingsRows.length > 0 ? settingsRows : settingsFallback
     // The same for what is searched on every key: made when the commands change, not per key.
     readonly property var commandHay: commands.map(c => c.title.toLowerCase())
     readonly property var commandMore: commands.map(c => (c.hint + " " + c.more).toLowerCase())
@@ -189,6 +192,19 @@ T.Popup {
         const sections = settingsFallback.filter(e => e.section.length > 0 && e.more.endsWith("settings"))
         settingsRows = sections.concat(rows)
         settingsRead = settingsPage
+    }
+
+    function readSettingsIndex() {
+        if (settingsIndex.length > 0 || Settings.searchRows === undefined)
+            return
+        const sections = SettingsSections.all().filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
+            .map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl("../settings/" + s.source)) }))
+        const rows = Settings.searchRows(sections).map(r => ({
+            title: r.label, hint: r.advanced ? qsTr("Advanced, in %1").arg(r.section) : qsTr("Settings, %1").arg(r.section), section: "", query: r.label,
+            hay: r.label.toLowerCase(), more: (r.keywords + " " + r.group + " " + r.section + " " + r.description).toLowerCase()
+        }))
+        if (rows.length > 0)
+            settingsIndex = sections.map(s => ({ title: s.title, hint: qsTr("Settings"), section: s.key, query: "", hay: s.title.toLowerCase(), more: (s.title + " " + qsTr("settings")).toLowerCase() })).concat(rows)
     }
 
     // The best few matches in the index. It is already in recency order, so a
@@ -313,11 +329,15 @@ T.Popup {
         add(4, qsTr("Actions"), typed ? 6 : 5, actionRows)
 
         if (typed && available("settings")) {
+            readSettingsIndex()
+            // Read the way the settings search reads them: "where are my instances" looks for "instance".
+            const read = Settings.searchWords !== undefined ? Settings.searchWords(text) : []
+            const settingWords = read.length > 0 ? read : words
             const rows = []
             const list = settingsList
             for (let si = 0; si < list.length; si++) {
                 const e = list[si]
-                const s = rank(e.hay, words, e.more)
+                const s = rank(e.hay, settingWords, e.more)
                 if (s < 0)
                     continue
                 rows.push({

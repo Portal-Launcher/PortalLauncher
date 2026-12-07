@@ -32,6 +32,15 @@ FocusScope {
     // The list of instances that set their own value shows under the words; a row
     // that shows it somewhere else of its own turns this off.
     property bool showOverrides: true
+    // What the backend found wrong with the value (a folder on a drive that is gone, a
+    // program that was deleted) is said under the words. A row that stands for another
+    // key's value names it here.
+    property string problemKey: settingKey
+    readonly property string problemText: problemKey.length > 0 ? String(SettingsUi.problems[problemKey] ?? "") : ""
+    // What was wrong with the last thing typed into the row, which was not kept.
+    property string refusedText: ""
+    // Changed since Portal started, and only counts from its next start.
+    readonly property bool waitsForRestart: settingKeys.some(key => SettingsUi.restartKeys.indexOf(key) >= 0)
     // The store says which of its keys are advanced; a row built by hand says so itself.
     property bool advanced: store !== null && store.levels !== undefined && settingKey.length > 0 && store.levels[settingKey] === "advanced"
     default property alias control: slot.data
@@ -207,14 +216,14 @@ FocusScope {
         }
     }
 
-    // Marks a value that is not the default.
+    // Marks a value that is not the default, or one that cannot work as it stands.
     Rectangle {
-        visible: row.changed
+        visible: row.changed || row.problemText.length > 0
         y: 12
         width: 3
         height: parent.height - 24
         radius: 1.5
-        color: Theme.accent
+        color: row.problemText.length > 0 ? Theme.danger : Theme.accent
     }
 
     Item {
@@ -303,6 +312,36 @@ FocusScope {
                 width: parent.width
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
+            }
+            // What every row may have to say, whatever notes it brings itself.
+            Loader {
+                active: !row.locked && (row.problemText.length > 0 || row.refusedText.length > 0 || row.waitsForRestart)
+                visible: active
+                width: parent.width
+                sourceComponent: Column {
+                    topPadding: 3
+                    spacing: 6
+
+                    SettingsNote {
+                        visible: row.refusedText.length > 0
+                        tone: "danger"
+                        text: row.refusedText
+                    }
+                    SettingsNote {
+                        visible: row.problemText.length > 0
+                        tone: "danger"
+                        text: row.problemText
+                    }
+                    SettingsNote {
+                        visible: row.waitsForRestart
+                        tone: "info"
+                        iconName: "rotate-cw"
+                        text: qsTr("Takes effect the next time Portal starts.")
+                        actionText: qsTr("Restart now")
+                        actionName: "restart-" + row.settingKeys.join("-")
+                        onTriggered: Settings.restart()
+                    }
+                }
             }
             // Which instances set their own value for this, one click from the row.
             Loader {

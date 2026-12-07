@@ -1650,6 +1650,15 @@ set(LAUNCHER_SOURCES
     portalsettings/PaneIndex.h
 )
 
+# Settings, round 7: one search for the page and the palette, and the checks a row says out loud.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsettings/SettingsSearch.cpp
+    portalsettings/SettingsSearch.h
+    portalsettings/SettingsChecks.cpp
+    portalsettings/SettingsChecks.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h

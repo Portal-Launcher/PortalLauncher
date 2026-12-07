@@ -25,7 +25,9 @@ QtObject {
     })
 
     property string query: ""
-    readonly property var words: query.toLowerCase().split(/\s+/).filter(word => word.length > 0)
+    // The words that carry meaning: "where are my instances" looks for "instance". The
+    // backend reads them the same way for the command palette, so both find the same rows.
+    readonly property var words: Settings.searchWords ? Settings.searchWords(query) : query.toLowerCase().split(/\s+/).filter(word => word.length > 0)
     readonly property bool searching: words.length > 0
     property bool changedOnly: false
     readonly property bool filtering: searching || changedOnly
@@ -53,6 +55,19 @@ QtObject {
 
     // A row found by a search while Advanced settings is off asks to be shown in its place.
     signal showRow(Item row)
+
+    // The settings changed since Portal started that only count from its next start.
+    readonly property var restartKeys: (more && more.restartKeys ? more.restartKeys : []).concat(Settings.restartNeeded ? ["uiScale"] : [])
+    // Their names, for the notice that offers the restart.
+    readonly property var restartNames: ({
+        uiScale: qsTr("Interface size"),
+        javaDir: qsTr("Java folder"),
+        skinsDir: qsTr("Skins folder"),
+        systemTitleBar: qsTr("Title bar"),
+        systemLocale: qsTr("Dates and numbers")
+    })
+    // { key: sentence } for a value that cannot work as it stands.
+    readonly property var problems: more && more.problems ? more.problems : ({})
 
     // One pending undo at a time; the bar at the bottom of the page shows it.
     property string undoText: ""

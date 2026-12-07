@@ -3,6 +3,7 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QUrl>
 
 #include <algorithm>
@@ -25,6 +26,10 @@ const QList<CatalogEntry>& launcherCatalog()
         { "quitWhenGameEnds", "QuitAfterGameStop", Kind::Toggle, B },
         { "recordPlayTime", "RecordGameTime", Kind::Toggle, B },
 
+        // Language and the window
+        { "systemLocale", "UseSystemLocale", Kind::Toggle, B },
+        { "systemTitleBar", "ShellCustomTitleBar", Kind::ToggleInverted, B },
+
         // Mods and modpacks
         { "checkPackUpdates", "CheckPackUpdates", Kind::Toggle, B },
         { "askPackUpdates", "SkipModpackUpdatePrompt", Kind::ToggleInverted, B },
@@ -35,6 +40,7 @@ const QList<CatalogEntry>& launcherCatalog()
         { "fetchGameFilesOnCreate", "DownloadGameFilesDuringInstanceCreation", Kind::Toggle, A },
 
         // Other folders
+        { "modsDir", "CentralModsDir", Kind::Text, A },
         { "iconsDir", "IconsDir", Kind::Text, A },
         { "javaDir", "JavaDir", Kind::Text, A },
         { "skinsDir", "SkinsDir", Kind::Text, A },
@@ -94,13 +100,13 @@ const QList<CatalogEntry>& launcherCatalog()
 
         // Services
         { "logUploadService", "PastebinType", Kind::Choice, A, 0, 0, "3=mclogs;0=nullpointer;1=hastebin;2=pastegg" },
-        { "logUploadUrl", "PastebinCustomAPIBase", Kind::Text, A },
+        { "logUploadUrl", "PastebinCustomAPIBase", Kind::Link, A },
         { "metaUrl", "MetaURLOverride", Kind::Url, A },
         { "metaRefresh", "MetaRefreshOnLaunch", Kind::Toggle, A },
         { "resourceUrl", "ResourceURLOverride", Kind::Url, A },
         { "fmlLibsUrl", "LegacyFMLLibsURLOverride", Kind::Url, A },
         { "userAgent", "UserAgentOverride", Kind::Text, A },
-        { "msaClientId", "MSAClientIDOverride", Kind::Text, A },
+        { "msaClientId", "MSAClientIDOverride", Kind::ClientId, A },
         { "curseforgeKey", "FlameKeyOverride", Kind::Text, A },
         { "technicClientId", "TechnicClientID", Kind::Text, A },
         { "modrinthToken", "ModrinthToken", Kind::Text, A },
@@ -143,6 +149,7 @@ const QList<CatalogEntry>& instanceCatalog()
 
         { "showPlayTime", "ShowGameTime", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideGameTime" },
         { "recordPlayTime", "RecordGameTime", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideGameTime" },
+        { "countPlayTime", "CountGameTime", Kind::Toggle, A },
 
         { "onlineFixes", "OnlineFixes", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideLegacySettings" },
 
@@ -231,6 +238,19 @@ QString tidyUrl(const QString& text)
     return url.toString();
 }
 
+bool isLink(const QString& text)
+{
+    static const QRegularExpression link(QStringLiteral("^https?://\\S+$"), QRegularExpression::CaseInsensitiveOption);
+    return link.match(text.trimmed()).hasMatch();
+}
+
+bool isClientId(const QString& text)
+{
+    static const QRegularExpression id(
+        QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")));
+    return id.match(text.trimmed().toLower()).hasMatch();
+}
+
 QString updateTypesToPage(const QString& stored)
 {
     QStringList kinds;
@@ -277,6 +297,8 @@ QVariant toPage(const CatalogEntry& entry, const QVariant& stored)
             return stored.toInt();
         case Kind::Text:
         case Kind::Url:
+        case Kind::Link:
+        case Kind::ClientId:
             return stored.toString();
         case Kind::Choice: {
             if (qstrcmp(entry.id, kUpdateTypes) == 0)
@@ -316,6 +338,18 @@ QVariant toStored(const CatalogEntry& entry, const QVariant& page)
                 return QString();
             const QString tidy = tidyUrl(text);
             return tidy.isEmpty() ? QVariant() : QVariant(tidy);
+        }
+        case Kind::Link: {
+            const QString text = page.toString().trimmed();
+            if (text.isEmpty())
+                return QString();
+            return isLink(text) ? QVariant(text) : QVariant();
+        }
+        case Kind::ClientId: {
+            const QString text = page.toString().trimmed().toLower();
+            if (text.isEmpty())
+                return QString();
+            return isClientId(text) ? QVariant(text) : QVariant();
         }
         case Kind::Choice: {
             if (qstrcmp(entry.id, kUpdateTypes) == 0) {
