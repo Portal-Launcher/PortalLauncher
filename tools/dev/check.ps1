@@ -24,6 +24,8 @@ param(
     # Frames a settled page may still draw in two seconds.
     [int]$IdleFrames = 6,
     [int]$StartBudgetMs = 1500,
+    # Private memory the launcher may hold on Home once the warm-up is over, with the gate's fixture.
+    [int]$RestMemoryMB = 450,
     # Walks every page again on a library of a thousand instances, with the same budgets.
     [switch]$Stress,
     [int]$StressCount = 1024,
@@ -174,6 +176,10 @@ $steps.Add(@{ do = 'wait'; ms = 2500 })
 # The pages and the palette are built ahead in quiet moments after start; measuring while that is
 # going on measures the warm-up, so the walk waits for it to end.
 $steps.Add(@{ do = 'until'; name = 'warm'; call = @{ cmd = 'where' }; key = 'warm'; ms = 30000 })
+# Once the warm-up is over the window has nothing to draw: pages built out of sight used to keep
+# it drawing for seconds (pictures fading in where nobody could see them). And what it holds then.
+$steps.Add(@{ do = 'idle'; name = 'rest-after-warm'; ms = 4000 })
+$steps.Add(@{ do = 'stats'; name = 'rest-memory' })
 foreach ($page in $order) {
     $go = @{ do = 'call'; cmd = 'go'; page = $page }
     if ($page -eq 'instance') {
@@ -215,6 +221,14 @@ if ($warm) {
     $detail = 'over after {0:N1} s' -f ($warm.waitedMs / 1000)
     if (-not $warm.reached) { $detail += ', still going when the walk started' }
     Add-Row 'warm-up' ([bool]$warm.reached) $detail
+}
+$rest = $walk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq 'rest-after-warm' } | Select-Object -First 1
+if ($rest) {
+    Add-Row 'at rest' ($rest.frames -le $IdleFrames) ('{0} frames in 4 s after the warm-up (allowed {1})' -f $rest.frames, $IdleFrames)
+}
+$held = $walk.steps | Where-Object { $_.do -eq 'stats' -and $_.name -eq 'rest-memory' } | Select-Object -First 1
+if ($held -and $null -ne $held.privateMB) {
+    Add-Row 'memory at rest' ($held.privateMB -le $RestMemoryMB) ('{0:N0} MB private, {1:N0} MB working set (ceiling {2} MB private)' -f $held.privateMB, $held.workingMB, $RestMemoryMB)
 }
 
 foreach ($page in $order) {

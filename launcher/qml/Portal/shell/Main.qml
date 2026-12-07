@@ -154,7 +154,14 @@ Item {
     readonly property bool useful: pages.started && Library.loaded
     readonly property bool warmedUp: !warmer.running && commander.warmed && !commander.warming
     onUsefulChanged: if (useful && marks.useful === 0) marks.useful = Date.now()
-    onWarmedUpChanged: if (warmedUp && marks.warm === 0) marks.warm = Date.now()
+    onWarmedUpChanged: {
+        if (!warmedUp)
+            return
+        if (marks.warm === 0)
+            marks.warm = Date.now()
+        // The version lists for the create and version dialogs, read now that nothing else is.
+        Catalog.prepare()
+    }
 
     Binding {
         target: Pace
