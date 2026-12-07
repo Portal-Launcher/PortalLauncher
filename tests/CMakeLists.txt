@@ -253,3 +253,6 @@ ecm_add_test(SettingsFind_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_
     TEST_NAME SettingsFind)
 # It reads the settings panes as they are in the tree.
 target_compile_definitions(SettingsFind PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE_DIR}/launcher/qml/Portal/settings")
+
+ecm_add_test(StoreCause_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME StoreCause)
