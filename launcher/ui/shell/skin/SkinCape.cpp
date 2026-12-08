@@ -35,6 +35,9 @@ constexpr float Thick = 1.0f;  // and through it
 constexpr float TexelsPerBlock = 16.0f;
 constexpr float TorsoLength = 12.27f;  // shoulders to hips, the jacket included
 constexpr float JacketDepth = 0.27f;
+// Down the back the rows run with the shoulders; from the waist, over the rest of the cape, they come round to the hips.
+constexpr float HipsFrom = 12.0f;
+constexpr float HipsOver = 4.0f;
 
 // The game's board hangs from here, behind the jacket.
 constexpr float GamePinZ = -2.36f;
@@ -52,8 +55,8 @@ constexpr float FloorGap = 0.06f;
 
 // Blocks a second squared: what makes things fall in the game.
 constexpr float Gravity = 32.0f;
-// The most the shoulders speeding up or turning counts for. A hard flick flares the cape out; past this it would
-// fling it, which is the thing that went wrong before.
+// The most the shoulders speeding up or turning counts for. A hard flick flares the cape out; counted in full it
+// would fling it over the shoulders.
 constexpr float MostShove = Gravity * 0.6f;
 // Whatever the figure does, the cape is pulled down by at least this, so it can never turn over the head.
 constexpr float LeastDown = Gravity * 0.4f;
@@ -201,6 +204,10 @@ class Drape {
         m_backZ = -(2.0f + std::max(0.0f, in.fit.back) + Clear);
         m_across = unit(m_back.mapVector(QVector3D(1, 0, 0)));
         m_sewn = unit(m_back.mapVector(QVector3D(0, 0, -1)));
+        // The hips, which a twisted chest does not turn: the cape's hem eases round to them.
+        const QVector3D legs = in.rig.parts[RightLeg].mapVector(QVector3D(1, 0, 0)) + in.rig.parts[LeftLeg].mapVector(QVector3D(1, 0, 0));
+        const QVector3D level(legs.x(), 0, legs.z());
+        m_hips = level.length() > 0.3f ? level.normalized() : m_across;
         m_backLean = m_frame.leanOf(-m_back.mapVector(QVector3D(0, 1, 0)));
         m_floor = in.floor ? FloorY + FloorGap : -1e9f;
         for (const Box& box : boxes()) {
@@ -276,7 +283,7 @@ class Drape {
             const QVector3D along = m_frame.direction(lean);
             middle[k + 1] = middle[k] + along * Row;
             outAbove = unit(QVector3D::crossProduct(across[k], along));
-            across[k + 1] = acrossUnder(along);
+            across[k + 1] = acrossUnder(middle[k + 1], along);
         }
         for (int r = 0; r < CapeRows; r++) {
             points[r * 2] = middle[r] - across[r] * Half;
@@ -295,8 +302,15 @@ class Drape {
         bool head = false;
     };
 
-    // The row under a panel lies square to it and as level as it can, so the cape stays ten texels wide.
-    QVector3D acrossUnder(const QVector3D& along) const { return unit(m_across - along * QVector3D::dotProduct(m_across, along)); }
+    // The row at t, under a panel hanging long: square to the panel, so the cape stays ten texels wide, and as
+    // level as it can be. Down the back it runs with the shoulders; past the waist it eases round to the hips, so a
+    // chest turned over still hips leaves the hem hanging square behind the legs instead of corner first into them.
+    QVector3D acrossUnder(const QVector3D& at, const QVector3D& along) const
+    {
+        const float k = std::clamp((-m_toBack.map(at).y() - HipsFrom) / HipsOver, 0.0f, 1.0f);
+        const QVector3D want = unit(m_across + (m_hips - m_across) * (k * k * (3 - 2 * k)));
+        return unit(want - along * QVector3D::dotProduct(want, along));
+    }
 
     static bool inside(const Obstacle& part, const QVector3D& p)
     {
@@ -310,7 +324,7 @@ class Drape {
     {
         const QVector3D along = m_frame.direction(lean);
         const QVector3D own = unit(QVector3D::crossProduct(across, along));
-        const QVector3D below = acrossUnder(along);
+        const QVector3D below = acrossUnder(from + along * Row, along);
         auto at = [&](int t, int face, float u) {
             const float down = float(t) / 8;
             return from + along * (Row * down) + (across + (below - across) * down) * u + (outAbove + (own - outAbove) * down) * (Thick * float(face));
@@ -487,6 +501,7 @@ class Drape {
     QMatrix4x4 m_toBack;
     QVector3D m_across;
     QVector3D m_sewn;  // straight out of the back: the top edge's thickness keeps to it, however the cape lifts
+    QVector3D m_hips;
     CapeLean m_backLean;
     float m_backZ = 0;
     float m_floor = 0;

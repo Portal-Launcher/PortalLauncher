@@ -790,7 +790,8 @@ class SkinKitTest : public QObject {
     {
         // A second and a half of a walk into a run with a drag in it. The view works its motion out in steps of its own
         // and hands the cape each one, so drawn at 30, 60, 144 or 240 frames a second the cape sees the same thing and
-        // ends in the same place. Handed only what each frame shows, it still ends within a fraction of a texel.
+        // ends in the same place. Handed only what each frame shows, the legs jump between frames, and the cape still
+        // ends within a texel.
         auto input = [](float t) {
             CapeInput in = blended(Pose::Walk, Pose::Run, t, 1.0f, false);
             in.turn = t < 0.5f ? 0.0f : std::min(1.0f, t - 0.5f) * 240.0f;
