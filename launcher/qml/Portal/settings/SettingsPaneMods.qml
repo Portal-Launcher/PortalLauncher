@@ -58,6 +58,32 @@ SettingsSection {
         }
 
         SettingsToggleRow {
+            label: qsTr("Look for mod updates when Portal starts")
+            description: qsTr("A short while after Portal opens it asks Modrinth and CurseForge about every instance's mods, a few requests each, and the counts show on the library, the bell and each instance.")
+            keywords: "mod update check startup start automatic look"
+            store: pane.more
+            settingKey: "modUpdatesOnStart"
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Look for mod updates again")
+            description: pane.more === null ? "" : pane.more.modUpdatesEvery === "never" ? qsTr("Only when Portal starts or when you press Look now.")
+                       : pane.more.modUpdatesEvery === "hourly" ? qsTr("Every hour while Portal is open. What was found is kept, so a site is only asked again when something changed or an hour has passed.")
+                       : pane.more.modUpdatesEvery === "daily" ? qsTr("Once a day while Portal is open.")
+                       : qsTr("Every six hours while Portal is open.")
+            keywords: "mod update check interval hours often schedule automatic"
+            store: pane.more
+            settingKey: "modUpdatesEvery"
+            choiceName: "modUpdatesEvery"
+            options: [
+                { value: "never", label: qsTr("Never") },
+                { value: "hourly", label: qsTr("Hourly") },
+                { value: "often", label: qsTr("Every 6 hours") },
+                { value: "daily", label: qsTr("Daily") }
+            ]
+        }
+
+        SettingsToggleRow {
             label: qsTr("Install what a mod needs")
             description: qsTr("When a mod depends on other mods or libraries, Portal finds them, installs them and keeps them updated along with it.")
             keywords: "dependencies dependency required library automatic"

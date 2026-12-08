@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // The results of a search as a list or a grid, plus what stands in for them
 // while the search runs, when nothing matched, and when it failed.
@@ -103,6 +104,41 @@ Item {
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Results")
+
+        // What the instance already has is left out, and the list says how much.
+        header: Item {
+            readonly property bool saying: Discover.hiddenCount > 0 && area.host.hideInstalled
+
+            width: list.width
+            height: saying ? 40 : 0
+            visible: saying
+
+            Row {
+                y: 6
+                spacing: 8
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "eye-off"
+                    size: 14
+                    color: Theme.textDim
+                }
+                Label {
+                    objectName: "discoverHiddenNote"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: area.host.context ? Format.count(Discover.hiddenCount, qsTr("1 that %2 already has is hidden"), qsTr("%1 that %2 already has are hidden")).arg(area.host.context.name) : ""
+                    role: "small"
+                    color: Theme.textMuted
+                }
+                Button {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    variant: "ghost"
+                    text: qsTr("Show them")
+                    onClicked: area.host.setHideInstalled(false)
+                }
+            }
+        }
 
         SmoothWheel {
             flickable: list

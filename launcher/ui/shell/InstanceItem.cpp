@@ -20,6 +20,7 @@
 #include "BaseInstance.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "UpdatesBackend.h"
 #include "ContentImageProvider.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
@@ -582,9 +583,13 @@ bool InstanceItem::pinned() const
     return m_library->store()->isPinned(m_id);
 }
 
+// The pack's own update counts as one, and every mod update that is not held, skipped or set by
+// the pack as one more: the same number the instance's pages and the bell give.
 int InstanceItem::updateCount() const
 {
-    return m_instance && m_instance->hasUpdateAvailable() ? 1 : 0;
+    const int pack = m_instance && m_instance->hasUpdateAvailable() ? 1 : 0;
+    const UpdatesBackend* updates = UpdatesBackend::active();
+    return pack + (updates ? updates->countFor(m_id) : 0);
 }
 
 QString InstanceItem::shareRole() const

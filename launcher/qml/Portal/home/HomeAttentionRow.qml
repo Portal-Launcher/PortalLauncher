@@ -16,8 +16,13 @@ HomeRow {
     readonly property string kind: item ? item.kind : ""
     readonly property var invite: kind === "invite" ? item.invite : null
     readonly property var instance: kind === "crash" || kind === "update" ? Library.byId(item.instanceId) : null
-    readonly property bool working: kind === "updates" ? Feed.updating : invite !== null && invite.state === "installing"
-    readonly property real progress: kind === "updates" ? Feed.updateProgress : invite ? invite.progress : 0
+    readonly property bool working: {
+        if (kind !== "updates")
+            return invite !== null && invite.state === "installing"
+        const r = Updates.revision
+        return item.ids.some(id => Updates.runFor(id) !== null)
+    }
+    readonly property real progress: kind === "updates" ? 0 : invite ? invite.progress : 0
 
     function gigabytes(bytes) {
         return qsTr("%1 GB").arg((bytes / 1e9).toLocaleString(Qt.locale(), "f", 1))
@@ -81,7 +86,7 @@ HomeRow {
                 known.push(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
             return known.length > 0 ? known.join(", ") : qsTr("A pack to play together.")
         case "invites": return item.names
-        case "updates": return Feed.updating ? qsTr("Updating, %1%").arg(Math.round(Feed.updateProgress * 100)) : (item.names || "")
+        case "updates": return working ? qsTr("Updating now; the queue has each file") : (item.names || "")
         case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
         case "updatePacks": return item.names
         case "disk":

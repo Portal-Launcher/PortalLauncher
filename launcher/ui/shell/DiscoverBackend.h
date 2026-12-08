@@ -180,6 +180,25 @@ class Discover : public QObject, public Discovery::Prompts {
     // Steps the scripted runs use to put the page in a state that is hard to reach for real.
     Q_INVOKABLE void lab(const QVariantMap& command);
 
+    // Installed things left out of a search for an instance, and how many were left out so far.
+    Q_PROPERTY(int hiddenCount READ hiddenCount NOTIFY searchChanged)
+    int hiddenCount() const { return m_search.hidden; }
+
+    // A job whose work is done elsewhere (a run of mod updates): the queue gives it its turn,
+    // its place in the tray and the controls; the owner does the work and says when it ends.
+    struct External {
+        std::function<void()> start;
+        std::function<void()> cancel;
+        std::function<void()> retry;
+        std::function<void()> rescan;
+    };
+    DiscoverJob* addExternal(const QString& projectId, const QString& kind, const QString& instanceId, const QString& title, External hooks);
+    void externalFinished(DiscoverJob* job, bool ok, const QString& stage);
+    // A finished one is working again (a file of it is tried once more).
+    void reopenExternal(DiscoverJob* job);
+    // The one for a window, made when first needed, by the page or by anything else.
+    static Discover* ensure(Library* library, App* app, QObject* window);
+
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
     bool updateExisting(const QString& versionText) override;
     bool takeNewName(const QString& oldName, const QString& newName) override;
@@ -224,6 +243,12 @@ class Discover : public QObject, public Discovery::Prompts {
         int retryAfter = 0;
         int answered = 0;
         bool first = true;
+        // Hiding what the instance has: how many were left out, and how many pages were
+        // asked for in a row to fill this one.
+        int hidden = 0;
+        int refills = 0;
+        int pageShown = 0;
+        QString hideFor;
     };
 
     struct Content {
@@ -232,9 +257,6 @@ class Discover : public QObject, public Discovery::Prompts {
         bool scanning = false;
         qint64 scannedAt = 0;
         bool asked = false;
-        // key -> { id, number } of a newer build, from the launcher's own update check
-        QHash<QString, QPair<QString, QString>> latest;
-        QString updatesState;
     };
 
     struct ProjectData {
@@ -295,7 +317,8 @@ class Discover : public QObject, public Discovery::Prompts {
     void ensureContent(const QString& instanceId, bool force = false);
     void ensureAllContent();
     void lookupUnknown(const QString& instanceId, const QList<Discovery::UnknownFile>& files);
-    void checkUpdates(const QString& instanceId);
+    bool hides(const QVariantMap& row) const;
+    void hideNowInstalled();
     QList<Discovery::Folder> foldersFor(const InstanceItem* item) const;
     QString folderFor(const InstanceItem* item, const QString& type) const;
     const Discovery::Installed* installedOf(const Content& content, const QString& key) const;

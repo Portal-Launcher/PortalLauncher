@@ -52,6 +52,7 @@
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
 #include "SettingsSourceUpdate.h"
+#include "UpdatesBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -119,8 +120,8 @@ void registerBackend()
     // Discover is made the first time something asks for it, and lives as long as its window.
     qmlRegisterSingletonType<Discover>(uri, 1, 0, "Discover", [](QQmlEngine*, QJSEngine*) -> QObject* {
         Window* window = Window::active();
-        if (window && window->app() && (!Discover::active() || Discover::active()->parent() != window))
-            new Discover(window->library(), window->app(), window);
+        if (window && window->app())
+            Discover::ensure(window->library(), window->app(), window);
         if (window && window->activity())
             window->activity()->watchDiscover(Discover::active());
         return lend(Discover::active());
@@ -140,6 +141,7 @@ void registerBackend()
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
+    qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
 }
 
 }  // namespace
@@ -196,6 +198,8 @@ bool Window::load()
     LibraryView::setSource(m_library);
     // Made now, not when a page asks: links handed to the launcher at start come in through it.
     m_wayIn = new WayIn(m_app, m_library, this);
+    // Looks for mod updates on its own from the start, whether or not a page asks.
+    UpdatesBackend::of(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())

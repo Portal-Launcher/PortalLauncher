@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QElapsedTimer>
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QTimer>
+
+#include "net/NetJob.h"
+#include "updates/UpdateSwap.h"
+
+namespace Portal {
+
+class DiscoverJob;
+class UpdatesBackend;
+
+// One run of updates for one instance: every new file is fetched and checked
+// first, set down beside the instance, and only then put in place, one mod at a
+// time. Until that last step nothing in the instance has been touched, so a
+// failure or a cancel while fetching leaves it exactly as it was.
+class UpdateRun : public QObject {
+    Q_OBJECT
+
+   public:
+    UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::Journal journal, QObject* parent = nullptr);
+    ~UpdateRun() override;
+
+    QString instanceId() const { return m_instanceId; }
+    QString runId() const { return m_journal.id; }
+    DiscoverJob* job() const { return m_job; }
+    void setJob(DiscoverJob* job);
+    const Updates::Journal& journal() const { return m_journal; }
+    bool ended() const { return m_ended; }
+    bool working() const { return m_started && !m_ended; }
+    // The keys of the steps that did not go through, for a run that tries them again.
+    QStringList unfinishedKeys() const;
+
+    // Something a new version needs, found before the run began.
+    void addStep(const Updates::SwapStep& step);
+    // The queue's turn came.
+    void begin();
+    // Stops it. Files not yet in place are let go; ones already in stay, each whole.
+    void cancel();
+    void pauseAll();
+    void resumeAll();
+    void pauseFile(const QString& key);
+    void resumeFile(const QString& key);
+    void cancelFile(const QString& key);
+    void retryFile(const QString& key);
+    // A finished run asked to try what failed again, within itself.
+    void retryFailed();
+    // A file of a step whose site only gives it out in a browser turned up in the downloads folder.
+    void offerDownloads(const QString& folder);
+
+    // Faults a scripted run asks for, at the swap of step `at`.
+    void injectFault(const QString& what, int at) { m_fault = what; m_faultAt = at; }
+    void holdBeforeSwap(bool on);
+
+   signals:
+    void finished();
+
+   private:
+    struct Item {
+        QString key;
+        // queued, fetching, paused, staged, browser, failed, cancelled, placing, done
+        QString state = QStringLiteral("queued");
+        QString problem;
+        QString detail;
+        qint64 received = 0;
+        qint64 size = 0;
+        bool fromPool = false;
+        int retryIn = 0;
+        NetJob::Ptr net;
+    };
+
+    int indexOf(const QString& key) const;
+    Item* itemFor(const QString& key);
+    void pump();
+    void fetch(int at);
+    void fetched(int at, bool ok, int status, const QString& reason);
+    void settleIfIdle();
+    void swap();
+    void swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems);
+    void end();
+    void publish();
+    void sample();
+    void stopNet(Item& item);
+    QString describe(const QString& problem, QString* fix, QString* fixLabel) const;
+    Updates::FileOps ops() const;
+    QString hashOf(int at) const;
+    QString hashTypeOf(int at) const;
+    QString urlOf(int at) const;
+    QString pageOf(int at) const;
+
+    QPointer<UpdatesBackend> m_owner;
+    QString m_instanceId;
+    Updates::Journal m_journal;
+    QList<Item> m_items;
+    QPointer<DiscoverJob> m_job;
+    bool m_started = false;
+    bool m_swapping = false;
+    bool m_cancelled = false;
+    bool m_paused = false;
+    bool m_ended = false;
+    bool m_hold = false;
+    QString m_fault;
+    int m_faultAt = -1;
+    QTimer m_sampler;
+    QTimer m_retryTimer;
+    QTimer m_downloadsTimer;
+    QTimer m_saveTimer;
+    QElapsedTimer m_clock;
+    qint64 m_lastBytes = 0;
+    qint64 m_lastAt = 0;
+    double m_speed = 0;
+    QMetaObject::Connection m_gameWatch;
+};
+
+}  // namespace Portal

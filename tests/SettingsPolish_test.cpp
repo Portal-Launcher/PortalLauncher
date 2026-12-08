@@ -68,8 +68,8 @@ class SettingsPolishTest : public QObject {
     {
         const QVariantMap map = levels(launcherCatalog());
         // What a player who never read a guide may still want.
-        for (const char* key : { "quitWhenGameEnds", "recordPlayTime", "checkPackUpdates", "askPackUpdates", "modUpdateTypes", "gcTuning", "systemLocale",
-                                 "systemTitleBar", "proxyType", "concurrentDownloads" })
+        for (const char* key : { "quitWhenGameEnds", "recordPlayTime", "checkPackUpdates", "askPackUpdates", "modUpdateTypes", "modUpdatesOnStart", "modUpdatesEvery",
+                                 "gcTuning", "systemLocale", "systemTitleBar", "proxyType", "concurrentDownloads" })
             QCOMPARE(map.value(key).toString(), QStringLiteral("basic"));
         // What a guide, a pack author or a support person asks for.
         for (const char* key : { "javaArguments", "minMemoryMb", "skipJavaCheck", "preLaunchCommand", "wrapperCommand", "postExitCommand",
@@ -81,7 +81,7 @@ class SettingsPolishTest : public QObject {
         int basic = 0;
         for (const QVariant& level : map)
             basic += level.toString() == QLatin1String("basic") ? 1 : 0;
-        QCOMPARE(basic, 10);
+        QCOMPARE(basic, 12);
         QCOMPARE(levels(launcherCatalog(), { "environment" }).value("environment").toString(), QStringLiteral("advanced"));
         QVERIFY(!advancedKeys(launcherCatalog()).contains("modUpdateTypes"));
         QVERIFY(advancedKeys(launcherCatalog()).contains("requestTimeout"));

@@ -42,6 +42,8 @@ FocusScope {
     // Where things get installed, and whether results are held to what fits there
     property string contextId: ""
     property bool compatOnly: true
+    // Leave out what the instance already has. Remembered for each kind of thing browsed.
+    property bool hideInstalled: false
     property string projectId: ""
 
     property bool trayWanted: false
@@ -201,6 +203,15 @@ FocusScope {
             toggle(chip.list, chip.value)
     }
 
+    function setHideInstalled(on) {
+        hideInstalled = on
+        Library.setPref("discover.hideInstalled." + type, on)
+    }
+
+    function recallHideInstalled() {
+        hideInstalled = Library.pref("discover.hideInstalled." + type, false) === true
+    }
+
     function clearFilters() {
         versions = []
         loaders = []
@@ -215,7 +226,8 @@ FocusScope {
             type: type, source: source, sort: sort,
             gameVersions: versions, loaders: loaders, categories: categories,
             environment: environment, openSource: openSource,
-            compatibleWith: context !== null && compatOnly ? contextId : ""
+            compatibleWith: context !== null && compatOnly ? contextId : "",
+            hideInstalledIn: context !== null && hideInstalled ? contextId : ""
         }
     }
 
@@ -579,6 +591,7 @@ FocusScope {
         resultsLoader.setSource("DiscoverResults.qml", { host: page })
         projectLoader.setSource("DiscoverProject.qml", { host: page })
         trayLoader.setSource("DiscoverQueueTray.qml", { host: page })
+        recallHideInstalled()
         schedule()
     }
 
@@ -594,6 +607,7 @@ FocusScope {
         loaders = loaders.filter(l => Discover.loadersFor(type).some(o => o.key === l))
         if (sort !== "relevance" && !browsing)
             sort = "relevance"
+        recallHideInstalled()
         schedule()
     }
     onSourceChanged: schedule()
@@ -606,6 +620,7 @@ FocusScope {
     onBrowsingChanged: schedule()
     onContextIdChanged: schedule()
     onCompatOnlyChanged: schedule()
+    onHideInstalledChanged: schedule()
     onAppliedQueryChanged: schedule()
     onShowFrontChanged: schedule()
 
