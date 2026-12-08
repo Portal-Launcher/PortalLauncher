@@ -81,8 +81,12 @@ FocusScope {
         const entry = paneWords ? paneWords[i] : null
         if (!entry)
             return true
-        if (SettingsUi.searching && !SettingsText.matches(entry.text + " advanced", SettingsUi.words))
-            return false
+        if (SettingsUi.searching) {
+            // What the ranking over every pane's rows found here, the rows below the cut left out.
+            const best = (SettingsUi.rank.sections ?? {})[sections[i].key] ?? 0
+            if (best <= 0 || best < SettingsUi.floor)
+                return false
+        }
         if (SettingsUi.changedOnly && !entry.keys.some(key => changedAll.indexOf(key) >= 0))
             return false
         return true
@@ -120,12 +124,100 @@ FocusScope {
     // before the column has laid itself out.
     function slotTop(index) {
         let y = 0
-        for (let i = 0; i < index; i++) {
+        for (const i of order) {
+            if (i === index)
+                break
             const slot = panes[i]
             if (slot && slot.wanted)
                 y += slot.height + stack.spacing
         }
         return y
+    }
+
+    // The sections in the order they stand on the page: as written, or best answer first while
+    // a search is on. Indexes into `sections`.
+    property var order: sections.map((s, i) => i)
+    // Where the page was before a search began, to go back to when it is cleared.
+    property real scrollBeforeSearch: 0
+    // Set while the page grows back after a search, so the place it was at is kept as it does.
+    property real restoring: -1
+    Timer {
+        id: restoreDone
+        interval: 400
+        onTriggered: page.restoring = -1
+    }
+
+    function arrangeSections() {
+        const natural = sections.map((s, i) => i)
+        const scores = SettingsUi.rank.sections ?? {}
+        const next = SettingsUi.searching ? SettingsUi.ranked(natural, i => scores[sections[i].key] ?? -1) : natural
+        const slots = []
+        for (const child of stack.children) {
+            if (child.isPaneSlot)
+                slots.push(child)
+        }
+        if (slots.length === next.length)
+            SettingsUi.restack(slots, next.map(i => panes[i]))
+        order = next
+    }
+
+    // Every row a search shows, in the order it shows them: the sections in their order,
+    // the rows of each in theirs.
+    function resultRows() {
+        let out = []
+        for (const i of order) {
+            const slot = panes[i]
+            if (slot && slot.built && slot.wanted)
+                out = out.concat(slot.item.shownRows())
+        }
+        return out
+    }
+
+    // Enter in the search field: the keyboard goes to the best answer.
+    function openTop() {
+        const rows = resultRows()
+        if (rows.length > 0)
+            rows[0].takeResultFocus()
+    }
+
+    Connections {
+        target: SettingsUi
+        function onRankSerialChanged() {
+            // The best answer goes to the top, and the page with it.
+            Qt.callLater(() => {
+                page.arrangeSections()
+                jump.stop()
+                jumpAnim.stop()
+                scroller.contentY = 0
+                page.pinned = -1
+                page.updateCurrent()
+            })
+        }
+        function onSearchingChanged() {
+            if (SettingsUi.searching)
+                return
+            // Back to the page as it was before the search, where it was. The rows come back in
+            // the same moment, but the column measures itself only before the next frame, so the
+            // place is set now, before it is long enough to hold it, and once more after.
+            page.arrangeSections()
+            jump.stop()
+            jumpAnim.stop()
+            scroller.contentY = page.scrollBeforeSearch
+            page.restoring = page.scrollBeforeSearch
+            restoreDone.restart()
+        }
+        function onStepResult(from, step) {
+            const rows = page.resultRows()
+            const at = rows.indexOf(from)
+            const to = at + step
+            if (to < 0)
+                search.forceActiveFocus()
+            else if (to < rows.length)
+                rows[to].takeResultFocus()
+        }
+        function onLeaveResults() {
+            search.forceActiveFocus()
+        }
     }
 
     function jumpTarget() {
@@ -209,7 +301,7 @@ FocusScope {
             return
         const line = scroller.contentY + 96
         let found = -1
-        for (let i = 0; i < panes.length; i++) {
+        for (const i of order) {
             const pane = panes[i]
             if (!pane || !pane.wanted)
                 continue
@@ -480,13 +572,25 @@ FocusScope {
         hint: "Ctrl F"
         onTextChanged: {
             page.ensureIndex()
+            if (SettingsUi.query.trim().length === 0 && text.trim().length > 0)
+                page.scrollBeforeSearch = scroller.contentY
             SettingsUi.query = text
-            jump.stop()
-            jumpAnim.stop()
-            scroller.contentY = 0
-            page.updateCurrent()
         }
-        Keys.onDownPressed: rail.focusCurrent()
+        // Enter goes to the best answer, Down to the first of the results; with no search, Down goes to the sections.
+        Keys.onReturnPressed: {
+            SettingsUi.settleNow()
+            Qt.callLater(page.openTop)
+        }
+        Keys.onEnterPressed: {
+            SettingsUi.settleNow()
+            Qt.callLater(page.openTop)
+        }
+        Keys.onDownPressed: {
+            if (SettingsUi.searching)
+                page.openTop()
+            else
+                rail.focusCurrent()
+        }
     }
 
     SettingsRail {
@@ -497,6 +601,7 @@ FocusScope {
         sections: page.sections
         panes: page.panes
         current: page.current
+        best: SettingsUi.bestSection
         // Room is kept under the list for the Changed chip and the Advanced settings switch.
         rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112)) / Math.max(1, page.sections.length))))
         changedIn: i => page.changedIn(i)
@@ -567,7 +672,11 @@ FocusScope {
             page.updateCurrent()
             page.cull()
         }
-        onContentHeightChanged: page.updateCurrent()
+        onContentHeightChanged: {
+            if (page.restoring >= 0)
+                contentY = Math.max(0, Math.min(page.restoring, contentHeight - height))
+            page.updateCurrent()
+        }
 
         SmoothWheel {
             id: wheel
@@ -651,6 +760,7 @@ FocusScope {
                 Item {
                     id: slot
 
+                    readonly property bool isPaneSlot: true
                     required property var modelData
                     required property int index
 
@@ -690,7 +800,7 @@ FocusScope {
                     }
 
                     Rectangle {
-                        visible: slot.index > 0 && !SettingsUi.filtering
+                        visible: page.order[0] !== slot.index && !SettingsUi.filtering
                         y: -Math.round(stack.spacing / 2)
                         width: parent.width
                         height: 1
@@ -737,6 +847,19 @@ FocusScope {
         }
     }
 
+    // The search reads every pane's file and takes each row's words apart the first time it
+    // runs. Done once in a quiet moment after the page opens, so the first letter typed
+    // only has to rank.
+    Timer {
+        property bool done: false
+        interval: 900
+        running: page.visible && !done && Settings.searchRank !== undefined
+        onTriggered: {
+            done = true
+            Settings.searchRank(SettingsUi.searchSections, "warm")
+        }
+    }
+
     // Only built once a search or filter comes up empty.
     Loader {
         x: scroller.x + 16
@@ -744,13 +867,20 @@ FocusScope {
         height: page.height
         active: SettingsUi.filtering && !page.pending && page.totalShown === 0
         source: active ? "SettingsNoResults.qml" : ""
-        onLoaded: item.clearRequested.connect(() => {
-            search.clear()
-            SettingsUi.changedOnly = false
-        })
+        onLoaded: {
+            item.clearRequested.connect(() => {
+                search.clear()
+                SettingsUi.changedOnly = false
+            })
+            // The nearest setting is searched for by its name, so it shows in its place with the others.
+            item.nearestRequested.connect(label => {
+                search.text = label
+                search.forceActiveFocus()
+                search.cursorPosition = label.length
+            })
+        }
     }
 
-    // Built when the first undo is offered.
     // While something changed here waits for Portal's next start: at the foot of the
     // column on every section, so it is seen wherever the change was made, and lifted
     // above the Undo bar while that is open.
@@ -769,6 +899,7 @@ FocusScope {
         }
     }
 
+    // Built when the first undo is offered.
     Loader {
         x: scroller.x + 16 + Math.round((page.columnWidth - width) / 2)
         anchors.bottom: parent.bottom

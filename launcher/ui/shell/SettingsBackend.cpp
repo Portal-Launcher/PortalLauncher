@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
@@ -1463,8 +1464,16 @@ QStringList Settings::searchWords(const QString& query) const
     return PortalSettings::searchWords(query);
 }
 
-QVariantList Settings::searchRows(const QVariantList& sections) const
+const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& sections) const
 {
+    QStringList urls;
+    for (const QVariant& value : sections)
+        urls.append(value.toMap().value("url").toString());
+    // The pane files do not change while the launcher runs; they are read again only for another set of them.
+    if (urls == m_searchUrls)
+        return m_searchIndex;
+    m_searchUrls = urls;
+    m_searchIndex.clear();
     // What the catalogs call advanced, for rows that do not say so themselves.
     QSet<QString> advancedKeys;
     const QVariantMap levels = m_more->levels();
@@ -1472,7 +1481,6 @@ QVariantList Settings::searchRows(const QVariantList& sections) const
         if (it.value().toString() == QLatin1String("advanced"))
             advancedKeys.insert(it.key());
     }
-    QVariantList out;
     for (const QVariant& value : sections) {
         const QVariantMap section = value.toMap();
         const QUrl where(section.value("url").toString());
@@ -1480,18 +1488,106 @@ QVariantList Settings::searchRows(const QVariantList& sections) const
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
             continue;
-        for (const PortalSettings::SearchRow& row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()))) {
-            const bool advanced = row.advanced || std::any_of(row.keys.begin(), row.keys.end(), [&](const QString& key) { return advancedKeys.contains(key); });
-            out.append(QVariantMap{ { "label", row.label },
-                                    { "description", row.description },
-                                    { "keywords", row.keywords },
-                                    { "group", row.group },
-                                    { "section", section.value("title") },
-                                    { "sectionKey", section.value("key") },
-                                    { "advanced", advanced } });
+        for (PortalSettings::SearchRow row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()))) {
+            row.advanced = row.advanced || std::any_of(row.keys.begin(), row.keys.end(), [&](const QString& key) { return advancedKeys.contains(key); });
+            m_searchIndex.append({ section.value("key").toString(), section.value("title").toString(), row });
         }
     }
+    return m_searchIndex;
+}
+
+QVariantList Settings::searchRows(const QVariantList& sections) const
+{
+    QVariantList out;
+    for (const IndexRow& one : searchIndex(sections)) {
+        out.append(QVariantMap{ { "answers", one.row.answers },
+                                { "label", one.row.label },
+                                { "description", one.row.description },
+                                { "keywords", one.row.keywords },
+                                { "group", one.row.group },
+                                { "section", one.section },
+                                { "sectionKey", one.sectionKey },
+                                { "advanced", one.row.advanced } });
+    }
     return out;
+}
+
+const PortalSettings::RankQuery& Settings::rankQueryFor(const QString& query) const
+{
+    // Every row asks with the same words for each letter typed; they are read once.
+    if (!m_rankQueryRead || m_rankQuery.typed != query) {
+        m_rankQuery = PortalSettings::rankQuery(query);
+        m_rankQueryRead = true;
+    }
+    return m_rankQuery;
+}
+
+double Settings::searchScore(const QString& answers, const QString& label, const QString& keywords, const QString& group, const QString& description,
+                             const QString& query) const
+{
+    return PortalSettings::rankScore({ answers, label, keywords, group, description }, rankQueryFor(query));
+}
+
+QVariantMap Settings::searchRank(const QVariantList& sections, const QString& query) const
+{
+    const PortalSettings::RankQuery& asked = rankQueryFor(query);
+    QVariantMap scores;
+    double best = 0;
+    const IndexRow* top = nullptr;
+    for (const IndexRow& one : searchIndex(sections)) {
+        const auto& row = one.row;
+        const double score = PortalSettings::rankScore({ row.answers, row.label, row.keywords, row.group, row.description }, asked);
+        if (score > scores.value(one.sectionKey).toDouble())
+            scores.insert(one.sectionKey, score);
+        if (score > best) {
+            best = score;
+            top = &one;
+        }
+    }
+    QVariantMap out{ { "sections", scores }, { "best", best } };
+    if (top)
+        out.insert("top", QVariantMap{ { "label", top->row.label }, { "sectionKey", top->sectionKey } });
+    if (best > 0 || asked.isEmpty())
+        return out;
+
+    // Nothing answers every word: the row that answers the most of them, or the name a word is
+    // closest to by its letters, is offered instead.
+    const IndexRow* nearest = nullptr;
+    double nearestScore = 0;
+    for (const IndexRow& one : m_searchIndex) {
+        const auto& row = one.row;
+        double score = 0;
+        for (const QString& word : asked.words) {
+            PortalSettings::RankQuery single;
+            single.typed = word;
+            single.words = { word };
+            score += PortalSettings::rankScore({ row.answers, row.label, row.keywords, row.group, row.description }, single);
+        }
+        if (score <= 0) {
+            // Two letters off a word of the name, for a long enough word.
+            for (const QString& word : asked.words) {
+                if (word.size() < 5)
+                    continue;
+                for (const QString& part : PortalSettings::plainWords(row.label)) {
+                    if (part.size() >= 4 && PortalSettings::editDistance(word, part) <= 2)
+                        score = std::max(score, 10.0);
+                }
+            }
+        }
+        if (score > nearestScore) {
+            nearestScore = score;
+            nearest = &one;
+        }
+    }
+    if (nearest)
+        out.insert("nearest", QVariantMap{ { "label", nearest->row.label }, { "sectionKey", nearest->sectionKey }, { "section", nearest->section } });
+    return out;
+}
+
+void Settings::placeBefore(QQuickItem* item, QQuickItem* sibling) const
+{
+    if (item && sibling && item != sibling && item->parentItem() && item->parentItem() == sibling->parentItem())
+        item->stackBefore(sibling);
 }
 
 QVariantList Settings::links() const

@@ -167,9 +167,9 @@ class SettingsFindTest : public QObject {
         QTest::newRow("give it more ram") << "give it more ram" << "Memory for the game";
         QTest::newRow("change java") << "change java" << "Use this Java instead";
         QTest::newRow("java version") << "java version" << "Get another Java";
-        QTest::newRow("where are my instances") << "where are my instances" << "Add a folder";
-        QTest::newRow("instance folder") << "instance folder" << "Add a folder";
-        QTest::newRow("second drive") << "second drive" << "Add a folder";
+        QTest::newRow("where are my instances") << "where are my instances" << "Instance folders";
+        QTest::newRow("instance folder") << "instance folder" << "Instance folders";
+        QTest::newRow("second drive") << "second drive" << "Instance folders";
         QTest::newRow("turn off update checks") << "turn off update checks" << "Check for updates by itself";
         QTest::newRow("automatic updates") << "automatic updates" << "Check for updates by itself";
         QTest::newRow("how often updates") << "how often update" << "How often to look";

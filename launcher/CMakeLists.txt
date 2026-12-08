@@ -1690,6 +1690,13 @@ set(LAUNCHER_SOURCES
     portalsettings/SettingsChecks.h
 )
 
+# Settings, round 8: results in order of how well they answer.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsettings/SettingsRank.cpp
+    portalsettings/SettingsRank.h
+)
+
 # Mod updates: looking without being asked, what an update would bring, and runs that put files
 # in place a whole mod at a time and can be taken back.
 set(LAUNCHER_SOURCES

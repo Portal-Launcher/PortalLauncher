@@ -25,29 +25,87 @@ QtObject {
         archives: Theme.textMuted
     })
 
+    // What is in the search field, as it is typed.
     property string query: ""
-    // The words that carry meaning: "where are my instances" looks for "instance". The
-    // backend reads them the same way for the command palette, so both find the same rows.
-    readonly property var words: Settings.searchWords ? Settings.searchWords(query) : query.toLowerCase().split(/\s+/).filter(word => word.length > 0)
+    // The same once typing has paused. The page filters and orders by this one, so the
+    // results settle once instead of reshuffling under every letter. Emptying the field
+    // counts at once: the page goes straight back to how it was.
+    property string settledQuery: ""
+    onQueryChanged: {
+        if (query.trim().length === 0) {
+            settle.stop()
+            settledQuery = ""
+        } else if (settledQuery.length === 0) {
+            // The first letter is answered at once; the ones after it wait for a pause.
+            settle.stop()
+            settledQuery = query
+        } else {
+            settle.restart()
+        }
+    }
+    property Timer settle: Timer {
+        interval: 160
+        onTriggered: ui.settledQuery = ui.query
+    }
+    // Settle now, for Enter: the top result has to be the one for everything typed.
+    function settleNow() {
+        if (settle.running) {
+            settle.stop()
+            settledQuery = query
+        }
+    }
+
+    // The words that carry meaning, for marking them in the rows.
+    readonly property var words: Settings.searchWords ? Settings.searchWords(settledQuery) : settledQuery.toLowerCase().split(/\s+/).filter(word => word.length > 0)
     readonly property bool searching: words.length > 0
-    // What each row is called and answers to, without its long description, read from the
-    // pane files once. While some row answers a search by those alone, only such rows
-    // show: "instances" then finds the instance folders, not every sentence that says it.
-    property var strongHay: null
-    readonly property bool strongOnly: {
+    // The words worth marking in the rows: one or two letters would light up half of every
+    // sentence, and marked text is laid out again as rich text, row by row.
+    readonly property var markWords: words.filter(word => word.length >= 3)
+    readonly property bool marking: markWords.length > 0
+
+    // Every row of every section, ranked from their files (Settings.searchRank): the best
+    // score in each section, the best of all, and the nearest thing when nothing answers.
+    readonly property var searchSections: SettingsSections.all().map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl(s.source)) }))
+    readonly property var rank: searching && Settings.searchRank !== undefined ? Settings.searchRank(searchSections, settledQuery) : ({ sections: {}, best: 0 })
+    readonly property real bestScore: rank.best ?? 0
+    readonly property string bestSection: rank.top ? rank.top.sectionKey : ""
+    // Rows that answer far worse than the best are left out once something answers by a
+    // name or a question: "instances" lists the instance folders and the rows named for
+    // instances, not every sentence that happens to say the word.
+    readonly property real floor: bestScore >= 100 ? bestScore * 0.22 : 0
+    // Goes up each time the results settle, for whatever puts rows in order.
+    property int rankSerial: 0
+    onRankChanged: rankSerial++
+    function scoreOf(answers, label, keywords, group, description) {
         if (!searching)
-            return false
-        if (strongHay === null)
-            Qt.callLater(readStrongHay)
-        const list = strongHay ?? []
-        return list.some(hay => SettingsText.matches(hay, words))
+            return 0
+        if (Settings.searchScore === undefined)
+            return SettingsText.matches(label + " " + keywords + " " + group + " " + description, words) ? 1 : 0
+        return Settings.searchScore(answers, label, keywords, group, description, settledQuery)
     }
-    function readStrongHay() {
-        if (strongHay !== null || Settings.searchRows === undefined)
+
+    // `items` best first by `key`, the ones that tie in the order they came.
+    function ranked(items, key) {
+        return items.map((item, i) => ({ item: item, i: i, k: key(item) }))
+            .sort((a, b) => b.k - a.k || a.i - b.i)
+            .map(e => e.item)
+    }
+    // Puts siblings in the order `wanted`, moving only when it is not already so, so a
+    // positioner lays them out again once and an order that already holds costs nothing.
+    function restack(current, wanted) {
+        let same = current.length === wanted.length
+        for (let i = 0; same && i < wanted.length; i++)
+            same = current[i] === wanted[i]
+        if (same)
             return
-        const sections = SettingsSections.all().map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl(s.source)) }))
-        strongHay = Settings.searchRows(sections).map(r => (r.label + " " + r.keywords + " " + r.group).toLowerCase())
+        for (let i = wanted.length - 2; i >= 0; i--)
+            Settings.placeBefore(wanted[i], wanted[i + 1])
     }
+
+    // The keyboard walks the results in the order they are shown; the page answers these.
+    signal stepResult(Item from, int step)
+    signal leaveResults()
+
     property bool changedOnly: false
     readonly property bool filtering: searching || changedOnly
 

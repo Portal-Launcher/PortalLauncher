@@ -16,30 +16,6 @@ SettingsSection {
         return hit ? hit.name : code
     }
 
-    // The version, the hours played and the language, before any row.
-    facts: SettingsFacts {
-        SettingsFact {
-            label: qsTr("Version")
-            value: App.version
-            display: App.version.length <= 10
-            detail: Settings.updateState === "available" ? qsTr("Portal %1 is out").arg(Settings.updateVersion)
-                  : Settings.updateState === "current" ? qsTr("Up to date")
-                  : Settings.lastUpdateCheck > 0 ? qsTr("Checked %1").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase()) : ""
-            valueColor: Settings.updateState === "available" ? Theme.accentText : Theme.text
-        }
-        SettingsFact {
-            label: qsTr("Played")
-            value: Settings.totalPlayTime >= 3600 ? Format.hours(Settings.totalPlayTime) : ""
-            detail: pane.more !== null && pane.more.recordPlayTime === false ? qsTr("hours. Not counting right now") : qsTr("hours across every instance")
-        }
-        SettingsFact {
-            label: qsTr("Language")
-            display: false
-            value: pane.languageName(Settings.language)
-            detail: Settings.languages.length > 1 ? qsTr("%1 to pick from").arg(Settings.languages.length) : ""
-        }
-    }
-
     SettingsGroup {
         title: qsTr("Language and region")
 
@@ -83,6 +59,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Update channel")
+            answers: qsTr("beta updates; get new versions early; preview builds")
             description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
             keywords: "release preview version beta stable"
             present: Settings.has.updates === true
@@ -259,7 +236,9 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Keep track of play time")
-            description: qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")
+            // The total is the launcher's own count; under an hour there is nothing worth saying yet.
+            description: (Settings.totalPlayTime >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(Settings.totalPlayTime)) : "")
+                         + qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")
             keywords: "playtime hours time played record statistics total"
             store: pane.more
             settingKey: "recordPlayTime"

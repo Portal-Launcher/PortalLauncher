@@ -13,9 +13,12 @@
 
 #include <functional>
 
+#include "portalsettings/SettingsRank.h"
+#include "portalsettings/SettingsSearch.h"
 #include "portalsettings/UpdateProbe.h"
 
 class QQmlEngine;
+class QQuickItem;
 class QEvent;
 class QTimer;
 class Setting;
@@ -274,6 +277,16 @@ class Settings : public QObject {
     // [{ label, description, keywords, group, section, sectionKey, advanced }].
     // `sections` is [{ key, title, url }].
     Q_INVOKABLE QVariantList searchRows(const QVariantList& sections) const;
+    // How well one row answers what was typed (see portalsettings/SettingsRank): 0 is no answer.
+    Q_INVOKABLE double searchScore(const QString& answers, const QString& label, const QString& keywords, const QString& group,
+                                   const QString& description, const QString& query) const;
+    // The same over every row of the panes, read from their files, so sections can be put in
+    // order before they are built: { sections: { key: best score }, best, top: { label, sectionKey },
+    // nearest: { label, sectionKey, section } } where nearest is only there when nothing answers.
+    Q_INVOKABLE QVariantMap searchRank(const QVariantList& sections, const QString& query) const;
+    // Puts `item` just before `sibling` among their parent's children, which a Column lays out in
+    // that order: how the page puts its results best first. QML cannot ask an item this itself.
+    Q_INVOKABLE void placeBefore(QQuickItem* item, QQuickItem* sibling) const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -307,6 +320,19 @@ class Settings : public QObject {
     void readLastCheck();
     void finishCheck(const PortalSettings::UpdateAnswer& answer);
     void clearPlainOverrides(const QString& key);
+
+    // The rows of every pane as last read for a search, and the query last read.
+    struct IndexRow {
+        QString sectionKey;
+        QString section;
+        PortalSettings::SearchRow row;
+    };
+    const QList<IndexRow>& searchIndex(const QVariantList& sections) const;
+    const PortalSettings::RankQuery& rankQueryFor(const QString& query) const;
+    mutable QList<IndexRow> m_searchIndex;
+    mutable QStringList m_searchUrls;
+    mutable PortalSettings::RankQuery m_rankQuery;
+    mutable bool m_rankQueryRead = false;
 
     // What `clearOverrides` took from each instance for a plain setting, so its Undo can give it back.
     struct Cleared {

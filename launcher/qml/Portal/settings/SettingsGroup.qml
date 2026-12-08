@@ -38,6 +38,33 @@ Column {
         return false
     }
 
+    // How well the best row here answers the search, for putting groups in order.
+    readonly property real best: {
+        let top = 0
+        for (const child of inner.children) {
+            if (child.isSettingRow && child.shown)
+                top = Math.max(top, child.score)
+        }
+        return top
+    }
+
+    // Puts the rows in order of how well they answer the search, or back where they were
+    // written. The order they had is taken the first time, and again once a search is over,
+    // so rows a list adds meanwhile keep their place.
+    property var natural: null
+    function arrange(ranked) {
+        const kids = []
+        for (const child of inner.children)
+            kids.push(child)
+        if (natural === null)
+            natural = kids
+        const known = natural.filter(k => kids.indexOf(k) >= 0).concat(kids.filter(k => natural.indexOf(k) < 0))
+        const wanted = ranked ? SettingsUi.ranked(known, k => k.isSettingRow && k.shown ? k.score : -1) : known
+        SettingsUi.restack(kids, wanted)
+        if (!ranked)
+            natural = null
+    }
+
     width: parent ? parent.width : 0
     spacing: 10
     visible: live

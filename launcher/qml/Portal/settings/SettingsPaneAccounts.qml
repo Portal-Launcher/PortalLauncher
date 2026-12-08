@@ -14,38 +14,6 @@ SettingsSection {
     readonly property bool hasCode: waiting && Accounts.signInCode.length > 0
     // "microsoft.com/link", for saying where the code goes.
     readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
-    readonly property var player: Accounts.active
-
-    // Who plays, before the list of accounts.
-    facts: SettingsFacts {
-        SettingsFact {
-            label: qsTr("Plays as")
-            value: pane.player ? pane.player.name : ""
-            detail: !pane.player ? "" : pane.player.status === "expired" ? qsTr("Sign-in expired") : qsTr("%1 account").arg(pane.player.kind)
-            valueColor: pane.player && pane.player.status === "expired" ? Theme.warning : Theme.text
-            art: Image {
-                visible: pane.player !== null && String(pane.player.head ?? "").length > 0
-                width: 36
-                height: 36
-                source: pane.player ? (pane.player.head ?? "") : ""
-                sourceSize: Qt.size(36, 36)
-                smooth: false
-                fillMode: Image.PreserveAspectFit
-            }
-        }
-        SettingsFact {
-            label: qsTr("Accounts")
-            value: String(Accounts.count)
-            detail: Accounts.count === 1 ? qsTr("on this PC") : qsTr("on this PC; instances can pick one")
-        }
-        SettingsFact {
-            label: qsTr("Modrinth")
-            display: false
-            value: Accounts.modrinthSignedIn ? Accounts.modrinthName : qsTr("Not signed in")
-            valueColor: Accounts.modrinthSignedIn ? Theme.text : Theme.textMuted
-            detail: Accounts.modrinthSignedIn ? qsTr("Friends and shared packs") : qsTr("Needed for friends and sharing")
-        }
-    }
 
     SettingsGroup {
         title: qsTr("Minecraft")
@@ -69,6 +37,7 @@ SettingsSection {
                            : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")
                            : qsTr("%1 account").arg(modelData.kind)
                 keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
+                answers: qsTr("sign out; log out; remove an account; switch account")
                 textMinimum: 200
 
                 lead: Avatar {
@@ -348,7 +317,7 @@ SettingsSection {
             description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
                        : Accounts.modrinthSignedIn ? qsTr("Friends see you under this name.")
                        : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
-            keywords: "modrinth friends sharing account sign in out"
+            keywords: "modrinth friends sharing account sign in sign out log out"
 
             lead: Avatar {
                 name: Accounts.modrinthSignedIn ? Accounts.modrinthName : "?"

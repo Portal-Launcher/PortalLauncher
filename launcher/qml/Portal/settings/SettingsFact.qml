@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 
-// One true thing about this PC at the head of a pane: a small mono name, the
+// One true thing about this PC at the head of a pane: its name, the
 // value set large, and a line under it. Something real can sit beside the
 // value in `art` (a face, a swatch). An empty value hides the fact, so a
 // reading that failed leaves no hole with a dash in it.
@@ -61,7 +61,8 @@ Item {
         Label {
             width: parent.width
             text: fact.label
-            role: "meta"
+            // Sentence case, like the names over groups.
+            role: "group"
             color: Theme.textDim
         }
         Label {
