@@ -3,10 +3,9 @@ import Portal
 
 // The picture of an instance. When it has one that can fill the box (a cover
 // the person chose, its newest screenshot, the artwork of the pack it was made
-// from) that is shown, cropped. When it has none, the box is composed: obsidian,
-// the game version set large in a colour of the instance's icon, and in front
-// of it a small land of blocks that is this instance's alone. A picture too
-// small to fill the box (a pack's logo) is placed on that.
+// from) that is shown, cropped. When it has none it gets a small world of its
+// own: one of twelve lands, set on a ground the colour of the instance's icon.
+// A picture too small to fill the box (a pack's logo) is placed beside the land.
 Item {
     id: art
 
@@ -22,15 +21,15 @@ Item {
     property color scrimTone: "black"
     property real dim: 0.0
     property size decodeSize: Qt.size(384, 216)
-    // "card" is the whole composition. "banner" is for a wide strip that has the name
-    // and buttons on it already: the version top right, low land. "hero" is the same
-    // with room to spare: taller type, higher land.
+    // "card" fills the box with the world. "banner" is for a wide strip that has the
+    // name and buttons on it already: the world stands to the right, clear of them.
+    // "hero" is the same with room to spare.
     property string layout: "card"
-    // 0 to 1: how far a banner has shrunk. The large type leaves as it does.
+    // 0 to 1: how far a banner has shrunk. The world steps back as it does.
     property real quiet: 0
 
     readonly property bool pictured: instance !== null && String(instance.cover).length > 0
-    // True once there is something to put text on: the picture, or the composed ground.
+    // True once there is something to put text on: the picture, or the ground of the world.
     readonly property bool ready: pictured ? (picture.item !== null && picture.item.ready) : instance !== null
 
     Loader {
@@ -57,12 +56,12 @@ Item {
     Loader {
         anchors.fill: parent
         active: art.instance !== null && !art.pictured
-        sourceComponent: art.layout === "card" ? card : banner
+        sourceComponent: own
     }
 
-    // The colour the type and the land are set in: the hue of the instance's own
-    // icon, brought to about the same brightness whatever the hue, so a blue reads
-    // as strongly as a yellow. A grey icon gets the theme's pale violet grey.
+    // The colour the ground is tinted with: the hue of the instance's own icon,
+    // brought to about the same brightness whatever the hue, so a blue reads as
+    // strongly as a yellow. A grey icon gets the theme's pale violet grey.
     function inkFrom(base) {
         if (base.hslSaturation < 0.08)
             return Theme.inkPale
@@ -72,30 +71,27 @@ Item {
     }
 
     readonly property color ink: instance ? inkFrom(instance.posterAccent) : Theme.textDim
-    // Obsidian with a breath of the ink in it. Dark in both looks, like every cover.
-    readonly property color ground: Theme.mix(Theme.obsidian, ink, 0.06)
-    readonly property real seed: instance ? (Theme.hash(instance.instanceId) % 4096) / 13.0 : 0
+    // Obsidian with the ink let into it: a night sky in the instance's own colour.
+    // Dark in both looks, like every cover.
+    readonly property color ground: Theme.mix(Theme.obsidian, ink, 0.16)
 
-    // The land of this picture: seeded from the instance, in its ink.
-    component OwnLand: Land {
-        seed: art.seed
-        radii: Qt.vector4d(art.topLeftRadius, art.topRightRadius, art.bottomRadius, art.bottomRadius)
-        ground: art.ground
-        ink: art.ink
-    }
+    // Which land is this instance's comes from its id, so it keeps it for good. The
+    // ground comes from its icon, so two that drew the same land still differ.
+    readonly property var worlds: ["meadow", "grove", "taiga", "mesa", "lagoon", "mushrooms", "ember", "end", "gloom", "village", "swamp", "peaks"]
+    readonly property string world: instance ? worlds[Math.abs(Theme.hash(instance.instanceId)) % worlds.length] : ""
 
     Component {
-        id: card
+        id: own
 
         Item {
             id: face
 
             readonly property var inst: art.instance
             readonly property bool placed: inst !== null && String(inst.posterMark).length > 0
-            readonly property int side: Math.round(Math.min(height * 0.44, width * 0.26))
-            readonly property real block: Math.max(3, Math.round(height / 22))
-            // The land slides a little when the card is pointed at.
-            readonly property real drift: (art.zoom - 1) * 220
+            readonly property bool wide: art.layout !== "card"
+            readonly property bool roomy: art.layout === "hero"
+            // How much of a banner's world is still there as the banner shrinks.
+            readonly property real show: wide ? Math.max(0, 1 - art.quiet * 1.6) : 1
 
             Rectangle {
                 anchors.fill: parent
@@ -106,139 +102,80 @@ Item {
                 color: art.ground
             }
 
-            OwnLand {
+            Item {
                 anchors.fill: parent
-                block: face.block
-                drift: face.drift
-            }
+                clip: true
 
-            // The game version stands in the land, the far ridge behind it.
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: Math.round(parent.width * 0.06)
-                anchors.baseline: parent.top
-                anchors.baselineOffset: Math.round(parent.height * 0.71)
-                width: Math.round(parent.width * (face.placed ? 0.52 : 0.84))
-                horizontalAlignment: Text.AlignRight
-                text: face.inst && face.inst.versionKnown ? face.inst.mcVersion : ""
-                color: art.ink
-                font.family: Theme.fontDisplay
-                font.pixelSize: Math.round(parent.height * 0.6)
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 14
-                renderType: Text.CurveRendering
-                textFormat: Text.PlainText
-                maximumLineCount: 1
-            }
+                Image {
+                    id: land
 
-            OwnLand {
-                anchors.fill: parent
-                part: 1
-                block: face.block
-                drift: face.drift
-            }
+                    // On a card the land fills the box and runs off its foot. On a strip it stands
+                    // at the right, taller than the strip, so its top and its hanging rock are cut
+                    // by the strip's edges and the name has the left to itself.
+                    readonly property real tall: face.wide ? face.height * (face.roomy ? 1.3 : 1.55) : Math.max(face.height, face.width * 9 / 16)
 
-            // A picture too small to fill the card (a pack's logo) is set on the land.
-            Loader {
-                active: face.placed
-                x: Math.round(parent.width * 0.08)
-                y: Math.round(parent.height * 0.42 - height / 2)
-                width: face.side
-                height: face.side
-                sourceComponent: Cover {
-                    radius: Math.round(width * 0.16)
-                    source: face.inst ? face.inst.posterMark : ""
-                    decodeSize: Qt.size(192, 192)
-                    placeholder: face.inst ? face.inst.posterPlate : Theme.raised
+                    width: Math.round(tall * 16 / 9)
+                    height: Math.round(tall)
+                    x: face.wide ? Math.round(face.width - width * 0.9)
+                        : Math.round((face.width - width) / 2 + (face.placed ? face.width * 0.16 : 0))
+                    y: face.wide ? Math.round((face.height - height) * 0.42) : 0
+                    scale: art.zoom
+                    opacity: face.show
+                    source: art.world.length > 0 ? Qt.resolvedUrl("worlds/" + art.world + ".png") : ""
+                    sourceSize: face.wide || art.decodeSize.width > 768 ? Qt.size(1152, 648)
+                        : art.decodeSize.width > 384 ? Qt.size(768, 432) : Qt.size(384, 216)
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
                 }
             }
-        }
-    }
 
-    Component {
-        id: banner
-
-        Item {
-            id: strip
-
-            readonly property var inst: art.instance
-            readonly property bool placed: inst !== null && String(inst.posterMark).length > 0
-            // The large type shrinks with the strip and is gone before the strip is half its height,
-            // so it never ends up behind the name.
-            readonly property real show: Math.max(0, 1 - art.quiet * 2.6)
-            readonly property bool roomy: art.layout === "hero"
-            readonly property real block: Math.max(4, Math.round(height / 26))
-            readonly property real drift: (art.zoom - 1) * 400
-            readonly property real horizon: roomy ? 0.5 : 0.4
-            readonly property real big: Math.round(roomy ? Math.min(230, height * 0.56) : Math.min(136, height * 0.58))
-            // Room above the numerals, about what they keep from the right edge.
-            readonly property int headroom: 26
-
+            // The same two shades a picture gets, so text stands on this as it does on a cover.
             Rectangle {
+                visible: art.dim > 0
                 anchors.fill: parent
                 topLeftRadius: art.topLeftRadius
                 topRightRadius: art.topRightRadius
                 bottomLeftRadius: art.bottomRadius
                 bottomRightRadius: art.bottomRadius
-                color: art.ground
+                color: Theme.alpha(Theme.obsidian, art.dim)
+            }
+            Rectangle {
+                visible: art.scrim > 0
+                anchors.fill: parent
+                topLeftRadius: art.topLeftRadius
+                topRightRadius: art.topRightRadius
+                bottomLeftRadius: art.bottomRadius
+                bottomRightRadius: art.bottomRadius
+                gradient: Gradient {
+                    GradientStop { position: Math.min(0.98, art.scrimFrom); color: Theme.alpha(art.scrimTone, 0) }
+                    GradientStop { position: Math.max(art.scrimFrom + 0.01, Math.min(1, art.scrimTo)); color: Theme.alpha(art.scrimTone, art.scrim) }
+                    GradientStop { position: 1; color: Theme.alpha(art.scrimTone, art.scrim) }
+                }
             }
 
+            // A picture too small to fill the box (a pack's logo): on a card it stands at the
+            // left of the land, on a strip at the top right.
             Loader {
                 id: mark
-                active: strip.placed && strip.show > 0
+
+                readonly property int side: face.wide
+                    ? Math.round(Math.min(face.height * 0.48, face.inst && face.inst.posterMarkSize && face.inst.posterMarkSize.height > 0 ? face.inst.posterMarkSize.height : 112))
+                    : Math.round(Math.min(face.height * 0.44, face.width * 0.26))
+
+                active: face.placed && face.show > 0
                 visible: active
-                anchors.right: parent.right
-                anchors.rightMargin: 28
-                y: 22
-                width: active ? Math.round(Math.min(strip.height * 0.48, strip.inst.posterMarkSize.height > 0 ? strip.inst.posterMarkSize.height : 112)) : 0
-                height: width
-                opacity: strip.show
+                x: face.wide ? face.width - 28 - side : Math.round(face.width * 0.08)
+                y: face.wide ? 22 : Math.round(face.height * 0.42 - side / 2)
+                width: side
+                height: side
+                opacity: face.show
                 sourceComponent: Cover {
-                    radius: 14
-                    source: strip.inst ? strip.inst.posterMark : ""
-                    decodeSize: Qt.size(256, 256)
-                    placeholder: strip.inst ? strip.inst.posterPlate : Theme.raised
+                    radius: face.wide ? 14 : Math.round(width * 0.16)
+                    source: face.inst ? face.inst.posterMark : ""
+                    decodeSize: face.wide ? Qt.size(256, 256) : Qt.size(192, 192)
+                    placeholder: face.inst ? face.inst.posterPlate : Theme.raised
                 }
-            }
-
-            OwnLand {
-                visible: strip.show > 0
-                opacity: strip.show
-                anchors.fill: parent
-                block: strip.block
-                drift: strip.drift
-                horizon: strip.horizon
-                strength: 0.62
-            }
-
-            Text {
-                id: wide
-                visible: strip.show > 0
-                opacity: strip.show
-                anchors.right: mark.active ? mark.left : parent.right
-                anchors.rightMargin: mark.active ? 24 : 30
-                anchors.baseline: parent.top
-                // The numerals of the display face stand 0.86 of the size tall.
-                anchors.baselineOffset: strip.headroom + Math.round(strip.big * 0.86)
-                text: strip.inst && strip.inst.versionKnown ? strip.inst.mcVersion : ""
-                // The name is written across this, so it steps back to a tone of the ground.
-                color: Theme.mix(art.ground, art.ink, 0.3)
-                font.family: Theme.fontDisplay
-                font.pixelSize: strip.big
-                renderType: Text.CurveRendering
-                textFormat: Text.PlainText
-            }
-
-            // Kept quiet: the name and the buttons are set on this.
-            OwnLand {
-                visible: strip.show > 0
-                opacity: strip.show
-                anchors.fill: parent
-                part: 1
-                block: strip.block
-                drift: strip.drift
-                horizon: strip.horizon
-                strength: 0.62
             }
         }
     }
