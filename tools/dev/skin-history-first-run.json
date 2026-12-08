@@ -1,7 +1,7 @@
 [
   { "do": "wait", "ms": 2500 },
-  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "importRoot", "path": "@FIXTURE@/roaming" } ] },
   { "do": "call", "cmd": "go", "page": "wardrobe", "settle": 3000 },
+  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "importRoot", "path": "@FIXTURE@/roaming" } ] },
   { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "tab", "name": "history" } ], "settle": 2500 },
   { "do": "shot", "name": "f01-first-run-dark" },
   { "do": "call", "cmd": "layout", "name": "L-first-run" },

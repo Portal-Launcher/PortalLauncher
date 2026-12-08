@@ -29,6 +29,16 @@ QString day(qint64 ms)
     return QLocale().toString(date, date.year() == today.year() ? QStringLiteral("d MMM") : QStringLiteral("d MMM yyyy"));
 }
 
+// "today", "yesterday" or "on 3 Dec", to follow a verb.
+QString onDay(qint64 ms)
+{
+    const QDate date = QDateTime::fromMSecsSinceEpoch(ms).date();
+    const QDate today = QDate::currentDate();
+    if (date == today || date == today.addDays(-1))
+        return day(ms);
+    return WardrobeHistory::tr("on %1").arg(day(ms));
+}
+
 QByteArray readFile(const QString& path)
 {
     QFile file(path);
@@ -120,7 +130,7 @@ QString WardrobeHistory::title(const Wardrobe::HistoryEntry& e) const
 QString WardrobeHistory::detail(const Wardrobe::HistoryEntry& e) const
 {
     if (!e.dated())
-        return e.name.isEmpty() ? tr("Portal never saw it worn") : tr("Date not known. Portal never saw it worn");
+        return e.name.isEmpty() ? tr("Portal never saw it worn") : tr("Date not known");
     const QString times = e.spells > 1 ? tr("Worn %1 times").arg(e.spells) : QString();
     QString when;
     if (e.key == m_history.wearing())
@@ -142,7 +152,7 @@ QVariantList WardrobeHistory::sources(const Wardrobe::HistoryEntry& e) const
         QString full;
         if (s.kind == QLatin1String("portal")) {
             label = tr("Seen by Portal");
-            full = tr("Portal saw your account wearing this on %1.").arg(day(s.when));
+            full = tr("Portal first saw your account wearing it %1.").arg(onDay(s.when));
         } else if (s.kind == QLatin1String("kept")) {
             label = tr("Skins folder");
             full = tr("From Portal's skins folder on this PC. An account wore it at some point; which one and when is not known.");

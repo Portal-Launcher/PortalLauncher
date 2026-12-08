@@ -30,8 +30,11 @@ Item {
         if (!history)
             return
         const row = history.indexOfKey(key)
-        if (row >= 0)
-            list.positionViewAtIndex(row, ListView.Contain)
+        if (row < 0)
+            return
+        list.positionViewAtIndex(row, ListView.Contain)
+        // A picked row grows to say where it came from; once it has, it is brought fully into view.
+        Qt.callLater(() => list.positionViewAtIndex(row, ListView.Contain))
     }
 
     // A record that could not be read was set aside; said once, above everything.
@@ -80,7 +83,9 @@ Item {
         topMargin: 8
         bottomMargin: 24
         model: panel.history && panel.phase === "ready" ? panel.history : null
-        reuseItems: true
+        // Rows are not reused: the picked one is taller, and a spare kept where a taller row was
+        // would lie half over two others. A row is light enough to make as it scrolls in.
+        reuseItems: false
         cacheBuffer: 360
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
@@ -285,11 +290,13 @@ Item {
                     id: words
                     x: 68
                     y: 12
-                    width: parent.width - x - actions.width - 14
+                    width: parent.width - x - 14
                     spacing: 3
+                    // The first two lines stop short of the buttons; the rest run under where they would be.
+                    readonly property real beside: width - actions.width - 6
 
                     Row {
-                        width: parent.width
+                        width: words.beside
                         spacing: 8
 
                         Label {
@@ -318,7 +325,7 @@ Item {
                         }
                     }
                     Label {
-                        width: parent.width
+                        width: words.beside
                         text: row.detail
                         role: "small"
                         color: Theme.textMuted

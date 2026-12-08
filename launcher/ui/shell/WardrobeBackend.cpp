@@ -1921,6 +1921,8 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
     }
     const QString capeId = entry.value("capeId").toString();
     QString problem;
+    // The history stays in front; the page offers the way to the shelf in its own words.
+    const bool quiet = std::exchange(m_keepQuiet, true);
     const QVariant skin = keep(
         wanted,
         [&png](const QString& target) {
@@ -1928,6 +1930,7 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
             return out.open(QIODevice::WriteOnly) && out.write(png) == png.size();
         },
         entry.value("slim").toBool(), capeOwned(capeId) ? capeId : QString(), QString(), QStringLiteral("history"), &problem);
+    m_keepQuiet = quiet;
     if (isNone(skin))
         note(QStringLiteral("error"), tr("That skin could not be kept"), problem);
     else if (m_historyShown)
@@ -1942,9 +1945,7 @@ void WardrobeBackend::wearFromHistory(const QString& key)
     const QVariantMap entry = m_history->entry(key).toMap();
     if (entry.isEmpty())
         return;
-    m_keepQuiet = true;
     const QVariant skin = keepFromHistory(key);
-    m_keepQuiet = false;
     if (isNone(skin))
         return;
     // The cape it was worn with goes back on if the account still owns it; otherwise the one on now stays.

@@ -37,7 +37,7 @@ Dialog {
     }
 
     width: Math.min(560, parent.width - 48)
-    title: qsTr("Skins on this PC %1 may have worn").arg(who)
+    title: qsTr("Skins on this PC that %1 may have worn").arg(who)
     subtitle: !history ? ""
               : history.scanning ? qsTr("Reading Portal's skins folder and the launchers on this PC. Nothing is changed and nothing is sent.")
               : history.candidates.length === 0 ? qsTr("Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and its relatives, and ATLauncher.")

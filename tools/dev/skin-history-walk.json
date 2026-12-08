@@ -1,7 +1,7 @@
 [
   { "do": "wait", "ms": 2500 },
-  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "importRoot", "path": "@FIXTURE@/roaming" } ] },
   { "do": "call", "cmd": "go", "page": "wardrobe", "settle": 3000 },
+  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "importRoot", "path": "@FIXTURE@/roaming" } ] },
   { "do": "shot", "name": "a00-skins" },
   { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "tab", "name": "history" } ], "settle": 2500 },
   { "do": "shot", "name": "a01-history-1280-dark" },
@@ -9,7 +9,7 @@
   { "do": "call", "cmd": "probe", "name": "history-open" },
   { "do": "move", "object": "history-2", "settle": 1600 },
   { "do": "shot", "name": "a02-row-hover" },
-  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "historyPick", "row": 4 } ], "settle": 1500 },
+  { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "historyPick", "row": 2 } ], "settle": 1500 },
   { "do": "shot", "name": "a03-picked-two-sources" },
   { "do": "call", "cmd": "layout", "name": "L-history-picked" },
   { "do": "call", "cmd": "invoke", "name": "lab", "args": [ { "op": "historyMenu", "row": 4 } ], "settle": 700 },

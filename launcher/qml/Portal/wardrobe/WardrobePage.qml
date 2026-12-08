@@ -277,7 +277,7 @@ Item {
         function onRemoved(token, count) {
             page.lastHistoryUndo = token
             App.toastAction("info", Format.count(count, qsTr("Took 1 skin out of the history"), qsTr("Cleared %1 skins from the history")),
-                            qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
+                            count === 1 ? qsTr("Its picture was deleted from this PC.") : qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
         }
     }
 
@@ -454,7 +454,13 @@ Item {
         case "historyRemove": history.remove(history.keyAt(c.row || 0)); break
         case "historyUndo": history.undo(lastHistoryUndo); break
         case "historyFill": fillDialog.look(); break
-        case "historyFillAll": fillDialog.picked = Object.fromEntries(fillDialog.fresh.map(f => [f.key, true])); break
+        case "historyFillAll": {
+            const all = {}
+            for (const f of fillDialog.fresh)
+                all[f.key] = true
+            fillDialog.picked = all
+            break
+        }
         case "historyClear": clearHistoryDialog.open(); break
         case "historyScroll": historyLoader.item.list.positionViewAtIndex(c.row || 0, ListView.Beginning); break
         case "historyHover": {
