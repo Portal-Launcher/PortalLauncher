@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include <QFileSystemWatcher>
 #include <QHash>
 #include <QMutex>
 #include <QObject>
@@ -23,8 +22,8 @@ class InstanceList;
 // the library a while after start, then each instance again when files appear
 // in it (a drop on the window, a copy made by hand, an import, a copy of a
 // whole instance), lets go of what nothing uses any more, and says who uses
-// what. All of the work runs on one background thread at background priority;
-// an instance whose game is running is left until the game closes.
+// what. All of the work runs on one thread a step below normal priority, and
+// it stops while a game runs.
 class StoreKeeper : public QObject {
     Q_OBJECT
 
@@ -72,10 +71,11 @@ class StoreKeeper : public QObject {
         QSet<QString> ids;
     };
 
-    void watchInstances();
+    void followInstances();
     void libraryChanged();
+    void lookForChanges();
     void runPass();
-    void finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QSet<QString>& ids);
+    void finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QHash<QString, quint64>& prints);
     QList<StoreTakeIn::Instance> instancesFor(const QSet<QString>& ids) const;
     void setState(const QString& state, double progress);
 
@@ -83,23 +83,23 @@ class StoreKeeper : public QObject {
     QThreadPool m_pool;
     std::shared_ptr<std::atomic_bool> m_stop;
     std::shared_ptr<Running> m_running;
-    QFileSystemWatcher m_watcher;
-    QHash<QString, QString> m_folderOwner;  // watched folder -> instance id
     QSet<BaseInstance*> m_connected;
     QTimer m_firstTimer;
     QTimer m_queueTimer;
     QTimer m_sweepTimer;
     QTimer m_hourly;
     QTimer m_libraryTimer;
+    QTimer m_lookTimer;
     QSet<QString> m_seen;  // instance ids the library had at the last look
+    // What each instance's game folders held at the last look or pass (see fingerprint).
+    QHash<QString, quint64> m_prints;
+    bool m_looking = false;
     QSet<QString> m_pending;
     bool m_pendingAll = false;
     bool m_sweepPending = false;
     bool m_busy = false;
     // The last pass stopped to leave the disk to a game; it carries on once no game runs.
     bool m_yielded = false;
-    QSet<QString> m_inPass;
-    QHash<QString, qint64> m_quietUntil;
 
     QString m_state = QStringLiteral("waiting");
     double m_progress = 0;

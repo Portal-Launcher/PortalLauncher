@@ -86,8 +86,6 @@ StoreFiles::Link placeFromEntry(const QString& entry, const QString& target, boo
         if (n > 1 && !QFileInfo::exists(twin) && !StoreFiles::copyInto(entry, twin))
             return StoreFiles::Link::Failed;
         result = StoreFiles::placeLinked(twin, target, false);
-        if (result == StoreFiles::Link::Made)
-            remember(twin);
     }
     if (result == StoreFiles::Link::Made || result == StoreFiles::Link::Busy || result == StoreFiles::Link::Missing || !copyIfNot)
         return result;
@@ -146,7 +144,8 @@ QString folderFor(const QString& path)
     if (StoreFiles::inCloudFolder(path))
         return {};
     const QString main = mainFolder();
-    const quint64 here = StoreFiles::volumeOf(path);
+    // Asked once per folder: a pass asks for every file, and the folder answers for all of them.
+    const quint64 here = cachedVolume(QFileInfo(path).absolutePath());
     if (here == 0 || here == cachedVolume(main))
         return StoreFiles::inCloudFolder(main) ? QString() : main;
     const QString clean = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
@@ -415,7 +414,6 @@ Adoption adopt(const QString& path, const QString& knownSha1)
             // New bytes: the file itself becomes the entry, which costs nothing.
             out.why = StoreFiles::link(path, entry);
             if (out.why == StoreFiles::Link::Made) {
-                remember(entry);
                 out.what = Adoption::Added;
                 return out;
             }
@@ -450,7 +448,6 @@ Adoption adopt(const QString& path, const QString& knownSha1)
             if (QFile::rename(entry, aside)) {
                 QFile::remove(aside);
                 if (StoreFiles::link(path, entry) == StoreFiles::Link::Made) {
-                    remember(entry);
                     out.what = Adoption::Damaged;
                     return out;
                 }
@@ -472,7 +469,6 @@ Adoption adopt(const QString& path, const QString& knownSha1)
     bool copied = false;
     out.why = placeFromEntry(entry, path, false, &copied);
     if (out.why == StoreFiles::Link::Made) {
-        remember(entry);
         out.what = Adoption::Linked;
     } else {
         out.what = out.why == StoreFiles::Link::Busy ? Adoption::Busy : Adoption::Kept;

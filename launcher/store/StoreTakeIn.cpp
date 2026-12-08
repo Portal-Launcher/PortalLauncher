@@ -52,10 +52,10 @@ QString cleanKey(const QString& path)
     return QDir::cleanPath(QDir::fromNativeSeparators(path)).toLower();
 }
 
-// The thread gives way to everything else on the processor while the guard lives. Windows' own
-// background mode was tried first: it also puts reads at the very back of the disk queue, and with
-// a build writing in the background a pass stood still for minutes. The disk is shared by taking
-// turns instead: a pass stops while a game runs (Options::yield).
+// The thread steps back a little on the processor while the guard lives. Windows' own background
+// mode was tried first: it also puts reads at the very back of the disk queue, and with a build
+// writing at the same time a pass stood still for minutes; the lowest priority starved it as well.
+// The disk is shared by taking turns instead: a pass stops while a game runs (Options::yield).
 class Background {
    public:
     explicit Background(bool on) : m_on(on)
@@ -63,7 +63,7 @@ class Background {
 #ifdef Q_OS_WIN
         if (m_on) {
             m_was = GetThreadPriority(GetCurrentThread());
-            m_on = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) != 0;
+            m_on = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) != 0;
         }
 #endif
     }
@@ -522,10 +522,13 @@ Usage usage(const QList<Instance>& instances, const std::atomic_bool* stop)
         out.storeBytes += entry.size;
         const auto it = byKey.constFind(entry.id.key);
         const qsizetype users = it == byKey.constEnd() ? 0 : it->users.size();
+        // Every name in a game folder past the first would be a copy of its own without the store,
+        // also when one instance has the same file twice (a resource pack under two names).
+        if (it != byKey.constEnd() && it->paths.size() >= 2)
+            out.savedBytes += (it->paths.size() - 1) * entry.size;
         if (users >= 2) {
             out.sharedEntries++;
             out.sharedBytes += entry.size;
-            out.savedBytes += (users - 1) * entry.size;
             for (const QString& user : it->users) {
                 Usage::PerInstance& per = out.instances[user];
                 per.shared += entry.size;

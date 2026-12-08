@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
+#include <QDirIterator>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
@@ -30,6 +31,28 @@ namespace {
 
 constexpr int kQueueQuietMs = 3000;
 constexpr int kSweepQuietMs = 5000;
+constexpr int kLookEveryMs = 30 * 1000;
+
+// What the game folders of an instance hold, as one number: names, sizes and times of every file
+// the store takes. Read from the folder listings only, so it costs no file opens.
+quint64 fingerprint(const QString& root)
+{
+    quint64 print = 0;
+    for (const QString& game : { QStringLiteral("minecraft"), QStringLiteral(".minecraft") }) {
+        for (const QString& sub : { QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("texturepacks"), QStringLiteral("shaderpacks") }) {
+            QDirIterator it(QDir(root).filePath(game + QLatin1Char('/') + sub), QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                it.next();
+                if (!ContentCache::isContentName(it.fileName()))
+                    continue;
+                const QFileInfo info = it.fileInfo();
+                // Added up, so the order the folder lists them in does not matter.
+                print += qHashMulti(0, info.filePath(), info.size(), info.lastModified().toMSecsSinceEpoch());
+            }
+        }
+    }
+    return print;
+}
 
 // One file from the internet, read whole into `into`. Runs on the worker, with its own event loop.
 bool download(QNetworkAccessManager& net, const QUrl& url, const QString& into, const QString& userAgent)
@@ -132,15 +155,11 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
     m_hourly.setInterval(60 * 60 * 1000);
     connect(&m_hourly, &QTimer::timeout, this, &StoreKeeper::sweepSoon);
 
-    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this](const QString& folder) {
-        const QString id = m_folderOwner.value(folder);
-        if (id.isEmpty() || m_inPass.contains(id))
-            return;
-        // The changes a pass makes itself come back as a change a moment later.
-        if (m_quietUntil.value(id) > QDateTime::currentMSecsSinceEpoch())
-            return;
-        queue(id);
-    });
+    // Files copied into an instance by hand are noticed by looking every so often. A folder watch
+    // would hold each folder open, and Windows then cannot move the instance to the recycle bin in
+    // one piece: it copies it instead, and every shared file in it becomes a copy of its own.
+    m_lookTimer.setInterval(kLookEveryMs);
+    connect(&m_lookTimer, &QTimer::timeout, this, &StoreKeeper::lookForChanges);
     // The list loads row by row and says so as a model; a copy, an import or a delete says it in
     // either way. Many of those in a row are one change.
     m_libraryTimer.setSingleShot(true);
@@ -157,7 +176,7 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
 
 void StoreKeeper::libraryChanged()
 {
-    watchInstances();
+    followInstances();
     QSet<QString> now;
     for (const auto& instance : instancesFor({}))
         now.insert(instance.id);
@@ -200,20 +219,19 @@ int StoreKeeper::alsoIn(const QString& path) const
 
 void StoreKeeper::start(int delayMs)
 {
-    watchInstances();
+    followInstances();
     // The first pass goes over all of these; only what comes after is new.
     for (const auto& instance : instancesFor({}))
         m_seen.insert(instance.id);
     m_firstTimer.start(std::max(0, delayMs));
     m_hourly.start();
+    m_lookTimer.start();
 }
 
-void StoreKeeper::watchInstances()
+void StoreKeeper::followInstances()
 {
     if (!m_instances)
         return;
-    QHash<QString, QString> owners;
-    QStringList folders;
     QStringList roots;
     for (int i = 0; i < m_instances->count(); i++) {
         BaseInstance* instance = m_instances->at(i);
@@ -248,35 +266,41 @@ void StoreKeeper::watchInstances()
                 m_running->ids.insert(id);
             }
         }
-        // The game folders only; a good set is written by the launcher itself.
-        for (const QString& game : { QStringLiteral("minecraft"), QStringLiteral(".minecraft") }) {
-            for (const QString& sub : { QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("shaderpacks") }) {
-                const QString folder = QDir(instance->instanceRoot()).filePath(game + QLatin1Char('/') + sub);
-                if (QFileInfo(folder).isDir()) {
-                    owners.insert(folder, instance->id());
-                    folders.append(folder);
-                }
-            }
-        }
     }
     roots.removeDuplicates();
     ContentCache::setInstanceFolders(roots);
-    const QStringList watched = m_watcher.directories();
-    QStringList gone;
-    for (const QString& folder : watched) {
-        if (!owners.contains(folder))
-            gone.append(folder);
-    }
-    if (!gone.isEmpty())
-        m_watcher.removePaths(gone);
-    QStringList added;
-    for (const QString& folder : folders) {
-        if (!watched.contains(folder))
-            added.append(folder);
-    }
-    if (!added.isEmpty())
-        m_watcher.addPaths(added);
-    m_folderOwner = owners;
+}
+
+void StoreKeeper::lookForChanges()
+{
+    if (m_busy || m_looking)
+        return;
+    m_looking = true;
+    const QList<StoreTakeIn::Instance> all = instancesFor({});
+    const QPointer<StoreKeeper> self(this);
+    (void)QtConcurrent::run(&m_pool, [self, all] {
+        QHash<QString, quint64> prints;
+        for (const auto& instance : all)
+            prints.insert(instance.id, fingerprint(instance.root));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, prints] {
+                if (!self)
+                    return;
+                self->m_looking = false;
+                for (auto it = prints.constBegin(); it != prints.constEnd(); ++it) {
+                    const auto was = self->m_prints.constFind(it.key());
+                    if (was != self->m_prints.constEnd() && was.value() != it.value())
+                        self->queue(it.key());
+                }
+                // What a pass leaves behind is what the next look compares with (finishPass).
+                for (auto it = prints.constBegin(); it != prints.constEnd(); ++it) {
+                    if (!self->m_pending.contains(it.key()))
+                        self->m_prints.insert(it.key(), it.value());
+                }
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void StoreKeeper::shareNow()
@@ -342,9 +366,6 @@ void StoreKeeper::runPass()
 
     const QList<StoreTakeIn::Instance> allInstances = instancesFor({});
     const QList<StoreTakeIn::Instance> work = sweepOnly ? QList<StoreTakeIn::Instance>() : instancesFor(ids);
-    m_inPass.clear();
-    for (const auto& instance : work)
-        m_inPass.insert(instance.id);
     if (!work.isEmpty())
         setState(QStringLiteral("sharing"), 0);
 
@@ -396,9 +417,11 @@ void StoreKeeper::runPass()
                 qDebug() << "Shared store: let go of" << swept.removed << "files nothing uses," << swept.bytes << "bytes";
             usage = StoreTakeIn::usage(allInstances, stop.get());
         }
-        QSet<QString> passed;
+        // How the folders look now that the pass is through them: a later look compares with this,
+        // so the pass's own replacements are not taken for files that arrived.
+        QHash<QString, quint64> passed;
         for (const auto& instance : work)
-            passed.insert(instance.id);
+            passed.insert(instance.id, fingerprint(instance.root));
         QMetaObject::invokeMethod(
             qApp,
             [self, report, usage, passed] {
@@ -409,17 +432,15 @@ void StoreKeeper::runPass()
     });
 }
 
-void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QSet<QString>& ids)
+void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QHash<QString, quint64>& prints)
 {
     m_busy = false;
-    const qint64 quiet = QDateTime::currentMSecsSinceEpoch() + 2000;
-    for (const QString& id : ids)
-        m_quietUntil.insert(id, quiet);
-    m_inPass.clear();
-    if (!ids.isEmpty()) {
+    for (auto it = prints.constBegin(); it != prints.constEnd(); ++it)
+        m_prints.insert(it.key(), it.value());
+    if (!prints.isEmpty()) {
         m_report = report;
         m_reported = true;
-        // A game that was running is looked at again when it closes (see watchInstances).
+        // A game that was running is looked at again when it closes (see followInstances).
         if (report.yielded)
             m_yielded = true;
     }
