@@ -89,8 +89,11 @@ Item {
             title: !step.manifest ? "" : step.reading ? qsTr("Reading the instance") : step.broken ? qsTr("Could not ask Modrinth") : step.hasMods ? qsTr("%1 of %2 mods come from Modrinth").arg(step.manifest.modrinthCount).arg(step.manifest.modCount) : qsTr("No mods in this instance")
             detail: !step.manifest ? "" : step.reading ? qsTr("Checking every mod against Modrinth. Nothing is uploaded yet.") : step.broken ? qsTr("Without that, the launcher cannot tell which mods need uploading.") : step.hasMods ? qsTr("Friends download those from Modrinth. They are not uploaded.") : qsTr("Friends get Minecraft %1 set up the way you have it.").arg(step.manifest.instance.mcVersion)
         }
+        // Says nothing about uploads until the mods have been checked: before that a 0 here
+        // would claim everything is on Modrinth when nothing has been asked yet.
         Fact {
             width: step.cellWidth
+            visible: step.manifest !== null && !step.reading
             iconName: "upload"
             title: !step.manifest ? "" : Format.count(step.manifest.uploadCount, qsTr("1 other file is uploaded"), qsTr("%1 other files are uploaded"))
             detail: !step.manifest ? "" : step.manifest.uploadCount === 0 ? qsTr("Everything in this instance is on Modrinth.") : qsTr("%1 in total: files that are not on Modrinth.").arg(Social.bytes(step.manifest.uploadBytes))
