@@ -11,6 +11,7 @@ Rectangle {
 
     property var hit: null
     property var project: null
+    readonly property bool hasMembers: project !== null && project.members !== undefined && project.members.length > 0
     // The instance installs go to, when there is one: what it already has is said so.
     property string contextId: ""
 
@@ -35,8 +36,9 @@ Rectangle {
         width: parent ? parent.width : 0
         height: 22
         verticalAlignment: Text.AlignVCenter
-        role: "meta"
-        color: Theme.textDim
+        // Sentence case, like every group name in the shell.
+        role: "group"
+        color: Theme.textMuted
     }
 
     component Fact: Item {
@@ -246,12 +248,13 @@ Rectangle {
             value: side.hit ? Util.day(side.hit.updated) : ""
         }
 
-        Item { width: 1; height: 8; visible: side.project !== null }
-        Rule { visible: side.project !== null }
-        Item { width: 1; height: 8; visible: side.project !== null }
+        // Only when the site names somebody: a heading over nothing is worse than none.
+        Item { width: 1; height: 8; visible: side.hasMembers }
+        Rule { visible: side.hasMembers }
+        Item { width: 1; height: 8; visible: side.hasMembers }
 
         Heading {
-            visible: side.project !== null
+            visible: side.hasMembers
             text: qsTr("Made by")
         }
         Repeater {
