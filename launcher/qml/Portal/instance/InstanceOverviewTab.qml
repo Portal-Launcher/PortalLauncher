@@ -5,8 +5,9 @@ import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
-// What matters about the instance right now: problems, updates, recent play,
-// sharing and performance, with one action each.
+// The instance at a glance, in the order a player needs it: whether it can be played, what is in
+// the way or waiting, the world and the pictures they come back for, and the plain facts beside.
+// Anything with nothing to say takes a line, or is not there at all.
 Item {
     id: tab
 
@@ -17,8 +18,8 @@ Item {
 
     readonly property int gap: 16
     readonly property bool wide: host.usable >= 780
-    readonly property real leftWidth: wide ? Math.round((host.usable - gap) * 0.58) : host.usable
-    readonly property real rightWidth: wide ? host.usable - gap - leftWidth : host.usable
+    readonly property real mainWidth: wide ? Math.round((host.usable - gap) * 0.62) : host.usable
+    readonly property real sideWidth: wide ? host.usable - gap - mainWidth : host.usable
 
     // Kept by the backend: asking the whole list of files for these would walk a thousand rows.
     readonly property var pendingUpdates: detail.content.updatable
@@ -33,18 +34,78 @@ Item {
 
     // Until the files have been read and looked over once, nothing is said about problems either way.
     readonly property bool healthKnown: detail.ready.health === true && !detail.content.loading && detail.health.lastChecked > 0
+    readonly property var problems: healthKnown ? detail.health.problems : []
+    // Without its component list nothing else about the instance means much, so that one leads.
+    readonly property var packProblems: problems.filter(p => p.kind === "pack")
+    readonly property var otherProblems: problems.filter(p => p.kind !== "pack")
+
     // The pack this instance was made from, as its site describes it; empty for any other instance.
     readonly property var pack: inst ? inst.pack : ({})
     readonly property bool fromPack: pack.project !== undefined && String(pack.project).length > 0
 
+    readonly property LaunchState launch: LaunchState {
+        instance: tab.inst
+    }
+    // The game has the files open: the backend refuses changes to mods until it closes.
+    readonly property bool gameOpen: inst !== null && (inst.running || inst.launching)
+    readonly property bool fetching: inst !== null && inst.fetching === true
+    // Play cannot start until somebody signs in; the banner's button says so, this says why.
+    readonly property bool signInNeeded: launch.blocked && (launch.fix === "signIn" || launch.fix === "signInAgain")
+
+    readonly property var sharing: detail.sharing
+    readonly property bool sharePush: sharing.shared && sharing.role === "owner" && sharing.pendingChanges > 0 && !sharing.busy
+    readonly property bool sharePull: sharing.shared && sharing.role === "member" && sharing.updateAvailable && !sharing.busy
+
+    // Where the updates backend stands for this instance, the same as the Content tab says it.
+    readonly property var look: {
+        const r = Updates.revision
+        return inst ? Updates.stateFor(inst.instanceId) : ({})
+    }
+    // Vanilla, or nothing added yet: there is nothing to look for updates of.
+    readonly property bool hasMods: detail.has("updates") && detail.content.count > 0
+
+    // The rows of the list, in the order they are drawn, so each knows whether it is the first.
+    readonly property var rowKeys: {
+        const keys = packProblems.map(p => p.problemId)
+        for (const p of otherProblems)
+            keys.push(p.problemId)
+        // After what is wrong with this instance: signing in is the same for every one of them.
+        if (signInNeeded)
+            keys.push("signIn")
+        if (sharing.busy)
+            keys.push("shareBusy")
+        if (packNotes.updateVersion.length > 0)
+            keys.push("packUpdate")
+        if (pendingUpdates.length > 0)
+            keys.push("modUpdates")
+        if (sharePush)
+            keys.push("sharePush")
+        if (sharePull)
+            keys.push("sharePull")
+        return keys
+    }
+    readonly property bool blocked: problems.length > 0 || signInNeeded
+
     function probe() {
-        return { crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length, members: detail.sharing.members.length,
-                 healthKnown: healthKnown, pack: pack, packNotes: { state: packNotes.state, version: packNotes.version, forUpdate: packNotes.forUpdate, update: packNotes.updateVersion, length: packNotes.notes.length } }
+        return { rows: rowKeys, blocked: blocked, healthKnown: healthKnown, crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length,
+                 members: sharing.members.length, worlds: detail.worlds.all.length, screenshots: detail.screenshots.all.length, pack: pack,
+                 packNotes: { state: packNotes.state, version: packNotes.version, forUpdate: packNotes.forUpdate, update: packNotes.updateVersion, length: packNotes.notes.length } }
     }
 
     function openPackInDiscover() {
         if (packNotes.projectKey.length > 0)
             host.navigate("discover", { projectId: packNotes.projectKey, type: "modpack", projectTab: "versions", packInstanceId: inst.instanceId })
+    }
+
+    function gigabytes(mb) {
+        const g = mb / 1024
+        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
+    }
+
+    // "Survival, played 3 weeks ago", or the mode alone for a world never opened.
+    function worldLine(world) {
+        const mode = InstanceWords.mode(world.gameMode)
+        return world.lastPlayed > 0 ? qsTr("%1, played %2").arg(mode).arg(Format.ago(world.lastPlayed).toLowerCase()) : mode
     }
 
     // Another instance starts at the top, not where the last one was left.
@@ -62,11 +123,6 @@ Item {
         active: tab.fromPack && tab.host.active && tab.host.tab === "overview"
     }
 
-    function gigabytes(mb) {
-        const g = mb / 1024
-        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
-    }
-
     Flickable {
         id: flick
         objectName: "overviewScroll"
@@ -74,7 +130,7 @@ Item {
         topMargin: tab.host.fullInset + 20
         bottomMargin: 28
         contentWidth: width
-        contentHeight: leftColumn.y + (tab.wide ? Math.max(leftColumn.height, rightColumn.height) : leftColumn.height + tab.gap + rightColumn.height)
+        contentHeight: tab.wide ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + tab.gap + sideColumn.height
         boundsBehavior: Flickable.StopAtBounds
 
         // A flickable does not start at its top margin by itself.
@@ -93,329 +149,189 @@ Item {
         }
 
         Column {
-            id: leftColumn
+            id: mainColumn
             x: tab.host.gutter
-            width: tab.leftWidth
+            width: tab.mainWidth
             spacing: tab.gap
 
-            // The pack: what it is, who makes it, which version this is and what that version changed.
-            InstancePanel {
-                id: packPanel
-                objectName: "packPanel"
-                visible: tab.fromPack
+            // The first line: what the instance is doing now, or that nothing stands in its way.
+            Item {
+                id: nowLine
+                objectName: "overviewNow"
                 width: parent.width
-                title: tab.fromPack ? tab.pack.title : ""
-                iconName: "package"
-                iconTone: tab.host.tint
-                note: packPanel.width > 520 ? (tab.pack.site ? qsTr("Modpack from %1").arg(tab.pack.site) : qsTr("Modpack")) : ""
-                trailing: [
-                    Button {
-                        visible: tab.fromPack && String(tab.pack.page).length > 0
-                        variant: "ghost"
-                        size: "sm"
-                        iconName: "external-link"
-                        text: packPanel.width > 440 ? qsTr("Its page") : ""
-                        tip: tab.pack.site ? qsTr("Open the pack on %1").arg(tab.pack.site) : qsTr("Open the pack in the browser")
-                        onClicked: App.openExternal(tab.pack.page)
-                    },
-                    Button {
-                        objectName: "packInDiscover"
-                        visible: packNotes.projectKey.length > 0 && App.pages.indexOf("discover") >= 0
-                        variant: "ghost"
-                        size: "sm"
-                        iconName: "compass"
-                        text: packPanel.width > 440 ? qsTr("Versions") : ""
-                        tip: qsTr("Versions, gallery and description")
-                        onClicked: tab.openPackInDiscover()
-                    }
-                ]
-                spacing: 12
+                height: !tab.healthKnown && !tab.gameOpen && !tab.fetching ? 40 : nowWords.height + (nowBar.visible ? 14 : 0)
+                // Signing in is not something wrong with this instance, so the line stays above that row.
+                visible: !tab.healthKnown || tab.gameOpen || tab.fetching || tab.problems.length === 0
 
-                Label {
-                    visible: text.length > 0
+                readonly property string mode: tab.fetching ? "fetching" : tab.launch.phase === "running" ? "running" : tab.launch.phase === "starting" ? "starting" : "ready"
+
+                // The place of the answer while the files are still being read: the height of the answer,
+                // so nothing moves when it comes.
+                Item {
+                    visible: !tab.healthKnown && !tab.gameOpen && !tab.fetching
                     width: parent.width
-                    text: tab.fromPack ? tab.pack.summary : ""
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 3
-                    lineHeight: 1.3
-                }
-                Row {
-                    spacing: 18
+                    height: 40
 
-                    Row {
-                        visible: tab.fromPack && String(tab.pack.version).length > 0
-                        spacing: 6
-                        Label {
-                            text: qsTr("Version")
-                            role: "small"
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: tab.fromPack ? tab.pack.version : ""
-                            role: "meta"
-                            font.capitalization: Font.MixedCase
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                    Row {
-                        visible: tab.fromPack && String(tab.pack.author).length > 0
-                        spacing: 6
-                        Label {
-                            text: qsTr("By")
-                            role: "small"
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            width: Math.min(implicitWidth, packPanel.width - 260)
-                            text: tab.fromPack ? tab.pack.author : ""
-                            role: "small"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
+                    Skeleton { y: 2; width: 17; height: 17; radius: 9 }
+                    Skeleton { x: 28; y: 3; width: 150; height: 11 }
+                    Skeleton { x: 28; y: 23; width: Math.min(280, parent.width - 40); height: 9 }
                 }
 
-                // A newer version of the pack is out: say so plainly, with the one button that gets it.
-                Rectangle {
-                    objectName: "packUpdate"
-                    visible: packNotes.updateVersion.length > 0
-                    width: parent.width
-                    height: 52
-                    radius: Theme.radius
-                    color: Theme.alpha(tab.host.tint, Theme.dark ? 0.12 : 0.1)
-
-                    Icon {
-                        x: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "arrow-up"
-                        size: 16
-                        color: tab.host.tint
-                    }
-                    Column {
-                        x: 38
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - x - packUpdateButton.width - 22
-                        spacing: 1
-
-                        Label {
-                            width: parent.width
-                            text: qsTr("Version %1 is out").arg(packNotes.updateVersion)
-                            role: "strong"
-                        }
-                        Label {
-                            width: parent.width
-                            text: qsTr("Your worlds and settings stay. Updating shows what changes first.")
-                            role: "small"
-                            color: Theme.textMuted
-                        }
-                    }
-                    Button {
-                        id: packUpdateButton
-                        objectName: "packUpdateButton"
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        variant: "primary"
-                        iconName: "arrow-up"
-                        text: qsTr("Update")
-                        // Discover has the whole step (what changes, what stays, the way back). Without it, the older dialog.
-                        onClicked: App.pages.indexOf("discover") >= 0 ? tab.openPackInDiscover() : App.openLegacy("updatePack", tab.inst.instanceId)
-                    }
+                Icon {
+                    visible: !(!tab.healthKnown && !tab.gameOpen && !tab.fetching)
+                    y: 1
+                    name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "circle-check" : "play"
+                    size: 17
+                    color: nowLine.mode === "fetching" ? tab.host.tint : Theme.positive
                 }
-
                 Column {
-                    visible: packNotes.state === "ready" || packNotes.state === "loading"
-                    width: parent.width
-                    spacing: 6
+                    id: nowWords
+                    visible: !(!tab.healthKnown && !tab.gameOpen && !tab.fetching)
+                    x: 28
+                    width: parent.width - x - (checkNow.visible ? checkNow.width + 12 : 0)
+                    spacing: 2
 
                     Label {
-                        text: packNotes.forUpdate ? qsTr("What %1 changes").arg(packNotes.version) : qsTr("What changed in %1").arg(packNotes.version)
-                        role: "caption"
-                        color: Theme.textDim
-                    }
-                    Column {
-                        visible: packNotes.state === "loading"
-                        spacing: 8
-                        Skeleton { width: Math.min(360, packPanel.width - 60); height: 9 }
-                        Skeleton { width: Math.min(280, packPanel.width - 100); height: 9 }
-                        Skeleton { width: Math.min(320, packPanel.width - 80); height: 9 }
+                        width: parent.width
+                        role: "strong"
+                        text: {
+                            switch (nowLine.mode) {
+                            case "fetching": return qsTr("Downloading the game files")
+                            case "running": return qsTr("Playing now")
+                            case "starting": return qsTr("Starting")
+                            default: return qsTr("No problems found")
+                            }
+                        }
                     }
                     Label {
-                        id: packNotesText
-                        property bool all: false
-                        visible: packNotes.state === "ready"
+                        visible: text.length > 0
                         width: parent.width
-                        text: packNotes.notes
                         role: "small"
                         color: Theme.textMuted
+                        tabular: true
                         wrapMode: Text.WordWrap
-                        maximumLineCount: all ? 60 : 6
-                        lineHeight: 1.3
+                        maximumLineCount: 2
+                        text: {
+                            const s = tab.look
+                            switch (nowLine.mode) {
+                            case "fetching":
+                                return [tab.inst.stage, tab.inst.progress > 0.004 ? qsTr("%1%").arg(Math.round(tab.inst.progress * 100)) : ""].filter(t => t.length > 0).join(", ")
+                            case "running":
+                                return qsTr("Mods cannot be changed until the game closes. An update started now waits for it.")
+                            case "starting":
+                                return tab.launch.percent.length > 0 ? qsTr("%1, %2").arg(tab.launch.stage).arg(tab.launch.percent) : tab.launch.stage
+                            }
+                            if (!tab.hasMods)
+                                return ""
+                            if (tab.detail.content.loading || s.state === "checking")
+                                return qsTr("Checking Modrinth and CurseForge for newer versions of the mods")
+                            if (s.state === "failed" || s.state === "waiting") {
+                                const again = s.retryAt > Date.now() ? " " + qsTr("Checks again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
+                                return qsTr("Could not check for updates. %1").arg(s.problemText) + again
+                            }
+                            if (s.state === "ready" && s.checkedAt > 0)
+                                return tab.pendingUpdates.length > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                                                                     : qsTr("Every mod is up to date, checked %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                            return s.everyHours > 0 ? qsTr("Mods are checked for updates every %1 hours").arg(s.everyHours)
+                                                    : qsTr("Mods are checked for updates only when you ask")
+                        }
                     }
-                    Button {
-                        visible: packNotes.state === "ready" && (packNotesText.truncated || packNotesText.all)
-                        variant: "ghost"
-                        size: "sm"
-                        text: packNotesText.all ? qsTr("Show less") : qsTr("Show all of it")
-                        onClicked: packNotesText.all = !packNotesText.all
-                    }
+                }
+                Button {
+                    id: checkNow
+                    objectName: "checkUpdates"
+                    visible: nowLine.mode === "ready" && tab.healthKnown && tab.hasMods
+                    anchors.right: parent.right
+                    y: Math.max(0, Math.round((nowWords.height - height) / 2))
+                    variant: "ghost"
+                    size: "sm"
+                    iconName: "refresh-cw"
+                    text: tab.look.state === "failed" || tab.look.state === "waiting" ? qsTr("Try again") : qsTr("Check now")
+                    busy: tab.look.state === "checking"
+                    onClicked: tab.detail.content.check()
+                }
+                ProgressBar {
+                    id: nowBar
+                    visible: nowLine.mode === "fetching"
+                    x: 28
+                    anchors.bottom: parent.bottom
+                    width: Math.min(360, parent.width - x)
+                    tone: tab.host.tint
+                    value: tab.fetching ? tab.inst.progress : 0
                 }
             }
 
-            // Health
-            InstancePanel {
-                id: healthPanel
-                objectName: "healthPanel"
+            // What stands in the way of the next launch, then what is waiting. Only there when something is.
+            Panel {
+                id: attention
+                objectName: "overviewAttention"
+                visible: tab.rowKeys.length > 0
                 width: parent.width
-                title: qsTr("Health")
-                iconName: "heart-pulse"
-                iconTone: !tab.healthKnown ? Theme.textDim : tab.detail.health.problems.length > 0 ? Theme.danger : Theme.positive
-                note: tab.healthKnown && tab.detail.health.problems.length > 0 ? Format.count(tab.detail.health.problems.length, qsTr("1 problem"), qsTr("%1 problems")) : ""
-                trailing: [
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: healthPanel.width > 380
-                        text: tab.detail.health.checking || !tab.healthKnown ? qsTr("Checking") : qsTr("Checked %1").arg(Format.ago(tab.detail.health.lastChecked).toLowerCase())
-                        role: "small"
-                        color: Theme.textDim
-                    },
-                    IconButton {
-                        extent: 28
-                        iconName: "refresh-cw"
-                        iconSize: 14
-                        tip: qsTr("Check again")
-                        enabled: !tab.detail.health.checking
-                        onClicked: tab.detail.health.check()
-                    }
-                ]
+                height: rows.height
 
-                // The place of the answer while the files are still being read: the same height as "no problems",
-                // so nothing moves when that turns out to be the answer.
-                Item {
-                    visible: !tab.healthKnown
-                    width: parent.width
-                    height: 44
+                Column {
+                    id: rows
+                    x: 16
+                    width: parent.width - 32
 
-                    Skeleton {
-                        y: 4
-                        width: 17
-                        height: 17
-                        radius: 9
-                    }
-                    Skeleton {
-                        x: 29
-                        y: 5
-                        width: 150
-                        height: 10
-                    }
-                    Skeleton {
-                        x: 29
-                        y: 24
-                        width: Math.min(300, parent.width - 40)
-                        height: 8
-                    }
-                }
-
-                Repeater {
-                    model: tab.healthKnown ? tab.detail.health.problems : []
-
-                    Item {
+                    component ProblemRow: InstanceAttentionRow {
                         id: problem
 
                         required property var modelData
-                        required property int index
                         readonly property bool fixing: tab.detail.health.fixing === modelData.problemId
                         readonly property bool crashed: modelData.kind === "crash"
                         // The working set is shown in full when going back to it is the thing to do; its own button is then the row's action.
                         readonly property bool offersGoodSet: crashed && tab.crashWay === "goBack" && tab.goodDiff.length > 0
                         readonly property string fixText: !crashed ? modelData.fixLabel : offersGoodSet || tab.crashWays.length === 0 ? "" : tab.crashWays[0].label
-                        // A long fix label would squeeze the words into a narrow column; it goes underneath instead.
-                        readonly property bool stackedFix: fixes.implicitWidth > width * 0.38
 
-                        width: parent.width
-                        height: top.height + (offersGoodSet && goodSet.item ? goodSet.item.height + 14 : 0)
-
-                        Item {
-                            id: top
-                            width: parent.width
-                            height: Math.max(54, words.height + 22 + (problem.stackedFix ? fixes.height + 10 : 0))
-
-                            Rectangle {
-                                visible: problem.index > 0
-                                width: parent.width
-                                height: 1
-                                color: Theme.line
+                        width: rows.width
+                        first: tab.rowKeys[0] === modelData.problemId
+                        iconName: modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
+                        tone: modelData.severity === "warning" ? Theme.warning : Theme.danger
+                        title: modelData.title
+                        detail: modelData.detail
+                        actions: [
+                            // The log is the crash's own action when the launcher has nothing to try, a small one beside a fix when it has.
+                            IconButton {
+                                visible: problem.crashed && (problem.fixText.length > 0 || problem.offersGoodSet)
+                                iconName: "scroll-text"
+                                tip: qsTr("Open the log")
+                                onClicked: tab.host.openTab("logs")
+                            },
+                            Button {
+                                visible: problem.crashed && problem.fixText.length === 0 && !problem.offersGoodSet
+                                size: "sm"
+                                iconName: "scroll-text"
+                                text: qsTr("Open the log")
+                                onClicked: tab.host.openTab("logs")
+                            },
+                            Button {
+                                objectName: "fix-" + problem.modelData.problemId
+                                visible: problem.fixText.length > 0
+                                size: "sm"
+                                text: problem.fixText
+                                busy: problem.fixing
+                                // Opening the folder is always fine; changing mods under a running game is not.
+                                enabled: (tab.detail.health.fixing.length === 0 || problem.fixing) && (problem.modelData.kind === "pack" || !tab.gameOpen)
+                                tip: enabled || problem.modelData.kind === "pack" ? "" : qsTr("Close the game first")
+                                onClicked: problem.crashed ? tab.host.runCrashAction(tab.crashWay) : tab.detail.health.fix(problem.modelData.problemId)
+                            },
+                            // The rest are on the Logs tab, under the crash itself.
+                            Button {
+                                objectName: "crashOtherWays"
+                                visible: problem.crashed && tab.crashWays.length > 1
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Other ways")
+                                onClicked: tab.host.openTab("logs")
                             }
-                            Icon {
-                                y: 15
-                                name: problem.modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
-                                size: 17
-                                color: problem.modelData.severity === "warning" ? Theme.warning : Theme.danger
-                            }
-                            Column {
-                                id: words
-                                x: 29
-                                y: problem.stackedFix ? 12 : Math.round((parent.height - height) / 2)
-                                width: problem.stackedFix ? parent.width - x : parent.width - x - fixes.width - 14
-                                spacing: 2
-
-                                Label {
-                                    width: parent.width
-                                    text: problem.modelData.title
-                                    role: "strong"
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideNone
-                                }
-                                Label {
-                                    width: parent.width
-                                    text: problem.modelData.detail
-                                    role: "small"
-                                    color: Theme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    maximumLineCount: 3
-                                    lineHeight: 1.25
-                                }
-                            }
-                            Row {
-                                id: fixes
-                                x: problem.stackedFix ? 29 : parent.width - width
-                                y: problem.stackedFix ? words.y + words.height + 10 : Math.round((parent.height - height) / 2)
-                                spacing: 4
-
-                                IconButton {
-                                    visible: problem.modelData.kind === "crash"
-                                    iconName: "scroll-text"
-                                    tip: qsTr("Open the log")
-                                    onClicked: tab.host.openTab("logs")
-                                }
-                                Button {
-                                    objectName: "fix-" + problem.modelData.problemId
-                                    visible: problem.fixText.length > 0
-                                    text: problem.fixText
-                                    busy: problem.fixing
-                                    enabled: tab.detail.health.fixing.length === 0 || problem.fixing
-                                    onClicked: problem.crashed ? tab.host.runCrashAction(tab.crashWay) : tab.detail.health.fix(problem.modelData.problemId)
-                                }
-                                // The rest are on the Logs tab, under the crash itself.
-                                Button {
-                                    objectName: "crashOtherWays"
-                                    visible: problem.crashed && tab.crashWays.length > 1
-                                    variant: "ghost"
-                                    text: qsTr("Other ways")
-                                    onClicked: tab.host.openTab("logs")
-                                }
-                            }
-                        }
+                        ]
 
                         // Only built for the crash it belongs to.
                         Loader {
-                            id: goodSet
                             active: problem.offersGoodSet
-                            y: top.height
-                            x: 29
-                            width: parent.width - 29
+                            visible: active
+                            width: parent.width
                             sourceComponent: InstanceGoodSet {
                                 objectName: "goodSet"
                                 snapshot: tab.lastGood
@@ -424,394 +340,368 @@ Item {
                             }
                         }
                     }
-                }
-
-                Item {
-                    visible: tab.healthKnown && tab.detail.health.problems.length === 0
-                    width: parent.width
-                    height: 44
-
-                    Icon {
-                        y: 4
-                        name: "circle-check"
-                        size: 17
-                        color: Theme.positive
-                    }
-                    Column {
-                        x: 29
-                        width: parent.width - x
-                        spacing: 2
-
-                        Label {
-                            text: qsTr("No problems found")
-                            role: "strong"
-                        }
-                        Label {
-                            width: parent.width
-                            text: tab.inst && tab.inst.lastPlayed > 0 ? qsTr("Mods, dependencies and the last launch all look fine.") : qsTr("Mods and dependencies look fine. It has not been launched yet.")
-                            role: "small"
-                            color: Theme.textMuted
-                        }
-                    }
-                }
-            }
-
-            // Updates
-            InstancePanel {
-                id: updatesPanel
-                objectName: "updatesPanel"
-                visible: tab.detail.content.loading || tab.detail.content.count > 0
-                width: parent.width
-                title: qsTr("Updates")
-                iconName: "circle-arrow-up"
-                iconTone: tab.pendingUpdates.length > 0 ? Theme.accentText : Theme.textDim
-                note: tab.pendingUpdates.length > 0 ? qsTr("%1 waiting").arg(tab.pendingUpdates.length) : ""
-                // Where the updates backend stands for this instance, the same as the Content tab says it.
-                readonly property var look: {
-                    const r = Updates.revision
-                    return tab.inst ? Updates.stateFor(tab.inst.instanceId) : ({})
-                }
-                trailing: [
-                    Button {
-                        objectName: "checkUpdates"
-                        visible: tab.pendingUpdates.length === 0 && tab.detail.has("updates")
-                        variant: "ghost"
-                        size: "sm"
-                        iconName: "refresh-cw"
-                        text: updatesPanel.look.state === "failed" ? qsTr("Try again") : qsTr("Check now")
-                        busy: updatesPanel.look.state === "checking"
-                        onClicked: tab.detail.content.check()
-                    },
-                    Button {
-                        visible: tab.pendingUpdates.length > 0
-                        variant: "ghost"
-                        size: "sm"
-                        text: qsTr("Review")
-                        onClicked: {
-                            tab.host.openTab("content")
-                            Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                        }
-                    },
-                    Button {
-                        objectName: "updateAll"
-                        visible: tab.pendingUpdates.length > 0
-                        size: "sm"
-                        iconName: "arrow-up"
-                        text: qsTr("Update all")
-                        busy: tab.detail.content.updating
-                        onClicked: tab.detail.content.updateAll()
-                    }
-                ]
-
-                Repeater {
-                    model: tab.pendingUpdates.slice(0, 3)
-
-                    Item {
-                        id: pending
-
-                        required property var modelData
-                        required property int index
-
-                        // The two versions as the review says them, boiled down to what differs.
-                        readonly property var offer: {
-                            const r = Updates.revision
-                            return tab.detail.content.instance ? Updates.offerForFile(tab.detail.content.instance.instanceId, pending.modelData.fileName) : ({})
-                        }
-
-                        width: parent.width
-                        height: 30
-
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - versions.width - 16
-                            text: pending.modelData.name
-                        }
-                        Row {
-                            id: versions
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
-
-                            Spinner {
-                                visible: pending.modelData.updating
-                                size: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            VersionPair {
-                                anchors.verticalCenter: parent.verticalCenter
-                                room: pending.width * 0.55
-                                from: pending.offer.from || pending.modelData.version
-                                to: pending.offer.to || pending.modelData.updateVersion
-                                fromFull: pending.offer.fromFull || ""
-                                toFull: pending.offer.toFull || ""
-                                fromColor: Theme.textDim
-                                toColor: Theme.accentText
-                            }
-                        }
-                    }
-                }
-                Label {
-                    visible: tab.pendingUpdates.length > 3
-                    topPadding: 6
-                    text: qsTr("and %1 more").arg(tab.pendingUpdates.length - 3)
-                    role: "small"
-                    color: Theme.textDim
-                }
-                Row {
-                    visible: tab.heldUpdates > 0
-                    topPadding: 8
-                    spacing: 6
-
-                    Icon {
-                        name: "pin"
-                        size: 12
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: Format.count(tab.heldUpdates, qsTr("1 mod is held at its version; Update all leaves it"), qsTr("%1 mods are held at their versions; Update all leaves them"))
-                        role: "small"
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-                Label {
-                    visible: tab.pendingUpdates.length === 0
-                    width: parent.width
-                    text: {
-                        const s = updatesPanel.look
-                        if (tab.detail.content.loading || s.state === "checking")
-                            return qsTr("Checking Modrinth and CurseForge for newer versions.")
-                        if (s.state === "failed" || s.state === "waiting") {
-                            const again = s.retryAt > Date.now() ? " " + qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
-                            return qsTr("Could not check for updates. %1").arg(s.problemText) + again
-                        }
-                        if (s.state === "ready" && s.checkedAt > 0)
-                            return qsTr("Everything is up to date, checked %1. Updates can be undone from History on the Content tab.").arg(Format.ago(s.checkedAt).toLowerCase())
-                        return s.everyHours > 0 ? qsTr("Portal checks for newer versions every %1 hours, and when it starts.").arg(s.everyHours)
-                                                : qsTr("Portal checks for newer versions only when you ask.")
-                    }
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.3
-                }
-            }
-
-            // What is in it: the mods' own icons, as many as one row holds.
-            InstancePanel {
-                id: insidePanel
-                objectName: "insidePanel"
-                visible: !tab.detail.content.loading && tab.detail.content.count > 0
-                width: parent.width
-                title: qsTr("Content")
-                iconName: "puzzle"
-                trailing: Button {
-                    variant: "ghost"
-                    size: "sm"
-                    text: qsTr("Open")
-                    onClicked: tab.host.openTab("content")
-                }
-                spacing: 12
-
-                readonly property int tile: 40
-                readonly property int fit: Math.max(1, Math.floor((width - pad * 2 + 8) / (tile + 8)))
-                // Only as far down the list as it takes to fill the row.
-                readonly property var faces: {
-                    const all = tab.detail.content.items
-                    const out = []
-                    for (let i = 0; i < all.length && out.length < fit; i++) {
-                        if (all[i].kind === "mod" && all[i].enabled && String(all[i].icon).length > 0)
-                            out.push(all[i])
-                    }
-                    return out
-                }
-                readonly property int rest: Math.max(0, (tab.detail.content.counts.mod || 0) - Math.max(0, faces.length - 1))
-                readonly property string kinds: {
-                    const counts = tab.detail.content.counts
-                    const parts = []
-                    if (counts.mod > 0) {
-                        parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
-                        // The one thing about them the banner's count does not say.
-                        const off = counts.mod - tab.detail.content.enabledCount
-                        if (off > 0)
-                            parts.push(qsTr("%1 switched off").arg(off))
-                    }
-                    if (counts.resourcepack > 0)
-                        parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
-                    if (counts.shaderpack > 0)
-                        parts.push(Format.count(counts.shaderpack, qsTr("1 shader"), qsTr("%1 shaders")))
-                    if (counts.datapack > 0)
-                        parts.push(Format.count(counts.datapack, qsTr("1 data pack"), qsTr("%1 data packs")))
-                    return parts.join(", ")
-                }
-
-                Row {
-                    visible: insidePanel.faces.length > 1
-                    spacing: 8
 
                     Repeater {
-                        // The last place in the row says how many more there are.
-                        model: insidePanel.faces.length > 1 ? (insidePanel.rest > 0 ? insidePanel.faces.slice(0, insidePanel.faces.length - 1) : insidePanel.faces) : []
+                        model: tab.packProblems
+                        ProblemRow {}
+                    }
 
-                        Item {
-                            id: face
+                    Repeater {
+                        model: tab.otherProblems
+                        ProblemRow {}
+                    }
 
-                            required property var modelData
-
-                            width: insidePanel.tile
-                            height: insidePanel.tile
-
-                            Cover {
-                                anchors.fill: parent
-                                radius: 9
-                                source: face.modelData.icon
-                                decodeSize: Qt.size(80, 80)
-                                placeholder: Theme.raised
-                            }
-                            HoverHandler {
-                                id: faceHover
-                            }
-                            Tip {
-                                text: face.modelData.name
-                                shown: faceHover.hovered
-                                delay: 200
+                    InstanceAttentionRow {
+                        objectName: "signInRow"
+                        visible: tab.signInNeeded
+                        width: rows.width
+                        first: tab.rowKeys[0] === "signIn"
+                        iconName: "log-in"
+                        tone: Theme.warning
+                        title: tab.launch.block.title || ""
+                        detail: tab.launch.block.detail || ""
+                        actions: Button {
+                            objectName: "signInFix"
+                            size: "sm"
+                            text: tab.launch.block.fixLabel || qsTr("Sign in")
+                            onClicked: {
+                                // The same sign-in the account button and Home start, in the Accounts section.
+                                tab.host.navigate("settings", { section: "accounts" })
+                                Accounts.beginSignIn(tab.launch.block.accountId || "")
                             }
                         }
                     }
-                    Rectangle {
-                        visible: insidePanel.rest > 0
-                        width: insidePanel.tile
-                        height: insidePanel.tile
-                        radius: 9
-                        color: Theme.raised
 
-                        Label {
-                            anchors.centerIn: parent
-                            text: "+" + insidePanel.rest
-                            role: "meta"
-                            color: Theme.textMuted
+                    InstanceAttentionRow {
+                        visible: tab.sharing.busy
+                        width: rows.width
+                        first: tab.rowKeys[0] === "shareBusy"
+                        iconName: tab.sharing.role === "owner" ? "upload" : "download"
+                        tone: tab.host.tint
+                        title: tab.sharing.role === "owner" ? qsTr("Pushing to your friends") : qsTr("Getting the update")
+
+                        ProgressBar {
+                            width: Math.min(360, parent.width)
+                            tone: tab.host.tint
+                            value: tab.sharing.progress
                         }
                     }
-                }
-                Label {
-                    width: parent.width
-                    text: insidePanel.kinds
-                    color: Theme.textMuted
-                }
-            }
 
-            // Recent worlds
-            InstancePanel {
-                width: parent.width
-                title: qsTr("Worlds")
-                iconName: "globe"
-                trailing: Button {
-                    visible: tab.detail.worlds.all.length > 0
-                    variant: "ghost"
-                    size: "sm"
-                    text: qsTr("All worlds")
-                    onClicked: tab.host.openTab("worlds")
-                }
-
-                Repeater {
-                    model: tab.detail.worlds.all.slice(0, 3)
-
-                    Item {
-                        id: worldRow
-
-                        required property var modelData
-
-                        width: parent.width
-                        height: 50
-
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.leftMargin: -8
-                            anchors.rightMargin: -8
-                            anchors.topMargin: 1
-                            anchors.bottomMargin: 1
-                            radius: Theme.radius
-                            color: worldHover.hovered ? Theme.raised : "transparent"
+                    // A newer version of the pack: said once, with the one button that gets it.
+                    InstanceAttentionRow {
+                        objectName: "packUpdate"
+                        visible: packNotes.updateVersion.length > 0
+                        width: rows.width
+                        first: tab.rowKeys[0] === "packUpdate"
+                        iconName: "package"
+                        tone: tab.host.tint
+                        title: tab.fromPack ? qsTr("%1 %2 is out").arg(tab.pack.title).arg(packNotes.updateVersion) : ""
+                        detail: String(tab.pack.version || "").length > 0 ? qsTr("You have %1. Worlds and settings stay, and the update shows what changes before it starts.").arg(tab.pack.version)
+                                                                         : qsTr("Worlds and settings stay, and the update shows what changes before it starts.")
+                        actions: Button {
+                            objectName: "packUpdateButton"
+                            size: "sm"
+                            iconName: "arrow-up"
+                            text: qsTr("Update")
+                            // Discover has the whole step (what changes, what stays, the way back). Without it, the older dialog.
+                            onClicked: App.pages.indexOf("discover") >= 0 ? tab.openPackInDiscover() : App.openLegacy("updatePack", tab.inst.instanceId)
                         }
-                        HoverHandler {
-                            id: worldHover
-                        }
-                        Rectangle {
-                            id: worldIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 36
-                            height: 36
-                            radius: 8
-                            color: Theme.raised
+                    }
 
-                            Loader {
-                                anchors.fill: parent
-                                active: String(worldRow.modelData.icon).length === 0
-                                sourceComponent: PixelGlyph {
-                                    name: worldRow.modelData.folder
-                                    cornerRadius: 8
+                    InstanceAttentionRow {
+                        id: modUpdates
+                        objectName: "modUpdates"
+                        visible: tab.pendingUpdates.length > 0
+                        width: rows.width
+                        first: tab.rowKeys[0] === "modUpdates"
+                        iconName: "arrow-up"
+                        tone: tab.host.tint
+                        title: Format.count(tab.pendingUpdates.length, qsTr("1 mod update"), qsTr("%1 mod updates"))
+                        detail: tab.heldUpdates > 0 ? Format.count(tab.heldUpdates, qsTr("Update all leaves the one mod held at its version."), qsTr("Update all leaves the %1 mods held at their versions."))
+                                                    : ""
+                        actions: [
+                            Button {
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Review")
+                                onClicked: {
+                                    tab.host.openTab("content")
+                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
+                                }
+                            },
+                            Button {
+                                objectName: "updateAll"
+                                size: "sm"
+                                iconName: "arrow-up"
+                                text: qsTr("Update all")
+                                busy: tab.detail.content.updating
+                                onClicked: tab.detail.content.updateAll()
+                            }
+                        ]
+
+                        Repeater {
+                            model: tab.pendingUpdates.slice(0, 3)
+
+                            Item {
+                                id: pending
+
+                                required property var modelData
+
+                                // The two versions as the review says them, boiled down to what differs.
+                                readonly property var offer: {
+                                    const r = Updates.revision
+                                    return tab.inst ? Updates.offerForFile(tab.inst.instanceId, pending.modelData.fileName) : ({})
+                                }
+
+                                width: parent.width
+                                height: 26
+
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - versions.width - 16
+                                    text: pending.modelData.name
+                                    role: "small"
+                                    // A name written right to left would otherwise sit against the versions.
+                                    horizontalAlignment: Text.AlignLeft
+                                }
+                                Row {
+                                    id: versions
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 6
+
+                                    Spinner {
+                                        visible: pending.modelData.updating
+                                        size: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    VersionPair {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        room: pending.width * 0.55
+                                        from: pending.offer.from || pending.modelData.version
+                                        to: pending.offer.to || pending.modelData.updateVersion
+                                        fromFull: pending.offer.fromFull || ""
+                                        toFull: pending.offer.toFull || ""
+                                        fromColor: Theme.textDim
+                                        toColor: Theme.accentText
+                                    }
                                 }
                             }
-                            Cover {
-                                id: worldArt
-                                anchors.fill: parent
-                                radius: 8
-                                visible: String(worldRow.modelData.icon).length > 0
-                                source: worldRow.modelData.icon
-                                decodeSize: Qt.size(128, 72)
-                            }
                         }
-                        Column {
-                            x: 48
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - x - 44
-                            spacing: 2
+                        Label {
+                            visible: tab.pendingUpdates.length > 3
+                            topPadding: 2
+                            text: qsTr("and %1 more").arg(tab.pendingUpdates.length - 3)
+                            role: "small"
+                            color: Theme.textDim
+                        }
+                    }
 
-                            Label {
-                                width: parent.width
-                                text: worldRow.modelData.name
-                                role: "strong"
-                            }
-                            Label {
-                                width: parent.width
-                                text: InstanceWords.mode(worldRow.modelData.gameMode) + "  /  " + Format.ago(worldRow.modelData.lastPlayed)
-                                role: "small"
-                                color: Theme.textMuted
-                            }
+                    InstanceAttentionRow {
+                        visible: tab.sharePush
+                        width: rows.width
+                        first: tab.rowKeys[0] === "sharePush"
+                        iconName: "upload"
+                        tone: tab.host.tint
+                        title: qsTr("Changes not pushed yet")
+                        // The backend's own words: what changed when it knows, "Mods or settings changed since the last push" when not.
+                        detail: qsTr("%1. Your friends get them when you push.").arg(tab.sharing.pendingDetail)
+                        actions: Button {
+                            objectName: "pushUpdate"
+                            size: "sm"
+                            iconName: "upload"
+                            text: qsTr("Push update")
+                            onClicked: tab.host.share("update")
                         }
-                        IconButton {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            iconName: "play"
-                            tip: qsTr("Play this world")
-                            onClicked: tab.detail.worlds.play(worldRow.modelData)
+                    }
+
+                    InstanceAttentionRow {
+                        visible: tab.sharePull
+                        width: rows.width
+                        first: tab.rowKeys[0] === "sharePull"
+                        iconName: "download"
+                        tone: tab.host.tint
+                        title: tab.sharing.ownerName.length > 0 ? qsTr("%1 pushed a newer version").arg(tab.sharing.ownerName) : qsTr("A newer version of this shared pack is out")
+                        detail: tab.sharing.appliedVersion >= 0 ? qsTr("You have version %1.").arg(tab.sharing.appliedVersion) : ""
+                        actions: Button {
+                            objectName: "getUpdate"
+                            size: "sm"
+                            iconName: "download"
+                            text: qsTr("Get update")
+                            onClicked: tab.host.share("update")
                         }
                     }
                 }
-                Label {
-                    visible: tab.detail.worlds.all.length === 0
+            }
+
+            // Where you were: the world played last with a way straight into it, then the ones before it.
+            Column {
+                objectName: "overviewWorlds"
+                visible: tab.detail.worlds.all.length > 0
+                width: parent.width
+                spacing: 10
+
+                Item {
                     width: parent.width
-                    text: qsTr("No worlds yet. They show up here after you create one in game.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
+                    height: 28
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Worlds")
+                        role: "title"
+                    }
+                    Button {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "ghost"
+                        size: "sm"
+                        text: Format.count(tab.detail.worlds.all.length, qsTr("Open"), qsTr("All %1"))
+                        trailingIconName: "arrow-right"
+                        Accessible.name: qsTr("All worlds")
+                        onClicked: tab.host.openTab("worlds")
+                    }
+                }
+
+                Panel {
+                    width: parent.width
+                    height: worldRows.height
+
+                    Column {
+                        id: worldRows
+                        width: parent.width
+
+                        Repeater {
+                            model: tab.detail.worlds.all.slice(0, 4)
+
+                            Item {
+                                id: worldRow
+
+                                required property var modelData
+                                required property int index
+                                // The one played last is the one most people come for: bigger, with a real button.
+                                readonly property bool lead: index === 0
+                                readonly property int art: lead ? 56 : 32
+
+                                width: worldRows.width
+                                height: lead ? Math.max(84, leadWords.height + 28) : 50
+
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: modelData.name
+                                Accessible.description: tab.worldLine(modelData)
+
+                                HoverHandler {
+                                    id: worldHover
+                                }
+                                Rectangle {
+                                    visible: !worldRow.lead
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    anchors.topMargin: 5
+                                    radius: Theme.radius
+                                    color: worldHover.hovered ? Theme.hover : "transparent"
+                                }
+                                Rectangle {
+                                    visible: worldRow.index > 0
+                                    x: 16
+                                    width: parent.width - 32
+                                    height: 1
+                                    color: Theme.line
+                                }
+                                Rectangle {
+                                    id: worldArt
+                                    x: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: worldRow.art
+                                    height: worldRow.art
+                                    radius: worldRow.lead ? 10 : 7
+                                    color: Theme.raised
+
+                                    Loader {
+                                        anchors.fill: parent
+                                        active: String(worldRow.modelData.icon).length === 0
+                                        sourceComponent: PixelGlyph {
+                                            name: worldRow.modelData.folder
+                                            cornerRadius: worldArt.radius
+                                        }
+                                    }
+                                    Cover {
+                                        anchors.fill: parent
+                                        radius: worldArt.radius
+                                        visible: String(worldRow.modelData.icon).length > 0
+                                        source: worldRow.modelData.icon
+                                        decodeSize: Qt.size(128, 128)
+                                    }
+                                }
+                                Column {
+                                    id: leadWords
+                                    x: worldArt.x + worldArt.width + (worldRow.lead ? 16 : 12)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - x - (worldRow.lead ? playWorld.width + 32 : 52)
+                                    spacing: worldRow.lead ? 4 : 2
+
+                                    Label {
+                                        id: worldName
+                                        width: parent.width
+                                        text: worldRow.modelData.name
+                                        role: worldRow.lead ? "title" : "strong"
+                                        wrapMode: worldRow.lead ? Text.WordWrap : Text.NoWrap
+                                        maximumLineCount: worldRow.lead ? 2 : 1
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        text: tab.worldLine(worldRow.modelData)
+                                        role: "small"
+                                        color: Theme.textMuted
+                                    }
+                                }
+                                // A name cut short is there whole on hover.
+                                Tip {
+                                    text: worldRow.modelData.name
+                                    shown: worldHover.hovered && worldName.truncated
+                                    delay: 400
+                                }
+                                Button {
+                                    id: playWorld
+                                    objectName: "playLastWorld"
+                                    visible: worldRow.lead
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 16
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    iconName: "play"
+                                    text: tab.mainWidth >= 520 ? qsTr("Play this world") : ""
+                                    tip: tab.mainWidth >= 520 ? "" : qsTr("Play this world")
+                                    onClicked: tab.detail.worlds.play(worldRow.modelData)
+                                }
+                                IconButton {
+                                    visible: !worldRow.lead
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    iconName: "play"
+                                    tip: qsTr("Play this world")
+                                    onClicked: tab.detail.worlds.play(worldRow.modelData)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            // Recent screenshots
-            InstancePanel {
-                id: shotsPanel
+            // The newest pictures, as pictures.
+            Column {
+                id: shots
+                objectName: "overviewShots"
+                visible: tab.detail.screenshots.all.length > 0
                 width: parent.width
-                title: qsTr("Screenshots")
-                iconName: "camera"
-                trailing: Button {
-                    visible: tab.detail.screenshots.all.length > 0
-                    variant: "ghost"
-                    size: "sm"
-                    text: qsTr("All %1").arg(tab.detail.screenshots.all.length)
-                    onClicked: tab.host.openTab("screenshots")
-                }
+                spacing: 10
+
+                readonly property real inner: width
+                // The newest picture large, the ones before it in pairs beside it.
+                readonly property int columns: inner >= 880 ? 4 : 3
+                readonly property int placed: 1 + (columns - 2) * 2
+                readonly property bool mosaic: tab.detail.screenshots.all.length >= placed
+                readonly property real cellWidth: Math.floor((inner - (columns - 1) * 8) / columns)
+                readonly property real cellHeight: Math.round(cellWidth * 9 / 16)
 
                 component Shot: T.AbstractButton {
                     id: thumb
@@ -846,42 +736,54 @@ Item {
                     }
                 }
 
-                readonly property real inner: width - pad * 2
-                // The newest picture large, the ones before it in pairs beside it.
-                readonly property int columns: inner >= 880 ? 4 : 3
-                readonly property int placed: 1 + (columns - 2) * 2
-                readonly property bool mosaic: tab.detail.screenshots.all.length >= placed
-                readonly property real cellWidth: Math.floor((inner - (columns - 1) * 8) / columns)
-                readonly property real cellHeight: Math.round(cellWidth * 9 / 16)
+                Item {
+                    width: parent.width
+                    height: 28
 
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Screenshots")
+                        role: "title"
+                    }
+                    Button {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "ghost"
+                        size: "sm"
+                        text: Format.count(tab.detail.screenshots.all.length, qsTr("Open"), qsTr("All %1"))
+                        trailingIconName: "arrow-right"
+                        Accessible.name: qsTr("All screenshots")
+                        onClicked: tab.host.openTab("screenshots")
+                    }
+                }
                 Item {
                     objectName: "shotMosaic"
-                    visible: shotsPanel.mosaic
+                    visible: shots.mosaic
                     width: parent.width
-                    height: shotsPanel.cellHeight * 2 + 8
+                    height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shotsPanel.mosaic ? tab.detail.screenshots.all.slice(0, shotsPanel.placed) : []
+                        model: shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
                             lead: index === 0
-                            x: lead ? 0 : (2 + Math.floor(place / 2)) * (shotsPanel.cellWidth + 8)
-                            y: lead ? 0 : (place % 2) * (shotsPanel.cellHeight + 8)
-                            width: lead ? shotsPanel.cellWidth * 2 + 8 : shotsPanel.cellWidth
-                            height: lead ? shotsPanel.cellHeight * 2 + 8 : shotsPanel.cellHeight
+                            x: lead ? 0 : (2 + Math.floor(place / 2)) * (shots.cellWidth + 8)
+                            y: lead ? 0 : (place % 2) * (shots.cellHeight + 8)
+                            width: lead ? shots.cellWidth * 2 + 8 : shots.cellWidth
+                            height: lead ? shots.cellHeight * 2 + 8 : shots.cellHeight
                         }
                     }
                 }
                 Row {
                     id: strip
-                    readonly property int fit: Math.max(1, Math.floor((shotsPanel.inner + 8) / 148))
-                    readonly property real thumbWidth: Math.floor((shotsPanel.inner - (fit - 1) * 8) / fit)
-                    visible: !shotsPanel.mosaic && tab.detail.screenshots.all.length > 0
+                    readonly property int fit: Math.max(1, Math.floor((shots.inner + 8) / 148))
+                    readonly property real thumbWidth: Math.floor((shots.inner - (fit - 1) * 8) / fit)
+                    visible: !shots.mosaic
                     spacing: 8
 
                     Repeater {
-                        model: shotsPanel.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth
@@ -889,437 +791,284 @@ Item {
                         }
                     }
                 }
-                Label {
-                    visible: tab.detail.screenshots.all.length === 0
-                    width: parent.width
-                    text: qsTr("Press F2 in game to take one. It lands here.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
+            }
+
+            // Nothing played here yet: one slot where the world and the pictures will be, not two empty sections.
+            EmptyList {
+                objectName: "overviewNothingYet"
+                visible: tab.detail.ready.worlds === true && tab.detail.ready.screenshots === true
+                         && tab.detail.worlds.all.length === 0 && tab.detail.screenshots.all.length === 0
+                width: parent.width
+                stacked: false
+                text: qsTr("No worlds or screenshots yet")
+                detail: qsTr("A world shows here once you create one in game, a picture once you press F2.")
             }
         }
 
         Column {
-            id: rightColumn
-            x: tab.wide ? tab.host.gutter + tab.leftWidth + tab.gap : tab.host.gutter
-            y: tab.wide ? leftColumn.y : leftColumn.y + leftColumn.height + tab.gap
-            width: tab.rightWidth
+            id: sideColumn
+            x: tab.wide ? tab.host.gutter + tab.mainWidth + tab.gap : tab.host.gutter
+            y: tab.wide ? 0 : mainColumn.height + tab.gap
+            width: tab.sideWidth
             spacing: tab.gap
 
-            // Playtime, last 14 days
+            // The pack: what it is, who makes it, which version this is and what that version changed.
             InstancePanel {
-                id: playPanel
-                objectName: "playtimePanel"
-                // The total is in the banner's line; this card is for the days, when they are known.
-                visible: tab.detail.has("playtimeDaily")
+                id: packPanel
+                objectName: "packPanel"
+                visible: tab.fromPack
                 width: parent.width
-                title: qsTr("Playtime")
-                iconName: "clock"
-                note: tab.detail.has("playtimeDaily") ? qsTr("Last 14 days") : ""
-
-                readonly property var days: tab.detail.playtimeDaily
-                readonly property int total: days.reduce((sum, v) => sum + v, 0)
-                readonly property int peak: Math.max(1, days.reduce((m, v) => Math.max(m, v), 0))
-
-                Row {
-                    spacing: 10
-
-                    Label {
-                        id: totalLabel
-                        text: tab.detail.has("playtimeDaily") ? (playPanel.total >= 60 ? Format.playtime(playPanel.total) : qsTr("Not played"))
-                                                              : (tab.inst && tab.inst.playtime >= 60 ? Format.playtime(tab.inst.playtime) : qsTr("Not played"))
-                        role: "heading"
-                        tabular: true
+                title: tab.fromPack ? tab.pack.title : ""
+                note: packPanel.width > 520 ? (tab.pack.site ? qsTr("Modpack from %1").arg(tab.pack.site) : qsTr("Modpack")) : ""
+                trailing: [
+                    IconButton {
+                        visible: tab.fromPack && String(tab.pack.page).length > 0
+                        extent: 28
+                        iconSize: 14
+                        iconName: "external-link"
+                        tip: tab.pack.site ? qsTr("Open the pack on %1").arg(tab.pack.site) : qsTr("Open the pack in the browser")
+                        onClicked: App.openExternal(tab.pack.page)
+                    },
+                    IconButton {
+                        objectName: "packInDiscover"
+                        visible: packNotes.projectKey.length > 0 && App.pages.indexOf("discover") >= 0
+                        extent: 28
+                        iconSize: 14
+                        iconName: "compass"
+                        tip: qsTr("Versions, gallery and description")
+                        onClicked: tab.openPackInDiscover()
                     }
-                    Label {
-                        anchors.baseline: totalLabel.baseline
-                        text: tab.detail.has("playtimeDaily") && tab.inst && tab.inst.playtime >= 60 ? qsTr("%1 in total").arg(Format.playtime(tab.inst.playtime)) : ""
-                        role: "small"
-                        color: Theme.textDim
-                    }
-                }
-                Item {
-                    width: 1
-                    height: 14
-                }
-                Row {
-                    id: chart
-                    visible: tab.detail.has("playtimeDaily")
+                ]
+                spacing: 10
+
+                Label {
+                    visible: text.length > 0
                     width: parent.width
-                    height: tab.detail.has("playtimeDaily") ? 86 : 0
-                    spacing: 5
-
-                    Repeater {
-                        model: 14
-
-                        Item {
-                            id: day
-
-                            required property int index
-                            readonly property int seconds: playPanel.days.length > index ? playPanel.days[index] : 0
-                            readonly property var date: new Date(Date.now() - (13 - index) * 86400000)
-                            readonly property bool today: index === 13
-
-                            width: (chart.width - 13 * chart.spacing) / 14
-                            height: chart.height
-
-                            HoverHandler {
-                                id: dayHover
-                            }
-                            Rectangle {
-                                anchors.bottom: dayLabel.top
-                                anchors.bottomMargin: 6
-                                width: parent.width
-                                height: day.seconds > 0 ? Math.max(4, Math.round(64 * day.seconds / playPanel.peak)) : 3
-                                radius: Math.min(3, height / 2)
-                                color: day.seconds === 0 ? Theme.hover : day.today ? Theme.accent : dayHover.hovered ? Theme.mix(Theme.surface, Theme.accent, 0.62) : Theme.mix(Theme.surface, Theme.accent, 0.4)
-
-                                Behavior on height {
-                                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                                }
-                            }
-                            Label {
-                                id: dayLabel
-                                anchors.bottom: parent.bottom
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: Qt.locale().dayName(day.date.getDay(), Locale.NarrowFormat)
-                                role: "meta"
-                                color: day.today ? Theme.text : Theme.textDim
-                            }
-                            Tip {
-                                text: Qt.locale().toString(day.date, "ddd d MMM") + ": " + (day.seconds >= 60 ? Format.playtime(day.seconds) : qsTr("not played"))
-                                shown: dayHover.hovered
-                                delay: 120
-                            }
-                        }
-                    }
+                    text: [String(tab.pack.version || "").length > 0 ? qsTr("Version %1").arg(tab.pack.version) : "",
+                           String(tab.pack.author || "").length > 0 ? qsTr("by %1").arg(tab.pack.author) : ""].filter(t => t.length > 0).join(", ")
+                    role: "small"
+                    color: Theme.textDim
                 }
-            }
-
-            // Sharing
-            InstancePanel {
-                id: sharePanel
-                objectName: "sharingPanel"
-                width: parent.width
-                title: qsTr("Sharing")
-                iconName: "users"
-
-                readonly property var sharing: tab.detail.sharing
-                // Who has the pack is known once Modrinth has answered; until then the panel shows the short form.
-                readonly property bool hasMembers: tab.detail.has("sharingMembers") && sharing.membersKnown
-                readonly property int behind: sharing.memberVersionsKnown ? sharing.members.filter(m => !m.upToDate).length : 0
-
+                Label {
+                    visible: text.length > 0
+                    width: parent.width
+                    text: tab.fromPack ? tab.pack.summary : ""
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    lineHeight: 1.3
+                }
                 Column {
-                    visible: !sharePanel.sharing.shared
+                    visible: packNotes.state === "ready" || packNotes.state === "loading"
                     width: parent.width
-                    spacing: 12
+                    spacing: 6
 
                     Label {
                         width: parent.width
-                        text: qsTr("Only on this PC. Share it and your friends get the same mods and settings, and every update you push.")
+                        text: packNotes.forUpdate ? qsTr("What %1 changes").arg(packNotes.version) : qsTr("What changed in %1").arg(packNotes.version)
+                        role: "group"
+                        color: Theme.textMuted
+                    }
+                    Column {
+                        visible: packNotes.state === "loading"
+                        spacing: 8
+                        Skeleton { width: Math.min(260, packPanel.width - 60); height: 9 }
+                        Skeleton { width: Math.min(200, packPanel.width - 100); height: 9 }
+                        Skeleton { width: Math.min(230, packPanel.width - 80); height: 9 }
+                    }
+                    Label {
+                        id: packNotesText
+                        property bool all: false
+                        visible: packNotes.state === "ready"
+                        width: parent.width
+                        text: packNotes.notes
+                        role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
+                        maximumLineCount: all ? 60 : 6
                         lineHeight: 1.3
                     }
                     Button {
-                        objectName: "shareButton"
-                        iconName: "send"
-                        text: qsTr("Share with friends")
-                        onClicked: tab.host.share("")
-                    }
-                }
-
-                Column {
-                    visible: sharePanel.sharing.shared
-                    width: parent.width
-                    spacing: 12
-
-                    Row {
-                        spacing: 10
-
-                        Avatar {
-                            visible: !sharePanel.hasMembers
-                            size: 30
-                            name: sharePanel.sharing.ownName
-                            image: sharePanel.sharing.ownFace
-                        }
-                        Row {
-                            visible: sharePanel.hasMembers
-                            spacing: -7
-                            Repeater {
-                                model: sharePanel.sharing.members.slice(0, 5)
-                                Avatar {
-                                    required property var modelData
-                                    required property int index
-                                    z: 10 - index
-                                    size: 30
-                                    name: modelData.name
-                                    image: sharePanel.sharing.faceOf(modelData.name)
-                                    presence: !sharePanel.sharing.memberVersionsKnown || modelData.upToDate ? "" : "away"
-                                }
-                            }
-                        }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
-
-                            Label {
-                                text: sharePanel.hasMembers ? Format.count(sharePanel.sharing.members.length, qsTr("1 person"), qsTr("%1 people")) + (sharePanel.sharing.role === "owner" ? qsTr(", you own it") : "")
-                                                            : (sharePanel.sharing.role === "owner" ? qsTr("You own this shared pack") : qsTr("You joined this shared pack"))
-                                role: "strong"
-                            }
-                            Label {
-                                text: sharePanel.hasMembers && sharePanel.sharing.lastPushed > 0
-                                      ? qsTr("Last pushed %1").arg(Format.ago(sharePanel.sharing.lastPushed).toLowerCase()) + (sharePanel.behind > 0 ? qsTr(", %1 behind").arg(sharePanel.behind) : "")
-                                      : (sharePanel.sharing.appliedVersion >= 0 ? qsTr("Version %1").arg(sharePanel.sharing.appliedVersion) : qsTr("Not pushed yet"))
-                                role: "small"
-                                color: Theme.textMuted
-                            }
-                        }
-                    }
-
-                    Label {
-                        width: parent.width
-                        visible: text.length > 0
-                        text: {
-                            const s = sharePanel.sharing
-                            if (s.busy)
-                                return s.role === "owner" ? qsTr("Pushing to your friends") : qsTr("Getting the update")
-                            if (s.role === "owner") {
-                                if (s.pendingChanges > 0)
-                                    return qsTr("Not pushed yet: %1. Push to give your friends the changes.").arg(s.pendingDetail.charAt(0).toLowerCase() + s.pendingDetail.slice(1))
-                                // Which version each member is on is not something the service tells.
-                                return s.memberVersionsKnown ? qsTr("Everyone has your latest version.") : qsTr("Nothing new since the last push.")
-                            }
-                            if (s.updateAvailable)
-                                return qsTr("The owner pushed changes you do not have yet.")
-                            return s.lastChange.length > 0 ? qsTr("The last update changed: %1.").arg(s.lastChange.slice(0, 3).join(", ")) : ""
-                        }
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.3
-                    }
-                    ProgressBar {
-                        visible: sharePanel.sharing.busy
-                        tone: tab.host.tint
-                        width: parent.width
-                        value: sharePanel.sharing.progress
-                    }
-                    Row {
-                        visible: !sharePanel.sharing.busy
-                        spacing: 8
-
-                        Button {
-                            objectName: "pushUpdate"
-                            visible: sharePanel.sharing.role === "owner"
-                            iconName: "upload"
-                            text: qsTr("Push update")
-                            enabled: sharePanel.sharing.pendingChanges > 0
-                            onClicked: tab.host.share("update")
-                        }
-                        Button {
-                            visible: sharePanel.sharing.role === "member"
-                            iconName: "download"
-                            objectName: "getUpdate"
-                            text: sharePanel.sharing.updateAvailable ? qsTr("Get update") : qsTr("Check for update")
-                            onClicked: tab.host.share("update")
-                        }
-                        Button {
-                            objectName: "membersButton"
-                            visible: sharePanel.hasMembers
-                            variant: "ghost"
-                            iconName: "users"
-                            text: qsTr("Members")
-                            onClicked: tab.host.share("members")
-                        }
-                        Button {
-                            visible: sharePanel.sharing.role === "owner"
-                            variant: "ghost"
-                            objectName: "inviteButton"
-                            iconName: "user-plus"
-                            text: qsTr("Invite")
-                            onClicked: tab.host.share("invite")
-                        }
+                        visible: packNotes.state === "ready" && (packNotesText.truncated || packNotesText.all)
+                        x: -10
+                        variant: "ghost"
+                        size: "sm"
+                        text: packNotesText.all ? qsTr("Show less") : qsTr("Show all of it")
+                        onClicked: packNotesText.all = !packNotesText.all
                     }
                 }
             }
 
-            // Performance
-            InstancePanel {
-                id: perfPanel
-                objectName: "performancePanel"
-                visible: tab.detail.has("performance")
+            // The facts that do not change from one day to the next, one per row.
+            Panel {
+                id: facts
+                objectName: "overviewFacts"
                 width: parent.width
-                title: qsTr("Performance")
-                iconName: "gauge"
+                height: factRows.height + 8
 
                 readonly property var perf: tab.detail.performance
                 readonly property var prefs: tab.detail.settings
-
-                component Stat: Column {
-                    property string caption
-                    property string value
-                    property string sub
-                    spacing: 1
-
-                    Label {
-                        text: parent.caption
-                        role: "small"
-                        color: Theme.textDim
+                // Who has the pack is known once Modrinth has answered; until then the short form.
+                readonly property bool hasMembers: tab.detail.has("sharingMembers") && tab.sharing.membersKnown
+                readonly property string kinds: {
+                    const counts = tab.detail.content.counts
+                    const parts = []
+                    if (counts.mod > 0) {
+                        parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
+                        // The one thing about them the banner's count does not say.
+                        const off = counts.mod - tab.detail.content.enabledCount
+                        if (off > 0)
+                            parts.push(qsTr("%1 switched off").arg(off))
                     }
-                    Label {
-                        text: parent.value
-                        role: "display"
-                        font.pixelSize: 30
-                    }
-                    Label {
+                    if (counts.resourcepack > 0)
+                        parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
+                    if (counts.shaderpack > 0)
+                        parts.push(Format.count(counts.shaderpack, qsTr("1 shader"), qsTr("%1 shaders")))
+                    if (counts.datapack > 0)
+                        parts.push(Format.count(counts.datapack, qsTr("1 data pack"), qsTr("%1 data packs")))
+                    return parts.join(", ")
+                }
+
+                Column {
+                    id: factRows
+                    x: 16
+                    y: 4
+                    width: parent.width - 32
+
+                    InstanceFactRow {
+                        objectName: "factContent"
                         width: parent.width
-                        text: parent.sub
-                        role: "small"
-                        color: Theme.textDim
+                        first: true
+                        opens: true
+                        label: qsTr("Content")
+                        value: tab.detail.content.loading ? qsTr("Reading the files") : facts.kinds.length > 0 ? facts.kinds : qsTr("Nothing added")
+                        onOpen: tab.host.openTab("content")
                     }
-                }
 
-                Item {
-                    width: parent.width
-                    height: Math.max(40, boostWords.implicitHeight + 4)
-
-                    Column {
-                        id: boostWords
-                        width: parent.width - 54
-                        spacing: 2
-
-                        Label {
-                            text: qsTr("Runtime boost")
-                            role: "strong"
+                    InstanceFactRow {
+                        objectName: "factSharing"
+                        width: parent.width
+                        label: qsTr("Sharing")
+                        value: {
+                            const s = tab.sharing
+                            if (!s.shared)
+                                return qsTr("Only on this PC")
+                            const people = facts.hasMembers ? Format.count(s.members.length, qsTr("1 person"), qsTr("%1 people")) : ""
+                            if (s.role === "owner")
+                                return people.length > 0 ? qsTr("Yours, with %1").arg(people) : qsTr("Yours")
+                            return s.ownerName.length > 0 ? qsTr("%1's pack").arg(s.ownerName) : qsTr("Joined")
                         }
-                        // Long enough to wrap in a narrow card; it is never cut off.
-                        Label {
-                            width: parent.width
-                            text: perfPanel.prefs.boost ? qsTr("On. Portal Runtime tunes Java, the game's process and which graphics card it uses, and times each launch.")
-                                                        : qsTr("Off. The game starts the way the launcher always started it.")
-                            role: "small"
-                            color: Theme.textMuted
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
+                        detail: {
+                            const s = tab.sharing
+                            if (!s.shared)
+                                return ""
+                            const version = s.appliedVersion >= 0 ? qsTr("Version %1").arg(s.appliedVersion) : qsTr("Not pushed yet")
+                            if (s.role === "owner" && s.lastPushed > 0)
+                                return qsTr("%1, pushed %2").arg(version).arg(Format.ago(s.lastPushed).toLowerCase())
+                            if (s.role === "member" && !tab.sharePull && s.lastChange.length > 0)
+                                return qsTr("%1. Last time: %2").arg(version).arg(s.lastChange.slice(0, 3).join(", "))
+                            return version
+                        }
+
+                        // Shifted by the ghost buttons' own padding, so their words line up with the value's.
+                        Row {
+                            visible: !tab.sharing.shared || tab.sharing.role === "owner" || facts.hasMembers
+                            x: -10
+                            spacing: 4
+                            topPadding: 6
+
+                            Button {
+                                objectName: "shareButton"
+                                visible: !tab.sharing.shared
+                                variant: "ghost"
+                                size: "sm"
+                                iconName: "send"
+                                text: qsTr("Share")
+                                onClicked: tab.host.share("")
+                            }
+                            Button {
+                                objectName: "inviteButton"
+                                visible: tab.sharing.shared && tab.sharing.role === "owner"
+                                variant: "ghost"
+                                size: "sm"
+                                iconName: "user-plus"
+                                text: qsTr("Invite")
+                                onClicked: tab.host.share("invite")
+                            }
+                            Button {
+                                objectName: "membersButton"
+                                visible: facts.hasMembers
+                                variant: "ghost"
+                                size: "sm"
+                                iconName: "users"
+                                text: qsTr("Members")
+                                onClicked: tab.host.share("members")
+                            }
                         }
                     }
-                    Switch {
-                        objectName: "boostSwitch"
-                        quiet: true
-                        anchors.right: parent.right
-                        y: 4
-                        checked: perfPanel.prefs.boost
-                        onToggled: {
-                            perfPanel.prefs.boost = checked
-                            checked = Qt.binding(() => perfPanel.prefs.boost)
+
+                    InstanceFactRow {
+                        objectName: "factMemory"
+                        visible: tab.detail.has("performance")
+                        width: parent.width
+                        opens: true
+                        label: qsTr("Memory")
+                        value: qsTr("%1 of %2").arg(tab.gigabytes(facts.prefs.memoryMb)).arg(tab.gigabytes(facts.prefs.systemMemoryMb))
+                        onOpen: tab.host.openTab("settings")
+                    }
+
+                    InstanceFactRow {
+                        visible: tab.detail.has("boost")
+                        width: parent.width
+                        label: qsTr("Runtime boost")
+                        value: facts.prefs.boost ? qsTr("On") : qsTr("Off")
+                        // What is not measured is said once, here, and only while the boost would measure it.
+                        detail: facts.prefs.boost && facts.perf.startupSeconds <= 0 ? qsTr("The next launch is timed") : ""
+                        trailing: Switch {
+                            objectName: "boostSwitch"
+                            quiet: true
+                            checked: facts.prefs.boost
+                            onToggled: {
+                                facts.prefs.boost = checked
+                                checked = Qt.binding(() => facts.prefs.boost)
+                            }
+                            Accessible.name: qsTr("Runtime boost")
                         }
-                        Accessible.name: qsTr("Runtime boost")
                     }
-                }
-                Item {
-                    width: 1
-                    height: 14
-                }
-                Row {
-                    id: stats
-                    width: parent.width
 
-                    // Frame rates need a benchmark, which this launcher cannot run yet.
-                    readonly property bool frames: tab.detail.has("benchmark")
-                    readonly property real each: width / (frames ? 3 : 2)
-
-                    Stat {
-                        width: stats.each
-                        caption: qsTr("Memory")
-                        value: tab.gigabytes(perfPanel.prefs.memoryMb)
-                        sub: qsTr("of %1").arg(tab.gigabytes(perfPanel.prefs.systemMemoryMb))
-                    }
-                    Stat {
+                    InstanceFactRow {
                         objectName: "startupStat"
-                        width: stats.each
-                        caption: qsTr("Startup")
-                        value: perfPanel.perf.startupSeconds > 0 ? qsTr("%1 s").arg(perfPanel.perf.startupSeconds) : "--"
-                        // The time to the title screen of the last launch Portal Runtime timed, against the ones before it.
-                        sub: perfPanel.perf.usualStartupSeconds > 0 ? qsTr("usually %1 s").arg(perfPanel.perf.usualStartupSeconds)
-                           : perfPanel.perf.startupSeconds > 0 ? qsTr("to the title screen, %1").arg(Format.ago(perfPanel.perf.measuredAt).toLowerCase())
-                           : perfPanel.prefs.boost ? qsTr("timed on the next launch") : qsTr("timed while the boost is on")
+                        // A launch the runtime timed, against the ones before it. Nothing to show until there is one.
+                        visible: tab.detail.has("performance") && facts.perf.startupSeconds > 0
+                        width: parent.width
+                        label: qsTr("Startup")
+                        value: qsTr("%1 s to the title screen").arg(facts.perf.startupSeconds)
+                        detail: facts.perf.usualStartupSeconds > 0 ? qsTr("Usually %1 s").arg(facts.perf.usualStartupSeconds)
+                                                                   : qsTr("Timed %1").arg(Format.ago(facts.perf.measuredAt).toLowerCase())
                     }
-                    Stat {
-                        visible: stats.frames
-                        width: stats.each
-                        caption: qsTr("Average FPS")
-                        value: perfPanel.perf.averageFps > 0 ? perfPanel.perf.averageFps : "--"
-                        sub: perfPanel.perf.baselineFps > 0 ? qsTr("%1 unboosted").arg(perfPanel.perf.baselineFps) : qsTr("not measured")
-                    }
-                }
-                Item {
-                    visible: stats.frames
-                    width: 1
-                    height: 14
-                }
-                Item {
-                    visible: stats.frames
-                    width: parent.width
-                    height: 34
 
-                    Button {
-                        id: benchButton
-                        objectName: "runBenchmark"
-                        visible: !perfPanel.perf.benchmarking
-                        iconName: "timer"
-                        text: qsTr("Run benchmark")
-                        onClicked: perfPanel.perf.runBenchmark()
-                    }
-                    Label {
-                        visible: !perfPanel.perf.benchmarking
-                        anchors.left: benchButton.right
-                        anchors.leftMargin: 12
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: perfPanel.perf.measuredAt > 0 ? qsTr("Measured %1").arg(Format.ago(perfPanel.perf.measuredAt).toLowerCase()) : qsTr("Takes about two minutes")
-                        role: "small"
-                        color: Theme.textDim
-                    }
-                    Column {
-                        visible: perfPanel.perf.benchmarking
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - cancelBench.width - 12
-                        spacing: 7
-
-                        Label {
-                            text: perfPanel.perf.stage
-                            role: "small"
-                            color: Theme.textMuted
-                        }
-                        ProgressBar {
-                            width: parent.width
-                            value: perfPanel.perf.progress
-                        }
-                    }
-                    Button {
-                        id: cancelBench
-                        visible: perfPanel.perf.benchmarking
-                        anchors.right: parent.right
-                        variant: "ghost"
-                        text: qsTr("Cancel")
-                        onClicked: perfPanel.perf.cancelBenchmark()
+                    InstanceFactRow {
+                        visible: tab.inst !== null && tab.inst.size > 0
+                        width: parent.width
+                        label: qsTr("On disk")
+                        value: tab.inst ? InstanceWords.bytes(tab.inst.size) : ""
                     }
                 }
             }
 
-            // Notes
-            InstancePanel {
-                id: notesPanel
+            Item {
                 width: parent.width
-                title: qsTr("Notes")
-                iconName: "notebook-pen"
-                trailing: Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    rightPadding: 4
+                height: notesTitle.height + 8 + notesBox.height
+
+                Label {
+                    id: notesTitle
+                    text: qsTr("Notes")
+                    role: "group"
+                    color: Theme.textMuted
+                }
+                Label {
+                    anchors.right: parent.right
+                    anchors.baseline: notesTitle.baseline
                     text: qsTr("Saved")
                     role: "small"
                     color: Theme.textDim
@@ -1331,10 +1080,12 @@ Item {
                 }
 
                 Rectangle {
+                    id: notesBox
+                    y: notesTitle.height + 8
                     width: parent.width
-                    height: Math.max(92, notes.contentHeight + 20)
+                    height: Math.max(84, notes.contentHeight + 20)
                     radius: Theme.radius
-                    color: notes.activeFocus ? Theme.window : Theme.raised
+                    color: notes.activeFocus ? Theme.window : Theme.surface
                     border.width: 1
                     border.color: notes.activeFocus ? Theme.accentLine : Theme.line
 
@@ -1375,7 +1126,7 @@ Item {
                         x: 10
                         y: 10
                         width: parent.width - 20
-                        text: qsTr("Server address, a to-do list, anything worth remembering about this instance.")
+                        text: qsTr("A server address, a seed, what to try next time.")
                         color: Theme.textDim
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
