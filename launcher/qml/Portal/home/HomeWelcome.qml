@@ -109,7 +109,7 @@ FocusScope {
                 HomeArtButton {
                     objectName: "homeBringIn"
                     iconName: "arrow-right-left"
-                    text: qsTr("Bring in from another launcher")
+                    text: qsTr("Import from another launcher")
                     tip: qsTr("Prism, MultiMC, CurseForge, Modrinth App and others")
                     onClicked: welcome.requested("launchers")
                 }

@@ -7,7 +7,7 @@ import Portal.Backend
 SetupStep {
     id: step
 
-    title: qsTr("Bring your things")
+    title: qsTr("Import")
     lead: panel.lead
     primaryLabel: panel.primaryLabel
     primaryIcon: panel.primaryIcon

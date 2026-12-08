@@ -30,8 +30,8 @@ FocusScope {
     readonly property var stepNames: ({
         "welcome": qsTr("Welcome"),
         "signin": qsTr("Sign in"),
-        "import": qsTr("Bring your things"),
-        "appearance": qsTr("Make it yours"),
+        "import": qsTr("Import"),
+        "appearance": qsTr("How Portal looks"),
         "performance": qsTr("Performance"),
         "first": qsTr("First instance"),
         "done": qsTr("Done"),
@@ -618,7 +618,7 @@ FocusScope {
     Dialog {
         id: skipDialog
         title: qsTr("Skip the rest of setup?")
-        subtitle: qsTr("Portal opens with what it has decided so far. Signing in, bringing instances over and everything else here can be done later from Settings.")
+        subtitle: qsTr("Portal opens with what it has decided so far. Signing in, importing instances and everything else here can be done later from Settings.")
         actions: [
             Button {
                 text: qsTr("Keep going")

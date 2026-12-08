@@ -1199,7 +1199,7 @@ FocusScope {
                     case "failedRun": return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
                     case "pack": return qsTr("%1 %2 is out").arg(s.packName || qsTr("The pack")).arg(s.packUpdate)
                     case "checking": return qsTr("Looking for updates")
-                    case "failed": return qsTr("Could not look for updates")
+                    case "failed": return qsTr("Could not check for updates")
                     case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
                     case "current": return qsTr("Everything is up to date")
                     }
@@ -1301,7 +1301,7 @@ FocusScope {
                 size: "sm"
                 variant: "primary"
                 iconName: "rotate-ccw"
-                text: qsTr("Retry")
+                text: qsTr("Try again")
                 onClicked: Updates.retryFailed(updates.job)
             }
             IconButton {
@@ -1363,7 +1363,7 @@ FocusScope {
                 size: "sm"
                 variant: updates.mode === "failed" ? "primary" : "ghost"
                 iconName: "refresh-cw"
-                text: updates.mode === "failed" ? qsTr("Try now") : qsTr("Look now")
+                text: updates.mode === "failed" ? qsTr("Try again") : qsTr("Check now")
                 tip: !enabled ? qsTr("The site asked Portal to wait; it tries again by itself.") : ""
                 onClicked: tab.content.check()
             }

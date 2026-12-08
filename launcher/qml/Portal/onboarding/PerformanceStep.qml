@@ -28,7 +28,7 @@ SetupStep {
     }
 
     title: qsTr("Performance")
-    lead: qsTr("No questions here. Portal looked at this PC and set itself up; change anything that looks wrong.")
+    lead: qsTr("Portal set these from what this PC has. Change anything that looks wrong.")
     bodyNatural: specs.height + (specList.length > 0 ? (compact ? 6 : 14) : 0) + decisionsPanel.height
 
     function primary() {

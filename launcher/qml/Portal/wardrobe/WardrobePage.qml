@@ -636,7 +636,7 @@ Item {
                 const back = Wardrobe.restoreOutfit(page.lastOutfit)
                 page.lastOutfit = null
                 if (!back)
-                    App.toast("error", qsTr("The outfit could not be brought back"), qsTr("Its skin is no longer in your wardrobe."))
+                    App.toast("error", qsTr("The outfit could not be restored"), qsTr("Its skin is no longer in your wardrobe."))
             }
         }
     }

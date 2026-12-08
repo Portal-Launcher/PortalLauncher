@@ -174,7 +174,7 @@ Column {
             size: "sm"
             variant: "ghost"
             iconName: "refresh-cw"
-            text: qsTr("Retry")
+            text: qsTr("Try again")
             onClicked: host.retry()
         }
     }

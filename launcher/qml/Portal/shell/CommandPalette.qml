@@ -47,7 +47,7 @@ T.Popup {
         { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: "install pack discover", run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
         { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: "install discover", shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
-        { title: qsTr("Bring in from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
+        { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
         { title: qsTr("Add a friend"), hint: qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
@@ -63,7 +63,7 @@ T.Popup {
         { title: Settings.advanced ? qsTr("Hide advanced settings") : qsTr("Show advanced settings"), hint: qsTr("The options a guide or a pack author may ask for"), icon: "wrench", keys: "", more: "expert developer", run: () => Settings.advanced = !Settings.advanced },
         { title: qsTr("Report a problem"), hint: qsTr("Opens the issue tracker in your browser"), icon: "bug", keys: "", more: "bug feedback issue github", run: () => App.openLegacy("reportBug") },
         { title: qsTr("About Portal"), hint: qsTr("Version and credits"), icon: "info", keys: "", more: "license", shown: available("settings"), run: () => commander.navigate("settings", { section: "about" }) },
-        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, bring instances over, appearance"), icon: "sparkles", keys: "", more: "onboarding wizard", run: () => Setup.begin("fresh") },
+        { title: qsTr("Run first-time setup again"), hint: qsTr("Sign in, import instances, appearance"), icon: "sparkles", keys: "", more: "onboarding wizard", run: () => Setup.begin("fresh") },
         { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", more: "intro", run: () => Setup.begin("returning") }
     ].filter(c => c.shown !== false)
 
@@ -247,7 +247,7 @@ T.Popup {
             groups.push({ order: order, best: kept[0].s, rows: kept })
         }
 
-        add(0, typed ? qsTr("Instances") : qsTr("Jump back in"), typed ? 6 : 4, topInstances(words, typed ? 6 : 4).map(b => {
+        add(0, typed ? qsTr("Instances") : qsTr("Recent"), typed ? 6 : 4, topInstances(words, typed ? 6 : 4).map(b => {
             const inst = b.e.inst
             return {
                 s: b.s, title: inst.name, hint: inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,

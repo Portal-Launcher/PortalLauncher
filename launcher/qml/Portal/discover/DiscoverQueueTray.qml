@@ -301,7 +301,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "rotate-ccw"
-                    text: qsTr("Retry")
+                    text: qsTr("Try again")
                     onClicked: entry.job.kind === "modUpdate" ? Updates.retryFailed(entry.job) : Discover.retry(entry.job)
                 }
                 Button {

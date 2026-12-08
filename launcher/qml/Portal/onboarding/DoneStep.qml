@@ -18,7 +18,7 @@ SetupStep {
             parts.push(qsTr("Signed in as %1.").arg(Setup.account.name))
         const bringing = Setup.importer
         if (bringing.importState === "done" && bringing.importResult && bringing.importResult.imported > 0)
-            parts.push(Format.count(bringing.importResult.imported, qsTr("1 instance brought in."), qsTr("%1 instances brought in.")))
+            parts.push(Format.count(bringing.importResult.imported, qsTr("1 instance imported."), qsTr("%1 instances imported.")))
         else if (bringing.importState === "running")
             parts.push(qsTr("Your instances are still coming in."))
         if (Setup.firstPlayed && Setup.first)
@@ -55,7 +55,7 @@ SetupStep {
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("All set")
+            text: qsTr("Done")
             role: step.compact ? "display" : "hero"
             font.letterSpacing: step.compact ? 2 : 3
         }
@@ -97,11 +97,11 @@ SetupStep {
                     spacing: 3
 
                     Label {
-                        text: qsTr("The one shortcut worth knowing")
+                        text: qsTr("Search everything")
                         role: "title"
                     }
                     Label {
-                        text: qsTr("It finds any instance, page, setting or action. Try it now.")
+                        text: qsTr("Any instance, page, setting or action, from anywhere in Portal.")
                         color: Theme.textMuted
                     }
                 }

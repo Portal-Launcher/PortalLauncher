@@ -63,9 +63,9 @@ Item {
                     .arg(Format.count(backend.candidateCount, qsTr("1 instance"), qsTr("%1 instances")))
                     .arg(Format.count(backend.launchers.length, qsTr("1 other launcher"), qsTr("%1 other launchers")))
                 : looking ? qsTr("Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.")
-                : qsTr("Portal looked for other launchers on this PC and found none, so there is nothing to bring in.")
+                : qsTr("Portal looked for other launchers on this PC and found none, so there is nothing to import.")
     readonly property bool starts: found && phase === "idle" && chosen > 0 && fits
-    readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Bring in 1 instance"), qsTr("Bring in %1 instances")) : doneLabel
+    readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Import 1 instance"), qsTr("Import %1 instances")) : doneLabel
     readonly property string primaryIcon: starts ? "download" : ""
     // A host with its own buttons waits for a running import; setup lets you go on.
     readonly property bool primaryEnabled: !(showActions && phase === "running") && !(found && phase === "idle" && chosen > 0 && !fits)
@@ -84,7 +84,7 @@ Item {
         : listPanel.height + noteHeight + (stacked ? 14 + summary.height : 0) + actionsHeight
 
     Accessible.role: Accessible.Pane
-    Accessible.name: qsTr("Bring in from other launchers")
+    Accessible.name: qsTr("Import from other launchers")
 
     function primary() {
         if (starts) {
@@ -247,7 +247,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             tristate: true
                             enabled: panel.phase === "idle"
-                            Accessible.name: qsTr("Bring everything from %1").arg(row.launcher.name)
+                            Accessible.name: qsTr("Import everything from %1").arg(row.launcher.name)
                             nextCheckState: function() {
                                 const want = row.launcher.selectedCount < head.total
                                 panel.backend.setLauncherSelected(row.launcher, want)
@@ -427,7 +427,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: line.status === ""
                             enabled: panel.phase === "idle"
-                            Accessible.name: qsTr("Bring %1").arg(row.candidate.name)
+                            Accessible.name: qsTr("Import %1").arg(row.candidate.name)
                             onToggled: row.candidate.selected = checked
 
                             Binding {
@@ -581,9 +581,9 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: panel.phase === "done" ? (panel.outcome && panel.outcome.imported === 0 ? qsTr("Nothing was brought in")
+                    text: panel.phase === "done" ? (panel.outcome && panel.outcome.imported === 0 ? qsTr("Nothing was imported")
                             : Format.count(panel.outcome ? panel.outcome.imported : 0, qsTr("1 instance is in your library"), qsTr("%1 instances are in your library")))
-                        : panel.phase === "running" ? Format.count(panel.chosen, qsTr("Bringing in 1 instance"), qsTr("Bringing in %1 instances"))
+                        : panel.phase === "running" ? Format.count(panel.chosen, qsTr("Importing 1 instance"), qsTr("Importing %1 instances"))
                         : panel.chosen === 0 ? qsTr("Nothing chosen")
                         : Format.count(panel.chosen, qsTr("1 instance chosen"), qsTr("%1 instances chosen"))
                     role: "heading"

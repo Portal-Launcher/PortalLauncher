@@ -241,7 +241,7 @@ bool InstanceScreenshots::undoRemove()
     m_lastRemoved.clear();
     // The bin may be on another drive, where a rename is not enough.
     if (!QFile::rename(from, to) && !(QFile::copy(from, to) && QFile::remove(from))) {
-        say(QStringLiteral("error"), tr("Could not bring the screenshot back"), tr("It may still be in the recycle bin."));
+        say(QStringLiteral("error"), tr("Could not restore the screenshot"), tr("It may still be in the recycle bin."));
         return false;
     }
     reload();

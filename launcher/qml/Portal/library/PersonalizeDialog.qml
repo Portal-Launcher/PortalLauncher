@@ -10,7 +10,7 @@ Dialog {
     property var instance: null
     property var before: ({})
 
-    title: qsTr("Make it yours")
+    title: qsTr("Name, icon and cover")
     width: Math.min(720, parent.width - 48)
 
     function show(target) {

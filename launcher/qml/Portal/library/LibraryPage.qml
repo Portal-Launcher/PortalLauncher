@@ -599,7 +599,7 @@ Item {
                         onTriggered: page.createRequested("import")
                     }
                     MenuItem {
-                        text: qsTr("Bring in from another launcher")
+                        text: qsTr("Import from another launcher")
                         iconName: "arrow-right-left"
                         onTriggered: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
                     }
@@ -1295,7 +1295,7 @@ Item {
         }
         Button {
             iconName: "arrow-right-left"
-            text: qsTr("Bring in from another launcher")
+            text: qsTr("Import from another launcher")
             onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
         }
     }

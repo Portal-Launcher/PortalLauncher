@@ -478,7 +478,7 @@ Item {
                         variant: "ghost"
                         size: "sm"
                         iconName: "refresh-cw"
-                        text: updatesPanel.look.state === "failed" ? qsTr("Try now") : qsTr("Look now")
+                        text: updatesPanel.look.state === "failed" ? qsTr("Try again") : qsTr("Check now")
                         busy: updatesPanel.look.state === "checking"
                         onClicked: tab.detail.content.check()
                     },
@@ -581,15 +581,15 @@ Item {
                     text: {
                         const s = updatesPanel.look
                         if (tab.detail.content.loading || s.state === "checking")
-                            return qsTr("Looking for newer versions on Modrinth and CurseForge.")
+                            return qsTr("Checking Modrinth and CurseForge for newer versions.")
                         if (s.state === "failed" || s.state === "waiting") {
                             const again = s.retryAt > Date.now() ? " " + qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
-                            return qsTr("Could not look for updates. %1").arg(s.problemText) + again
+                            return qsTr("Could not check for updates. %1").arg(s.problemText) + again
                         }
                         if (s.state === "ready" && s.checkedAt > 0)
-                            return qsTr("Everything is up to date, looked %1. Updates can be undone from History on the Content tab.").arg(Format.ago(s.checkedAt).toLowerCase())
-                        return s.everyHours > 0 ? qsTr("Portal looks for newer versions on its own every %1 hours, and when it starts.").arg(s.everyHours)
-                                                : qsTr("Portal looks for newer versions when you ask.")
+                            return qsTr("Everything is up to date, checked %1. Updates can be undone from History on the Content tab.").arg(Format.ago(s.checkedAt).toLowerCase())
+                        return s.everyHours > 0 ? qsTr("Portal checks for newer versions every %1 hours, and when it starts.").arg(s.everyHours)
+                                                : qsTr("Portal checks for newer versions only when you ask.")
                     }
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

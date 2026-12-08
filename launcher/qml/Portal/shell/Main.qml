@@ -445,7 +445,7 @@ Item {
             App.toast("error", qsTr("%1 could not be deleted").arg(name), qsTr("Some of its files are still there. Close anything using them and try again."))
         }
         function onUndoFailed(name) {
-            App.toast("error", qsTr("%1 could not be brought back").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
+            App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
         }
     }
     Connections {
