@@ -76,7 +76,7 @@ HomeRow {
             if (invite.state === "installed")
                 return qsTr("It is in your library now.")
             if (invite.state === "failed")
-                return invite.error.length > 0 ? invite.error : qsTr("Something went wrong while setting it up.")
+                return invite.error.length > 0 ? invite.error : qsTr("The install stopped before it finished.")
             // An invite can arrive before the pack has been read, so only what is known is said.
             const known = []
             const game = [String(invite.loader || ""), String(invite.mcVersion || "")].filter(part => part.length > 0).join(" ")
@@ -84,7 +84,7 @@ HomeRow {
                 known.push(game)
             if (invite.modCount > 0)
                 known.push(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
-            return known.length > 0 ? known.join(", ") : qsTr("A pack to play together.")
+            return known.length > 0 ? known.join(", ") : qsTr("A shared pack")
         case "invites": return item.names
         case "updates": return working ? qsTr("Updating now; the queue has each file") : (item.names || "")
         case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
