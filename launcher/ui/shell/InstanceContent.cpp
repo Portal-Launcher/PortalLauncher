@@ -55,17 +55,14 @@
 
 namespace Portal {
 
-// The versions a site has of one file, and what is needed to fetch one of them.
+// The versions a site has of one file, whole, so a picked one is fetched the way an update is.
 struct VersionChoice {
     QString fileId;
     QString currentFile;
     QString game;
-    ModPlatform::IndexedPack::Ptr pack;
-    // The job's answer comes back through the object that started it, so it is kept as long as the list.
-    std::unique_ptr<ResourceAPI> api;
-    Task::Ptr job;
-    QList<ModPlatform::IndexedVersion> versions;
-    shared_qobject_ptr<ResourceDownloadTask> download;
+    QString key;
+    QString slug;
+    QList<::Updates::Build> builds;
 };
 
 namespace {
@@ -2042,15 +2039,15 @@ void InstanceContent::unskipVersion(QObject* object)
 
 namespace {
 
-double msOf(const QString& date)
+QString loaderWord(const QStringList& loaders)
 {
-    const QDateTime when = QDateTime::fromString(date, Qt::ISODateWithMs);
-    return when.isValid() ? static_cast<double>(when.toMSecsSinceEpoch()) : 0;
-}
-
-QString numberOf(const ModPlatform::IndexedVersion& version)
-{
-    return version.version_number.isEmpty() ? version.version : version.version_number;
+    for (const QString& loader : loaders) {
+        if (loader == QLatin1String("neoforge"))
+            return QStringLiteral("NeoForge");
+        if (loader == QLatin1String("forge") || loader == QLatin1String("fabric") || loader == QLatin1String("quilt"))
+            return loader.left(1).toUpper() + loader.mid(1);
+    }
+    return {};
 }
 
 }  // namespace
@@ -2061,20 +2058,19 @@ QVariantList InstanceContent::versionRows() const
     if (!m_versions)
         return out;
     // Hundreds of builds are no use in a list; the newest ones are.
-    const qsizetype count = std::min<qsizetype>(m_versions->versions.size(), 80);
+    const qsizetype count = std::min<qsizetype>(m_versions->builds.size(), 80);
     // "Newest" is the newest one this instance can run.
     bool newestSeen = false;
     for (qsizetype i = 0; i < count; i++) {
-        const ModPlatform::IndexedVersion& v = m_versions->versions.at(i);
-        const bool fits = v.mcVersion.isEmpty() || m_versions->game.isEmpty() || v.mcVersion.contains(m_versions->game);
+        const ::Updates::Build& v = m_versions->builds.at(i);
+        const bool fits = v.gameVersions.isEmpty() || m_versions->game.isEmpty() || v.gameVersions.contains(m_versions->game);
         const bool newest = fits && !newestSeen;
         newestSeen = newestSeen || fits;
-        const QString channel = v.version_type.isValid() ? v.version_type.toModrinth() : QString();
-        out.append(QVariantMap{ { "version", numberOf(v) },
-                                { "gameVersion", fits && !m_versions->game.isEmpty() ? m_versions->game : v.mcVersion.value(0) },
-                                { "loader", nameOfLoader(static_cast<unsigned>(v.loaders.toInt())) },
-                                { "channel", channel.isEmpty() ? QStringLiteral("release") : channel },
-                                { "date", msOf(v.date) },
+        out.append(QVariantMap{ { "version", v.number },
+                                { "gameVersion", fits && !m_versions->game.isEmpty() ? m_versions->game : v.gameVersions.value(0) },
+                                { "loader", loaderWord(v.loaders) },
+                                { "channel", v.channel.isEmpty() ? QStringLiteral("release") : v.channel },
+                                { "date", static_cast<double>(v.published) },
                                 { "compatible", fits },
                                 { "current", v.fileName == m_versions->currentFile },
                                 { "latest", newest } });
@@ -2115,7 +2111,7 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     if (!inst || !resource || !resource->metadata() || resource->metadata()->project_id.toString().isEmpty()) {
         // Older updates could lose their index entry. Identify the installed
         // bytes on both sites before declaring that no versions can be offered.
-        if (inst && resource && lookup < 2 && !APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
+        if (inst && resource && lookup < 2 && !APPLICATION->settings()->get("ModMetadataDisabled").toBool() && !UpdatesBackend::scriptedWithoutStandIn()) {
             finish(QStringLiteral("loading"));
             const auto provider = lookup == 0 ? ModPlatform::ResourceProvider::MODRINTH : ModPlatform::ResourceProvider::FLAME;
             auto identify = makeShared<EnsureMetadataTask>(resource.get(), model->indexDir(), provider);
@@ -2138,54 +2134,26 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
         return;
     }
 
-    auto pack = std::make_shared<ModPlatform::IndexedPack>();
-    pack->name = resource->name();
-    pack->slug = resource->metadata()->slug;
-    pack->addonId = resource->metadata()->project_id;
-    pack->provider = resource->metadata()->provider;
-    m_versions->pack = pack;
+    // Asked where an update is looked for, so a scripted run's stand-in answers it too. Builds for another
+    // loader are no use here; builds for another game version are listed, and marked.
+    UpdatesBackend* updates = UpdatesBackend::active();
+    const bool flame = resource->metadata()->provider == ModPlatform::ResourceProvider::FLAME;
+    m_versions->key = Discovery::projectKey(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), resource->metadata()->project_id.toString());
+    m_versions->slug = resource->metadata()->slug;
     m_versions->game = m_item->mcVersion();
-    if (pack->provider == ModPlatform::ResourceProvider::MODRINTH)
-        m_versions->api = std::make_unique<ModrinthAPI>();
-    else
-        m_versions->api = std::make_unique<FlameAPI>();
-
-    ResourceAPI::VersionSearchArgs args;
-    args.pack = pack;
-    args.resourceType = item->kind() == QLatin1String("resourcepack") ? ModPlatform::ResourceType::ResourcePack
-                        : item->kind() == QLatin1String("shaderpack") ? ModPlatform::ResourceType::ShaderPack
-                        : item->kind() == QLatin1String("datapack")   ? ModPlatform::ResourceType::DataPack
-                                                                      : ModPlatform::ResourceType::Mod;
-    if (item->kind() == QLatin1String("mod")) {
-        // Builds for another loader are no use here; builds for another game version are listed, and marked.
-        if (PackProfile* profile = inst->loadedPackProfile())
-            args.loaders = profile->getSupportedModLoaders();
-    }
-
-    QPointer<InstanceContent> self(this);
-    auto failed = [self, serial] {
-        if (!self || serial != self->m_versionsSerial)
-            return;
-        self->m_versionsState = QStringLiteral("failed");
-        emit self->versionsChanged();
-    };
-    ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks;
-    callbacks.on_succeed = [self, serial](QVector<ModPlatform::IndexedVersion>& versions) {
-        if (!self || serial != self->m_versionsSerial || !self->m_versions)
-            return;
-        self->m_versions->versions = versions;
-        self->m_versionsState = versions.isEmpty() ? QStringLiteral("failed") : QStringLiteral("ready");
-        emit self->versionsChanged();
-    };
-    callbacks.on_fail = [failed](const QString&, int) { failed(); };
-    callbacks.on_abort = failed;
-    m_versions->job = m_versions->api->getProjectVersions(std::move(args), std::move(callbacks));
-    if (!m_versions->job) {
+    if (!updates) {
         finish(QStringLiteral("failed"));
         return;
     }
     finish(QStringLiteral("loading"));
-    m_versions->job->start();
+    QPointer<InstanceContent> self(this);
+    updates->versionsOf(m_item->instanceId(), m_versions->key, item->kind(), [self, serial](bool ok, const QList<::Updates::Build>& builds) {
+        if (!self || serial != self->m_versionsSerial || !self->m_versions)
+            return;
+        self->m_versions->builds = builds;
+        self->m_versionsState = ok && !builds.isEmpty() ? QStringLiteral("ready") : QStringLiteral("failed");
+        emit self->versionsChanged();
+    });
 }
 
 void InstanceContent::storePins()
@@ -2202,11 +2170,11 @@ void InstanceContent::storePins()
 void InstanceContent::pinTo(QObject* object, const QString& version)
 {
     auto* item = qobject_cast<ContentItem*>(object);
-    if (!item || item->pinKey().isEmpty() || !m_versions || m_versions->fileId != item->fileId() || m_versions->download)
+    if (!item || item->pinKey().isEmpty() || !m_versions || m_versions->fileId != item->fileId())
         return;
-    const ModPlatform::IndexedVersion* wanted = nullptr;
-    for (const ModPlatform::IndexedVersion& v : std::as_const(m_versions->versions)) {
-        if (numberOf(v) == version) {
+    const ::Updates::Build* wanted = nullptr;
+    for (const ::Updates::Build& v : std::as_const(m_versions->builds)) {
+        if (v.number == version) {
             wanted = &v;
             break;
         }
@@ -2235,54 +2203,52 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
         return;
     }
 
-    MinecraftInstance* inst = minecraft();
     ResourceFolderModel* model = modelFor(item->kind());
-    if (!inst || !model || m_updating || refuseWhileRunning())
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!minecraft() || !model || !updates || !m_item || m_updating)
         return;
-    auto download = makeShared<ResourceDownloadTask>(m_versions->pack, *wanted, model, true, QStringLiteral("update"));
-    download->setPackOrigin(item->origin());
-    // The file that is there now is kept first, so History can put it back.
-    if (auto* mods = qobject_cast<ModFolderModel*>(model)) {
-        if (!ModUpdateBackup::createSnapshot(inst, mods, { download }))
-            qWarning() << "Could not keep a copy of the old file; this change cannot be undone from the page.";
-    }
-    m_versions->download = download;
+
+    // The road an update takes: the queue (pause, cancel, a named reason when it fails), the swap that keeps
+    // the old file until the new one is checked, and a run in History that puts it back, hold and all.
+    // Picked while the game runs, the new file goes in when it closes, as an update's does.
+    UpdatesBackend::HandPick pick;
+    pick.key = m_versions->key;
+    pick.build = *wanted;
+    pick.title = name;
+    pick.slug = m_versions->slug;
+    pick.folder = model->dir().absolutePath();
+    pick.indexDir = model->indexDir().absolutePath();
+    pick.fileName = item->fileName();
+    pick.disabled = !item->enabled();
+    pick.fromVersion = item->version();
+    pick.origin = item->origin();
+
     item->setUpdating(true);
     m_updating = true;
     emit updatingChanged();
+    // The list was about the file that is going; the next question asks the site again.
+    m_versionsSerial++;
+    m_versions.reset();
+    m_versionsState.clear();
+    emit versionsChanged();
 
     QPointer<InstanceContent> self(this);
-    connect(download.get(), &Task::finished, this, [self, download, model, hold, name, version] {
+    QPointer<ResourceFolderModel> folder(model);
+    updates->changeTo(m_item->instanceId(), pick, [self, folder](bool ok, const QString&) {
         if (!self)
             return;
-        const bool ok = download->wasSuccessful();
-        const QString reason = download->failReason();
-        // The list was about the file that just went; the next question asks the site again.
-        if (self->m_versions && self->m_versions->download == download) {
-            self->m_versionsSerial++;
-            self->m_versions.reset();
-            self->m_versionsState.clear();
-            emit self->versionsChanged();
+        if (self->m_updating) {
+            self->m_updating = false;
+            emit self->updatingChanged();
+            for (ContentItem* row : std::as_const(self->m_all))
+                row->setUpdating(false);
         }
-        // The task holds this connection and the connection holds the task; letting go of it here ends both.
-        QObject::disconnect(download.get(), &Task::finished, self, nullptr);
-        self->m_updating = false;
-        emit self->updatingChanged();
-        for (ContentItem* row : std::as_const(self->m_all))
-            row->setUpdating(false);
-        model->update();
+        if (folder)
+            folder->update();
         self->refreshHistory();
-        if (ok) {
-            hold();
-            say(QStringLiteral("success"), tr("%1 is now on %2").arg(name, version), tr("It stays there until you unpin it."));
-        } else {
+        if (!ok)
             self->scheduleSync();
-            say(QStringLiteral("error"), tr("Could not change %1").arg(name), reason);
-        }
     });
-    if (Activity* activity = Activity::current(); activity && m_item)
-        activity->track(download.get(), QStringLiteral("content"), tr("Changing %1 to %2").arg(name, version), m_item->instanceId());
-    download->start();
 }
 
 void InstanceContent::unpin(const QVariantList& list)
