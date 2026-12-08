@@ -16,7 +16,7 @@ Column {
         width: parent.width
         height: 34
 
-        // The count in the display face, what it counts in small mono beside it.
+        // The number is large so the size of the answer is read before anything else.
         Label {
             id: countLabel
             anchors.verticalCenter: parent.verticalCenter
@@ -32,21 +32,22 @@ Column {
             anchors.leftMargin: countLabel.visible ? 10 : 0
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, Math.min(implicitWidth, parent.width - tools.width - (countLabel.visible ? countLabel.width + 10 : 0) - 16))
-            visible: !host.failed
+            // Nothing found is said once, by the page below.
+            visible: !host.failed && (host.busy || Discover.total > 0)
             text: host.busy ? qsTr("Searching %1").arg(host.sourceText)
                 : (Discover.total === 0 ? qsTr("No results") : Discover.total === 1 ? qsTr("result") : qsTr("results")) + (host.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(host.appliedQuery) : "")
             role: "meta"
             color: host.busy ? Theme.textDim : Theme.textMuted
         }
-        // Said once here instead of under every card.
+        // Said once here instead of under every card, as a sentence: it is advice, not a count.
         Label {
             anchors.left: countWords.right
-            anchors.leftMargin: 14
+            anchors.leftMargin: 16
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - tools.width - (countLabel.visible ? countLabel.width : 0) - countWords.width - 54)
+            width: Math.max(0, parent.width - tools.width - (countLabel.visible ? countLabel.width : 0) - countWords.width - 56)
             visible: host.type === "modpack" && !host.busy && !host.failed
-            text: qsTr("/  each pack installs as an instance of its own")
-            role: "meta"
+            text: qsTr("Each pack installs as an instance of its own.")
+            role: "small"
             color: Theme.textDim
         }
 
