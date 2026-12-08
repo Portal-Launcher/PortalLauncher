@@ -98,8 +98,9 @@ QByteArray fetchJson(QNetworkAccessManager& net, const QUrl& url, const QString&
     return body;
 }
 
-// Where the metadata of an instance file says it was downloaded from: the .index folder
-// beside the mods keeps one small file per mod, naming the file and its address.
+// Where the metadata of an instance file says it came from: the .index folder beside the mods
+// keeps one small file per mod, naming the file and its address. A CurseForge file has no address
+// written down, only its file id, which is where CurseForge's file server keeps it.
 QString metadataUrl(const QString& path)
 {
     const QFileInfo file(path);
@@ -113,20 +114,29 @@ QString metadataUrl(const QString& path)
             continue;
         QString fileName;
         QString url;
+        qint64 curseFile = 0;
         while (!meta.atEnd()) {
             const QString line = QString::fromUtf8(meta.readLine()).trimmed();
-            auto value = [&line] {
-                const qsizetype first = line.indexOf(QLatin1Char('"'));
-                const qsizetype last = line.lastIndexOf(QLatin1Char('"'));
-                return first >= 0 && last > first ? line.mid(first + 1, last - first - 1) : QString();
+            const QString value = line.section(QLatin1Char('='), 1).trimmed();
+            auto unquoted = [&value] {
+                return value.size() >= 2 && (value.front() == QLatin1Char('"') || value.front() == QLatin1Char('\'')) ? value.mid(1, value.size() - 2)
+                                                                                                                        : value;
             };
             if (line.startsWith(QLatin1String("filename")))
-                fileName = value();
+                fileName = unquoted();
             else if (line.startsWith(QLatin1String("url")))
-                url = value();
+                url = unquoted();
+            else if (line.startsWith(QLatin1String("file-id")))
+                curseFile = value.toLongLong();
         }
-        if (fileName == name && !url.isEmpty())
-            return url;
+        if (fileName != name)
+            continue;
+        if (url.isEmpty() && curseFile > 0)
+            url = QStringLiteral("https://mediafilez.forgecdn.net/files/%1/%2/%3")
+                      .arg(curseFile / 1000)
+                      .arg(curseFile % 1000)
+                      .arg(QString::fromLatin1(QUrl::toPercentEncoding(fileName)));
+        return url;
     }
     return {};
 }
