@@ -223,7 +223,8 @@ Item {
                 x: details.labelWidth
                 width: parent.width - x
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !details.loading && !details.canPickCape
+                // An account with no capes has its own line above, so this one keeps quiet for it.
+                visible: !details.loading && (!Wardrobe.signedIn || details.skin === null)
                 text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick a cape for it.")
                 role: "small"
                 color: Theme.textDim
