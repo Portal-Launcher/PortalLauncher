@@ -660,8 +660,8 @@ T.Popup {
                     x: 20
                     y: 8
                     text: row.modelData.section
-                    role: "meta"
-                    color: Theme.textDim
+                    role: "group"
+                    color: Theme.textMuted
                 }
 
                 Rectangle {

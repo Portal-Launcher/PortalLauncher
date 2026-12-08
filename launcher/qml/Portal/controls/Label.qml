@@ -6,7 +6,7 @@ import "LabelRoles.js" as Roles
 Text {
     id: label
 
-    // hero, display, heading, title, body, strong, small, caption, meta
+    // hero, display, heading, title, body, strong, small, caption, group, meta
     property string role: "body"
     property bool tabular: false
 

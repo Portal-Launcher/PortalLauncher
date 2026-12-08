@@ -308,8 +308,8 @@ Dialog {
 
         Label {
             text: qsTr("What stays")
-            role: "meta"
-            color: Theme.textDim
+            role: "group"
+            color: Theme.textMuted
         }
         Repeater {
             model: dialog.plan ? dialog.plan.keeps : []

@@ -150,9 +150,10 @@ Dialog {
                 Label {
                     width: parent.width
                     visible: row.modelData.likely
-                    text: qsTr("Your account brought this one into Portal")
-                    role: "meta"
-                    color: Theme.textDim
+                    // Why this one came ticked.
+                    text: qsTr("Saved to Portal's skins folder by an account")
+                    role: "small"
+                    color: Theme.accentText
                     elide: Text.ElideRight
                 }
             }

@@ -42,8 +42,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 28 - (pill.visible ? pill.width + 8 : 0)
                 text: section.title
-                role: "meta"
-                color: head.hovered || head.visualFocus ? Theme.text : Theme.textDim
+                role: "group"
+                color: head.hovered || head.visualFocus ? Theme.text : Theme.textMuted
             }
             Rectangle {
                 id: pill
