@@ -52,21 +52,26 @@ QString cleanKey(const QString& path)
     return QDir::cleanPath(QDir::fromNativeSeparators(path)).toLower();
 }
 
-// Processor and disk both drop to background for this thread while the guard lives.
+// The thread gives way to everything else on the processor while the guard lives. Windows' own
+// background mode was tried first: it also puts reads at the very back of the disk queue, and with
+// a build writing in the background a pass stood still for minutes. The disk is shared by taking
+// turns instead: a pass stops while a game runs (Options::yield).
 class Background {
    public:
     explicit Background(bool on) : m_on(on)
     {
 #ifdef Q_OS_WIN
-        if (m_on)
-            m_on = SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) != 0;
+        if (m_on) {
+            m_was = GetThreadPriority(GetCurrentThread());
+            m_on = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) != 0;
+        }
 #endif
     }
     ~Background()
     {
 #ifdef Q_OS_WIN
         if (m_on)
-            SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
+            SetThreadPriority(GetCurrentThread(), m_was);
 #endif
     }
     Background(const Background&) = delete;
@@ -74,6 +79,7 @@ class Background {
 
    private:
     bool m_on;
+    int m_was = 0;
 };
 
 bool stopped(const std::atomic_bool* stop)
@@ -362,6 +368,11 @@ Report takeIn(const QList<Instance>& instances, const Options& options)
         for (const QString& path : files) {
             if (stopped(options.stop)) {
                 report.stopped = true;
+                break;
+            }
+            if (options.yield && options.yield()) {
+                report.stopped = true;
+                report.yielded = true;
                 break;
             }
             // The game may have been started meanwhile: its jars are open and stay as they are.

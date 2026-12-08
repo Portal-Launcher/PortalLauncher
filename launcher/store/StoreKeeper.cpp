@@ -141,19 +141,39 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
             return;
         queue(id);
     });
+    // The list loads row by row and says so as a model; a copy, an import or a delete says it in
+    // either way. Many of those in a row are one change.
+    m_libraryTimer.setSingleShot(true);
+    m_libraryTimer.setInterval(200);
+    connect(&m_libraryTimer, &QTimer::timeout, this, &StoreKeeper::libraryChanged);
     if (instances) {
-        connect(instances, &InstanceList::instancesChanged, this, [this] {
-            const QSet<QString> before(m_folderOwner.cbegin(), m_folderOwner.cend());
-            watchInstances();
-            // Anything new to the library (an import, a copy, one brought back from the bin) is looked at.
-            for (const QString& id : std::as_const(m_folderOwner)) {
-                if (!before.contains(id))
-                    queue(id);
-            }
-            // One that left may have taken the last name of a stored file with it.
-            sweepSoon();
-        });
+        auto changed = [this] { m_libraryTimer.start(); };
+        connect(instances, &InstanceList::instancesChanged, this, changed);
+        connect(instances, &QAbstractItemModel::rowsInserted, this, changed);
+        connect(instances, &QAbstractItemModel::rowsRemoved, this, changed);
+        connect(instances, &QAbstractItemModel::modelReset, this, changed);
     }
+}
+
+void StoreKeeper::libraryChanged()
+{
+    watchInstances();
+    QSet<QString> now;
+    for (const auto& instance : instancesFor({}))
+        now.insert(instance.id);
+    // Anything new to the library (an import, a copy, one brought back from the bin) is looked at.
+    for (const QString& id : std::as_const(now)) {
+        if (!m_seen.contains(id))
+            queue(id);
+    }
+    // One that left may have taken the last name of a stored file with it.
+    for (const QString& id : std::as_const(m_seen)) {
+        if (!now.contains(id)) {
+            sweepSoon();
+            break;
+        }
+    }
+    m_seen = now;
 }
 
 StoreKeeper::~StoreKeeper()
@@ -181,6 +201,9 @@ int StoreKeeper::alsoIn(const QString& path) const
 void StoreKeeper::start(int delayMs)
 {
     watchInstances();
+    // The first pass goes over all of these; only what comes after is new.
+    for (const auto& instance : instancesFor({}))
+        m_seen.insert(instance.id);
     m_firstTimer.start(std::max(0, delayMs));
     m_hourly.start();
 }
@@ -202,16 +225,23 @@ void StoreKeeper::watchInstances()
             const QString id = instance->id();
             connect(instance, &QObject::destroyed, this, [this, instance] { m_connected.remove(instance); });
             connect(instance, &BaseInstance::runningStatusChanged, this, [this, id](bool running) {
+                bool noneLeft = false;
                 {
                     QMutexLocker locker(&m_running->mutex);
                     if (running)
                         m_running->ids.insert(id);
                     else
                         m_running->ids.remove(id);
+                    noneLeft = m_running->ids.isEmpty();
                 }
-                // Skipped while it ran; its turn now.
-                if (!running)
-                    queue(id);
+                if (running)
+                    return;
+                // Skipped while it ran; its turn now. A pass that stopped for the game carries on.
+                if (m_yielded && noneLeft) {
+                    m_yielded = false;
+                    m_pendingAll = true;
+                }
+                queue(id);
             });
             if (instance->isRunning()) {
                 QMutexLocker locker(&m_running->mutex);
@@ -328,6 +358,10 @@ void StoreKeeper::runPass()
             QMutexLocker locker(&running->mutex);
             return running->ids.contains(id);
         };
+        options.yield = [running] {
+            QMutexLocker locker(&running->mutex);
+            return !running->ids.isEmpty();
+        };
         options.progress = [self](const StoreTakeIn::Progress& progress) {
             const double fraction = progress.total > 0 ? static_cast<double>(progress.done) / progress.total : 1.0;
             QMetaObject::invokeMethod(
@@ -386,6 +420,8 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
         m_report = report;
         m_reported = true;
         // A game that was running is looked at again when it closes (see watchInstances).
+        if (report.yielded)
+            m_yielded = true;
     }
     if (!m_stop->load()) {
         m_usage = usage;

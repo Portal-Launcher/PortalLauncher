@@ -396,6 +396,27 @@ class StoreShareTest : public QObject {
         QCOMPARE(links(mods("Idle") + "/m.jar"), 2u);
     }
 
+    // A game starting while a pass is under way: the pass stops at the next file and leaves the
+    // disk to the game, and the next one carries on where it stopped.
+    void aGameStartingPausesThePass()
+    {
+        for (int i = 0; i < 6; i++) {
+            write(mods("A") + QStringLiteral("/m%1.jar").arg(i), QByteArray(500 + i, 'a' + i));
+            write(mods("B") + QStringLiteral("/m%1.jar").arg(i), QByteArray(500 + i, 'a' + i));
+        }
+        int asked = 0;
+        StoreTakeIn::Options options;
+        options.yield = [&asked] { return ++asked > 4; };
+        const auto first = StoreTakeIn::takeIn({ instance("A"), instance("B") }, options);
+        QVERIFY(first.yielded);
+        QCOMPARE(first.added, 4);
+        const auto second = StoreTakeIn::takeIn({ instance("A"), instance("B") }, {});
+        QVERIFY(!second.stopped);
+        QCOMPARE(second.shared, 4);
+        QCOMPARE(second.added + second.linked, 8);
+        QVERIFY(key(mods("A") + "/m5.jar") == key(mods("B") + "/m5.jar"));
+    }
+
     // A file held open the way a running game or a virus scanner holds it: left as it is, no swap
     // name left behind, and taken in once it is let go.
     void aFileHeldOpenWaitsItsTurn()

@@ -675,6 +675,7 @@ QVariantMap Storage::sharing() const
     }
     out.insert("apart", apart);
     out.insert("waitingOnGames", waiting);
+    out.insert("paused", m_keeper->hasReport() && m_keeper->lastReport().yielded && !m_library->running().isEmpty());
     return out;
 }
 

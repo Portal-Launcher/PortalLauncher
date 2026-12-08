@@ -73,6 +73,7 @@ class StoreKeeper : public QObject {
     };
 
     void watchInstances();
+    void libraryChanged();
     void runPass();
     void finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QSet<QString>& ids);
     QList<StoreTakeIn::Instance> instancesFor(const QSet<QString>& ids) const;
@@ -89,10 +90,14 @@ class StoreKeeper : public QObject {
     QTimer m_queueTimer;
     QTimer m_sweepTimer;
     QTimer m_hourly;
+    QTimer m_libraryTimer;
+    QSet<QString> m_seen;  // instance ids the library had at the last look
     QSet<QString> m_pending;
     bool m_pendingAll = false;
     bool m_sweepPending = false;
     bool m_busy = false;
+    // The last pass stopped to leave the disk to a game; it carries on once no game runs.
+    bool m_yielded = false;
     QSet<QString> m_inPass;
     QHash<QString, qint64> m_quietUntil;
 

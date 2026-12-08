@@ -89,6 +89,7 @@ struct Report {
     int leftovers = 0;  // half done swaps cleaned up from an earlier pass
     int hashed = 0;     // files read to learn their hash this time
     bool stopped = false;
+    bool yielded = false;  // stopped to leave the disk to a game
     qint64 ms = 0;
 };
 
@@ -96,10 +97,13 @@ struct Options {
     const std::atomic_bool* stop = nullptr;
     // Asked before each instance and every so often inside one, from the worker thread.
     std::function<bool(const QString& instanceId)> running;
+    // Asked before each file: true while any game runs, so the pass stops and leaves the disk to
+    // it. What was done stays done, and the next pass carries on from there.
+    std::function<bool()> yield;
     std::function<void(const Progress&)> progress;
     // Empty: store.journal in the main store.
     QString journal;
-    // Lower the thread's processor and disk priority while it works.
+    // Let everything else on the processor go first.
     bool background = true;
 };
 
