@@ -266,6 +266,24 @@ FocusScope {
         view.filter = "updates"
     }
 
+    // Every newer version in one view, the one for `key` in hand.
+    function reviewUpdates(key) {
+        review.openFor(key)
+    }
+
+    function showRun() {
+        runView.job = Qt.binding(() => updates.job)
+        runView.open()
+    }
+
+    // The pack decides its own mods' versions; its update is Discover's, on the pack's own page.
+    function updatePack() {
+        if (App.pages.indexOf("discover") >= 0 && packNotes.projectKey.length > 0)
+            tab.host.navigate("discover", { projectId: packNotes.projectKey, type: "modpack", projectTab: "versions", packInstanceId: tab.inst.instanceId })
+        else
+            App.openLegacy("updatePack", tab.inst.instanceId)
+    }
+
     // Typing with the list in hand starts a search: no need to find the field first.
     function typeAhead(event) {
         if (event.text.length !== 1 || event.text.charCodeAt(0) <= 32 || event.text.charCodeAt(0) === 127 || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)))
@@ -300,6 +318,9 @@ FocusScope {
             compact: compact,
             originKnown: content.originKnown,
             orderKnown: content.orderKnown,
+            updates: { mode: updates.mode, count: content.updateCount, held: content.heldCount, backend: updates.state.count, state: updates.state.state,
+                       job: updates.job ? { phase: updates.job.phase, done: updates.job.doneFiles, failed: updates.job.failedFiles, files: updates.job.files.map(f => f.title + ":" + f.state + (f.problem ? ":" + f.problem : "")) } : null,
+                       review: review.visible ? { rows: review.rows.length, chosen: review.chosenKeys.length } : null },
             open: open ? { name: open.name, state: open.state, source: open.source, origin: open.origin, side: open.side, needs: open.needsCount, neededBy: open.neededByCount,
                            elsewhere: open.elsewhere, description: open.description, order: open.order, inUse: open.inUse } : null,
             first: first ? { name: first.name, author: first.author, version: first.version, enabled: first.enabled, fileName: first.fileName } : null
@@ -363,6 +384,33 @@ FocusScope {
             const held = c.name ? content.find(c.name) : view.itemAt(c.index || 0)
             if (held)
                 content.unpin([held])
+        } else if (c.what === "updates") {
+            // Straight to the backend, for states a script cannot reach by clicking.
+            Updates.lab(c.args || {})
+        } else if (c.what === "review") {
+            const one = c.name ? content.find(c.name) : null
+            reviewUpdates(one ? content.updateKey(one) : "")
+        } else if (c.what === "closeReview") {
+            review.close()
+        } else if (c.what === "reviewKey") {
+            if (c.key === "space" && review.current)
+                review.toggle(review.current.key)
+            else if (c.key === "down")
+                review.cursor = Math.min(review.rows.length - 1, review.cursor + 1)
+        } else if (c.what === "run") {
+            showRun()
+        } else if (c.what === "closeRun") {
+            runView.close()
+        } else if (c.what === "hold") {
+            const one = content.find(c.name)
+            if (one)
+                content.hold([one], c.reason || "")
+        } else if (c.what === "skip") {
+            const one = content.find(c.name)
+            if (one)
+                content.skipVersion(one)
+        } else if (c.what === "updateNamed") {
+            content.update(c.names.map(n => content.find(n)).filter(x => x))
         }
     }
 
@@ -779,15 +827,6 @@ FocusScope {
                 }
             }
             Button {
-                objectName: "checkAllModUpdates"
-                visible: view.kind === "mod"
-                enabled: !tab.content.checking && !tab.content.loading && !tab.content.updating
-                iconName: "refresh-cw"
-                text: tab.width > 1100 ? (tab.content.checking ? qsTr("Checking...") : qsTr("Check updates")) : ""
-                tip: tab.content.checking ? qsTr("Checking all mods for updates") : qsTr("Check every mod for compatible updates")
-                onClicked: tab.content.check()
-            }
-            Button {
                 id: loadoutButton
                 objectName: "contentLoadout"
                 visible: view.kind === "mod"
@@ -1015,13 +1054,60 @@ FocusScope {
         }
     }
 
-    // Updates that are waiting: what a check found, the way to look at it, and the way to take all of it.
-    // It belongs to the toolbar, so it stays put while the list scrolls.
+    // Where updates stand for this instance, always in the same place above the mods: what is
+    // waiting, when it was looked for, a look that is under way or could not be made and why,
+    // a run going on, or one that stopped when Portal closed. It belongs to the toolbar and
+    // stays put while the list scrolls.
     Item {
         id: updates
 
-        readonly property bool shown: view.kind === "mod" && !tab.content.loading && (tab.content.updateCount > 0 || tab.content.updating)
+        readonly property string instanceId: tab.inst ? tab.inst.instanceId : ""
+        readonly property var state: {
+            const r = Updates.revision
+            return instanceId.length > 0 ? Updates.stateFor(instanceId) : ({})
+        }
+        readonly property var job: {
+            const r = Updates.revision
+            return instanceId.length > 0 ? Updates.lastRun(instanceId) : null
+        }
+        readonly property bool live: job !== null && (job.phase === "working" || job.phase === "queued" || job.phase === "blocked")
+        readonly property bool failedRun: job !== null && job.phase === "failed"
+        readonly property bool pack: (state.packUpdate || "").length > 0
+        readonly property string mode: {
+            if (live)
+                return "running"
+            if (state.unfinished)
+                return "unfinished"
+            if (failedRun)
+                return "failedRun"
+            if (pack)
+                return "pack"
+            if (state.state === "checking")
+                return "checking"
+            if ((state.state === "failed" || state.state === "waiting") && (state.count || 0) === 0)
+                return "failed"
+            if ((state.count || 0) > 0)
+                return "waiting"
+            if (state.state === "ready")
+                return "current"
+            return "unknown"
+        }
+        readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null
         readonly property bool reviewing: view.filter === "updates"
+        readonly property color tone: mode === "failed" || mode === "failedRun" ? Theme.danger : mode === "current" ? Theme.positive : mode === "unfinished" ? Theme.warning : tab.host.tint
+
+        // "looked 4 minutes ago", "looked just now": always inside a sentence.
+        function when(ms) {
+            return ms > 0 ? Format.ago(ms).toLowerCase() : ""
+        }
+
+        function sizeText(bytes) {
+            if (!bytes || bytes <= 0)
+                return "0 KB"
+            if (bytes < 1024 * 1024)
+                return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
+            return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(1))
+        }
 
         objectName: "updatesStrip"
         visible: shown
@@ -1030,73 +1116,273 @@ FocusScope {
         width: tab.host.usable
         height: 44
 
+        Accessible.role: Accessible.StatusBar
+        Accessible.name: headline.text + ". " + detailLine.text
+
         Rectangle {
             anchors.fill: parent
             radius: Theme.radius
-            color: Theme.alpha(tab.host.tint, Theme.dark ? 0.1 : 0.08)
+            color: updates.mode === "current" || updates.mode === "unknown" ? Theme.raised : Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
+            border.width: updates.mode === "current" || updates.mode === "unknown" ? 1 : 0
+            border.color: Theme.line
+        }
+        // A run's progress along the foot of the strip.
+        Rectangle {
+            visible: updates.mode === "running" && updates.job !== null && updates.job.total > 0
+            x: 8
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 2
+            width: (parent.width - 16) * (updates.job ? updates.job.progress : 0)
+            height: 2
+            radius: 1
+            color: tab.host.tint
         }
         Row {
             x: 12
             anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 24 - buttons.width
             spacing: 10
 
-            Loader {
+            Item {
+                width: 16
+                height: 16
                 anchors.verticalCenter: parent.verticalCenter
-                active: tab.content.updating
-                visible: active
-                sourceComponent: Spinner {
-                    size: 14
+
+                Loader {
+                    anchors.centerIn: parent
+                    active: updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0 || updates.mode === "checking"
+                    sourceComponent: Spinner {
+                        size: 14
+                    }
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    visible: !(updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0) && updates.mode !== "checking"
+                    size: 15
+                    color: updates.tone
+                    name: updates.mode === "current" ? "circle-check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
+                        : updates.mode === "failedRun" ? "circle-alert" : updates.mode === "unfinished" ? "history" : updates.mode === "pack" ? "package"
+                        : updates.mode === "running" ? (updates.job && updates.job.paused ? "circle-pause" : "clock") : updates.mode === "unknown" ? "refresh-cw" : "arrow-up"
                 }
             }
-            Icon {
-                visible: !tab.content.updating
-                anchors.verticalCenter: parent.verticalCenter
-                name: "arrow-up"
-                size: 15
-                color: tab.host.tint
-            }
             Label {
+                id: headline
                 anchors.verticalCenter: parent.verticalCenter
                 role: "strong"
-                text: tab.content.updating ? qsTr("Installing updates")
-                                           : Format.count(tab.content.updateCount, qsTr("1 mod has a newer version"), qsTr("%1 mods have a newer version"))
+                text: {
+                    const s = updates.state
+                    const j = updates.job
+                    // The job can leave the queue a moment before the mode hears of it.
+                    if (!j && (updates.mode === "running" || updates.mode === "failedRun"))
+                        return ""
+                    switch (updates.mode) {
+                    case "running":
+                        if (j.waitingFor === "game")
+                            return qsTr("Ready, waiting for the game to close")
+                        if (j.phase === "blocked")
+                            return qsTr("Waiting for a file from your browser")
+                        if (j.paused)
+                            return qsTr("Updates paused")
+                        if (j.files.some(f => f.state === "placing"))
+                            return Format.count(j.files.length, qsTr("Putting 1 file in place"), qsTr("Putting %1 files in place"))
+                        {
+                            const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
+                            return qsTr("Getting %1 of %2").arg(Math.min(j.files.length, ready + 1)).arg(j.files.length)
+                        }
+                    case "unfinished": return Format.count(s.unfinished.count, qsTr("1 update did not finish"), qsTr("%1 updates did not finish"))
+                    case "failedRun": return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
+                    case "pack": return qsTr("%1 %2 is out").arg(s.packName || qsTr("The pack")).arg(s.packUpdate)
+                    case "checking": return qsTr("Looking for updates")
+                    case "failed": return qsTr("Could not look for updates")
+                    case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
+                    case "current": return qsTr("Everything is up to date")
+                    }
+                    return qsTr("Not looked for updates yet")
+                }
             }
             Label {
+                id: detailLine
                 anchors.verticalCenter: parent.verticalCenter
-                visible: tab.width > 980
-                width: Math.min(implicitWidth, updates.width - 560)
+                width: Math.max(0, parent.width - headline.implicitWidth - 36)
+                visible: tab.width > 900 && text.length > 0
                 role: "small"
+                tabular: true
                 color: Theme.textMuted
-                text: tab.content.updating ? qsTr("The old files are kept, so this can be undone.")
-                    : updates.reviewing ? qsTr("Open a row to read what its update changes.")
-                    : tab.content.heldCount > 0 ? Format.count(tab.content.heldCount, qsTr("1 more is held back by a pin."), qsTr("%1 more are held back by pins."))
-                    : qsTr("The old files are kept, so an update can be undone.")
+                text: {
+                    const s = updates.state
+                    const j = updates.job
+                    // The job can leave the queue a moment before the mode hears of it.
+                    if (!j && (updates.mode === "running" || updates.mode === "failedRun"))
+                        return ""
+                    switch (updates.mode) {
+                    case "running": {
+                        if (j.waitingFor === "game")
+                            return qsTr("Fetched and checked. Nothing in the instance is touched until it closes.")
+                        if (j.phase === "blocked" || j.paused)
+                            return j.stage
+                        const bits = [qsTr("%1 of %2").arg(updates.sizeText(j.received)).arg(updates.sizeText(j.total))]
+                        if (j.speed > 1)
+                            bits.push(qsTr("%1/s").arg(updates.sizeText(j.speed)))
+                        if (j.secondsLeft >= 0)
+                            bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
+                        return bits.join("  /  ")
+                    }
+                    case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
+                    case "failedRun": return j.error + "."
+                    case "pack": return (s.count || 0) > 0 ? Format.count(s.count, qsTr("The pack sets its mods' versions, so it comes first. 1 more update is for a mod you added."), qsTr("The pack sets its mods' versions, so it comes first. %1 more are for mods you added."))
+                                                           : qsTr("The pack sets its mods' versions; its update brings them along.")
+                    case "checking": return s.tracked > 0 ? Format.count(s.tracked, qsTr("Asking about 1 file"), qsTr("Asking about %1 files")) : ""
+                    case "failed": {
+                        const again = s.retryAt > Date.now() ? qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
+                        return (s.problemText + " " + again).trim()
+                    }
+                    case "waiting": {
+                        const bits = []
+                        if (s.held > 0)
+                            bits.push(Format.count(s.held, qsTr("1 more held"), qsTr("%1 more held")))
+                        if (s.skipped > 0)
+                            bits.push(Format.count(s.skipped, qsTr("1 skipped"), qsTr("%1 skipped")))
+                        const stale = s.state === "failed" || s.state === "waiting"
+                        if (stale)
+                            bits.push(qsTr("as of the last look"))
+                        else if (s.checkedAt > 0)
+                            bits.push(qsTr("looked %1").arg(updates.when(s.checkedAt)))
+                        return bits.join(", ") + (stale ? ". " + s.problemText : "")
+                    }
+                    case "current": {
+                        const bits = []
+                        if (s.checkedAt > 0)
+                            bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
+                        if (s.held > 0)
+                            bits.push(Format.count(s.held, qsTr("1 held at its version."), qsTr("%1 held at their versions.")))
+                        if (s.untracked > 0)
+                            bits.push(Format.count(s.untracked, qsTr("1 file is from neither site and is not looked for."), qsTr("%1 files are from neither site and are not looked for.")))
+                        return bits.join(" ")
+                    }
+                    }
+                    return s.everyHours > 0 ? qsTr("Portal looks on its own every %1 hours.").arg(s.everyHours) : qsTr("Portal only looks when asked.")
+                }
             }
         }
         Row {
+            id: buttons
             anchors.right: parent.right
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
             Button {
-                objectName: "reviewUpdates"
+                objectName: "updatesDetails"
+                visible: updates.mode === "running" || updates.mode === "failedRun"
                 size: "sm"
                 variant: "ghost"
-                visible: !tab.content.updating
-                text: updates.reviewing ? qsTr("Show all mods") : qsTr("Review")
-                onClicked: view.filter = updates.reviewing ? "all" : "updates"
+                iconName: "list-checks"
+                text: qsTr("Details")
+                onClicked: tab.showRun()
             }
             Button {
-                objectName: "updateAllMods"
+                objectName: "updatesPause"
+                visible: updates.mode === "running" && updates.job !== null && updates.job.phase === "working" && updates.job.waitingFor.length === 0
+                size: "sm"
+                variant: "ghost"
+                iconName: updates.job && updates.job.paused ? "play" : "pause"
+                text: updates.job && updates.job.paused ? qsTr("Resume") : qsTr("Pause")
+                onClicked: updates.job.paused ? Updates.resume(updates.job) : Updates.pause(updates.job)
+            }
+            Button {
+                objectName: "updatesRetry"
+                visible: updates.mode === "failedRun" && updates.job !== null && updates.job.files.some(f => f.state === "failed" && f.problem !== "withdrawn")
+                size: "sm"
+                variant: "primary"
+                iconName: "rotate-ccw"
+                text: qsTr("Retry")
+                onClicked: Updates.retryFailed(updates.job)
+            }
+            IconButton {
+                objectName: "updatesDismiss"
+                visible: updates.mode === "failedRun"
+                extent: 28
+                iconSize: 14
+                iconName: "x"
+                tip: qsTr("Dismiss. What went in stays in, and History can undo it.")
+                onClicked: Discover.dismiss(updates.job)
+            }
+            Button {
+                objectName: "updatesDrop"
+                visible: updates.mode === "unfinished"
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Let them go")
+                onClicked: Updates.dropUnfinished(updates.instanceId)
+            }
+            Button {
+                objectName: "updatesFinish"
+                visible: updates.mode === "unfinished"
+                size: "sm"
+                variant: "primary"
+                iconName: "play"
+                text: qsTr("Finish them")
+                onClicked: Updates.finishUnfinished(updates.instanceId)
+            }
+            Button {
+                objectName: "updatesPack"
+                visible: updates.mode === "pack"
                 size: "sm"
                 variant: "primary"
                 iconName: "arrow-up"
-                enabled: !tab.content.updating && tab.content.updateCount > 0
-                text: tab.content.updateCount > 1 ? qsTr("Update all %1").arg(tab.content.updateCount) : qsTr("Update")
+                text: qsTr("Update the pack")
+                onClicked: tab.updatePack()
+            }
+            Button {
+                objectName: "reviewUpdates"
+                visible: updates.mode === "waiting" || (updates.mode === "pack" && (updates.state.count || 0) > 0)
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Review")
+                onClicked: tab.reviewUpdates("")
+            }
+            Button {
+                objectName: "updateAllMods"
+                visible: updates.mode === "waiting"
+                size: "sm"
+                variant: "primary"
+                iconName: "arrow-up"
+                text: updates.state.count > 1 ? qsTr("Update all %1").arg(updates.state.count) : qsTr("Update")
                 onClicked: tab.content.updateAll()
             }
+            Button {
+                objectName: "lookNow"
+                visible: updates.mode === "current" || updates.mode === "failed" || updates.mode === "unknown"
+                enabled: !(updates.mode === "failed" && updates.state.problem === "rateLimited" && updates.state.retryAt > Date.now())
+                size: "sm"
+                variant: updates.mode === "failed" ? "primary" : "ghost"
+                iconName: "refresh-cw"
+                text: updates.mode === "failed" ? qsTr("Try now") : qsTr("Look now")
+                tip: !enabled ? qsTr("The site asked Portal to wait; it tries again by itself.") : ""
+                onClicked: tab.content.check()
+            }
         }
+    }
+
+    InstancePackNotes {
+        id: packNotes
+        instance: tab.inst
+        // Only its project is read here; the notes themselves are the Overview's.
+        active: false
+    }
+
+    InstanceContentUpdates {
+        id: review
+        content: tab.content
+        instance: tab.inst
+        packVersion: updates.state.packUpdate || ""
+        packName: updates.state.packName || ""
+        onPackRequested: tab.updatePack()
+    }
+
+    InstanceContentRun {
+        id: runView
+        instance: tab.inst
     }
 
     // Bulk actions, slides up while anything is selected.
@@ -1256,6 +1542,27 @@ FocusScope {
             text: rowMenu.target ? qsTr("Update to %1").arg(rowMenu.target.updateVersion) : ""
             iconName: "arrow-up"
             onTriggered: tab.content.update(tab.actionItems())
+        }
+        MenuItem {
+            visible: rowMenu.target !== null && rowMenu.target.updateVersion.length > 0 && !rowMenu.many
+            height: visible ? implicitHeight : 0
+            text: qsTr("What the update changes")
+            iconName: "list-checks"
+            onTriggered: tab.reviewUpdates(tab.content.updateKey(rowMenu.target))
+        }
+        MenuItem {
+            visible: rowMenu.target !== null && rowMenu.target.hasUpdate && !rowMenu.many
+            height: visible ? implicitHeight : 0
+            text: rowMenu.target ? qsTr("Skip %1").arg(rowMenu.target.updateVersion) : ""
+            iconName: "skip-forward"
+            onTriggered: tab.content.skipVersion(rowMenu.target)
+        }
+        MenuItem {
+            visible: rowMenu.target !== null && !rowMenu.target.pinned && rowMenu.target.source.length > 0
+            height: visible ? implicitHeight : 0
+            text: rowMenu.target ? qsTr("Hold at %1").arg(rowMenu.target.version) : ""
+            iconName: "pin"
+            onTriggered: tab.content.hold(tab.actionItems(), "")
         }
         MenuItem {
             objectName: "changeVersion"

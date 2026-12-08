@@ -109,6 +109,102 @@ Flickable {
         width: filters.rowWidth
         spacing: 8
 
+        // What an instance already has, left out of the results. It needs an instance to mean anything,
+        // so without one it offers to pick one.
+        Item {
+            visible: filters.host.type !== "modpack" || filters.host.context !== null
+            width: parent.width
+            height: visible ? hideColumn.height + 8 : 0
+
+            Column {
+                id: hideColumn
+                width: parent.width
+                spacing: 6
+
+                Item {
+                    width: parent.width
+                    height: 28
+                    visible: filters.host.context !== null
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - hideSwitch.width - 8
+                        text: qsTr("Hide what it has")
+                        role: "strong"
+                    }
+                    Switch {
+                        id: hideSwitch
+                        objectName: "discoverHideInstalled"
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: filters.host.hideInstalled
+                        onToggled: {
+                            filters.host.setHideInstalled(checked)
+                            checked = Qt.binding(() => filters.host.hideInstalled)
+                        }
+                        Accessible.name: qsTr("Hide what %1 already has").arg(filters.host.context ? filters.host.context.name : "")
+                    }
+                }
+                Label {
+                    visible: filters.host.context !== null
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "small"
+                    color: Theme.textMuted
+                    text: !filters.host.context ? ""
+                        : !filters.host.hideInstalled ? qsTr("Things %1 already has are shown, marked installed.").arg(filters.host.context.name)
+                        : Discover.hiddenCount > 0 ? Format.count(Discover.hiddenCount, qsTr("1 it has is left out so far."), qsTr("%1 it has are left out so far."))
+                        : qsTr("Nothing it has is in these results.")
+                }
+                Label {
+                    visible: filters.host.context === null
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    role: "small"
+                    color: Theme.textMuted
+                    text: qsTr("Pick an instance to browse for, and what it already has can be hidden.")
+                }
+                Button {
+                    id: pickButton
+                    objectName: "discoverPickInstance"
+                    visible: filters.host.context === null
+                    size: "sm"
+                    iconName: "layers"
+                    trailingIconName: "chevron-down"
+                    text: qsTr("Browse for an instance")
+                    onClicked: pickMenu.popup(pickButton, 0, pickButton.height + 6)
+
+                    LazyMenu {
+                        id: pickMenu
+                        prebuild: false
+                        menu: Component {
+                            Menu {
+                                id: picker
+
+                                Instantiator {
+                                    // The ones played lately first; vanilla instances cannot take mods.
+                                    model: Library.all.filter(i => filters.host.type !== "mod" || i.loader !== "Vanilla").sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 12)
+                                    delegate: MenuItem {
+                                        required property var modelData
+                                        text: modelData.name
+                                        onTriggered: filters.host.navigate("discover", { instanceId: modelData.instanceId, type: filters.host.type })
+                                    }
+                                    onObjectAdded: (index, object) => picker.insertItem(index, object)
+                                    onObjectRemoved: (index, object) => picker.removeItem(object)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: Theme.line
+            }
+        }
+
         DiscoverFilterSection {
             host: filters.host
             key: "categories"

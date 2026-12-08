@@ -1,0 +1,420 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "UpdateSwap.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QSaveFile>
+
+#ifdef Q_OS_WIN32
+#include <windows.h>
+#endif
+
+namespace Updates {
+
+namespace {
+
+QString plainName(const QString& name)
+{
+    return name.endsWith(QLatin1String(".disabled")) ? name.chopped(9) : name;
+}
+
+// Each step keeps what it set aside in a folder of its own, so two steps never collide.
+QString keptFor(const Journal& journal, int step)
+{
+    return QDir(journal.keptDir()).filePath(QString::number(step));
+}
+
+#ifdef Q_OS_WIN32
+FileProblem fromWindows(DWORD error)
+{
+    switch (error) {
+        case ERROR_SUCCESS:
+            return FileProblem::None;
+        case ERROR_SHARING_VIOLATION:
+        case ERROR_LOCK_VIOLATION:
+        case ERROR_USER_MAPPED_FILE:
+            return FileProblem::InUse;
+        case ERROR_ACCESS_DENIED:
+        case ERROR_WRITE_PROTECT:
+            return FileProblem::NoPermission;
+        case ERROR_DISK_FULL:
+        case ERROR_HANDLE_DISK_FULL:
+            return FileProblem::DiskFull;
+        case ERROR_FILE_NOT_FOUND:
+        case ERROR_PATH_NOT_FOUND:
+            return FileProblem::Missing;
+        default:
+            return FileProblem::Other;
+    }
+}
+#endif
+
+FileProblem realMove(const QString& from, const QString& to)
+{
+    if (!QFileInfo::exists(from))
+        return FileProblem::Missing;
+    if (QFileInfo::exists(to))
+        return FileProblem::Other;
+    if (!QDir().mkpath(QFileInfo(to).absolutePath()))
+        return FileProblem::NoPermission;
+#ifdef Q_OS_WIN32
+    const std::wstring a = QDir::toNativeSeparators(from).toStdWString();
+    const std::wstring b = QDir::toNativeSeparators(to).toStdWString();
+    if (MoveFileExW(a.c_str(), b.c_str(), MOVEFILE_WRITE_THROUGH))
+        return FileProblem::None;
+    return fromWindows(GetLastError());
+#else
+    QFile file(from);
+    if (file.rename(to))
+        return FileProblem::None;
+    return file.error() == QFileDevice::PermissionsError ? FileProblem::NoPermission : FileProblem::Other;
+#endif
+}
+
+FileProblem realCopy(const QString& from, const QString& to)
+{
+    if (!QFileInfo::exists(from))
+        return FileProblem::Missing;
+    if (!QDir().mkpath(QFileInfo(to).absolutePath()))
+        return FileProblem::NoPermission;
+#ifdef Q_OS_WIN32
+    const std::wstring a = QDir::toNativeSeparators(from).toStdWString();
+    const std::wstring b = QDir::toNativeSeparators(to).toStdWString();
+    if (CopyFileW(a.c_str(), b.c_str(), FALSE))
+        return FileProblem::None;
+    return fromWindows(GetLastError());
+#else
+    QFile::remove(to);
+    QFile file(from);
+    if (file.copy(to))
+        return FileProblem::None;
+    return file.error() == QFileDevice::PermissionsError ? FileProblem::NoPermission : FileProblem::Other;
+#endif
+}
+
+QJsonObject saveStep(const SwapStep& step)
+{
+    return { { "key", step.key },
+             { "title", step.title },
+             { "folder", step.folder },
+             { "indexDir", step.indexDir },
+             { "oldName", step.oldName },
+             { "newName", step.newName },
+             { "staged", step.staged },
+             { "fromVersion", step.fromVersion },
+             { "toVersion", step.toVersion },
+             { "state", step.state },
+             { "problem", step.problem },
+             { "indexBefore", QJsonArray::fromStringList(step.indexBefore) },
+             { "indexAfter", QJsonArray::fromStringList(step.indexAfter) },
+             { "install", step.install } };
+}
+
+QStringList listOf(const QJsonValue& value)
+{
+    QStringList out;
+    for (const QJsonValue& entry : value.toArray())
+        out.append(entry.toString());
+    return out;
+}
+
+SwapStep loadStep(const QJsonObject& object)
+{
+    SwapStep step;
+    step.key = object.value(QStringLiteral("key")).toString();
+    step.title = object.value(QStringLiteral("title")).toString();
+    step.folder = object.value(QStringLiteral("folder")).toString();
+    step.indexDir = object.value(QStringLiteral("indexDir")).toString();
+    step.oldName = object.value(QStringLiteral("oldName")).toString();
+    step.newName = object.value(QStringLiteral("newName")).toString();
+    step.staged = object.value(QStringLiteral("staged")).toString();
+    step.fromVersion = object.value(QStringLiteral("fromVersion")).toString();
+    step.toVersion = object.value(QStringLiteral("toVersion")).toString();
+    step.state = object.value(QStringLiteral("state")).toString();
+    step.problem = object.value(QStringLiteral("problem")).toString();
+    step.indexBefore = listOf(object.value(QStringLiteral("indexBefore")));
+    step.indexAfter = listOf(object.value(QStringLiteral("indexAfter")));
+    step.install = object.value(QStringLiteral("install")).toObject();
+    return step;
+}
+
+// Puts the saved index entries of a step back, and takes away any that name the new file.
+void restoreIndex(const Journal& journal, int at, const SwapStep& step, const FileOps& ops)
+{
+    for (const QString& name : entriesNaming(step.indexDir, plainName(step.newName))) {
+        if (!step.indexBefore.contains(name))
+            ops.remove(QDir(step.indexDir).filePath(name));
+    }
+    for (const QString& name : step.indexBefore) {
+        const QString target = QDir(step.indexDir).filePath(name);
+        ops.remove(target);
+        ops.copy(QDir(journal.indexDir()).filePath(QString::number(at) + QLatin1Char('-') + name), target);
+    }
+}
+
+}  // namespace
+
+QString problemWord(FileProblem problem)
+{
+    switch (problem) {
+        case FileProblem::None:
+            return {};
+        case FileProblem::InUse:
+            return QStringLiteral("inUse");
+        case FileProblem::NoPermission:
+            return QStringLiteral("noPermission");
+        case FileProblem::DiskFull:
+            return QStringLiteral("diskFull");
+        case FileProblem::Missing:
+            return QStringLiteral("missing");
+        case FileProblem::Other:
+            break;
+    }
+    return QStringLiteral("other");
+}
+
+FileProblem problemFromWord(const QString& word)
+{
+    if (word.isEmpty())
+        return FileProblem::None;
+    if (word == QLatin1String("inUse"))
+        return FileProblem::InUse;
+    if (word == QLatin1String("noPermission"))
+        return FileProblem::NoPermission;
+    if (word == QLatin1String("diskFull"))
+        return FileProblem::DiskFull;
+    if (word == QLatin1String("missing"))
+        return FileProblem::Missing;
+    return FileProblem::Other;
+}
+
+QString Journal::keptDir() const
+{
+    return QDir(dir).filePath(QStringLiteral("kept"));
+}
+
+QString Journal::indexDir() const
+{
+    return QDir(dir).filePath(QStringLiteral("index"));
+}
+
+QString Journal::newDir() const
+{
+    return QDir(dir).filePath(QStringLiteral("new"));
+}
+
+bool Journal::save() const
+{
+    QJsonArray list;
+    for (const SwapStep& step : steps)
+        list.append(saveStep(step));
+    const QJsonObject root{ { "formatVersion", 1 },
+                            { "id", id },
+                            { "instanceId", instanceId },
+                            { "started", static_cast<double>(started) },
+                            { "ended", static_cast<double>(ended) },
+                            { "state", state },
+                            { "steps", list } };
+    if (!QDir().mkpath(dir))
+        return false;
+    QSaveFile file(QDir(dir).filePath(QStringLiteral("run.json")));
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    return file.commit();
+}
+
+std::optional<Journal> Journal::load(const QString& dir)
+{
+    QFile file(QDir(dir).filePath(QStringLiteral("run.json")));
+    if (!file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    if (root.value(QStringLiteral("formatVersion")).toInt() != 1)
+        return std::nullopt;
+    Journal journal;
+    journal.dir = dir;
+    journal.id = root.value(QStringLiteral("id")).toString();
+    journal.instanceId = root.value(QStringLiteral("instanceId")).toString();
+    journal.started = static_cast<qint64>(root.value(QStringLiteral("started")).toDouble());
+    journal.ended = static_cast<qint64>(root.value(QStringLiteral("ended")).toDouble());
+    journal.state = root.value(QStringLiteral("state")).toString();
+    for (const QJsonValue& value : root.value(QStringLiteral("steps")).toArray())
+        journal.steps.append(loadStep(value.toObject()));
+    return journal;
+}
+
+int Journal::doneCount() const
+{
+    return static_cast<int>(std::count_if(steps.cbegin(), steps.cend(), [](const SwapStep& step) { return step.finished(); }));
+}
+
+int Journal::unfinishedCount() const
+{
+    return static_cast<int>(std::count_if(steps.cbegin(), steps.cend(), [](const SwapStep& step) {
+        return step.state == QLatin1String("pending") || step.state == QLatin1String("staged") || step.state == QLatin1String("failed");
+    }));
+}
+
+FileOps FileOps::real(std::function<bool(const SwapStep&)> index)
+{
+    FileOps ops;
+    ops.move = realMove;
+    ops.copy = realCopy;
+    ops.remove = [](const QString& path) { return !QFileInfo::exists(path) || QFile::remove(path); };
+    ops.index = std::move(index);
+    return ops;
+}
+
+QStringList entriesNaming(const QString& indexDir, const QString& fileName)
+{
+    static const QRegularExpression line(QStringLiteral("^filename\\s*=\\s*['\"](.*)['\"]\\s*$"), QRegularExpression::MultilineOption);
+    QStringList out;
+    if (fileName.isEmpty())
+        return out;
+    const QDir dir(indexDir);
+    for (const QString& name : dir.entryList({ QStringLiteral("*.pw.toml") }, QDir::Files)) {
+        QFile file(dir.filePath(name));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        if (line.match(QString::fromUtf8(file.readAll())).captured(1) == fileName)
+            out.append(name);
+    }
+    return out;
+}
+
+FileProblem swapOne(Journal& journal, int at, const FileOps& ops)
+{
+    SwapStep& step = journal.steps[at];
+    if (step.state != QLatin1String("staged"))
+        return FileProblem::Other;
+    const QDir folder(step.folder);
+    const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
+    auto fail = [&](FileProblem problem) {
+        step.problem = problemWord(problem);
+        journal.save();
+        return problem;
+    };
+
+    // The old index entries are copied first: copying changes nothing that is in use.
+    step.indexBefore = step.oldName.isEmpty() ? QStringList() : entriesNaming(step.indexDir, plainName(step.oldName));
+    for (const QString& name : std::as_const(step.indexBefore)) {
+        const FileProblem copied = ops.copy(QDir(step.indexDir).filePath(name), QDir(journal.indexDir()).filePath(QString::number(at) + QLatin1Char('-') + name));
+        if (copied != FileProblem::None)
+            return fail(copied);
+    }
+    step.problem.clear();
+    journal.save();
+
+    if (!step.oldName.isEmpty()) {
+        const FileProblem out = ops.move(folder.filePath(step.oldName), kept);
+        if (out != FileProblem::None)
+            return fail(out);
+        step.state = QStringLiteral("out");
+        journal.save();
+    }
+
+    const FileProblem in = ops.move(step.staged, folder.filePath(step.newName));
+    if (in != FileProblem::None) {
+        if (!step.oldName.isEmpty() && ops.move(kept, folder.filePath(step.oldName)) == FileProblem::None)
+            step.state = QStringLiteral("staged");
+        return fail(in);
+    }
+    step.state = QStringLiteral("in");
+    journal.save();
+
+    if (!ops.index(step)) {
+        // Back the way it came: the new file to where it was staged, the old one home, its entries as they were.
+        ops.move(folder.filePath(step.newName), step.staged);
+        if (!step.oldName.isEmpty())
+            ops.move(kept, folder.filePath(step.oldName));
+        restoreIndex(journal, at, step, ops);
+        step.state = QStringLiteral("staged");
+        return fail(FileProblem::Other);
+    }
+    step.indexAfter = entriesNaming(step.indexDir, plainName(step.newName));
+    step.state = QStringLiteral("done");
+    step.problem.clear();
+    journal.save();
+    return FileProblem::None;
+}
+
+int repair(Journal& journal, const FileOps& ops)
+{
+    int fixed = 0;
+    for (int at = 0; at < journal.steps.size(); at++) {
+        SwapStep& step = journal.steps[at];
+        if (step.state != QLatin1String("out") && step.state != QLatin1String("in"))
+            continue;
+        const QDir folder(step.folder);
+        const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
+        if (step.state == QLatin1String("in"))
+            ops.move(folder.filePath(step.newName), step.staged);
+        if (!step.oldName.isEmpty() && !QFileInfo::exists(folder.filePath(step.oldName)))
+            ops.move(kept, folder.filePath(step.oldName));
+        restoreIndex(journal, at, step, ops);
+        step.state = QFileInfo::exists(step.staged) ? QStringLiteral("staged") : QStringLiteral("pending");
+        fixed++;
+    }
+    if (fixed > 0)
+        journal.save();
+    return fixed;
+}
+
+bool undo(Journal& journal, const FileOps& ops, QStringList* problems)
+{
+    bool all = true;
+    for (int at = static_cast<int>(journal.steps.size()) - 1; at >= 0; at--) {
+        SwapStep& step = journal.steps[at];
+        if (!step.finished())
+            continue;
+        const QDir folder(step.folder);
+        const QString kept = QDir(keptFor(journal, at)).filePath(step.oldName);
+        // The new file may have been switched on or off since; it goes whichever way it is now.
+        QString current = step.newName;
+        if (!QFileInfo::exists(folder.filePath(current))) {
+            const QString other = current.endsWith(QLatin1String(".disabled")) ? current.chopped(9) : current + QStringLiteral(".disabled");
+            if (QFileInfo::exists(folder.filePath(other)))
+                current = other;
+        }
+        const QString setAside = QDir(keptFor(journal, at)).filePath(QStringLiteral("undone-") + current);
+        const bool newThere = QFileInfo::exists(folder.filePath(current));
+        if (newThere) {
+            const FileProblem away = ops.move(folder.filePath(current), setAside);
+            if (away != FileProblem::None) {
+                all = false;
+                if (problems)
+                    problems->append(step.title + QLatin1Char(':') + problemWord(away));
+                continue;
+            }
+        }
+        if (!step.oldName.isEmpty()) {
+            const FileProblem back = ops.move(kept, folder.filePath(step.oldName));
+            if (back != FileProblem::None) {
+                if (newThere)
+                    ops.move(setAside, folder.filePath(current));
+                all = false;
+                if (problems)
+                    problems->append(step.title + QLatin1Char(':') + problemWord(back));
+                continue;
+            }
+        }
+        for (const QString& name : std::as_const(step.indexAfter)) {
+            if (!step.indexBefore.contains(name))
+                ops.remove(QDir(step.indexDir).filePath(name));
+        }
+        restoreIndex(journal, at, step, ops);
+        step.state = QStringLiteral("undone");
+        journal.save();
+    }
+    if (all)
+        journal.state = QStringLiteral("undone");
+    journal.save();
+    return all;
+}
+
+}  // namespace Updates

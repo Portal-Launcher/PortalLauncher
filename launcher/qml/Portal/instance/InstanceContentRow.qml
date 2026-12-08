@@ -316,7 +316,14 @@ Item {
                     iconName: "pin"
                     lifted: row.hot || row.expanded
                     text: ""
-                    tip: qsTr("Pinned. Update all skips it.")
+                    // Why it is held, in the words of whoever held it, when they gave a reason.
+                    tip: {
+                        if (!row.item || !row.item.pinned || !row.content || !row.content.instance)
+                            return ""
+                        const r = Updates.revision
+                        const o = Updates.offer(row.content.instance.instanceId, row.content.updateKey(row.item))
+                        return o.heldReason ? qsTr("Held: %1").arg(o.heldReason) : qsTr("Held at this version. Update all leaves it as it is.")
+                    }
                 }
             }
         }

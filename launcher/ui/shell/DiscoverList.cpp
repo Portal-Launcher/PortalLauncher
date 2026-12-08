@@ -46,4 +46,30 @@ void DiscoverList::replace(int row, const QVariantMap& hit)
     emit dataChanged(at, at, { HitRole });
 }
 
+int DiscoverList::rowOf(const QString& id) const
+{
+    for (qsizetype i = 0; i < m_rows.size(); i++) {
+        if (m_rows.at(i).value(QStringLiteral("id")).toString() == id)
+            return static_cast<int>(i);
+    }
+    return -1;
+}
+
+int DiscoverList::removeWhere(const std::function<bool(const QVariantMap&)>& drop)
+{
+    int gone = 0;
+    // From the back, one row at a time, so the rows that stay keep their delegates.
+    for (qsizetype i = m_rows.size() - 1; i >= 0; i--) {
+        if (!drop(m_rows.at(i)))
+            continue;
+        beginRemoveRows(QModelIndex(), static_cast<int>(i), static_cast<int>(i));
+        m_rows.removeAt(i);
+        endRemoveRows();
+        gone++;
+    }
+    if (gone > 0)
+        emit countChanged();
+    return gone;
+}
+
 }  // namespace Portal

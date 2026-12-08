@@ -31,7 +31,12 @@ FocusScope {
         // Nothing starts until somebody signs in, so that comes first of all.
         const block = Library.playBlock
         const signIn = block && block.word !== undefined && block.word.length > 0 ? [{ itemId: "account", kind: "account", block: block }] : []
-        const own = signIn.concat(Feed.attention)
+        // Mod updates come from the updates backend, the same numbers the library and the bell show.
+        const r = Updates.revision
+        const waiting = Updates.waiting.filter(w => w.count > 0)
+        const mods = waiting.length === 0 ? [] : [{ itemId: "updates", kind: "updates", updates: waiting.reduce((n, w) => n + w.count, 0), instances: waiting.length,
+                                                    ids: waiting.map(w => w.instanceId), names: listNames(waiting.map(w => w.name)) }]
+        const own = signIn.concat(Feed.attention, mods)
         if (!friendsOn)
             return own
         const listed = own.map(i => i.itemId)
@@ -93,9 +98,6 @@ FocusScope {
             } else if (item.kind === "update" && packs.length > 2) {
                 if (item === packs[0])
                     out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
-            } else if (item.kind === "updates") {
-                const stale = Library.updates.slice().sort((a, b) => b.updateCount - a.updateCount)
-                out.push({ itemId: item.itemId, kind: "updates", updates: item.updates, instances: item.instances, names: listNames(stale.map(i => i.name)) })
             } else {
                 out.push(item)
             }
@@ -164,7 +166,9 @@ FocusScope {
             page.navigate("library", {})
             break
         case "updates":
-            Feed.updateAll()
+            // One run per instance, each in the queue and each one step in its History.
+            for (const id of item.ids)
+                Updates.start(id, [])
             break
         case "disk":
             if (settingsOn)

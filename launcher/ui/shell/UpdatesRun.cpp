@@ -1,0 +1,921 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "UpdatesRun.h"
+
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QLocale>
+#include <QStorageInfo>
+#include <QtConcurrentRun>
+
+#include "Application.h"
+#include "DiscoverBackend.h"
+#include "DiscoverJob.h"
+#include "InstanceItem.h"
+#include "ShellLibrary.h"
+#include "UpdatesBackend.h"
+#include "discover/DiscoverInstall.h"
+#include "discover/DiscoverParse.h"
+#include "modplatform/helpers/HashUtils.h"
+#include "net/ApiDownload.h"
+#include "net/ChecksumValidator.h"
+#include "net/ContentCache.h"
+#include "settings/SettingsObject.h"
+
+namespace Portal {
+
+namespace {
+
+Updates::Build buildOf(const Updates::SwapStep& step)
+{
+    const QJsonObject raw = step.install.value(QStringLiteral("raw")).toObject();
+    return step.install.value(QStringLiteral("site")).toString() == QLatin1String("curseforge") ? Updates::flameBuild(raw) : Updates::modrinthBuild(raw);
+}
+
+// Writes the index entry for a step's new file: the same entry an install from Discover writes.
+bool writeIndex(const Updates::SwapStep& step)
+{
+    const QJsonObject install = step.install;
+    const QJsonObject raw = install.value(QStringLiteral("raw")).toObject();
+    const bool flame = install.value(QStringLiteral("site")).toString() == QLatin1String("curseforge");
+    Discovery::InstallStep out;
+    out.pack.provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
+    out.pack.addonId = install.value(QStringLiteral("addonId")).toString();
+    out.pack.name = install.value(QStringLiteral("name")).toString();
+    out.pack.slug = install.value(QStringLiteral("slug")).toString();
+    out.version = flame ? Discovery::curseforgeVersion(raw).indexed : Discovery::modrinthVersion(raw).indexed;
+    if (out.version.fileName.isEmpty())
+        return false;
+    out.folder = step.folder;
+    out.indexDir = step.indexDir;
+    out.title = step.title;
+    out.previousFile = step.oldName.endsWith(QLatin1String(".disabled")) ? step.oldName.chopped(9) : step.oldName;
+    out.packOrigin = install.value(QStringLiteral("origin")).toString();
+    out.userUpdated = !step.oldName.isEmpty();
+    Discovery::writeIndexEntry(out);
+    const QString plain = step.newName.endsWith(QLatin1String(".disabled")) ? step.newName.chopped(9) : step.newName;
+    return !Updates::entriesNaming(step.indexDir, plain).isEmpty();
+}
+
+// What went wrong in a few words that can follow a mod's name: "Krypton: it arrived damaged".
+QString clauseFor(const QString& problem)
+{
+    if (problem == QLatin1String("offline"))
+        return UpdateRun::tr("no connection");
+    if (problem == QLatin1String("rateLimited"))
+        return UpdateRun::tr("the site asked to slow down");
+    if (problem == QLatin1String("server"))
+        return UpdateRun::tr("the site is having trouble");
+    if (problem == QLatin1String("hashMismatch"))
+        return UpdateRun::tr("it arrived damaged");
+    if (problem == QLatin1String("diskFull"))
+        return UpdateRun::tr("the disk is full");
+    if (problem == QLatin1String("inUse"))
+        return UpdateRun::tr("another program has it open");
+    if (problem == QLatin1String("withdrawn"))
+        return UpdateRun::tr("its author took that version down");
+    if (problem == QLatin1String("browser"))
+        return UpdateRun::tr("it only downloads in a browser");
+    if (problem == QLatin1String("noPermission"))
+        return UpdateRun::tr("Portal may not write to the folder");
+    if (problem == QLatin1String("missing"))
+        return UpdateRun::tr("the old file is gone");
+    return UpdateRun::tr("it could not be put in place");
+}
+
+}  // namespace
+
+UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::Journal journal, QObject* parent)
+    : QObject(parent), m_owner(owner), m_instanceId(instanceId), m_journal(std::move(journal))
+{
+    for (const Updates::SwapStep& step : std::as_const(m_journal.steps)) {
+        Item item;
+        item.key = step.key;
+        item.size = buildOf(step).size;
+        item.state = step.finished() ? QStringLiteral("done") : QFileInfo::exists(step.staged) && step.state == QLatin1String("staged") ? QStringLiteral("staged")
+                                                                                                                                         : QStringLiteral("queued");
+        if (item.state == QLatin1String("staged"))
+            item.received = item.size;
+        m_items.append(item);
+    }
+    m_sampler.setInterval(500);
+    connect(&m_sampler, &QTimer::timeout, this, &UpdateRun::sample);
+    m_retryTimer.setInterval(1000);
+    connect(&m_retryTimer, &QTimer::timeout, this, [this] {
+        bool any = false;
+        for (int at = 0; at < m_items.size(); at++) {
+            Item& item = m_items[at];
+            if (item.retryIn <= 0)
+                continue;
+            any = true;
+            if (--item.retryIn == 0 && item.state == QLatin1String("failed")) {
+                item.state = QStringLiteral("queued");
+                item.problem.clear();
+            }
+        }
+        if (!any)
+            m_retryTimer.stop();
+        publish();
+        pump();
+    });
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(1000);
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { m_journal.save(); });
+    m_downloadsTimer.setInterval(2000);
+    connect(&m_downloadsTimer, &QTimer::timeout, this, [this] {
+        if (Discover* discover = Discover::active())
+            offerDownloads(discover->downloadsFolder());
+    });
+}
+
+UpdateRun::~UpdateRun()
+{
+    for (Item& item : m_items)
+        stopNet(item);
+}
+
+void UpdateRun::setJob(DiscoverJob* job)
+{
+    m_job = job;
+    publish();
+}
+
+QStringList UpdateRun::unfinishedKeys() const
+{
+    QStringList out;
+    for (int at = 0; at < m_items.size(); at++) {
+        if (m_items.at(at).state != QLatin1String("done"))
+            out.append(m_items.at(at).key);
+    }
+    return out;
+}
+
+int UpdateRun::indexOf(const QString& key) const
+{
+    for (int at = 0; at < m_items.size(); at++) {
+        if (m_items.at(at).key == key)
+            return at;
+    }
+    return -1;
+}
+
+UpdateRun::Item* UpdateRun::itemFor(const QString& key)
+{
+    const int at = indexOf(key);
+    return at < 0 ? nullptr : &m_items[at];
+}
+
+QString UpdateRun::hashOf(int at) const
+{
+    return buildOf(m_journal.steps.at(at)).hash;
+}
+
+QString UpdateRun::hashTypeOf(int at) const
+{
+    return buildOf(m_journal.steps.at(at)).hashType;
+}
+
+QString UpdateRun::urlOf(int at) const
+{
+    return buildOf(m_journal.steps.at(at)).url;
+}
+
+// Where a person gets a file the site keeps to its own pages.
+QString UpdateRun::pageOf(int at) const
+{
+    const Updates::SwapStep& step = m_journal.steps.at(at);
+    const Updates::Build build = buildOf(step);
+    const QString slug = step.install.value(QStringLiteral("slug")).toString();
+    if (build.site == QLatin1String("curseforge"))
+        return QStringLiteral("https://www.curseforge.com/minecraft/mc-mods/%1/files/%2").arg(slug, build.id);
+    return QStringLiteral("https://modrinth.com/mod/%1/version/%2").arg(slug, build.id);
+}
+
+void UpdateRun::addStep(const Updates::SwapStep& step)
+{
+    if (m_started || indexOf(step.key) >= 0)
+        return;
+    m_journal.steps.append(step);
+    Item item;
+    item.key = step.key;
+    item.size = buildOf(step).size;
+    m_items.append(item);
+    publish();
+}
+
+void UpdateRun::begin()
+{
+    m_started = true;
+    m_ended = false;
+    m_cancelled = false;
+    m_clock.start();
+    m_lastAt = 0;
+    m_lastBytes = 0;
+    m_speed = 0;
+    if (m_job) {
+        m_job->setStage(tr("Getting the new files"));
+        m_job->setPaused(m_paused);
+    }
+    if (!QDir().mkpath(m_journal.newDir()) || !m_journal.save()) {
+        for (Item& item : m_items) {
+            if (item.state == QLatin1String("queued")) {
+                item.state = QStringLiteral("failed");
+                item.problem = QStringLiteral("noPermission");
+            }
+        }
+    }
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::pump()
+{
+    if (!m_started || m_ended || m_cancelled || m_paused || m_swapping)
+        return;
+    const int most = std::max(1, APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
+    int running = 0;
+    for (const Item& item : std::as_const(m_items))
+        running += item.state == QLatin1String("fetching") ? 1 : 0;
+    for (int at = 0; at < m_items.size() && running < most; at++) {
+        if (m_items.at(at).state != QLatin1String("queued"))
+            continue;
+        running++;
+        fetch(at);
+    }
+    if (running > 0 && !m_sampler.isActive())
+        m_sampler.start();
+}
+
+void UpdateRun::fetch(int at)
+{
+    Item& item = m_items[at];
+    Updates::SwapStep& step = m_journal.steps[at];
+    const Updates::Build build = buildOf(step);
+    item.state = QStringLiteral("fetching");
+    item.problem.clear();
+    item.received = 0;
+    item.fromPool = false;
+    step.staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
+    QFile::remove(step.staged);
+
+    if (m_fault == QLatin1String("offline")) {
+        QMetaObject::invokeMethod(this, [this, at] { fetched(at, false, 0, QStringLiteral("offline")); }, Qt::QueuedConnection);
+        return;
+    }
+    // A file this PC already has, in any instance, is copied from there and not fetched again.
+    if (!build.hash.isEmpty()) {
+        const QString cached = ContentCache::find(build.hashType, build.hash);
+        if (!cached.isEmpty() && ContentCache::deploy(cached, step.staged, build.hashType, build.hash)) {
+            item.fromPool = true;
+            item.received = build.size;
+            QMetaObject::invokeMethod(this, [this, at] { fetched(at, true, 200, QString()); }, Qt::QueuedConnection);
+            return;
+        }
+    }
+    if (build.browserOnly()) {
+        item.state = QStringLiteral("browser");
+        item.problem = QStringLiteral("browser");
+        QMetaObject::invokeMethod(this, [this] { settleIfIdle(); }, Qt::QueuedConnection);
+        return;
+    }
+
+    auto net = NetJob::Ptr(new NetJob(QStringLiteral("Update %1").arg(step.title), APPLICATION->network()));
+    net->setAskRetry(false);
+    auto action = Net::ApiDownload::makeFile(QUrl(build.url), step.staged);
+    switch (Hashing::algorithmFromString(build.hashType)) {
+        case Hashing::Algorithm::Sha1:
+            action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, build.hash));
+            break;
+        case Hashing::Algorithm::Sha512:
+            action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha512, build.hash));
+            break;
+        case Hashing::Algorithm::Md5:
+            action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, build.hash));
+            break;
+        default:
+            break;
+    }
+    net->addNetAction(action);
+    item.net = net;
+    const QString key = item.key;
+    // A job of one download reports bytes while it runs and its count of tasks when it ends, so
+    // the size the site gave stands, and only bytes up to it are believed.
+    const qint64 expected = build.size;
+    connect(net.get(), &Task::progress, this, [this, key, expected](qint64 current, qint64 total) {
+        Item* it = itemFor(key);
+        if (!it || current <= 1)
+            return;
+        if (expected <= 0 && total > it->size)
+            it->size = total;
+        it->received = it->size > 0 ? std::min(current, it->size) : current;
+    });
+    connect(net.get(), &Task::succeeded, this, [this, key] {
+        const int at = indexOf(key);
+        if (at >= 0 && m_items.at(at).state == QLatin1String("fetching"))
+            fetched(at, true, 200, QString());
+    });
+    connect(net.get(), &Task::failed, this, [this, key, net](const QString& reason) {
+        const int at = indexOf(key);
+        if (at < 0 || m_items.at(at).state != QLatin1String("fetching"))
+            return;
+        const QList<Net::NetRequest*> failures = net->getFailedActions();
+        const int status = failures.isEmpty() || !failures.constFirst() ? 0 : failures.constFirst()->replyStatusCode();
+        fetched(at, false, status, reason);
+    });
+    net->start();
+}
+
+void UpdateRun::stopNet(Item& item)
+{
+    if (!item.net)
+        return;
+    NetJob::Ptr net = item.net;
+    item.net.reset();
+    disconnect(net.get(), nullptr, this, nullptr);
+    if (net->isRunning())
+        net->abort();
+}
+
+void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
+{
+    Item& item = m_items[at];
+    Updates::SwapStep& step = m_journal.steps[at];
+    const Updates::Build build = buildOf(step);
+    item.net.reset();
+    if (ok) {
+        if (!item.fromPool && !build.hash.isEmpty())
+            ContentCache::store(build.hashType, build.hash, step.staged);
+        item.state = QStringLiteral("staged");
+        item.received = std::max(item.received, build.size);
+        step.state = QStringLiteral("staged");
+        // Written down at most once a second while files come in: a run of fifty is not fifty writes.
+        if (!m_saveTimer.isActive())
+            m_saveTimer.start();
+    } else {
+        QFile::remove(step.staged);
+        item.state = QStringLiteral("failed");
+        item.received = 0;
+        if (reason == QLatin1String("offline"))
+            item.problem = QStringLiteral("offline");
+        else if (status == 429)
+            item.problem = QStringLiteral("rateLimited");
+        else if (status >= 500)
+            item.problem = QStringLiteral("server");
+        else if (status == 404 || status == 410)
+            item.problem = QStringLiteral("withdrawn");
+        else if (status == 403)
+            item.problem = build.site == QLatin1String("curseforge") ? QStringLiteral("browser") : QStringLiteral("other");
+        else if (status >= 200 && status < 300)
+            item.problem = QStringLiteral("hashMismatch");
+        else {
+            // Nothing came back from anyone: no network, or a file that could not be written here.
+            const QStorageInfo disk(m_journal.dir);
+            if (disk.isValid() && disk.bytesAvailable() >= 0 && disk.bytesAvailable() < build.size + 1024 * 1024)
+                item.problem = QStringLiteral("diskFull");
+            else if (!QFileInfo(m_journal.newDir()).isWritable())
+                item.problem = QStringLiteral("noPermission");
+            else
+                item.problem = QStringLiteral("offline");
+        }
+        if (item.problem == QStringLiteral("browser"))
+            item.state = QStringLiteral("browser");
+        // A site that asked us to slow down is asked again by itself, once, after a pause.
+        if (item.problem == QLatin1String("rateLimited")) {
+            item.retryIn = 30;
+            m_retryTimer.start();
+        }
+        item.detail = reason;
+    }
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::sample()
+{
+    qint64 bytes = 0;
+    bool fetching = false;
+    for (const Item& item : std::as_const(m_items)) {
+        if (item.state == QLatin1String("fetching") || item.state == QLatin1String("staged") || item.state == QLatin1String("done"))
+            bytes += item.received;
+        fetching = fetching || item.state == QLatin1String("fetching");
+    }
+    const qint64 now = m_clock.elapsed();
+    if (m_lastAt > 0 && now > m_lastAt) {
+        const double instant = static_cast<double>(std::max<qint64>(0, bytes - m_lastBytes)) * 1000.0 / static_cast<double>(now - m_lastAt);
+        m_speed = m_speed <= 0 ? instant : m_speed * 0.6 + instant * 0.4;
+    }
+    m_lastAt = now;
+    m_lastBytes = bytes;
+    if (!fetching) {
+        m_sampler.stop();
+        m_speed = 0;
+        m_lastAt = 0;
+    }
+    publish();
+}
+
+void UpdateRun::settleIfIdle()
+{
+    if (!m_started || m_ended || m_swapping)
+        return;
+    bool staged = false;
+    for (const Item& item : std::as_const(m_items)) {
+        if (item.state == QLatin1String("fetching") || item.state == QLatin1String("queued") || item.state == QLatin1String("paused"))
+            return;
+        staged = staged || item.state == QLatin1String("staged");
+        // A file that is waited out (a site that asked us to slow down) is still to come.
+        if (item.state == QLatin1String("failed") && item.retryIn > 0)
+            return;
+    }
+    if (m_cancelled) {
+        end();
+        return;
+    }
+    if (staged) {
+        swap();
+        return;
+    }
+    bool browser = false;
+    for (const Item& item : std::as_const(m_items))
+        browser = browser || item.state == QLatin1String("browser");
+    if (browser && m_job) {
+        // The rest is in; what is left can only come through a browser.
+        QVariantList manual;
+        for (int at = 0; at < m_items.size(); at++) {
+            if (m_items.at(at).state != QLatin1String("browser"))
+                continue;
+            const Updates::Build build = buildOf(m_journal.steps.at(at));
+            manual.append(QVariantMap{ { "id", m_items.at(at).key },
+                                       { "name", build.fileName },
+                                       { "title", m_journal.steps.at(at).title },
+                                       { "size", build.size },
+                                       { "optional", false },
+                                       { "url", pageOf(at) },
+                                       { "state", QStringLiteral("needed") } });
+        }
+        m_job->setManual(manual);
+        m_job->setStage(tr("Waiting for files from your browser"));
+        m_job->setPhase(QStringLiteral("blocked"));
+        if (Discover* discover = Discover::active())
+            emit discover->manualDownloadNeeded(m_job);
+        m_downloadsTimer.start();
+        publish();
+        return;
+    }
+    end();
+}
+
+Updates::FileOps UpdateRun::ops() const
+{
+    Updates::FileOps real = Updates::FileOps::real(writeIndex);
+    if (m_fault.isEmpty() || m_fault == QLatin1String("offline"))
+        return real;
+    // A scripted run's fault: the step it names fails at the one move where that kind of fault happens
+    // (setting the old file aside for a file in use, bringing the new one in for a full disk or a folder
+    // that may not be written), and every other move, putting things back included, works.
+    const QString fault = m_fault;
+    const Updates::Journal journal = m_journal;
+    const int at = m_faultAt;
+    Updates::FileOps faulty = real;
+    faulty.move = [real, fault, journal, at](const QString& from, const QString& to) {
+        if (at >= 0 && at < journal.steps.size()) {
+            const Updates::SwapStep& step = journal.steps.at(at);
+            const bool oldOut = !step.oldName.isEmpty() && from == QDir(step.folder).filePath(step.oldName) && to.contains(QLatin1String("/kept/"));
+            const bool newIn = QFileInfo(from).fileName() == QFileInfo(step.staged).fileName() && to == QDir(step.folder).filePath(step.newName);
+            if (fault == QLatin1String("inUse") && oldOut)
+                return Updates::FileProblem::InUse;
+            if (fault == QLatin1String("diskFull") && newIn)
+                return Updates::FileProblem::DiskFull;
+            if (fault == QLatin1String("noPermission") && newIn)
+                return Updates::FileProblem::NoPermission;
+        }
+        return real.move(from, to);
+    };
+    if (fault == QLatin1String("index")) {
+        faulty.index = [real, journal, at](const Updates::SwapStep& step) {
+            if (at >= 0 && at < journal.steps.size() && journal.steps.at(at).key == step.key)
+                return false;
+            return real.index(step);
+        };
+    }
+    return faulty;
+}
+
+void UpdateRun::swap()
+{
+    InstanceItem* item = m_owner ? m_owner->m_library->itemFor(m_instanceId) : nullptr;
+    // Files the game has open cannot be swapped, and swapping under a running game is asking for a crash.
+    if (item && (item->running() || item->launching())) {
+        if (!m_gameWatch) {
+            m_gameWatch = connect(item, &InstanceItem::activityChanged, this, [this, item] {
+                if (item->running() || item->launching())
+                    return;
+                disconnect(m_gameWatch);
+                m_gameWatch = {};
+                if (m_job)
+                    m_job->setWaitingFor(QString());
+                settleIfIdle();
+            });
+        }
+        if (m_job) {
+            m_job->setWaitingFor(QStringLiteral("game"));
+            m_job->setStage(tr("Waits for %1 to close").arg(item->name()));
+        }
+        publish();
+        return;
+    }
+    if (m_hold) {
+        if (m_job)
+            m_job->setStage(tr("Ready to put in place"));
+        publish();
+        return;
+    }
+    m_saveTimer.stop();
+    m_journal.save();
+    m_swapping = true;
+    for (int at = 0; at < m_items.size(); at++) {
+        if (m_items.at(at).state == QLatin1String("staged"))
+            m_items[at].state = QStringLiteral("placing");
+    }
+    if (m_job)
+        m_job->setStage(tr("Putting the new files in place"));
+    publish();
+
+    const Updates::Journal journal = m_journal;
+    const Updates::FileOps fileOps = ops();
+    auto* watcher = new QFutureWatcher<QPair<Updates::Journal, QHash<int, Updates::FileProblem>>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+        const auto result = watcher->result();
+        watcher->deleteLater();
+        swapped(result.first, result.second);
+    });
+    watcher->setFuture(QtConcurrent::run([copy = journal, fileOps] {
+        Updates::Journal journal = copy;
+        QHash<int, Updates::FileProblem> problems;
+        for (int at = 0; at < journal.steps.size(); at++) {
+            if (journal.steps.at(at).state != QLatin1String("staged"))
+                continue;
+            const Updates::FileProblem problem = Updates::swapOne(journal, at, fileOps);
+            if (problem != Updates::FileProblem::None)
+                problems.insert(at, problem);
+        }
+        // A mod whose old file could not even be put back is put back once more before anyone hears of it,
+        // the way a start after a crash would.
+        Updates::repair(journal, Updates::FileOps::real(writeIndex));
+        return qMakePair(journal, problems);
+    }));
+}
+
+void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems)
+{
+    m_swapping = false;
+    m_journal = journal;
+    for (int at = 0; at < m_items.size(); at++) {
+        Item& item = m_items[at];
+        if (item.state != QLatin1String("placing"))
+            continue;
+        if (m_journal.steps.at(at).finished()) {
+            item.state = QStringLiteral("done");
+            item.problem.clear();
+        } else {
+            item.state = QStringLiteral("failed");
+            item.problem = Updates::problemWord(problems.value(at, Updates::FileProblem::Other));
+            // The staged file is still there; a retry only has to put it in place.
+            if (QFileInfo::exists(m_journal.steps.at(at).staged))
+                m_journal.steps[at].state = QStringLiteral("staged");
+        }
+    }
+    m_journal.save();
+    publish();
+    settleIfIdle();
+}
+
+void UpdateRun::end()
+{
+    m_ended = true;
+    m_saveTimer.stop();
+    m_sampler.stop();
+    m_retryTimer.stop();
+    m_downloadsTimer.stop();
+    m_speed = 0;
+    if (m_gameWatch) {
+        disconnect(m_gameWatch);
+        m_gameWatch = {};
+    }
+    m_journal.ended = QDateTime::currentMSecsSinceEpoch();
+    const int done = m_journal.doneCount();
+    // Over, one way or the other: only a run that never got here is one a later start finishes.
+    m_journal.state = done > 0 ? QStringLiteral("done") : m_cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed");
+    // Files that were fetched and not used are let go; what was set aside stays for undo. A file that
+    // only failed to go in stays fetched for this session, so trying again does not fetch it again.
+    bool keepStaged = false;
+    for (int at = 0; at < m_items.size(); at++)
+        keepStaged = keepStaged || (m_items.at(at).state == QLatin1String("failed") && m_journal.steps.at(at).state == QLatin1String("staged"));
+    if (!keepStaged)
+        QDir(m_journal.newDir()).removeRecursively();
+    if (done > 0 || keepStaged) {
+        m_journal.save();
+    } else {
+        QDir(m_journal.dir).removeRecursively();
+        // A download stopped a moment ago can still put its folder back as it lets go; the empty folder goes too.
+        if (m_owner) {
+            const QString dir = m_journal.dir;
+            QTimer::singleShot(2000, m_owner.data(), [dir] {
+                if (!QFileInfo::exists(QDir(dir).filePath(QStringLiteral("run.json"))))
+                    QDir(dir).removeRecursively();
+            });
+        }
+    }
+    publish();
+    emit finished();
+}
+
+void UpdateRun::cancel()
+{
+    m_cancelled = true;
+    for (Item& item : m_items) {
+        if (item.state == QLatin1String("fetching") || item.state == QLatin1String("queued") || item.state == QLatin1String("paused")
+            || item.state == QLatin1String("browser") || (item.state == QLatin1String("staged") && !m_swapping)) {
+            stopNet(item);
+            item.state = QStringLiteral("cancelled");
+        }
+    }
+    if (!m_swapping && !m_ended)
+        end();
+}
+
+void UpdateRun::pauseAll()
+{
+    m_paused = true;
+    for (Item& item : m_items) {
+        if (item.state == QLatin1String("fetching")) {
+            stopNet(item);
+            item.state = QStringLiteral("queued");
+            item.received = 0;
+        }
+    }
+    if (m_job) {
+        m_job->setPaused(true);
+        m_job->setStage(tr("Paused"));
+    }
+    publish();
+}
+
+void UpdateRun::resumeAll()
+{
+    m_paused = false;
+    if (m_job) {
+        m_job->setPaused(false);
+        m_job->setStage(tr("Getting the new files"));
+    }
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::pauseFile(const QString& key)
+{
+    Item* item = itemFor(key);
+    if (!item || (item->state != QLatin1String("fetching") && item->state != QLatin1String("queued")))
+        return;
+    stopNet(*item);
+    item->state = QStringLiteral("paused");
+    item->received = 0;
+    publish();
+    pump();
+}
+
+void UpdateRun::resumeFile(const QString& key)
+{
+    Item* item = itemFor(key);
+    if (!item || item->state != QLatin1String("paused"))
+        return;
+    item->state = QStringLiteral("queued");
+    publish();
+    pump();
+}
+
+void UpdateRun::cancelFile(const QString& key)
+{
+    Item* item = itemFor(key);
+    if (!item || item->state == QLatin1String("done") || item->state == QLatin1String("placing"))
+        return;
+    stopNet(*item);
+    QFile::remove(m_journal.steps[indexOf(key)].staged);
+    item->state = QStringLiteral("cancelled");
+    item->received = 0;
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::retryFile(const QString& key)
+{
+    Item* item = itemFor(key);
+    if (!item || (item->state != QLatin1String("failed") && item->state != QLatin1String("cancelled") && item->state != QLatin1String("browser")))
+        return;
+    const int at = indexOf(key);
+    item->retryIn = 0;
+    item->problem.clear();
+    // Fetched already and only the swap went wrong: no need to fetch it again.
+    item->state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
+                                                                                                                              : QStringLiteral("queued");
+    if (m_ended) {
+        m_ended = false;
+        if (Discover* discover = Discover::active())
+            discover->reopenExternal(m_job);
+        return;
+    }
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::retryFailed()
+{
+    for (int at = 0; at < m_items.size(); at++) {
+        Item& item = m_items[at];
+        if (item.state != QLatin1String("failed") && item.state != QLatin1String("cancelled") && item.state != QLatin1String("browser"))
+            continue;
+        item.retryIn = 0;
+        item.problem.clear();
+        item.state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
+                                                                                                                                 : QStringLiteral("queued");
+    }
+    m_ended = false;
+    m_fault.clear();
+}
+
+void UpdateRun::offerDownloads(const QString& folder)
+{
+    if (folder.isEmpty())
+        return;
+    for (int at = 0; at < m_items.size(); at++) {
+        if (m_items.at(at).state != QLatin1String("browser"))
+            continue;
+        const Updates::Build build = buildOf(m_journal.steps.at(at));
+        const QString path = QDir(folder).filePath(build.fileName);
+        if (!QFileInfo(path).isFile())
+            continue;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        QCryptographicHash hash(build.hashType == QLatin1String("sha512") ? QCryptographicHash::Sha512 : QCryptographicHash::Sha1);
+        hash.addData(&file);
+        // A browser writes a download in pieces: a sum that is not right yet is looked at again next time.
+        if (!build.hash.isEmpty() && QString::fromLatin1(hash.result().toHex()).compare(build.hash, Qt::CaseInsensitive) != 0)
+            continue;
+        Updates::SwapStep& step = m_journal.steps[at];
+        QDir().mkpath(m_journal.newDir());
+        step.staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
+        QFile::remove(step.staged);
+        // A copy: the download belongs to the person who made it.
+        if (!QFile::copy(path, step.staged))
+            continue;
+        step.state = QStringLiteral("staged");
+        m_items[at].state = QStringLiteral("staged");
+        m_items[at].problem.clear();
+        m_items[at].received = build.size;
+        m_journal.save();
+        if (m_job && m_job->phase() == QLatin1String("blocked")) {
+            m_job->setPhase(QStringLiteral("working"));
+            m_job->setResumed(true);
+        }
+    }
+    publish();
+    settleIfIdle();
+}
+
+void UpdateRun::holdBeforeSwap(bool on)
+{
+    m_hold = on;
+    if (!on)
+        settleIfIdle();
+}
+
+QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLabel) const
+{
+    const QString site = m_items.isEmpty() ? QString() : QString();
+    Q_UNUSED(site)
+    if (problem == QLatin1String("offline")) {
+        *fix = tr("Check the connection, then retry.");
+        *fixLabel = tr("Retry");
+        return tr("No connection");
+    }
+    if (problem == QLatin1String("rateLimited")) {
+        *fix = tr("It tries again by itself in a moment.");
+        *fixLabel = tr("Retry now");
+        return tr("The site asked Portal to slow down");
+    }
+    if (problem == QLatin1String("server")) {
+        *fix = tr("It usually clears up within minutes.");
+        *fixLabel = tr("Retry");
+        return tr("The site is having trouble");
+    }
+    if (problem == QLatin1String("hashMismatch")) {
+        *fix = tr("It was thrown away and nothing was changed. Download it again.");
+        *fixLabel = tr("Download again");
+        return tr("The file arrived damaged");
+    }
+    if (problem == QLatin1String("diskFull")) {
+        *fix = tr("Free some space on this disk, then retry.");
+        *fixLabel = tr("Retry");
+        return tr("The disk is full");
+    }
+    if (problem == QLatin1String("inUse")) {
+        *fix = tr("Close what has it open, usually the game, then retry.");
+        *fixLabel = tr("Retry");
+        return tr("Another program has the old file open");
+    }
+    if (problem == QLatin1String("withdrawn")) {
+        *fix = tr("Look again for the newest one.");
+        *fixLabel = tr("Look again");
+        return tr("Its author took this version down");
+    }
+    if (problem == QLatin1String("browser")) {
+        *fix = tr("Download it in your browser; Portal picks it up from your downloads folder.");
+        *fixLabel = tr("Download in browser");
+        return tr("Its author only allows downloads in a browser");
+    }
+    if (problem == QLatin1String("noPermission")) {
+        *fix = tr("Check who may write to the mods folder, then retry.");
+        *fixLabel = tr("Retry");
+        return tr("Portal may not write to the mods folder");
+    }
+    if (problem == QLatin1String("missing")) {
+        *fix = tr("Look again to see what is there now.");
+        *fixLabel = tr("Look again");
+        return tr("The old file is gone from the folder");
+    }
+    *fix = tr("Nothing was changed. Retry.");
+    *fixLabel = tr("Retry");
+    return tr("It could not be put in place");
+}
+
+void UpdateRun::publish()
+{
+    if (!m_job)
+        return;
+    QVariantList files;
+    qint64 received = 0;
+    qint64 total = 0;
+    int done = 0;
+    int failed = 0;
+    int pooled = 0;
+    QStringList failedNames;
+    for (int at = 0; at < m_items.size(); at++) {
+        const Item& item = m_items.at(at);
+        const Updates::SwapStep& step = m_journal.steps.at(at);
+        QString fix;
+        QString fixLabel;
+        const QString problemText = item.problem.isEmpty() ? QString() : describe(item.problem, &fix, &fixLabel);
+        files.append(QVariantMap{ { "key", item.key },
+                                  { "title", step.title },
+                                  { "from", step.fromVersion },
+                                  { "to", step.toVersion },
+                                  { "isNew", step.oldName.isEmpty() },
+                                  { "state", item.state },
+                                  { "problem", item.problem },
+                                  { "problemText", problemText },
+                                  { "fix", fix },
+                                  { "fixLabel", fixLabel },
+                                  { "received", static_cast<double>(item.received) },
+                                  { "size", static_cast<double>(item.size) },
+                                  { "fromPool", item.fromPool },
+                                  { "retryIn", item.retryIn },
+                                  { "url", item.state == QLatin1String("browser") ? pageOf(at) : QString() } });
+        if (item.state == QLatin1String("cancelled"))
+            continue;
+        total += item.size;
+        received += item.state == QLatin1String("fetching") ? item.received : (item.state == QLatin1String("staged") || item.state == QLatin1String("placing") || item.state == QLatin1String("done")) ? item.size : 0;
+        done += item.state == QLatin1String("done") ? 1 : 0;
+        pooled += item.fromPool ? 1 : 0;
+        if (item.state == QLatin1String("failed")) {
+            failed++;
+            failedNames.append(step.title + QStringLiteral(": ") + clauseFor(item.problem));
+        }
+    }
+    m_job->setFiles(files);
+    m_job->setBytes(static_cast<double>(received), static_cast<double>(total));
+    m_job->setSpeed(m_speed, m_speed > 1 ? static_cast<int>(static_cast<double>(std::max<qint64>(0, total - received)) / m_speed) : -1);
+    m_job->setPaused(m_paused);
+    const double fetchShare = total > 0 ? static_cast<double>(received) / static_cast<double>(total) : 0;
+    const double placeShare = m_items.isEmpty() ? 0 : static_cast<double>(done) / static_cast<double>(m_items.size());
+    m_job->setProgress(m_ended ? 1 : 0.02 + 0.83 * fetchShare + 0.15 * placeShare);
+    QStringList notes;
+    if (pooled > 0)
+        notes.append(pooled == 1 ? tr("1 file was already on this PC") : tr("%1 files were already on this PC").arg(pooled));
+    m_job->setNote(notes.join(QStringLiteral(". ")));
+    m_job->setCounts(done, failed);
+    if (failed > 0)
+        m_job->setError(failed == 1 ? failedNames.constFirst() : tr("%1 did not update: %2").arg(failed).arg(failedNames.mid(0, 3).join(QStringLiteral("; "))));
+    else
+        m_job->setError(QString());
+}
+
+}  // namespace Portal

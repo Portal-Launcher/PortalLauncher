@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+#include <optional>
+
+// Putting updated files in place, one mod at a time, so that whatever goes wrong
+// (a file the game holds open, a full disk, a folder that cannot be written, the
+// launcher closing halfway) leaves each mod either as it was or as it should be,
+// never in between. Everything a run did is written down in a journal beside the
+// files it kept, which is how a run is undone, and how one cut off by a crash is
+// put right the next time the launcher starts.
+namespace Updates {
+
+// Why a file could not be moved, in the terms the page explains.
+enum class FileProblem { None, InUse, NoPermission, DiskFull, Missing, Other };
+QString problemWord(FileProblem problem);
+FileProblem problemFromWord(const QString& word);
+
+struct SwapStep {
+    QString key;
+    QString title;
+    QString folder;      // where the file lives
+    QString indexDir;    // the folder's .index
+    QString oldName;     // the file as it is now, ".disabled" and all; empty for something new
+    QString newName;     // the file as it will be
+    QString staged;      // the downloaded, checked new file
+    QString fromVersion;
+    QString toVersion;
+    // pending: not here yet; staged: downloaded and checked; out: the old file is set aside;
+    // in: the new one is in place; done; failed; undone.
+    QString state = QStringLiteral("pending");
+    QString problem;
+    // The index entries that named the old file, as saved, and the ones written for the new one.
+    QStringList indexBefore;
+    QStringList indexAfter;
+    // What the index entry for the new file is written from.
+    QJsonObject install;
+
+    bool finished() const { return state == QLatin1String("done"); }
+};
+
+struct Journal {
+    QString id;
+    QString dir;  // the run's own folder: kept/, index/, new/ and run.json
+    QString instanceId;
+    qint64 started = 0;
+    qint64 ended = 0;
+    // running, done, undone
+    QString state = QStringLiteral("running");
+    QList<SwapStep> steps;
+
+    QString keptDir() const;
+    QString indexDir() const;
+    QString newDir() const;
+    bool save() const;
+    static std::optional<Journal> load(const QString& dir);
+    int doneCount() const;
+    int unfinishedCount() const;
+};
+
+// The file work, so tests can make any step of it fail.
+struct FileOps {
+    std::function<FileProblem(const QString& from, const QString& to)> move;
+    std::function<FileProblem(const QString& from, const QString& to)> copy;
+    std::function<bool(const QString& path)> remove;
+    // Writes the index entry for the new file of a step; true when it is there.
+    std::function<bool(const SwapStep& step)> index;
+    // The real thing, on this disk.
+    static FileOps real(std::function<bool(const SwapStep&)> index);
+};
+
+// The index entries in `indexDir` that name `fileName`.
+QStringList entriesNaming(const QString& indexDir, const QString& fileName);
+
+// Puts one staged file in place of the old one. On any failure the folder and its
+// index are as they were before the call, and the step says why.
+FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
+
+// After a run that stopped in the middle: a step caught between "out" and "done"
+// gets its old file back. Returns how many steps it put right.
+int repair(Journal& journal, const FileOps& ops);
+
+// Takes every finished step of a run back, last first. Steps that cannot be taken back
+// are named in `problems`; the rest are.
+bool undo(Journal& journal, const FileOps& ops, QStringList* problems = nullptr);
+
+}  // namespace Updates

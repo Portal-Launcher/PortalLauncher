@@ -29,6 +29,8 @@
 #include "InstanceItem.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
+#include "UpdatesBackend.h"
+#include "discover/DiscoverMatch.h"
 #include "Version.h"
 #include "archive/ArchiveReader.h"
 #include "minecraft/MinecraftInstance.h"
@@ -52,16 +54,6 @@
 #include "tasks/SequentialTask.h"
 
 namespace Portal {
-
-// Everything one check for updates found, kept until the updates are installed.
-struct UpdatePlan {
-    // Searched with these, which the check task keeps references to.
-    QList<Resource*> modrinth;
-    QList<Resource*> flame;
-    std::vector<Version> versions;
-    // file name (without .disabled) -> what installs the newer version
-    QHash<QString, std::shared_ptr<CheckUpdateTask::Update>> found;
-};
 
 // The versions a site has of one file, and what is needed to fetch one of them.
 struct VersionChoice {
@@ -304,7 +296,10 @@ void InstanceContent::setInstance(QObject* instance)
     m_itemsVariant.clear();
     m_history.clear();
     m_snapshotHistory.clear();
-    m_plan.reset();
+    m_offerVersions.clear();
+    m_running.clear();
+    m_checking = false;
+    m_checkedAt = 0;
     m_versions.reset();
     m_versionsState.clear();
     m_versionsSerial++;
@@ -417,6 +412,26 @@ void InstanceContent::attach()
     }
     m_pins = Pins(minecraft()->instanceRoot());
     m_pins.load();
+    // Which files have a newer version is the updates backend's to know; the rows follow it.
+    if (UpdatesBackend* updates = UpdatesBackend::active()) {
+        m_links << connect(updates, &UpdatesBackend::revisionChanged, this, &InstanceContent::applyOffers);
+        m_links << connect(updates, &UpdatesBackend::runEnded, this, [this](const QString& instanceId) {
+            if (!m_item || m_item->instanceId() != instanceId)
+                return;
+            for (ResourceFolderModel* model : models())
+                model->update();
+            refreshHistory();
+        });
+        m_links << connect(updates, &UpdatesBackend::choicesChanged, this, [this](const QString& instanceId) {
+            if (!m_item || m_item->instanceId() != instanceId)
+                return;
+            m_pins.load();
+            m_everything = true;
+            scheduleSync();
+        });
+        updates->look(m_item->instanceId());
+        applyOffers();
+    }
     m_loadTimer.start();
     scheduleSync();
     refreshHistory();
@@ -690,10 +705,8 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.icon = m_remoteIcons.value(d.filePath);
     d.issue = issues.join(QLatin1Char(' '));
 
-    if (const auto* found = m_plan ? &m_plan->found : nullptr; found && found->contains(d.fileName)) {
-        d.updateVersion = found->value(d.fileName)->newVersion;
-        d.changelog = plainNotes(found->value(d.fileName)->changelog);
-    }
+    if (!d.project.isEmpty())
+        d.updateVersion = m_offerVersions.value(Discovery::projectKey(d.source, d.project));
     const auto before = m_before.value(d.fileName);
     d.previousVersion = before.first;
     d.lastUpdated = before.second;
@@ -1755,7 +1768,9 @@ void InstanceContent::undo(const QString& changeId)
         change->undo();
     scheduleSync();
     emit historyChanged();
-    say(QStringLiteral("success"), tr("Undone: %1").arg(change->title));
+    // A run of updates is put back off this thread and says itself how that went.
+    if (!change->id.startsWith(QLatin1String("run:")))
+        say(QStringLiteral("success"), tr("Undone: %1").arg(change->title));
 }
 
 // The mod updates the launcher has made and still has the old files for.
@@ -1803,6 +1818,24 @@ void InstanceContent::refreshHistory()
         };
         m_snapshotHistory.append(change);
     }
+    // Runs of updates, each one entry that puts every mod of it back.
+    if (UpdatesBackend* updates = UpdatesBackend::active(); updates && m_item) {
+        const QString id = m_item->instanceId();
+        for (const QVariant& value : updates->runs(id)) {
+            const QVariantMap run = value.toMap();
+            const QString runId = run.value(QStringLiteral("runId")).toString();
+            Change change;
+            change.id = QStringLiteral("run:") + runId;
+            change.when = run.value(QStringLiteral("when")).toDouble();
+            change.title = run.value(QStringLiteral("title")).toString();
+            change.detail = run.value(QStringLiteral("detail")).toString();
+            change.undo = [id, runId] {
+                if (UpdatesBackend* updates = UpdatesBackend::active())
+                    updates->undoRun(id, runId);
+            };
+            m_snapshotHistory.append(change);
+        }
+    }
     emit historyChanged();
 }
 
@@ -1823,179 +1856,185 @@ bool InstanceContent::rollback(QObject* object, bool)
 
 void InstanceContent::check()
 {
-    MinecraftInstance* inst = minecraft();
-    auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
-    if (!inst || !model || m_checking || m_updating)
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
         return;
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
-        say(QStringLiteral("warning"), tr("Updates are off"), tr("Mod metadata is switched off in the launcher settings."));
+        say(QStringLiteral("warning"), tr("Updates are off"), tr("Portal does not keep notes of where mods came from, so it cannot ask about newer versions."));
         return;
     }
+    updates->check(m_item->instanceId());
+}
 
-    auto plan = std::make_unique<UpdatePlan>();
-    int untracked = 0;
-    for (Resource* resource : model->allResources()) {
-        if (!resource->metadata() || resource->status() == ResourceStatus::NoMetadata) {
-            untracked++;
-            continue;
-        }
-        if (resource->metadata()->provider == ModPlatform::ResourceProvider::MODRINTH)
-            plan->modrinth.append(resource);
-        else
-            plan->flame.append(resource);
-    }
-    if (plan->modrinth.isEmpty() && plan->flame.isEmpty()) {
-        say(QStringLiteral("info"), tr("Nothing to check"), tr("None of these mods came from Modrinth or CurseForge, so there is no one to ask."));
-        return;
-    }
-    PackProfile* profile = inst->loadedPackProfile();
-    if (!profile) {
-        say(QStringLiteral("error"), tr("Could not check for updates"), tr("The instance's mmc-pack.json cannot be read, so its game version is not known."));
-        return;
-    }
-    ComponentPtr game = profile->getComponent(QStringLiteral("net.minecraft"));
-    const QString gameVersion = game ? game->getVersion() : m_item->mcVersion();
-    if (gameVersion.isEmpty()) {
-        say(QStringLiteral("error"), tr("Could not check for updates"), tr("This instance does not say which Minecraft version it runs."));
-        return;
-    }
-    plan->versions = { Version(gameVersion) };
+QString InstanceContent::updateKey(QObject* object) const
+{
+    auto* item = qobject_cast<ContentItem*>(object);
+    return item && !item->project().isEmpty() ? Discovery::projectKey(item->source(), item->project()) : QString();
+}
 
-    auto* seq = new SequentialTask(tr("Checking for updates"));
-    auto holder = std::shared_ptr<UpdatePlan>(plan.release());
-    shared_qobject_ptr<ModrinthCheckUpdate> modrinth;
-    shared_qobject_ptr<FlameCheckUpdate> flame;
-    const auto loaders = profile->getModLoadersList();
-    if (!holder->modrinth.isEmpty()) {
-        modrinth.reset(new ModrinthCheckUpdate(holder->modrinth, holder->versions, loaders, model));
-        seq->addTask(modrinth);
+QObject* InstanceContent::byUpdateKey(const QString& key) const
+{
+    if (key.isEmpty())
+        return nullptr;
+    for (ContentItem* item : m_all) {
+        if (!item->project().isEmpty() && Discovery::projectKey(item->source(), item->project()) == key)
+            return item;
     }
-    if (!holder->flame.isEmpty()) {
-        flame.reset(new FlameCheckUpdate(holder->flame, holder->versions, loaders, model));
-        seq->addTask(flame);
-    }
+    return nullptr;
+}
 
-    m_checking = true;
-    emit checkingChanged();
-    QPointer<InstanceContent> self(this);
-    connect(seq, &Task::finished, this, [self, seq, holder, modrinth, flame, untracked, model] {
-        seq->deleteLater();
-        if (!self)
-            return;
-        self->m_checking = false;
-        emit self->checkingChanged();
-        if (seq->wasSuccessful()) {
-            auto next = std::make_unique<UpdatePlan>();
-            auto collect = [&next, model](CheckUpdateTask* task) {
-                for (auto& update : task->getUpdates()) {
-                    for (Resource* resource : model->allResources()) {
-                        if (resource->metadata() && resource->metadata()->hash == update.oldHash) {
-                            next->found.insert(stableId(*resource), std::make_shared<CheckUpdateTask::Update>(update));
-                            break;
-                        }
-                    }
-                }
-            };
-            if (modrinth)
-                collect(modrinth.get());
-            if (flame)
-                collect(flame.get());
-            self->m_plan = std::move(next);
-            self->m_checkedAt = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
-            emit self->checkingChanged();
-            self->scheduleSync();
-            const int n = static_cast<int>(self->m_plan->found.size());
-            if (n == 0)
-                say(QStringLiteral("success"), tr("Everything is up to date"),
-                    untracked > 0 ? tr("%1 files are not from Modrinth or CurseForge and were not checked.").arg(untracked) : QString());
-            else
-                say(QStringLiteral("info"), n == 1 ? tr("1 update found") : tr("%1 updates found").arg(n));
-        } else {
-            say(QStringLiteral("error"), tr("Could not check for updates"), tr("Check the connection and try again."));
-        }
-    });
-    seq->start();
+// The backend says what is newer; every row and count here takes it from there.
+void InstanceContent::applyOffers()
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
+        return;
+    const QString id = m_item->instanceId();
+    const QVariantMap state = updates->stateFor(id);
+    const bool checking = state.value(QStringLiteral("state")).toString() == QLatin1String("checking");
+    const double checkedAt = state.value(QStringLiteral("checkedAt")).toDouble();
+    if (checking != m_checking || !qFuzzyCompare(checkedAt + 1, m_checkedAt + 1)) {
+        m_checking = checking;
+        m_checkedAt = checkedAt;
+        emit checkingChanged();
+    }
+    const QStringList running = updates->keysRunning(id);
+    const QSet<QString> runningSet(running.cbegin(), running.cend());
+    const bool updating = !runningSet.isEmpty();
+    if (updating != m_updating) {
+        m_updating = updating;
+        emit updatingChanged();
+    }
+    const QHash<QString, QString> versions = updates->rowVersions(id);
+    if (versions == m_offerVersions && runningSet == m_running)
+        return;
+    m_offerVersions = versions;
+    m_running = runningSet;
+    for (ContentItem* item : std::as_const(m_all)) {
+        const QString key = item->project().isEmpty() ? QString() : Discovery::projectKey(item->source(), item->project());
+        item->setUpdateVersion(key.isEmpty() ? QString() : m_offerVersions.value(key));
+        item->setUpdating(!key.isEmpty() && m_running.contains(key));
+    }
+    recount();
 }
 
 void InstanceContent::updateAll()
 {
-    if (!m_plan || m_plan->found.isEmpty()) {
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
+        return;
+    if (updates->countFor(m_item->instanceId()) == 0) {
         check();
         return;
     }
-    QVariantList list;
-    for (ContentItem* item : std::as_const(m_all)) {
-        if (item->hasUpdate())
-            list.append(QVariant::fromValue(static_cast<QObject*>(item)));
-    }
-    update(list);
+    updates->start(m_item->instanceId(), {});
 }
 
 void InstanceContent::update(const QVariantList& list)
 {
-    MinecraftInstance* inst = minecraft();
-    auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
-    if (!inst || !model || !m_plan || m_updating || refuseWhileRunning())
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
         return;
-
-    QList<ContentItem*> chosen;
-    QList<ResourceDownloadTask::Ptr> tasks;
+    QStringList keys;
     for (ContentItem* item : itemsFrom(list)) {
-        if (!item->hasUpdate() || item->updating() || !m_plan->found.contains(item->fileName()))
-            continue;
-        chosen.append(item);
-        auto download = m_plan->found.value(item->fileName())->download;
-        download->setPackOrigin(item->origin());
-        tasks.append(download);
+        if (item->hasUpdate() && !item->updating())
+            keys.append(updateKey(item));
     }
-    if (tasks.isEmpty())
+    keys.removeAll(QString());
+    if (!keys.isEmpty())
+        updates->start(m_item->instanceId(), keys);
+}
+
+void InstanceContent::hold(const QVariantList& list, const QString& reason)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
         return;
-
-    // The old files are kept first, so the update can be taken back.
-    if (!ModUpdateBackup::createSnapshot(inst, model, tasks))
-        qWarning() << "Could not keep a copy of the old files; this update cannot be undone from the page.";
-
-    auto* job = new ConcurrentTask(tr("Updating"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-    for (const auto& task : std::as_const(tasks))
-        job->addTask(task);
+    const QString id = m_item->instanceId();
     QStringList keys;
     QStringList names;
-    for (ContentItem* item : std::as_const(chosen)) {
-        item->setUpdating(true);
-        keys.append(item->fileName());
+    for (ContentItem* item : itemsFrom(list)) {
+        const QString key = updateKey(item);
+        if (key.isEmpty() || item->pinned())
+            continue;
+        keys.append(key);
         names.append(item->name());
     }
-    m_updating = true;
-    emit updatingChanged();
-
-    QPointer<InstanceContent> self(this);
-    connect(job, &Task::finished, this, [self, job, keys, names, model] {
-        job->deleteLater();
-        if (!self)
-            return;
-        const bool ok = job->wasSuccessful();
-        self->m_updating = false;
-        emit self->updatingChanged();
-        for (ContentItem* item : std::as_const(self->m_all))
-            item->setUpdating(false);
-        if (ok && self->m_plan) {
+    if (keys.isEmpty())
+        return;
+    for (const QString& key : std::as_const(keys))
+        updates->hold(id, key, reason);
+    const QString what = names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size());
+    record(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [this, id, keys] {
+        if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (const QString& key : keys)
-                self->m_plan->found.remove(key);
+                updates->release(id, key);
         }
-        model->update();
-        self->refreshHistory();
-        self->scheduleSync();
-        if (ok)
-            say(QStringLiteral("success"), tr("Updates installed"), tr("You can undo this from History."));
-        else
-            say(QStringLiteral("error"), tr("Some updates did not install"), job->failReason());
     });
-    if (Activity* activity = Activity::current(); activity && m_item) {
-        const QString title = names.size() == 1 ? tr("Updating %1 in %2").arg(names.constFirst(), m_item->name())
-                                                : tr("Updating %1 mods in %2").arg(names.size()).arg(m_item->name());
-        activity->track(job, QStringLiteral("content"), title, m_item->instanceId());
+}
+
+void InstanceContent::release(const QVariantList& list)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    if (!m_item || !updates)
+        return;
+    const QString id = m_item->instanceId();
+    QHash<QString, QString> reasons;
+    QStringList names;
+    for (ContentItem* item : itemsFrom(list)) {
+        const QString key = updateKey(item);
+        if (key.isEmpty() || !item->pinned())
+            continue;
+        reasons.insert(key, updates->offer(id, key).value(QStringLiteral("heldReason")).toString());
+        names.append(item->name());
     }
-    job->start();
+    if (reasons.isEmpty())
+        return;
+    for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
+        updates->release(id, it.key());
+    record(tr("Let go of %1").arg(names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size())), tr("Updates reach it again"), [id, reasons] {
+        if (UpdatesBackend* updates = UpdatesBackend::active()) {
+            for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
+                updates->hold(id, it.key(), it.value());
+        }
+    });
+}
+
+void InstanceContent::skipVersion(QObject* object)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!m_item || !updates || !item)
+        return;
+    const QString id = m_item->instanceId();
+    const QString key = updateKey(item);
+    const QString version = item->updateVersion();
+    if (key.isEmpty() || version.isEmpty())
+        return;
+    updates->skip(id, key);
+    record(tr("Skipped %1 %2").arg(item->name(), version), tr("A newer version than that is offered again"), [id, key] {
+        if (UpdatesBackend* updates = UpdatesBackend::active())
+            updates->unskip(id, key);
+    });
+}
+
+void InstanceContent::updateNow(QObject* object)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    const QString key = updateKey(object);
+    if (m_item && updates && !key.isEmpty())
+        updates->start(m_item->instanceId(), { key });
+}
+
+void InstanceContent::unskipVersion(QObject* object)
+{
+    UpdatesBackend* updates = UpdatesBackend::active();
+    auto* item = qobject_cast<ContentItem*>(object);
+    if (!m_item || !updates || !item)
+        return;
+    const QString key = updateKey(item);
+    if (!key.isEmpty())
+        updates->unskip(m_item->instanceId(), key);
 }
 
 // ---------------------------------------------------------------------------
@@ -2153,6 +2192,8 @@ void InstanceContent::storePins()
 {
     if (!m_pins.save())
         say(QStringLiteral("error"), tr("Could not save the pin"), tr("The instance folder is not writable."));
+    if (UpdatesBackend* updates = UpdatesBackend::active(); updates && m_item)
+        updates->reloadChoices(m_item->instanceId());
     // Every row is read again: the pin shows on the file it holds, whatever its name is now.
     m_everything = true;
     scheduleSync();

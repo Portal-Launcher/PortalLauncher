@@ -36,9 +36,17 @@ Popover {
                            image: request.avatar || "", name: request.name, icon: "", target: null })
             }
         }
+        // The same counts as the library and the instance's own pages, from the updates backend.
+        const r = Updates.revision
         for (const instance of updates) {
+            const s = Updates.stateFor(instance.instanceId)
+            const mods = s.count || 0
+            const pack = (s.packUpdate || "").length > 0
+            const detail = pack && mods > 0 ? Format.count(mods, qsTr("%2 %3 is out, and 1 mod update"), qsTr("%2 %3 is out, and %1 mod updates")).arg(s.packName).arg(s.packUpdate)
+                         : pack ? qsTr("%1 %2 is out").arg(s.packName).arg(s.packUpdate)
+                         : Format.count(mods, qsTr("1 mod update waiting"), qsTr("%1 mod updates waiting"))
             out.push({ kind: "update", key: "update-" + instance.instanceId, title: instance.name,
-                       detail: Format.count(instance.updateCount, qsTr("1 update waiting"), qsTr("%1 updates waiting")), image: instance.icon, name: "", icon: "", target: instance })
+                       detail: detail, image: instance.icon, name: "", icon: "", target: instance })
         }
         return out
     }
@@ -183,7 +191,7 @@ Popover {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 50
-            text: pop.friendsOn ? qsTr("Invites, friend requests and pack updates show up here.") : qsTr("Pack updates show up here.")
+            text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("Mod and pack updates show up here.")
             role: "small"
             color: Theme.textDim
         }

@@ -5,6 +5,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
 namespace Portal {
 
 // The rows of a Discover search. Each row is one hit, read by delegates as
@@ -32,6 +34,10 @@ class DiscoverList : public QAbstractListModel {
     void append(const QList<QVariantMap>& hits);
     // A row that was already shown learned something (it is on both sites).
     void replace(int row, const QVariantMap& hit);
+    // The row of the hit with this id, or -1.
+    int rowOf(const QString& id) const;
+    // Takes away the rows `drop` says to; returns how many went.
+    int removeWhere(const std::function<bool(const QVariantMap&)>& drop);
 
    signals:
     void countChanged();
