@@ -152,6 +152,7 @@ Dialog {
     // The game holds its files open: they are fetched now and swapped when it closes.
     Row {
         visible: review.running
+        width: parent.width
         spacing: 8
 
         Icon {
@@ -162,6 +163,8 @@ Dialog {
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 22
+            wrapMode: Text.WordWrap
             role: "small"
             text: qsTr("%1 is running. The new files are fetched now and put in place when it closes.").arg(review.instance ? review.instance.name : "")
         }
@@ -268,6 +271,10 @@ Dialog {
                 HoverHandler {
                     id: entryHover
                 }
+                Tip {
+                    text: rowTitle.truncated ? entry.modelData.title : ""
+                    shown: entryHover.hovered
+                }
                 TapHandler {
                     onTapped: {
                         review.cursor = entry.index
@@ -299,24 +306,33 @@ Dialog {
                     x: 40
                     y: line.y + 8
                     width: parent.width - x - sizeLabel.width - 18
+                    id: rowTitle
+                    elide: Text.ElideRight
                     text: entry.modelData.title
                     role: "strong"
                     color: entry.modelData.counted || entry.on ? Theme.text : Theme.textMuted
                 }
                 Row {
+                    id: change
                     x: 40
                     y: line.y + 28
+                    width: parent.width - x - 10
                     spacing: 6
 
-                    Label {
+                    // Old to new, boiled down to what differs; the beta mark and the warning keep their room.
+                    VersionPair {
+                        objectName: "reviewVersions"
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("%1 to %2").arg(entry.modelData.from).arg(entry.modelData.to)
-                        role: "meta"
-                        font.capitalization: Font.MixedCase
-                        color: Theme.textDim
-                        width: Math.min(implicitWidth, list.width - 170)
+                        room: change.width - (channelMark.visible ? channelMark.implicitWidth + 6 : 0) - (riskMark.visible ? 18 : 0)
+                        from: entry.modelData.from
+                        to: entry.modelData.to
+                        fromFull: entry.modelData.fromFull || ""
+                        toFull: entry.modelData.toFull || ""
+                        fromColor: Theme.textDim
+                        toColor: Theme.textMuted
                     }
                     Label {
+                        id: channelMark
                         visible: entry.modelData.channel === "beta" || entry.modelData.channel === "alpha"
                         anchors.verticalCenter: parent.verticalCenter
                         text: InstanceWords.channel(entry.modelData.channel)
@@ -324,6 +340,7 @@ Dialog {
                         color: Theme.warning
                     }
                     Icon {
+                        id: riskMark
                         visible: entry.modelData.risky === true
                         anchors.verticalCenter: parent.verticalCenter
                         name: entry.modelData.browserOnly ? "globe" : "triangle-alert"
@@ -388,12 +405,22 @@ Dialog {
         }
     }
 
-    // What the chosen ones come to.
+    // What the chosen ones come to. A long list of what comes along is named in part on the line
+    // and in full on hover.
     Item {
         width: parent.width
         height: 22
 
+        HoverHandler {
+            id: footHover
+        }
+        Tip {
+            text: review.plan && review.plan.adds && review.plan.adds.length > 2 ? qsTr("Brings in %1").arg(review.plan.adds.map(a => a.title).join(", ")) : footLine.truncated ? footLine.text : ""
+            shown: footHover.hovered
+        }
         Label {
+            id: footLine
+            objectName: "reviewFoot"
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             role: "small"
@@ -403,8 +430,10 @@ Dialog {
                 if (review.chosenKeys.length === 0)
                     return qsTr("Nothing chosen. Space chooses the one in hand, Ctrl A all of them.")
                 const bits = [Format.count(review.chosenKeys.length, qsTr("1 chosen"), qsTr("%1 chosen")), review.sizeText(p.size)]
-                if (p.adds.length > 0)
-                    bits.push(qsTr("brings in %1").arg(p.adds.map(a => a.title).join(", ")))
+                if (p.adds.length > 2)
+                    bits.push(qsTr("brings in %1, %2 and %3 more").arg(p.adds[0].title).arg(p.adds[1].title).arg(p.adds.length - 2))
+                else if (p.adds.length > 0)
+                    bits.push(qsTr("brings in %1").arg(p.adds.map(a => a.title).join(qsTr(" and "))))
                 if (p.drops.length > 0)
                     bits.push(Format.count(p.drops.length, qsTr("1 no longer needed"), qsTr("%1 no longer needed")))
                 if (p.risky > 0)

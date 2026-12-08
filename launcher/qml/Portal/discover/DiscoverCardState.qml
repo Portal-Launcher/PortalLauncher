@@ -68,7 +68,11 @@ QtObject {
                 return ownedCount === 1 ? qsTr("In 1 of your instances") : qsTr("In %1 of your instances").arg(ownedCount)
             return requires.length > 0 ? qsTr("Needs %1").arg(Util.names(requires)) : ""
         case "update":
-            return pack ? qsTr("You have %1").arg(info.installed) : qsTr("%1 to %2").arg(info.installed).arg(info.latest)
+            if (pack)
+                return qsTr("You have %1").arg(info.installed)
+            // Boiled down to what differs, the way the instance's review says it.
+            const said = Updates.sayChange(info.installed, info.latest, hit ? hit.title : "")
+            return qsTr("%1 to %2").arg(said.from).arg(said.to)
         case "installed":
             return (pack ? info.instanceName : info.installed) || ""
         case "incompatible":
@@ -81,7 +85,7 @@ QtObject {
             if (!j)
                 return ""
             if (j.kind === "update")
-                return qsTr("%1 to %2").arg(j.fromVersion).arg(j.versionNumber)
+                return qsTr("%1 to %2").arg(Updates.sayChange(j.fromVersion, j.versionNumber, j.title).from).arg(Updates.sayChange(j.fromVersion, j.versionNumber, j.title).to)
             if (j.kind === "rollback")
                 return qsTr("Back to %1").arg(j.versionNumber)
             if (j.alsoInstalls.length > 0)

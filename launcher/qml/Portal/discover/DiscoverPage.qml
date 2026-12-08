@@ -663,7 +663,8 @@ FocusScope {
             if (page.visible)
                 page.openManual(job)
             else
-                App.toast("info", qsTr("%1 needs files from CurseForge").arg(job.title), qsTr("Open Discover to download them."))
+                App.toast("info", job.kind === "modUpdate" ? qsTr("An update in %1 waits for a file").arg(job.instanceName) : qsTr("%1 needs files from CurseForge").arg(job.title),
+                          job.kind === "modUpdate" ? qsTr("CurseForge gives it out only on its own site. Open Discover to download it.") : qsTr("Open Discover to download them."))
         }
         function onQueueChanged() {
             if (Discover.queue.length > 0)

@@ -237,7 +237,7 @@ Item {
                         if (j.waitingFor === "game")
                             return qsTr("Waits for %1 to close").arg(j.instanceName)
                         const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
-                        return qsTr("%1, %2 of %3 ready").arg(j.instanceName).arg(ready).arg(j.files.length) + (j.note.length > 0 ? ". " + j.note : "")
+                        return qsTr("%1 of %2 ready, in %3").arg(ready).arg(j.files.length).arg(j.instanceName) + (j.note.length > 0 ? ". " + j.note : "")
                     }
                     if (j.kind === "update")
                         return entry.done ? qsTr("Now on %1").arg(j.versionNumber) : qsTr("%1 to %2").arg(j.fromVersion).arg(j.versionNumber)
