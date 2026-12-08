@@ -182,16 +182,21 @@ FocusScope {
         }
     }
 
-    EmptyState {
-        anchors.fill: parent
-        anchors.topMargin: tab.host.inset
+    // An empty frame where the first one lands, with the key that takes it.
+    EmptyList {
+        objectName: "noScreenshots"
         visible: tab.shots.all.length === 0
-        iconName: "camera"
-        title: qsTr("No screenshots yet")
-        detail: qsTr("Press F2 in game to take one. It lands here, ready to copy, share or use as the cover of this instance.")
+        x: tab.host.gutter
+        y: tab.host.fullInset + tab.barHeight
+        width: tab.tileWidth
+        height: tab.tileHeight
+        radius: Theme.radius
+        stacked: true
+        keyCap: "F2"
+        text: qsTr("Press it in game")
 
         Button {
-            variant: "primary"
+            size: "sm"
             iconName: "play"
             text: qsTr("Play")
             onClicked: Library.launch(tab.inst)
@@ -202,7 +207,6 @@ FocusScope {
         y: tab.host.inset
         width: parent.width
         height: tab.barHeight
-        visible: list.visible
         color: Theme.window
 
         MouseArea {
@@ -220,7 +224,9 @@ FocusScope {
         Label {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
-            text: Format.count(tab.shots.all.length, qsTr("1 screenshot"), qsTr("%1 screenshots")) + "  /  " + qsTr("F2 takes one in game")
+            // The key is said once: by the empty frame when there is one, here when there is not.
+            text: tab.shots.all.length === 0 ? qsTr("No screenshots")
+                : Format.count(tab.shots.all.length, qsTr("1 screenshot"), qsTr("%1 screenshots")) + "  /  " + qsTr("F2 takes one in game")
             color: Theme.textMuted
         }
         Button {

@@ -109,29 +109,27 @@ Item {
         }
     }
 
-    EmptyState {
-        anchors.fill: parent
-        anchors.topMargin: tab.host.inset
+    // Where the first card goes. The bar above keeps Import and the deleted worlds,
+    // which matters most right after the last world was deleted.
+    EmptyList {
+        objectName: "noWorlds"
         visible: tab.worlds.all.length === 0
-        iconName: "globe"
-        title: qsTr("No worlds yet")
-        detail: qsTr("Create one in game and it shows up here, with its backups. You can also bring in a world folder or a .zip.")
+        x: tab.host.gutter
+        y: tab.host.fullInset + tab.barHeight
+        width: tab.columns > 1 ? tab.cardWidth : tab.host.usable
+        height: 132
+        text: qsTr("No worlds in this instance")
+        detail: qsTr("Make one in game, or drop a world folder or .zip here.")
 
         Button {
-            variant: "primary"
+            size: "sm"
             iconName: "play"
             text: qsTr("Play")
             onClicked: Library.launch(tab.inst)
         }
-        Button {
-            iconName: "download"
-            text: qsTr("Import a world")
-            busy: tab.worlds.importing
-            onClicked: tab.worlds.importWorld()
-        }
     }
 
-    // A world folder or a .zip of one, dropped anywhere on the tab, is brought in.
+    // A world folder or a .zip of one, dropped anywhere on the tab, is imported.
     DropArea {
         id: drop
         anchors.fill: parent
@@ -166,7 +164,6 @@ Item {
         y: tab.host.inset
         width: parent.width
         height: tab.barHeight
-        visible: list.visible
         color: Theme.window
 
         MouseArea {
@@ -184,11 +181,14 @@ Item {
         Label {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
-            text: Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+            width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
+            text: tab.worlds.all.length === 0 ? qsTr("No worlds")
+                : Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
                   + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
             color: Theme.textMuted
         }
         Row {
+            id: barTools
             anchors.right: parent.right
             anchors.rightMargin: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter

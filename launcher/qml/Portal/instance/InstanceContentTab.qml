@@ -707,35 +707,40 @@ FocusScope {
         }
     }
 
-    EmptyState {
-        anchors.fill: parent
-        anchors.topMargin: tab.host.inset + tab.barHeight
+    // Where the first row goes. A vanilla instance is told why there can be no mods
+    // rather than that it has none.
+    EmptyList {
+        id: noContent
+        objectName: "noContent"
         visible: !tab.content.loading && view.count === 0 && view.filterCounts.all === 0
-        iconName: view.kind === "mod" ? "blocks" : view.kind === "resourcepack" ? "image" : view.kind === "shaderpack" ? "sun" : "database"
-        title: {
-            if (view.kind === "mod")
-                return tab.inst && tab.inst.loader === "Vanilla" ? qsTr("This instance runs vanilla Minecraft") : qsTr("No mods yet")
-            return view.kind === "resourcepack" ? qsTr("No resource packs yet") : view.kind === "shaderpack" ? qsTr("No shader packs yet") : qsTr("No data packs yet")
+        x: tab.host.gutter
+        y: tab.host.fullInset + tab.barHeight + 8
+        width: tab.host.usable
+        height: stacked ? 150 : 88
+        readonly property bool vanilla: view.kind === "mod" && tab.inst !== null && tab.inst.loader === "Vanilla"
+        text: {
+            if (vanilla)
+                return qsTr("Vanilla Minecraft runs no mods")
+            return view.kind === "mod" ? qsTr("No mods in this instance") : view.kind === "resourcepack" ? qsTr("No resource packs in this instance")
+                 : view.kind === "shaderpack" ? qsTr("No shader packs in this instance") : qsTr("No data packs in this instance")
         }
         detail: {
+            if (vanilla)
+                return qsTr("Install Fabric, NeoForge, Forge or Quilt first. The worlds stay as they are.")
             if (view.kind === "mod")
-                return tab.inst && tab.inst.loader === "Vanilla" ? qsTr("Mods need a loader such as Fabric or NeoForge. Add one and this list fills up.")
-                                                                  : qsTr("Browse Modrinth and CurseForge, or drop .jar files onto this window.")
-            return view.kind === "resourcepack" ? qsTr("Resource packs change how the game looks and sounds. Browse for one, or drop a .zip here.")
-                 : view.kind === "shaderpack" ? qsTr("Shader packs add lighting and shadows. They need Iris or OptiFine to work.")
-                 : qsTr("Data packs change the rules of a world. Browse for one, or drop a .zip here.")
+                return qsTr("Drop .jar files here, or add them from Modrinth and CurseForge.")
+            if (view.kind === "shaderpack")
+                return qsTr("Drop a .zip here. Shaders need Iris or OptiFine installed as a mod.")
+            return qsTr("Drop a .zip here, or add one from Modrinth and CurseForge.")
         }
 
+        // Add content is already in the bar above.
         Button {
-            variant: "primary"
-            iconName: "plus"
-            text: qsTr("Add content")
-            onClicked: tab.host.addContent(view.kind)
-        }
-        Button {
-            visible: view.kind === "mod" && tab.inst !== null && tab.inst.loader === "Vanilla"
-            iconName: "puzzle"
+            visible: noContent.vanilla
             objectName: "installLoader"
+            variant: "primary"
+            size: "sm"
+            iconName: "puzzle"
             text: qsTr("Install a mod loader")
             onClicked: tab.host.changeGame("loader")
         }
@@ -747,7 +752,7 @@ FocusScope {
         visible: !tab.content.loading && view.count === 0 && view.filterCounts.all > 0
         quiet: true
         title: search.text.length > 0 ? qsTr("Nothing matches \"%1\"").arg(search.text) : qsTr("Nothing fits this filter")
-        detail: search.text.length > 0 ? qsTr("Search looks at names, descriptions, authors, file names and tags.") : qsTr("No file fits this filter.")
+        detail: search.text.length > 0 ? qsTr("Search looks at names, descriptions, authors, file names and tags.") : ""
 
         Button {
             iconName: "x"
@@ -1092,7 +1097,8 @@ FocusScope {
                 return "current"
             return "unknown"
         }
-        readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null
+        // Nothing to update in an instance with no mods, so no word about updates either.
+        readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null && (tab.content.counts.mod || 0) > 0
         readonly property bool reviewing: view.filter === "updates"
         readonly property color tone: mode === "failed" || mode === "failedRun" ? Theme.danger : mode === "current" ? Theme.positive : mode === "unfinished" ? Theme.warning : tab.host.tint
 
