@@ -119,10 +119,12 @@ QList<Entry> listEntries(const std::atomic_bool* stop)
     return out;
 }
 
-// A name an undo keeps: a last working set, or a snapshot from before a mod update.
+// A name an undo keeps: a last working set, a snapshot from before a mod update, or the file an
+// update run set aside.
 bool isBackupPath(const QString& path)
 {
-    return path.contains(QLatin1String("/backups/good-sets/"), Qt::CaseInsensitive) || path.contains(QLatin1String("/backups/mod-updates/"), Qt::CaseInsensitive);
+    return path.contains(QLatin1String("/backups/good-sets/"), Qt::CaseInsensitive) || path.contains(QLatin1String("/backups/mod-updates/"), Qt::CaseInsensitive) ||
+           path.contains(QLatin1String("/.portal-updates/"), Qt::CaseInsensitive);
 }
 
 }  // namespace
@@ -138,11 +140,15 @@ QStringList contentFolders(const QString& instanceRoot)
                 out.append(folder);
         }
     }
-    // The last working sets and the snapshots taken before mod updates: the files an undo puts back.
-    for (const QString& kept : { QStringLiteral("backups/good-sets"), QStringLiteral("backups/mod-updates") }) {
-        const QDir sets(root.filePath(kept));
-        for (const QString& set : sets.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-            const QString files = sets.filePath(set + QStringLiteral("/files"));
+    // The last working sets, the snapshots taken before mod updates and what an update run set
+    // aside: the files an undo puts back.
+    const QList<QPair<QString, QString>> kept = { { QStringLiteral("backups/good-sets"), QStringLiteral("files") },
+                                                 { QStringLiteral("backups/mod-updates"), QStringLiteral("files") },
+                                                 { QStringLiteral(".portal-updates"), QStringLiteral("kept") } };
+    for (const auto& [where, inside] : kept) {
+        const QDir sets(root.filePath(where));
+        for (const QString& set : sets.entryList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
+            const QString files = sets.filePath(set + QLatin1Char('/') + inside);
             if (QFileInfo(files).isDir())
                 out.append(files);
         }
