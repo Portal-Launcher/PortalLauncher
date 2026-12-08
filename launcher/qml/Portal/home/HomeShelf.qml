@@ -162,6 +162,7 @@ FocusScope {
             objectName: "homeCard" + index
             width: shelf.cardWidth
             instance: modelData
+            beside: index > 0 ? [shelf.instances[index - 1]] : []
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
             onClicked: shelf.opened(modelData)
