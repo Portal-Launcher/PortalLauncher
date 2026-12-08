@@ -486,54 +486,55 @@ Item {
     Component {
         id: overviewShape
 
+        // The overview's own build: its first line, the last world, and the panel of facts beside.
         Item {
             readonly property bool wide: page.usable >= 780
-            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.58) : page.usable
+            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.62) : page.usable
 
-            Column {
+            Item {
                 width: parent.mainWidth
-                spacing: 16
+                height: 40
 
-                Repeater {
-                    model: [108, 106, 134]
-
-                    Rectangle {
-                        required property int modelData
-                        width: parent.width
-                        height: modelData
-                        radius: Theme.radiusLg
-                        color: Theme.surface
-                        border.width: 1
-                        border.color: Theme.line
-
-                        Skeleton { x: 16; y: 18; width: 16; height: 16; radius: 8 }
-                        Skeleton { x: 40; y: 21; width: 96; height: 10 }
-                        Skeleton { x: 16; y: 56; width: Math.min(280, parent.width - 60); height: 9 }
-                        Skeleton { x: 16; y: 76; width: Math.min(200, parent.width - 90); height: 8 }
-                    }
-                }
+                Skeleton { y: 2; width: 17; height: 17; radius: 9 }
+                Skeleton { x: 28; y: 3; width: 150; height: 11 }
+                Skeleton { x: 28; y: 23; width: Math.min(280, parent.width - 40); height: 9 }
             }
-            Column {
+            Skeleton { y: 56; width: 64; height: 14 }
+            Rectangle {
+                y: 94
+                width: parent.mainWidth
+                height: 84
+                radius: Theme.radiusLg
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.line
+
+                Skeleton { x: 16; y: 14; width: 56; height: 56; radius: 10 }
+                Skeleton { x: 88; y: 26; width: Math.min(220, parent.width - 220); height: 12 }
+                Skeleton { x: 88; y: 48; width: Math.min(140, parent.width - 260); height: 9 }
+            }
+            Rectangle {
                 visible: parent.wide
                 x: parent.mainWidth + 16
                 width: page.usable - x
-                spacing: 16
+                height: 4 * 46 + 8
+                radius: Theme.radiusLg
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.line
 
                 Repeater {
-                    model: [102, 152, 180]
+                    model: 4
 
-                    Rectangle {
-                        required property int modelData
-                        width: parent.width
-                        height: modelData
-                        radius: Theme.radiusLg
-                        color: Theme.surface
-                        border.width: 1
-                        border.color: Theme.line
+                    Item {
+                        required property int index
+                        x: 16
+                        y: 4 + index * 46
+                        width: parent.width - 32
+                        height: 46
 
-                        Skeleton { x: 16; y: 18; width: 16; height: 16; radius: 8 }
-                        Skeleton { x: 40; y: 21; width: 80; height: 10 }
-                        Skeleton { x: 16; y: 56; width: Math.min(160, parent.width - 60); height: 12 }
+                        Skeleton { y: 17; width: 52; height: 9 }
+                        Skeleton { x: 96; y: 16; width: Math.min(120 + (index * 37) % 60, parent.width - 110); height: 11 }
                     }
                 }
             }

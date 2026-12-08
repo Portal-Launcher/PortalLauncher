@@ -34,46 +34,6 @@ SetupStep {
         host.next()
     }
 
-    component Fact: Row {
-        id: fact
-
-        property string iconName
-        property string title
-        property string detail
-        property bool on: false
-
-        spacing: 12
-
-        Rectangle {
-            width: 32
-            height: 32
-            radius: 8
-            color: fact.on ? Theme.accentWash : Theme.raised
-
-            Icon {
-                anchors.centerIn: parent
-                name: fact.iconName
-                size: 15
-                color: fact.on ? Theme.accentText : Theme.textDim
-            }
-        }
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-
-            Label {
-                text: fact.title
-                role: "strong"
-                color: fact.on ? Theme.text : Theme.textMuted
-            }
-            Label {
-                text: fact.detail
-                role: "small"
-                color: Theme.textDim
-            }
-        }
-    }
-
     component Phase: Item {
         property bool current: false
 
@@ -86,28 +46,19 @@ SetupStep {
         }
     }
 
+    // One column as wide as the sentence above it. What waits for an account is said once, in
+    // the note under the card; a second column listing it again as icon tiles said nothing new.
     Panel {
         id: card
-        width: parent.width
-        height: Math.max(left.need, right.need) + 52
+        width: Math.min(parent.width, 660)
+        height: left.need + 52
         radius: Theme.radiusXl
 
-        readonly property real split: Math.round(width * 0.58)
-
-        Rectangle {
-            x: card.split
-            y: 1
-            width: 1
-            height: parent.height - 2
-            color: Theme.line
-        }
-
-        // Left: where the sign-in is.
         Item {
             id: left
             x: 28
             y: 26
-            width: card.split - 56
+            width: card.width - 56
             height: parent.height - 52
 
             readonly property real need: Math.max(
@@ -436,42 +387,6 @@ SetupStep {
                 }
             }
         }
-
-        // Right: what an account is for.
-        Item {
-            id: right
-            x: card.split + 28
-            y: 26
-            width: card.width - card.split - 56
-            height: parent.height - 52
-
-            readonly property real need: facts.height
-
-            Column {
-                id: facts
-                width: parent.width
-                spacing: step.compact ? 10 : 14
-
-                Label {
-                    width: parent.width
-                    text: step.phase === "done" ? qsTr("Ready to use") : qsTr("Needs an account")
-                    role: "strong"
-                    color: Theme.textMuted
-                }
-                Fact {
-                    iconName: "play"
-                    title: qsTr("Playing")
-                    detail: qsTr("Starting the game, joining servers")
-                    on: step.phase === "done"
-                }
-                Fact {
-                    iconName: "shirt"
-                    title: qsTr("Wardrobe")
-                    detail: qsTr("Your skins and capes")
-                    on: step.phase === "done"
-                }
-            }
-        }
     }
 
     // Always something here, so the block stays whole and centered in every phase.
@@ -479,7 +394,7 @@ SetupStep {
         id: later
         anchors.top: card.bottom
         anchors.topMargin: 16
-        width: parent.width
+        width: card.width
         spacing: 8
 
         Icon {
