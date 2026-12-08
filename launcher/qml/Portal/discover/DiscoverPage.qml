@@ -343,12 +343,18 @@ FocusScope {
         }
         // Sent here to do something with the project once its page is in: a link to a mod opens
         // the instance picker, Home's update row and "Update and play" open the pack's update.
-        pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "" } : a.pick === true ? { pick: true, version: a.pickVersion || "" } : null
+        pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "", playTarget: a.playTarget || ({}) } : a.pick === true ? { pick: true, version: a.pickVersion || "" } : null
         schedule()
         Qt.callLater(openPending)
     }
 
     property var pendingOpen: null
+
+    // Keys onto the queue's line along the bottom; with open, its list is shown as well.
+    function focusQueue(open) {
+        if (trayLoader.item && trayLoader.item.visible)
+            trayLoader.item.takeFocus(open === true)
+    }
 
     function openPending() {
         const want = pendingOpen
@@ -367,6 +373,7 @@ FocusScope {
                 d.openFor(asHit(project), "", "")
                 // The player already chose to update and play: it starts at once.
                 d.playAfter = want.thenPlay
+                d.playTarget = want.playTarget
                 if (want.thenPlay.length > 0)
                     d.start()
             })
@@ -656,7 +663,8 @@ FocusScope {
             if (page.visible)
                 page.openManual(job)
             else
-                App.toast("info", qsTr("%1 needs files from CurseForge").arg(job.title), qsTr("Open Discover to download them."))
+                App.toast("info", job.kind === "modUpdate" ? qsTr("An update in %1 waits for a file").arg(job.instanceName) : qsTr("%1 needs files from CurseForge").arg(job.title),
+                          job.kind === "modUpdate" ? qsTr("CurseForge gives it out only on its own site. Open Discover to download it.") : qsTr("Open Discover to download them."))
         }
         function onQueueChanged() {
             if (Discover.queue.length > 0)

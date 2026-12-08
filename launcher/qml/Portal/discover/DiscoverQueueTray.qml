@@ -64,6 +64,13 @@ Item {
 
     onVisibleChanged: if (!visible) expanded = false
 
+    // Puts keys on the summary line, opening the list when asked to.
+    function takeFocus(open) {
+        if (open)
+            expanded = true
+        bar.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Install queue")
 
@@ -117,11 +124,28 @@ Item {
             id: entry
 
             required property var modelData
+            required property int index
 
             readonly property var job: modelData
             readonly property bool failed: job.phase === "failed"
             readonly property bool done: job.phase === "done"
             readonly property bool blocked: job.phase === "blocked"
+            readonly property bool pausable: job.kind === "modUpdate" && (job.phase === "working" || job.phase === "queued")
+
+            function pauseOrResume() {
+                if (pausable)
+                    job.paused ? Updates.resume(job) : Updates.pause(job)
+            }
+            function stop() {
+                done || failed ? Discover.dismiss(job) : Discover.cancel(job)
+            }
+            function step(by) {
+                const to = Math.max(0, Math.min(list.count - 1, index + by))
+                list.positionViewAtIndex(to, ListView.Contain)
+                const next = list.itemAtIndex(to)
+                if (next)
+                    next.forceActiveFocus(Qt.TabFocusReason)
+            }
 
             function open() {
                 if (job.kind === "modUpdate")
@@ -134,17 +158,36 @@ Item {
                     tray.projectRequested(job.projectId)
             }
 
+            objectName: "queueEntry" + index
             width: list.width
             height: tray.rowHeight
             activeFocusOnTab: true
 
             Accessible.role: Accessible.Button
             Accessible.name: job.title + ", " + job.stage
+            Accessible.description: job.kind === "modUpdate" ? qsTr("Enter shows the files, P pauses or resumes, Delete cancels") : qsTr("Delete cancels")
             Accessible.onPressAction: entry.open()
 
-            Keys.onReturnPressed: entry.open()
-            Keys.onEnterPressed: entry.open()
-            Keys.onSpacePressed: entry.open()
+            // The row has keys of its own, for what its buttons do.
+            Keys.onPressed: event => {
+                switch (event.key) {
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                case Qt.Key_Space: entry.open(); break
+                case Qt.Key_F: if (entry.job.kind !== "modUpdate") return; filesView.show(entry.job); break
+                case Qt.Key_P: if (!entry.pausable) return; entry.pauseOrResume(); break
+                case Qt.Key_Delete: entry.stop(); break
+                case Qt.Key_Down: entry.step(1); break
+                case Qt.Key_Up:
+                    if (entry.index === 0)
+                        bar.forceActiveFocus(Qt.TabFocusReason)
+                    else
+                        entry.step(-1)
+                    break
+                default: return
+                }
+                event.accepted = true
+            }
 
             HoverHandler {
                 id: entryHover
@@ -194,7 +237,7 @@ Item {
                         if (j.waitingFor === "game")
                             return qsTr("Waits for %1 to close").arg(j.instanceName)
                         const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
-                        return qsTr("%1, %2 of %3 ready").arg(j.instanceName).arg(ready).arg(j.files.length) + (j.note.length > 0 ? ". " + j.note : "")
+                        return qsTr("%1 of %2 ready, in %3").arg(ready).arg(j.files.length).arg(j.instanceName) + (j.note.length > 0 ? ". " + j.note : "")
                     }
                     if (j.kind === "update")
                         return entry.done ? qsTr("Now on %1").arg(j.versionNumber) : qsTr("%1 to %2").arg(j.fromVersion).arg(j.versionNumber)
@@ -234,6 +277,16 @@ Item {
                     size: 16
                     color: Theme.positive
                 }
+                IconButton {
+                    objectName: "queuePause"
+                    visible: entry.pausable
+                    anchors.verticalCenter: parent.verticalCenter
+                    extent: 28
+                    iconName: entry.job.paused ? "play" : "pause"
+                    iconSize: 14
+                    tip: entry.job.paused ? qsTr("Resume (P)") : qsTr("Pause (P)")
+                    onClicked: entry.pauseOrResume()
+                }
                 Button {
                     visible: entry.job.kind === "modUpdate"
                     anchors.verticalCenter: parent.verticalCenter
@@ -264,8 +317,8 @@ Item {
                     extent: 28
                     iconName: "x"
                     iconSize: 14
-                    tip: entry.done || entry.failed ? qsTr("Dismiss") : qsTr("Cancel")
-                    onClicked: entry.done || entry.failed ? Discover.dismiss(entry.job) : Discover.cancel(entry.job)
+                    tip: entry.done || entry.failed ? qsTr("Dismiss (Delete)") : qsTr("Cancel (Delete)")
+                    onClicked: entry.stop()
                 }
             }
 
@@ -337,6 +390,16 @@ Item {
         Keys.onReturnPressed: tray.expanded = !tray.expanded
         Keys.onEnterPressed: tray.expanded = !tray.expanded
         Keys.onSpacePressed: tray.expanded = !tray.expanded
+        // Up goes into the list, opening it first, onto the first job.
+        Keys.onUpPressed: {
+            tray.expanded = true
+            Qt.callLater(() => {
+                list.positionViewAtBeginning()
+                const first = list.itemAtIndex(0)
+                if (first)
+                    first.forceActiveFocus(Qt.TabFocusReason)
+            })
+        }
 
         HoverHandler {
             cursorShape: Qt.PointingHandCursor

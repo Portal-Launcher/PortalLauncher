@@ -156,6 +156,15 @@ void Library::watchAccounts()
     refreshPlayBlock();
 }
 
+QVariantMap Library::playAgainAfterUpdate(const QVariantMap& target, const QString& chosenAccount)
+{
+    QVariantMap again = target;
+    if (!chosenAccount.isEmpty())
+        again.insert(QStringLiteral("accountId"), chosenAccount);
+    again.insert(QStringLiteral("packChecked"), true);
+    return again;
+}
+
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
@@ -343,10 +352,10 @@ void Library::launch(QObject* object, const QVariantMap& target)
             App::current()->toast(QStringLiteral("warning"), tr("Your changes to %1 were not sent").arg(guard ? guard->name() : QString()),
                                   reason.isEmpty() ? tr("They go out with the next push.") : reason);
     });
-    connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId] {
+    connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId, target, run] {
         const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
                                   : QString();
-        emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString());
+        emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString(), playAgainAfterUpdate(target, run->chosenAccount()));
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);

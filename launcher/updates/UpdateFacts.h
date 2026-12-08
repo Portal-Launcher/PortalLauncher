@@ -181,6 +181,20 @@ struct Choices {
 // Pins and choices are kept by site and project ("modrinth:AANobbMI").
 QString pinKey(const QString& key);
 
+// Two version names the way a row says them. What both carry and says nothing (the mod's own name,
+// a loader, a game version) is left out, so "Bakery - 2.1.11 - NEOFORGE - 1.21.1" against
+// "Bakery - 2.1.12 - NEOFORGE - 1.21.1" reads 2.1.11 and 2.1.12. Both come back whole when
+// leaving those out would leave nothing, or nothing different.
+struct Told {
+    QString from;
+    QString to;
+};
+Told tellApart(const QString& from, const QString& to, const QString& title);
+// The name a site gives the newer build: CurseForge's display name, Modrinth's version number.
+QString shownName(const Build& build);
+// An offer's two versions, told apart.
+Told told(const Offer& offer);
+
 // How the offers of one instance are counted. Every place that shows a number of
 // waiting updates reads it from here, so they cannot disagree.
 struct Tally {

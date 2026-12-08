@@ -191,7 +191,39 @@ def changelog_for(name, old, new, rng):
     return "\n".join(lines)
 
 
-def make(fixture, big=0):
+# A NeoForge pack shaped like the ones people really run, for the long-name walk: CurseForge files
+# named the way their authors name them, Modrinth numbers with the loader and the game in them,
+# bracketed and very long mod names, a name in Chinese and one in Arabic, a mod with no author.
+LONG_PACK_NAME = "1.21.1 A Custom Cozy Adventure - NapTime (Farm & Charm, Create and Friends Edition)"
+LETS_DO = ["Bakery", "BloomingNature", "Candlelight", "Farm&Charm", "Furniture", "Meadow", "WilderNature", "Vinery", "Brewery",
+           "Camping", "Herbal Brews", "Beach Party", "Nethervinery", "Wildflowers"]
+LONG_CF = ["Croptopia Delight", "Advanced Chimneys", "Macaw's Bridges", "Supplementaries Squared", "Handcrafted", "Comforts",
+           "Sophisticated Backpacks", "Sophisticated Core", "Sophisticated Storage", "Waystones", "Balm", "Chipped", "Athena",
+           "Resourceful Lib", "Fzzy Config", "Moonlight Lib", "Cristel Lib", "Puzzles Lib", "Collective", "Nature's Compass",
+           "Explorer's Compass", "Storage Drawers", "Farmer's Delight", "Cooking for Blockheads", "Create",
+           "Create: Steam 'n' Rails", "Create Crafts & Additions", "Create Deco", "Create Slice & Dice", "Polymorph", "Clumps",
+           "Corpse", "Gravestone Mod", "Kotlin for Forge", "Curios API (NeoForge)", "Accessories", "Architectury API",
+           "Cloth Config API (Fabric/Forge/NeoForge)", "Jade Addons (NeoForge)", "Comforts Plus", "Better Archeology",
+           "Lootr", "Towns and Towers", "YUNG's API", "YUNG's Better Mineshafts", "YUNG's Better Dungeons",
+           "YUNG's Better Strongholds", "Dungeons and Taverns", "Underground Villages, Stoneholm", "Immersive Paintings",
+           "Immersive Armors", "Biomes O' Plenty", "Regions Unexplored", "Oh The Biomes We've Gone", "TerraBlender",
+           "GlitchCore", "Serene Seasons", "Cold Sweat", "Spice of Life: Onion", "Quark", "Zeta", "Supplementaries",
+           "Amendments", "Every Compat (Wood Good)", "Copycats+"]
+LONG_MR = [("[ETF] Entity Texture Features - [Fabric & Forge]", "entitytexturefeatures"), ("[EMF] Entity Model Features [Fabric & Forge]", "entity-model-features"),
+           ("Sodium Extra", "sodium-extra-neo"), ("Embeddium++ (Plus Plus) Rendering Additions", "embeddiumplus"), ("Iris & Oculus Flywheel Compat", "oculus-flywheel-compat"),
+           ("ModernFix", "modernfix-neo"), ("FerriteCore ((Neo)Forge)", "ferrite-core-neo"), ("ImmediatelyFast", "immediatelyfast-neo"),
+           ("Not Enough Recipe Book [NERB]", "nerb"), ("Fast Item Frames", "fast-item-frames"), ("Better Third Person", "better-third-person"),
+           ("Xaero's Minimap", "xaeros-minimap-neo"), ("Xaero's World Map", "xaeros-world-map-neo"), ("Chat Heads", "chat-heads-neo"),
+           ("Sound Physics Remastered", "sound-physics-neo"), ("Simple Voice Chat", "voicechat-neo"), ("Mouse Tweaks", "mouse-tweaks-neo"),
+           ("Inventory Profiles Next", "ipn-neo"), ("Jade", "jade-neo"), ("Appleskin", "appleskin-neo"), ("EMI", "emi-neo"),
+           ("Fancy Menu", "fancymenu"), ("Konkrete", "konkrete"), ("Melody", "melody"), ("Drippy Loading Screen", "drippy"),
+           ("Continuity", "continuity-neo"), ("Entity Culling", "entityculling-neo"), ("Clear Despawn", "clear-despawn")]
+LONG_LIBS = [("Cloth Config API (Fabric/Forge/NeoForge)", "cloth-config-neo-lib"), ("Architectury API (Fabric/Forge/NeoForge)", "architectury-neo-lib"),
+             ("Fzzy Config", "fzzy-config-lib"), ("Resourceful Config", "resourceful-config-lib"), ("Kotlin for Forge", "kotlinforforge-lib"),
+             ("YetAnotherConfigLib (YACL)", "yacl-neo-lib"), ("Puzzles Lib", "puzzleslib-lib")]
+
+
+def make(fixture, big=0, long_names=False):
     rng = random.Random(7)
     now = int(time.time())
     data = Data(os.path.join(fixture, "standin"))
@@ -209,6 +241,8 @@ def make(fixture, big=0):
         comps = [{"cachedName": "Minecraft", "cachedVersion": mc, "important": True, "uid": "net.minecraft", "version": mc}]
         if loader == "fabric":
             comps.append({"cachedName": "Fabric Loader", "cachedVersion": "0.16.9", "uid": "net.fabricmc.fabric-loader", "version": "0.16.9"})
+        elif loader == "neoforge":
+            comps.append({"cachedName": "NeoForge", "cachedVersion": "21.1.77", "uid": "net.neoforged", "version": "21.1.77"})
         elif loader == "forge":
             comps.append({"cachedName": "Forge", "cachedVersion": "47.3.0", "uid": "net.minecraftforge", "version": "47.3.0"})
         write(os.path.join(instances, iid, "mmc-pack.json"), json.dumps({"components": comps, "formatVersion": 1}, indent=1) + "\n")
@@ -418,6 +452,79 @@ def make(fixture, big=0):
                 modrinth_version(pid, new, f"{slug}-{new}.jar", mod_jar(slug, name, new, "maker", 120_000, seed=1), age_days=2,
                                  changelog=changelog_for(name, old, new, rng))
 
+    # ---- Cozy pack: over a hundred updates with the names real ones have ----
+    if long_names:
+        cozy = os.path.join(instance("cozy-naptime", LONG_PACK_NAME, "1.21.1", "neoforge", icon="flame", played_hours=9), "mods")
+        serial = 6_200_000
+        names = [(f"[Let's Do] {n}" + (" - Farm&Charm Compat" if i % 2 == 0 else ""), n) for i, n in enumerate(LETS_DO)] + [(n, n) for n in LONG_CF]
+        for n, (title, short) in enumerate(names):
+            mid = 900_000 + n
+            key = f"cf:{mid}"
+            slug = "".join(c for c in short.lower().replace(" ", "-") if c.isalnum() or c == "-")
+            author = "" if n == 7 else ["satisfy", "MehVahdJukaar", "BlayTheNinth", "sketch_macaw", "Team Resourceful"][n % 5]
+            data.projects[key] = {"source": "curseforge", "id": mid, "slug": slug, "title": title, "author": author, "type": "mod",
+                                  "description": f"{title}, made for a long-name walk.", "downloads": rng.randint(100_000, 90_000_000),
+                                  "loaders": ["neoforge"], "game_versions": ["1.21.1"], "versions": []}
+            old, new = f"{1 + n % 4}.{n % 7}.{10 + n % 13}", f"{1 + n % 4}.{n % 7}.{11 + n % 13}"
+            for number, is_new in ((old, False), (new, True)):
+                serial += 1000 + n
+                style = n % 3
+                display = (f"{short} - {number} - NEOFORGE - 1.21.1" if style == 0 else
+                           f"{short} 1.21.1 v{number} NeoForge" if style == 1 else f"{slug}-neoforge-1.21.1-{number}.jar")
+                file_name = f"{slug}-neoforge-1.21.1-{number}.jar"
+                size = 28_000_000 if (n == 12 and is_new) else rng.randint(40_000, 900_000)
+                payload = mod_jar(slug, title, number, author or "nobody", size, loader="forge", seed=int(is_new))
+                info = data.add_file(file_name, payload)
+                fid = str(serial)
+                data.versions[fid] = {"id": fid, "project_id": key, "version_number": number, "name": file_name, "display": display,
+                                      "version_type": "beta" if (is_new and n % 17 == 5) else "release",
+                                      "date_published": iso(now - (rng.randint(1, 10) if is_new else rng.randint(60, 300)) * DAY), "status": "listed",
+                                      "loaders": ["neoforge"], "game_versions": ["1.21.1"], "dependencies": [],
+                                      "blocked": is_new and n == 20, "file": {"name": file_name, **info},
+                                      "changelog": "<p>" + "</p><p>".join(changelog_for(title, old, number, rng).splitlines()[2:]) + "</p>"}
+                data.projects[key]["versions"].append(fid)
+                if not is_new:
+                    with open(os.path.join(cozy, file_name), "wb") as f:
+                        f.write(payload)
+                    index_entry(cozy, slug, title, file_name, "curseforge", (mid, fid), display, "sha1", info["sha1"], f"{{base}}/cdn/{file_name}",
+                                loaders=("neoforge",))
+        libs = {}
+        for title, slug in LONG_LIBS:
+            pid = modrinth_project(slug, title, "libmaker", loaders=("neoforge",))
+            number = f"{rng.randint(1, 15)}.{rng.randint(0, 9)}.{rng.randint(0, 40)}+1.21.1-neoforge"
+            modrinth_version(pid, number, f"{slug}-{number}.jar", mod_jar(slug, title, number, "libmaker", 60_000), age_days=20, loaders=("neoforge",))
+            libs[slug] = pid
+        cozy_choices = {"formatVersion": 1, "reasons": {}, "skips": {}}
+        cozy_pins = {}
+        specials = LONG_MR + [("方块世界：简体中文的漂亮方块与家具 Blocky World", "blocky-world-cjk"), ("عالم المكعبات الجميل Cube World", "cube-world-rtl")]
+        for n, (title, slug) in enumerate(specials):
+            pid = modrinth_project(slug, title, "" if n == 3 else "tr7zw", loaders=("neoforge",))
+            style = n % 4
+            v_old, v_new = f"{2 + n % 5}.{n % 9}.{n}", f"{2 + n % 5}.{n % 9}.{n + 1}"
+            fmt = [lambda v: f"{v}-neoforge-1.21", lambda v: f"mc1.21.1-{v}+build.{n + 3}", lambda v: f"{v}+1.21.1-neoforge", lambda v: f"neoforge-1.21.1-{v}"][style]
+            old, new = fmt(v_old), fmt(v_new)
+            size = rng.randint(80_000, 1_200_000)
+            old_file = f"{slug}-{old}.jar"
+            vid, info = modrinth_version(pid, old, old_file, mod_jar(slug, title, old, "tr7zw", size), age_days=rng.randint(40, 200), loaders=("neoforge",))
+            with open(os.path.join(cozy, old_file), "wb") as f:
+                f.write(open(os.path.join(data.files_dir, old_file), "rb").read())
+            index_entry(cozy, slug, title, old_file, "modrinth", (pid, vid), old, "sha512", info["sha512"], f"{{base}}/cdn/{old_file}", loaders=("neoforge",))
+            deps = [{"project_id": p, "version_id": None, "dependency_type": "required"} for p in libs.values()] if n == 0 else []
+            modrinth_version(pid, new, f"{slug}-{new}.jar", mod_jar(slug, title, new, "tr7zw", size, seed=1), age_days=rng.randint(1, 12), deps=deps,
+                             loaders=("neoforge",), channel="beta" if n == 4 else "release",
+                             changelog=changelog_for(title, old, new, rng))
+            if n == 5:
+                data.projects[pid]["withdrawnAfterCheck"] = True
+            if n == 1:
+                cozy_pins["modrinth:" + pid] = old
+                cozy_choices["reasons"]["modrinth:" + pid] = {"text": "The newer builds of this one change how every villager and every horse look in the "
+                                                                      "whole pack, and the resource pack we all use has not caught up yet, so leave it here "
+                                                                      "until the Fresh Animations people say it is fine", "when": (now - 5 * DAY) * 1000}
+            if n == 2:
+                cozy_choices["skips"]["modrinth:" + pid] = data.projects[pid]["versions"][-1]
+        write(os.path.join(instances, "cozy-naptime", "portal-update-choices.json"), json.dumps(cozy_choices, indent=1) + "\n")
+        write(os.path.join(instances, "cozy-naptime", "portal-pins.json"), json.dumps({"formatVersion": 1, "pins": cozy_pins}, indent=1) + "\n")
+
     # ---- Fresh Fabric: nothing in it yet ----
     os.makedirs(os.path.join(instance("fresh-fabric", "Fresh Fabric", "1.21.1", "fabric", icon="grass", played_hours=0), "mods"), exist_ok=True)
 
@@ -491,7 +598,7 @@ def cf_file(base, v):
     loader = {"forge": "Forge", "fabric": "Fabric", "neoforge": "NeoForge"}
     return {
         "id": int(v["id"]), "gameId": 432, "modId": int(v["project_id"][3:]), "isAvailable": v["status"] == "listed",
-        "displayName": f["name"], "fileName": f["name"], "releaseType": {"release": 1, "beta": 2, "alpha": 3}[v["version_type"]],
+        "displayName": v.get("display", f["name"]), "fileName": f["name"], "releaseType": {"release": 1, "beta": 2, "alpha": 3}[v["version_type"]],
         "fileStatus": 4, "hashes": [{"value": f["sha1"], "algo": 1}], "fileDate": v["date_published"], "fileLength": f["size"],
         "downloadCount": 1000, "downloadUrl": None if v.get("blocked") else f"{base}/cdn/{f['name']}",
         "gameVersions": v["game_versions"] + [loader[l] for l in v["loaders"]], "sortableGameVersions": [],
@@ -509,7 +616,8 @@ def cf_mod(base, state, key, p):
         "categories": [], "classId": 6, "authors": [{"id": 1, "name": p["author"], "url": ""}], "logo": None, "screenshots": [],
         "mainFileId": int(files[0]["id"]), "latestFiles": [cf_file(base, v) for v in files[:3]],
         "latestFilesIndexes": [{"gameVersion": v["game_versions"][0], "fileId": int(v["id"]), "filename": v["file"]["name"],
-                                "releaseType": 1, "gameVersionTypeId": 1, "modLoader": 1} for v in files],
+                                "releaseType": {"release": 1, "beta": 2, "alpha": 3}[v["version_type"]], "gameVersionTypeId": 1,
+                                "modLoader": {"forge": 1, "fabric": 4, "quilt": 5, "neoforge": 6}.get(v["loaders"][0], 1)} for v in files],
         "dateCreated": "2021-01-01T00:00:00Z", "dateModified": files[0]["date_published"], "dateReleased": files[0]["date_published"],
         "allowModDistribution": not any(v.get("blocked") for v in files), "gamePopularityRank": 10, "isAvailable": True, "thumbsUpCount": 0,
     }
@@ -787,12 +895,13 @@ def main():
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--big", type=int, default=0, help="add an instance with this many mods, fifty of them with an update")
+    parser.add_argument("--long", action="store_true", help="add a NeoForge pack of over a hundred updates with long, untidy names")
     args = parser.parse_args()
     fixture = os.path.abspath(args.fixture)
     if not os.path.exists(os.path.join(fixture, ".portal-fixture")):
         sys.exit(f"{fixture} was not made by make-fixture.ps1")
     if args.what == "make":
-        make(fixture, args.big)
+        make(fixture, args.big, args.long)
     else:
         serve(fixture, args.port)
 

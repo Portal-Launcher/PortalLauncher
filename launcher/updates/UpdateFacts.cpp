@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 
@@ -587,6 +588,115 @@ QString pinKey(const QString& key)
                                                                       : QStringLiteral("modrinth:") + key;
 }
 
+namespace {
+
+// A version name cut where its words meet, each word with what stood before it.
+struct Word {
+    QString before;
+    QString text;
+};
+
+QList<Word> wordsOf(QString name)
+{
+    if (name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+        name.chop(4);
+    static const QRegularExpression gap(QStringLiteral("[\\s\\-_+|,()\\[\\]]+"));
+    QList<Word> out;
+    QString before;
+    qsizetype at = 0;
+    QRegularExpressionMatchIterator it = gap.globalMatch(name);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        if (match.capturedStart() > at)
+            out.append({ before, name.mid(at, match.capturedStart() - at) });
+        before = match.captured();
+        at = match.capturedEnd();
+    }
+    if (at < name.size())
+        out.append({ before, name.mid(at) });
+    return out;
+}
+
+QSet<QString> lettersOf(const QString& text)
+{
+    static const QRegularExpression apart(QStringLiteral("[^\\p{L}\\p{N}']+"));
+    QSet<QString> out;
+    for (const QString& part : text.toLower().split(apart, Qt::SkipEmptyParts))
+        out.insert(part);
+    return out;
+}
+
+// Says nothing about which build it is: a loader, a game version, or the mod's own name.
+bool saysNothing(const QString& word, const QSet<QString>& titleWords)
+{
+    static const QStringList loaders{ QStringLiteral("neoforge"), QStringLiteral("forge"), QStringLiteral("fabric"), QStringLiteral("quilt"),
+                                      QStringLiteral("neo"), QStringLiteral("mc"), QStringLiteral("minecraft") };
+    static const QRegularExpression game(QStringLiteral("^(mc)?1\\.([7-9]|\\d{2})(\\.\\d{1,2})?(\\.x)?$"), QRegularExpression::CaseInsensitiveOption);
+    const QString lower = word.toLower();
+    if (loaders.contains(lower) || game.match(lower).hasMatch())
+        return true;
+    static const QRegularExpression letter(QStringLiteral("\\p{L}"));
+    const QSet<QString> parts = lettersOf(word);
+    // Only marks, like the ampersand of "Slice & Dice": nothing to read.
+    if (parts.isEmpty())
+        return true;
+    for (const QString& part : parts) {
+        if (!titleWords.contains(part) || !part.contains(letter))
+            return false;
+    }
+    return true;
+}
+
+QString joined(const QList<Word>& words)
+{
+    QString out;
+    for (const Word& word : words) {
+        if (!out.isEmpty()) {
+            const QString between = word.before.trimmed();
+            out += between.isEmpty() ? QStringLiteral(" ") : between.left(1);
+        }
+        out += word.text;
+    }
+    return out;
+}
+
+}  // namespace
+
+Told tellApart(const QString& from, const QString& to, const QString& title)
+{
+    const QList<Word> a = wordsOf(from);
+    const QList<Word> b = wordsOf(to);
+    const QSet<QString> titleWords = lettersOf(title);
+    auto keep = [&titleWords](const QList<Word>& words) {
+        QList<Word> out;
+        for (const Word& word : words) {
+            if (!saysNothing(word.text, titleWords))
+                out.append(word);
+        }
+        return out;
+    };
+    const QString shortFrom = joined(keep(a));
+    const QString shortTo = joined(keep(b));
+    if (from.isEmpty() || to.isEmpty() || shortFrom.isEmpty() || shortTo.isEmpty() || shortFrom.compare(shortTo, Qt::CaseInsensitive) == 0)
+        return { from, to };
+    return { shortFrom, shortTo };
+}
+
+QString shownName(const Build& build)
+{
+    if (build.site == QLatin1String("curseforge")) {
+        const QString display = build.raw.value(QStringLiteral("displayName")).toString();
+        if (!display.isEmpty())
+            return display;
+    }
+    return build.number;
+}
+
+Told told(const Offer& offer)
+{
+    return tellApart(offer.have.versionNumber, shownName(offer.to), offer.have.title);
+}
+
 Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const QString& pinKey)>& pinned, const Choices& choices, bool packManaged)
 {
     Tally out;
@@ -594,7 +704,7 @@ Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const 
         const QString pin = pinKey(offer.have.key);
         if (pinned && pinned(pin)) {
             out.held++;
-            out.rowVersions.insert(offer.have.key, offer.to.number);
+            out.rowVersions.insert(offer.have.key, told(offer).to);
             continue;
         }
         if (choices.skips.value(pin) == offer.to.id) {
@@ -606,7 +716,7 @@ Tally tally(const QHash<QString, Offer>& offers, const std::function<bool(const 
             continue;
         }
         out.counted.append(offer.have.key);
-        out.rowVersions.insert(offer.have.key, offer.to.number);
+        out.rowVersions.insert(offer.have.key, told(offer).to);
     }
     out.counted.sort();
     return out;

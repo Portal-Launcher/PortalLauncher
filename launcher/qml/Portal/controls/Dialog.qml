@@ -59,6 +59,8 @@ T.Popup {
 
     contentItem: Item {
         id: content
+        // Named after the dialog, so a scripted check can find what is in it.
+        objectName: dialog.objectName.length > 0 ? dialog.objectName + "Body" : ""
 
         implicitHeight: layout.implicitHeight
 

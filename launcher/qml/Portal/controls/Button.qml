@@ -29,7 +29,10 @@ T.Button {
     readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : Theme.text
 
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
-    implicitWidth: Math.max(implicitHeight, row.implicitWidth + leftPadding + rightPadding)
+    // What sits beside the words: the icons and the gaps to them.
+    readonly property real besideWords: (iconName.length > 0 ? (size === "lg" ? 18 : size === "sm" ? 14 : 16) + (size === "lg" ? 9 : 7) : 0)
+                                        + (trailingIconName.length > 0 ? 14 + (size === "lg" ? 9 : 7) : 0)
+    implicitWidth: Math.max(implicitHeight, (text.length > 0 ? words.implicitWidth + besideWords : Math.max(0, besideWords - (size === "lg" ? 9 : 7))) + leftPadding + rightPadding)
     leftPadding: text.length === 0 ? 0 : size === "lg" ? 18 : size === "sm" ? 10 : 13
     rightPadding: leftPadding
     hoverEnabled: true
@@ -75,7 +78,10 @@ T.Button {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
+                id: words
                 visible: control.text.length > 0
+                // Narrower than its words, a button cuts them inside its own edge and says them whole on hover.
+                width: Math.min(implicitWidth, Math.max(0, control.availableWidth - control.besideWords))
                 text: control.text
                 role: control.size === "lg" ? "title" : "strong"
                 font.weight: control.solid ? Font.DemiBold : Font.Medium
@@ -127,7 +133,7 @@ T.Button {
     }
 
     Tip {
-        text: control.tip
+        text: control.tip.length > 0 ? control.tip : words.truncated ? control.text : ""
         shown: control.hovered && !control.down
     }
 }
