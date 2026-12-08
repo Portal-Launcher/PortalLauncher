@@ -189,7 +189,7 @@ struct Hit {
     int at = -1;
 };
 
-Hit find(const QString& typed, const Field& in)
+Hit find(const QString& typed, const Field& in, bool slips)
 {
     Hit best;
     for (int i = 0; i < in.words.size(); i++) {
@@ -207,7 +207,7 @@ Hit find(const QString& typed, const Field& in)
                 return best;
         }
     }
-    if (best.quality > 0 || typed.size() < 4)
+    if (best.quality > 0 || typed.size() < 4 || !slips)
         return best;
     // Only when the word is nowhere as typed: a slip of one letter. A slip is rarely in the
     // first two letters both, which keeps this from comparing against every word there is.
@@ -298,7 +298,7 @@ int editDistance(const QString& a, const QString& b)
     return prev[m];
 }
 
-double rankScore(const RankFields& row, const RankQuery& query)
+double rankScore(const RankFields& row, const RankQuery& query, bool slips)
 {
     if (query.isEmpty())
         return 0;
@@ -313,7 +313,7 @@ double rankScore(const RankFields& row, const RankQuery& query)
         std::array<Hit, kFields> each;
         double best = 0;
         for (int f = 0; f < kFields; f++) {
-            each[f] = find(word, fields[f]);
+            each[f] = find(word, fields[f], slips);
             best = std::max(best, each[f].quality * fields[f].weight);
         }
         // Every word has to be there somewhere.

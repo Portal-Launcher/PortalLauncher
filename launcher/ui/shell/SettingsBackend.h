@@ -278,8 +278,9 @@ class Settings : public QObject {
     // `sections` is [{ key, title, url }].
     Q_INVOKABLE QVariantList searchRows(const QVariantList& sections) const;
     // How well one row answers what was typed (see portalsettings/SettingsRank): 0 is no answer.
+    // With `slips` off a word one letter out finds nothing, which is how the command palette asks first.
     Q_INVOKABLE double searchScore(const QString& answers, const QString& label, const QString& keywords, const QString& group,
-                                   const QString& description, const QString& query) const;
+                                   const QString& description, const QString& query, bool slips = true) const;
     // The same over every row of the panes, read from their files, so sections can be put in
     // order before they are built: { sections: { key: best score }, best, top: { label, sectionKey },
     // nearest: { label, sectionKey, section } } where nearest is only there when nothing answers.

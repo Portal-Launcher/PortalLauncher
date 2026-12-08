@@ -126,6 +126,10 @@ class SettingsRankTest : public QObject {
         QVERIFY(typo > 0);
         QVERIFY(typo < rankScore(fields("Memory for the game"), rankQuery("memory")));
         QVERIFY(rankScore(fields("Instance folders"), rankQuery("folers")) > 0);
+        // Asked for as typed only, a slip finds nothing and a word spelt right scores the same as ever.
+        QCOMPARE(rankScore(fields("Instance folders"), rankQuery("folers"), false), 0.0);
+        QCOMPARE(rankScore(fields("Move picked-up files instead of copying them"), rankQuery("cozy"), false), 0.0);
+        QCOMPARE(rankScore(fields("Instance folders"), rankQuery("folders"), false), rankScore(fields("Instance folders"), rankQuery("folders")));
         // Short words are not guessed at: "jav" is a start, "jvaa" is nothing.
         QVERIFY(rankScore(fields("Java"), rankQuery("jav")) > 0);
         QCOMPARE(rankScore(fields("Java"), rankQuery("xyz")), 0.0);

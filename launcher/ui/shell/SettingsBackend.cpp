@@ -1523,9 +1523,9 @@ const PortalSettings::RankQuery& Settings::rankQueryFor(const QString& query) co
 }
 
 double Settings::searchScore(const QString& answers, const QString& label, const QString& keywords, const QString& group, const QString& description,
-                             const QString& query) const
+                             const QString& query, bool slips) const
 {
-    return PortalSettings::rankScore({ answers, label, keywords, group, description }, rankQueryFor(query));
+    return PortalSettings::rankScore({ answers, label, keywords, group, description }, rankQueryFor(query), slips);
 }
 
 QVariantMap Settings::searchRank(const QVariantList& sections, const QString& query) const

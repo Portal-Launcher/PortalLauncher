@@ -203,7 +203,7 @@ T.Popup {
             .map(s => ({ key: s.key, title: s.title, url: String(Qt.resolvedUrl("../settings/" + s.source)) }))
         const rows = Settings.searchRows(sections).map(r => ({
             title: r.label, hint: r.advanced ? qsTr("Advanced, in %1").arg(r.section) : qsTr("Settings, %1").arg(r.section), section: "", query: r.label,
-            hay: r.label.toLowerCase(), more: (r.keywords + " " + r.group + " " + r.section + " " + r.description).toLowerCase()
+            hay: r.label.toLowerCase(), more: (r.keywords + " " + r.group + " " + r.section + " " + r.description).toLowerCase(), row: r
         }))
         if (rows.length > 0)
             settingsIndex = sections.map(s => ({ title: s.title, hint: qsTr("Settings"), section: s.key, query: "", hay: s.title.toLowerCase(), more: (s.title + " " + qsTr("settings")).toLowerCase() })).concat(rows)
@@ -330,7 +330,9 @@ T.Popup {
         }
         add(4, qsTr("Actions"), typed ? 6 : 5, actionRows)
 
-        if (typed && available("settings")) {
+        // A row read from the panes is scored by the Settings page's own scorer, so a question asked
+        // here and asked there gets the same first answer. That one says 0 for no answer.
+        const settingRows = slips => {
             readSettingsIndex()
             // Read the way the settings search reads them: "where are my instances" looks for "instance".
             const read = Settings.searchWords !== undefined ? Settings.searchWords(text) : []
@@ -339,16 +341,22 @@ T.Popup {
             const list = settingsList
             for (let si = 0; si < list.length; si++) {
                 const e = list[si]
-                const s = rank(e.hay, settingWords, e.more)
-                if (s < 0)
+                const asked = e.row !== undefined && Settings.searchScore !== undefined
+                if (slips && !asked)
+                    continue
+                const s = asked ? Settings.searchScore(e.row.answers, e.row.label, e.row.keywords, e.row.group, e.row.description, text, slips)
+                    : rank(e.hay, settingWords, e.more)
+                if (s < 0 || (asked && s === 0))
                     continue
                 rows.push({
                     s: s - 4, title: e.title, hint: e.hint, icon: "settings", image: "", keys: "", verb: verbOpen, altVerb: "",
                     run: () => commander.navigate("settings", e.query.length > 0 ? { query: e.query } : { section: e.section }), alt: null
                 })
             }
-            add(5, qsTr("Settings"), 6, rows)
+            return rows
         }
+        if (typed && available("settings"))
+            add(5, qsTr("Settings"), 6, settingRows(false))
 
         if (typed && available("friends")) {
             const rows = []
@@ -365,6 +373,11 @@ T.Popup {
             }
             add(7, qsTr("Friends"), 4, rows)
         }
+
+        // A slip of one letter is forgiven only when nothing at all was found as typed: "folers"
+        // has no other reading, but "cozy" with a cozy modpack in the library is not "copy".
+        if (typed && groups.length === 0 && available("settings"))
+            add(5, qsTr("Settings"), 6, settingRows(true))
 
         groups.sort((a, b) => typed && a.best !== b.best ? b.best - a.best : a.order - b.order)
         const out = []

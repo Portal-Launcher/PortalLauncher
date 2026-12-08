@@ -52,7 +52,9 @@ struct RankFields {
     QString description;
 };
 
-double rankScore(const RankFields& row, const RankQuery& query);
+// With `slips` off a word has to be there as typed. The command palette asks that way
+// first: "cozy" there is somebody's modpack, not a slip of the finger for "copy".
+double rankScore(const RankFields& row, const RankQuery& query, bool slips = true);
 
 // Letters that differ between two words, with two letters swapped counted once.
 int editDistance(const QString& a, const QString& b);
