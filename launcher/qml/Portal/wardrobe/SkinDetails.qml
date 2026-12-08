@@ -96,8 +96,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !details.loading
                 text: details.heading
-                role: "display"
-                font.pixelSize: details.compact ? 22 : 27
+                // The display face is for a skin's name. With no skin this says a state, so it is
+                // set as one, quieter.
+                readonly property bool named: details.skin !== null || details.wearState === "unsaved"
+                role: named ? "display" : "title"
+                color: named ? Theme.text : Theme.textMuted
+                font.pixelSize: named ? (details.compact ? 22 : 27) : 15
                 // A long name steps down a size before it is cut.
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 18

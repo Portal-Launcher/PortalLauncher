@@ -86,7 +86,8 @@ Rectangle {
                 }
                 Column {
                     id: words
-                    x: 16
+                    anchors.left: parent.left
+                    anchors.leftMargin: 16
                     anchors.right: hintLabel.left
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
