@@ -175,7 +175,18 @@ Dialog {
             id: list
             objectName: "updatesList"
             width: Math.min(400, parent.width * 0.45)
-            height: parent.height
+            // Ends on the last whole row that fits, so nothing is cut through the middle at rest.
+            height: {
+                let end = 0
+                for (let i = 0; i < review.rows.length; i++) {
+                    const heads = review.groupOf(review.rows[i]) !== "counted" && (i === 0 || review.groupOf(review.rows[i - 1]) !== review.groupOf(review.rows[i]))
+                    const next = end + 50 + (heads ? 30 : 0)
+                    if (next > parent.height)
+                        return Math.max(end, Math.min(parent.height, 50))
+                    end = next
+                }
+                return parent.height
+            }
             clip: true
             model: review.rows
             currentIndex: review.cursor
@@ -208,12 +219,6 @@ Dialog {
                 event.accepted = true
             }
 
-            FocusRing {
-                parent: list
-                anchors.margins: 1
-                ringRadius: Theme.radius
-                visible: list.activeFocus
-            }
 
             delegate: Item {
                 id: entry
@@ -251,6 +256,14 @@ Dialog {
                     height: 48
                     radius: Theme.radius
                     color: entry.here ? Theme.accentWash : entryHover.hovered ? Theme.hover : "transparent"
+
+                    // Keys mark the row they are on, not the whole list.
+                    FocusRing {
+                        anchors.margins: 1
+                        radius: Theme.radius - 1
+                        border.width: 1.5
+                        visible: list.activeFocus && entry.here
+                    }
                 }
                 HoverHandler {
                     id: entryHover
