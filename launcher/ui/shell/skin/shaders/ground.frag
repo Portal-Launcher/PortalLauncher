@@ -37,6 +37,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_floorShape;   // how far the floor reaches, the height of the ground, the height of the eye, one texel of the light's picture in uv
     vec4 u_shadow;       // rgb, strength
     vec4 u_shadowMap;    // uv per unit, which way v runs, softness per unit of distance, 1 when there is a picture
+    vec4 u_capeRow[9];
+    vec4 u_capeSide[9];
 };
 
 layout(binding = 1) uniform sampler2D u_map;

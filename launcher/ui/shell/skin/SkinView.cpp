@@ -216,6 +216,11 @@ void SkinView::refresh()
 void SkinView::redraw()
 {
     m_stale = true;
+    // A layer taken off can leave the cape lying on nothing: it needs the clock for a step to settle onto what is left.
+    if (m_cape.started() && capeFitStale()) {
+        wake();
+        return;
+    }
     update();
 }
 
@@ -747,13 +752,15 @@ void SkinView::fillFrame(SkinFrame& frame) const
         if (m_gameCape) {
             if (!m_game.started()) {
                 m_game.reset(capeInput());
-                m_gamePoints = SkinKit::layCape(capeInput(), m_game.angles(), {}, false);
+                m_gamePoints = SkinKit::layBoard(capeInput(), m_game.angles());
             }
             SkinKit::buildCape(m_gamePoints, frame.capeMesh);
+            frame.capeRows = m_gamePoints;
         } else {
             if (!m_cape.started())
                 m_cape.reset(capeInput());
-            SkinKit::buildCape(m_cape.points(), frame.capeMesh);
+            SkinKit::buildCape(m_cape.points(), frame.capeMesh, SkinKit::capeSewn(m_rig));
+            frame.capeRows = m_cape.points();
         }
     }
     if (frame.elytra && frame.figure) {
@@ -792,7 +799,25 @@ SkinKit::CapeInput SkinView::capeInput() const
     input.bob = m_joints.bob;
     input.crouch = m_joints.crouch;
     input.floor = m_floor || m_stage || m_shadow;
+    input.slim = m_slim;
+    if (capeFitStale()) {
+        m_capeFit = SkinKit::capeFit(m_skinImage, m_slim, m_showJacket, m_showSleeves, m_showPants);
+        m_capeFitKey = m_skinImage.cacheKey();
+        m_capeFitLayers = capeLayers();
+    }
+    input.fit = m_capeFit;
     return input;
+}
+
+// What the cape lies on depends on the skin and on which of its layers are shown.
+int SkinView::capeLayers() const
+{
+    return int(m_slim) | int(m_showJacket) << 1 | int(m_showSleeves) << 2 | int(m_showPants) << 3;
+}
+
+bool SkinView::capeFitStale() const
+{
+    return m_skinImage.cacheKey() != m_capeFitKey || capeLayers() != m_capeFitLayers;
 }
 
 void SkinView::stepCape(float seconds, bool& busy)
@@ -811,7 +836,7 @@ void SkinView::stepCape(float seconds, bool& busy)
             m_game.reset(input);
         else
             busy |= m_game.step(input, seconds);
-        m_gamePoints = SkinKit::layCape(input, m_game.angles(), {}, false);
+        m_gamePoints = SkinKit::layBoard(input, m_game.angles());
         return;
     }
     // With motion turned down the cape hangs as it rests for the pose, and nothing swings.
@@ -848,7 +873,8 @@ void SkinView::takePhoto(int width, int height, const QString& purpose)
     // A photo shows the cape as it rests for the pose, not wherever it had swung to a moment before.
     if (frame.cape && frame.figure && !m_gameCape) {
         frame.capeMesh.clear();
-        SkinKit::buildCape(SkinKit::StageCape::rest(capeInput()), frame.capeMesh);
+        frame.capeRows = SkinKit::StageCape::rest(capeInput());
+        SkinKit::buildCape(frame.capeRows, frame.capeMesh, SkinKit::capeSewn(m_rig));
     }
     frame.floor = SkinFrame::NoFloor;
     frame.shadow = false;

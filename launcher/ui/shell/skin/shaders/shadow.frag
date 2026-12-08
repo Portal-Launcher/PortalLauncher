@@ -33,6 +33,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_floorShape;
     vec4 u_shadow;
     vec4 u_shadowMap;
+    vec4 u_capeRow[9];
+    vec4 u_capeSide[9];
 };
 
 layout(binding = 2) uniform sampler2D u_to;

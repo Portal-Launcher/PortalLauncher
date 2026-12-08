@@ -10,7 +10,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <array>
 #include <cmath>
+#include <random>
 
 #include "ui/shell/skin/SkinBrush.h"
 #include "ui/shell/skin/SkinCape.h"
@@ -105,6 +107,7 @@ CapeInput fromJoints(const Joints& joints, float rate, bool slim)
     input.speed = joints.speed * rate;
     input.bob = joints.bob;
     input.crouch = joints.crouch;
+    input.slim = slim;
     return input;
 }
 
@@ -127,87 +130,203 @@ QVector3D middleOf(const CapePoints& points, int row)
     return (points[row * 2] + points[row * 2 + 1]) / 2;
 }
 
-// How far out from the back the first stretch below the hinge points, in degrees, measured from the upright
-// figure the way the game measures it.
-float hingeOut(const CapePoints& points, const Rig& rig)
+// Every point of the cape worth checking, on both faces, every half texel across and every quarter texel down, with
+// the outside made the way the mesh makes it: each row as thick as the panel above it, the top row square to the back.
+struct Sample {
+    QVector3D at;
+    int panel;
+    int down;
+    int across;
+    int face;
+    QString where() const { return QStringLiteral("panel %1, %2 down, %3 across, %4").arg(panel).arg(down).arg(across).arg(face ? "outside" : "inside"); }
+};
+std::vector<Sample> capeSamples(const CapePoints& points, const QVector3D& sewn)
 {
-    const QMatrix4x4 toBack = rig.shoulders.inverted();
-    const QVector3D d = toBack.map(middleOf(points, 1)) - toBack.map(middleOf(points, 0));
-    return qRadiansToDegrees(std::atan2(-d.z(), -d.y())) + rig.hunch;
-}
-
-// The most any two stretches of the board point apart, in degrees.
-float bendOf(const CapePoints& points)
-{
-    float most = 0;
-    for (int a = 0; a + 1 < CapeRows; a++) {
-        const QVector3D da = (middleOf(points, a + 1) - middleOf(points, a)).normalized();
-        for (int b = a + 1; b + 1 < CapeRows; b++) {
-            const QVector3D db = (middleOf(points, b + 1) - middleOf(points, b)).normalized();
-            most = std::max(most, qRadiansToDegrees(std::acos(std::clamp(QVector3D::dotProduct(da, db), -1.0f, 1.0f))));
-        }
-    }
-    return most;
-}
-
-// Empty when the board is flat across: every row ten texels long, all of them parallel, and each square to the
-// board's length, so nothing folds or twists across the width.
-QString twistOf(const CapePoints& points)
-{
-    const QVector3D first = (points[1] - points[0]).normalized();
-    for (int r = 0; r < CapeRows; r++) {
-        const QVector3D row = points[r * 2 + 1] - points[r * 2];
-        if (std::abs(row.length() - 10.0f) > 0.001f)
-            return QStringLiteral("row %1 is %2 long").arg(r).arg(row.length());
-        if (QVector3D::crossProduct(row.normalized(), first).length() > 0.0005f)
-            return QStringLiteral("row %1 is not parallel to the top").arg(r);
-        if (r + 1 < CapeRows) {
-            const QVector3D along = (middleOf(points, r + 1) - middleOf(points, r)).normalized();
-            if (std::abs(QVector3D::dotProduct(along, row.normalized())) > 0.0005f)
-                return QStringLiteral("stretch %1 is skewed").arg(r);
-        }
-    }
-    return QString();
-}
-
-// Empty when the board, sampled every texel across and every half texel down, is outside both legs with their
-// trousers on, behind the plane of the back, below the line of the shoulders and above the floor.
-QString throughSomething(const CapePoints& points, const Rig& rig, bool slim)
-{
-    const QMatrix4x4 toBack = rig.shoulders.inverted();
-    std::vector<std::pair<const Box*, QMatrix4x4>> legs;
-    for (const Box& box : boxes()) {
-        if (box.overlay && box.sheet == SkinSheet && box.usedWith(slim) && (box.part == RightLeg || box.part == LeftLeg))
-            legs.push_back({ &box, rig.parts[box.part].inverted() });
+    std::vector<Sample> out;
+    std::array<QVector3D, CapeRows> away;
+    away[0] = sewn;
+    for (int r = 1; r < CapeRows; r++) {
+        const QVector3D across = (points[(r - 1) * 2 + 1] - points[(r - 1) * 2]).normalized();
+        away[r] = QVector3D::crossProduct(across, middleOf(points, r) - middleOf(points, r - 1)).normalized();
     }
     for (int r = 0; r + 1 < CapeRows; r++) {
-        for (int t = 0; t <= 4; t++) {
-            for (int u = 0; u <= 10; u++) {
-                const QVector3D a = points[r * 2] + (points[r * 2 + 1] - points[r * 2]) * (float(u) / 10);
-                const QVector3D b = points[r * 2 + 2] + (points[r * 2 + 3] - points[r * 2 + 2]) * (float(u) / 10);
-                const QVector3D p = a + (b - a) * (float(t) / 4);
-                const QString at = QStringLiteral("stretch %1, %2 down, %3 across").arg(r).arg(t).arg(u);
-                if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()))
-                    return at + QStringLiteral(" is not a number");
-                if (p.y() < FloorY - 0.001f)
-                    return at + QStringLiteral(" under the floor");
-                const QVector3D q = toBack.map(p);
-                if (q.z() > -2.34f || q.y() > 0.02f)
-                    return at + QStringLiteral(" in front of the back or over the shoulders, %1 %2 %3").arg(q.x()).arg(q.y()).arg(q.z());
-                for (const auto& [box, toLeg] : legs) {
-                    const QVector3D l = toLeg.map(p);
-                    // A slice of a corner thinner than this can fall between the places the board is kept clear.
-                    const float grow = box->inflate - 0.1f;
-                    const QVector3D lo = box->min - QVector3D(grow, grow, grow);
-                    const QVector3D hi = box->max + QVector3D(grow, grow, grow);
-                    if (l.x() > lo.x() && l.x() < hi.x() && l.y() > lo.y() && l.y() < hi.y() && l.z() > lo.z() && l.z() < hi.z())
-                        return at + QStringLiteral(" inside the %1 at %2 %3 %4").arg(partKey(box->part)).arg(l.x()).arg(l.y()).arg(l.z());
+        for (int t = 0; t <= 8; t++) {
+            for (int u = 0; u <= 20; u++) {
+                for (int face = 0; face < 2; face++) {
+                    const QVector3D a = points[r * 2] + (points[r * 2 + 1] - points[r * 2]) * (float(u) / 20) + away[r] * float(face);
+                    const QVector3D b = points[r * 2 + 2] + (points[r * 2 + 3] - points[r * 2 + 2]) * (float(u) / 20) + away[r + 1] * float(face);
+                    out.push_back({ a + (b - a) * (float(t) / 8), r, t, u, face });
                 }
             }
         }
     }
+    return out;
+}
+
+// Empty when no part of the cape, either face, is under the floor, over the line of the shoulders, in front of the back
+// where the torso is, or inside the head, an arm or a leg with whatever of the outer layer the skin has there.
+QString throughSomething(const CapePoints& points, const CapeInput& input)
+{
+    const Rig& rig = input.rig;
+    const QMatrix4x4 toBack = rig.shoulders.inverted();
+    struct Solid {
+        const Box* box;
+        QMatrix4x4 to;
+        float grow;
+    };
+    std::vector<Solid> parts;
+    for (const Box& box : boxes()) {
+        if (box.overlay || box.sheet != SkinSheet || !box.usedWith(input.slim))
+            continue;
+        if (box.part == Head)
+            parts.push_back({ &box, rig.parts[Head].inverted(), -0.01f });
+        else if (box.part == RightArm || box.part == LeftArm)
+            parts.push_back({ &box, rig.parts[box.part].inverted(), input.fit.back > 0 ? 0.22f : 0.0f });
+        else if (box.part == RightLeg || box.part == LeftLeg)
+            parts.push_back({ &box, rig.parts[box.part].inverted(), input.fit.legs });
+    }
+    const float back = -(2.0f + input.fit.back);
+    for (const Sample& sample : capeSamples(points, capeSewn(rig))) {
+        const QVector3D& p = sample.at;
+        auto at = [&] { return sample.where(); };
+        if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()))
+            return at() + QStringLiteral(" is not a number");
+        if (input.floor && p.y() < FloorY - 0.001f)
+            return at() + QStringLiteral(" under the floor");
+        const QVector3D q = toBack.map(p);
+        if (q.y() > 0.01f)
+            return at() + QStringLiteral(" over the shoulders, %1 %2 %3").arg(q.x()).arg(q.y()).arg(q.z());
+        if (q.y() > -12.0f && q.z() > back + 0.001f)
+            return at() + QStringLiteral(" in front of the back, %1 %2 %3").arg(q.x()).arg(q.y()).arg(q.z());
+        for (const Solid& part : parts) {
+            const QVector3D l = part.to.map(p);
+            // A sliver thinner than this can fall between the places the cape is kept clear.
+            const float g = part.grow - 0.01f;
+            const QVector3D lo = part.box->min - QVector3D(g, g, g);
+            QVector3D hi = part.box->max + QVector3D(g, g, g);
+            // An arm counts from where it turns down: the top of the shoulder above that is under the cape by design.
+            if (part.box->part == RightArm || part.box->part == LeftArm)
+                hi.setY(-0.01f);
+            if (l.x() > lo.x() && l.x() < hi.x() && l.y() > lo.y() && l.y() < hi.y() && l.z() > lo.z() && l.z() < hi.z())
+                return at() + QStringLiteral(" inside the %1 at %2 %3 %4").arg(partKey(part.box->part)).arg(l.x()).arg(l.y()).arg(l.z());
+        }
+    }
     return QString();
 }
+
+// The widest gap, in texels, between the inside of the cape and the surface of the back, anywhere along the torso.
+// Negative would be a cape inside the back. Trousers that stand out further than the back carry the cape out over the
+// waist, as a belt would: then it is measured down to the waist only, the top ten texels of the twelve.
+float gapOnTheBack(const CapePoints& points, const CapeInput& input, float* least = nullptr)
+{
+    const QMatrix4x4 toBack = input.rig.shoulders.inverted();
+    const float back = -(2.0f + input.fit.back);
+    const float waist = input.fit.legs > input.fit.back ? -10.0f : -12.0f;
+    float most = -1e9f;
+    float low = 1e9f;
+    for (int r = 0; r + 1 < CapeRows; r++) {
+        for (int t = 0; t <= 8; t++) {
+            for (int u = 0; u <= 10; u++) {
+                const QVector3D a = points[r * 2] + (points[r * 2 + 1] - points[r * 2]) * (float(u) / 10);
+                const QVector3D b = points[r * 2 + 2] + (points[r * 2 + 3] - points[r * 2 + 2]) * (float(u) / 10);
+                const QVector3D q = toBack.map(a + (b - a) * (float(t) / 8));
+                if (q.y() < waist)
+                    continue;
+                most = std::max(most, back - q.z());
+                low = std::min(low, back - q.z());
+            }
+        }
+    }
+    if (least)
+        *least = low;
+    return most;
+}
+
+// The most two neighbouring panels point apart, in degrees.
+float sharpestFold(const CapePoints& points)
+{
+    float most = 0;
+    for (int r = 0; r + 2 < CapeRows; r++) {
+        const QVector3D a = (middleOf(points, r + 1) - middleOf(points, r)).normalized();
+        const QVector3D b = (middleOf(points, r + 2) - middleOf(points, r + 1)).normalized();
+        most = std::max(most, qRadiansToDegrees(std::acos(std::clamp(QVector3D::dotProduct(a, b), -1.0f, 1.0f))));
+    }
+    return most;
+}
+
+// Empty when every row is ten texels long and square to the panel above it: the cape bends only along its length.
+QString twistOf(const CapePoints& points)
+{
+    for (int r = 0; r < CapeRows; r++) {
+        const QVector3D row = points[r * 2 + 1] - points[r * 2];
+        if (std::abs(row.length() - 10.0f) > 0.001f)
+            return QStringLiteral("row %1 is %2 long").arg(r).arg(row.length());
+        if (r > 0) {
+            const QVector3D along = (middleOf(points, r) - middleOf(points, r - 1)).normalized();
+            if (std::abs(QVector3D::dotProduct(along, row.normalized())) > 0.001f)
+                return QStringLiteral("row %1 is skewed").arg(r);
+        }
+    }
+    return QString();
+}
+
+// A deterministic stand-in for the view: poses blended in over 0.4 s from wherever the limbs were, a pace that eases
+// down to a stop and back, and turns that coast the way the view's do.
+struct Driver {
+    Pose pose = Pose::Idle;
+    Joints from = evaluate(Pose::Idle, 0);
+    float blend = 1;
+    float time = 0;
+    float rate = 1;
+    float rateGoal = 1;
+    float yaw = 0;
+    float spin = 0;
+    float held = 0;  // seconds the spin is kept up before it is let go
+    bool slim = false;
+    CapeFit fit;
+
+    Joints joints() const
+    {
+        const Joints live = evaluate(pose, time);
+        const float e = blend * blend * (3 - 2 * blend);
+        return blend < 1 ? Joints::mix(from, live, e) : live;
+    }
+    void put(Pose next, bool once)
+    {
+        from = joints();
+        pose = next;
+        blend = once ? 1.0f : 0.0f;
+    }
+    void advance(float seconds)
+    {
+        blend = std::min(1.0f, blend + seconds / 0.4f);
+        rate += std::clamp(rateGoal - rate, -seconds / 0.8f, seconds / 0.8f);
+        time += seconds * rate * rate * (3 - 2 * rate);
+        if (held > 0)
+            held -= seconds;
+        else
+            spin *= std::exp(-seconds / 0.42f);
+        if (std::abs(spin) < 1.5f)
+            spin = 0;
+        yaw += spin * seconds;
+    }
+    CapeInput input() const
+    {
+        const Joints j = joints();
+        RigInput rigged;
+        rigged.joints = j;
+        rigged.slim = slim;
+        CapeInput in;
+        in.rig = buildRig(rigged);
+        in.turn = yaw;
+        in.speed = j.speed * rate;
+        in.bob = j.bob;
+        in.crouch = j.crouch;
+        in.slim = slim;
+        in.fit = fit;
+        return in;
+    }
+};
 
 }  // namespace
 
@@ -405,7 +524,6 @@ class SkinKitTest : public QObject {
             for (int frame = 0; frame < 240 * 3; frame++)
                 game.step(input, 1.0f / 240);
             const CapeAngles a = game.angles();
-            qInfo("game, %s: out %.2f, roll %.2f, yaw %.2f", qPrintable(poseName(c.pose)), double(a.out), double(a.roll), double(a.yaw));
             QVERIFY2(std::abs(a.out - c.out) < 0.05f, qPrintable(poseName(c.pose) + QStringLiteral(" out %1").arg(a.out)));
             QVERIFY(std::abs(a.roll) < 0.001f && std::abs(a.yaw) < 0.001f);
             QVERIFY(std::abs(GameCape::settled(input).out - c.out) < 0.05f);
@@ -433,173 +551,189 @@ class SkinKitTest : public QObject {
         QVERIFY2(std::abs(slid.angles().roll + 10.0f) < 0.001f, qPrintable(QString::number(slid.angles().roll)));
     }
 
-    void capeHingeFollowsTheGameInEverySteadyPose()
+    void capeFitReadsWhatIsPainted()
     {
-        // In every pose held for a while, the stage's hinge is within a few degrees of the game's. The stage's bob is
-        // drawn live and the game's between its ticks, which is most of what difference there is.
+        const QRgb ink = qRgba(200, 40, 40, 255);
+        const CapeFit bare = capeFit(forDisplay(blankSkin()), false);
+        QCOMPARE(bare.back, 0.0f);
+        QCOMPARE(bare.legs, 0.0f);
+
+        // One texel of jacket on the back is enough to lie on.
+        QImage jacket = blankSkin();
+        const QRect body = outerBox(Body, false).faceRect(Back);
+        fill(jacket, QRect(body.left() + 3, body.top() + 5, 1, 1), ink);
+        QCOMPARE(capeFit(forDisplay(jacket), false).back, 0.27f);
+        QCOMPARE(capeFit(forDisplay(jacket), false).legs, 0.0f);
+        // Unless the jacket is taken off.
+        QCOMPARE(capeFit(forDisplay(jacket), false, false).back, 0.0f);
+
+        // Sleeves meet the cape's edge, for whichever arms the skin has.
+        QImage sleeves = blankSkin();
+        fill(sleeves, outerBox(LeftArm, true).faceRect(Back), ink);
+        QCOMPARE(capeFit(forDisplay(sleeves), true).back, 0.27f);
+        QCOMPARE(capeFit(forDisplay(sleeves), true, true, false).back, 0.0f);
+
+        // Trousers are what the hem hangs past.
+        QImage trousers = blankSkin();
+        fill(trousers, outerBox(RightLeg, false).faceRect(Back), ink);
+        QCOMPARE(capeFit(forDisplay(trousers), false).legs, 0.25f);
+        QCOMPARE(capeFit(forDisplay(trousers), false).back, 0.0f);
+        QCOMPARE(capeFit(forDisplay(trousers), false, true, true, false).legs, 0.0f);
+        // Paint on the front of the jacket is not under the cape.
+        QImage front = blankSkin();
+        fill(front, outerBox(Body, false).faceRect(Front), ink);
+        QCOMPARE(capeFit(forDisplay(front), false).back, 0.0f);
+    }
+
+    void capeLiesOnTheBackAtRest()
+    {
+        // Standing, idling at any moment of its breath, looking round and waving, classic and slim, on a back with a
+        // jacket, on a bare one, and on a bare back over trousers: the inside of the cape is never more than 0.15 of a
+        // texel off the back anywhere along the torso (two pixels on the full stage), and never in it. Below the hips it
+        // hangs just clear of the legs.
+        const CapeFit fits[] = { { 0.27f, 0.25f }, { 0.0f, 0.0f }, { 0.0f, 0.25f } };
+        float widest = 0;
+        float hem = 0;
         for (const bool slim : { false, true }) {
-            for (const QString& name : poseNames()) {
-                const Pose pose = poseFromName(name);
-                if (pose == Pose::Fly)
-                    continue;
-                StageCape cape;
-                GameCape game;
-                cape.reset(posed(pose, 0, slim));
-                game.reset(posed(pose, 0, slim));
-                float worst = 0;
-                for (int frame = 0; frame < 240 * 4; frame++) {
-                    const CapeInput input = posed(pose, float(frame) / 240, slim);
-                    cape.step(input, 1.0f / 240);
-                    game.step(input, 1.0f / 240);
-                    if (frame < 240 * 2)
-                        continue;
-                    worst = std::max(worst, std::abs(hingeOut(cape.points(), input.rig) - game.angles().out));
-                }
-                qInfo("%s %s: the hinge at most %.2f degrees from the game's", qPrintable(name), slim ? "slim" : "classic", double(worst));
-                QVERIFY2(worst < 4.0f, qPrintable(name + QStringLiteral(" %1").arg(worst)));
-            }
-        }
-    }
-
-    void capeTipsLikeTheGameWalkingRoundATurn()
-    {
-        // Walking and turned steadily under the mouse, the game's cloak trails the way the figure was going a moment
-        // ago and tips the board to one side. The stage's cape tips the same way by about as much.
-        for (const Pose pose : { Pose::Walk, Pose::Run }) {
-            for (const float rate : { 60.0f, 150.0f, -150.0f }) {
-                StageCape cape;
-                GameCape game;
-                cape.reset(posed(pose, 0));
-                game.reset(posed(pose, 0));
-                float worst = 0;
-                for (int frame = 0; frame < 240 * 3; frame++) {
-                    CapeInput input = posed(pose, float(frame) / 240);
-                    input.turn = rate * float(frame) / 240;
-                    cape.step(input, 1.0f / 240);
-                    game.step(input, 1.0f / 240);
-                    if (frame > 240 * 2)
-                        worst = std::max(worst, std::abs(cape.angles().roll - game.angles().roll));
-                }
-                qInfo("%s turning %.0f degrees a second: rolled %.2f, the game %.2f, at most %.2f apart", qPrintable(poseName(pose)), double(rate),
-                      double(cape.angles().roll), double(game.angles().roll), double(worst));
-                QVERIFY(std::abs(game.angles().roll) > 2.0f);
-                QVERIFY2(worst < 1.5f, qPrintable(QString::number(worst)));
-            }
-        }
-    }
-    void capeBendsOnlyALittleAndNeverAcross()
-    {
-        // The bend is the most any two stretches of the board point apart, in degrees, measured off the points. It is
-        // measured where nothing is in the way of the board (a resting fold over a leg or onto the floor is not a bend
-        // of its own), through changes between the poses that stand: at most 8.5 degrees. And on every step in every
-        // pose the board is flat across: every row the same ten texels, all parallel, all square to the board's length.
-        const Pose free[] = { Pose::Stand, Pose::Idle, Pose::Walk, Pose::Run, Pose::Wave, Pose::Look };
-        float most = 0;
-        for (const Pose from : free) {
-            for (const Pose to : free) {
-                StageCape cape;
-                cape.reset(posed(from, 0));
-                for (int frame = 0; frame < 240 * 3; frame++) {
-                    const float t = float(frame) / 240;
-                    const CapeInput input = blended(from, to, t, 1.0f, false);
-                    cape.step(input, 1.0f / 240);
-                    // While the pose is still changing a leg can swing into the board, and where it rests on it is not bend.
-                    const float bend = frame > 240 ? bendOf(cape.points()) : 0.0f;
-                    most = std::max(most, bend);
-                    QVERIFY2(bend <= 8.5f, qPrintable(QStringLiteral("%1 to %2 frame %3: %4").arg(poseName(from), poseName(to)).arg(frame).arg(bend)));
-                    QVERIFY(cape.bend() <= 8.5f);
-                }
-            }
-        }
-        qInfo("the most the board bent: %.2f degrees", double(most));
-        QVERIFY(most > 1.0f);
-
-        for (const QString& name : poseNames()) {
-            StageCape cape;
-            cape.reset(posed(Pose::Run, 0));
-            for (int frame = 0; frame < 240 * 2; frame++) {
-                CapeInput input = blended(Pose::Run, poseFromName(name), float(frame) / 240, 1.0f, false);
-                input.turn = float(frame) * 3.0f;
-                cape.step(input, 1.0f / 240);
-                const QString twisted = twistOf(cape.points());
-                QVERIFY2(twisted.isEmpty(), qPrintable(name + QStringLiteral(" frame %1: ").arg(frame) + twisted));
-            }
-        }
-    }
-
-    void capeMovesTheSameAtAnyFrameRate()
-    {
-        // A second and a quarter of a walk into a run with a drag in it, drawn at 60 frames a second, at 144 and at 240.
-        auto input = [](float t) {
-            CapeInput in = blended(Pose::Walk, Pose::Run, t, 1.0f, false);
-            in.turn = t < 0.5f ? 0.0f : std::min(1.0f, t - 0.5f) * 240.0f;
-            return in;
-        };
-        const int rates[3] = { 60, 144, 240 };
-        CapePoints ends[3];
-        CapeAngles angles[3];
-        for (int r = 0; r < 3; r++) {
-            StageCape cape;
-            cape.reset(input(0));
-            const int frames = rates[r] * 5 / 4;
-            for (int frame = 1; frame <= frames; frame++)
-                cape.step(input(float(frame) / float(rates[r])), 1.0f / float(rates[r]));
-            ends[r] = cape.points();
-            angles[r] = cape.angles();
-        }
-        float most = 0;
-        for (int r = 1; r < 3; r++) {
-            for (size_t i = 0; i < ends[0].size(); i++)
-                most = std::max(most, (ends[r][i] - ends[0][i]).length());
-            QVERIFY2(std::abs(angles[r].out - angles[0].out) < 0.5f && std::abs(angles[r].roll - angles[0].roll) < 0.3f,
-                     qPrintable(QStringLiteral("at %1 frames a second").arg(rates[r])));
-        }
-        qInfo("60, 144 and 240 frames a second end at most %.3f texels apart", double(most));
-        QVERIFY(most < 0.15f);
-        QVERIFY(std::abs(angles[0].roll) > 1.0f);
-    }
-
-    void capeNeverGoesThroughTheBodyOrTheFloor()
-    {
-        // Every pose into every other, classic and slim, blended as the view blends them and put on at once, with a
-        // drag in the middle and then the figure slowing to a stop. On every step: no part of the board inside a leg
-        // or its trousers, nothing in front of the back or over the shoulders, nothing under the floor. Once still it
-        // is asleep, in the pose's own resting shape.
-        const QStringList names = poseNames();
-        for (const bool slim : { false, true }) {
-            for (const bool blend : { true, false }) {
-                for (const QString& fromName : names) {
-                    for (const QString& toName : names) {
-                        const Pose from = poseFromName(fromName);
-                        const Pose to = poseFromName(toName);
-                        // Flying puts the elytra on, and a figure in its wings shows no cape.
-                        if (from == to || to == Pose::Fly)
-                            continue;
-                        const QString where = QStringLiteral("%1 to %2, %3, %4").arg(fromName, toName, slim ? "slim" : "classic", blend ? "blended" : "at once");
-                        StageCape cape;
-                        cape.reset(posed(from, 0, slim));
-                        for (int frame = 0; frame < 240 * 3; frame++) {
-                            const float t = float(frame) / 240;
-                            CapeInput input = blended(from, to, t, 1.0f, slim, blend);
-                            input.turn = t < 1.0f ? 0.0f : t < 1.6f ? (t - 1.0f) * 400.0f : 240.0f;
-                            cape.step(input, 1.0f / 240);
-                            const QString wrong = throughSomething(cape.points(), input.rig, slim);
-                            QVERIFY2(wrong.isEmpty(), qPrintable(where + QStringLiteral(" frame %1: ").arg(frame) + wrong));
+            for (const CapeFit& fit : fits) {
+                for (const Pose pose : { Pose::Stand, Pose::Idle, Pose::Wave, Pose::Look }) {
+                    for (int i = 0; i < 40; i++) {
+                        CapeInput in = posed(pose, float(i) * 0.73f, slim);
+                        in.slim = slim;
+                        in.fit = fit;
+                        const CapePoints points = StageCape::rest(in);
+                        const QString where = QStringLiteral("%1 at %2 s, %3, back %4 legs %5")
+                                                  .arg(poseName(pose))
+                                                  .arg(double(i) * 0.73)
+                                                  .arg(slim ? "slim" : "classic")
+                                                  .arg(double(fit.back))
+                                                  .arg(double(fit.legs));
+                        float least = 0;
+                        const float gap = gapOnTheBack(points, in, &least);
+                        // Looking round, the chest turns over hips that do not, and the hips stand out behind the cape.
+                        if (pose != Pose::Look) {
+                            widest = std::max(widest, gap);
+                            QVERIFY2(gap <= 0.15f && least >= -0.001f, qPrintable(where + QStringLiteral(": %1 to %2 off the back").arg(least).arg(gap)));
                         }
-                        // The pose's pace eases to nothing and the figure stands still where it is.
-                        CapeInput still = blended(from, to, 3.0f, 0.0f, slim, blend);
-                        still.turn = 240.0f;
-                        int frames = 0;
-                        while (cape.step(still, 1.0f / 240) && frames < 240 * 4)
-                            frames++;
-                        QVERIFY2(cape.asleep(), qPrintable(where + QStringLiteral(" never came to rest")));
-                        QVERIFY2(frames < 240 * 2, qPrintable(where + QStringLiteral(" took %1 steps to rest").arg(frames)));
-                        QVERIFY2(cape.points() == StageCape::rest(still), qPrintable(where + QStringLiteral(" rests off its resting shape")));
-                        QVERIFY2(throughSomething(cape.points(), still.rig, slim).isEmpty(), qPrintable(where));
+                        const QString wrong = throughSomething(points, in);
+                        QVERIFY2(wrong.isEmpty(), qPrintable(where + QStringLiteral(": ") + wrong));
+                        if (pose != Pose::Stand)
+                            continue;
+                        // Standing square, the hem is a straight drop past the legs and no further off them than the trousers make it.
+                        const float legsBack = -(2.0f + fit.legs);
+                        for (int r = 6; r < CapeRows; r++) {
+                            const float off = legsBack - middleOf(points, r).z();
+                            hem = std::max(hem, off);
+                            QVERIFY2(off >= 0 && off <= 0.35f, qPrintable(where + QStringLiteral(": row %1 %2 off the legs").arg(r).arg(off)));
+                        }
                     }
                 }
             }
         }
+        qInfo("at rest the cape is at most %.3f texels off the back, and the hem %.3f off the legs", double(widest), double(hem));
+    }
+
+    void capeNeverGoesThroughAnything()
+    {
+        // A long run of everything the stage can do, the same every time: every pose that shows a cape put on blended
+        // the way the view blends them and now and then all at once, ordinary drags, the hardest flick, the view put
+        // round in one go, the pose's pace easing to a stop and back, long frames, at 30, 60, 144 and 240 frames a
+        // second, classic and slim, over three kinds of skin. On every frame no point of either face of the cape is
+        // inside the body, over the shoulders or under the floor. When it all stops, it goes to sleep in its resting shape.
+        std::mt19937 random(20261207);
+        auto pick = [&](float a, float b) { return std::uniform_real_distribution<float>(a, b)(random); };
+        auto chance = [&](float p) { return pick(0, 1) < p; };
+        const Pose poses[] = { Pose::Stand, Pose::Idle, Pose::Walk, Pose::Run, Pose::Wave, Pose::Look, Pose::Crouch, Pose::Sit, Pose::Swim, Pose::Spread, Pose::Jump };
+        const CapeFit fits[] = { { 0.27f, 0.25f }, { 0.0f, 0.0f }, { 0.0f, 0.25f } };
+        const int rates[] = { 30, 60, 144, 240 };
+        int checks = 0;
+        float mostOut = 0;
+        float mostSide = 0;
+        for (int run = 0; run < 4; run++) {
+            Driver view;
+            view.slim = run % 2 == 1;
+            view.fit = fits[run % 3];
+            StageCape cape;
+            cape.reset(view.input());
+            float clock = 0;
+            float next = 0;
+            while (clock < 75.0f) {
+                if (clock >= next) {
+                    switch (int(random() % 6)) {
+                        case 0:
+                        case 1:
+                            view.put(poses[random() % std::size(poses)], chance(0.1f));
+                            break;
+                        case 2:
+                            view.spin = pick(-400, 400);
+                            view.held = pick(0.1f, 0.6f);
+                            break;
+                        case 3:
+                            view.spin = chance(0.5f) ? 1100.0f : -1100.0f;
+                            view.held = 0.1f;
+                            break;
+                        case 4:
+                            view.rateGoal = chance(0.5f) ? 0.0f : 1.0f;
+                            break;
+                        default:
+                            view.yaw += pick(-720, 720);
+                            break;
+                    }
+                    next = clock + pick(0.15f, 1.6f);
+                }
+                const float seconds = chance(0.004f) ? 0.5f : 1.0f / float(rates[run]);
+                view.advance(seconds);
+                clock += seconds;
+                const CapeInput input = view.input();
+                cape.step(input, seconds);
+                for (const CapeLean& lean : cape.leans()) {
+                    mostOut = std::max(mostOut, lean.out);
+                    mostSide = std::max(mostSide, std::abs(lean.side));
+                }
+                const QString wrong = throughSomething(cape.points(), input);
+                QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("run %1 at %2 s, %3: ").arg(run).arg(double(clock)).arg(poseName(view.pose)) + wrong));
+                checks++;
+            }
+            // Everything stops: the pace eases out, the turn coasts down, and the cape comes to rest.
+            view.rateGoal = 0;
+            view.held = 0;
+            for (int frame = 0; frame < 240 * 3; frame++) {
+                view.advance(1.0f / 240);
+                cape.step(view.input(), 1.0f / 240);
+            }
+            const CapeInput still = view.input();
+            int frames = 0;
+            while (cape.step(still, 1.0f / 240) && frames < 240 * 5)
+                frames++;
+            QVERIFY2(cape.asleep(), qPrintable(QStringLiteral("run %1 never came to rest").arg(run)));
+            QVERIFY2(frames < 240 * 2, qPrintable(QStringLiteral("run %1 took %2 steps to rest").arg(run).arg(frames)));
+            QVERIFY(cape.points() == StageCape::rest(still));
+        }
+        qInfo("%d frames checked; the most any panel leaned out was %.1f degrees and to the side %.1f", checks, double(mostOut), double(mostSide));
+    }
+
+    void capeHeadPushesTheCollarDown()
+    {
+        // Standing and looking ahead, the top of the cape is right at the shoulders. Looking up, or swimming with the
+        // head raised, the back of the head comes down over the collar and the cape gives way down the back.
+        StageCape cape;
+        cape.reset(standing());
+        QCOMPARE(cape.slide(), 0.0f);
+
+        RigInput up;
+        up.lookPitch = -13;
+        CapeInput lookingUp = standing();
+        lookingUp.rig = buildRig(up);
+        cape.reset(lookingUp);
+        qInfo("looking up the collar gives way by %.2f texels", double(cape.slide()));
+        QVERIFY(cape.slide() > 0.3f && cape.slide() < 1.5f);
+        QVERIFY2(throughSomething(cape.points(), lookingUp).isEmpty(), qPrintable(throughSomething(cape.points(), lookingUp)));
+
+        const CapeInput swimming = posed(Pose::Swim, 0.3f);
+        cape.reset(swimming);
+        qInfo("swimming the collar gives way by %.2f texels", double(cape.slide()));
+        QVERIFY(cape.slide() > 2.0f);
+        QVERIFY2(throughSomething(cape.points(), swimming).isEmpty(), qPrintable(throughSomething(cape.points(), swimming)));
     }
 
     void capeSleepsAndRestsTheSameEveryTime()
@@ -634,87 +768,195 @@ class SkinKitTest : public QObject {
         again.reset(input);
         QVERIFY(again.points() == rest);
 
-        // It hangs from the top of the back, 6 degrees out, down to the backs of the knees.
-        const CapeInput standingStill = standing();
-        const CapePoints hanging = StageCape::rest(standingStill);
-        QVERIFY((hanging[0] - QVector3D(-5, 24, -2.36f)).length() < 0.01f);
-        QVERIFY((hanging[1] - QVector3D(5, 24, -2.36f)).length() < 0.01f);
-        QVERIFY(std::abs(hingeOut(hanging, standingStill.rig) - 6.0f) < 0.01f);
-        QVERIFY(std::abs(hanging[CapeRows * 2 - 1].y() - (24.0f - 16.0f * std::cos(qDegreesToRadians(6.0f)))) < 0.01f);
+        // Standing, it starts right on the top of the back, over the jacket, and hangs straight down sixteen texels.
+        const CapePoints hanging = StageCape::rest(standing());
+        QVERIFY((hanging[0] - QVector3D(-5, 24, -2.31f)).length() < 0.001f);
+        QVERIFY((hanging[1] - QVector3D(5, 24, -2.31f)).length() < 0.001f);
+        QVERIFY((hanging[CapeRows * 2 - 1] - QVector3D(5, 8, -2.31f)).length() < 0.001f);
 
-        // And it wakes for a turn.
-        input.turn = 2;
+        // And it wakes for a turn, a layer taken off, and a pose that moves only the legs.
+        input.turn = 122;
         QVERIFY(cape.step(input, 1.0f / 240));
+        for (int frame = 0; frame < 240 * 5 && cape.step(input, 1.0f / 240); frame++) {
+        }
+        input.fit.back = 0;
+        QVERIFY(cape.step(input, 1.0f / 240));
+        for (int frame = 0; frame < 240 * 5 && cape.step(input, 1.0f / 240); frame++) {
+        }
+        QVERIFY(cape.points() == StageCape::rest(input));
     }
 
-    void capeAnswersADragAndAFlickWithinLimits()
+    void capeMovesTheSameAtAnyFrameRate()
     {
-        // The view's own turns: an ordinary drag (300 degrees a second for 0.4 of a second) and the hardest flick it
-        // allows (1100 degrees a second), each let go and coasting down as the view coasts, slowing with a 0.42 s time
-        // constant. The cape tips no more than two degrees further than the game's own board in the same turn, never past the game's
-        // 10 degrees; standing, an ordinary drag tips it a good deal less. It lifts a little, never swings past where it
-        // rests, and is back at rest within half a second of the view coming to a stop.
+        // A second and a half of a walk into a run with a drag in it. The view works its motion out in steps of its own
+        // and hands the cape each one, so drawn at 30, 60, 144 or 240 frames a second the cape sees the same thing and
+        // ends in the same place. Handed only what each frame shows, the legs jump between frames, and the cape still
+        // ends within a texel.
+        auto input = [](float t) {
+            CapeInput in = blended(Pose::Walk, Pose::Run, t, 1.0f, false);
+            in.turn = t < 0.5f ? 0.0f : std::min(1.0f, t - 0.5f) * 240.0f;
+            return in;
+        };
+        const int rates[] = { 240, 144, 60, 30 };
+        CapePoints viewEnds[4];
+        CapePoints frameEnds[4];
+        for (int r = 0; r < 4; r++) {
+            StageCape byView;
+            StageCape byFrame;
+            byView.reset(input(0));
+            byFrame.reset(input(0));
+            const int frames = rates[r] * 3 / 2;
+            int ticks = 0;
+            float owed = 0;
+            for (int frame = 1; frame <= frames; frame++) {
+                owed += 1.0f / float(rates[r]);
+                while (owed >= StageCape::Tick - 1e-6f) {
+                    owed -= StageCape::Tick;
+                    ticks++;
+                    byView.step(input(float(ticks) * StageCape::Tick), StageCape::Tick);
+                }
+                byFrame.step(input(float(frame) / float(rates[r])), 1.0f / float(rates[r]));
+            }
+            viewEnds[r] = byView.points();
+            frameEnds[r] = byFrame.points();
+        }
+        float view = 0;
+        float frame = 0;
+        for (int r = 1; r < 4; r++) {
+            for (size_t i = 0; i < viewEnds[0].size(); i++) {
+                view = std::max(view, (viewEnds[r][i] - viewEnds[0][i]).length());
+                frame = std::max(frame, (frameEnds[r][i] - frameEnds[0][i]).length());
+            }
+        }
+        qInfo("30, 60, 144 and 240 frames a second end at most %.4f texels apart as the view drives it, %.3f handed frames", double(view), double(frame));
+        QVERIFY(view < 0.02f);
+        QVERIFY(frame < 1.0f);
+    }
+
+    void capeLiftsWithMotionAndSettlesWithWeight()
+    {
+        // Walking lifts it off the back, sprinting more, and the hem goes further out than the top: it curves.
+        auto held = [](Pose pose, float& top, float& hem) {
+            StageCape cape;
+            cape.reset(posed(pose, 0));
+            top = hem = 0;
+            int n = 0;
+            for (int frame = 0; frame < 240 * 5; frame++) {
+                cape.step(posed(pose, float(frame) / 240), 1.0f / 240);
+                if (frame < 240 * 3)
+                    continue;
+                top += cape.leans()[0].out;
+                hem += cape.leans()[CapePanels - 1].out;
+                n++;
+            }
+            top /= float(n);
+            hem /= float(n);
+        };
+        float walkTop = 0, walkHem = 0, runTop = 0, runHem = 0;
+        held(Pose::Walk, walkTop, walkHem);
+        held(Pose::Run, runTop, runHem);
+        qInfo("walking the cape leans out %.1f at the top and %.1f at the hem; running %.1f and %.1f", double(walkTop), double(walkHem), double(runTop),
+              double(runHem));
+        QVERIFY(walkHem > 15.0f && walkHem < 32.0f);
+        QVERIFY(runHem > walkHem + 4.0f && runHem < 45.0f);
+        QVERIFY(walkTop < walkHem && runTop < runHem);
+
+        // Standing still and turned under the mouse: an ordinary drag and the hardest flick, each let go and coasting
+        // down as the view coasts. It flares and trails the turn, never past 50 degrees out or 25 to the side, and is
+        // asleep again within two and a half seconds of the view coming to a stop.
         struct Turn {
             const char* name;
             float spin;
             float held;
-            float mostLift;
         };
-        const Turn turns[] = { { "ordinary drag", 300, 0.4f, 3.0f }, { "hard flick", 1100, 0.1f, 5.5f } };
-        for (const Turn& turn : turns) {
-            for (const Pose pose : { Pose::Idle, Pose::Walk, Pose::Run, Pose::Crouch }) {
+        for (const Turn& turn : { Turn{ "an ordinary drag", 300, 0.4f }, Turn{ "the hardest flick", 1100, 0.1f } }) {
+            for (const Pose pose : { Pose::Stand, Pose::Walk, Pose::Crouch, Pose::Sit }) {
+                Driver view;
+                view.put(pose, true);
+                view.rateGoal = view.rate = 0;
+                view.spin = turn.spin;
+                view.held = turn.held;
                 StageCape cape;
-                GameCape game;
-                CapeInput input = posed(pose, 0);
-                cape.reset(input);
-                game.reset(input);
-                const float rest = cape.angles().out;
-                float spin = turn.spin;
-                float yaw = 0;
-                float tip = 0;
-                float gameTip = 0;
-                float lift = 0;
-                float peak = 0;
-                float wrongWay = 0;
+                cape.reset(view.input());
+                float out = 0;
+                float side = 0;
                 float stopped = -1;
-                float back = -1;
-                for (int frame = 0; frame < 240 * 5; frame++) {
+                float asleep = -1;
+                for (int frame = 0; frame < 240 * 6; frame++) {
+                    view.advance(1.0f / 240);
+                    cape.step(view.input(), 1.0f / 240);
+                    // Sitting, the hem lies on the floor behind: how far it flares is read above that.
+                    for (int k = 0; k < CapePanels; k++) {
+                        if (k < CapePanels - 2)
+                            out = std::max(out, cape.leans()[k].out);
+                        side = std::max(side, std::abs(cape.leans()[k].side));
+                    }
                     const float t = float(frame) / 240;
-                    if (t > turn.held)
-                        spin *= std::exp(-(1.0f / 240) / 0.42f);
-                    if (std::abs(spin) < 1.5f)
-                        spin = 0;
-                    yaw += spin / 240;
-                    input = posed(pose, 0);
-                    input.turn = yaw;
-                    cape.step(input, 1.0f / 240);
-                    game.step(input, 1.0f / 240);
-                    const CapeAngles a = cape.angles();
-                    tip = std::max({ tip, std::abs(a.roll), std::abs(a.yaw) });
-                    gameTip = std::max(gameTip, std::abs(game.angles().roll));
-                    lift = std::max(lift, a.out - rest);
-                    // Turning +y the hem swings to +x and back toward 0, never past it.
-                    peak = std::max(peak, a.roll);
-                    if (peak > 1.0f)
-                        wrongWay = std::max(wrongWay, -a.roll);
-                    if (stopped < 0 && spin == 0)
+                    if (stopped < 0 && view.spin == 0)
                         stopped = t;
-                    if (stopped >= 0 && back < 0 && std::abs(a.roll) < 0.25f && std::abs(a.out - rest) < 0.25f)
-                        back = t;
+                    if (stopped >= 0 && asleep < 0 && cape.asleep())
+                        asleep = t;
                 }
-                qInfo("%s, %s: tipped %.2f (the game %.2f), lifted %.2f, %.2f past rest, back %.2f s after the view stopped", turn.name,
-                      qPrintable(poseName(pose)), double(tip), double(gameTip), double(lift), double(wrongWay), double(back - stopped));
-                QVERIFY2(tip <= gameTip + 2.0f && tip <= 10.0f, qPrintable(QString::number(tip)));
-                if (pose == Pose::Idle && turn.spin < 500)
-                    QVERIFY(tip < 7.0f);
-                QVERIFY2(lift <= turn.mostLift, qPrintable(QString::number(lift)));
-                QVERIFY(peak > 1.0f);
-                QVERIFY2(wrongWay < 0.2f, qPrintable(QString::number(wrongWay)));
-                QVERIFY(back >= 0 && back - stopped <= 0.5f);
+                qInfo("%s, %s: out to %.1f, to the side %.1f, asleep %.2f s after the view stopped", turn.name, qPrintable(poseName(pose)), double(out),
+                      double(side), double(asleep - stopped));
+                QVERIFY(out <= 50.0f && side <= 25.0f);
+                if (pose == Pose::Stand)
+                    QVERIFY(side > (turn.spin > 500 ? 4.0f : 1.0f));
+                QVERIFY(asleep >= 0 && asleep - stopped <= 2.5f);
             }
         }
+
+        // A hop: the cape floats out on the way down and lies back on the back between hops.
+        StageCape cape;
+        cape.reset(posed(Pose::Jump, 0));
+        float floated = 0;
+        float landed = 90;
+        for (int frame = 0; frame < 240 * 6; frame++) {
+            const float t = float(frame) / 240;
+            cape.step(posed(Pose::Jump, t), 1.0f / 240);
+            floated = std::max(floated, cape.leans()[CapePanels - 1].out);
+            if (std::fmod(t, 1.5f) > 1.45f)
+                landed = std::min(landed, cape.leans()[CapePanels - 1].out);
+        }
+        qInfo("hopping the hem floats out to %.1f and is back to %.1f before the next hop", double(floated), double(landed));
+        QVERIFY(floated > 8.0f && floated < 45.0f);
+        QVERIFY(landed < 3.0f);
     }
-    void capeLivesThroughLongFramesAndJumps()
+
+    void capeBendsOnlyAlongItsLength()
+    {
+        // In every pose, turning, on every step: each row ten texels and square to the panel above it, so the cape never
+        // folds or twists across. Where nothing holds it, no two neighbouring panels fold more than 20 degrees apart:
+        // a soft curve, never a hinge.
+        float most = 0;
+        for (const QString& name : poseNames()) {
+            const Pose pose = poseFromName(name);
+            if (pose == Pose::Fly)
+                continue;
+            const bool free = pose == Pose::Stand || pose == Pose::Idle || pose == Pose::Walk || pose == Pose::Run || pose == Pose::Wave;
+            Driver view;
+            view.put(pose, false);
+            view.spin = 200;
+            view.held = 1.0f;
+            StageCape cape;
+            cape.reset(view.input());
+            for (int frame = 0; frame < 240 * 3; frame++) {
+                view.advance(1.0f / 240);
+                cape.step(view.input(), 1.0f / 240);
+                const QString twisted = twistOf(cape.points());
+                QVERIFY2(twisted.isEmpty(), qPrintable(name + QStringLiteral(" frame %1: ").arg(frame) + twisted));
+                if (free && frame > 120) {
+                    const float fold = sharpestFold(cape.points());
+                    most = std::max(most, fold);
+                    QVERIFY2(fold <= 20.0f, qPrintable(name + QStringLiteral(" frame %1 folds %2").arg(frame).arg(fold)));
+                }
+            }
+        }
+        qInfo("the sharpest fold where nothing held it: %.1f degrees", double(most));
+        QVERIFY(most > 2.0f);
+    }
+
+    void capeLivesThroughLongFramesAndWildInput()
     {
         StageCape cape;
         CapeInput input = posed(Pose::Run, 0);
@@ -728,20 +970,36 @@ class SkinKitTest : public QObject {
         cape.step(input, 1.0f / 60);
         for (int frame = 0; frame < 240; frame++)
             cape.step(input, 1.0f / 240);
-        for (const QVector3D& p : cape.points())
-            QVERIFY(std::isfinite(p.x()) && std::isfinite(p.y()) && std::isfinite(p.z()));
-        QVERIFY(throughSomething(cape.points(), input.rig, false).isEmpty());
-        QVERIFY(std::abs(cape.angles().roll) < 10.01f);
+        QVERIFY(throughSomething(cape.points(), input).isEmpty());
+
+        // Turned by a hundred thousand degrees between two frames, a speed no pose has, a frame of ten seconds.
+        input.turn = 100000;
+        cape.step(input, 1.0f / 60);
+        input.speed = 1000;
+        cape.step(input, 10.0f);
+        for (int frame = 0; frame < 240; frame++)
+            cape.step(input, 1.0f / 240);
+        QVERIFY2(throughSomething(cape.points(), input).isEmpty(), qPrintable(throughSomething(cape.points(), input)));
+        for (const CapeLean& lean : cape.leans())
+            QVERIFY(std::isfinite(lean.out) && std::isfinite(lean.side) && lean.out < 90.0f);
+
+        // And back to standing still, it comes to rest as if none of that happened.
+        input = standing();
+        int frames = 0;
+        while (cape.step(input, 1.0f / 240) && frames < 240 * 5)
+            frames++;
+        QVERIFY(cape.asleep());
+        QVERIFY(cape.points() == StageCape::rest(input));
     }
 
     void capeMeshIsWhole()
     {
         std::vector<Vertex> mesh;
-        buildCape(StageCape::rest(standing()), mesh);
+        buildCape(StageCape::rest(standing()), mesh, capeSewn(standing().rig));
         QCOMPARE(int(mesh.size()), CapeVertices);
         QVERIFY(woundOutward(mesh));
         for (const Vertex& v : mesh) {
-            QVERIFY2(std::abs(v.position[0]) <= 5.6f, qPrintable(QStringLiteral("%1 %2 %3").arg(v.position[0]).arg(v.position[1]).arg(v.position[2])));
+            QVERIFY2(std::abs(v.position[0]) <= 5.01f, qPrintable(QStringLiteral("%1 %2 %3").arg(v.position[0]).arg(v.position[1]).arg(v.position[2])));
             // Every vertex reads from inside the unwrapped cape on the sheet.
             QVERIFY(v.uv[0] >= 0 && v.uv[0] <= 22 && v.uv[1] >= 0 && v.uv[1] <= 17);
         }
@@ -764,17 +1022,20 @@ class SkinKitTest : public QObject {
                 buildCape(cape.points(), mesh);
             }
         }
-        qInfo("cape: %.2f microseconds a step, mesh included", double(clock.nsecsElapsed()) / 1000.0 / 2400.0);
+        const double running = double(clock.nsecsElapsed()) / 1000.0 / 2400.0;
 
-        // And where something is in the way on every step: sitting, the hem on the floor.
-        cape.reset(posed(Pose::Sit, 0));
+        // And lying on something on every step: crouched, along the back.
+        cape.reset(posed(Pose::Crouch, 0));
         clock.restart();
         for (int frame = 0; frame < 2400; frame++) {
-            CapeInput input = posed(Pose::Sit, float(frame) / 240);
+            CapeInput input = posed(Pose::Crouch, float(frame) / 240);
             input.turn = float(frame) * 0.5f;
             cape.step(input, 1.0f / 240);
         }
-        qInfo("cape resting on the floor: %.2f microseconds a step", double(clock.nsecsElapsed()) / 1000.0 / 2400.0);
+        const double lying = double(clock.nsecsElapsed()) / 1000.0 / 2400.0;
+        qInfo("cape: %.1f microseconds a step running, mesh included; %.1f lying along a crouched back", running, lying);
+        // Four steps go into a frame at 60 a second. A tenth of a millisecond a step leaves the frame its time.
+        QVERIFY(running < 100.0 && lying < 100.0);
     }
 
     // ---- poses

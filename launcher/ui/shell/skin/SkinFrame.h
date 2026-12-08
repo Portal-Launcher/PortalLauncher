@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "SkinCape.h"
 #include "SkinGeometry.h"
 #include "SkinShell.h"
 
@@ -68,6 +69,8 @@ struct SkinFrame {
 
     // The cape for this frame, laid out as it hangs. Empty when there is none.
     std::vector<SkinKit::Vertex> capeMesh;
+    // Its rows, both ends of each on the inside, for the shade it puts on the body. Only read while capeMesh is full.
+    SkinKit::CapePoints capeRows{};
     // The elytra for this frame, both wings, shaped by how far they are spread.
     std::vector<SkinKit::Vertex> wings;
 };

@@ -31,7 +31,7 @@
 // joint angles; the rig turns those into one matrix per body part.
 namespace SkinKit {
 
-enum class Pose { Stand, Idle, Walk, Run, Wave, Look, Crouch, Sit, Swim, Fly, Spread };
+enum class Pose { Stand, Idle, Walk, Run, Wave, Look, Crouch, Sit, Swim, Fly, Spread, Jump };
 
 Pose poseFromName(const QString& name);
 QString poseName(Pose pose);
