@@ -1,171 +1,508 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ContentCache.h"
 
-#include <QCoreApplication>
+#include <QDateTime>
 #include <QDebug>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
-#include <QMutex>
+#include <QHash>
 #include <QMutexLocker>
-
-#include <filesystem>
+#include <QSaveFile>
 
 #include "FileSystem.h"
-#include "StringUtils.h"
 #include "modplatform/helpers/HashUtils.h"
+
+namespace ContentCache {
 
 namespace {
 
-constexpr qint64 DEFAULT_CAP_BYTES = qint64(2048) * 1024 * 1024;
+QMutex g_stateLock;  // guards everything below
+QString g_folder;
+QStringList g_instanceFolders;
+QHash<QString, quint64> g_volumes;
+QHash<QString, qint64> g_remembered;
 
-// The launcher runs with the data folder as its working directory, same
-// convention the HTTP meta cache relies on.
-QString cacheDir()
+QString mainFolder()
 {
-    return QDir("cache/content").absolutePath();
+    QMutexLocker locker(&g_stateLock);
+    // The launcher runs with the data folder as its working directory, the same
+    // convention the HTTP meta cache relies on.
+    return g_folder.isEmpty() ? QDir("cache/content").absolutePath() : g_folder;
 }
 
-QString entryPath(const QString& hashType, const QString& hash)
+quint64 cachedVolume(const QString& folder)
 {
-    // hash values are hex/decimal strings from the platforms; refuse anything
-    // that could escape the cache folder
+    {
+        QMutexLocker locker(&g_stateLock);
+        const auto it = g_volumes.constFind(folder);
+        if (it != g_volumes.constEnd() && it.value() != 0)
+            return it.value();
+    }
+    const quint64 volume = StoreFiles::volumeOf(folder);
+    QMutexLocker locker(&g_stateLock);
+    g_volumes.insert(folder, volume);
+    return volume;
+}
+
+bool validHash(const QString& hash)
+{
+    if (hash.size() < 8)
+        return false;
     for (const QChar& c : hash) {
-        if (!c.isLetterOrNumber())
-            return {};
+        if (!c.isLetterOrNumber() || c.unicode() > 127)
+            return false;
     }
-    if (hash.size() < 8 || hashType.isEmpty())
-        return {};
-    return FS::PathCombine(cacheDir(), hashType.toLower() + '-' + hash.toLower());
+    return true;
 }
 
-/** Hard link src as dst. Returns false on filesystems or volume layouts that
- *  cannot link; callers fall back to copying. */
-bool tryHardLink(const QString& src, const QString& dst)
+QString sha1EntryName(const QString& sha1)
 {
-    std::error_code err;
-    std::filesystem::create_hard_link(StringUtils::toStdString(src), StringUtils::toStdString(dst), err);
-    if (err)
-        qDebug() << "Content pool could not link" << src << "->" << dst << ":" << QString::fromStdString(err.message());
-    return !err;
+    return QStringLiteral("sha1-") + sha1.toLower();
 }
 
-void pruneToCap(qint64 addedBytes)
+// The twin of a full entry, made when an entry already has as many names as the drive allows.
+QString twinOf(const QString& entry, int n)
 {
-    // Called after every store(). A modpack install stores hundreds of files,
-    // and a full sweep opens a file handle per pool entry (hardLinkCount), so
-    // O(files x pool) adds whole seconds to installs. Two escape hatches keep
-    // it honest instead: skip unless enough time passed or enough bytes
-    // arrived, and skip the per-entry handle pass while the naive size total
-    // already fits the cap.
-    static QMutex pruneMutex;
-    static QElapsedTimer sincePrune;  // invalid until the first sweep
-    static qint64 bytesSincePrune = 0;
-    constexpr qint64 PRUNE_BYTE_STEP = qint64(256) * 1024 * 1024;
+    return n <= 1 ? entry : entry + QLatin1Char('~') + QString::number(n);
+}
 
-    QMutexLocker locker(&pruneMutex);
-    bytesSincePrune += addedBytes;
-    if (sincePrune.isValid() && sincePrune.elapsed() < 30 * 1000 && bytesSincePrune < PRUNE_BYTE_STEP)
-        return;
-    sincePrune.restart();
-    bytesSincePrune = 0;
+bool isHashKind(const QString& kind)
+{
+    return kind == QLatin1String("sha1") || kind == QLatin1String("sha256") || kind == QLatin1String("sha512") || kind == QLatin1String("md5");
+}
 
-    QDir dir(cacheDir());
-    auto entries = dir.entryInfoList(QDir::Files, QDir::Time);  // newest first
-    qint64 naiveTotal = 0;
-    for (const auto& info : entries)
-        naiveTotal += info.size();
-    // Under the cap even when counting still-linked entries: nothing could be
-    // evicted anyway, so do not pay for a link-count stat per entry.
-    if (naiveTotal <= DEFAULT_CAP_BYTES)
-        return;
-
-    // An entry some instance still links to shares its bytes with that
-    // instance, so it is free to keep and eviction would save nothing.
-    // Only unlinked leftovers count against the cap.
-    QList<QFileInfo> loose;
-    qint64 total = 0;
-    for (const auto& info : entries) {
-        if (FS::hardLinkCount(info.absoluteFilePath()) > 1)
-            continue;
-        total += info.size();
-        loose.append(info);
+// A name for `target` from the entry or, when that entry has as many names as the drive
+// allows (1023 on NTFS), from a twin: a second stored copy that takes the names after that.
+StoreFiles::Link placeFromEntry(const QString& entry, const QString& target, bool copyIfNot, bool* copied)
+{
+    if (copied)
+        *copied = false;
+    if (!QFileInfo::exists(entry))
+        return StoreFiles::Link::Missing;
+    StoreFiles::Link result = StoreFiles::Link::TooManyLinks;
+    for (int n = 1; n < 64 && result == StoreFiles::Link::TooManyLinks; n++) {
+        const QString twin = twinOf(entry, n);
+        if (n > 1 && !QFileInfo::exists(twin) && !StoreFiles::copyInto(entry, twin))
+            return StoreFiles::Link::Failed;
+        result = StoreFiles::placeLinked(twin, target, false);
     }
-    // drop the least recently touched loose entries until we fit
-    for (int i = loose.size() - 1; i >= 0 && total > DEFAULT_CAP_BYTES; i--) {
-        total -= loose[i].size();
-        QFile::remove(loose[i].absoluteFilePath());
-    }
+    if (result == StoreFiles::Link::Made || result == StoreFiles::Link::Busy || result == StoreFiles::Link::Missing || !copyIfNot)
+        return result;
+    // The drive cannot link (or the file is somewhere else): a plain copy keeps the install whole.
+    if (StoreFiles::copyInto(entry, target) && copied)
+        *copied = true;
+    return result;
 }
 
 }  // namespace
 
-QString ContentCache::find(const QString& hashType, const QString& hash)
+// ---- Where it lives
+
+QString folder()
 {
-    const QString path = entryPath(hashType, hash);
-    if (path.isEmpty())
-        return {};
-    QFileInfo info(path);
-    if (!info.exists() || info.size() <= 0)
-        return {};
-    // Deliberately not touched: the entry shares its inode with the instance
-    // files linked to it, so bumping its mtime would make every shared pack
-    // that contains the file look modified. Pruning only ever considers
-    // entries nothing links to, and for those "oldest download first" is a
-    // fine enough order.
-    return path;
+    return mainFolder();
 }
 
-void ContentCache::store(const QString& hashType, const QString& hash, const QString& filePath)
+void setFolder(const QString& path)
 {
-    const QString path = entryPath(hashType, hash);
-    if (path.isEmpty() || QFile::exists(path))
+    QMutexLocker locker(&g_stateLock);
+    g_folder = path.isEmpty() ? QString() : QDir(path).absolutePath();
+    g_volumes.clear();
+}
+
+void setInstanceFolders(const QStringList& folders)
+{
+    QStringList clean;
+    for (const QString& folder : folders) {
+        if (!folder.isEmpty())
+            clean.append(QDir::cleanPath(QDir(folder).absolutePath()));
+    }
+    QMutexLocker locker(&g_stateLock);
+    g_instanceFolders = clean;
+}
+
+QStringList instanceFolders()
+{
+    QMutexLocker locker(&g_stateLock);
+    return g_instanceFolders;
+}
+
+QStringList folders()
+{
+    QStringList out{ mainFolder() };
+    for (const QString& folder : instanceFolders()) {
+        const QString extra = QDir(folder).filePath(QStringLiteral(".portal-store"));
+        if (QFileInfo(extra).isDir() && !out.contains(extra, Qt::CaseInsensitive))
+            out.append(extra);
+    }
+    return out;
+}
+
+QString folderFor(const QString& path)
+{
+    if (StoreFiles::inCloudFolder(path))
+        return {};
+    const QString main = mainFolder();
+    // Asked once per folder: a pass asks for every file, and the folder answers for all of them.
+    const quint64 here = cachedVolume(QFileInfo(path).absolutePath());
+    if (here == 0 || here == cachedVolume(main))
+        return StoreFiles::inCloudFolder(main) ? QString() : main;
+    const QString clean = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    for (const QString& folder : instanceFolders()) {
+        if (!clean.startsWith(folder + QLatin1Char('/'), Qt::CaseInsensitive))
+            continue;
+        if (cachedVolume(folder) == here)
+            return QDir(folder).filePath(QStringLiteral(".portal-store"));
+    }
+    // Nowhere on that drive to keep an entry: the file stays a copy of its own.
+    return main;
+}
+
+QString aliasFolder()
+{
+    return QDir(mainFolder()).filePath(QStringLiteral("alias"));
+}
+
+// ---- Entries
+
+bool parseEntryName(const QString& fileName, QString* kind, QString* hash)
+{
+    const qsizetype dash = fileName.indexOf(QLatin1Char('-'));
+    if (dash <= 0)
+        return false;
+    QString h = fileName.mid(dash + 1);
+    const qsizetype tilde = h.indexOf(QLatin1Char('~'));
+    if (tilde >= 0)
+        h.truncate(tilde);
+    if (!validHash(h))
+        return false;
+    if (kind)
+        *kind = fileName.left(dash);
+    if (hash)
+        *hash = h;
+    return true;
+}
+
+bool isContentName(const QString& fileName)
+{
+    QString name = fileName.toLower();
+    if (name.endsWith(QLatin1String(".disabled")))
+        name.chop(9);
+    return name.endsWith(QLatin1String(".jar")) || name.endsWith(QLatin1String(".zip")) || name.endsWith(QLatin1String(".litemod"));
+}
+
+QString entryFor(const QString& sha1, const QString& near)
+{
+    if (!validHash(sha1))
+        return {};
+    const QString folder = near.isEmpty() ? mainFolder() : folderFor(near);
+    if (folder.isEmpty())
+        return {};
+    const QString entry = QDir(folder).filePath(sha1EntryName(sha1));
+    if (QFileInfo(entry).size() > 0)
+        return entry;
+    // The first name went and a twin is left.
+    for (int n = 2; n < 64; n++) {
+        const QString twin = twinOf(entry, n);
+        if (!QFileInfo::exists(twin))
+            break;
+        if (QFileInfo(twin).size() > 0)
+            return twin;
+    }
+    return {};
+}
+
+QString readAlias(const QString& hashType, const QString& hash)
+{
+    if (!validHash(hash))
+        return {};
+    QFile file(QDir(aliasFolder()).filePath(hashType.toLower() + QLatin1Char('-') + hash.toLower()));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QString sha1 = QString::fromLatin1(file.read(64)).trimmed().toLower();
+    return validHash(sha1) ? sha1 : QString();
+}
+
+void writeAlias(const QString& hashType, const QString& hash, const QString& sha1)
+{
+    const QString kind = hashType.toLower();
+    if (kind == QLatin1String("sha1") || !validHash(hash) || !validHash(sha1))
         return;
-    if (!FS::ensureFolderPathExists(cacheDir()))
+    if (!FS::ensureFolderPathExists(aliasFolder()))
         return;
-    // Linking adopts the instance's own file into the pool for free. When the
-    // volume cannot link, copy via a temp name so a half-written entry can
-    // never be served.
-    if (!tryHardLink(filePath, path)) {
-        const QString tempPath = path + ".tmp" + QString::number(QCoreApplication::applicationPid());
-        if (!QFile::copy(filePath, tempPath))
-            return;
-        if (!QFile::rename(tempPath, path)) {
-            QFile::remove(tempPath);
-            return;
+    QSaveFile file(QDir(aliasFolder()).filePath(kind + QLatin1Char('-') + hash.toLower()));
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    file.write(sha1.toLower().toLatin1());
+    file.commit();
+}
+
+// ---- Install pipelines
+
+QString find(const QString& hashType, const QString& hash)
+{
+    const QString kind = hashType.toLower();
+    if (kind.isEmpty() || !validHash(hash))
+        return {};
+    const QString sha1 = kind == QLatin1String("sha1") ? hash.toLower() : readAlias(kind, hash);
+    if (!sha1.isEmpty()) {
+        for (const QString& folder : folders()) {
+            const QString base = QDir(folder).filePath(sha1EntryName(sha1));
+            for (int n = 1; n < 64; n++) {
+                const QString entry = twinOf(base, n);
+                const QFileInfo info(entry);
+                if (!info.exists())
+                    break;
+                if (info.size() > 0) {
+                    // Deliberately not touched: the entry shares its times with every instance
+                    // file linked to it, so a new date would make all of them look modified.
+                    remember(entry);
+                    return entry;
+                }
+            }
         }
     }
-    pruneToCap(QFileInfo(path).size());
+    // An entry from before every file was named by SHA-1. The take-in renames these.
+    if (kind != QLatin1String("sha1")) {
+        const QString legacy = QDir(mainFolder()).filePath(kind + QLatin1Char('-') + hash.toLower());
+        if (QFileInfo(legacy).size() > 0) {
+            remember(legacy);
+            return legacy;
+        }
+    }
+    return {};
 }
 
-bool ContentCache::deploy(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash)
+void store(const QString& hashType, const QString& hash, const QString& filePath)
 {
-    const QString computed = Hashing::hash(cachedPath, Hashing::algorithmFromString(hashType));
+    const QString kind = hashType.toLower();
+    if (!isHashKind(kind) || !validHash(hash) || !QFileInfo(filePath).isFile())
+        return;
+    // The download was checked against this hash on its way in. A file handed over under
+    // another hash is read once for its SHA-1, the one name every entry goes by; it was just
+    // written, so that read comes from memory. Whatever goes in under a wrong name is caught
+    // when it is handed out: deploy reads it again.
+    QString sha1 = hash.toLower();
+    if (kind != QLatin1String("sha1")) {
+        sha1 = StoreFiles::sha1Of(filePath);
+        if (sha1.isEmpty())
+            return;
+        writeAlias(kind, hash, sha1);
+    }
+    const Adoption result = adopt(filePath, sha1);
+    if (result.what == Adoption::Kept || result.what == Adoption::Busy)
+        qDebug() << "Shared store: kept" << filePath << "as a copy of its own:" << StoreFiles::describe(result.why);
+}
+
+bool deploy(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash)
+{
+    QString entryKind;
+    QString entryHash;
+    if (!parseEntryName(QFileInfo(cachedPath).fileName(), &entryKind, &entryHash))
+        return false;
+    // Checked against the hash the caller asked for, read once: one bad entry would be bad in
+    // every instance. Asked for by its own name, a mismatch means the entry went bad and it goes;
+    // asked for through an alias, it means the alias was wrong and only the alias goes.
+    const QString kind = hashType.toLower();
+    const bool ownName = kind == entryKind;
+    if (ownName && entryHash.compare(hash, Qt::CaseInsensitive) != 0)
+        return false;
+    const QString computed = Hashing::hash(cachedPath, Hashing::algorithmFromString(kind));
     if (computed.isEmpty() || computed.compare(hash, Qt::CaseInsensitive) != 0) {
-        qWarning() << "Content cache entry failed verification, dropping:" << cachedPath;
-        QFile::remove(cachedPath);
+        QMutexLocker locker(&lock());
+        if (ownName) {
+            qWarning() << "Shared store: entry failed verification, dropping:" << cachedPath;
+            QFile::remove(cachedPath);
+        } else {
+            qWarning() << "Shared store:" << kind << hash << "does not belong to" << cachedPath << "after all";
+            QFile::remove(QDir(aliasFolder()).filePath(kind + QLatin1Char('-') + hash.toLower()));
+        }
         return false;
     }
 
-    if (QFile::exists(destPath))
-        QFile::remove(destPath);
     if (!FS::ensureFilePathExists(destPath))
         return false;
-    // Same bytes, shared on disk. Anything that later replaces the file in an
-    // instance does so by remove + rename, which breaks the link cleanly.
-    if (tryHardLink(cachedPath, destPath))
+    QString entry = cachedPath;
+    const QString here = folderFor(destPath);
+    if (!here.isEmpty() && entryKind == QLatin1String("sha1") && QDir::cleanPath(QFileInfo(entry).absolutePath()).compare(QDir::cleanPath(here), Qt::CaseInsensitive) != 0) {
+        // The instance is on another drive: the store there gets its own copy, once.
+        const QString local = QDir(here).filePath(sha1EntryName(entryHash));
+        if (!QFileInfo::exists(local) && FS::ensureFolderPathExists(here))
+            StoreFiles::copyInto(entry, local);
+        if (QFileInfo::exists(local))
+            entry = local;
+    }
+
+    QMutexLocker locker(&lock());
+    bool copied = false;
+    StoreFiles::Link result = StoreFiles::Link::Unsupported;
+    if (here.isEmpty()) {
+        // A folder the store keeps out of gets a plain copy.
+        copied = StoreFiles::copyInto(entry, destPath);
+        if (!copied)
+            result = StoreFiles::Link::Failed;
+    } else {
+        result = placeFromEntry(entry, destPath, true, &copied);
+    }
+    remember(entry);
+    if (result == StoreFiles::Link::Made)
         return true;
-    return QFile::copy(cachedPath, destPath);
+    if (copied) {
+        qDebug() << "Shared store: copied" << destPath << "instead of linking:" << StoreFiles::describe(result);
+        return true;
+    }
+    qWarning() << "Shared store: could not put" << destPath << "in place:" << StoreFiles::describe(result);
+    return false;
 }
 
-void ContentCache::CopyTask::executeTask()
+void CopyTask::executeTask()
 {
-    setStatus(tr("Installing from the download cache…"));
+    setStatus(tr("Installing from the shared storeâ€¦"));
 
     if (!deploy(m_cachedPath, m_destPath, m_hashType, m_hash)) {
-        emitFailed(tr("The cached copy could not be installed to %1. Try the download again.").arg(m_destPath));
+        emitFailed(tr("The stored copy could not be installed to %1. Try the download again.").arg(m_destPath));
         return;
     }
     emitSucceeded();
 }
+
+// ---- Taking files in
+
+Adoption adopt(const QString& path, const QString& knownSha1)
+{
+    Adoption out;
+    const QFileInfo info(path);
+    if (!info.isFile() || info.isSymLink() || info.size() <= 0 || StoreFiles::isSwapName(info.fileName()))
+        return out;
+    out.bytes = info.size();
+    const auto id = StoreFiles::identity(path);
+    if (!id)
+        return out;
+    // Something else may write the file while it is read here (an update, a copy by hand). Looked at
+    // again, under the lock, right before anything is linked or replaced.
+    const QDateTime modified = info.lastModified();
+    auto unchanged = [&path, &id, &modified, size = info.size()] {
+        const QFileInfo now(path);
+        const auto again = StoreFiles::identity(path);
+        return again && again->key == id->key && now.size() == size && now.lastModified() == modified;
+    };
+    const QString folder = folderFor(path);
+    if (folder.isEmpty()) {
+        out.what = Adoption::Kept;
+        out.why = StoreFiles::Link::Unsupported;
+        return out;
+    }
+    out.sha1 = knownSha1.isEmpty() ? StoreFiles::sha1Of(path) : knownSha1.toLower();
+    if (out.sha1.isEmpty())
+        return out;
+    if (!FS::ensureFolderPathExists(folder)) {
+        out.what = Adoption::Kept;
+        out.why = StoreFiles::Link::ReadOnly;
+        return out;
+    }
+    const QString entry = QDir(folder).filePath(sha1EntryName(out.sha1));
+    out.entry = entry;
+
+    {
+        QMutexLocker locker(&lock());
+        if (!QFileInfo::exists(entry)) {
+            if (!unchanged()) {
+                out.what = Adoption::Busy;
+                return out;
+            }
+            // New bytes: the file itself becomes the entry, which costs nothing.
+            out.why = StoreFiles::link(path, entry);
+            if (out.why == StoreFiles::Link::Made) {
+                out.what = Adoption::Added;
+                return out;
+            }
+            if (out.why != StoreFiles::Link::Exists) {
+                out.what = out.why == StoreFiles::Link::Busy ? Adoption::Busy : Adoption::Kept;
+                return out;
+            }
+        }
+    }
+
+    // Already a name of the entry, or of one of its twins?
+    for (int n = 1; n < 64; n++) {
+        const QString twin = twinOf(entry, n);
+        const auto there = StoreFiles::identity(twin);
+        if (!there)
+            break;
+        if (there->key == id->key) {
+            out.what = Adoption::Shared;
+            out.entry = twin;
+            return out;
+        }
+    }
+
+    // Same hash, another file. Nothing is replaced until the bytes are seen to be the same.
+    if (!StoreFiles::sameBytes(entry, path)) {
+        // Either the entry went bad or the hash it was handed was wrong; the bytes decide.
+        if (StoreFiles::sha1Of(entry) != out.sha1 && StoreFiles::sha1Of(path) == out.sha1) {
+            QMutexLocker locker(&lock());
+            qWarning() << "Shared store: entry" << entry << "was damaged; replacing it with" << path;
+            const QString aside = entry + QStringLiteral(".damaged");
+            QFile::remove(aside);
+            if (QFile::rename(entry, aside)) {
+                QFile::remove(aside);
+                if (StoreFiles::link(path, entry) == StoreFiles::Link::Made) {
+                    out.what = Adoption::Damaged;
+                    return out;
+                }
+            }
+        }
+        out.what = Adoption::Skipped;
+        return out;
+    }
+    if (StoreFiles::isReadOnly(path)) {
+        out.what = Adoption::Kept;
+        out.why = StoreFiles::Link::ReadOnly;
+        return out;
+    }
+    QMutexLocker locker(&lock());
+    if (!unchanged()) {
+        out.what = Adoption::Busy;
+        return out;
+    }
+    bool copied = false;
+    out.why = placeFromEntry(entry, path, false, &copied);
+    if (out.why == StoreFiles::Link::Made) {
+        out.what = Adoption::Linked;
+    } else {
+        out.what = out.why == StoreFiles::Link::Busy ? Adoption::Busy : Adoption::Kept;
+    }
+    return out;
+}
+
+// ---- Living alongside the sweep
+
+QMutex& lock()
+{
+    return StoreFiles::lock();
+}
+
+void remember(const QString& entryPath)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QMutexLocker locker(&g_stateLock);
+    g_remembered.insert(QDir::cleanPath(entryPath).toLower(), now);
+    if (g_remembered.size() > 4096) {
+        for (auto it = g_remembered.begin(); it != g_remembered.end();) {
+            if (now - it.value() > 60 * 60 * 1000)
+                it = g_remembered.erase(it);
+            else
+                ++it;
+        }
+    }
+}
+
+bool rememberedWithin(const QString& entryPath, qint64 ms)
+{
+    QMutexLocker locker(&g_stateLock);
+    const auto it = g_remembered.constFind(QDir::cleanPath(entryPath).toLower());
+    return it != g_remembered.constEnd() && QDateTime::currentMSecsSinceEpoch() - it.value() < ms;
+}
+
+}  // namespace ContentCache

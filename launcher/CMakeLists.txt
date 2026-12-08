@@ -1522,6 +1522,13 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellGraphicsWarm.cpp
     ui/shell/ShellGraphicsWarm.h
     ui/shell/ShellRest.cpp
+    # The shared mod store: every mod and pack kept once, whatever number of instances have it
+    store/StoreFiles.cpp
+    store/StoreFiles.h
+    store/StoreTakeIn.cpp
+    store/StoreTakeIn.h
+    store/StoreKeeper.cpp
+    store/StoreKeeper.h
 )
 
 if (APPLE)

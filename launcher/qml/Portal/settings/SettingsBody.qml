@@ -326,8 +326,7 @@ FocusScope {
                        biggest: Storage.instances.length > 0 ? Storage.instances[0].name + "=" + Storage.instances[0].bytes : "",
                        stale: Storage.staleInstances.length, archives: Storage.archives.map(a => a.archiveId + "=" + a.bytes).join(" "),
                        backups: Storage.backupCount + "/" + Storage.backupsBytes, working: Object.keys(Storage.working).join(","),
-                       reclaimState: Storage.reclaimState, duplicateBytes: Storage.duplicateBytes, duplicateFiles: Storage.duplicateFiles,
-                       reclaimedBytes: Storage.reclaimedBytes }
+                       storeState: Storage.storeState, sharing: JSON.stringify(Storage.sharing), fileCheck: JSON.stringify(Storage.fileCheck) }
         }
     }
 

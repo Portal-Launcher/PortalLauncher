@@ -27,6 +27,7 @@
 #include "ShellLibrary.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
+#include "store/StoreKeeper.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -220,6 +221,32 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     });
     reloadArchives();
     rebuildRows();
+
+    // The shared mod store looks after itself from the start, whether or not this page is ever opened.
+    m_keeper = new StoreKeeper(APPLICATION->instances(), this);
+    connect(m_keeper, &StoreKeeper::changed, this, &Storage::storeChanged);
+    connect(m_keeper, &StoreKeeper::usageChanged, this, [this] {
+        m_storeRevision++;
+        const auto& usage = m_keeper->usage();
+        m_ownStored.clear();
+        m_sharedStored.clear();
+        for (auto it = usage.instances.constBegin(); it != usage.instances.constEnd(); ++it) {
+            m_ownStored.insert(it.key(), it->own);
+            m_sharedStored.insert(it.key(), it->shared);
+        }
+        m_storeEntriesBytes = usage.storeBytes;
+        scheduleRebuild();
+        emit storeChanged();
+    });
+    connect(m_keeper, &StoreKeeper::checked, this, [this] {
+        emit storeChanged();
+        emit filesChecked();
+    });
+    connect(m_keeper, &StoreKeeper::deleteMeasured, this, &Storage::deleteMeasured);
+    // Long enough after start that opening the launcher stays quick; a scripted run can say how long.
+    bool given = false;
+    const int delay = qEnvironmentVariableIntValue("PORTAL_STORE_DELAY", &given);
+    m_keeper->start(given ? delay : 20 * 1000);
 }
 
 Storage::~Storage()
@@ -228,8 +255,6 @@ Storage::~Storage()
     // stop and not waited for: waiting here held the window on screen for seconds after it was closed.
     // An archive being written is a job the window asks about before it closes (Activity).
     m_cancel->store(true);
-    if (m_task)
-        m_task->abort();
 }
 
 InstancePairs Storage::instancePairs() const
@@ -273,11 +298,28 @@ double Storage::archivesBytes() const
     return total;
 }
 
+// The stored files only one instance uses are shown with that instance, so they are taken off the shared part.
+qint64 Storage::ownStoredTotal() const
+{
+    // Until the shared files are measured there is nothing to take them off.
+    if (m_pool <= 0)
+        return 0;
+    qint64 total = 0;
+    for (const InstanceItem* item : m_library->instances())
+        total += m_ownStored.value(item->instanceId(), 0);
+    return std::min(total, m_pool);
+}
+
+qint64 Storage::ownBytesOf(const QString& instanceId) const
+{
+    return m_sizes.value(instanceId, 0) + (m_pool > 0 ? m_ownStored.value(instanceId, 0) : 0);
+}
+
 QVariantList Storage::parts() const
 {
     QVariantList list;
-    const auto parts = PortalSettings::partsInOrder(static_cast<qint64>(instancesBytes()), m_pool, m_downloads + m_metadata + m_logs, m_java,
-                                                    m_backups, static_cast<qint64>(archivesBytes()));
+    const auto parts = PortalSettings::partsInOrder(static_cast<qint64>(instancesBytes()), m_pool - ownStoredTotal(), m_downloads + m_metadata + m_logs,
+                                                    m_java, m_backups, static_cast<qint64>(archivesBytes()));
     for (const auto& part : parts)
         list.append(QVariantMap{ { "key", part.key }, { "bytes", static_cast<double>(part.bytes) } });
     return list;
@@ -285,8 +327,9 @@ QVariantList Storage::parts() const
 
 double Storage::totalBytes() const
 {
-    return static_cast<double>(PortalSettings::totalOf(PortalSettings::partsInOrder(
-        static_cast<qint64>(instancesBytes()), m_pool, m_downloads + m_metadata + m_logs, m_java, m_backups, static_cast<qint64>(archivesBytes()))));
+    return static_cast<double>(PortalSettings::totalOf(PortalSettings::partsInOrder(static_cast<qint64>(instancesBytes()), m_pool - ownStoredTotal(),
+                                                                                    m_downloads + m_metadata + m_logs, m_java, m_backups,
+                                                                                    static_cast<qint64>(archivesBytes()))));
 }
 
 QVariantList Storage::caches() const
@@ -310,7 +353,7 @@ double Storage::bytesIn(const QString& folder) const
         const bool same = parent == wanted;
 #endif
         if (same)
-            total += static_cast<double>(m_sizes.value(item->instanceId(), 0));
+            total += static_cast<double>(ownBytesOf(item->instanceId()));
     }
     return total;
 }
@@ -331,7 +374,7 @@ void Storage::rebuildRows()
     for (const InstanceItem* item : m_library->instances()) {
         PortalSettings::InstanceUse use;
         use.id = item->instanceId();
-        use.bytes = m_sizes.value(use.id, 0);
+        use.bytes = ownBytesOf(use.id);
         use.lastPlayedMs = static_cast<qint64>(item->lastPlayed());
         use.createdMs = static_cast<qint64>(item->created());
         uses.append(use);
@@ -353,6 +396,7 @@ void Storage::rebuildRows()
                                { "loader", item->loader() },
                                { "mcVersion", item->mcVersion() },
                                { "bytes", static_cast<double>(use.bytes) },
+                               { "sharedBytes", static_cast<double>(m_pool > 0 ? m_sharedStored.value(use.id, 0) : 0) },
                                { "pending", !m_sizes.contains(use.id) },
                                { "lastPlayed", static_cast<double>(use.lastPlayedMs) },
                                { "idleDays", idle },
@@ -390,15 +434,12 @@ void Storage::rescan()
     m_scanAgain = false;
     m_everScanned = true;
     m_scanning = true;
-    // What was found or freed belongs to the numbers that are about to be replaced.
-    if (!m_afterReclaim && (m_reclaimState == QLatin1String("done") || m_reclaimState == QLatin1String("planned"))) {
-        m_reclaimState = QStringLiteral("idle");
-        m_plan = {};
-    }
     const int scanId = ++m_scanId;
     const auto cancel = m_cancel;
     emit scanningChanged();
-    emit reclaimChanged();
+    // A look at the store with it, so what is shared and what is only one instance's is current too.
+    if (m_keeper)
+        m_keeper->sweepSoon();
 
     const Places in = placesFor(instancePairs());
     m_pendingWorkers = 2;
@@ -517,11 +558,8 @@ void Storage::finishScan()
     m_scanning = false;
     m_scannedAt = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
     emit scanningChanged();
-    if (m_scanAgain) {
+    if (m_scanAgain)
         rescan();
-        return;
-    }
-    m_afterReclaim = false;
 }
 
 // Measures the caches again, after something cleared them.
@@ -592,80 +630,96 @@ void Storage::clearAllCaches()
     clearCaches({ QStringLiteral("downloads"), QStringLiteral("metadata"), QStringLiteral("logs") }, QString());
 }
 
-// ---- Duplicate files
+// ---- The shared mod store
 
-void Storage::findDuplicates()
+QString Storage::storeState() const
 {
-    if (m_reclaimState == QLatin1String("working") || m_reclaimState == QLatin1String("planning"))
-        return;
-    m_reclaimState = QStringLiteral("planning");
-    m_reclaimProgress = 0;
-    m_plan = {};
-    m_planRoots = instanceRoots();
-    emit reclaimChanged();
-
-    // The same two steps as the classic window: a run that only looks, and one that links.
-    auto* task = new ContentPoolDedupTask(m_planRoots, this);
-    m_task = task;
-    connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {
-        m_reclaimProgress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
-        emit reclaimChanged();
-    });
-    auto settle = [this, task](bool ok) {
-        m_plan = ok ? task->plan() : ContentPoolDedupTask::Plan{};
-        m_reclaimState = ok ? QStringLiteral("planned") : QStringLiteral("idle");
-        emit reclaimChanged();
-        task->deleteLater();
-    };
-    connect(task, &Task::succeeded, this, [settle] { settle(true); });
-    connect(task, &Task::failed, this, [settle](const QString&) { settle(false); });
-    connect(task, &Task::aborted, this, [settle] { settle(false); });
-    task->start();
+    return m_keeper ? m_keeper->state() : QStringLiteral("idle");
 }
 
-void Storage::reclaim()
+double Storage::storeProgress() const
 {
-    if (m_reclaimState != QLatin1String("planned") || m_plan.isEmpty())
-        return;
-    // An instance came or went since the look: the plan is for a library that is no longer there.
-    if (m_planRoots != instanceRoots()) {
-        findDuplicates();
-        return;
+    return m_keeper ? m_keeper->progress() : 0;
+}
+
+QVariantMap Storage::sharing() const
+{
+    QVariantMap out{ { "known", false } };
+    if (!m_keeper || !m_keeper->hasUsage())
+        return out;
+    const auto& usage = m_keeper->usage();
+    out.insert("known", true);
+    out.insert("entries", usage.entries);
+    out.insert("storeBytes", static_cast<double>(usage.storeBytes));
+    out.insert("sharedFiles", usage.sharedEntries);
+    out.insert("sharedBytes", static_cast<double>(usage.sharedBytes));
+    out.insert("savedBytes", static_cast<double>(usage.savedBytes));
+    out.insert("heldBytes", static_cast<double>(usage.heldByBackups + usage.heldElsewhere));
+    out.insert("heldByBackups", static_cast<double>(usage.heldByBackups));
+    out.insert("heldElsewhere", static_cast<double>(usage.heldElsewhere));
+    out.insert("unusedBytes", static_cast<double>(usage.unusedBytes));
+    QVariantList apart;
+    int waiting = 0;
+    if (m_keeper->hasReport()) {
+        const auto& report = m_keeper->lastReport();
+        out.insert("linked", report.linked);
+        out.insert("freed", static_cast<double>(report.bytesFreed));
+        for (auto it = report.apart.constBegin(); it != report.apart.constEnd(); ++it)
+            apart.append(QVariantMap{ { "folder", QDir::toNativeSeparators(it.key()) }, { "why", it.value() } });
+        // Only the games still running now: one that closed since has been seen to again.
+        for (const QString& id : report.running) {
+            const InstanceItem* item = m_library->itemFor(id);
+            if (item && (item->running() || item->launching()))
+                waiting++;
+        }
     }
-    if (!m_library->running().isEmpty()) {
-        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Files a running game has open cannot be shared."));
-        return;
+    out.insert("apart", apart);
+    out.insert("waitingOnGames", waiting);
+    out.insert("paused", m_keeper->hasReport() && m_keeper->lastReport().yielded && !m_library->running().isEmpty());
+    return out;
+}
+
+QVariantMap Storage::fileCheck() const
+{
+    QVariantMap out{ { "done", false } };
+    if (!m_keeper || !m_keeper->hasCheck())
+        return out;
+    const auto& check = m_keeper->lastCheck();
+    QStringList lost;
+    for (const QString& sha1 : check.lost) {
+        const QStringList names = check.where.value(sha1);
+        lost.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
     }
-    auto* task = new ContentPoolDedupTask(m_plan, this);
-    m_task = task;
-    m_reclaimState = QStringLiteral("working");
-    m_reclaimProgress = 0;
-    emit reclaimChanged();
-    connect(task, &Task::progress, this, [this](qint64 current, qint64 total) {
-        m_reclaimProgress = total > 0 ? static_cast<double>(current) / static_cast<double>(total) : 0;
-        emit reclaimChanged();
-    });
-    connect(task, &Task::succeeded, this, [this, task] {
-        m_reclaimed = task->result().bytesFreed;
-        m_plan = {};
-        m_reclaimState = QStringLiteral("done");
-        m_afterReclaim = true;
-        emit reclaimChanged();
-        task->deleteLater();
-        rescan();
-    });
-    auto stopped = [this, task](const QString& reason) {
-        m_reclaimState = QStringLiteral("idle");
-        m_plan = {};
-        emit reclaimChanged();
-        m_app->toast(QStringLiteral("warning"), tr("Reclaiming space did not finish"), reason);
-        task->deleteLater();
-    };
-    connect(task, &Task::failed, this, stopped);
-    connect(task, &Task::aborted, this, [stopped] { stopped(QString()); });
-    if (Activity* activity = Activity::current())
-        activity->track(task, QStringLiteral("storage"), tr("Sharing duplicate files"));
-    task->start();
+    out.insert("done", true);
+    out.insert("entries", check.entries);
+    out.insert("bytes", static_cast<double>(check.bytes));
+    out.insert("damaged", static_cast<int>(check.damaged.size()));
+    out.insert("repaired", static_cast<int>(check.repaired.size()));
+    out.insert("lost", lost);
+    return out;
+}
+
+void Storage::shareNow()
+{
+    if (m_keeper)
+        m_keeper->shareNow();
+}
+
+void Storage::checkFiles()
+{
+    if (m_keeper)
+        m_keeper->checkFiles();
+}
+
+int Storage::alsoIn(const QString& filePath) const
+{
+    return m_keeper ? m_keeper->alsoIn(filePath) : 0;
+}
+
+void Storage::measureDelete(const QString& instanceId)
+{
+    if (m_keeper)
+        m_keeper->measureDelete(instanceId);
 }
 
 // ---- Archives
