@@ -145,15 +145,15 @@ Flickable {
                         Accessible.name: qsTr("Hide what %1 already has").arg(filters.host.context ? filters.host.context.name : "")
                     }
                 }
+                // How many are left out is said once, over the results where they would have been.
                 Label {
-                    visible: filters.host.context !== null
+                    visible: filters.host.context !== null && !(filters.host.hideInstalled && Discover.hiddenCount > 0)
                     width: parent.width
                     wrapMode: Text.WordWrap
                     role: "small"
                     color: Theme.textMuted
                     text: !filters.host.context ? ""
                         : !filters.host.hideInstalled ? qsTr("Things %1 already has are shown, marked installed.").arg(filters.host.context.name)
-                        : Discover.hiddenCount > 0 ? Format.count(Discover.hiddenCount, qsTr("1 it has is left out so far."), qsTr("%1 it has are left out so far."))
                         : qsTr("Nothing it has is in these results.")
                 }
                 Label {

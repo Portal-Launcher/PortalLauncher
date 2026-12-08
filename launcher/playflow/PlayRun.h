@@ -63,6 +63,8 @@ class PlayRun : public QObject {
     Phase phase() const { return m_phase; }
     QString phaseName() const;
     QString openQuestion() const { return m_question.value(QStringLiteral("id")).toString(); }
+    // The account picked in a question on the way, empty when none was asked for.
+    QString chosenAccount() const { return m_accountId; }
     QVariantMap question() const { return m_question; }
     Task* game() const;
 

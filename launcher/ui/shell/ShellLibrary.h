@@ -201,7 +201,8 @@ class Library : public ItemSource {
     void launchAsked(const QVariantMap& question);
     void launchQuestionClosed(const QString& id);
     // "Update and play" was chosen: the window runs the pack's update, then starts the game.
-    void packUpdateForPlay(const QString& instanceId, const QString& projectKey);
+    // 	arget is everything Play was given and chose on the way, for the start after the update.
+    void packUpdateForPlay(const QString& instanceId, const QString& projectKey, const QVariantMap& target);
 
    private:
     struct Leaving;
@@ -225,6 +226,12 @@ class Library : public ItemSource {
     bool realLaunchAllowed(InstanceItem* item, bool offline) const;
 #endif
 
+   public:
+    // What Play is started with again once the pack update it waited for is in: the same target, the
+    // account chosen on the way, and nothing that would offer the update a second time.
+    static QVariantMap playAgainAfterUpdate(const QVariantMap& target, const QString& chosenAccount);
+
+   private:
     Store* m_store;
     QList<InstanceItem*> m_items;
     // `all` as the pages get it, made once per change. A page that walks it (indexOf, a loop)

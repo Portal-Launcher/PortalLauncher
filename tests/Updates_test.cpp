@@ -617,6 +617,46 @@ class UpdatesTest : public QObject {
         QCOMPARE(off.hidden, 0);
         QVERIFY(!off.askAgain);
     }
+
+    // ---- saying a version change ----
+
+    void aVersionChangeSaysWhatChanged()
+    {
+        auto pair = [](const QString& from, const QString& to, const QString& title) {
+            const Updates::Told told = Updates::tellApart(from, to, title);
+            return told.from + QStringLiteral(" > ") + told.to;
+        };
+        // CurseForge display names that repeat the mod, the loader and the game.
+        QCOMPARE(pair("Bakery - 2.1.11 - NEOFORGE - 1.21.1", "Bakery - 2.1.12 - NEOFORGE - 1.21.1", "[Let's Do] Bakery - Farm&Charm Compat"),
+                 QStringLiteral("2.1.11 > 2.1.12"));
+        QCOMPARE(pair("Croptopia Delight 1.21.1 v1.0.1 NeoForge", "Croptopia Delight 1.21.1 v1.0.2 NeoForge", "Croptopia Delight"),
+                 QStringLiteral("v1.0.1 > v1.0.2"));
+        QCOMPARE(pair("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "Farm&Charm - 1.1.30 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm"),
+                 QStringLiteral("1.1.29 > 1.1.30"));
+        // A mark in the name is not a version either.
+        QCOMPARE(pair("Create Slice & Dice - 3.0.13 - NEOFORGE - 1.21.1", "Create Slice & Dice - 3.0.14 - NEOFORGE - 1.21.1", "Create Slice & Dice"),
+                 QStringLiteral("3.0.13 > 3.0.14"));
+        // Modrinth numbers with the loader and the game in them.
+        QCOMPARE(pair("3.3.12-neoforge-1.21", "3.3.13-neoforge-1.21", "[EMF] Entity Model Features [Fabric & Forge]"), QStringLiteral("3.3.12 > 3.3.13"));
+        QCOMPARE(pair("mc1.21.1-0.6.13+build.4", "mc1.21.1-0.6.14+build.7", "Sodium Extra"), QStringLiteral("0.6.13+build.4 > 0.6.14+build.7"));
+        // One side clean, the other a whole file name: still the two numbers.
+        QCOMPARE(pair("2.1.11", "bakery-neoforge-1.21.1-2.1.12.jar", "Bakery"), QStringLiteral("2.1.11 > 2.1.12"));
+        // Tidy ones are left alone, and so are the ones where only the game changed.
+        QCOMPARE(pair("5.2.4", "5.2.5", "Bobby"), QStringLiteral("5.2.4 > 5.2.5"));
+        QCOMPARE(pair("Mod 1.20.1", "Mod 1.21.1", "Mod"), QStringLiteral("Mod 1.20.1 > Mod 1.21.1"));
+        QCOMPARE(pair("1.20", "1.21", "Tiny"), QStringLiteral("1.20 > 1.21"));
+        QCOMPARE(pair("", "1.0", "New"), QStringLiteral(" > 1.0"));
+        // A CurseForge build is named by its display name; a Modrinth one by its number.
+        Updates::Build flame;
+        flame.site = QStringLiteral("curseforge");
+        flame.number = QStringLiteral("1.21.1");
+        flame.raw = QJsonObject{ { "displayName", "Croptopia Delight 1.21.1 v1.0.2 NeoForge" } };
+        QCOMPARE(Updates::shownName(flame), QStringLiteral("Croptopia Delight 1.21.1 v1.0.2 NeoForge"));
+        Updates::Build modrinth;
+        modrinth.site = QStringLiteral("modrinth");
+        modrinth.number = QStringLiteral("7.2.7-neoforge-1.21");
+        QCOMPARE(Updates::shownName(modrinth), QStringLiteral("7.2.7-neoforge-1.21"));
+    }
 };
 
 QTEST_GUILESS_MAIN(UpdatesTest)

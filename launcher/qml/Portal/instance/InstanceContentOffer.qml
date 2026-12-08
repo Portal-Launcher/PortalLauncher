@@ -63,53 +63,49 @@ Column {
             width: parent.width - 24
             spacing: 10
 
-            // From what to what, and the facts that decide whether to take it.
+            // From what to what, and the facts that decide whether to take it. The two versions sit
+            // beside what this is when they fit, and go to a line of their own when they do not.
             Item {
                 width: parent.width
-                height: 28
+                height: Math.max(28, head.height)
 
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - take.width - 10
+                Flow {
+                    id: head
+                    width: parent.width - (take.visible ? take.width + 10 : 0)
                     spacing: 8
 
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: offerView.offer.held ? "pin" : offerView.offer.skipped ? "skip-forward" : offerView.offer.packSet ? "package" : "arrow-up"
-                        size: 14
-                        color: offerView.offer.counted ? offerView.tint : Theme.textMuted
-                    }
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        role: "strong"
-                        text: offerView.offer.held ? qsTr("Held at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
-                            : offerView.offer.skipped ? qsTr("You skipped %1").arg(offerView.offer.to)
-                            : offerView.offer.packSet ? qsTr("The pack sets this version")
-                            : qsTr("Update available")
+                    Row {
+                        id: status
+                        width: Math.min(implicitWidth, head.width)
+                        height: 28
+                        spacing: 8
+
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: offerView.offer.held ? "pin" : offerView.offer.skipped ? "skip-forward" : offerView.offer.packSet ? "package" : "arrow-up"
+                            size: 14
+                            color: offerView.offer.counted ? offerView.tint : Theme.textMuted
+                        }
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, head.width - 22)
+                            role: "strong"
+                            text: offerView.offer.held ? qsTr("Held at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
+                                : offerView.offer.skipped ? qsTr("You skipped %1").arg(offerView.offer.to)
+                                : offerView.offer.packSet ? qsTr("The pack sets this version")
+                                : qsTr("Update available")
+                        }
                     }
                     // A held file says what it is held at in the words before; here only what is out.
-                    Label {
-                        visible: !offerView.offer.held
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 140)
-                        text: offerView.offer.from || ""
-                        role: "meta"
-                        font.capitalization: Font.MixedCase
-                        color: Theme.textMuted
-                    }
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "arrow-right"
-                        size: 12
-                        color: Theme.textDim
-                    }
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, 160)
-                        text: offerView.offer.to || ""
-                        role: "meta"
-                        font.capitalization: Font.MixedCase
-                        color: offerView.offer.counted ? offerView.tint : Theme.text
+                    VersionPair {
+                        objectName: "offerVersions"
+                        height: 28
+                        room: head.width
+                        from: offerView.offer.held ? "" : offerView.offer.from || ""
+                        to: offerView.offer.held ? qsTr("%1 is out").arg(offerView.offer.to || "") : offerView.offer.to || ""
+                        fromFull: offerView.offer.held ? "" : offerView.offer.fromFull || ""
+                        toFull: offerView.offer.toFull || ""
+                        toColor: offerView.offer.counted ? offerView.tint : Theme.text
                     }
                 }
                 Button {
@@ -117,7 +113,7 @@ Column {
                     objectName: "offerUpdate"
                     visible: offerView.showActions && !offerView.offer.held
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
+                    y: 0
                     size: "sm"
                     variant: offerView.offer.counted ? "primary" : "secondary"
                     iconName: "arrow-up"
@@ -130,7 +126,8 @@ Column {
             }
 
             // Channel, age and size: the three things people weigh first.
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 6
 
                 Repeater {
@@ -168,6 +165,18 @@ Column {
                         }
                     }
                 }
+            }
+
+            // The names as the site gives them, when the line above had to boil them down.
+            Label {
+                objectName: "offerFullNames"
+                visible: (offerView.offer.fromFull || "") !== (offerView.offer.from || "") || (offerView.offer.toFull || "") !== (offerView.offer.to || "")
+                width: parent.width
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                elide: Text.ElideNone
+                role: "small"
+                color: Theme.textDim
+                text: qsTr("In full, yours is %1 and the new one is %2.").arg(offerView.offer.fromFull || "").arg(offerView.offer.toFull || "")
             }
 
             // Why it is held, in the words of whoever held it.
@@ -318,13 +327,16 @@ Column {
                 }
             }
 
-            // Not this one, or not this version.
-            Row {
+            // Not this one, or not this version. Side by side when they fit, one under the other when not.
+            Flow {
+                id: choices
                 visible: offerView.showActions && !offerView.offer.held && !offerView.offer.skipped && !offerView.holding
+                width: parent.width
                 spacing: 6
 
                 Button {
                     objectName: "offerHold"
+                    width: Math.min(implicitWidth, choices.width)
                     size: "sm"
                     variant: "ghost"
                     iconName: "pin"
@@ -336,6 +348,7 @@ Column {
                 }
                 Button {
                     objectName: "offerSkip"
+                    width: Math.min(implicitWidth, choices.width)
                     size: "sm"
                     variant: "ghost"
                     iconName: "skip-forward"

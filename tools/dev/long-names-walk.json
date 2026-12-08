@@ -1,0 +1,1509 @@
+[
+ {
+  "ms": 2500,
+  "do": "wait"
+ },
+ {
+  "key": "warm",
+  "call": {
+   "cmd": "where"
+  },
+  "name": "warm",
+  "do": "until",
+  "ms": 30000
+ },
+ {
+  "ms": 6000,
+  "do": "wait"
+ },
+ {
+  "do": "resize",
+  "w": 990,
+  "h": 720,
+  "settle": 800
+ },
+ {
+  "do": "call",
+  "cmd": "go",
+  "page": "instance",
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "settle": 1500
+ },
+ {
+  "do": "call",
+  "cmd": "prop",
+  "name": "tab",
+  "value": "content",
+  "settle": 6000
+ },
+ {
+  "do": "call",
+  "cmd": "prop",
+  "name": "labCommand",
+  "value": {
+   "what": "review",
+   "name": "Croptopia Delight"
+  },
+  "settle": 1800
+ },
+ {
+  "do": "shot",
+  "name": "w990d-00-review-croptopia"
+ },
+ {
+  "do": "call",
+  "cmd": "layout",
+  "name": "L-w990d-review-croptopia",
+  "object": "@popups"
+ },
+ {
+  "do": "key",
+  "keys": "Escape",
+  "settle": 600
+ },
+ {
+  "w": 1280,
+  "settle": 800,
+  "do": "resize",
+  "h": 800
+ },
+ {
+  "cmd": "theme",
+  "dark": true,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 3000
+ },
+ {
+  "do": "wait",
+  "ms": 7000
+ },
+ {
+  "name": "w1280d-01-strip",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-strip",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "updates",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "name": "w1280d-02-updates",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-updates",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[ETF] Entity Texture Features - [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280d-03-details",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-details",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[EMF] Entity Model Features [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280d-04-held",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-held",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "Sodium Extra",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280d-05-skipped",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-skipped",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "close"
+  },
+  "settle": 600
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "all",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "review"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280d-06-review",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280d-review",
+  "do": "call"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "name": "w1280d-07-review-row",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280d-review-row",
+  "do": "call"
+ },
+ {
+  "keys": "End",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "name": "w1280d-08-review-end",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280d-review-end",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "history"
+  },
+  "settle": 900
+ },
+ {
+  "name": "w1280d-09-history",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280d-history",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "overview",
+  "settle": 1500
+ },
+ {
+  "name": "w1280d-10-overview",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-overview",
+  "do": "call"
+ },
+ {
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "home"
+ },
+ {
+  "name": "w1280d-11-home",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-home",
+  "do": "call"
+ },
+ {
+  "object": "notificationsButton",
+  "settle": 900,
+  "do": "click"
+ },
+ {
+  "name": "w1280d-12-bell",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280d-bell",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "args": {
+   "type": "mod",
+   "instanceId": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 4000,
+  "do": "call",
+  "page": "discover"
+ },
+ {
+  "do": "shot",
+  "name": "w1280d-13a-discover-cards"
+ },
+ {
+  "do": "call",
+  "cmd": "layout",
+  "name": "L-w1280d-discover-cards"
+ },
+ {
+  "object": "discoverHideInstalled",
+  "settle": 3500,
+  "do": "click"
+ },
+ {
+  "name": "w1280d-13-discover",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280d-discover",
+  "do": "call"
+ },
+ {
+  "w": 960,
+  "settle": 800,
+  "do": "resize",
+  "h": 600
+ },
+ {
+  "cmd": "theme",
+  "dark": true,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 3000
+ },
+ {
+  "name": "w960d-01-strip",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-strip",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "updates",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "name": "w960d-02-updates",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-updates",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[ETF] Entity Texture Features - [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960d-03-details",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-details",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[EMF] Entity Model Features [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960d-04-held",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-held",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "Sodium Extra",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960d-05-skipped",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-skipped",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "close"
+  },
+  "settle": 600
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "all",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "review"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960d-06-review",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960d-review",
+  "do": "call"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "name": "w960d-07-review-row",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960d-review-row",
+  "do": "call"
+ },
+ {
+  "keys": "End",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "name": "w960d-08-review-end",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960d-review-end",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "history"
+  },
+  "settle": 900
+ },
+ {
+  "name": "w960d-09-history",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960d-history",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "overview",
+  "settle": 1500
+ },
+ {
+  "name": "w960d-10-overview",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-overview",
+  "do": "call"
+ },
+ {
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "home"
+ },
+ {
+  "name": "w960d-11-home",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-home",
+  "do": "call"
+ },
+ {
+  "object": "notificationsButton",
+  "settle": 900,
+  "do": "click"
+ },
+ {
+  "name": "w960d-12-bell",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960d-bell",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "args": {
+   "type": "mod",
+   "instanceId": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 4000,
+  "do": "call",
+  "page": "discover"
+ },
+ {
+  "name": "w960d-13-discover",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960d-discover",
+  "do": "call"
+ },
+ {
+  "w": 960,
+  "settle": 800,
+  "do": "resize",
+  "h": 600
+ },
+ {
+  "cmd": "theme",
+  "dark": false,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 3000
+ },
+ {
+  "name": "w960l-01-strip",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-strip",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "updates",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "name": "w960l-02-updates",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-updates",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[ETF] Entity Texture Features - [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960l-03-details",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-details",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[EMF] Entity Model Features [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960l-04-held",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-held",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "Sodium Extra",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960l-05-skipped",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-skipped",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "close"
+  },
+  "settle": 600
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "all",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "review"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w960l-06-review",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960l-review",
+  "do": "call"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "name": "w960l-07-review-row",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960l-review-row",
+  "do": "call"
+ },
+ {
+  "keys": "End",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "name": "w960l-08-review-end",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960l-review-end",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "history"
+  },
+  "settle": 900
+ },
+ {
+  "name": "w960l-09-history",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960l-history",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "overview",
+  "settle": 1500
+ },
+ {
+  "name": "w960l-10-overview",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-overview",
+  "do": "call"
+ },
+ {
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "home"
+ },
+ {
+  "name": "w960l-11-home",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-home",
+  "do": "call"
+ },
+ {
+  "object": "notificationsButton",
+  "settle": 900,
+  "do": "click"
+ },
+ {
+  "name": "w960l-12-bell",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w960l-bell",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "args": {
+   "type": "mod",
+   "instanceId": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 4000,
+  "do": "call",
+  "page": "discover"
+ },
+ {
+  "name": "w960l-13-discover",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w960l-discover",
+  "do": "call"
+ },
+ {
+  "w": 1280,
+  "settle": 800,
+  "do": "resize",
+  "h": 800
+ },
+ {
+  "cmd": "theme",
+  "dark": false,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 3000
+ },
+ {
+  "name": "w1280l-01-strip",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-strip",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "updates",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "name": "w1280l-02-updates",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-updates",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[ETF] Entity Texture Features - [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280l-03-details",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-details",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "[EMF] Entity Model Features [Fabric & Forge]",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280l-04-held",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-held",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "Sodium Extra",
+   "what": "open"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280l-05-skipped",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-skipped",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "close"
+  },
+  "settle": 600
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "name": "all",
+   "what": "filter"
+  },
+  "settle": 2000
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "review"
+  },
+  "settle": 1500
+ },
+ {
+  "name": "w1280l-06-review",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280l-review",
+  "do": "call"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "keys": "Down",
+  "settle": 200,
+  "do": "key"
+ },
+ {
+  "name": "w1280l-07-review-row",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280l-review-row",
+  "do": "call"
+ },
+ {
+  "keys": "End",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "name": "w1280l-08-review-end",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280l-review-end",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "history"
+  },
+  "settle": 900
+ },
+ {
+  "name": "w1280l-09-history",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280l-history",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "overview",
+  "settle": 1500
+ },
+ {
+  "name": "w1280l-10-overview",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-overview",
+  "do": "call"
+ },
+ {
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "home"
+ },
+ {
+  "name": "w1280l-11-home",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-home",
+  "do": "call"
+ },
+ {
+  "object": "notificationsButton",
+  "settle": 900,
+  "do": "click"
+ },
+ {
+  "name": "w1280l-12-bell",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-w1280l-bell",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "args": {
+   "type": "mod",
+   "instanceId": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 4000,
+  "do": "call",
+  "page": "discover"
+ },
+ {
+  "name": "w1280l-13-discover",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-w1280l-discover",
+  "do": "call"
+ },
+ {
+  "w": 1280,
+  "settle": 800,
+  "do": "resize",
+  "h": 800
+ },
+ {
+  "cmd": "theme",
+  "dark": true,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 2500
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "args": {
+    "body": {
+     "slow": 900000
+    },
+    "op": "standin"
+   },
+   "what": "updates"
+  },
+  "settle": 400
+ },
+ {
+  "object": "updateAllMods",
+  "settle": 3000,
+  "do": "click"
+ },
+ {
+  "name": "r-01-strip-running",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-r-strip-running",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "run"
+  },
+  "settle": 1200
+ },
+ {
+  "name": "r-02-run",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-r-run",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "closeRun"
+  },
+  "settle": 600
+ },
+ {
+  "args": {
+   "type": "mod"
+  },
+  "cmd": "go",
+  "settle": 2500,
+  "do": "call",
+  "page": "discover"
+ },
+ {
+  "args": [
+   true
+  ],
+  "cmd": "invoke",
+  "name": "focusQueue",
+  "do": "call",
+  "settle": 900
+ },
+ {
+  "name": "r-03-tray",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-r-tray",
+  "do": "call"
+ },
+ {
+  "keys": "Up",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "keys": "F",
+  "settle": 1200,
+  "do": "key"
+ },
+ {
+  "name": "r-04-files",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-r-files",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 600,
+  "do": "key"
+ },
+ {
+  "w": 960,
+  "settle": 1000,
+  "do": "resize",
+  "h": 600
+ },
+ {
+  "cmd": "theme",
+  "dark": false,
+  "do": "call",
+  "settle": 800
+ },
+ {
+  "name": "r-05-tray-960",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-r-tray-960",
+  "do": "call"
+ },
+ {
+  "args": {
+   "id": "cozy-naptime"
+  },
+  "cmd": "go",
+  "settle": 1500,
+  "do": "call",
+  "page": "instance"
+ },
+ {
+  "cmd": "prop",
+  "name": "tab",
+  "do": "call",
+  "value": "content",
+  "settle": 2000
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "args": {
+    "body": {
+     "slow": 4000000
+    },
+    "op": "standin"
+   },
+   "what": "updates"
+  },
+  "settle": 400
+ },
+ {
+  "settle": 2500,
+  "name": "run-over",
+  "do": "until",
+  "key": "idle",
+  "call": {
+   "cmd": "activity"
+  },
+  "ms": 180000
+ },
+ {
+  "name": "r-06-strip-after",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "name": "L-r-strip-after",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "run"
+  },
+  "settle": 1200
+ },
+ {
+  "name": "r-07-run-failures-960",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-r-run-failures-960",
+  "do": "call"
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "closeRun"
+  },
+  "settle": 600
+ },
+ {
+  "cmd": "prop",
+  "name": "labCommand",
+  "do": "call",
+  "value": {
+   "what": "history"
+  },
+  "settle": 900
+ },
+ {
+  "name": "r-08-history-960",
+  "do": "shot"
+ },
+ {
+  "cmd": "layout",
+  "object": "@popups",
+  "name": "L-r-history-960",
+  "do": "call"
+ },
+ {
+  "keys": "Escape",
+  "settle": 500,
+  "do": "key"
+ },
+ {
+  "cmd": "toasts",
+  "name": "toasts",
+  "do": "call"
+ }
+]

@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "LayoutProbe.js" as LayoutProbe
 
 // The whole window: sidebar, top bar, and the page that is open.
 Item {
@@ -149,10 +150,11 @@ Item {
         }
     }
 
-    // A pack update chosen before Play: Discover's own update, and the game starts when it is done.
-    function updateThenPlay(instanceId, projectKey) {
+    // A pack update chosen before Play: Discover's own update, and the game starts when it is done,
+    // with everything Play was first given (offline, the account, a server or world to join).
+    function updateThenPlay(instanceId, projectKey, target) {
         if (projectKey.length > 0 && available("discover"))
-            go("discover", { projectId: projectKey, type: "modpack", projectTab: "versions", packInstanceId: instanceId, update: true, thenPlay: instanceId })
+            go("discover", { projectId: projectKey, type: "modpack", projectTab: "versions", packInstanceId: instanceId, update: true, thenPlay: instanceId, playTarget: target || {} })
         else
             go("instance", { id: instanceId })
     }
@@ -1055,8 +1057,8 @@ Item {
             if (asker.item)
                 asker.item.retract(id)
         }
-        function onPackUpdateForPlay(instanceId, projectKey) {
-            shell.updateThenPlay(instanceId, projectKey)
+        function onPackUpdateForPlay(instanceId, projectKey, target) {
+            shell.updateThenPlay(instanceId, projectKey, target)
         }
     }
     Connections {
@@ -1221,6 +1223,14 @@ Item {
         case "toastPress": App.toastActionTriggered(c.key); break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))
         case "focus": return JSON.stringify(describeFocus())
+        // Words that do not fit under one item (by objectName; the open page without one): see LayoutProbe.js.
+        case "layout": {
+            // "@popups": each open dialog, popover and menu on its own.
+            if (c.object === "@popups")
+                return JSON.stringify(LayoutProbe.popups(Window.window.contentItem, c.limit || 40))
+            const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : pages.itemFor(page)
+            return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
+        }
         // The page's Tab stops in the order Tab takes them.
         case "focusOrder": {
             const root = pages.itemFor(page)

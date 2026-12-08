@@ -13,7 +13,14 @@ Item {
     // Rows shown before the list scrolls.
     property int visibleRows: 7
 
-    readonly property var rows: job ? job.files : []
+    // What needs a hand comes first, then what is on its way, then what is in: a file waiting for the
+    // browser is never the hundredth row of a long run.
+    readonly property var rows: {
+        if (!job)
+            return []
+        const rank = s => s === "failed" || s === "browser" ? 0 : s === "fetching" || s === "paused" || s === "queued" ? 1 : s === "staged" ? 2 : 3
+        return job.files.map((f, i) => ({ f: f, i: i })).sort((a, b) => rank(a.f.state) - rank(b.f.state) || a.i - b.i).map(x => x.f)
+    }
     readonly property int rowHeight: 50
     readonly property bool live: job !== null && (job.phase === "working" || job.phase === "queued" || job.phase === "blocked")
 

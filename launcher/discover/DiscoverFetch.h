@@ -36,6 +36,8 @@ void setPretendOffline(bool on);
 bool pretendOffline();
 
 QString apiBase(const QString& source);
+// The local stand-in a scripted run points both sites at; empty in every other run.
+QString standInBase();
 QString modrinthBase();
 QString curseforgeBase();
 

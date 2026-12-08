@@ -589,6 +589,12 @@ Item {
                         required property var modelData
                         required property int index
 
+                        // The two versions as the review says them, boiled down to what differs.
+                        readonly property var offer: {
+                            const r = Updates.revision
+                            return tab.detail.content.instance ? Updates.offerForFile(tab.detail.content.instance.instanceId, pending.modelData.fileName) : ({})
+                        }
+
                         width: parent.width
                         height: 30
 
@@ -608,23 +614,15 @@ Item {
                                 size: 12
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            Label {
-                                text: pending.modelData.version
-                                role: "meta"
-                                color: Theme.textDim
+                            VersionPair {
                                 anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Icon {
-                                name: "arrow-right"
-                                size: 11
-                                color: Theme.textDim
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Label {
-                                text: pending.modelData.updateVersion
-                                role: "meta"
-                                color: Theme.accentText
-                                anchors.verticalCenter: parent.verticalCenter
+                                room: pending.width * 0.55
+                                from: pending.offer.from || pending.modelData.version
+                                to: pending.offer.to || pending.modelData.updateVersion
+                                fromFull: pending.offer.fromFull || ""
+                                toFull: pending.offer.toFull || ""
+                                fromColor: Theme.textDim
+                                toColor: Theme.accentText
                             }
                         }
                     }
