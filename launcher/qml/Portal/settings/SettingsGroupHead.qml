@@ -2,8 +2,8 @@ import QtQuick
 import Portal
 
 // The head of a group of rows, the same in Settings and on an instance's
-// Settings tab: its name in small mono capitals on a rule that runs to the
-// edge, and an optional line under it.
+// Settings tab: its name in sentence case, like every group name in the shell,
+// and an optional line under it.
 Column {
     id: head
 
@@ -11,28 +11,16 @@ Column {
     property string caption: ""
 
     width: parent ? parent.width : 0
-    spacing: 6
+    spacing: 4
     visible: title.length > 0
 
-    Item {
+    Label {
+        id: name
         width: parent.width
-        height: name.height
-
-        Label {
-            id: name
-            text: head.title
-            role: "meta"
-            font.pixelSize: 11
-            color: Theme.textMuted
-            Accessible.role: Accessible.Heading
-        }
-        Rectangle {
-            x: name.width + 12
-            anchors.verticalCenter: name.verticalCenter
-            width: Math.max(0, parent.width - x)
-            height: 1
-            color: Theme.line
-        }
+        text: head.title
+        role: "group"
+        color: Theme.textMuted
+        Accessible.role: Accessible.Heading
     }
     Label {
         visible: head.caption.length > 0

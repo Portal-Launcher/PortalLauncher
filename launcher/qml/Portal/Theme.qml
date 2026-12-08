@@ -106,7 +106,7 @@ QtObject {
     // app in a look that is not the current one (the appearance picker).
     readonly property var looks: ({
         dark: { sunken: "#07060b", window: "#0b0911", surface: "#13101b", raised: "#1b1726", hover: "#241e33", text: "#f4f0fb", textDim: "#7d7197" },
-        light: { sunken: "#e7e1f0", window: "#f3f0f8", surface: "#ffffff", raised: "#f8f6fc", hover: "#ece7f5", text: "#17111f", textDim: "#84779b" }
+        light: { sunken: "#eae5f2", window: "#f3f0f8", surface: "#ffffff", raised: "#f8f6fc", hover: "#ddd4ec", text: "#17111f", textDim: "#84779b" }
     })
 
     // Spacing on a 4px grid.
