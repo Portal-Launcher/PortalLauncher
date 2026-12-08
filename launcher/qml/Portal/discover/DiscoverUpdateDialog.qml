@@ -17,18 +17,23 @@ Dialog {
     property bool askBack: false
     // The instance to start once the update is in, when the player chose "Update and play".
     property string playAfter: ""
+    // What Play was given before the update was offered, so the game starts the way it was asked to.
+    property var playTarget: ({})
 
     signal openInstanceRequested(string instanceId)
 
     onModeChanged: {
         if (mode === "updated" && playAfter.length > 0) {
             const inst = Library.byId(playAfter)
+            const again = Object.assign({}, playTarget, { packChecked: true })
             playAfter = ""
+            playTarget = {}
             close()
             if (inst)
-                Library.launch(inst, { packChecked: true })
+                Library.launch(inst, again)
         } else if (mode === "failed") {
             playAfter = ""
+            playTarget = {}
         }
     }
 
@@ -67,6 +72,7 @@ Dialog {
 
     function openFor(target, version, intent) {
         playAfter = ""
+        playTarget = {}
         hit = target
         versionId = version
         askBack = intent === "rollback" && Discover.canRollback(target.id).available

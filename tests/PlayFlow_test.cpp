@@ -9,6 +9,7 @@
 #include "playflow/PlayRun.h"
 #include "playflow/ProtocolKey.h"
 #include "tasks/Task.h"
+#include "ui/shell/ShellLibrary.h"
 
 using namespace PlayFlow;
 
@@ -535,6 +536,44 @@ class PlayFlowTest : public QObject {
             run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
             QCOMPARE(rig.starts, 1);
         }
+    }
+
+    // "Update and play" after an offline Play, or one that joins a server, starts the same way once
+    // the update is in, and does not ask about the update a second time.
+    void playAfterAnUpdateKeepsWhatPlayWasGiven()
+    {
+        const QVariantMap offline{ { "offline", true }, { "offlineName", "Alex" }, { "server", "play.example.org:25565" } };
+        const QVariantMap again = Portal::Library::playAgainAfterUpdate(offline, QString());
+        QCOMPARE(again.value("offline").toBool(), true);
+        QCOMPARE(again.value("offlineName").toString(), QStringLiteral("Alex"));
+        QCOMPARE(again.value("server").toString(), QStringLiteral("play.example.org:25565"));
+        QCOMPARE(again.value("packChecked").toBool(), true);
+        QVERIFY(!again.contains("accountId"));
+
+        // An account picked on the way is kept; one given at the start stays when none was picked.
+        const QVariantMap world{ { "accountId", "first" }, { "world", "New World" } };
+        QCOMPARE(Portal::Library::playAgainAfterUpdate(world, QString()).value("accountId").toString(), QStringLiteral("first"));
+        const QVariantMap picked = Portal::Library::playAgainAfterUpdate(world, QStringLiteral("second"));
+        QCOMPARE(picked.value("accountId").toString(), QStringLiteral("second"));
+        QCOMPARE(picked.value("world").toString(), QStringLiteral("New World"));
+
+        // The run hands back the account picked when it asked who is playing.
+        Rig rig;
+        rig.facts.account = QStringLiteral("choose");
+        rig.facts.packUpdateWaiting = true;
+        rig.facts.packUpdateOnPlay = true;
+        rig.people = { QVariantMap{ { "key", "chosen" }, { "label", "Alex" } } };
+        PlayRun run(rig.hooks());
+        QSignalSpy asked(&run, &PlayRun::asked);
+        QSignalSpy wanted(&run, &PlayRun::packUpdateWanted);
+        run.begin();
+        for (int i = 0; i < asked.count() && i < 4; i++) {
+            const QVariantMap question = asked.at(i).at(0).toMap();
+            const QString what = question.value("what").toString();
+            run.answer(question.value("id").toString(), what == QLatin1String("packUpdate") ? QStringLiteral("update") : QStringLiteral("chosen"));
+        }
+        QCOMPARE(wanted.count(), 1);
+        QCOMPARE(run.chosenAccount(), QStringLiteral("chosen"));
     }
 
     void aSharedUpdateRunsFirstAndSaysWhatChanged()
