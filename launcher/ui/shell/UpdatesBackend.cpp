@@ -439,13 +439,18 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
     const QVariantList rows = planned.value(QStringLiteral("rows")).toList();
     const QVariantMap row = rows.isEmpty() ? QVariantMap() : rows.constFirst().toMap();
     const auto reason = watch->choices.reasons.constFind(pin);
+    // What a row says, and the whole names for a hover and for a screen reader.
+    const ::Updates::Told said = ::Updates::told(o);
+    const QString heldAt = held ? watch->pins.versionOf(pin) : QString();
     return { { "key", key },
              { "pinKey", pin },
              { "title", o.have.title },
              { "fileName", o.have.fileName },
              { "type", o.have.type },
-             { "from", o.have.versionNumber },
-             { "to", o.to.number },
+             { "from", said.from },
+             { "to", said.to },
+             { "fromFull", o.have.versionNumber },
+             { "toFull", ::Updates::shownName(o.to) },
              { "toId", o.to.id },
              { "channel", o.to.channel },
              { "published", static_cast<double>(o.to.published) },
@@ -453,7 +458,8 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "site", o.to.site },
              { "counted", !held && !skipped && !pack },
              { "held", held },
-             { "heldVersion", held ? watch->pins.versionOf(pin) : QString() },
+             { "heldVersion", heldAt.isEmpty() ? QString() : ::Updates::tellApart(heldAt, ::Updates::shownName(o.to), o.have.title).from },
+             { "heldVersionFull", heldAt },
              { "heldReason", reason != watch->choices.reasons.constEnd() ? reason->text : QString() },
              { "heldSince", reason != watch->choices.reasons.constEnd() ? static_cast<double>(reason->when) : 0.0 },
              { "skipped", skipped },
@@ -463,6 +469,12 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "risky", row.value(QStringLiteral("risky")) },
              { "adds", row.value(QStringLiteral("adds")) },
              { "drops", row.value(QStringLiteral("drops")) } };
+}
+
+QVariantMap UpdatesBackend::sayChange(const QString& from, const QString& to, const QString& title) const
+{
+    const ::Updates::Told said = ::Updates::tellApart(from, to, title);
+    return { { "from", said.from }, { "to", said.to } };
 }
 
 QHash<QString, QString> UpdatesBackend::rowVersions(const QString& instanceId) const
@@ -1268,8 +1280,9 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
         step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
         step.oldName = offer->have.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
         step.newName = offer->to.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
-        step.fromVersion = offer->have.versionNumber;
-        step.toVersion = offer->to.number;
+        const ::Updates::Told said = ::Updates::told(*offer);
+        step.fromVersion = said.from;
+        step.toVersion = said.to;
         step.install = { { "site", offer->to.site },
                          { "raw", offer->to.raw },
                          { "slug", offer->have.slug },
@@ -1357,8 +1370,9 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
     step.indexDir = pick.indexDir;
     step.oldName = pick.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
     step.newName = pick.build.fileName + (pick.disabled ? QStringLiteral(".disabled") : QString());
-    step.fromVersion = pick.fromVersion;
-    step.toVersion = pick.build.number;
+    const ::Updates::Told said = ::Updates::tellApart(pick.fromVersion, ::Updates::shownName(pick.build), pick.title);
+    step.fromVersion = said.from;
+    step.toVersion = said.to;
     step.install = { { "site", pick.build.site },
                      { "raw", pick.build.raw },
                      { "slug", pick.slug },
@@ -1429,8 +1443,8 @@ QObject* UpdatesBackend::enqueue(const QString& instanceId, const ::Updates::Jou
     const int count = static_cast<int>(journal.steps.size());
     const bool picked = count == 1 && journal.steps.constFirst().install.value(QStringLiteral("picked")).toBool();
     const QString title = picked       ? tr("%1 to %2").arg(journal.steps.constFirst().title, journal.steps.constFirst().toVersion)
-                          : count == 1 ? tr("%1 update").arg(journal.steps.constFirst().title)
-                                       : tr("%1 mod updates").arg(count);
+                          : count == 1 ? journal.steps.constFirst().title
+                                       : tr("%1 mods").arg(count);
     QPointer<UpdateRun> guard(run);
     const QString folder = discover->downloadsFolder();
     Discover::External hooks;

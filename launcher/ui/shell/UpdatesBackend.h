@@ -87,6 +87,8 @@ class UpdatesBackend : public QObject {
     // The changes of the newer version, as HTML; the site is asked the first time.
     // { state: "" | "loading" | "ready" | "failed" | "none", html }
     Q_INVOKABLE QVariantMap changelog(const QString& instanceId, const QString& key);
+    // Two version names boiled down to what differs: { from, to }. See Updates::tellApart.
+    Q_INVOKABLE QVariantMap sayChange(const QString& from, const QString& to, const QString& title) const;
 
     Q_INVOKABLE void check(const QString& instanceId);
     // The same when nothing is known yet; what was found and is still fresh stands.
