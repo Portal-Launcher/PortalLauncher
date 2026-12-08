@@ -60,6 +60,8 @@ Item {
         return it.author.length > 0 ? qsTr("By %1").arg(it.author) : it.fileName
     }
     readonly property color noteColor: row.off ? Theme.textDisabled : row.wrong ? Theme.danger : row.look === "warning" ? Theme.warning : Theme.textDim
+    // How many other instances use the one stored copy of this file. Read again whenever the store says who uses what changed.
+    readonly property int sharedWith: item && Storage.storeRevision >= 0 ? Storage.alsoIn(item.filePath) : 0
     readonly property string metricText: {
         const it = row.item
         if (!it || metric === "")
@@ -247,7 +249,8 @@ Item {
             id: marks
             anchors.verticalCenter: parent.verticalCenter
             active: row.item !== null && (row.look === "broken" || row.look === "duplicate" || row.look === "warning" || row.item.pinned || (row.showOrigin && row.item.origin === "added")
-                                          || row.item.side.length > 0 || row.item.channel.length > 0 || row.item.inUse || row.item.neededByCount > 0)
+                                          || row.item.side.length > 0 || row.item.channel.length > 0 || row.item.inUse || row.item.neededByCount > 0
+                                          || (row.sharedWith > 0 && row.wide && !row.compact))
             visible: active
             width: active && item ? item.implicitWidth : 0
             sourceComponent: Row {
@@ -300,6 +303,13 @@ Item {
                     lifted: row.hot || row.expanded
                     text: row.item ? String(row.item.neededByCount) : ""
                     tip: row.item ? Format.count(row.item.neededByCount, qsTr("1 other mod here needs it"), qsTr("%1 other mods here need it")) : ""
+                }
+                Mark {
+                    visible: row.sharedWith > 0 && row.wide && !row.compact
+                    iconName: "copy-minus"
+                    lifted: row.hot || row.expanded
+                    text: Format.count(row.sharedWith, qsTr("Also in 1 instance"), qsTr("Also in %1 instances"))
+                    tip: qsTr("Stored once on disk and shared, so it takes no extra room here")
                 }
                 Mark {
                     visible: row.item !== null && row.item.pinned

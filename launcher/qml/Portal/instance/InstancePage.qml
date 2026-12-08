@@ -241,15 +241,39 @@ Item {
             personalizer.active = true
     }
 
-    // The instance goes to the recycle bin; the window offers to bring it back.
+    // The instance goes to the recycle bin; the window offers to bring it back. What the delete
+    // really gives back is worked out while the question is up: mods other instances share stay.
+    property string deleteMeasuring: ""
+
+    function deleteDetail(frees, sharedBytes, sharedFiles, others) {
+        const undo = qsTr("It goes to the recycle bin, and a message right after lets you undo it.")
+        if (frees < 0)
+            return undo
+        let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
+        if (sharedFiles > 0)
+            text += " " + qsTr("%1 (%2) stay, since %3.").arg(Format.count(sharedFiles, qsTr("1 of its mods"), qsTr("%1 of its mods"))).arg(InstanceWords.bytes(sharedBytes))
+                    .arg(Format.count(others, qsTr("another instance uses them too"), qsTr("%1 other instances use them too")))
+        return undo + " " + text
+    }
+
     function deleteInstance() {
         if (!instance)
             return
         const target = instance
-        confirm(qsTr("Delete \"%1\"?").arg(target.name), qsTr("It goes to the recycle bin, and a message right after lets you undo it."), qsTr("Delete"), () => {
+        deleteMeasuring = target.instanceId
+        Storage.measureDelete(target.instanceId)
+        confirm(qsTr("Delete \"%1\"?").arg(target.name), deleteDetail(-1, 0, 0, 0), qsTr("Delete"), () => {
             backRequested()
             Library.remove(target)
         })
+    }
+
+    Connections {
+        target: Storage
+        function onDeleteMeasured(instanceId, frees, sharedBytes, sharedFiles, others) {
+            if (instanceId === page.deleteMeasuring && confirmer.visible)
+                confirmer.subtitle = page.deleteDetail(frees, sharedBytes, sharedFiles, others)
+        }
     }
 
     function rename() {
@@ -314,6 +338,7 @@ Item {
         case "hunt": hunt.open(); break
         case "game": changeGame(c.focus); break
         case "duplicate": duplicate(); break
+        case "delete": deleteInstance(); break
         case "export": exportInstance(); break
         case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
         case "crashAction": runCrashAction(c.key); break
