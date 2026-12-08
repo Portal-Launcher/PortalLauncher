@@ -9,35 +9,43 @@
 
 #pragma once
 
+#include <QMutex>
 #include <QString>
+#include <QStringList>
 
+#include "store/StoreFiles.h"
 #include "tasks/Task.h"
 
-/** A content-addressed pool of downloaded files (mods, mostly), keyed by
- *  hash. Installing the same mod into a second instance, or syncing a shared
- *  pack that friends already play, links from disk instead of redownloading.
+/** The shared mod store: every mod, resource pack and shader pack file is kept
+ *  once, and an instance's mods folder holds ordinary names that are second
+ *  names (hard links) of that one copy. The game, the loaders and every mod see
+ *  a normal folder.
  *
- *  Entries are hard links where the filesystem allows it, so a mod shared by
- *  ten instances occupies disk once; when linking is not possible (another
- *  volume, FAT, ...) the pool quietly falls back to copying. Files are
- *  re-verified against their hash every time they leave the pool, and a
- *  corrupted entry is dropped so the next attempt downloads fresh. Only
- *  entries no instance links to anymore count against the size cap; the
- *  least recently used of those are pruned when inserts push past it.
+ *  One identity per file: entries are named by SHA-1 whatever hash a platform
+ *  hands over, and other hashes are remembered as aliases. An entry is in use
+ *  while anything else has a name for it (an instance, a good set backup, the
+ *  recycle bin); the sweep removes an entry once the store's own name is the
+ *  last one, so nothing unused is kept and an undo never loses its file.
+ *
+ *  Files are re-verified against their hash every time they leave the store,
+ *  and a damaged entry is dropped so the next attempt downloads fresh.
+ *
+ *  Install pipelines call find, then deploy, then store after a download.
  */
 namespace ContentCache {
 
-/** Absolute path of the cached file for this hash, or empty when absent.
+/** Absolute path of the stored file for this hash, or empty when absent.
  *  Never modifies the entry. */
 QString find(const QString& hashType, const QString& hash);
 
-/** Adopt a verified downloaded file into the pool (no-op if present).
- *  Hard links to the source when possible, copies otherwise. */
+/** Take a verified file into the store. A file whose bytes are stored already
+ *  becomes another name of the stored copy; a new one becomes the entry. */
 void store(const QString& hashType, const QString& hash, const QString& filePath);
 
-/** Materialize a pool entry at destPath: re-verify the hash, then hard link
- *  (or copy) it there. Returns false and drops the entry when it no longer
- *  matches its hash, so callers fall back to a fresh download. */
+/** Put a stored file at destPath: re-verify the hash, then link it there in one
+ *  step (copy where the drive cannot link). Returns false and drops the entry
+ *  when it no longer matches its hash, so callers fall back to a fresh
+ *  download. */
 bool deploy(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash);
 
 /** Task wrapper around deploy() for install pipelines. */
@@ -58,5 +66,66 @@ class CopyTask : public Task {
     QString m_hashType;
     QString m_hash;
 };
+
+// ---- Where it lives
+
+/** The main store, cache/content under the data folder. */
+QString folder();
+/** For tests, and for a data folder that is not the working directory. */
+void setFolder(const QString& path);
+/** Folders that hold instances. An instance folder on another drive than the
+ *  data folder gets a store of its own in `.portal-store`, since a file can only
+ *  have names on one drive. */
+void setInstanceFolders(const QStringList& folders);
+QStringList instanceFolders();
+/** Every store folder that exists, the main one first. */
+QStringList folders();
+/** The store on the same drive as `path`. Empty when the store keeps out of
+ *  that place (a folder a cloud client keeps in step). */
+QString folderFor(const QString& path);
+/** The folder of aliases: other hashes of a stored file, each naming its SHA-1. */
+QString aliasFolder();
+
+// ---- Entries
+
+/** Splits "sha1-0123..." (or a twin "sha1-0123...~2") into kind and hash. */
+bool parseEntryName(const QString& fileName, QString* kind = nullptr, QString* hash = nullptr);
+/** The files the store takes: jars and zips, switched on or off. Configs,
+ *  worlds and anything else that changes never go in. */
+bool isContentName(const QString& fileName);
+/** The entry for these bytes on the drive of `near`, or empty. */
+QString entryFor(const QString& sha1, const QString& near);
+QString readAlias(const QString& hashType, const QString& hash);
+void writeAlias(const QString& hashType, const QString& hash, const QString& sha1);
+
+struct Adoption {
+    enum What {
+        Shared,   // already a name of the stored copy
+        Linked,   // the same bytes were stored: the file is now a name of that copy
+        Added,    // new bytes: the file itself became the entry
+        Kept,     // stays a copy of its own (the drive cannot link, or the store keeps out)
+        Busy,     // held open by something; tried again later
+        Damaged,  // the entry with this hash had other bytes and was replaced by this file
+        Skipped,  // not a file the store takes, or unreadable
+    };
+    What what = Skipped;
+    QString sha1;
+    QString entry;
+    qint64 bytes = 0;
+    StoreFiles::Link why = StoreFiles::Link::Made;
+};
+
+/** Takes a file that is already in an instance into the store, comparing bytes
+ *  before anything is replaced. `sha1` saves reading the file when known. */
+Adoption adopt(const QString& path, const QString& sha1 = {});
+
+// ---- Living alongside the sweep
+
+/** Held while a name is made or an entry removed, so the sweep never removes
+ *  an entry in the moment between being found and being linked. */
+QMutex& lock();
+/** Entries handed out lately are left alone by the sweep for a while. */
+void remember(const QString& entryPath);
+bool rememberedWithin(const QString& entryPath, qint64 ms);
 
 }  // namespace ContentCache
