@@ -32,7 +32,7 @@ struct Named {
 const Named names[] = {
     { Pose::Stand, "stand" }, { Pose::Idle, "idle" },     { Pose::Walk, "walk" }, { Pose::Run, "run" },
     { Pose::Wave, "wave" },   { Pose::Look, "look" },     { Pose::Crouch, "crouch" }, { Pose::Sit, "sit" },
-    { Pose::Swim, "swim" },   { Pose::Fly, "fly" },       { Pose::Spread, "spread" },
+    { Pose::Swim, "swim" },   { Pose::Fly, "fly" },       { Pose::Spread, "spread" }, { Pose::Jump, "jump" },
 };
 
 float lerp(float a, float b, float t)
@@ -62,8 +62,9 @@ void breathe(Joints& j, float t)
     const float hang = 2.6f + 2.0f * std::cos(t * 1.9f - 0.9f);
     j.rightArm.setZ(-hang);
     j.leftArm.setZ(hang);
-    j.rightArm.setX(std::sin(t * 1.27f) * 2.2f);
-    j.leftArm.setX(-std::sin(t * 1.27f) * 2.2f);
+    // A little in front of the body, as arms hang: swung behind it they would go through the cape.
+    j.rightArm.setX(-1.6f + std::sin(t * 1.27f) * 1.4f);
+    j.leftArm.setX(-1.6f - std::sin(t * 1.27f) * 1.4f);
 }
 
 // The weight moving from one foot to the other. The hips go across and the legs
@@ -78,13 +79,15 @@ void shiftWeight(Joints& j, float t)
     j.body.setZ(-across * 1.6f);
 }
 
-void stride(Joints& j, float phase, float legs, float arms)
+// The arms swing about a point orward of hanging straight, so they reach further in front than behind: a hand
+// swung back as far as the legs go would come out through the cape.
+void stride(Joints& j, float phase, float legs, float arms, float forward)
 {
     const float swing = std::cos(phase);
     j.rightLeg.setX(swing * legs);
     j.leftLeg.setX(-swing * legs);
-    j.rightArm.setX(-swing * arms);
-    j.leftArm.setX(swing * arms);
+    j.rightArm.setX(-swing * arms - forward);
+    j.leftArm.setX(swing * arms - forward);
 }
 
 // A sine that lingers at its ends, for a look that holds before it comes back.
@@ -180,7 +183,7 @@ Joints evaluate(Pose pose, float t)
         case Pose::Walk: {
             const float phase = t * 7.2f;
             breathe(j, t);
-            stride(j, phase, 34, 28);
+            stride(j, phase, 34, 25, 5);
             j.rise = std::abs(std::sin(phase)) * 0.32f;
             j.body.setY(std::sin(phase) * 3.5f);
             j.head.setY(-std::sin(phase) * 2.0f);
@@ -193,7 +196,7 @@ Joints evaluate(Pose pose, float t)
 
         case Pose::Run: {
             const float phase = t * 11.4f;
-            stride(j, phase, 58, 54);
+            stride(j, phase, 58, 42, 12);
             j.rightArm.setZ(-5);
             j.leftArm.setZ(5);
             j.rise = std::abs(std::sin(phase)) * 0.9f;
@@ -222,8 +225,8 @@ Joints evaluate(Pose pose, float t)
             breathe(j, t);
             j.head = { -5.0f + 4.0f * std::sin(phase * 2.0f + 0.4f), linger(phase) * 46.0f, linger(phase) * 3.0f };
             j.body.setY(linger(phase - 0.55f) * 15.0f);
-            j.rightArm.setX(linger(phase - 0.55f) * 6.0f);
-            j.leftArm.setX(-linger(phase - 0.55f) * 6.0f);
+            j.rightArm.setX(-3.0f + linger(phase - 0.55f) * 2.5f);
+            j.leftArm.setX(-3.0f - linger(phase - 0.55f) * 2.5f);
             break;
         }
 
@@ -284,7 +287,36 @@ Joints evaluate(Pose pose, float t)
             j.wide = 62.0f;
             j.mid = 18.0f;
             break;
-    }
+
+        case Pose::Jump: {
+            // A hop on the spot, again and again: down into it, a spring up, half a second in the air, down onto
+            // both feet with a little give, and a breath before the next.
+            const float s = std::fmod(t, 1.5f);
+            auto ease = [](float from, float to, float x) {
+                const float k = std::clamp((x - from) / (to - from), 0.0f, 1.0f);
+                return k * k * (3 - 2 * k);
+            };
+            breathe(j, t);
+            const float load = s < 0.3f ? ease(0.0f, 0.3f, s) : s < 0.36f ? 1.0f - ease(0.3f, 0.36f, s) : 0.0f;
+            const float land = s < 0.86f ? 0.0f : s < 0.95f ? 0.7f * ease(0.86f, 0.95f, s) : 0.7f * (1.0f - ease(0.95f, 1.25f, s));
+            const float bend = std::max(load, land);
+            const float p = std::clamp((s - 0.36f) / 0.5f, 0.0f, 1.0f);
+            const float up = s > 0.36f && s < 0.86f ? 1.0f : 0.0f;
+            j.rise = 6.0f * 4.0f * p * (1.0f - p) * up;
+            j.lean = 14.0f * bend;
+            j.drop = 0.8f * bend;
+            // Knees up a little in the air, arms forward to reach for it.
+            const float reach = up * std::sin(p * 3.14159f);
+            j.rightLeg.setX(-18.0f * reach);
+            j.leftLeg.setX(-10.0f * reach);
+            j.rightArm.setX(j.rightArm.x() - 10.0f * bend - 45.0f * reach);
+            j.leftArm.setX(j.leftArm.x() - 10.0f * bend - 40.0f * reach);
+            j.head.setX(6.0f * bend - 4.0f * reach);
+            j.tall = 42.5f;
+            j.wide = 22.0f;
+            j.mid = 19.0f;
+            break;
+        }    }
     return j;
 }
 

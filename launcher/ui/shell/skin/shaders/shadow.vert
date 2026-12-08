@@ -37,6 +37,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_floorShape;
     vec4 u_shadow;
     vec4 u_shadowMap;
+    vec4 u_capeRow[9];
+    vec4 u_capeSide[9];
 };
 
 void main()

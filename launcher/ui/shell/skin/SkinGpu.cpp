@@ -56,8 +56,10 @@ struct Uniforms {
     float floorShape[4];
     float shadow[4];
     float shadowMap[4];
+    float capeRow[SkinKit::CapeRows][4];
+    float capeSide[SkinKit::CapeRows][4];
 };
-static_assert(sizeof(Uniforms) == 19 * 64 + 29 * 16, "uniform block layout drifted from the shaders");
+static_assert(sizeof(Uniforms) == 19 * 64 + (29 + 2 * SkinKit::CapeRows) * 16, "uniform block layout drifted from the shaders");
 
 // The key light, fixed in the room the figure turns in: high, from the viewer's left and a little in front.
 // The figure and the ground are lit by the same one, so the shadow falls where the light says it does.
@@ -565,6 +567,15 @@ void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame&
     u.shadowMap[1] = rhi->isYUpInFramebuffer() ? -1.0f : 1.0f;
     u.shadowMap[2] = Softness;
     u.shadowMap[3] = map ? 1.0f : 0.0f;
+
+    // The cape's rows, for the shade it puts on the body it lies on.
+    const bool cape = f.figure && f.cape && int(f.capeMesh.size()) == SkinKit::CapeVertices;
+    for (int r = 0; r < SkinKit::CapeRows; r++) {
+        const QVector3D& minus = f.capeRows[r * 2];
+        const QVector3D& plus = f.capeRows[r * 2 + 1];
+        put(u.capeRow[r], (minus + plus) / 2, cape ? 1.0f : 0.0f);
+        put(u.capeSide[r], (plus - minus) / 2, 0);
+    }
 
     batch->updateDynamicBuffer(look.uniforms.get(), 0, sizeof(Uniforms), &u);
 }

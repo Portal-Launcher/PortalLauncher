@@ -42,7 +42,8 @@ struct ShellRange {
 };
 
 // Vertex::info[1] says what a vertex belongs to.
-enum Kind { BaseKind = 0, ShellCapKind = 1, ShellWallKind = 2, ClothKind = 3 };
+// ClothInsideKind is the side of a cape that lies against the body, which is shaded as the body shades it.
+enum Kind { BaseKind = 0, ShellCapKind = 1, ShellWallKind = 2, ClothKind = 3, ClothInsideKind = 4 };
 
 struct Shell {
     std::vector<Vertex> vertices;

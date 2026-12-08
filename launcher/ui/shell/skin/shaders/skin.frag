@@ -11,7 +11,7 @@ layout(location = 0) in vec2 v_uv;
 layout(location = 1) in vec3 v_normal;
 layout(location = 2) in vec3 v_world;
 layout(location = 3) in vec4 v_rect;
-layout(location = 4) in vec3 v_info;   // part, kind (0 body, 1 outer layer top, 2 outer layer wall, 3 cloth), sheet
+layout(location = 4) in vec3 v_info;   // part, kind (0 body, 1 outer layer top, 2 outer layer wall, 3 cloth, 4 the inside of a cape), sheet
 layout(location = 5) in vec3 v_cell;
 
 layout(location = 0) out vec4 fragColor;
@@ -40,6 +40,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_floorShape;
     vec4 u_shadow;
     vec4 u_shadowMap;
+    vec4 u_capeRow[9];    // the middle of each row of the cape down from the top; w is 1 while a cape is worn
+    vec4 u_capeSide[9];   // and half of each row, from its middle to its +x end
 };
 
 layout(binding = 1) uniform sampler2D u_from;
@@ -129,12 +131,41 @@ void main()
         if (tf > max(tn, 0.0))
             lit = 0.0;
     }
+    // The cape lying on the body: the body darkens where the cape comes close, so the two read as touching, and the
+    // cape keeps the key light off whatever it hangs in front of. Each panel is taken as the flat block it is.
+    if (!cape && u_capeRow[0].w > 0.5) {
+        for (int k = 0; k < 8; k++) {
+            vec3 a = u_capeRow[k].xyz;
+            vec3 across = (u_capeSide[k].xyz + u_capeSide[k + 1].xyz) * 0.5;
+            vec3 down = u_capeRow[k + 1].xyz - a;
+            vec3 rel = v_world - a;
+            float s = clamp(dot(rel, across) / dot(across, across), -1.0, 1.0);
+            float t = clamp(dot(rel, down) / dot(down, down), 0.0, 1.0);
+            vec3 gap = a + across * s + down * t - v_world;
+            float d = length(gap);
+            float facing = d > 0.001 ? dot(nw, gap / d) : 1.0;
+            crowd += (1.0 - smoothstep(0.0, 1.6, d)) * clamp(facing * 0.8 + 0.2, 0.0, 1.0) * 0.9;
+
+            vec3 n = cross(across, down);
+            float toward = dot(u_keyWorld.xyz, n);
+            if (abs(toward) > 0.0001) {
+                float reach = dot(a - v_world, n) / toward;
+                vec3 hit = v_world + u_keyWorld.xyz * reach - a;
+                if (reach > 0.05 && abs(dot(hit, across) / dot(across, across)) <= 1.0) {
+                    float along = dot(hit, down) / dot(down, down);
+                    if (along >= 0.0 && along <= 1.0)
+                        lit = 0.0;
+                }
+            }
+        }
+    }
     crowd = clamp(crowd, 0.0, 1.0);
-    // Cloth and wings lie against the body by nature. Their inner side is a lit surface too, only a dimmer one:
-    // seen from below or behind it has to read as cloth, not as a hole.
+    // Cloth and wings lie against the body by nature. Their outside barely feels it; their inside faces the body and is
+    // in its shade, a lit surface still, only a dimmer one: seen from below or behind it has to read as cloth, not a hole.
     if (cape) {
-        crowd *= 0.3;
-        lit = mix(1.0, lit, 0.45);
+        bool inside = kind > 3.5;
+        crowd *= inside ? 0.8 : 0.3;
+        lit = mix(1.0, lit, inside ? 0.8 : 0.45);
     }
 
     // The body under the edge of a hat or a sleeve.

@@ -23,36 +23,76 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace SkinKit {
 
 namespace {
 
-constexpr float PinZ = -2.36f;  // the back of the torso, over the jacket, where the hinge is
-constexpr float Half = 5.0f;    // half the board's width
-constexpr float Row = 2.0f;     // texels between rows down it
+constexpr float Half = 5.0f;   // half the cape's width
+constexpr float Row = 2.0f;    // texels down each panel
+constexpr float Thick = 1.0f;  // and through it
 constexpr float TexelsPerBlock = 16.0f;
+constexpr float TorsoLength = 12.27f;  // shoulders to hips, the jacket included
+constexpr float JacketDepth = 0.27f;
+
+// The game's board hangs from here, behind the jacket.
+constexpr float GamePinZ = -2.36f;
 constexpr float GameTicks = 20.0f;
-// The cloak closes a quarter of its gap each tick, after the player has moved, so at a steady speed it trails
-// by three ticks' worth of travel.
+// The game's cloak closes a quarter of its gap each tick, after the player has moved, so at a steady speed it
+// trails by three ticks' worth of travel.
 constexpr float Chase = 0.25f;
 constexpr float Trail = (1.0f - Chase) / Chase;
 
-// How quickly the board's angles follow, as the natural frequency of a critically damped spring. At 12 a
-// change is all but done in half a second and never swings past.
-constexpr float Follow = 12.0f;
-// The hem follows the hinge on a softer spring, and the gap between them is the bend.
-constexpr float HemFollow = 9.0f;
-constexpr float MostLag = 4.0f;
-// How far down the board, in radians of the stride, the bob has got to by the hem.
-constexpr float WaveDelay = 1.0f;
-// A fast turn lifts it, by this much of the side angle past a little: a pose's own sway is not a turn.
-constexpr float SpinLift = 0.25f;
-constexpr float SpinCalm = 4.0f;
+// The cape lies this far off the back's surface: no light gets between them, and they never fight over a pixel.
+constexpr float Clear = 0.04f;
+// Kept this far outside any body part's box, so the sampling below cannot miss a corner by a hair.
+constexpr float Margin = 0.02f;
+constexpr float FloorGap = 0.06f;
+
+// Blocks a second squared: what makes things fall in the game.
+constexpr float Gravity = 32.0f;
+// The most the shoulders speeding up or turning counts for. A hard flick flares the cape out; past this it would
+// fling it, which is the thing that went wrong before.
+constexpr float MostShove = Gravity * 0.6f;
+// Whatever the figure does, the cape is pulled down by at least this, so it can never turn over the head.
+constexpr float LeastDown = Gravity * 0.4f;
+// The air on the cape, a part growing with speed and a part with its square: walking (4.317 blocks a second) lifts
+// it about 22 degrees and sprinting (5.612) about 30, short of the game's 38 and 48 because this cape is worn.
+constexpr float Drag = 2.0f;
+constexpr float DragSquared = 0.23f;
+// Falling, the air comes from below, and the only way it can push a cape lying on the back is out.
+constexpr float FallLift = 1.0f;
+// How much of the lean of the panel above each panel carries on, and how much the top panel keeps to the back it
+// is sewn to. Together they make the curve: hugging the shoulders, easing out, never a hinge.
+constexpr float Carry = 0.5f;
+constexpr float Sewn = 0.3f;
+// Sewn along its whole top edge, the top panel swings to the side much less than it lifts.
+constexpr float SewnAcross = 0.6f;
+// The springs each panel follows its lean on: the top quick and firm, the hem slower, with one small settle. Natural
+// frequencies per second, and how much of critical damping.
+constexpr float TopRate = 13.0f;
+constexpr float HemRate = 7.5f;
+constexpr float TopDamping = 0.9f;
+constexpr float HemDamping = 0.68f;
+// The fastest a leg or an arm can throw a panel out, in degrees a second.
+constexpr float MostPush = 240.0f;
+constexpr float MostSide = 25.0f;
+// How long the shoulders' speed and how it is changing take to read, in seconds. Shorter and the stride's jolts
+// come through as jitter; longer and a turn is felt late.
+constexpr float SpeedSmoothing = 0.025f;
+constexpr float ShoveSmoothing = 0.04f;
 // Moved further than this in a tick, or turned faster than this, the figure was put somewhere, not moved there.
 constexpr float Jump = 1.5f;
 constexpr float MostTurn = 4000.0f;  // degrees a second
-constexpr float FloorGap = 0.06f;
+// How far down the cape, in radians of the stride, the bob has got to by the hem.
+constexpr float WaveDelay = 1.0f;
+// Asleep once every panel is this close to where it rests, in degrees, and slower than this, in degrees a second.
+constexpr float RestNear = 0.03f;
+constexpr float RestStill = 0.3f;
+// Where something holds a panel out, the angle it rests at is found on this grid, in degrees, so a pose held still
+// comes to exactly the same shape every time.
+constexpr float Grid = 1.0f / 32.0f;
 
 QMatrix4x4 turned(float degrees)
 {
@@ -61,9 +101,15 @@ QMatrix4x4 turned(float degrees)
     return m;
 }
 
-QVector3D hingeOf(const Rig& rig)
+QVector3D unit(const QVector3D& v)
 {
-    return rig.shoulders.map(QVector3D(0, 0, PinZ));
+    const float s = v.length();
+    return s > 1e-6f ? v / s : v;
+}
+
+QVector3D lerp(const QVector3D& a, const QVector3D& b, float t)
+{
+    return a + (b - a) * t;
 }
 
 // The game's bob: how high a stride throws the cape, from the step's length up to a tenth of a block.
@@ -81,12 +127,392 @@ CapeAngles fromGap(const QVector3D& gap, float bob, float crouch)
     return { 6.0f + out / 2.0f + rise, -side / 2.0f, side / 2.0f };
 }
 
-QVector3D lerp(const QVector3D& a, const QVector3D& b, float t)
+bool anyPainted(const QImage& skin, const QRect& area)
 {
-    return a + (b - a) * t;
+    const QRect inside = area & skin.rect();
+    for (int y = inside.top(); y <= inside.bottom(); y++) {
+        for (int x = inside.left(); x <= inside.right(); x++) {
+            // The same line the outer layer is drawn by: anything more than a breath of alpha is there.
+            if (qAlpha(skin.pixel(x, y)) > 4)
+                return true;
+        }
+    }
+    return false;
 }
 
+// The stride's bob as it reaches each panel, a moment later the further down.
+std::array<float, CapePanels> bobOf(const CapeInput& in)
+{
+    std::array<float, CapePanels> out{};
+    const float size = bobSize(in.speed);
+    if (size <= 0)
+        return out;
+    for (int k = 0; k < CapePanels; k++) {
+        const float delay = WaveDelay * float(k) / float(CapePanels - 1);
+        out[k] = (in.bob.x() * std::cos(delay) - in.bob.y() * std::sin(delay)) * size;
+    }
+    return out;
+}
+
+// Where panel k heads for: the free hang, plus part of how far the panel above it is off its own. For the top
+// panel, "above" is the back.
+CapeLean goalFor(int k, const CapeLean& above, const CapeLean& free, const std::array<float, CapePanels>& bobs)
+{
+    const CapeLean target{ free.out + bobs[k], free.side };
+    if (k == 0)
+        return { target.out + Sewn * (above.out - target.out), target.side + SewnAcross * (above.side - target.side) };
+    const CapeLean prior{ free.out + bobs[k - 1], free.side };
+    return { target.out + Carry * (above.out - prior.out), target.side + Carry * (above.side - prior.side) };
+}
+
+// The figure's upright frame turned with its shoulders: up is up, and x lies along the shoulders seen from above.
+// Leans are measured in it, so the cape turns with the torso and still falls the way things fall.
+struct HangFrame {
+    QVector3D x;
+    QVector3D z;
+
+    explicit HangFrame(const Rig& rig)
+    {
+        const QVector3D along = rig.shoulders.mapVector(QVector3D(1, 0, 0));
+        const QVector3D level(along.x(), 0, along.z());
+        x = level.length() > 0.3f ? level.normalized() : QVector3D(1, 0, 0);
+        z = QVector3D::crossProduct(x, QVector3D(0, 1, 0));
+    }
+    QVector3D into(const QVector3D& v) const { return { QVector3D::dotProduct(v, x), v.y(), QVector3D::dotProduct(v, z) }; }
+    QVector3D direction(const CapeLean& lean) const
+    {
+        const float out = qDegreesToRadians(lean.out);
+        const float side = qDegreesToRadians(lean.side);
+        return x * std::sin(side) + (QVector3D(0, -std::cos(out), 0) - z * std::sin(out)) * std::cos(side);
+    }
+    CapeLean leanOf(const QVector3D& d) const
+    {
+        const QVector3D h = into(unit(d));
+        return { qRadiansToDegrees(std::atan2(-h.z(), -h.y())), qRadiansToDegrees(std::asin(std::clamp(h.x(), -1.0f, 1.0f))) };
+    }
+};
+
+// The figure as the cape meets it, worked out once for an input: where the back is, which parts could be in the
+// way and where the floor is. Then it lays the panels down the back one by one.
+class Drape {
+   public:
+    explicit Drape(const CapeInput& in) : m_frame(in.rig), m_back(in.rig.shoulders), m_toBack(in.rig.shoulders.inverted())
+    {
+        m_backZ = -(2.0f + std::max(0.0f, in.fit.back) + Clear);
+        m_across = unit(m_back.mapVector(QVector3D(1, 0, 0)));
+        m_sewn = unit(m_back.mapVector(QVector3D(0, 0, -1)));
+        m_backLean = m_frame.leanOf(-m_back.mapVector(QVector3D(0, 1, 0)));
+        m_floor = in.floor ? FloorY + FloorGap : -1e9f;
+        for (const Box& box : boxes()) {
+            if (box.overlay || box.sheet != SkinSheet || !box.usedWith(in.slim))
+                continue;
+            Obstacle part;
+            part.lo = box.min;
+            part.hi = box.max;
+            switch (box.part) {
+                case Head:
+                    // Allowed to brush the collar: the head sits right on the line the cape is sewn along.
+                    part.lo += QVector3D(0.01f, 0.01f, 0.01f);
+                    part.hi -= QVector3D(0.01f, 0.01f, 0.01f);
+                    part.head = true;
+                    break;
+                case RightArm:
+                case LeftArm: {
+                    // The sleeves are only in the way where the cape lies on them, which is when the back has its layer.
+                    const float grow = (in.fit.back > 0 ? 0.22f : 0.0f) + Margin;
+                    part.lo -= QVector3D(grow, grow, grow);
+                    part.hi += QVector3D(grow, grow, grow);
+                    // The arm from where it turns down. Above that is the top of the shoulder, which the cape is worn
+                    // over: swinging forward it tips back under the cape's corner, inside its thickness, never out of it.
+                    part.hi.setY(0);
+                    break;
+                }
+                case RightLeg:
+                case LeftLeg: {
+                    const float grow = std::max(0.0f, in.fit.legs) + Margin;
+                    part.lo -= QVector3D(grow, grow, grow);
+                    part.hi += QVector3D(grow, grow, grow);
+                    break;
+                }
+                default:
+                    continue;
+            }
+            part.toPart = in.rig.parts[box.part].inverted();
+            part.centre = in.rig.parts[box.part].map((part.lo + part.hi) / 2);
+            part.reach = (part.hi - part.lo).length() / 2;
+            m_parts.push_back(part);
+        }
+    }
+
+    // The middle of the top edge before anything pushes it down the back.
+    QVector3D anchor() const { return m_back.map(QVector3D(0, 0, m_backZ)); }
+    const HangFrame& frame() const { return m_frame; }
+    const CapeLean& backLean() const { return m_backLean; }
+
+    // Lays the panels out from the top. `wanted(k, above)` says how panel k would like to hang, given how the one above
+    // it ended up (for the top panel, the back). Each is turned out from whatever it would go into until it just
+    // clears. `hints`, where the panels ended up last time, only makes that quicker. Returns how far the head pushed
+    // the top edge down the back.
+    template <class Wanted>
+    float lay(Wanted wanted, CapePoints& points, CapeLeans& shown, const CapeLeans* hints = nullptr) const
+    {
+        const float slide = topSlide();
+        std::array<QVector3D, CapeRows> middle;
+        std::array<QVector3D, CapeRows> across;
+        middle[0] = m_back.map(QVector3D(0, -slide, m_backZ));
+        across[0] = m_across;
+        CapeLean above = m_backLean;
+        QVector3D outAbove = m_sewn;
+        for (int k = 0; k < CapePanels; k++) {
+            CapeLean lean = wanted(k, above);
+            lean.out = std::clamp(lean.out, -60.0f, 175.0f);
+            lean.side = std::clamp(lean.side, -MostSide, MostSide);
+            // Tested a hair further in, on the grid: a panel that rests in contact then stays exactly there, instead of
+            // drifting off and back by less than a step each tick.
+            if (blocked(middle[k], across[k], outAbove, { std::floor(lean.out / Grid) * Grid, lean.side }))
+                lean = clearOf(middle[k], across[k], outAbove, lean, hints ? (*hints)[k].out : above.out, above.out);
+            shown[k] = lean;
+            above = lean;
+            const QVector3D along = m_frame.direction(lean);
+            middle[k + 1] = middle[k] + along * Row;
+            outAbove = unit(QVector3D::crossProduct(across[k], along));
+            across[k + 1] = acrossUnder(along);
+        }
+        for (int r = 0; r < CapeRows; r++) {
+            points[r * 2] = middle[r] - across[r] * Half;
+            points[r * 2 + 1] = middle[r] + across[r] * Half;
+        }
+        return slide;
+    }
+
+   private:
+    struct Obstacle {
+        QMatrix4x4 toPart;
+        QVector3D lo;
+        QVector3D hi;
+        QVector3D centre;
+        float reach = 0;
+        bool head = false;
+    };
+
+    // The row under a panel lies square to it and as level as it can, so the cape stays ten texels wide.
+    QVector3D acrossUnder(const QVector3D& along) const { return unit(m_across - along * QVector3D::dotProduct(m_across, along)); }
+
+    static bool inside(const Obstacle& part, const QVector3D& p)
+    {
+        const QVector3D q = part.toPart.map(p);
+        return q.x() > part.lo.x() && q.x() < part.hi.x() && q.y() > part.lo.y() && q.y() < part.hi.y() && q.z() > part.lo.z() && q.z() < part.hi.z();
+    }
+
+    // Whether a panel hung from `from` this way would go into anything, on either face. Its outside starts where the
+    // panel above left it (`outAbove`) and turns to its own by the bottom, the way the mesh is made.
+    bool blocked(const QVector3D& from, const QVector3D& across, const QVector3D& outAbove, const CapeLean& lean) const
+    {
+        const QVector3D along = m_frame.direction(lean);
+        const QVector3D own = unit(QVector3D::crossProduct(across, along));
+        const QVector3D below = acrossUnder(along);
+        auto at = [&](int t, int face, float u) {
+            const float down = float(t) / 8;
+            return from + along * (Row * down) + (across + (below - across) * down) * u + (outAbove + (own - outAbove) * down) * (Thick * float(face));
+        };
+        // The floor, the line of the shoulders and the back are flat, so the panel's edges tell all about them.
+        for (int t = 2; t <= 8; t += 2) {
+            for (int face = 0; face < 2; face++) {
+                for (const float u : { -Half, Half }) {
+                    const QVector3D p = at(t, face, u);
+                    if (p.y() < m_floor)
+                        return true;
+                    const QVector3D q = m_toBack.map(p);
+                    if (q.y() > 0.001f || (q.y() > -TorsoLength && q.z() > m_backZ + 0.0005f))
+                        return true;
+                }
+            }
+        }
+        // The head and limbs near enough to touch it, every half texel across and every quarter down.
+        const QVector3D middle = from + along * (Row / 2) + own * (Thick / 2);
+        std::array<const Obstacle*, 5> nearby{};
+        int count = 0;
+        for (const Obstacle& part : m_parts) {
+            if ((middle - part.centre).length() <= part.reach + Half + Row && count < int(nearby.size()))
+                nearby[count++] = &part;
+        }
+        for (int i = 0; i < count; i++) {
+            const Obstacle& part = *nearby[i];
+            // The panel's corners in the part's own space first: only a panel whose box meets the part's is looked at closely.
+            QVector3D lo(1e9f, 1e9f, 1e9f);
+            QVector3D hi(-1e9f, -1e9f, -1e9f);
+            for (const int t : { 0, 8 }) {
+                for (int face = 0; face < 2; face++) {
+                    for (const float u : { -Half, Half }) {
+                        const QVector3D q = part.toPart.map(at(t, face, u));
+                        lo = QVector3D(std::min(lo.x(), q.x()), std::min(lo.y(), q.y()), std::min(lo.z(), q.z()));
+                        hi = QVector3D(std::max(hi.x(), q.x()), std::max(hi.y(), q.y()), std::max(hi.z(), q.z()));
+                    }
+                }
+            }
+            if (hi.x() <= part.lo.x() || lo.x() >= part.hi.x() || hi.y() <= part.lo.y() || lo.y() >= part.hi.y() || hi.z() <= part.lo.z() ||
+                lo.z() >= part.hi.z())
+                continue;
+            for (int t = 1; t <= 8; t++) {
+                for (int face = 0; face < 2; face++) {
+                    for (int u = -10; u <= 10; u++) {
+                        if (inside(part, at(t, face, float(u) / 2)))
+                            return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // Where a blocked panel goes instead. First the least lean out at which it clears everything: on a fixed grid of
+    // angles, from where it wanted to be upward, so the same pose always comes to the same answer however the search
+    // began. Where it cleared last time (`hint`) or where the panel above lies (`above`) is usually it, and is tried
+    // first. If nothing further out is clear, something is over it as well as under it (the head over the top panel,
+    // or the line of the shoulders over a corner swung up), and it comes back in to the furthest out that is clear.
+    // Swung to one side and still stuck, it hangs straight instead. No pose gets past that.
+    CapeLean clearOf(const QVector3D& from, const QVector3D& across, const QVector3D& outAbove, const CapeLean& lean, float hint, float above) const
+    {
+        for (const float side : { lean.side, 0.0f }) {
+            auto clear = [&](int i) { return !blocked(from, across, outAbove, { float(i) * Grid, side }); };
+            if (const int out = outward(lean.out, hint, above, clear); out != Stuck)
+                return { float(out) * Grid, side };
+            if (const int in = inward(lean.out, clear); in != Stuck)
+                return { float(in) * Grid, side };
+            if (side == 0)
+                break;
+        }
+        return lean;
+    }
+
+    static constexpr int Stuck = std::numeric_limits<int>::min();
+
+    template <class Clear>
+    static int outward(float wanted, float hint, float above, Clear clear)
+    {
+        // Narrow enough to find the gap between an arm swung back and the line of the shoulders.
+        const int step = int(5.0f / Grid);
+        int lo = int(std::floor(wanted / Grid));
+        int hi = Stuck;
+        for (const float guess : { hint, above }) {
+            const int g = int(std::lround(guess / Grid));
+            if (g <= lo)
+                continue;
+            if (!clear(g)) {
+                lo = g;
+                continue;
+            }
+            if (g - 1 == lo || !clear(g - 1))
+                return g;
+            hi = g - 1;
+            break;
+        }
+        if (hi == Stuck) {
+            const int last = int(std::min(wanted + 150.0f, 179.0f) / Grid);
+            for (int probe = std::min(lo + step, last); hi == Stuck; probe = std::min(probe + step, last)) {
+                if (clear(probe))
+                    hi = probe;
+                else if (probe == last)
+                    return Stuck;
+                else
+                    lo = probe;
+            }
+        }
+        while (hi - lo > 1) {
+            const int mid = lo + (hi - lo) / 2;
+            (clear(mid) ? hi : lo) = mid;
+        }
+        return hi;
+    }
+
+    template <class Clear>
+    static int inward(float wanted, Clear clear)
+    {
+        const int step = int(5.0f / Grid);
+        const int least = int(-60.0f / Grid);
+        int blockedAt = int(std::floor(wanted / Grid));
+        int clearAt = Stuck;
+        for (int probe = std::max(blockedAt - step, least); clearAt == Stuck; probe = std::max(probe - step, least)) {
+            if (clear(probe))
+                clearAt = probe;
+            else if (probe == least)
+                return Stuck;
+            else
+                blockedAt = probe;
+        }
+        while (blockedAt - clearAt > 1) {
+            const int mid = clearAt + (blockedAt - clearAt) / 2;
+            (clear(mid) ? clearAt : blockedAt) = mid;
+        }
+        return clearAt;
+    }
+
+    // The head tipped back comes down over the collar. The top of the cape gives way down the back instead of going
+    // into it, by as much as keeps the first panel, lying on the back, clear of the head.
+    float topSlide() const
+    {
+        auto clearAt = [&](float slide) {
+            for (const Obstacle& part : m_parts) {
+                if (!part.head)
+                    continue;
+                for (int t = 0; t <= 4; t++) {
+                    for (int face = 0; face < 2; face++) {
+                        for (int u = -10; u <= 10; u++) {
+                            const QVector3D p(float(u) / 2, -slide - Row * float(t) / 4, m_backZ - Thick * float(face));
+                            if (inside(part, m_back.map(p)))
+                                return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        };
+        if (clearAt(0))
+            return 0;
+        float touching = 0;
+        float clear = 0.5f;
+        while (clear < 8.0f && !clearAt(clear)) {
+            touching = clear;
+            clear += 0.5f;
+        }
+        for (int i = 0; i < 10; i++) {
+            const float mid = (touching + clear) / 2;
+            (clearAt(mid) ? clear : touching) = mid;
+        }
+        return clear;
+    }
+
+    HangFrame m_frame;
+    QMatrix4x4 m_back;
+    QMatrix4x4 m_toBack;
+    QVector3D m_across;
+    QVector3D m_sewn;  // straight out of the back: the top edge's thickness keeps to it, however the cape lifts
+    CapeLean m_backLean;
+    float m_backZ = 0;
+    float m_floor = 0;
+    std::vector<Obstacle> m_parts;
+};
+
 }  // namespace
+
+CapeFit capeFit(const QImage& skin, bool slim, bool jacket, bool sleeves, bool pants)
+{
+    CapeFit fit{ 0, 0 };
+    if (skin.isNull())
+        return fit;
+    for (const Box& box : boxes()) {
+        if (!box.overlay || box.sheet != SkinSheet || !box.usedWith(slim))
+            continue;
+        const QRect back = box.faceRect(Back);
+        // Sleeves sit a little lower than the jacket, but the cape's edge lies on both, so either puts it on the jacket.
+        if ((box.part == Body && jacket) || ((box.part == RightArm || box.part == LeftArm) && sleeves)) {
+            if (anyPainted(skin, back))
+                fit.back = JacketDepth;
+        } else if ((box.part == RightLeg || box.part == LeftLeg) && pants && anyPainted(skin, back))
+            fit.legs = std::max(fit.legs, box.inflate);
+    }
+    return fit;
+}
 
 // ---- the game's rule
 
@@ -96,11 +522,20 @@ CapeAngles GameCape::settled(const CapeInput& in)
     return fromGap(gap, in.bob.x() * bobSize(in.speed), in.crouch);
 }
 
+namespace {
+
+QVector3D gameHinge(const Rig& rig)
+{
+    return rig.shoulders.map(QVector3D(0, 0, GamePinZ));
+}
+
+}  // namespace
+
 void GameCape::reset(const CapeInput& in)
 {
     const QMatrix4x4 room = turned(in.turn);
     m_travel = QVector3D();
-    m_player[0] = m_player[1] = room.map(hingeOf(in.rig)) / TexelsPerBlock;
+    m_player[0] = m_player[1] = room.map(gameHinge(in.rig)) / TexelsPerBlock;
     // Already trailing as far as it would at this speed.
     m_cloak[0] = m_cloak[1] = m_player[1] - room.mapVector(QVector3D(0, 0, Trail * in.speed / GameTicks));
     m_turn[0] = m_turn[1] = in.turn;
@@ -137,7 +572,7 @@ void GameCape::tick(const CapeInput& in)
 
     const QMatrix4x4 room = turned(in.turn);
     m_travel += room.mapVector(QVector3D(0, 0, in.speed / GameTicks));
-    m_player[1] = m_travel + room.map(hingeOf(in.rig)) / TexelsPerBlock;
+    m_player[1] = m_travel + room.map(gameHinge(in.rig)) / TexelsPerBlock;
     // The game gives up on a cloak that has fallen far behind and puts it back on the player.
     if ((m_player[1] - m_cloak[1]).length() > 10.0f)
         m_cloak[1] = m_player[1];
@@ -168,73 +603,95 @@ void GameCape::show(const CapeInput& in)
     m_angles = fromGap(turned(-turn).mapVector(gap), bob, in.crouch);
 }
 
+CapePoints layBoard(const CapeInput& in, const CapeAngles& angles)
+{
+    const QMatrix4x4& back = in.rig.shoulders;
+    // The game measures the angle from the upright figure; the board hangs from the back, which may be bent.
+    QMatrix4x4 turn;
+    turn.rotate(std::min(angles.out - in.rig.hunch, 85.0f), 1, 0, 0);
+    turn.rotate(angles.roll, 0, 0, 1);
+    turn.rotate(angles.yaw, 0, 1, 0);
+    const QVector3D across = turn.mapVector(QVector3D(1, 0, 0));
+    const QVector3D down = turn.mapVector(QVector3D(0, -1, 0));
+    CapePoints points;
+    for (int r = 0; r < CapeRows; r++) {
+        const QVector3D middle = QVector3D(0, 0, GamePinZ) + down * (Row * float(r));
+        points[r * 2] = back.map(middle - across * Half);
+        points[r * 2 + 1] = back.map(middle + across * Half);
+    }
+    return points;
+}
+
 // ---- the cape on the stage
 
-void StageCape::Spring::step(float goal, float stiffness, float seconds)
+CapeLean StageCape::hang(const CapeInput& in, const QVector3D& velocity, const QVector3D& shove, float* weight)
 {
-    v += (stiffness * stiffness * (goal - x) - 2.0f * stiffness * v) * seconds;
-    x += v * seconds;
+    const HangFrame frame(in.rig);
+    QVector3D pull(0, -Gravity, 0);
+    // The shoulders speeding up one way feel, to the cape, like a pull the other way.
+    QVector3D push = shove;
+    const float hard = push.length();
+    if (hard > 1e-6f)
+        push *= MostShove * std::tanh(hard / MostShove) / hard;
+    pull -= push;
+    // The air: walking on the spot is the figure going forward, and the shoulders move through it as well.
+    const QVector3D air = frame.into(QVector3D(0, 0, 1)) * in.speed + velocity;
+    const float drag = Drag + DragSquared * air.length();
+    pull -= air * drag;
+    pull.setZ(pull.z() - FallLift * std::max(0.0f, -air.y()) * drag);
+    pull.setY(std::min(pull.y(), -LeastDown));
+    if (weight)
+        *weight = std::clamp(pull.length() / Gravity, 0.6f, 1.4f);
+    pull.normalize();
+    return { qRadiansToDegrees(std::atan2(-pull.z(), -pull.y())), qRadiansToDegrees(std::asin(std::clamp(pull.x(), -1.0f, 1.0f))) };
 }
-
-bool StageCape::Spring::still(float goal) const
-{
-    return std::abs(goal - x) < 0.01f && std::abs(v) < 0.05f;
-}
-
-CapeAngles StageCape::target(const CapeInput& in, const QVector3D& hingeSpeed, float turning)
-{
-    // The game's numbers where its cloak settles for this speed, the speed being the pose's walking on the spot
-    // and whatever the hinge itself is doing, in blocks a second. The cloak trails the way the figure was going a
-    // moment ago, so a figure walking round a turn has it trailing off to one side.
-    const float lag = qDegreesToRadians(std::clamp(turning * Trail / GameTicks, -90.0f, 90.0f));
-    // Round a turn the cloak cuts the corner, chasing a hinge that goes round a small circle, and trails it by less.
-    const float corner = Trail / GameTicks * qDegreesToRadians(turning);
-    const QVector3D speed = QVector3D(-std::sin(lag), 0, std::cos(lag)) * in.speed + hingeSpeed / std::sqrt(1.0f + corner * corner);
-    CapeAngles goal = fromGap(speed * (Trail / GameTicks), 0, in.crouch);
-    goal.out += SpinLift * std::max(0.0f, std::abs(goal.yaw * 2.0f) - SpinCalm);
-    return goal;
-}
-
-namespace {
-
-// The stride's bob as it reaches each row, a moment later the further down the board.
-std::array<float, CapeRows - 1> wave(const CapeInput& in)
-{
-    std::array<float, CapeRows - 1> out{};
-    const float size = bobSize(in.speed);
-    if (size <= 0)
-        return out;
-    for (int k = 1; k < CapeRows - 1; k++) {
-        const float delay = WaveDelay * float(k) / float(CapeRows - 2);
-        const float later = in.bob.x() * std::cos(delay) - in.bob.y() * std::sin(delay);
-        out[k] = (later - in.bob.x()) * size;
-    }
-    return out;
-}
-
-}  // namespace
 
 CapePoints StageCape::rest(const CapeInput& in)
 {
-    CapeAngles angles = target(in, QVector3D(), 0);
-    angles.out += in.bob.x() * bobSize(in.speed);
-    return layCape(in, angles, wave(in), true);
+    const Drape drape(in);
+    const CapeLean free = hang(in, QVector3D(), QVector3D());
+    const std::array<float, CapePanels> bobs = bobOf(in);
+    CapePoints points;
+    CapeLeans shown;
+    drape.lay([&](int k, const CapeLean& above) { return goalFor(k, above, free, bobs); }, points, shown);
+    return points;
+}
+
+void StageCape::settle(const CapeInput& in)
+{
+    const Drape drape(in);
+    const CapeLean free = hang(in, QVector3D(), QVector3D());
+    const std::array<float, CapePanels> bobs = bobOf(in);
+    m_slide = drape.lay([&](int k, const CapeLean& above) { return goalFor(k, above, free, bobs); }, m_points, m_shown);
+    for (int k = 0; k < CapePanels; k++) {
+        m_out[k] = { m_shown[k].out, 0 };
+        m_side[k] = { m_shown[k].side, 0 };
+    }
+    m_velocity = QVector3D();
+    m_shove = QVector3D();
+    m_asleep = true;
+    see(in);
+}
+
+void StageCape::see(const CapeInput& in)
+{
+    m_seen = in;
+}
+
+bool StageCape::sameAsSeen(const CapeInput& in) const
+{
+    return in.rig.parts == m_seen.rig.parts && in.rig.shoulders == m_seen.rig.shoulders && in.speed == m_seen.speed && in.floor == m_seen.floor &&
+           in.slim == m_seen.slim && in.fit.back == m_seen.fit.back && in.fit.legs == m_seen.fit.legs;
 }
 
 void StageCape::reset(const CapeInput& in)
 {
-    const CapeAngles goal = target(in, QVector3D(), 0);
-    m_out = { goal.out, 0 };
-    m_roll = { goal.roll, 0 };
-    m_yaw = { goal.yaw, 0 };
-    m_hem = m_out;
-    m_hinge = turned(in.turn).map(hingeOf(in.rig));
+    m_hinge = turned(in.turn).map(Drape(in).anchor()) / TexelsPerBlock;
     m_turn = in.turn;
     m_since = 0;
     m_owed = 0;
-    m_asleep = true;
     m_started = true;
-    shape(in);
+    settle(in);
 }
 
 bool StageCape::step(const CapeInput& in, float seconds)
@@ -247,196 +704,99 @@ bool StageCape::step(const CapeInput& in, float seconds)
     m_since += seconds;
     const int ticks = int(m_owed / Tick + 0.001f);
     m_owed = std::max(0.0f, m_owed - float(ticks) * Tick);
-    if (ticks > 0) {
-        // How fast the hinge and the turn went since they were last read, by the clock rather than by the ticks,
-        // which a frame holds one or two of by turns.
-        const QVector3D hinge = turned(in.turn).map(hingeOf(in.rig));
-        QVector3D speed = turned(-in.turn).mapVector(hinge - m_hinge) / (m_since * TexelsPerBlock);
-        float turning = (in.turn - m_turn) / m_since;
-        if ((hinge - m_hinge).length() > Jump * float(ticks) || std::abs(turning) > MostTurn) {
-            speed = QVector3D();
-            turning = 0;
+    if (ticks == 0)
+        return !m_asleep;
+
+    const Drape drape(in);
+    // How fast the shoulders and the turn went since they were last read, by the clock rather than by the ticks, which
+    // a frame holds one or two of by turns.
+    const QVector3D hinge = turned(in.turn).map(drape.anchor()) / TexelsPerBlock;
+    const float turning = (in.turn - m_turn) / m_since;
+    QVector3D velocity = (hinge - m_hinge) / m_since;
+    const bool put = (hinge - m_hinge).length() * TexelsPerBlock > Jump * float(ticks) || std::abs(turning) > MostTurn;
+    m_hinge = hinge;
+    m_turn = in.turn;
+    m_since = 0;
+    if (put)
+        velocity = m_velocity;
+    const bool still = velocity.isNull() && turning == 0 && in.speed == 0;
+
+    if (m_asleep) {
+        if (still && sameAsSeen(in))
+            return false;
+        m_asleep = false;
+    }
+
+    const QMatrix4x4 toFigure = turned(-in.turn);
+    const std::array<float, CapePanels> bobs = bobOf(in);
+    const float keepSpeed = std::exp(-Tick / SpeedSmoothing);
+    const float keepShove = std::exp(-Tick / ShoveSmoothing);
+    for (int i = 0; i < ticks; i++) {
+        const QVector3D before = m_velocity;
+        m_velocity = velocity + (m_velocity - velocity) * keepSpeed;
+        const QVector3D shove = put ? QVector3D() : (m_velocity - before) / Tick;
+        m_shove = shove + (m_shove - shove) * keepShove;
+
+        float weight = 1;
+        const CapeLean free = hang(in, drape.frame().into(toFigure.mapVector(m_velocity)), drape.frame().into(toFigure.mapVector(m_shove)), &weight);
+        // Pulled harder, it swings back quicker; nearly weightless at the top of a jump, it drifts.
+        const float pace = std::sqrt(weight);
+        for (int k = 0; k < CapePanels; k++) {
+            const CapeLean goal = goalFor(k, k == 0 ? drape.backLean() : m_shown[k - 1], free, bobs);
+            const float down = float(k) / float(CapePanels - 1);
+            const float rate = (TopRate + (HemRate - TopRate) * down) * pace;
+            const float damping = TopDamping + (HemDamping - TopDamping) * down;
+            for (auto [spring, to] : { std::pair{ &m_out[k], goal.out }, std::pair{ &m_side[k], goal.side } }) {
+                spring->v += (rate * rate * (to - spring->x) - 2.0f * damping * rate * spring->v) * Tick;
+                spring->x += spring->v * Tick;
+            }
+            m_side[k].x = std::clamp(m_side[k].x, -MostSide, MostSide);
+            m_out[k].x = std::clamp(m_out[k].x, -60.0f, 175.0f);
         }
-        m_hinge = hinge;
-        m_turn = in.turn;
-        m_since = 0;
-        const CapeAngles goal = target(in, speed, turning);
-        const bool calm = speed.isNull() && turning == 0 && m_out.still(goal.out) && m_roll.still(goal.roll) && m_yaw.still(goal.yaw) && m_hem.still(goal.out);
-        if (m_asleep && !calm)
-            m_asleep = false;
-        if (!m_asleep) {
-            for (int i = 0; i < ticks; i++) {
-                m_out.step(goal.out, Follow, Tick);
-                m_roll.step(goal.roll, Follow, Tick);
-                m_yaw.step(goal.yaw, Follow, Tick);
-                m_hem.step(m_out.x, HemFollow, Tick);
+
+        CapeLeans shown;
+        m_slide = drape.lay([&](int k, const CapeLean&) { return CapeLean{ m_out[k].x, m_side[k].x }; }, m_points, shown, &m_shown);
+        // Where something held a panel out, that is where it is now, and it was thrown as fast as it was pushed. A rise
+        // of a step or two of the grid is the panel settling onto what holds it, not a push.
+        for (int k = 0; k < CapePanels; k++) {
+            if (shown[k].out > m_out[k].x + 1e-4f) {
+                const float rise = shown[k].out - m_shown[k].out;
+                const float pushed = put || rise <= 2.0f * Grid ? 0.0f : std::min(rise / Tick, MostPush);
+                m_out[k] = { shown[k].out, pushed };
             }
-            if (calm) {
-                // Asleep exactly where this pose always rests, not a hair off it.
-                m_out = { goal.out, 0 };
-                m_roll = { goal.roll, 0 };
-                m_yaw = { goal.yaw, 0 };
-                m_hem = m_out;
-                m_asleep = true;
-            }
+        }
+        m_shown = shown;
+    }
+
+    if (still && m_velocity.length() < 1e-3f && m_shove.length() < 1e-2f) {
+        // Nothing moves the figure any more. Once every panel is a hair from where it rests, it goes to sleep exactly
+        // there, so a resting cape is the same shape however it got there.
+        StageCape resting;
+        resting.m_started = true;
+        resting.settle(in);
+        bool close = true;
+        for (int k = 0; k < CapePanels && close; k++) {
+            close = std::abs(m_shown[k].out - resting.m_shown[k].out) < RestNear && std::abs(m_shown[k].side - resting.m_shown[k].side) < RestNear &&
+                   std::abs(m_out[k].v) < RestStill && std::abs(m_side[k].v) < RestStill;
+        }
+        if (close) {
+            m_out = resting.m_out;
+            m_side = resting.m_side;
+            m_shown = resting.m_shown;
+            m_points = resting.m_points;
+            m_slide = resting.m_slide;
+            m_velocity = QVector3D();
+            m_shove = QVector3D();
+            m_asleep = true;
+            see(in);
         }
     }
-    shape(in);
     return !m_asleep;
-}
-
-CapeAngles StageCape::angles() const
-{
-    return { m_out.x, m_roll.x, m_yaw.x };
-}
-
-void StageCape::shape(const CapeInput& in)
-{
-    CapeAngles now = angles();
-    now.out += in.bob.x() * bobSize(in.speed);
-    std::array<float, CapeRows - 1> bends = wave(in);
-    const float lag = std::clamp(m_hem.x - m_out.x, -MostLag, MostLag);
-    float least = 0;
-    float most = 0;
-    for (int k = 0; k < CapeRows - 1; k++) {
-        bends[k] += lag * float(k) / float(CapeRows - 2);
-        least = std::min(least, bends[k]);
-        most = std::max(most, bends[k]);
-    }
-    m_bend = most - least;
-    m_points = layCape(in, now, bends, true);
-}
-
-// ---- laying the board out
-
-namespace {
-
-struct Leg {
-    QMatrix4x4 fromBack;  // the back's frame to the leg's
-    QVector3D lo;
-    QVector3D hi;
-    QVector3D centre;  // in the back's frame, with the radius of a ball the box fits in, for a quick miss
-    float reach = 0;
-};
-
-}  // namespace
-
-CapePoints layCape(const CapeInput& in, const CapeAngles& angles, const std::array<float, CapeRows - 1>& bends, bool collide)
-{
-    const QMatrix4x4& back = in.rig.shoulders;
-    // The game measures the angle from the upright figure; the board hangs from the back, which may be bent.
-    // Never quite straight out from the back. No pose or turn comes near that, and past it the board would go on up over the head.
-    QMatrix4x4 turn;
-    turn.rotate(std::min(angles.out - in.rig.hunch, 85.0f), 1, 0, 0);
-    turn.rotate(angles.roll, 0, 0, 1);
-    turn.rotate(angles.yaw, 0, 1, 0);
-    const QVector3D across = turn.mapVector(QVector3D(1, 0, 0));
-    const QVector3D down = turn.mapVector(QVector3D(0, -1, 0));
-    const QVector3D away = turn.mapVector(QVector3D(0, 0, -1));
-
-    // Rolled or turned about its middle, one top corner would rise over the shoulders or dip into the back.
-    // The board is moved down and back by just enough that neither does.
-    QVector3D hinge(0, 0, PinZ);
-    {
-        const QVector3D a = across * Half;
-        const float high = std::max(a.y(), -a.y());
-        const float forward = std::max(a.z(), -a.z());
-        hinge -= QVector3D(0, high, forward);
-    }
-
-    std::vector<Leg> legs;
-    // The floor, as a height in the back's frame: up in the figure, read in the back's frame.
-    QVector3D up;
-    float floor = -1e9f;
-    if (collide) {
-        for (const Box& box : boxes()) {
-            if (box.overlay || box.sheet != SkinSheet || (box.part != RightLeg && box.part != LeftLeg))
-                continue;
-            // Kept clear of the trousers and a little more.
-            const float grow = 0.35f;
-            Leg leg{ in.rig.parts[box.part].inverted() * back, box.min - QVector3D(grow, grow, grow), box.max + QVector3D(grow, grow, grow), {}, 0 };
-            leg.centre = back.inverted().map(in.rig.parts[box.part].map((leg.lo + leg.hi) / 2));
-            leg.reach = (leg.hi - leg.lo).length() / 2;
-            legs.push_back(leg);
-        }
-        if (in.floor) {
-            up = QVector3D(back(1, 0), back(1, 1), back(1, 2));
-            floor = FloorY + FloorGap - back(1, 3);
-        }
-    }
-    auto blocked = [&](const QVector3D& from, const QVector3D& along) {
-        // The back, the shoulders and the floor are flat, so a straight stretch that clears them at both far
-        // corners clears them all along.
-        for (const float u : { -Half, Half }) {
-            const QVector3D p = from + across * u + along * Row;
-            if (p.z() > PinZ + 0.001f || p.y() > 0.001f || QVector3D::dotProduct(up, p) < floor)
-                return true;
-        }
-        const QVector3D middle = from + along * (Row / 2);
-        for (const Leg& leg : legs) {
-            if ((middle - leg.centre).length() > leg.reach + Half + Row)
-                continue;
-            for (int t = 1; t <= 3; t++) {
-                for (int u = -4; u <= 4; u++) {
-                    const QVector3D q = leg.fromBack.map(from + across * (Half * float(u) / 4) + along * (Row * float(t) / 3));
-                    if (q.x() > leg.lo.x() && q.x() < leg.hi.x() && q.y() > leg.lo.y() && q.y() < leg.hi.y() && q.z() > leg.lo.z() && q.z() < leg.hi.z())
-                        return true;
-                }
-            }
-        }
-        return false;
-    };    auto direction = [&](float degrees) {
-        const float r = qDegreesToRadians(degrees);
-        return down * std::cos(r) + away * std::sin(r);
-    };
-
-    std::array<QVector3D, CapeRows> rows;
-    rows[0] = hinge;
-    float rested = -1000.0f;
-    for (int k = 0; k + 1 < CapeRows; k++) {
-        float bend = bends[k];
-        if (collide && blocked(rows[k], direction(bend))) {
-            // Turned out from whatever it met until it is clear, then back in to where it just touches. Resting on
-            // something, the stretch above has usually just found the angle this one needs, so that is tried first.
-            float touching = bend;
-            float clear = bend;
-            bool found = rested > bend && !blocked(rows[k], direction(rested));
-            if (found)
-                clear = rested;
-            while (!found && clear < bend + 150.0f) {
-                touching = clear;
-                clear += 15.0f;
-                found = !blocked(rows[k], direction(clear));
-            }
-            if (found) {
-                for (int i = 0; i < 7; i++) {
-                    const float mid = (touching + clear) / 2;
-                    (blocked(rows[k], direction(mid)) ? touching : clear) = mid;
-                }
-                bend = clear;
-            }
-        }
-        rested = bend;
-        rows[k + 1] = rows[k] + direction(bend) * Row;
-    }
-
-    CapePoints points;
-    for (int r = 0; r < CapeRows; r++) {
-        points[r * 2] = back.map(rows[r] - across * Half);
-        points[r * 2 + 1] = back.map(rows[r] + across * Half);
-    }
-    return points;
 }
 
 // ---- meshes
 
 namespace {
-
-QVector3D unit(const QVector3D& v)
-{
-    const float s = v.length();
-    return s > 1e-6f ? v / s : v;
-}
 
 struct Corner {
     QVector3D position;
@@ -445,7 +805,7 @@ struct Corner {
     float v;
 };
 
-void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facing, const QRectF& rect, Part part = Cape)
+void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facing, const QRectF& rect, Part part = Cape, Kind kind = ClothKind)
 {
     const QVector3D lie = QVector3D::crossProduct(c[1].position - c[0].position, c[3].position - c[0].position);
     static const int same[6] = { 0, 1, 2, 0, 2, 3 };
@@ -467,7 +827,7 @@ void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facin
         v.rect[2] = float(rect.right());
         v.rect[3] = float(rect.bottom());
         v.info[0] = float(part);
-        v.info[1] = float(ClothKind);
+        v.info[1] = float(kind);
         v.info[2] = 1.0f;
         out.push_back(v);
     }
@@ -475,12 +835,19 @@ void addQuad(std::vector<Vertex>& out, const Corner c[4], const QVector3D& facin
 
 }  // namespace
 
-void buildCape(const CapePoints& points, std::vector<Vertex>& out)
+QVector3D capeSewn(const Rig& rig)
 {
-    constexpr float thick = 1.0f;
+    return unit(rig.shoulders.mapVector(QVector3D(0, 0, -1)));
+}
+
+void buildCape(const CapePoints& points, std::vector<Vertex>& out, const QVector3D& sewn)
+{
     auto at = [&points](int r, int side) { return points[r * 2 + side]; };
 
-    // Per row: across the board, down it, and out of it away from the back.
+    // Per row: across the cape, down it, and out of it away from the back. Each row is as thick as the panel above
+    // it is, so a panel lifting turns its own bottom edge and leaves its top where the panel above put it. The top
+    // row keeps to the back it is sewn to: lifting, the cape opens from the shoulders instead of tipping its top
+    // edge up into the head.
     std::array<QVector3D, CapeRows> across;
     std::array<QVector3D, CapeRows> along;
     std::array<QVector3D, CapeRows> away;
@@ -489,9 +856,12 @@ void buildCape(const CapePoints& points, std::vector<Vertex>& out)
         const int a = std::max(r - 1, 0);
         const int b = std::min(r + 1, CapeRows - 1);
         along[r] = unit((at(b, 0) + at(b, 1)) - (at(a, 0) + at(a, 1)));
-        away[r] = unit(QVector3D::crossProduct(across[r], along[r]));
     }
-    auto outer = [&](int r, int side) { return at(r, side) + away[r] * thick; };
+    auto panelOut = [&](int k) { return unit(QVector3D::crossProduct(across[k], (at(k + 1, 0) + at(k + 1, 1)) - (at(k, 0) + at(k, 1)))); };
+    away[0] = sewn.isNull() ? panelOut(0) : unit(sewn);
+    for (int r = 1; r < CapeRows; r++)
+        away[r] = panelOut(r - 1);
+    auto outer = [&](int r, int side) { return at(r, side) + away[r] * Thick; };
 
     // The texture as the game lays a cape out: outside, inside, the two edges, top and bottom. Side 0 is the
     // right shoulder, the -x side; seen from behind, the outside reads from the left shoulder across.
@@ -520,7 +890,7 @@ void buildCape(const CapePoints& points, std::vector<Vertex>& out)
             { at(r + 1, 1), -away[r + 1], uIn[1], v(r + 1) },
             { at(r + 1, 0), -away[r + 1], uIn[0], v(r + 1) },
         };
-        addQuad(out, front, -facing, inside);
+        addQuad(out, front, -facing, inside, Cape, ClothInsideKind);
         const Corner right[4] = {
             { outer(r, 0), -across[r], 11, v(r) },
             { at(r, 0), -across[r], 12, v(r) },
@@ -537,13 +907,14 @@ void buildCape(const CapePoints& points, std::vector<Vertex>& out)
         addQuad(out, left, across[r] + across[r + 1], leftEdge);
     }
     {
+        const QVector3D up = unit(QVector3D::crossProduct(across[0], away[0]));
         const Corner lid[4] = {
-            { at(0, 0), -along[0], uOut[0], 0 },
-            { at(0, 1), -along[0], uOut[1], 0 },
-            { outer(0, 1), -along[0], uOut[1], 1 },
-            { outer(0, 0), -along[0], uOut[0], 1 },
+            { at(0, 0), up, uOut[0], 0 },
+            { at(0, 1), up, uOut[1], 0 },
+            { outer(0, 1), up, uOut[1], 1 },
+            { outer(0, 0), up, uOut[0], 1 },
         };
-        addQuad(out, lid, -along[0], top);
+        addQuad(out, lid, up, top);
         const int r = CapeRows - 1;
         const Corner hem[4] = {
             { at(r, 0), along[r], uOut[0] + 10, 0 },

@@ -196,6 +196,7 @@ struct Job {
     QSize pixels;
     SkinKit::LookPtr look;
     QImage cape;
+    SkinKit::CapeFit capeFit;  // what the cape lies on, from the skin
     std::vector<std::shared_ptr<Ticket>> waiters;
     // A photo: a frame somebody else posed, and where the picture goes.
     bool posed = false;
@@ -284,6 +285,8 @@ class Hub : public QObject {
                 job->pixels = pixels;
                 job->look = look;
                 job->cape = cape;
+                if (!cape.isNull())
+                    job->capeFit = SkinKit::capeFit(skin, spec.slim);
                 job->waiters.push_back(ticket);
                 m_known.insert(key, job);
                 m_queue.push_back(job);
@@ -599,7 +602,10 @@ class StillRenderer : public QQuickRhiItemRenderer {
             if (frame.cape) {
                 SkinKit::CapeInput still;
                 still.rig = rig;
-                SkinKit::buildCape(SkinKit::StageCape::rest(still), frame.capeMesh);
+                still.slim = spec.slim;
+                still.fit = job->capeFit;
+                frame.capeRows = SkinKit::StageCape::rest(still);
+                SkinKit::buildCape(frame.capeRows, frame.capeMesh, SkinKit::capeSewn(rig));
             }
 
         }

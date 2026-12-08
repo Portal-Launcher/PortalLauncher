@@ -20,54 +20,58 @@
 #include "SkinGeometry.h"
 #include "SkinPose.h"
 
+#include <QImage>
 #include <QVector2D>
 #include <QVector3D>
 
 #include <array>
 #include <vector>
 
-// The cape: the one every Minecraft player knows, made a little nicer.
+// The cape: still the one every Minecraft player knows, but worn instead of hinged.
 //
-// What the game does (Java Edition's cape layer). The cape is a board 10 texels wide, 16 long and 1 thick,
-// hinged along the top of the back. The player drags a point behind it, the cloak, which closes a quarter of
-// its gap to the player every tick, twenty ticks a second. The gap, in blocks, read three ways gives three
-// numbers: along the way the body faces times 100, held to 0..150 (call it out); across it times 100, held to
-// -20..20 (side); up and down times 10, held to -6..32 (rise). A stride adds sin(distance walked * 6) * 32 *
-// bob to the rise, bob being the length of a step up to a tenth of a block, and a crouch adds 25. The board
-// is then turned out from the back by 6 + out / 2 + rise, rolled by side / 2 and turned about the up axis by
-// side / 2. Standing it hangs 6 degrees off the back, walking it lifts and bobs, sprinting it flies out.
+// The game hangs a flat board from a hinge behind the back and swings it out by a few angles it works out from how
+// the player moves. Standing it rests 6 degrees off the back, so from the side there is a wedge of air between the
+// board and the legs. GameCape below is that rule as it stands, kept as a yardstick for side by side pictures.
 //
-// The figure on the stage walks on the spot, so its speed comes from the pose, its stride from the pose's own
-// clock, and the one real motion is the mouse turning it, which carries the hinge round a small circle.
-// GameCape below is that rule as it stands, kept as the yardstick.
-//
-// StageCape is what the stage shows: the same numbers, and these small things on top.
-// - The three angles move on critically damped springs toward where the game's would settle, in fixed
-//   steps, so it is smooth instead of ticking and the same at any frame rate.
-// - It bends a little along its length and never across it: the hem trails the hinge by a few degrees when
-//   it lifts or drops, and the stride's bob runs down it a moment late.
-// - It rests against the back, the legs and the floor instead of going through them.
-// - A fast turn lifts it a little.
+// StageCape is what the stage shows. It is the same ten by sixteen texels, one thick, cut into eight panels of two
+// texels each. A panel never bends across, only where it meets the next, so it stays blocky and crisp. The top edge
+// is sewn along the shoulders, right on the back's surface. Every panel is pulled the way the cape would hang: down,
+// tipped by how the shoulders are moving, and out by the air of walking on the spot. It lies on the back because the
+// back is in the way, and hangs straight just clear of the legs below it. Each panel partly carries on the lean of the
+// one above, so it curves like something with a little stiffness, and follows on a damped spring that is quicker at
+// the top than at the hem, so the hem trails a turn and settles once. Whatever is in its way (torso, legs, arms, head,
+// floor) turns it out until it just clears, and hands it the speed it was pushed with.
 namespace SkinKit {
 
-// The three angles of the board, in degrees, in the figure's own upright frame.
+// The game's board: degrees out from the back about the hinge, the hem swung toward +x, and the +x edge turned back.
 struct CapeAngles {
-    float out = 6;   // out from the back about the hinge; more is further out
-    float roll = 0;  // the hem swung toward +x
-    float yaw = 0;   // the +x edge turned back
+    float out = 6;
+    float roll = 0;
+    float yaw = 0;
 };
+
+// How far the skin's outer layer stands off the body where the cape lies on it, in texels. The jacket and the
+// sleeves meet the cape at the back, the trousers below it. Nothing painted there, nothing in the way.
+struct CapeFit {
+    float back = 0.27f;
+    float legs = 0.25f;
+};
+CapeFit capeFit(const QImage& skin, bool slim, bool jacket = true, bool sleeves = true, bool pants = true);
 
 struct CapeInput {
     Rig rig;
-    float turn = 0;       // degrees the figure is turned in the room: the view's yaw
-    float speed = 0;      // blocks a second the pose would carry the figure forward
-    QVector2D bob;        // the stride's bob, as the sine and cosine of its phase
-    float crouch = 0;     // 0 to 1
-    bool floor = true;    // there is ground under the figure
+    float turn = 0;     // degrees the figure is turned in the room: the view's yaw
+    float speed = 0;    // blocks a second the pose would carry the figure forward
+    QVector2D bob;      // the stride's bob, as the sine and cosine of its phase
+    float crouch = 0;   // 0 to 1
+    bool floor = true;  // there is ground under the figure
+    bool slim = false;
+    CapeFit fit;
 };
 
 constexpr int CapeRows = 9;  // a row every two texels down the sixteen
-using CapePoints = std::array<QVector3D, CapeRows * 2>;  // row by row from the hinge down, the -x edge then the +x edge
+constexpr int CapePanels = CapeRows - 1;
+using CapePoints = std::array<QVector3D, CapeRows * 2>;  // row by row from the top, the -x edge then the +x edge, on the inside
 
 // The game's rule, ticking at twenty a second and drawn between ticks the way the game draws it.
 class GameCape {
@@ -84,8 +88,8 @@ class GameCape {
     void tick(const CapeInput& input);
     void show(const CapeInput& input);
 
-    QVector3D m_travel;      // how far the figure would have walked, in blocks
-    QVector3D m_player[2];   // the hinge in the room, a tick ago and now
+    QVector3D m_travel;     // how far the figure would have walked, in blocks
+    QVector3D m_player[2];  // the hinge in the room, a tick ago and now
     QVector3D m_cloak[2];
     float m_turn[2] = {};
     QVector2D m_bob[2];
@@ -95,60 +99,72 @@ class GameCape {
     bool m_started = false;
 };
 
+// The game's board laid out from its angles, through whatever is in the way as the game draws it.
+CapePoints layBoard(const CapeInput& input, const CapeAngles& angles);
+
+// Which way one panel hangs from its top edge, in degrees: out from straight down (behind the figure is positive)
+// and over toward the figure's left. Measured in the figure's upright frame turned with its shoulders.
+struct CapeLean {
+    float out = 0;
+    float side = 0;
+};
+using CapeLeans = std::array<CapeLean, CapePanels>;
+
 class StageCape {
    public:
     static constexpr float Tick = 1.0f / 240.0f;
 
-    // Hung as it comes to rest for this input, and asleep.
+    // Hung as it rests for this input, and asleep.
     void reset(const CapeInput& input);
     // Returns true while the cape is still moving.
     bool step(const CapeInput& input, float seconds);
     bool started() const { return m_started; }
     bool asleep() const { return m_asleep; }
     const CapePoints& points() const { return m_points; }
-    // The hinge's angles as they are now.
-    CapeAngles angles() const;
-    // How far, in degrees, the hem's direction is from the hinge's, not counting where it rests on something.
-    float bend() const { return m_bend; }
+    // How each panel hangs as shown, after whatever it lies on.
+    const CapeLeans& leans() const { return m_shown; }
+    // How far, in texels, the top edge has been pushed down the back by the head tipping back over it.
+    float slide() const { return m_slide; }
 
-    // Where the springs head for this input, which is where the game's numbers settle, plus a fast turn's lift.
-    // 	urning is how fast the figure turns, in degrees a second.
-    static CapeAngles target(const CapeInput& input, const QVector3D& hingeSpeed, float turning);
-    // The shape it comes to rest in for this input: what cards, photos and reduced motion show.
+    // The shape it rests in for this input: what cards, photos and reduced motion show, and where it goes to sleep.
     static CapePoints rest(const CapeInput& input);
+    // Which way the cape would hang with nothing in its way, for shoulders moving at `velocity` and speeding up by
+    // `shove`, both in blocks in the frame the leans are measured in. `weight` is how hard it is pulled that way,
+    // 1 for gravity alone.
+    static CapeLean hang(const CapeInput& input, const QVector3D& velocity, const QVector3D& shove, float* weight = nullptr);
 
    private:
-    void tick(const CapeInput& input);
-    void shape(const CapeInput& input);
-
     struct Spring {
         float x = 0;
         float v = 0;
-        void step(float goal, float stiffness, float seconds);
-        bool still(float goal) const;
     };
-    Spring m_out;
-    Spring m_roll;
-    Spring m_yaw;
-    Spring m_hem;  // the hem's angle out, which trails the hinge's
-    QVector3D m_hinge;  // the hinge in the room, as of the last tick
+    void settle(const CapeInput& input);
+    bool sameAsSeen(const CapeInput& input) const;
+    void see(const CapeInput& input);
+
+    std::array<Spring, CapePanels> m_out;
+    std::array<Spring, CapePanels> m_side;
+    CapeLeans m_shown;
+    CapePoints m_points;
+    float m_slide = 0;
+    QVector3D m_hinge;     // the top of the back in the room, in blocks, as last read
+    QVector3D m_velocity;  // the shoulders' speed and how it is changing, smoothed, in blocks in the room
+    QVector3D m_shove;
     float m_turn = 0;
     float m_since = 0;  // seconds since the hinge was last read
     float m_owed = 0;
-    float m_bend = 0;
-    CapePoints m_points;
+    // What the cape went to sleep on. Asleep, it wakes when any of it changes.
+    CapeInput m_seen;
     bool m_asleep = false;
     bool m_started = false;
 };
 
-// Lays the board out from the hinge: the three angles, then each two-texel stretch down it turned out by its
-// own extra angle about the board's width. With `collide` every stretch is turned out further where it would
-// go through the torso or the legs, in front of the back, or under the floor.
-CapePoints layCape(const CapeInput& input, const CapeAngles& angles, const std::array<float, CapeRows - 1>& bends, bool collide);
-
-// The cape's mesh: the board one texel thick, inside, outside, both edges, the top and the hem.
+// The cape's mesh: each panel one texel thick, inside, outside, both edges, the top and the hem. `sewn` is the way
+// straight out of the back the top edge is sewn along; left out, the top edge turns with the first panel, as the
+// game's board does.
 constexpr int CapeVertices = ((CapeRows - 1) * 4 + 2) * 6;
-void buildCape(const CapePoints& points, std::vector<Vertex>& out);
+QVector3D capeSewn(const Rig& rig);
+void buildCape(const CapePoints& points, std::vector<Vertex>& out, const QVector3D& sewn = QVector3D());
 
 // An elytra wing as a mesh in its own joint space. Folded it is the flat board the game draws.
 // As it spreads it takes a shallow curve along its length and sweeps back toward the tip, like a wing.

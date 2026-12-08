@@ -348,8 +348,13 @@ class SkinView : public QQuickRhiItem {
     bool m_gameCape = false;
     mutable SkinKit::GameCape m_game;
     mutable SkinKit::CapePoints m_gamePoints;
+    mutable SkinKit::CapeFit m_capeFit;
+    mutable qint64 m_capeFitKey = -1;
+    mutable int m_capeFitLayers = -1;
     float m_owed = 0;
     SkinKit::CapeInput capeInput() const;
+    int capeLayers() const;
+    bool capeFitStale() const;
     float lowPitch() const;
     mutable SkinKit::Rig m_rig;
     float m_wings = 0;
