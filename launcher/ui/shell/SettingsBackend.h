@@ -18,6 +18,7 @@
 #include "portalsettings/UpdateProbe.h"
 
 class QQmlEngine;
+class QQuickItem;
 class QEvent;
 class QTimer;
 class Setting;
@@ -283,6 +284,9 @@ class Settings : public QObject {
     // order before they are built: { sections: { key: best score }, best, top: { label, sectionKey },
     // nearest: { label, sectionKey, section } } where nearest is only there when nothing answers.
     Q_INVOKABLE QVariantMap searchRank(const QVariantList& sections, const QString& query) const;
+    // Puts `item` just before `sibling` among their parent's children, which a Column lays out in
+    // that order: how the page puts its results best first. QML cannot ask an item this itself.
+    Q_INVOKABLE void placeBefore(QQuickItem* item, QQuickItem* sibling) const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

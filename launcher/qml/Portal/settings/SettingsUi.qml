@@ -58,6 +58,10 @@ QtObject {
     // The words that carry meaning, for marking them in the rows.
     readonly property var words: Settings.searchWords ? Settings.searchWords(settledQuery) : settledQuery.toLowerCase().split(/\s+/).filter(word => word.length > 0)
     readonly property bool searching: words.length > 0
+    // The words worth marking in the rows: one or two letters would light up half of every
+    // sentence, and marked text is laid out again as rich text, row by row.
+    readonly property var markWords: words.filter(word => word.length >= 3)
+    readonly property bool marking: markWords.length > 0
 
     // Every row of every section, ranked from their files (Settings.searchRank): the best
     // score in each section, the best of all, and the nearest thing when nothing answers.
@@ -95,7 +99,7 @@ QtObject {
         if (same)
             return
         for (let i = wanted.length - 2; i >= 0; i--)
-            wanted[i].stackBefore(wanted[i + 1])
+            Settings.placeBefore(wanted[i], wanted[i + 1])
     }
 
     // The keyboard walks the results in the order they are shown; the page answers these.

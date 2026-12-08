@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSettings>
@@ -1581,6 +1582,12 @@ QVariantMap Settings::searchRank(const QVariantList& sections, const QString& qu
     if (nearest)
         out.insert("nearest", QVariantMap{ { "label", nearest->row.label }, { "sectionKey", nearest->sectionKey }, { "section", nearest->section } });
     return out;
+}
+
+void Settings::placeBefore(QQuickItem* item, QQuickItem* sibling) const
+{
+    if (item && sibling && item != sibling && item->parentItem() && item->parentItem() == sibling->parentItem())
+        item->stackBefore(sibling);
 }
 
 QVariantList Settings::links() const

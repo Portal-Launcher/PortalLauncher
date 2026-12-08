@@ -318,8 +318,8 @@ FocusScope {
                     id: labelText
                     width: Math.min(implicitWidth, parent.width - (tail.width > 0 ? tail.width + 7 : 0))
                     anchors.verticalCenter: parent.verticalCenter
-                    text: SettingsUi.searching ? SettingsText.mark(row.label, SettingsUi.words, row.markColor, String(Theme.text)) : row.label
-                    textFormat: SettingsUi.searching ? Text.RichText : Text.PlainText
+                    text: SettingsUi.marking && row.shown ? SettingsText.mark(row.label, SettingsUi.markWords, row.markColor, String(Theme.text)) : row.label
+                    textFormat: SettingsUi.marking && row.shown ? Text.RichText : Text.PlainText
                     role: "strong"
                     wrapMode: row.labelWrap ? Text.WordWrap : Text.NoWrap
                     elide: row.labelWrap ? Text.ElideNone : Text.ElideMiddle
@@ -353,8 +353,8 @@ FocusScope {
             Label {
                 visible: row.description.length > 0
                 width: parent.width
-                text: SettingsUi.searching ? SettingsText.mark(row.description, SettingsUi.words, row.markColor, String(Theme.text)) : row.description
-                textFormat: SettingsUi.searching ? Text.RichText : Text.PlainText
+                text: SettingsUi.marking && row.shown ? SettingsText.mark(row.description, SettingsUi.markWords, row.markColor, String(Theme.text)) : row.description
+                textFormat: SettingsUi.marking && row.shown ? Text.RichText : Text.PlainText
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap

@@ -139,6 +139,13 @@ FocusScope {
     property var order: sections.map((s, i) => i)
     // Where the page was before a search began, to go back to when it is cleared.
     property real scrollBeforeSearch: 0
+    // Set while the page grows back after a search, so the place it was at is kept as it does.
+    property real restoring: -1
+    Timer {
+        id: restoreDone
+        interval: 400
+        onTriggered: page.restoring = -1
+    }
 
     function arrangeSections() {
         const natural = sections.map((s, i) => i)
@@ -189,12 +196,15 @@ FocusScope {
         function onSearchingChanged() {
             if (SettingsUi.searching)
                 return
-            // Back to the page as it was before the search, where it was.
+            // Back to the page as it was before the search, where it was. The rows come back in
+            // the same moment, but the column measures itself only before the next frame, so the
+            // place is set now, before it is long enough to hold it, and once more after.
             page.arrangeSections()
-            Qt.callLater(() => {
-                scroller.contentY = Math.max(0, Math.min(page.scrollBeforeSearch, scroller.contentHeight - scroller.height))
-                page.updateCurrent()
-            })
+            jump.stop()
+            jumpAnim.stop()
+            scroller.contentY = page.scrollBeforeSearch
+            page.restoring = page.scrollBeforeSearch
+            restoreDone.restart()
         }
         function onStepResult(from, step) {
             const rows = page.resultRows()
@@ -662,7 +672,11 @@ FocusScope {
             page.updateCurrent()
             page.cull()
         }
-        onContentHeightChanged: page.updateCurrent()
+        onContentHeightChanged: {
+            if (page.restoring >= 0)
+                contentY = Math.max(0, Math.min(page.restoring, contentHeight - height))
+            page.updateCurrent()
+        }
 
         SmoothWheel {
             id: wheel
