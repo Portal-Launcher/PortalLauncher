@@ -75,10 +75,36 @@ Item {
     // Dark in both looks, like every cover.
     readonly property color ground: Theme.mix(Theme.obsidian, ink, 0.16)
 
-    // Which land is this instance's comes from its id, so it keeps it for good. The
-    // ground comes from its icon, so two that drew the same land still differ.
+    // Which land is this instance's comes from its id, so it keeps it. The ground
+    // comes from its icon. Twelve lands among many instances means two neighbours
+    // will sometimes draw the same one, so a view says who stands `beside` this one
+    // (to its left, above it) and the land steps aside when a neighbour has it.
+    property var beside: []
     readonly property var worlds: ["meadow", "grove", "taiga", "mesa", "lagoon", "mushrooms", "ember", "end", "gloom", "village", "swamp", "peaks"]
-    readonly property string world: instance ? worlds[Math.abs(Theme.hash(instance.instanceId)) % worlds.length] : ""
+
+    function drawn(inst) {
+        return inst ? Math.abs(Theme.hash(inst.instanceId)) % worlds.length : -1
+    }
+
+    readonly property int worldIndex: {
+        if (!instance)
+            return -1
+        const mine = drawn(instance)
+        const taken = []
+        for (const other of beside) {
+            if (other && other !== instance && String(other.cover).length === 0)
+                taken.push(drawn(other))
+        }
+        for (const step of [0, 5, 7, 2]) {
+            const tried = (mine + step) % worlds.length
+            if (taken.indexOf(tried) < 0)
+                return tried
+        }
+        return mine
+    }
+    readonly property string world: worldIndex >= 0 ? worlds[worldIndex] : ""
+    // Half of them are seen from the other corner, which makes twelve lands into twenty-four views.
+    readonly property bool turned: instance ? Math.abs(Theme.hash(instance.instanceId + "/corner")) % 2 === 1 : false
 
     Component {
         id: own
@@ -110,16 +136,17 @@ Item {
                     id: land
 
                     // On a card the land fills the box and runs off its foot. On a strip it stands
-                    // at the right, taller than the strip, so its top and its hanging rock are cut
-                    // by the strip's edges and the name has the left to itself.
-                    readonly property real tall: face.wide ? face.height * (face.roomy ? 1.3 : 1.55) : Math.max(face.height, face.width * 9 / 16)
+                    // at the right and the name has the left to itself: whole where there is room
+                    // to spare, and on a low banner taller than the strip, cut by its edges.
+                    readonly property real tall: face.wide ? face.height * (face.roomy ? 1.1 : 1.5) : Math.max(face.height, face.width * 9 / 16)
 
                     width: Math.round(tall * 16 / 9)
                     height: Math.round(tall)
-                    x: face.wide ? Math.round(face.width - width * 0.9)
+                    x: face.wide ? Math.round(face.width - width * (face.roomy ? 0.97 : 0.9))
                         : Math.round((face.width - width) / 2 + (face.placed ? face.width * 0.16 : 0))
-                    y: face.wide ? Math.round((face.height - height) * 0.42) : 0
+                    y: face.wide ? (face.roomy ? Math.round(face.height * 0.04) : Math.round((face.height - height) * 0.42)) : 0
                     scale: art.zoom
+                    mirror: art.turned
                     opacity: face.show
                     source: art.world.length > 0 ? Qt.resolvedUrl("worlds/" + art.world + ".png") : ""
                     sourceSize: face.wide || art.decodeSize.width > 768 ? Qt.size(1152, 648)

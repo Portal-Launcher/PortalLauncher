@@ -838,6 +838,7 @@ Item {
                         width: page.cardWidth
                         // The token is what says this row now holds other cards.
                         instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
+                        beside: { cardItem.token; return [lib.cardAt(cardItem.index, index - 1), lib.cardAt(cardItem.index - 1, index)] }
                         selected: instance !== null && page.selected === instance
                         picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
                         picking: page.picking
