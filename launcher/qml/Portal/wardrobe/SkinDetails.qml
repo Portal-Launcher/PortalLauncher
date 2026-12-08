@@ -48,7 +48,8 @@ Item {
                 "player": qsTr("From a player"),
                 "url": qsTr("From a link"),
                 "editor": qsTr("Made in the editor"),
-                "copy": qsTr("A copy")
+                "copy": qsTr("A copy"),
+                "history": qsTr("From your skin history")
             })[skin.origin] || ""
             const when = skin.worn > 0 ? qsTr("Worn %1").arg(Format.ago(skin.worn)) : qsTr("Added %1").arg(Format.ago(skin.added))
             return from.length > 0 ? from + "  /  " + when : when

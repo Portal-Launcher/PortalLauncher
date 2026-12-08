@@ -9,6 +9,7 @@
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -21,6 +22,7 @@
 #include "BuildConfig.h"
 #include "FileSystem.h"
 #include "ShellApp.h"
+#include "WardrobeHistory.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/Parsers.h"
 #include "minecraft/skins/SkinList.h"
@@ -92,6 +94,7 @@ WardrobeBackend::WardrobeBackend(App* app, QObject* parent) : QObject(parent), m
     m_store = new Wardrobe::OutfitStore(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe.json"), this);
     m_notes = new Wardrobe::SkinNotes(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-notes.json"), this);
     connect(m_notes, &Wardrobe::SkinNotes::changed, this, [this] { scheduleRefresh(); });
+    m_history = new WardrobeHistory(FS::PathCombine(APPLICATION->dataRoot(), "portal-skin-history"), this);
     m_skinsDir = QDir(APPLICATION->dataRoot()).absoluteFilePath(APPLICATION->settings()->get("SkinsDir").toString());
     m_blank = MinecraftAccount::createBlankMSA();
     m_current = QVariantMap{ { "skinId", QString() }, { "file", QUrl() }, { "slim", false }, { "capeId", QString() } };
@@ -236,6 +239,8 @@ void WardrobeBackend::bindAccount()
 
     emit accountChanged();
     refreshAll();
+    bindHistory();
+    recordWorn(QStringLiteral("account"));
 }
 
 void WardrobeBackend::skinsRead(int serial, const QString& dir, const SkinList::Listing& listing)
@@ -264,6 +269,9 @@ void WardrobeBackend::accountTouched()
     importAccountSkin();
     scheduleRefresh();
     refreshLoading();
+    // A sign-in or a refresh brings the account's skin with it: that is a sighting.
+    bindHistory();
+    recordWorn(QStringLiteral("account"));
 }
 
 // The list brings the account's skin into the folder when it is not there, but only when asked.
@@ -367,6 +375,8 @@ void WardrobeBackend::refreshSkins()
     if (next != m_skins) {
         m_skins = next;
         emit skinsChanged();
+        if (m_historyShown)
+            refreshShelfDigests();
     }
 }
 
@@ -631,7 +641,8 @@ QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bo
     refreshOutfits();
     refreshCurrent();
     const QVariant skin = skinById(name);
-    emit skinAdded(skin);
+    if (!m_keepQuiet)
+        emit skinAdded(skin);
     return skin;
 }
 
@@ -1782,6 +1793,13 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
     }
     m_notes->markWorn(job.skinId, QDateTime::currentMSecsSinceEpoch());
     setApplying(false);
+    // What was sent is what the account wears now, whether or not its profile has been asked again yet.
+    {
+        QFile sent(pathOf(job.skinId));
+        const SkinModel* model = m_list->skin(job.skinId);
+        if (sent.open(QIODevice::ReadOnly))
+            m_history->sawWorn(sent.readAll(), model ? model->getURL() : QString(), job.slim, job.capeId, QStringLiteral("wore"));
+    }
     if (m_pendingAccountUpdate) {
         m_pendingAccountUpdate = false;
         importAccountSkin();
@@ -1794,6 +1812,173 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
         const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
         note(QStringLiteral("success"), tr("Wearing %1").arg(outfit ? outfit->name : job.skinId), tr("Put on for %1.").arg(instanceName(job.forInstance)));
     }
+}
+
+// ---- the skins the account has worn
+
+QObject* WardrobeBackend::history() const
+{
+    return m_history;
+}
+
+void WardrobeBackend::bindHistory()
+{
+    QString state = QStringLiteral("ready");
+    if (!m_hasAccount)
+        state = QStringLiteral("none");
+    else if (m_account->accountType() == AccountType::Offline)
+        state = QStringLiteral("offline");
+    else if (!signedIn())
+        state = QStringLiteral("signedOut");
+    const auto& profile = m_account->accountData()->minecraftProfile;
+    m_history->setAccount(state, state == QLatin1String("ready") ? profile.id : QString(), profile.name);
+}
+
+void WardrobeBackend::recordWorn(const QString& how)
+{
+    if (!signedIn() || !m_hasAccount)
+        return;
+    // A scripted run sends nothing, so what it pretends the account wears is what is seen.
+    if (!m_pretendWorn.isEmpty()) {
+        QFile file(pathOf(m_pretendWorn.value("skinId").toString()));
+        if (file.open(QIODevice::ReadOnly))
+            m_history->sawWorn(file.readAll(), QString(), m_pretendWorn.value("slim").toBool(), m_pretendWorn.value("capeId").toString(), how);
+        return;
+    }
+    const auto& profile = m_account->accountData()->minecraftProfile;
+    if (profile.skin.data.isEmpty())
+        return;
+    m_history->sawWorn(profile.skin.data, profile.skin.url, isSlim(profile.skin.variant), profile.currentCape, how);
+}
+
+void WardrobeBackend::historyShown(bool shown)
+{
+    m_historyShown = shown;
+    if (!shown)
+        return;
+    recordWorn(QStringLiteral("wardrobe"));
+    refreshShelfDigests();
+}
+
+// Which saved skin has which picture, worked out off the GUI thread: a big shelf is a lot of pictures to decode.
+void WardrobeBackend::refreshShelfDigests()
+{
+    QList<QPair<QString, QString>> skins;
+    for (const QVariant& skin : std::as_const(m_skins)) {
+        const QString id = skin.toMap().value("skinId").toString();
+        skins.append({ id, pathOf(id) });
+    }
+    const int serial = ++m_shelfSerial;
+    QPointer<WardrobeBackend> self(this);
+    (void)QtConcurrent::run([self, serial, skins] {
+        QHash<QString, QString> byDigest;
+        for (const auto& [id, path] : skins) {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly) || file.size() > Wardrobe::MaxSkinBytes)
+                continue;
+            const QString digest = Wardrobe::pictureDigest(file.readAll());
+            if (!digest.isEmpty() && !byDigest.contains(digest))
+                byDigest.insert(digest, id);
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, serial, byDigest] {
+                if (self && serial == self->m_shelfSerial)
+                    self->m_history->setShelf(byDigest);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+QString WardrobeBackend::savedWithPicture(const QString& digest) const
+{
+    for (const QVariant& skin : m_skins) {
+        const QString id = skin.toMap().value("skinId").toString();
+        if (digestOf(pathOf(id)) == digest)
+            return id;
+    }
+    return {};
+}
+
+QVariant WardrobeBackend::keepFromHistory(const QString& key)
+{
+    const QVariantMap entry = m_history->entry(key).toMap();
+    if (entry.isEmpty())
+        return none();
+    const QString have = savedWithPicture(key);
+    if (!have.isEmpty())
+        return skinById(have);
+    const QByteArray png = m_history->picture(key);
+    if (png.isEmpty()) {
+        note(QStringLiteral("error"), tr("That skin could not be kept"), tr("Its picture is missing from the history folder."));
+        return none();
+    }
+    QString wanted = entry.value("name").toString().trimmed();
+    if (wanted.isEmpty() || !Wardrobe::nameProblem(wanted).isEmpty()) {
+        const qint64 seen = static_cast<qint64>(entry.value("lastSeen").toDouble());
+        wanted = seen > 0 ? tr("Worn %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(seen).date(), QStringLiteral("d MMM yyyy")))
+                          : tr("Worn before");
+    }
+    const QString capeId = entry.value("capeId").toString();
+    QString problem;
+    // The history stays in front; the page offers the way to the shelf in its own words.
+    const bool quiet = std::exchange(m_keepQuiet, true);
+    const QVariant skin = keep(
+        wanted,
+        [&png](const QString& target) {
+            QFile out(target);
+            return out.open(QIODevice::WriteOnly) && out.write(png) == png.size();
+        },
+        entry.value("slim").toBool(), capeOwned(capeId) ? capeId : QString(), QString(), QStringLiteral("history"), &problem);
+    m_keepQuiet = quiet;
+    if (isNone(skin))
+        note(QStringLiteral("error"), tr("That skin could not be kept"), problem);
+    else if (m_historyShown)
+        refreshShelfDigests();
+    return skin;
+}
+
+void WardrobeBackend::wearFromHistory(const QString& key)
+{
+    if (m_applying)
+        return;
+    const QVariantMap entry = m_history->entry(key).toMap();
+    if (entry.isEmpty())
+        return;
+    const QVariant skin = keepFromHistory(key);
+    if (isNone(skin))
+        return;
+    // The cape it was worn with goes back on if the account still owns it; otherwise the one on now stays.
+    const QString was = entry.value("capeId").toString();
+    const QString cape = capeOwned(was) ? was : m_current.value("capeId").toString();
+    startWear(skin.toMap().value("skinId").toString(), entry.value("slim").toBool(), cape, QString());
+}
+
+void WardrobeBackend::scanForHistory()
+{
+    QString roaming = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+#ifdef Q_OS_WIN
+    roaming = QDir::fromNativeSeparators(qEnvironmentVariable("APPDATA"));
+#endif
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
+        roaming = m_importRoot;
+#endif
+    QList<WardrobeHistory::OwnSkin> own;
+    for (const QVariant& value : std::as_const(m_skins)) {
+        const QVariantMap skin = value.toMap();
+        const QString id = skin.value("skinId").toString();
+        // Skins that came from the history are in it already.
+        if (skin.value("origin").toString() == QLatin1String("history"))
+            continue;
+        own.append({ pathOf(id), id, skin.value("slim").toBool(), skin.value("origin").toString() == QLatin1String("account"),
+                     static_cast<qint64>(skin.value("added").toDouble()) });
+    }
+    int microsoft = 0;
+    AccountList* accounts = APPLICATION->accounts();
+    for (int i = 0; i < accounts->count(); i++)
+        microsoft += accounts->at(i)->accountType() == AccountType::MSA ? 1 : 0;
+    m_history->scan(roaming, m_skinsDir, own, microsoft == 1);
 }
 
 #ifdef LAUNCHER_UI_DRIVER
@@ -1814,6 +1999,18 @@ QVariant WardrobeBackend::lab(const QVariantMap& command)
         m_forceSignedIn = on ? 1 : 0;
         emit accountChanged();
         refreshAll();
+        bindHistory();
+        recordWorn(QStringLiteral("account"));
+    } else if (op == QLatin1String("history")) {
+        return m_history->labState();
+    } else if (op == QLatin1String("historyScan")) {
+        scanForHistory();
+    } else if (op == QLatin1String("useAccount")) {
+        // Another of the fixture's accounts becomes the one the Wardrobe dresses, as picking it in the account menu would.
+        AccountList* accounts = APPLICATION->accounts();
+        const int at = command.value("index").toInt();
+        if (at >= 0 && at < accounts->count())
+            accounts->setDefaultAccount(accounts->at(at));
     } else if (op == QLatin1String("loading")) {
         m_forceLoading = on ? 1 : 0;
         refreshLoading();

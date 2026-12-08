@@ -1529,6 +1529,11 @@ SET(LAUNCHER_SOURCES
     store/StoreTakeIn.h
     store/StoreKeeper.cpp
     store/StoreKeeper.h
+    # The skins an account has worn
+    wardrobe/SkinHistory.cpp
+    wardrobe/SkinHistory.h
+    ui/shell/WardrobeHistory.cpp
+    ui/shell/WardrobeHistory.h
 )
 
 if (APPLE)
