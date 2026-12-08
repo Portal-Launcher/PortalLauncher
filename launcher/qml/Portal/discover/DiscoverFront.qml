@@ -81,7 +81,8 @@ ListView {
 
     ScrollBar.vertical: ScrollBar {}
 
-    // Featured modpacks
+    // Featured modpacks. The heading says only Featured: the tab above already says Modpacks,
+    // and sections on this page are named like Home's, not in the page title's face.
     header: Item {
         width: front.usable
         height: front.hasFeatured && Discover.frontState !== "error" ? 34 + 12 + front.featureHeight + 30 : 0
@@ -93,9 +94,8 @@ ListView {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Featured modpacks")
-                role: "display"
-                font.pixelSize: 26
+                text: qsTr("Featured")
+                role: "heading"
             }
             Row {
                 anchors.right: parent.right
@@ -202,8 +202,7 @@ ListView {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - more.width - 16)
                 text: shelf.section ? shelf.section.title : ""
-                role: "display"
-                font.pixelSize: 24
+                role: "heading"
             }
             Label {
                 anchors.left: shelfTitle.right

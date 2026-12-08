@@ -560,8 +560,9 @@ Item {
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
             visible: Library.count > 0
-            text: Library.loaded ? Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) + "  /  " + qsTr("%1 h played").arg(Format.hours(Library.totalPlaytime))
-                                 : page.loadingText
+            // The count only. Hours summed over every instance were a figure to look at, not to
+            // act on; playtime is read per instance and on Home's week.
+            text: Library.loaded ? Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) : page.loadingText
             role: "meta"
             color: Theme.textDim
         }
@@ -599,7 +600,7 @@ Item {
                         onTriggered: page.createRequested("import")
                     }
                     MenuItem {
-                        text: qsTr("Bring in from another launcher")
+                        text: qsTr("Import from another launcher")
                         iconName: "arrow-right-left"
                         onTriggered: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
                     }
@@ -1285,7 +1286,7 @@ Item {
         visible: page.empty
         scene: Qt.resolvedUrl("scene-empty.png")
         title: qsTr("Your library is empty")
-        detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds. Make one, or bring over what you already have.")
+        detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 
         Button {
             variant: "primary"
@@ -1295,7 +1296,7 @@ Item {
         }
         Button {
             iconName: "arrow-right-left"
-            text: qsTr("Bring in from another launcher")
+            text: qsTr("Import from another launcher")
             onClicked: App.pages.indexOf("onboarding") >= 0 ? Setup.begin("import") : page.createRequested("launchers")
         }
     }

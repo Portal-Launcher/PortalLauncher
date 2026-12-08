@@ -61,7 +61,7 @@ Dialog {
     subtitle: view === "pick" ? qsTr("Friends get the same Minecraft version, mods and settings, and your changes after that.")
             : view === "review" ? qsTr("Friends get this instance, and every update you push later. It works for friends on the Modrinth App too.")
             : view === "upload" ? qsTr("Sending the list of mods, and the files that are not on Modrinth.")
-            : view === "invite" ? qsTr("It is shared. Now bring people in: send the link, or invite friends directly.")
+            : view === "invite" ? qsTr("Shared. Send the link, or invite friends from here.")
             : view === "stop" ? qsTr("This cannot be undone. Sharing it again later means uploading it as a new pack and inviting everyone again.")
             : !pack ? ""
             : !pack.membersKnown ? (pack.lastPush > 0 ? qsTr("Version %1, pushed %2.").arg(pack.version).arg(Social.ago(pack.lastPush)) : qsTr("Version %1.").arg(pack.version))

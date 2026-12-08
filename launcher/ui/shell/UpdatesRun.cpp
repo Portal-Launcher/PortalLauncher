@@ -803,18 +803,18 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
     const QString site = m_items.isEmpty() ? QString() : QString();
     Q_UNUSED(site)
     if (problem == QLatin1String("offline")) {
-        *fix = tr("Check the connection, then retry.");
-        *fixLabel = tr("Retry");
+        *fix = tr("Check the connection, then try again.");
+        *fixLabel = tr("Try again");
         return tr("No connection");
     }
     if (problem == QLatin1String("rateLimited")) {
         *fix = tr("It tries again by itself in a moment.");
-        *fixLabel = tr("Retry now");
+        *fixLabel = tr("Try again now");
         return tr("The site asked Portal to slow down");
     }
     if (problem == QLatin1String("server")) {
         *fix = tr("It usually clears up within minutes.");
-        *fixLabel = tr("Retry");
+        *fixLabel = tr("Try again");
         return tr("The site is having trouble");
     }
     if (problem == QLatin1String("hashMismatch")) {
@@ -823,13 +823,13 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("The file arrived damaged");
     }
     if (problem == QLatin1String("diskFull")) {
-        *fix = tr("Free some space on this disk, then retry.");
-        *fixLabel = tr("Retry");
+        *fix = tr("Free some space on this disk, then try again.");
+        *fixLabel = tr("Try again");
         return tr("The disk is full");
     }
     if (problem == QLatin1String("inUse")) {
-        *fix = tr("Close what has it open, usually the game, then retry.");
-        *fixLabel = tr("Retry");
+        *fix = tr("Close what has it open, usually the game, then try again.");
+        *fixLabel = tr("Try again");
         return tr("Another program has the old file open");
     }
     if (problem == QLatin1String("withdrawn")) {
@@ -843,8 +843,8 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("Its author only allows downloads in a browser");
     }
     if (problem == QLatin1String("noPermission")) {
-        *fix = tr("Check who may write to the mods folder, then retry.");
-        *fixLabel = tr("Retry");
+        *fix = tr("Check who may write to the mods folder, then try again.");
+        *fixLabel = tr("Try again");
         return tr("Portal may not write to the mods folder");
     }
     if (problem == QLatin1String("missing")) {
@@ -852,8 +852,8 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         *fixLabel = tr("Look again");
         return tr("The old file is gone from the folder");
     }
-    *fix = tr("Nothing was changed. Retry.");
-    *fixLabel = tr("Retry");
+    *fix = tr("Nothing was changed. Try again.");
+    *fixLabel = tr("Try again");
     return tr("It could not be put in place");
 }
 

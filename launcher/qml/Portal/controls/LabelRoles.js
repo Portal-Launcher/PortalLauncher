@@ -11,6 +11,9 @@ var roles = {
     "strong": { face: 0, size: 13, weight: 500, caps: false, spacing: 0 },
     "small": { face: 0, size: 12, weight: 400, caps: false, spacing: 0 },
     "caption": { face: 0, size: 11, weight: 500, caps: false, spacing: 0.1 },
+    // The name over a group of rows or choices ("Pinned", "Loader"). Sentence case on
+    // purpose: a small capitalised line over things reads as decoration, not a name.
+    "group": { face: 0, size: 12, weight: 500, caps: false, spacing: 0 },
     "meta": { face: 2, size: 10, weight: 500, caps: true, spacing: 0.7 },
     "body": { face: 0, size: 13, weight: 400, caps: false, spacing: 0 }
 }

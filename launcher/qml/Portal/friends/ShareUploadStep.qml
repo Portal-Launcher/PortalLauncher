@@ -125,7 +125,7 @@ Item {
             }
             Label {
                 width: parent.width
-                text: qsTr("Nothing is shared yet. Retry sends the files again.")
+                text: qsTr("Nothing is shared yet. Try again sends the files again.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
@@ -141,7 +141,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             variant: "primary"
             iconName: "rotate-cw"
-            text: qsTr("Retry")
+            text: qsTr("Try again")
             onClicked: Sharing.retry()
         }
     }

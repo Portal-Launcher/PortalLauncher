@@ -235,7 +235,7 @@ Item {
                     iconName: "bell"
                     tip: qsTr("Notifications")
                     showTip: !notificationsPopover.showing
-                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("You're all caught up")
+                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("Nothing waiting")
                     onClicked: notificationsPopover.toggle()
 
                     // Only there when something is waiting.

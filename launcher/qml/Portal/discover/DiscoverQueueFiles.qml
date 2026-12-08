@@ -102,7 +102,7 @@ Item {
                 visible: files.job !== null && files.job.failedFiles > 0 && !files.live
                 size: "sm"
                 iconName: "rotate-ccw"
-                text: qsTr("Retry what failed")
+                text: qsTr("Try the failed ones again")
                 onClicked: Updates.retryFailed(files.job)
             }
         }

@@ -201,7 +201,6 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         color: Theme.sunken
-        visible: list.visible
     }
 
     ListView {
@@ -319,17 +318,36 @@ FocusScope {
         }
     }
 
-    EmptyState {
-        anchors.fill: parent
-        anchors.topMargin: tab.host.fullInset + tab.barHeight
+    // With no lines the console says so itself, in its own type, on the line the first one
+    // would take. An old file that is empty is not told to start the game.
+    Item {
+        objectName: "noLog"
         visible: tab.log.lines.count === 0
-        iconName: "scroll-text"
-        title: tab.log.selectedLog.length > 0 ? qsTr("This log is empty or could not be read") : tab.log.live ? qsTr("Waiting for the game to say something") : qsTr("Nothing logged yet")
-        detail: qsTr("Launch the game and its output shows up here as it happens. If it crashes, this is where you find out why.")
+        anchors.fill: parent
+        anchors.topMargin: tab.host.fullInset + tab.barHeight + 8
 
+        Text {
+            id: quietLine
+            x: tab.host.gutter
+            y: 1
+            width: Math.max(0, parent.width - tab.host.gutter * 2)
+            text: tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read.")
+                : tab.log.live ? qsTr("Waiting for the game's first line.")
+                : qsTr("Nothing logged yet. The game writes here once it starts.")
+            textFormat: Text.PlainText
+            font.family: Theme.fontMono
+            font.pixelSize: 12
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
         Button {
+            x: tab.host.gutter
+            y: quietLine.y + quietLine.height + 14
             visible: !tab.log.live && tab.log.selectedLog.length === 0
-            variant: "primary"
+            size: "sm"
             iconName: "play"
             text: qsTr("Play")
             onClicked: Library.launch(tab.inst)

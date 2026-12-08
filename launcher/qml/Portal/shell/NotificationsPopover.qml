@@ -185,7 +185,7 @@ Popover {
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 28
-            text: qsTr("You're all caught up")
+            text: qsTr("Nothing waiting")
             role: "strong"
         }
         Label {

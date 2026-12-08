@@ -50,7 +50,7 @@ FocusScope {
             return ""
         if (pending.kind === "sync") {
             const n = (pending.added || 0) + (pending.updated || 0) + (pending.removed || 0)
-            return qsTr("%1 changed %2 since you played. Play brings them in first, about %3.")
+            return qsTr("%1 changed %2 since you played. Play downloads them first, about %3.")
                 .arg(pending.by).arg(Format.count(n, qsTr("1 mod"), qsTr("%1 mods"))).arg(megabytes(pending.bytes))
         }
         return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
@@ -97,7 +97,7 @@ FocusScope {
     }
 
     Accessible.role: Accessible.Grouping
-    Accessible.name: qsTr("Jump back in: %1").arg(name)
+    Accessible.name: qsTr("Last played: %1").arg(name)
 
     // The right-click menu, for the keyboard.
     Keys.onPressed: event => {

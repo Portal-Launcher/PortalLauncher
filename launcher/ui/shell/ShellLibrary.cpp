@@ -1020,7 +1020,7 @@ void Library::create(const QVariantMap& spec)
         } else if (!file.isEmpty() && QFileInfo::exists(file)) {
             source = QUrl::fromLocalFile(file);
         } else {
-            emit createFailed(file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can make an instance from.") : tr("The file could not be found."));
+            emit createFailed(file.contains(QStringLiteral("://")) ? tr("That link is not a pack Portal can create an instance from.") : tr("The file could not be found."));
             return;
         }
         // Only one install at a time can have its questions answered in the window.
@@ -1084,7 +1084,7 @@ void Library::create(const QVariantMap& spec)
             applyAfterCreate(item);
             emit created(item);
         } else {
-            emit createFailed(tr("The instance was made but could not be found in the library."));
+            emit createFailed(tr("The instance was created but could not be found in the library."));
         }
     });
     connect(staged, &Task::failed, this, [this](const QString& reason) {
@@ -1117,7 +1117,7 @@ void Library::create(const QVariantMap& spec)
     if (Activity* activity = Activity::current()) {
         const QString title = from == QLatin1String("instance") ? tr("Copying into %1").arg(name)
                               : from == QLatin1String("file")   ? tr("Importing %1").arg(name)
-                                                                : tr("Making %1").arg(name);
+                                                                : tr("Creating %1").arg(name);
         QPointer<Library> self(this);
         Activity::Hooks hooks;
         hooks.retry = [self, spec] {

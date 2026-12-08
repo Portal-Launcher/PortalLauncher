@@ -464,7 +464,7 @@ void OnboardingImport::next()
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
     if (Activity* activity = Activity::current())
-        activity->track(staged, QStringLiteral("create"), tr("Bringing in %1").arg(item->name()));
+        activity->track(staged, QStringLiteral("create"), tr("Importing %1").arg(item->name()));
     staged->start();
 }
 

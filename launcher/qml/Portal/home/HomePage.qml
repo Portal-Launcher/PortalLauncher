@@ -578,20 +578,14 @@ FocusScope {
 
                             Icon {
                                 name: "circle-check"
-                                size: 18
+                                size: 16
                                 color: Theme.positive
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
-                                text: qsTr("All caught up")
-                                role: "title"
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Label {
-                                visible: page.leftWidth >= 400
-                                text: qsTr("No updates, invites or problems waiting.")
-                                role: "small"
-                                color: Theme.textDim
+                                text: page.leftWidth >= 400 ? qsTr("Nothing waiting: no updates, invites or problems.") : qsTr("Nothing waiting")
+                                role: "strong"
+                                color: Theme.textMuted
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }

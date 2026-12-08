@@ -88,7 +88,7 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
     m_downloadsTimer.setInterval(1500);
     connect(&m_downloadsTimer, &QTimer::timeout, this, &Discover::checkDownloads);
 
-    // The Retry button of a failure's message.
+    // The Try again button of a failure's message.
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (!key.startsWith(QLatin1String("discover.retry:")))
             return;

@@ -136,7 +136,7 @@ Dialog {
         Label {
             visible: dialog.asked && !dialog.looking && dialog.culpritOffer.to === undefined && dialog.culprit !== null
             width: parent.width
-            text: dialog.culprit && dialog.culprit.source.length === 0 ? qsTr("%1 did not come from Modrinth or CurseForge, so there is nowhere to look for a newer version.").arg(dialog.culprit.name)
+            text: dialog.culprit && dialog.culprit.source.length === 0 ? qsTr("%1 did not come from Modrinth or CurseForge, so there is nowhere to check for a newer version.").arg(dialog.culprit.name)
                                                                        : qsTr("No newer version of %1 is out yet. Keeping it off is the safe choice until there is.").arg(dialog.hunt ? dialog.hunt.culprit : "")
             role: "small"
             color: Theme.textMuted
@@ -158,7 +158,7 @@ Dialog {
             iconName: "arrow-up"
             busy: dialog.looking
             // A newer version that is known is taken as one run; otherwise the sites are asked now.
-            text: dialog.culpritOffer.to !== undefined ? qsTr("Update to %1").arg(dialog.culpritOffer.to) : dialog.looking ? qsTr("Looking for a newer version") : qsTr("Look for an update")
+            text: dialog.culpritOffer.to !== undefined ? qsTr("Update to %1").arg(dialog.culpritOffer.to) : dialog.looking ? qsTr("Looking for a newer version") : qsTr("Check for an update")
             onClicked: {
                 if (dialog.culpritOffer.to !== undefined) {
                     dialog.health.content.updateNow(dialog.culprit)

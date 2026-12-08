@@ -77,21 +77,34 @@ Dialog {
     }
 
     // The instance it is about, for when the press came from somewhere that does not name it.
+    // A name, so it is set as one: in its own case, and cut at the dialog's edge rather than past it.
     Row {
         visible: dialog.question !== null && dialog.question.instanceName !== undefined && dialog.question.instanceName.length > 0
+        width: parent.width
         spacing: 8
 
         Icon {
+            id: askIcon
             anchors.verticalCenter: parent.verticalCenter
             name: dialog.question && dialog.question.blocked ? "circle-alert" : dialog.question && dialog.question.what === "stopGame" ? "square" : "play"
-            size: 13
+            size: 14
             color: dialog.question && dialog.question.blocked ? Theme.danger : dialog.question && dialog.question.what === "stopGame" ? Theme.warning : Theme.accentText
         }
         Label {
+            id: askName
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, parent.width - askIcon.width - 8)
             text: dialog.question ? dialog.question.instanceName : ""
-            role: "meta"
+            role: "strong"
             color: Theme.textMuted
+
+            HoverHandler {
+                id: askNameHover
+            }
+            Tip {
+                text: askName.truncated ? askName.text : ""
+                shown: askNameHover.hovered
+            }
         }
     }
 

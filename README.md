@@ -15,12 +15,12 @@
 
 ## Why does this exist?
 
-Prism Launcher is a great launcher, but playing the same modpack with friends still means sending zips around, or everyone updating by hand and hoping the versions match. Modrinth built an official Shared Instances service for the Modrinth App; Portal brings that same service to a Prism-style launcher, along with a friends panel and the quality-of-life features that make shared packs actually pleasant to run. Packs shared from Portal work with the Modrinth App and vice versa, because it is the same service underneath.
+Prism Launcher is a great launcher, but playing the same modpack with friends still means sending zips around, or everyone updating by hand and hoping the versions match. Modrinth built an official Shared Instances service for the Modrinth App; Portal brings that same service to a Prism-style launcher, along with a friends panel and the tools that make a shared pack easy to keep running. Packs shared from Portal work with the Modrinth App and vice versa, because it is the same service underneath.
 
 ## Differences from Prism Launcher
 
 - **Modrinth Shared Instances, built in.** Share any instance from its Sharing page and push updates as you change it. Friends' copies sync automatically before they play: mods, configs, the pack icon, and Minecraft/loader version bumps. Hosts get an unpushed-changes warning, members see a changelog of what changed before they play, and pack owners can mark mods as optional so friends can turn those off without breaking sync.
-- **Invites that feel modern.** Invite people with a `modrinth.com/share` link or directly by Modrinth username. Join from a link (File > Join Shared Pack, or paste it into Add Instance > Import), or accept pending invites right in the launcher.
+- **Invites by link or by name.** Invite people with a `modrinth.com/share` link or directly by Modrinth username. Join from a link (File > Join Shared Pack, or paste it into Add Instance > Import), or accept pending invites right in the launcher.
 - **A friends panel.** See which of your Modrinth friends are online and what they are playing, send and accept friend requests and pack invites, and join what a friend is playing in one click.
 - **Discord Rich Presence.** People on Discord can see which pack you are playing while the game runs.
 - **A real mod page when browsing.** Downloading mods shows galleries, download counts, versions, and changelogs for both Modrinth and CurseForge, not just a text blurb, plus a filter to hide versions that do not fit your instance.
@@ -30,7 +30,7 @@ Prism Launcher is a great launcher, but playing the same modpack with friends st
 - **Each mod stored once, however many instances use it.** Installing a mod a second instance already has links the same file instead of downloading or copying it, and Help > Reclaim Disk Space does the same for everything you already have: it tells you how much it would free before it touches anything.
 - **Mod groups.** File the mods of a big pack under names like Performance or Optional from the Mods page, then filter the list by group.
 - **Your library, your order.** Drag instances around to arrange them exactly how you like, move packs between groups from the right-click menu, and filter everything with the search bar (Ctrl+F).
-- **Small things that add up.** A Servers page with live ping, MOTD and player counts, a duplicate mod finder, a Play button that turns into Stop while the game runs, a resume button that jumps back into the instance you last played, CurseForge modpack import from share codes, already-downloaded mods reused across instances instead of redownloading, and shared/joined badges on instance cards.
+- **Smaller things.** A Servers page with live ping, MOTD and player counts, a duplicate mod finder, a Play button that turns into Stop while the game runs, a resume button that jumps back into the instance you last played, CurseForge modpack import from share codes, already-downloaded mods reused across instances instead of redownloading, and shared/joined badges on instance cards.
 
 Everything else works exactly like Prism Launcher, and it reads the same data folder, so your existing instances, accounts, and settings carry over as-is.
 

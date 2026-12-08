@@ -6,8 +6,8 @@ import Portal.Backend
 SetupStep {
     id: step
 
-    title: qsTr("Make it yours")
-    lead: qsTr("Two choices, both easy to change later. The preview is your real library, so what you see is what you get.")
+    title: qsTr("How Portal looks")
+    lead: qsTr("Both can be changed later in Settings. The preview is your own library.")
 
     readonly property real choicesWidth: 318
     // The preview takes the width that is left, as tall as that makes it, and

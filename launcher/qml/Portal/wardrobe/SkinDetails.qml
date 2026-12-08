@@ -38,7 +38,7 @@ Item {
             return qsTr("Your current skin")
         if (wearState === "signedOut")
             return qsTr("No account signed in")
-        return qsTr("The stage is empty")
+        return qsTr("No skin on the stage")
     }
     readonly property string caption: {
         if (skin) {
@@ -58,7 +58,8 @@ Item {
             return qsTr("On your account, not in your wardrobe")
         if (wearState === "signedOut")
             return qsTr("Sign in to wear skins and capes")
-        return qsTr("Bring a skin in and it stands here")
+        // The list beside the stage already says how one comes in.
+        return ""
     }
     readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
     readonly property alias capes: capeList
@@ -95,8 +96,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !details.loading
                 text: details.heading
-                role: "display"
-                font.pixelSize: details.compact ? 22 : 27
+                // The display face is for a skin's name. With no skin this says a state, so it is
+                // set as one, quieter.
+                readonly property bool named: details.skin !== null || details.wearState === "unsaved"
+                role: named ? "display" : "title"
+                color: named ? Theme.text : Theme.textMuted
+                font.pixelSize: named ? (details.compact ? 22 : 27) : 15
                 // A long name steps down a size before it is cut.
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 18
@@ -142,10 +147,11 @@ Item {
         Label {
             objectName: "detailsCaption"
             width: parent.width
-            visible: !details.loading
+            visible: !details.loading && text.length > 0
             topPadding: -4
             text: details.caption
-            role: "meta"
+            // Where a skin came from and when is metadata; the other states are sentences.
+            role: details.skin ? "meta" : "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap
             maximumLineCount: 2

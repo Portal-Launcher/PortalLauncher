@@ -815,7 +815,7 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
         (Discovery::sourceOfKey(have.key) == QLatin1String("curseforge") ? needsFlame : needsModrinth) = true;
     const qint64 at = now();
     const ::Updates::Backoff* waiting = needsModrinth && m_modrinth.waiting(at) ? &m_modrinth : needsFlame && m_curseforge.waiting(at) ? &m_curseforge : nullptr;
-    // Somebody pressing "Look now" after the network came back is answered at once; a site that
+    // Somebody pressing "Check now" after the network came back is answered at once; a site that
     // asked for a pause still gets its pause.
     if (waiting && forced && waiting->problem() != QLatin1String("rateLimited"))
         waiting = nullptr;
@@ -1633,7 +1633,7 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         // Stopped on purpose before anything went in: nothing to retry, nothing to undo.
         m_app->toast(QStringLiteral("info"), tr("Update of %1 cancelled").arg(where), tr("Its mods are as they were."));
     } else if (failed > 0 && job) {
-        m_app->toastAction(QStringLiteral("error"), tr("Nothing was updated in %1").arg(where), job->error() + QLatin1Char('.'), tr("Retry"),
+        m_app->toastAction(QStringLiteral("error"), tr("Nothing was updated in %1").arg(where), job->error() + QLatin1Char('.'), tr("Try again"),
                            QStringLiteral("updates.retry:") + journal.id);
     }
     loadRuns(instanceId);
