@@ -46,6 +46,34 @@ ListView {
             nextItemInFocusChain(true).forceActiveFocus()
     }
 
+    // A resize makes a list view hold on to its first row and lets the header slide out above
+    // the top, so a page that sat at its top came back scrolled with Featured cut off. A page
+    // at its top stays at its top; one scrolled down keeps its place as before.
+    property bool atTop: true
+    property bool reflowing: false
+
+    function holdTop() {
+        reflowing = true
+        reflow.restart()
+        if (atTop)
+            contentY = originY
+    }
+
+    onContentYChanged: if (!reflowing) atTop = contentY <= originY + 1
+    onWidthChanged: holdTop()
+    onHeightChanged: holdTop()
+
+    // Rows rebuild for a frame or two after the size changes; the top is held until they settle.
+    Timer {
+        id: reflow
+        interval: 150
+        onTriggered: {
+            if (front.atTop)
+                front.contentY = front.originY
+            front.reflowing = false
+        }
+    }
+
     onLoadingChanged: {
         if (loading) {
             built = 0
