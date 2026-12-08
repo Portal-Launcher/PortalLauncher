@@ -30,6 +30,7 @@ class SkinModel;
 namespace Portal {
 
 class App;
+class WardrobeHistory;
 
 // The skins page: the skins saved on this PC, the capes the default account
 // owns, what that account is wearing, and outfits. Wraps SkinList (the skins
@@ -66,6 +67,8 @@ class WardrobeBackend : public QObject {
     // Skins found in other launchers on this PC, after scanOtherLaunchers(): { key, name, launcher, file, slim, have }.
     Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)
     Q_PROPERTY(bool scanning READ scanning NOTIFY foundChanged)
+    // The skins the account has worn, as far as this PC knows (WardrobeHistory). Kept here only.
+    Q_PROPERTY(QObject* history READ history CONSTANT)
 
    public:
     explicit WardrobeBackend(App* app, QObject* parent = nullptr);
@@ -92,6 +95,16 @@ class WardrobeBackend : public QObject {
     bool accountSkinStays() const { return true; }
     QVariantList found() const { return m_found; }
     bool scanning() const { return m_scanning; }
+    QObject* history() const;
+
+    // The history tab came into view or left it. Seeing the page counts as seeing what the account wears.
+    Q_INVOKABLE void historyShown(bool shown);
+    // A history entry as a saved skin: the one already on the shelf with the same picture, or a new one.
+    Q_INVOKABLE QVariant keepFromHistory(const QString& key);
+    // Keeps it (as above) and puts it on the account, with the cape it had if the account still owns it.
+    Q_INVOKABLE void wearFromHistory(const QString& key);
+    // Looks for skins this PC has that could go in the history. Reads only; the answer is history.candidates.
+    Q_INVOKABLE void scanForHistory();
 
     // Lookups the page uses.
     Q_INVOKABLE QVariant skinById(const QString& id) const;
@@ -265,6 +278,15 @@ class WardrobeBackend : public QObject {
     };
     QString takeText(const QString& text);
     void foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins);
+    void bindHistory();
+    void recordWorn(const QString& how);
+    void refreshShelfDigests();
+    QString savedWithPicture(const QString& digest) const;
+
+    WardrobeHistory* m_history = nullptr;
+    bool m_historyShown = false;
+    int m_shelfSerial = 0;
+    bool m_keepQuiet = false;  // a skin kept on the way to something else does not take the page to the shelf
 
     App* m_app;
     Wardrobe::OutfitStore* m_store;

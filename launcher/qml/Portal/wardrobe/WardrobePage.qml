@@ -10,7 +10,15 @@ Item {
     id: page
 
     property string mode: "browse"       // browse, edit
-    property string tab: "skins"         // skins, outfits
+    property string tab: "skins"         // skins, outfits, history
+    property string historyKey: ""       // the history entry on the stage while the history tab is open
+    property int lastHistoryUndo: 0
+    property bool historyOpened: false
+    // The history exists only where a backend keeps one.
+    readonly property var history: Wardrobe.history !== undefined ? Wardrobe.history : null
+    readonly property bool historyTab: tab === "history" && history !== null
+    // Refreshed whenever the record changes, so the stage follows a row that moved or went.
+    readonly property var historyPick: historyTab && historyKey !== "" && history.count >= 0 && history.wearingKey !== null ? history.entry(historyKey) : null
     property string selectedId: ""       // the saved skin on the stage, "" for the account's own
     property bool lookSlim: false        // arm style and cape the stage shows for it
     property string lookCapeId: ""
@@ -109,7 +117,8 @@ Item {
         return list
     }
     readonly property bool dialogOpen: nameDialog.opened || deleteDialog.opened || unsavedDialog.opened || playerDialog.opened
-                                       || linkDialog.opened || launchDialog.opened || importDialog.opened
+                                       || linkDialog.opened || launchDialog.opened || importDialog.opened || fillDialog.opened
+                                       || clearHistoryDialog.opened
 
     // A click on a card: picks it, or with Ctrl or Shift (or while others are marked) marks it for a shared action.
     function cardClicked(target, modifiers) {
@@ -242,6 +251,73 @@ Item {
         Wardrobe.addFromFile(file)
     }
 
+    // ---- the history
+
+    onHistoryTabChanged: {
+        if (historyTab) {
+            historyOpened = true
+            // The figure on the stage starts as the newest entry, which is what is worn now.
+            if (historyKey === "" || history.indexOfKey(historyKey) < 0)
+                historyKey = history.keyAt(0)
+        }
+        Wardrobe.historyShown(visible && historyTab)
+    }
+    onVisibleChanged: {
+        if (history !== null)
+            Wardrobe.historyShown(visible && historyTab)
+    }
+
+    Connections {
+        target: page.history
+        // An entry that was taken out leaves the stage to the newest one; the first sighting fills an empty stage.
+        function onCountChanged() {
+            if (page.historyTab && (page.historyKey === "" || page.history.indexOfKey(page.historyKey) < 0))
+                page.historyKey = page.history.keyAt(0)
+        }
+        function onRemoved(token, count) {
+            page.lastHistoryUndo = token
+            App.toastAction("info", Format.count(count, qsTr("Took 1 skin out of the history"), qsTr("Cleared %1 skins from the history")),
+                            qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
+        }
+    }
+
+    function wearFromHistory(key) {
+        const entry = history.entry(key)
+        if (!entry || Wardrobe.applying)
+            return
+        historyKey = key
+        if (!Wardrobe.signedIn) {
+            App.toast("info", qsTr("Sign in to wear skins"), qsTr("The skin is on the stage so you can look at it."))
+            return
+        }
+        failedId = ""
+        wearAsked = ""
+        historyWearing = key
+        Wardrobe.wearFromHistory(key)
+    }
+    property string historyWearing: ""   // the history entry this page asked to wear, until it is on or refused
+
+    function keepFromHistory(key) {
+        const entry = history.entry(key)
+        if (!entry)
+            return null
+        const had = entry.shelfSkinId
+        const skin = Wardrobe.keepFromHistory(key)
+        if (skin && had === "")
+            App.toastAction("success", qsTr("Saved to your skins as %1").arg(skin.name), "", qsTr("Show"), "wardrobe.showSkin:" + skin.skinId)
+        else if (skin)
+            App.toastAction("info", qsTr("Already in your skins as %1").arg(skin.name), "", qsTr("Show"), "wardrobe.showSkin:" + skin.skinId)
+        return skin
+    }
+
+    function editFromHistory(key) {
+        const skin = Wardrobe.keepFromHistory(key)
+        if (!skin)
+            return
+        tab = "skins"
+        edit(skin)
+    }
+
     function showSkinMenu(target, item, x, y) {
         select(target.skinId)
         skinMenu.skin = target
@@ -329,7 +405,10 @@ Item {
             applying: Wardrobe.applying,
             applyError: Wardrobe.applyError,
             outfits: Wardrobe.outfits.length,
-            capes: Wardrobe.capes.length
+            capes: Wardrobe.capes.length,
+            history: history && typeof Wardrobe.lab === "function" ? Wardrobe.lab({ op: "history" }) : null,
+            historyKey: historyKey,
+            historyRows: historyLoader.item ? historyLoader.item.list.count : 0
         }
     }
 
@@ -359,6 +438,29 @@ Item {
                 clockAnimator.restart()
             }
             break
+        case "historyPick": historyKey = c.key || history.keyAt(c.row || 0); historyLoader.item.reveal(historyKey); break
+        case "historyMenu": {
+            const row = c.row || 0
+            historyKey = history.keyAt(row)
+            historyMenu.key = historyKey
+            historyLoader.item.reveal(historyKey)
+            const item = historyLoader.item.list.itemAtIndex(row)
+            historyMenu.popup(item || historyLoader.item, (item ? item.width : 300) - 250, 44)
+            break
+        }
+        case "historyWear": wearFromHistory(history.keyAt(c.row || 0)); break
+        case "historyKeep": return keepFromHistory(history.keyAt(c.row || 0))
+        case "historyEdit": editFromHistory(history.keyAt(c.row || 0)); break
+        case "historyRemove": history.remove(history.keyAt(c.row || 0)); break
+        case "historyUndo": history.undo(lastHistoryUndo); break
+        case "historyFill": fillDialog.look(); break
+        case "historyFillAll": fillDialog.picked = Object.fromEntries(fillDialog.fresh.map(f => [f.key, true])); break
+        case "historyClear": clearHistoryDialog.open(); break
+        case "historyScroll": historyLoader.item.list.positionViewAtIndex(c.row || 0, ListView.Beginning); break
+        case "historyHover": {
+            const item = historyLoader.item.list.itemAtIndex(c.row || 0)
+            return item ? item.objectName : ""
+        }
         case "capeTray": details.capes.openTray(); break
         case "cape": lookCapeId = c.id; break
         case "sort": sortBy = c.by; break
@@ -429,6 +531,15 @@ Item {
             page.failedId = ""
             const asked = page.wearAsked === skin.skinId
             page.wearAsked = ""
+            if (page.historyWearing !== "") {
+                const fromHistory = page.historyWearing
+                page.historyWearing = ""
+                if (page.historyTab && page.historyKey === fromHistory && page.mode === "browse")
+                    stage.greet()
+                else
+                    App.toast("success", qsTr("Wearing %1").arg(skin.name), qsTr("Minecraft shows it the next time you join a world."))
+                return
+            }
             if (page.mode === "browse" && page.selectedId === skin.skinId)
                 stage.greet()
             else if (asked && page.visible)
@@ -438,6 +549,11 @@ Item {
         function onWearFailed(skin, reason) {
             page.wearAsked = ""
             page.failedId = skin.skinId
+            if (page.historyWearing !== "") {
+                page.historyWearing = ""
+                App.toast("error", qsTr("That skin was not put on"), reason)
+                return
+            }
             if (page.selectedId !== skin.skinId || page.mode !== "browse")
                 App.toast("error", qsTr("%1 was not put on").arg(skin.name), reason)
         }
@@ -502,7 +618,13 @@ Item {
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
-            if (actionKey.indexOf("wardrobe.undo:") === 0) {
+            if (actionKey.indexOf("wardrobe.historyBack:") === 0) {
+                page.history.undo(parseInt(actionKey.substring(21)))
+            } else if (actionKey.indexOf("wardrobe.showSkin:") === 0) {
+                page.tab = "skins"
+                page.select(actionKey.substring(18))
+                Qt.callLater(shelf.reveal, actionKey.substring(18))
+            } else if (actionKey.indexOf("wardrobe.undo:") === 0) {
                 Wardrobe.undoRemove(parseInt(actionKey.substring(14)))
             } else if (actionKey === "wardrobe.outfitBack" && page.lastOutfit) {
                 const back = Wardrobe.restoreOutfit(page.lastOutfit)
@@ -574,11 +696,13 @@ Item {
             y: page.gutter
             width: page.stageWidth
             height: parent.height - page.gutter * 2
-            skinFile: page.skin ? page.skin.file : Wardrobe.loading ? "" : Wardrobe.current.file
-            capeFile: page.lookCape ? page.lookCape.file : ""
-            slim: page.skin ? page.lookSlim : Wardrobe.current.slim
-            title: page.skin ? page.skin.name : ""
-            worn: page.worn || (!page.skin && page.wearState === "unsaved")
+            // On the history tab the stage shows the entry picked there, with the cape it was worn with if the account still has it.
+            readonly property var pickCape: page.historyPick && page.historyPick.capeId !== "" ? Wardrobe.capeById(page.historyPick.capeId) : null
+            skinFile: page.historyPick ? page.historyPick.file : page.skin ? page.skin.file : Wardrobe.loading ? "" : Wardrobe.current.file
+            capeFile: page.historyPick ? (pickCape ? pickCape.file : "") : page.lookCape ? page.lookCape.file : ""
+            slim: page.historyPick ? page.historyPick.slim : page.skin ? page.lookSlim : Wardrobe.current.slim
+            title: page.historyPick ? page.historyPick.title : page.skin ? page.skin.name : ""
+            worn: page.historyPick ? page.historyPick.wearing : page.worn || (!page.skin && page.wearState === "unsaved")
             busy: page.wearState === "loading" && !page.skin
             looking: gaze.near && !Theme.reduceMotion
             compact: page.tight
@@ -599,6 +723,8 @@ Item {
 
             SkinDetails {
                 id: details
+                // The history needs the height, and what it would say is about the shelf, not the history.
+                visible: !page.historyTab
                 width: parent.width
                 compact: page.tight
                 stage: stage
@@ -631,7 +757,7 @@ Item {
             // The shelf's own bar: which list, finding and ordering, adding
             Item {
                 id: shelfBar
-                y: details.height + 16
+                y: details.visible ? details.height + 16 : 0
                 width: parent.width
                 height: page.oneRow || page.tab !== "skins" ? Theme.controlHeight : Theme.controlHeight * 2 + 8
 
@@ -639,10 +765,15 @@ Item {
                     id: tabs
                     objectName: "wardrobeTabs"
                     value: page.tab
-                    options: [
-                        { value: "skins", label: qsTr("Skins"), count: Wardrobe.skins.length },
-                        { value: "outfits", label: qsTr("Outfits"), count: Wardrobe.outfits.length }
-                    ]
+                    options: {
+                        const out = [
+                            { value: "skins", label: qsTr("Skins"), count: Wardrobe.skins.length },
+                            { value: "outfits", label: qsTr("Outfits"), count: Wardrobe.outfits.length }
+                        ]
+                        if (page.history !== null)
+                            out.push({ value: "history", label: qsTr("History"), count: page.history.count })
+                        return out
+                    }
                     onPicked: v => {
                         page.tab = v
                         page.clearMarks()
@@ -750,6 +881,39 @@ Item {
                                     if (saved)
                                         page.select(saved.skinId)
                                 }
+                            }
+                        }
+                    }
+                    IconButton {
+                        objectName: "historyLook"
+                        visible: page.historyTab && page.history.state === "ready"
+                        iconName: "search"
+                        tip: qsTr("Look on this PC for skins worn before")
+                        onClicked: fillDialog.look()
+                    }
+                    IconButton {
+                        id: historyMoreButton
+                        objectName: "historyMoreButton"
+                        visible: page.historyTab && page.history.state === "ready" && page.history.count > 0
+                        iconName: "ellipsis"
+                        tip: historyBarMenu.opened ? "" : qsTr("More")
+                        onClicked: historyBarMenu.popup(historyMoreButton, historyMoreButton.width - 240, historyMoreButton.height + 6)
+
+                        Menu {
+                            id: historyBarMenu
+
+                            MenuItem {
+                                text: qsTr("Look on this PC")
+                                iconName: "search"
+                                onTriggered: fillDialog.look()
+                            }
+                            MenuSeparator {}
+                            MenuItem {
+                                objectName: "historyClear"
+                                text: qsTr("Clear the history")
+                                iconName: "trash-2"
+                                destructive: true
+                                onTriggered: clearHistoryDialog.open()
                             }
                         }
                     }
@@ -1148,6 +1312,29 @@ Item {
                         onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
                     }
                 }
+
+                Loader {
+                    id: historyLoader
+                    anchors.fill: parent
+                    // Made the first time the tab is opened, so the page costs nothing more until then.
+                    active: page.history !== null && page.historyOpened
+                    visible: page.historyTab
+                    sourceComponent: SkinHistoryList {
+                        selectedKey: page.historyKey
+                        menuKey: historyMenu.opened ? historyMenu.key : ""
+                        onPicked: key => page.historyKey = key
+                        onWearRequested: key => page.wearFromHistory(key)
+                        onEditRequested: key => page.editFromHistory(key)
+                        onKeepRequested: key => page.keepFromHistory(key)
+                        onRemoveRequested: key => page.history.remove(key)
+                        onMenuRequested: (key, item, x, y) => {
+                            page.historyKey = key
+                            historyMenu.key = key
+                            historyMenu.popup(item, x, y)
+                        }
+                        onFillRequested: fillDialog.look()
+                    }
+                }
             }
         }
     }
@@ -1368,6 +1555,80 @@ Item {
                     unsavedDialog.close()
                     if (page.saveEdits())
                         page.leaveEditor(true)
+                }
+            }
+        ]
+    }
+
+    Menu {
+        id: historyMenu
+        objectName: "historyMenu"
+
+        property string key: ""
+        readonly property var entry: key !== "" && page.history ? page.history.entry(key) : null
+
+        MenuItem {
+            objectName: "historyMenuWear"
+            text: qsTr("Wear")
+            iconName: "shirt"
+            enabled: historyMenu.entry !== null && !historyMenu.entry.wearing && Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
+            shortcut: "Enter"
+            onTriggered: page.wearFromHistory(historyMenu.key)
+        }
+        MenuItem {
+            objectName: "historyMenuKeep"
+            text: historyMenu.entry && historyMenu.entry.shelfSkinId !== "" ? qsTr("Show in my skins") : qsTr("Save to my skins")
+            iconName: historyMenu.entry && historyMenu.entry.shelfSkinId !== "" ? "arrow-right" : "bookmark-plus"
+            onTriggered: {
+                const entry = historyMenu.entry
+                if (entry && entry.shelfSkinId !== "")
+                    App.toastActionTriggered("wardrobe.showSkin:" + entry.shelfSkinId)
+                else
+                    page.keepFromHistory(historyMenu.key)
+            }
+        }
+        MenuItem {
+            objectName: "historyMenuEdit"
+            text: qsTr("Open in the editor")
+            iconName: "pencil"
+            onTriggered: page.editFromHistory(historyMenu.key)
+        }
+        MenuSeparator {}
+        MenuItem {
+            objectName: "historyMenuRemove"
+            text: qsTr("Remove from the history")
+            iconName: "trash-2"
+            destructive: true
+            shortcut: "Del"
+            onTriggered: page.history.remove(historyMenu.key)
+        }
+    }
+
+    HistoryFillDialog {
+        id: fillDialog
+    }
+
+    Dialog {
+        id: clearHistoryDialog
+        objectName: "clearHistoryDialog"
+
+        title: qsTr("Clear the skin history?")
+        subtitle: page.history ? Format.count(page.history.count,
+                                              qsTr("1 skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after."),
+                                              qsTr("%1 skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.")) : ""
+
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                onClicked: clearHistoryDialog.close()
+            },
+            Button {
+                objectName: "clearHistoryConfirm"
+                variant: "danger"
+                text: qsTr("Clear")
+                onClicked: {
+                    clearHistoryDialog.close()
+                    page.history.clearAll()
                 }
             }
         ]
