@@ -16,9 +16,9 @@ FocusScope {
     readonly property bool narrow: usable < 700
     readonly property int pad: narrow ? 20 : 32
     readonly property var ways: [
-        { how: "browse", icon: "compass", title: qsTr("Browse modpacks"), detail: qsTr("Pick a ready-made pack from Modrinth or CurseForge.") },
-        { how: "import", icon: "download", title: qsTr("Import a file or link"), detail: qsTr("Open a pack file, or paste a link or share code.") },
-        { how: "join", icon: "users", title: qsTr("Join a friend's pack"), detail: qsTr("Play the same mods as your friends, kept in step for you.") }
+        { key: "browse", title: qsTr("Browse modpacks"), detail: qsTr("Ready-made packs from Modrinth and CurseForge") },
+        { key: "import", title: qsTr("Import a file or link"), detail: qsTr("A .mrpack or .zip, a link to one, or a CurseForge share code") },
+        { key: "join", title: qsTr("Join a friend's pack"), detail: qsTr("Paste the invite link they sent you") }
     ]
 
     implicitHeight: tiles.y + tiles.height
@@ -82,7 +82,7 @@ FocusScope {
             Item { width: 1; height: 10 }
             Label {
                 width: Math.min(parent.width, 470)
-                text: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds. Make your first one, or bring over what you already play.")
+                text: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
                 color: Theme.onArtMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -117,91 +117,15 @@ FocusScope {
         }
     }
 
-    Flow {
+    // The less usual ways, as one list under the picture rather than three cards that would
+    // weigh as much as the two buttons in it.
+    WayList {
         id: tiles
         x: welcome.gutter
         y: hero.height + 20
         width: welcome.usable
-        spacing: 16
-
-        Repeater {
-            model: welcome.ways
-
-            Item {
-                id: tile
-
-                required property var modelData
-                readonly property bool hot: tileHover.hovered || activeFocus
-
-                width: welcome.narrow ? tiles.width : Math.floor((tiles.width - 32) / 3)
-                height: welcome.narrow ? 68 : 124
-                activeFocusOnTab: true
-
-                Accessible.role: Accessible.Button
-                Accessible.name: modelData.title
-                Accessible.description: modelData.detail
-                Accessible.onPressAction: welcome.requested(modelData.how)
-
-                Keys.onReturnPressed: welcome.requested(modelData.how)
-                Keys.onEnterPressed: welcome.requested(modelData.how)
-                Keys.onSpacePressed: welcome.requested(modelData.how)
-
-                HoverHandler {
-                    id: tileHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    id: tileTap
-                    onTapped: welcome.requested(tile.modelData.how)
-                }
-
-                Panel {
-                    anchors.fill: parent
-                    interactive: true
-                    hovered: tile.hot
-                    scale: tileTap.pressed ? Theme.pressScaleLarge : 1
-
-                    FocusRing {
-                        visible: tile.activeFocus
-                        ringRadius: Theme.radiusLg
-                    }
-                }
-
-                Icon {
-                    id: tileIcon
-                    x: 18
-                    y: welcome.narrow ? Math.round((parent.height - height) / 2) : 18
-                    name: tile.modelData.icon
-                    size: 20
-                    color: Theme.textMuted
-                }
-                Label {
-                    x: welcome.narrow ? 54 : 18
-                    y: welcome.narrow ? 14 : 50
-                    width: parent.width - x - 40
-                    text: tile.modelData.title
-                    role: "title"
-                }
-                Label {
-                    x: welcome.narrow ? 54 : 18
-                    y: welcome.narrow ? 36 : 73
-                    width: parent.width - x - (welcome.narrow ? 40 : 18)
-                    text: tile.modelData.detail
-                    role: "small"
-                    color: Theme.textMuted
-                    wrapMode: welcome.narrow ? Text.NoWrap : Text.WordWrap
-                    maximumLineCount: welcome.narrow ? 1 : 2
-                    lineHeight: 1.25
-                }
-                Icon {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    y: welcome.narrow ? Math.round((parent.height - height) / 2) : 20
-                    name: "arrow-right"
-                    size: 16
-                    color: tile.hot ? Theme.text : Theme.textDim
-                }
-            }
-        }
+        namePrefix: "homeWay-"
+        ways: welcome.ways
+        onPicked: key => welcome.requested(key)
     }
 }

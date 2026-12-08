@@ -276,7 +276,7 @@ Item {
         }
         function onRemoved(token, count) {
             page.lastHistoryUndo = token
-            App.toastAction("info", Format.count(count, qsTr("Took 1 skin out of the history"), qsTr("Cleared %1 skins from the history")),
+            App.toastAction("info", Format.count(count, qsTr("Removed 1 skin from the history"), qsTr("Removed %1 skins from the history")),
                             count === 1 ? qsTr("Its picture was deleted from this PC.") : qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
         }
     }
@@ -1119,10 +1119,10 @@ Item {
                     interactive: contentHeight > height
 
                     readonly property var ways: [
-                        { key: "file", icon: "file-image", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
-                        { key: "player", icon: "user-search", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
-                        { key: "paste", icon: "clipboard-paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "Ctrl V" },
-                        { key: "launchers", icon: "import", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
+                        { key: "file", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
+                        { key: "player", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
+                        { key: "paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "Ctrl V" },
+                        { key: "launchers", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
                     ]
 
                     function take(key) {
@@ -1138,130 +1138,33 @@ Item {
                         }
                     }
 
+                    // A plain list of the ways in, one line each, under the one fact that matters:
+                    // there is nothing saved yet. No pictures per row; the stage beside it is the picture.
                     Column {
                         id: waysColumn
                         width: parent.width
-                        spacing: 8
+                        spacing: 0
 
                         Label {
                             width: parent.width
-                            text: qsTr("Start your wardrobe")
-                            role: "display"
-                            font.pixelSize: 24
+                            text: qsTr("No skins in the wardrobe")
+                            role: "title"
                         }
                         Label {
                             width: parent.width
-                            bottomPadding: 6
-                            text: qsTr("Every skin kept here is one click from your account, with its arms and cape remembered.")
+                            topPadding: 4
+                            bottomPadding: 14
+                            text: qsTr("A saved skin keeps its arm style and cape.")
                             role: "small"
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
                         }
 
-                        Repeater {
-                            model: waysIn.ways
-
-                            Rectangle {
-                                id: way
-
-                                required property var modelData
-
-                                objectName: "way-" + modelData.key
-                                width: waysColumn.width
-                                height: Math.max(58, wayWords.implicitHeight + 22)
-                                radius: Theme.radiusLg
-                                color: wayHover.hovered ? Theme.raised : Theme.surface
-                                border.width: 1
-                                border.color: wayHover.hovered ? Theme.lineStrong : Theme.line
-                                activeFocusOnTab: true
-
-                                Accessible.role: Accessible.Button
-                                Accessible.name: modelData.title
-                                Accessible.description: modelData.detail
-                                Accessible.onPressAction: waysIn.take(modelData.key)
-                                Keys.onReturnPressed: waysIn.take(modelData.key)
-                                Keys.onEnterPressed: waysIn.take(modelData.key)
-                                Keys.onSpacePressed: waysIn.take(modelData.key)
-
-                                Behavior on color {
-                                    ColorAnimation { duration: Theme.fast }
-                                }
-
-                                HoverHandler {
-                                    id: wayHover
-                                    cursorShape: Qt.PointingHandCursor
-                                }
-                                TapHandler {
-                                    onTapped: waysIn.take(way.modelData.key)
-                                }
-
-                                Rectangle {
-                                    id: wayTile
-                                    x: 11
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 36
-                                    height: 36
-                                    radius: Theme.radius
-                                    color: Theme.accentWash
-
-                                    Icon {
-                                        anchors.centerIn: parent
-                                        name: way.modelData.icon
-                                        size: 17
-                                        color: Theme.accentText
-                                    }
-                                }
-                                Column {
-                                    id: wayWords
-                                    anchors.left: wayTile.right
-                                    anchors.leftMargin: 12
-                                    anchors.right: wayHint.left
-                                    anchors.rightMargin: 10
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Label {
-                                        width: parent.width
-                                        text: way.modelData.title
-                                        role: "strong"
-                                        font.weight: Font.DemiBold
-                                    }
-                                    Label {
-                                        width: parent.width
-                                        text: way.modelData.detail
-                                        role: "small"
-                                        color: Theme.textDim
-                                        // A narrow window takes a second line rather than a cut one.
-                                        wrapMode: Text.WordWrap
-                                        elide: Text.ElideNone
-                                    }
-                                }
-                                Label {
-                                    id: wayHint
-                                    anchors.right: wayArrow.left
-                                    anchors.rightMargin: way.modelData.hint.length > 0 ? 10 : 0
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: way.modelData.hint.length > 0 ? implicitWidth : 0
-                                    text: way.modelData.hint
-                                    role: "meta"
-                                    color: Theme.textDim
-                                }
-                                Icon {
-                                    id: wayArrow
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    name: "chevron-right"
-                                    size: 15
-                                    color: wayHover.hovered ? Theme.text : Theme.textDim
-                                }
-
-                                FocusRing {
-                                    visible: way.activeFocus
-                                    ringRadius: Theme.radiusLg
-                                }
-                            }
+                        WayList {
+                            width: parent.width
+                            ways: waysIn.ways
+                            onPicked: key => waysIn.take(key)
                         }
                     }
                 }
