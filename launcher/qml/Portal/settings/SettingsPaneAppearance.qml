@@ -47,6 +47,7 @@ SettingsSection {
         SettingRow {
             id: themeRow
             label: qsTr("Theme")
+            answers: qsTr("dark mode; light mode; night mode; follow windows dark mode")
             description: qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.")
             keywords: "dark light mode night day system color scheme"
             store: Settings
@@ -171,31 +172,6 @@ SettingsSection {
                 { value: "grid", label: qsTr("Grid"), icon: "layout-grid" },
                 { value: "compact", label: qsTr("Compact"), icon: "layout-list" },
                 { value: "list", label: qsTr("List"), icon: "list" }
-            ]
-        }
-
-        SettingsToggleRow {
-            label: qsTr("Cover art")
-            description: qsTr("Each instance card shows a picture. Turn this off for plain cards that fit more on screen.")
-            keywords: "image picture banner cards"
-            present: Settings.has.libraryCovers === true
-            store: Settings
-            settingKey: "libraryCovers"
-            dim: Settings.libraryView !== "grid"
-        }
-
-        SettingsChoiceRow {
-            label: qsTr("Card size")
-            description: Settings.libraryView !== "grid" ? qsTr("Only applies to the grid.") : qsTr("Bigger cards show more of the cover. Smaller cards show more instances at once.")
-            keywords: "grid cards small medium large"
-            present: Settings.has.cardSize === true
-            store: Settings
-            settingKey: "cardSize"
-            dim: Settings.libraryView !== "grid"
-            options: [
-                { value: "small", label: qsTr("Small") },
-                { value: "medium", label: qsTr("Medium") },
-                { value: "large", label: qsTr("Large") }
             ]
         }
 

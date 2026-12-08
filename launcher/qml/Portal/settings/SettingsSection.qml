@@ -31,6 +31,53 @@ Column {
     }
     readonly property bool wanted: !SettingsUi.filtering || shownCount > 0
 
+    // While a search is on, the group with the best answer leads and the best row leads
+    // in each group. Done when the results settle, never letter by letter.
+    function arrange() {
+        const ranked = SettingsUi.searching
+        const groups = []
+        for (const child of body.children)
+            groups.push(child)
+        for (const group of groups) {
+            if (group.isSettingsGroup)
+                group.arrange(ranked)
+        }
+        if (body.natural === null)
+            body.natural = groups
+        const wanted = ranked ? SettingsUi.ranked(body.natural, g => g.isSettingsGroup && g.shownCount > 0 ? g.best : -1) : body.natural
+        SettingsUi.restack(groups, wanted)
+        if (!ranked)
+            body.natural = null
+    }
+    // The rows in the order they are shown, for the keyboard to walk.
+    function shownRows() {
+        const out = []
+        for (const group of body.children) {
+            if (!group.isSettingsGroup || group.shownCount === 0)
+                continue
+            for (const row of group.rows) {
+                if (row.isSettingRow && row.shown)
+                    out.push(row)
+            }
+        }
+        return out
+    }
+    Connections {
+        target: SettingsUi
+        // Once every row has read the new words: the scores are bindings of their own.
+        function onRankSerialChanged() {
+            Qt.callLater(section.arrange)
+        }
+        function onSearchingChanged() {
+            Qt.callLater(section.arrange)
+        }
+    }
+    // A section built while a search is on comes in already in order.
+    Component.onCompleted: {
+        if (SettingsUi.searching)
+            Qt.callLater(section.arrange)
+    }
+
     // The rows here that differ from their default and can be put back from this page:
     // on the page now, with a value the row keeps itself.
     function resettableRows() {
@@ -129,6 +176,8 @@ Column {
 
     Column {
         id: body
+        // The order the groups were written in, while a search has them in another.
+        property var natural: null
         width: parent.width
         spacing: 30
     }

@@ -83,6 +83,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Update channel")
+            answers: qsTr("beta updates; get new versions early; preview builds")
             description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
             keywords: "release preview version beta stable"
             present: Settings.has.updates === true

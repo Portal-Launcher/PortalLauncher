@@ -21,6 +21,8 @@ QStringList searchWords(const QString& query);
 bool matchesAll(const QString& text, const QStringList& words);
 
 struct SearchRow {
+    // Questions the row is written to answer ("answers" in its file).
+    QString answers;
     QString label;
     QString description;
     QString keywords;
@@ -36,7 +38,8 @@ struct SearchRow {
 
 // Every row of one pane file, read from its source: the first literal of the
 // label, every literal of the description and keywords, the keys it binds.
-// A row whose label is not written out (one made by a Repeater) is left out.
+// A row whose label is not written out (one made by a Repeater) is known by the first
+// question it answers, and left out when it answers none.
 QList<SearchRow> paneRows(const QString& source);
 
 }  // namespace PortalSettings

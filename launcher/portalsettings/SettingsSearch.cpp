@@ -144,14 +144,14 @@ bool matchesAll(const QString& text, const QStringList& words)
 
 QString SearchRow::hay() const
 {
-    return QStringList{ label, description, keywords, group }.join(QLatin1Char(' ')).toLower();
+    return QStringList{ answers, label, description, keywords, group }.join(QLatin1Char(' ')).toLower();
 }
 
 QList<SearchRow> paneRows(const QString& source)
 {
     static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
     static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
-    static const QRegularExpression field(QStringLiteral("^\\s*(label|title|description|keywords|advanced)\\s*:"));
+    static const QRegularExpression field(QStringLiteral("^\\s*(label|title|description|keywords|answers|advanced)\\s*:"));
     static const QRegularExpression oneKey(QStringLiteral("^\\s*(settingKey|key)\\s*:\\s*\"([^\"]+)\""));
     static const QRegularExpression manyKeys(QStringLiteral("^\\s*(settingKeys|keys)\\s*:\\s*\\[([^\\]]*)\\]"));
 
@@ -194,6 +194,8 @@ QList<SearchRow> paneRows(const QString& source)
                     top->row.label = plain(found.last());
             } else if (name == QLatin1String("description")) {
                 top->row.description += QLatin1Char(' ') + plain(literals(line, true).join(QLatin1Char(' ')));
+            } else if (name == QLatin1String("answers")) {
+                top->row.answers += QStringLiteral("; ") + literals(line, false).join(QStringLiteral("; "));
             } else if (name == QLatin1String("keywords")) {
                 top->row.keywords += QLatin1Char(' ') + literals(line, false).join(QLatin1Char(' '));
             } else if (name == QLatin1String("advanced")) {
@@ -220,6 +222,10 @@ QList<SearchRow> paneRows(const QString& source)
         depth += delta;
         while (!open.isEmpty() && depth <= open.last().depth) {
             Open done = open.takeLast();
+            // A row a list makes (an account, a folder) has no name written out; when it says what it
+            // answers, it is known by the first of those.
+            if (done.kind == Open::Row && done.row.label.isEmpty())
+                done.row.label = done.row.answers.split(QLatin1Char(';'), Qt::SkipEmptyParts).value(0).trimmed();
             if (done.kind == Open::Row && !done.row.label.isEmpty()) {
                 for (auto it = open.crbegin(); it != open.crend(); ++it) {
                     if (it->kind == Open::Group) {
@@ -229,6 +235,7 @@ QList<SearchRow> paneRows(const QString& source)
                 }
                 done.row.description = done.row.description.simplified();
                 done.row.keywords = done.row.keywords.simplified();
+                done.row.answers = done.row.answers.simplified();
                 done.row.keys.removeDuplicates();
                 out.append(done.row);
             }

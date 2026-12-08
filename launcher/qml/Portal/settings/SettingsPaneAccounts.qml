@@ -69,6 +69,7 @@ SettingsSection {
                            : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")
                            : qsTr("%1 account").arg(modelData.kind)
                 keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
+                answers: qsTr("sign out; log out; remove an account; switch account")
                 textMinimum: 200
 
                 lead: Avatar {
@@ -348,7 +349,7 @@ SettingsSection {
             description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
                        : Accounts.modrinthSignedIn ? qsTr("Friends see you under this name.")
                        : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
-            keywords: "modrinth friends sharing account sign in out"
+            keywords: "modrinth friends sharing account sign in sign out log out"
 
             lead: Avatar {
                 name: Accounts.modrinthSignedIn ? Accounts.modrinthName : "?"

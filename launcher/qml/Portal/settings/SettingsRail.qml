@@ -15,6 +15,8 @@ Item {
     property int current: 0
     // How many values differ from the default in a section that is not built yet.
     property var changedIn: i => 0
+    // The section that holds the best answer to a search, marked so the eye goes there first.
+    property string best: ""
 
     signal picked(int index)
 
@@ -86,6 +88,7 @@ Item {
                 readonly property int shownCount: pane ? pane.shownCount : 0
                 readonly property int changedCount: pane ? pane.changedCount : rail.changedIn(index)
                 readonly property bool reachable: !SettingsUi.filtering || shownCount > 0
+                readonly property bool isBest: SettingsUi.searching && rail.best === modelData.key && shownCount > 0
 
                 objectName: "settingsNav-" + modelData.key
                 width: parent.width
@@ -98,6 +101,7 @@ Item {
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.title
                 Accessible.selected: selected
+                Accessible.description: isBest ? qsTr("Best match") : ""
 
                 // Up and Down walk the list, Enter picks, like Space does.
                 Keys.onReturnPressed: item.click()
@@ -163,15 +167,17 @@ Item {
                             ColorAnimation { duration: Theme.fast }
                         }
                     }
+                    // How many rows the search found here; the section with the best answer says so.
                     Label {
                         visible: SettingsUi.filtering && item.shownCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        text: item.shownCount
+                        text: item.isBest ? qsTr("Best") : item.shownCount
                         role: "small"
                         tabular: true
-                        color: Theme.textDim
+                        font.weight: item.isBest ? Font.DemiBold : Font.Normal
+                        color: item.isBest ? Theme.accentText : Theme.textDim
                     }
                     Rectangle {
                         visible: !SettingsUi.filtering && item.changedCount > 0

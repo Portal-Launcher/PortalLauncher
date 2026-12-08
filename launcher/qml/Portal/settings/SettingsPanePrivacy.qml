@@ -33,6 +33,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Show on Discord that I am playing")
+            answers: qsTr("discord status; rich presence; show what i play on discord")
             description: qsTr("While a game is running, your Discord status names the instance, such as %1, and shows how long you have been in.").arg(pane.examplePack)
             keywords: "discord rich presence status activity"
             store: Settings
@@ -78,20 +79,6 @@ SettingsSection {
                 onClicked: App.openExternal("https://discord.com/developers/applications")
             }
         }
-
-        SettingsChoiceRow {
-            label: qsTr("What Discord shows")
-            description: Settings.discordDetail === "pack" ? qsTr("The name of the instance, such as %1.").arg(pane.examplePack) : qsTr("Only that you are playing Minecraft, nothing about which pack.")
-            keywords: "discord presence pack name hide"
-            present: Settings.has.discordDetail === true
-            store: Settings
-            settingKey: "discordDetail"
-            dim: !Settings.discordPresence
-            options: [
-                { value: "pack", label: qsTr("The pack name") },
-                { value: "game", label: qsTr("Just Minecraft") }
-            ]
-        }
     }
 
     SettingsGroup {
@@ -100,30 +87,12 @@ SettingsSection {
 
 
         SettingsToggleRow {
-            label: qsTr("When I am online")
-            description: qsTr("Friends see a green dot by your name while Portal is open.")
-            keywords: "friends online status presence visible invisible"
-            present: Settings.has.showOnline === true
-            store: Settings
-            settingKey: "showOnline"
-        }
-
-        SettingsToggleRow {
             label: qsTr("What I am playing")
             description: qsTr("Friends see the name of the instance you are playing. Off, they only see that you are online.")
             keywords: "friends playing activity join pack online status presence"
             store: Settings
             settingKey: "showPlaying"
             dim: !Settings.showOnline
-        }
-
-        SettingsToggleRow {
-            label: qsTr("My library")
-            description: qsTr("Friends can see the names of your instances and ask for a copy. Your worlds and files are never shown.")
-            keywords: "friends library instances list browse"
-            present: Settings.has.showLibrary === true
-            store: Settings
-            settingKey: "showLibrary"
         }
     }
 

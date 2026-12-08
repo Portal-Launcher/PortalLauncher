@@ -6,7 +6,7 @@ import Portal
 Item {
     id: header
 
-    // How many settings the filter left standing.
+    // How many settings the filter left standing. A search lists them best first.
     property int shown: 0
 
     signal clearRequested()
@@ -17,8 +17,8 @@ Item {
         text: {
             const n = header.shown
             if (SettingsUi.searching)
-                return n === 1 ? qsTr("1 setting matches \"%1\"").arg(SettingsUi.query.trim())
-                               : qsTr("%1 settings match \"%2\"").arg(n).arg(SettingsUi.query.trim())
+                return n === 1 ? qsTr("1 setting matches \"%1\"").arg(SettingsUi.settledQuery.trim())
+                               : qsTr("%1 settings match \"%2\"").arg(n).arg(SettingsUi.settledQuery.trim())
             return n === 1 ? qsTr("1 setting differs from its default") : qsTr("%1 settings differ from their defaults").arg(n)
         }
         color: Theme.textMuted

@@ -77,6 +77,7 @@ SettingsSection {
         SettingRow {
             id: memoryRow
             label: qsTr("Memory for the game")
+            answers: qsTr("more memory; how much ram; give minecraft more ram; out of memory")
             description: qsTr("The most memory Minecraft may use. Big modpacks need more. Giving it far more than it needs does not make it faster.")
             keywords: "ram memory heap allocation gb xmx"
             store: Settings
@@ -170,6 +171,7 @@ SettingsSection {
         SettingRow {
             id: sizeRow
             label: qsTr("Window size")
+            answers: qsTr("game resolution; game window size")
             description: Settings.windowMode === "windowed" ? qsTr("Width and height of the game window in pixels.") : qsTr("Only used when the game starts in a window.")
             keywords: "resolution width height pixels 1280 720 1920 1080"
             store: Settings
@@ -252,6 +254,7 @@ SettingsSection {
             readonly property var chosen: Settings.javaInstalls.find(j => j.id === Settings.javaOverride) ?? null
 
             label: qsTr("Use this Java instead")
+            answers: qsTr("java path; which java; change java; pick a java; java location")
             description: Settings.javaAutomatic ? qsTr("Turn off the switch above to pick one yourself.")
                        : qsTr("Every instance starts with the Java you pick here, whatever its Minecraft version.")
             keywords: "java path override custom javaw executable"

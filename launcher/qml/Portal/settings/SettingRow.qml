@@ -58,8 +58,12 @@ FocusScope {
         }
         return ""
     }
-    readonly property bool matches: !SettingsUi.searching
-        || SettingsText.matches(label + " " + keywords + " " + groupTitle + (SettingsUi.strongOnly ? "" : " " + description) + (advanced ? " advanced" : ""), SettingsUi.words)
+    // The questions this row is the answer to, in a person's words ("where are my instances").
+    // A search ranks a row found by these above one that only has the word in its name.
+    property string answers: ""
+    // How well the row answers the search (Settings.searchScore); the page puts rows in this order.
+    readonly property real score: SettingsUi.scoreOf(answers, label, keywords + (advanced ? " advanced" : ""), groupTitle, description)
+    readonly property bool matches: !SettingsUi.searching || (score > 0 && score >= SettingsUi.floor)
     readonly property bool changed: {
         if (!store || !store.changedKeys)
             return false
@@ -175,6 +179,47 @@ FocusScope {
     Accessible.role: Accessible.Grouping
     Accessible.name: label
     Accessible.description: description
+
+    // The row itself as one search result, for the keyboard: Up and Down walk the results
+    // in the order they are shown, Enter goes into the row, Escape back to the search.
+    function takeResultFocus() {
+        resultKeys.forceActiveFocus(Qt.OtherFocusReason)
+    }
+    function enterRow() {
+        if (locked) {
+            SettingsUi.showRow(row)
+            return
+        }
+        const next = resultKeys.nextItemInFocusChain(true)
+        for (let p = next; p; p = p.parent) {
+            if (p === row) {
+                next.forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
+        }
+    }
+    Item {
+        id: resultKeys
+        // Tells the page to keep it in view, like a control with a focus ring.
+        readonly property bool visualFocus: activeFocus
+        x: 4
+        y: 4
+        width: row.width - 8
+        height: row.height - 8
+        Accessible.role: Accessible.ListItem
+        Accessible.name: row.label
+        Accessible.description: row.description
+        Keys.onUpPressed: SettingsUi.stepResult(row, -1)
+        Keys.onDownPressed: SettingsUi.stepResult(row, 1)
+        Keys.onReturnPressed: row.enterRow()
+        Keys.onEnterPressed: row.enterRow()
+        Keys.onSpacePressed: row.enterRow()
+        Keys.onEscapePressed: SettingsUi.leaveResults()
+
+        FocusRing {
+            visible: resultKeys.activeFocus
+        }
+    }
 
     HoverHandler {
         id: hover
