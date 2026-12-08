@@ -92,86 +92,9 @@ Item {
             topPadding: tab.host.inset + 3
         }
 
-        // What is true of this instance, said once in large type before the cards.
-        Item {
-            id: ledger
-            objectName: "ledger"
-            x: tab.host.gutter
-            width: tab.host.usable
-            height: 70
-
-            readonly property var facts: {
-                const inst = tab.inst
-                if (!inst)
-                    return []
-                const content = tab.detail.content
-                const out = []
-                out.push({ value: inst.playtime >= 60 ? Format.playtime(inst.playtime) : qsTr("Not yet"), label: qsTr("Played") })
-                if (inst.running)
-                    out.push({ value: qsTr("Now"), label: qsTr("Playing") })
-                else if (inst.lastPlayed > 0)
-                    out.push({ value: Format.ago(inst.lastPlayed), label: qsTr("Last played") })
-                const mods = content.loading ? inst.modCount : (content.counts.mod || 0)
-                if (inst.loader !== "Vanilla" || mods > 0)
-                    out.push({ value: String(mods), label: !content.loading && content.enabledCount < mods ? qsTr("Mods, %1 switched on").arg(content.enabledCount) : mods === 1 ? qsTr("Mod") : qsTr("Mods") })
-                const worlds = tab.detail.worlds.all.length
-                out.push({ value: String(worlds), label: worlds === 1 ? qsTr("World") : qsTr("Worlds") })
-                if (inst.created > 0)
-                    out.push({ value: Qt.locale().toString(new Date(inst.created), "MMM yyyy"), label: qsTr("Made") })
-                return out
-            }
-            // The last facts give way first when the window is narrow.
-            readonly property int fit: Math.max(2, Math.min(facts.length, Math.floor(width / 224)))
-            readonly property real each: Math.floor(width / Math.max(1, fit))
-
-            Repeater {
-                model: ledger.facts.slice(0, ledger.fit)
-
-                Item {
-                    id: fact
-
-                    required property var modelData
-                    required property int index
-
-                    x: index * ledger.each
-                    width: ledger.each
-                    height: ledger.height
-
-                    Rectangle {
-                        visible: fact.index > 0
-                        width: 1
-                        height: parent.height - 8
-                        y: 4
-                        color: Theme.line
-                    }
-                    Column {
-                        x: fact.index > 0 ? 20 : 0
-                        width: parent.width - x - 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-
-                        Label {
-                            width: parent.width
-                            text: fact.modelData.value
-                            role: "display"
-                            font.pixelSize: 34
-                            tabular: true
-                        }
-                        Label {
-                            width: parent.width
-                            text: fact.modelData.label
-                            role: "meta"
-                            color: Theme.textDim
-                        }
-                    }
-                }
-            }
-        }
-
         Column {
             id: leftColumn
             x: tab.host.gutter
-            y: ledger.height + 22
             width: tab.leftWidth
             spacing: tab.gap
 
@@ -707,8 +630,13 @@ Item {
                 readonly property string kinds: {
                     const counts = tab.detail.content.counts
                     const parts = []
-                    if (counts.mod > 0)
+                    if (counts.mod > 0) {
                         parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
+                        // The one thing about them the banner's count does not say.
+                        const off = counts.mod - tab.detail.content.enabledCount
+                        if (off > 0)
+                            parts.push(qsTr("%1 switched off").arg(off))
+                    }
                     if (counts.resourcepack > 0)
                         parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
                     if (counts.shaderpack > 0)
@@ -983,7 +911,7 @@ Item {
             InstancePanel {
                 id: playPanel
                 objectName: "playtimePanel"
-                // The total is in the large type at the top; this card is for the days, when they are known.
+                // The total is in the banner's line; this card is for the days, when they are known.
                 visible: tab.detail.has("playtimeDaily")
                 width: parent.width
                 title: qsTr("Playtime")
