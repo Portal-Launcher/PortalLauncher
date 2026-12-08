@@ -895,15 +895,17 @@ Item {
                     width: parent.width - 36
                     spacing: 0
 
-                    Cover {
-                        width: 192
-                        height: 108
-                        radius: Theme.radius
+                    Image {
+                        width: 208
+                        height: 156
                         source: Qt.resolvedUrl("scene-nopacks.png")
-                        pixelated: true
-                        decodeSize: Qt.size(96, 54)
+                        sourceSize: Qt.size(640, 480)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
                     }
-                    Item { width: 1; height: 14 }
+                    Item { width: 1; height: 10 }
                     Label {
                         width: parent.width
                         text: qsTr("Nothing shared yet")

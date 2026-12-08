@@ -29,8 +29,17 @@
 #include "FileSystem.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "store/StoreFiles.h"
 
 namespace {
+
+/** A snapshot keeps a second name of the outgoing file, and a revert puts one back: the bytes are
+ *  stored once (see ContentCache). A drive that cannot link gets a copy. */
+bool keepAs(const QString& from, const QString& to)
+{
+    bool copied = false;
+    return StoreFiles::placeLinked(from, to, true, &copied) == StoreFiles::Link::Made || copied;
+}
 
 /** Finds the on-disk name of the packwiz index file for the given slug, tolerating case differences. */
 QString findIndexFile(const QDir& indexDir, const QString& slug)
@@ -125,7 +134,7 @@ bool ModUpdateBackup::createSnapshot(const BaseInstance* instance, ModFolderMode
         if (oldMod != nullptr) {
             auto fileInfo = oldMod->fileinfo();
             if (fileInfo.exists() && fileInfo.isFile()) {
-                if (QFile::copy(fileInfo.absoluteFilePath(), FS::PathCombine(filesPath, fileInfo.fileName()))) {
+                if (keepAs(fileInfo.absoluteFilePath(), FS::PathCombine(filesPath, fileInfo.fileName()))) {
                     entry.oldFile = fileInfo.fileName();
                 } else {
                     qWarning() << "Could not back up" << fileInfo.absoluteFilePath() << "before updating";
@@ -316,7 +325,7 @@ bool ModUpdateBackup::revert(ModFolderModel* model, QStringList& summary) const
                     }
                 }
 
-                if (QFile::copy(backupPath, modsDir.absoluteFilePath(entry.oldFile))) {
+                if (keepAs(backupPath, modsDir.absoluteFilePath(entry.oldFile))) {
                     summary.append(tr("%1: restored '%2'").arg(displayName, entry.oldFile));
                 } else {
                     warn(tr("%1: could not copy '%2' back into the mods folder").arg(displayName, entry.oldFile));

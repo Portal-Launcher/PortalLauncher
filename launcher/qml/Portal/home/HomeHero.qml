@@ -144,7 +144,7 @@ FocusScope {
         }
     }
 
-    // Without a cover the instance gets its composed one, at the size of the hero.
+    // Without a cover the instance gets its own small world, at the size of the hero.
     Loader {
         anchors.fill: parent
         active: hero.instance !== null && String(hero.instance.cover).length === 0
@@ -154,6 +154,10 @@ FocusScope {
             radius: Theme.radiusLg
             // The land slides a little under the pointer, the way the art does.
             zoom: 1 + art.panX * 0.02
+            // Shaded toward the foot as the art is, for the name and the buttons that stand there.
+            scrim: 0.72
+            scrimFrom: 0.3
+            scrimTo: 0.95
         }
     }
 

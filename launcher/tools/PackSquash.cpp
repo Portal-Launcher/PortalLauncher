@@ -13,7 +13,6 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "MMCZip.h"
-#include "net/ContentCache.h"
 #include "settings/SettingsObject.h"
 
 namespace {
@@ -51,6 +50,37 @@ bool enabledInSettings()
     return APPLICATION->settings()->get("OptimizeSharedPacks").toBool();
 }
 
+// Squeezed packs are a cache of work done, not content an instance uses, so they keep out of the
+// shared store (which drops whatever no instance uses) and live in a folder of their own.
+QString squeezedPath(const QString& sourceSha1)
+{
+    return QDir("cache/packsquash").absoluteFilePath(QStringLiteral("%1-%2.zip").arg(QLatin1String(CACHE_KIND), sourceSha1.toLower()));
+}
+
+QString findSqueezed(const QString& sourceSha1)
+{
+    const QString path = squeezedPath(sourceSha1);
+    return QFileInfo(path).size() > 0 ? path : QString();
+}
+
+void keepSqueezed(const QString& sourceSha1, const QString& outputPath)
+{
+    const QString path = squeezedPath(sourceSha1);
+    if (!FS::ensureFilePathExists(path))
+        return;
+    QFile::remove(path);
+    QFile::copy(outputPath, path);
+    // The oldest go once the folder passes 512 MB.
+    constexpr qint64 cap = qint64(512) * 1024 * 1024;
+    const QFileInfoList kept = QDir(QFileInfo(path).absolutePath()).entryInfoList(QDir::Files, QDir::Time);
+    qint64 total = 0;
+    for (const QFileInfo& info : kept) {
+        total += info.size();
+        if (total > cap)
+            QFile::remove(info.absoluteFilePath());
+    }
+}
+
 }  // namespace
 
 QString PackSquash::binaryPath()
@@ -83,7 +113,7 @@ void PackSquash::optimize(QObject* ctx, const QString& zipPath, const QString& s
     }
 
     // Already optimized this exact pack before, for this instance or another.
-    const QString cached = ContentCache::find(CACHE_KIND, sourceSha1);
+    const QString cached = findSqueezed(sourceSha1);
     if (!cached.isEmpty()) {
         callback(cached);
         return;
@@ -130,8 +160,8 @@ void PackSquash::optimize(QObject* ctx, const QString& zipPath, const QString& s
             // Keep whichever is smaller; an already-optimized pack can come
             // out slightly bigger, and shipping the bigger file would be silly.
             if (after > 0 && after < before) {
-                ContentCache::store(CACHE_KIND, sourceSha1, outputPath);
-                const QString stored = ContentCache::find(CACHE_KIND, sourceSha1);
+                keepSqueezed(sourceSha1, outputPath);
+                const QString stored = findSqueezed(sourceSha1);
                 if (!stored.isEmpty()) {
                     result = stored;
                     qDebug() << "PackSquash:" << QFileInfo(zipPath).fileName() << before / 1024 << "KiB ->" << after / 1024 << "KiB";

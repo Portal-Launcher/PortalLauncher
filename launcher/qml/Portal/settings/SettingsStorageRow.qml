@@ -41,6 +41,9 @@ FocusScope {
         let text = row.mcVersion + " " + row.loader
         if (archived)
             text += qsTr(", was %1").arg(SettingsText.bytes(row.originalBytes))
+        // Its size is what is its own; the mods it shares are stored once and counted with the shared files.
+        else if (row.sharedBytes > 0)
+            text += qsTr(", uses %1 of shared mods").arg(SettingsText.bytes(row.sharedBytes))
         return compact ? text + ", " + when.toLowerCase() : text
     }
 

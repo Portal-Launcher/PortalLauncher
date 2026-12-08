@@ -13,13 +13,13 @@ Item {
     property string title
     property string detail
     property bool quiet: false
-    // Optional pixel-art scene shown instead of the icon tile: a PNG that is
-    // `sceneSize` art pixels across, drawn at the largest whole multiple that fits.
+    // Optional scene shown instead of the icon tile: one of the small cut-out lands
+    // (four wide to three tall, no ground behind it), which sits on the page itself
+    // in either look. Drawn twice the size it is shown at, so it stays sharp on a
+    // dense screen.
     property url scene
-    property size sceneSize: Qt.size(128, 72)
+    property int sceneWidth: 300
     default property alias actions: actionRow.data
-
-    readonly property int sceneScale: Math.max(1, Math.min(3, Math.floor(Math.min(width - 48, 420) / sceneSize.width)))
 
     implicitHeight: column.implicitHeight
     implicitWidth: 420
@@ -30,15 +30,17 @@ Item {
         width: Math.min(parent.width - 48, 420)
         spacing: 0
 
-        Cover {
+        Image {
             visible: empty.scene.toString().length > 0
             anchors.horizontalCenter: parent.horizontalCenter
-            width: visible ? empty.sceneSize.width * empty.sceneScale : 0
-            height: visible ? empty.sceneSize.height * empty.sceneScale : 0
+            width: visible ? Math.min(column.width, empty.sceneWidth) : 0
+            height: Math.round(width * 0.75)
             source: empty.scene
-            pixelated: true
-            radius: Theme.radiusLg
-            decodeSize: empty.sceneSize
+            sourceSize: Qt.size(640, 480)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            smooth: true
+            mipmap: true
         }
         // The land: dark in both looks, like a cover, in the accent's own ink.
         Loader {

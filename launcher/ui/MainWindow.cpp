@@ -1745,56 +1745,25 @@ void MainWindow::on_actionClearMetadata_triggered()
 
 void MainWindow::on_actionReclaimSpace_triggered()
 {
-    QStringList roots;
+    QList<StoreTakeIn::Instance> instances;
     auto* list = APPLICATION->instances();
     for (int i = 0; i < list->count(); i++)
-        roots.append(list->at(i)->instanceRoot());
+        instances.append({ list->at(i)->id(), list->at(i)->instanceRoot() });
 
-    // Step 1: find out what there is, and tell the user before changing anything.
-    ContentPoolDedupTask scan(roots);
+    // Every instance keeps the same files at the same names; the same bytes are only stored once.
+    ContentPoolDedupTask share(instances);
     {
         ProgressDialog dialog(this);
         dialog.showSkipButton(tr("Stop"));
-        if (dialog.execWithTask(&scan) != QDialog::Accepted)
-            return;
-    }
-    const auto plan = scan.plan();
-    if (plan.isEmpty()) {
-        CustomMessageBox::selectable(this, tr("Reclaim Disk Space"),
-                                     tr("No mods, resource packs, shader packs or data packs are duplicated between your "
-                                        "instances. There is nothing to reclaim."),
-                                     QMessageBox::Information)
-            ->show();
-        return;
+        dialog.execWithTask(&share);
     }
 
-    auto response =
-        CustomMessageBox::selectable(
-            this, tr("Reclaim Disk Space"),
-            tr("%1 files exist in more than one instance. Storing each of them once would free %2.\n\n"
-               "Every instance keeps the same files at the same names and keeps working exactly as before; they just "
-               "share the bytes on disk. Files in use by a running game are skipped.")
-                .arg(QString::number(plan.files), StringUtils::humanReadableFileSize(plan.bytes)),
-            QMessageBox::Question, QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok)
-            ->exec();
-    if (response != QMessageBox::Ok)
-        return;
-
-    // Step 2: link them.
-    ContentPoolDedupTask apply(plan);
-    {
-        ProgressDialog dialog(this);
-        dialog.showSkipButton(tr("Stop"));
-        dialog.execWithTask(&apply);
-    }
-
-    const auto result = apply.result();
-    QString summary = tr("Freed %1 by sharing %2 duplicated files between instances.")
-                          .arg(StringUtils::humanReadableFileSize(result.bytesFreed), QString::number(result.filesPooled));
-    if (result.filesSkipped > 0)
-        summary += "\n\n" + tr("%1 files were skipped because they were in use or could not be linked. Run this again when no "
-                               "game is open.")
-                                .arg(result.filesSkipped);
+    const auto report = share.report();
+    const auto swept = share.swept();
+    QString summary = tr("Freed %1: %2 files that were stored more than once are now shared between instances.")
+                          .arg(StringUtils::humanReadableFileSize(report.bytesFreed + swept.bytes), QString::number(report.linked));
+    if (report.busy > 0 || !report.running.isEmpty())
+        summary += "\n\n" + tr("Files a running game had open were left as they were. They are shared once it closes.");
     CustomMessageBox::selectable(this, tr("Reclaim Disk Space"), summary, QMessageBox::Information)->show();
 }
 

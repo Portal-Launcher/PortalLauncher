@@ -12,7 +12,7 @@ SettingsSection {
 
     readonly property var partNames: ({
         instances: { name: qsTr("Instances"), detail: qsTr("Your worlds, mods, resource packs and settings") },
-        pool: { name: qsTr("Shared files"), detail: qsTr("Game files and mods that several instances use, stored once") },
+        pool: { name: qsTr("Shared files"), detail: qsTr("Mods and packs that several instances use, and the game's own files, stored once") },
         caches: { name: qsTr("Caches"), detail: qsTr("Things Portal can download or rebuild again") },
         java: { name: qsTr("Java"), detail: qsTr("The Java versions Portal manages for you") },
         backups: { name: qsTr("Backups"), detail: qsTr("Copies of your worlds, kept inside each instance") },
@@ -178,64 +178,172 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Get space back")
+        id: shareGroup
+
+        readonly property var sharing: Storage.sharing
+        readonly property var check: Storage.fileCheck
+        readonly property bool known: sharing.known === true
+        readonly property bool busy: Storage.storeState === "sharing" || Storage.storeState === "checking"
+
+        function why(code) {
+            switch (code) {
+            case "cloud": return qsTr("OneDrive keeps that folder in step with the internet, and each shared name would upload as a file of its own")
+            case "drive": return qsTr("it is on another drive, with nowhere beside it to keep shared files")
+            case "unsupported": return qsTr("that drive cannot give a file two names (FAT, exFAT and network drives cannot)")
+            case "readonly": return qsTr("some of its files, or the drive, are read-only")
+            case "full": return qsTr("the drive is full")
+            }
+            return qsTr("the files could not be shared there")
+        }
+
+        title: qsTr("One copy of each mod")
+        caption: qsTr("Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance's folders still hold every file by name, so the game and its mods see nothing different.")
 
         SettingRow {
-            id: reclaimRow
-
-            readonly property string phase: Storage.reclaimState
-
-            label: qsTr("Reclaim space from duplicate files")
-            description: qsTr("Instances often contain the same mods and game files. Portal can keep one copy of each and let the instances share it. Nothing changes inside the game.")
-            keywords: "duplicate dedupe reclaim free space copies hard link"
+            id: sharedRow
+            label: !shareGroup.known ? (Storage.storeState === "sharing" ? qsTr("Sharing the files of your instances") : qsTr("Shared mods"))
+                 : qsTr("%1 stored once").arg(Format.count(shareGroup.sharing.sharedFiles, qsTr("1 file"), qsTr("%1 files")))
+            description: !shareGroup.known ? qsTr("Portal looks over your library a little after it starts, and again whenever files arrive in an instance.")
+                       : shareGroup.sharing.sharedFiles > 0
+                         ? qsTr("Each is used by more than one instance and is on disk once. %1 of shared files in all.").arg(SettingsText.bytes(shareGroup.sharing.sharedBytes))
+                         : qsTr("No two instances use the same file yet. When they do, it is stored once.")
+            keywords: "shared store mods once duplicate dedupe reclaim free space copies hard link instances"
             iconName: "copy-minus"
 
-            // The numbers are known: the look for duplicates has been done.
-            readonly property bool found: phase === "planned" && Storage.duplicateBytes > 0
-
-            // Looking reads every mod and pack, so it is asked for; reclaiming is the second press.
+            Label {
+                visible: shareGroup.known && shareGroup.sharing.savedBytes > 0
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("%1 saved").arg(SettingsText.bytes(shareGroup.sharing.savedBytes))
+                tabular: true
+                color: Theme.text
+            }
             Button {
-                objectName: "reclaimButton"
-                variant: reclaimRow.found ? "primary" : "secondary"
-                enabled: reclaimRow.phase !== "working" && reclaimRow.phase !== "planning"
-                busy: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
-                iconName: reclaimRow.phase === "idle" ? "search" : ""
-                text: reclaimRow.phase === "planning" ? qsTr("Looking")
-                    : reclaimRow.phase === "working" ? qsTr("Reclaiming")
-                    : reclaimRow.found ? qsTr("Reclaim %1").arg(SettingsText.bytes(Storage.duplicateBytes))
-                    : reclaimRow.phase === "idle" ? qsTr("Look for duplicates")
-                    : qsTr("Look again")
-                onClicked: reclaimRow.found ? Storage.reclaim() : Storage.findDuplicates()
+                objectName: "storeShareNow"
+                size: "sm"
+                enabled: !shareGroup.busy
+                iconName: "rotate-cw"
+                text: qsTr("Look again")
+                tip: qsTr("Go over every instance now instead of waiting for files to arrive")
+                onClicked: Storage.shareNow()
             }
 
             notes: [
                 SettingsNote {
-                    visible: reclaimRow.phase === "planning"
-                    busy: true
-                    text: qsTr("Comparing the mods and packs of every instance.")
-                },
-                SettingsNote {
-                    visible: reclaimRow.found
-                    iconName: "files"
-                    text: qsTr("Found %1 stored more than once. Nothing has been changed yet.").arg(Format.count(Storage.duplicateFiles, qsTr("1 file"), qsTr("%1 files")))
-                },
-                SettingsNote {
-                    visible: reclaimRow.phase === "planned" && Storage.duplicateBytes <= 0
-                    tone: "good"
-                    text: qsTr("No duplicate files. Every shared file is already stored once.")
+                    visible: Storage.storeState === "sharing"
+                    iconName: "refresh-cw"
+                    text: qsTr("Going over the instances. A file is only replaced by a shared one after its bytes are compared, and nothing is touched while its game runs.")
                 },
                 ProgressBar {
-                    visible: reclaimRow.phase === "working" || reclaimRow.phase === "planning"
+                    visible: Storage.storeState === "sharing"
                     width: parent.width
-                    value: Storage.reclaimProgress
+                    value: Storage.storeProgress
                 },
                 SettingsNote {
-                    visible: reclaimRow.phase === "done"
+                    visible: shareGroup.known && (shareGroup.sharing.linked ?? 0) > 0
                     tone: "good"
-                    text: qsTr("Freed %1. Those files are now stored once and shared.").arg(SettingsText.bytes(Storage.reclaimedBytes))
+                    text: qsTr("The last look found %1 stored twice and shared them, freeing %2.").arg(Format.count(shareGroup.sharing.linked ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(shareGroup.sharing.freed ?? 0))
+                },
+                SettingsNote {
+                    visible: shareGroup.known && shareGroup.sharing.paused === true
+                    iconName: "pause"
+                    text: qsTr("Paused while a game runs, so the game has the disk to itself. It carries on when the game closes.")
+                },
+                SettingsNote {
+                    visible: shareGroup.known && shareGroup.sharing.paused !== true && shareGroup.sharing.waitingOnGames > 0
+                    iconName: "gamepad-2"
+                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(Format.count(shareGroup.sharing.waitingOnGames, qsTr("1 instance has its game"), qsTr("%1 instances have their games")))
+                },
+                Repeater {
+                    model: shareGroup.known ? shareGroup.sharing.apart : []
+
+                    SettingsNote {
+                        required property var modelData
+                        tone: "warning"
+                        text: qsTr("Instances in %1 keep their own copies: %2.").arg(modelData.folder).arg(shareGroup.why(modelData.why))
+                    }
                 }
             ]
         }
+
+        SettingRow {
+            present: shareGroup.known && shareGroup.sharing.heldBytes > 0
+            label: qsTr("Kept so they can come back")
+            description: {
+                const held = shareGroup.sharing
+                if (held.heldByBackups > 0 && held.heldElsewhere > 0)
+                    return qsTr("Mods no instance uses any more, kept because an undo (%1) or the recycle bin (%2) can still bring them back. They go when those do.").arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
+                if (held.heldByBackups > 0)
+                    return qsTr("Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.")
+                return qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.")
+            }
+            keywords: "kept undo recycle bin backup good set held shared"
+            iconName: "undo-2"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: SettingsText.bytes(shareGroup.sharing.heldBytes ?? 0)
+                tabular: true
+                color: Theme.text
+            }
+        }
+
+        SettingRow {
+            present: shareGroup.known && shareGroup.sharing.unusedBytes > 0
+            label: qsTr("Not used by anything")
+            description: qsTr("Stored files nothing has a name for any more. Portal lets them go on its next look, a few seconds from now.")
+            keywords: "unused orphan leftover shared store"
+            iconName: "trash"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: SettingsText.bytes(shareGroup.sharing.unusedBytes ?? 0)
+                tabular: true
+                color: Theme.text
+            }
+        }
+
+        SettingRow {
+            id: checkRow
+            label: qsTr("Check stored files")
+            description: qsTr("Reads every stored file and compares it with the hash it was downloaded with. A damaged file would be damaged in every instance that shares it, so Portal fetches it again.")
+            keywords: "verify check repair damaged corrupt integrity hash files"
+            iconName: "shield-check"
+
+            Button {
+                objectName: "storeCheck"
+                enabled: !shareGroup.busy
+                busy: Storage.storeState === "checking"
+                text: Storage.storeState === "checking" ? qsTr("Checking") : qsTr("Check files")
+                onClicked: Storage.checkFiles()
+            }
+
+            notes: [
+                ProgressBar {
+                    visible: Storage.storeState === "checking"
+                    width: parent.width
+                    value: Storage.storeProgress
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && shareGroup.check.damaged === 0
+                    tone: "good"
+                    text: qsTr("Checked %1 (%2). Every one is as it was downloaded.").arg(Format.count(shareGroup.check.entries ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(shareGroup.check.bytes ?? 0))
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && shareGroup.check.repaired > 0
+                    tone: "good"
+                    text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(Format.count(shareGroup.check.repaired ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.lost ?? []).length > 0
+                    tone: "danger"
+                    text: qsTr("Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.").arg((shareGroup.check.lost ?? []).join(", "))
+                }
+            ]
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Get space back")
 
         Repeater {
             model: Storage.caches

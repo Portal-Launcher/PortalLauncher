@@ -13,8 +13,9 @@
 #include <atomic>
 #include <memory>
 
-#include "net/ContentPoolDedupTask.h"
 #include "portalsettings/InstanceArchive.h"
+
+class StoreKeeper;
 
 namespace Portal {
 
@@ -43,8 +44,10 @@ class Storage : public QObject {
     Q_PROPERTY(double archivesBytes READ archivesBytes NOTIFY archivesChanged)
     Q_PROPERTY(int backupCount READ backupCount NOTIFY measured)
 
-    // Instances, biggest first. [{ instanceId, name, icon, loader, mcVersion, bytes, pending, lastPlayed, idleDays, stale }]
+    // Instances, biggest first. [{ instanceId, name, icon, loader, mcVersion, bytes, sharedBytes, pending, lastPlayed, idleDays, stale }]
     // lastPlayed is milliseconds since the epoch, 0 for one that was never started. pending is true until its size is known.
+    // bytes is what is its own (it leaves the disk with it); sharedBytes is the stored files it uses that other
+    // instances use too, counted once with the shared files.
     Q_PROPERTY(QVariantList instances READ instances NOTIFY instancesChanged)
     Q_PROPERTY(QVariantList staleInstances READ staleInstances NOTIFY instancesChanged)
     Q_PROPERTY(int staleMonths READ staleMonths CONSTANT)
@@ -61,14 +64,18 @@ class Storage : public QObject {
     // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
 
-    // Duplicate files across instances. Looking for them reads every mod and pack, so it is only
-    // done when asked. reclaimState: idle (not looked yet), planning, planned (the numbers
-    // below are known), working, done
-    Q_PROPERTY(double duplicateBytes READ duplicateBytes NOTIFY reclaimChanged)
-    Q_PROPERTY(int duplicateFiles READ duplicateFiles NOTIFY reclaimChanged)
-    Q_PROPERTY(QString reclaimState READ reclaimState NOTIFY reclaimChanged)
-    Q_PROPERTY(double reclaimProgress READ reclaimProgress NOTIFY reclaimChanged)
-    Q_PROPERTY(double reclaimedBytes READ reclaimedBytes NOTIFY reclaimChanged)
+    // The shared mod store keeps every mod, resource pack and shader pack once, whatever number of
+    // instances have it, and takes in what arrives by itself. storeState: waiting (its first look
+    // after start has not come yet), sharing, checking, idle.
+    Q_PROPERTY(QString storeState READ storeState NOTIFY storeChanged)
+    Q_PROPERTY(double storeProgress READ storeProgress NOTIFY storeChanged)
+    // { known, entries, storeBytes, sharedFiles, sharedBytes, savedBytes, heldBytes, heldByBackups, heldElsewhere,
+    //   unusedBytes, linked, freed, apart: [{ folder, why }], waitingOnGames }. known is false until it has looked once.
+    Q_PROPERTY(QVariantMap sharing READ sharing NOTIFY storeChanged)
+    // The last "check files": { done, entries, bytes, damaged, repaired, lost: [file names] }.
+    Q_PROPERTY(QVariantMap fileCheck READ fileCheck NOTIFY storeChanged)
+    // Goes up whenever who uses what changes, so a binding on alsoIn() reads it again.
+    Q_PROPERTY(int storeRevision READ storeRevision NOTIFY storeChanged)
 
    public:
     Storage(App* app, Library* library, QObject* parent = nullptr);
@@ -97,11 +104,11 @@ class Storage : public QObject {
     QVariantMap working() const { return m_working; }
     QVariantList caches() const;
 
-    double duplicateBytes() const { return static_cast<double>(m_plan.bytes); }
-    int duplicateFiles() const { return m_plan.files; }
-    QString reclaimState() const { return m_reclaimState; }
-    double reclaimProgress() const { return m_reclaimProgress; }
-    double reclaimedBytes() const { return static_cast<double>(m_reclaimed); }
+    QString storeState() const;
+    double storeProgress() const;
+    QVariantMap sharing() const;
+    QVariantMap fileCheck() const;
+    int storeRevision() const { return m_storeRevision; }
 
     // Bytes of the instances that sit directly in this folder, as far as measured.
     double bytesIn(const QString& folder) const;
@@ -125,10 +132,14 @@ class Storage : public QObject {
     Q_INVOKABLE void clearCache(const QString& key);
     Q_INVOKABLE void clearAllCaches();
 
-    // Looks for files that are stored more than once and says how much they take.
-    Q_INVOKABLE void findDuplicates();
-    // Links the duplicates that were found through the shared pool.
-    Q_INVOKABLE void reclaim();
+    // Every instance through the store again, now, rather than when files arrive.
+    Q_INVOKABLE void shareNow();
+    // Reads every stored file against the hash it is named for, and fetches a good copy of a damaged one.
+    Q_INVOKABLE void checkFiles();
+    // How many other instances use the stored copy behind this file (0 when it is its own).
+    Q_INVOKABLE int alsoIn(const QString& filePath) const;
+    // What deleting the instance would free; the answer comes back as deleteMeasured.
+    Q_INVOKABLE void measureDelete(const QString& instanceId);
 
    signals:
     void scanningChanged();
@@ -136,7 +147,11 @@ class Storage : public QObject {
     void instancesChanged();
     void archivesChanged();
     void workingChanged();
-    void reclaimChanged();
+    void storeChanged();
+    void filesChecked();
+    // frees: bytes that leave the disk with it (once out of the recycle bin); sharedBytes: its stored files
+    // other instances use too, which stay; otherInstances: how many instances those are shared with.
+    void deleteMeasured(const QString& instanceId, double frees, double sharedBytes, int sharedFiles, int otherInstances);
     void archived(const QString& instanceId, const QString& name, double freedBytes);
     void restored(const QString& name);
     void movedToRecycleBin(const QString& id, const QString& name, double freedBytes);
@@ -175,6 +190,9 @@ class Storage : public QObject {
     void reloadArchives();
     QStringList instanceRoots() const;
     QList<QPair<QString, QString>> instancePairs() const;
+    qint64 ownStoredTotal() const;
+    // Its own bytes: what was measured, and the stored files only it uses.
+    qint64 ownBytesOf(const QString& instanceId) const;
 
     App* m_app;
     Library* m_library;
@@ -184,7 +202,6 @@ class Storage : public QObject {
     int m_scanId = 0;
     int m_pendingWorkers = 0;
     bool m_everScanned = false;
-    bool m_afterReclaim = false;
     // Something changed on disk while a measuring was under way, so it is done once more.
     bool m_scanAgain = false;
     std::shared_ptr<std::atomic_bool> m_cancel;
@@ -208,13 +225,13 @@ class Storage : public QObject {
     QVariantMap m_working;
     QList<Recycled> m_recycled;
 
-    QString m_reclaimState = QStringLiteral("idle");
-    double m_reclaimProgress = 0;
-    qint64 m_reclaimed = 0;
-    ContentPoolDedupTask::Plan m_plan;
-    // The instances the plan was made for; it is made again when they are no longer the same.
-    QStringList m_planRoots;
-    QPointer<ContentPoolDedupTask> m_task;
+    StoreKeeper* m_keeper = nullptr;
+    int m_storeRevision = 0;
+    // Bytes of stored files that only one instance uses, by instance, as the keeper last counted them.
+    // They are shown with that instance rather than with the shared files.
+    QHash<QString, qint64> m_ownStored;
+    QHash<QString, qint64> m_sharedStored;
+    qint64 m_storeEntriesBytes = 0;
 };
 
 }  // namespace Portal

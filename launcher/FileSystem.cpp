@@ -1232,25 +1232,54 @@ QString createShortcut(QString destination, QString target, QStringList args, QS
 #endif
 }
 
+// Puts `source` at `target` in one step: a second name (or, where the drive cannot link, a copy)
+// is made beside the target and renamed over it, so the target is never written into.
+static bool placeOver(const QString& source, const QString& target)
+{
+    const auto temp = StringUtils::toStdString(target + ".override-swap");
+    std::error_code err;
+    fs::remove(temp, err);
+    err.clear();
+    fs::create_hard_link(StringUtils::toStdString(source), temp, err);
+    if (err) {
+        err.clear();
+        fs::copy_file(StringUtils::toStdString(source), temp, fs::copy_options::overwrite_existing, err);
+        if (err)
+            return false;
+    }
+    fs::rename(temp, StringUtils::toStdString(target), err);
+    if (err) {
+        std::error_code ignored;
+        fs::remove(temp, ignored);
+        return false;
+    }
+    return true;
+}
+
 bool overrideFolder(QString overwritten_path, QString override_path)
 {
-    using copy_opts = fs::copy_options;
-
     if (!FS::ensureFolderPathExists(overwritten_path))
         return false;
 
-    std::error_code err;
-    fs::copy_options opt = copy_opts::recursive | copy_opts::overwrite_existing;
-
-    // FIXME: hello traveller! Apparently std::copy does NOT overwrite existing files on GNU libstdc++ on Windows?
-    fs::copy(StringUtils::toStdString(override_path), StringUtils::toStdString(overwritten_path), opt, err);
-
-    if (err) {
-        qCritical() << QString("Failed to apply override from %1 to %2").arg(override_path, overwritten_path);
-        qCritical() << "Reason:" << QString::fromStdString(err.message());
+    // Copying over an existing file writes into it, and a mod in an instance is often a second
+    // name of the one copy in the shared store: every instance would change with it. So each file
+    // goes in under a new name and is renamed over the old one. A link from the staged file costs
+    // nothing and keeps a stored mod shared; the staging folder is thrown away afterwards.
+    bool ok = true;
+    const QDir from(override_path);
+    QDirIterator dirs(override_path, QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (dirs.hasNext())
+        FS::ensureFolderPathExists(PathCombine(overwritten_path, from.relativeFilePath(dirs.next())));
+    QDirIterator files(override_path, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        const QString source = files.next();
+        const QString target = PathCombine(overwritten_path, from.relativeFilePath(source));
+        if (!placeOver(source, target)) {
+            qCritical() << QString("Failed to apply override from %1 to %2").arg(source, target);
+            ok = false;
+        }
     }
-
-    return err.value() == 0;
+    return ok;
 }
 
 QString getFilesystemTypeName(FilesystemType type)
