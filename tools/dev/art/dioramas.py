@@ -524,6 +524,89 @@ def emptylibrary():
     return m
 
 
+def welcome():
+    """Home before there is anything to play: the gate lit, the way up to it, and other lands waiting further off."""
+    m = Model()
+    island(m, 21, depth=11, salt=9, squash=1.04)
+    # a rise at the back for the gate to stand on, and steps up to it
+    m.box(-9, -13, 0, 8, -6, 1, STONE, block=2)
+    m.box(-7, -5, 0, 6, -4, 0, STONE_PALE, block=2)
+    frame(m, -8, -11, z=2, wide=16, tall=19, thick=3, fill=(VIOLET, VIOLET_PALE))
+    m.lamp(0, -8, 10, VIOLET, 22, 1.15)
+    m.lamp(0, -6, 4, VIOLET, 12, 0.7)
+    path(m, [(-1, -2), (-1, 1), (-1, 4), (-1, 7), (-1, 10), (-1, 13), (1, 16)])
+    lantern(m, -6, 2, post=4)
+    lantern(m, 5, 9, post=4)
+    tree(m, -15, -3, height=9, salt=2)
+    tree(m, 13, -8, height=8, salt=4)
+    tree(m, -12, 10, height=7, crown=LEAF, pale=LEAF_PALE, salt=6)
+    tree(m, 12, 6, height=6, salt=8)
+    for (x, y) in ((-9, 6), (4, 14), (9, 1), (-4, 15), (15, 0), (-17, 4), (8, 12), (-7, -2), (2, 5), (-14, -9), (16, -3)):
+        tuft(m, x, y)
+    for (x, y) in ((-10, 13), (10, 10), (3, -3), (-16, 1)):
+        tuft(m, x, y, BLOSSOM_PALE)
+    return m
+
+
+def faraway(kind):
+    """The lands further off, each drawn on its own so it can be set small and pale in the sky."""
+    m = Model()
+    if kind == 0:
+        island(m, 9, depth=7, salt=3)
+        tree(m, -3, -3, height=7, crown=LEAF, pale=LEAF_PALE, salt=1)
+        tree(m, 3, 2, height=5, salt=5)
+        lantern(m, -5, 4, post=3)
+    else:
+        island(m, 7, depth=6, salt=5)
+        tree(m, 0, -2, height=6, salt=3)
+        m.box(-4, 2, 0, -3, 3, 1, STONE_PALE, block=2)
+    return m
+
+
+def faded(im, colour, much):
+    """Pushed toward the sky's colour, the way distance does it, with its outline kept."""
+    r, g, b, a = im.split()
+    flat = Image.new("RGB", im.size, tuple(round(255 * c) for c in rgb(colour)))
+    mixed = Image.blend(im.convert("RGB"), flat, much)
+    mixed.putalpha(a)
+    return mixed
+
+
+def night(size, colour, salt, stars=120):
+    """A flat night sky with square stars, thicker toward the top."""
+    base = tuple(round(255 * c) for c in rgb(colour))
+    im = Image.new("RGBA", size, base + (255,))
+    px = im.load()
+    for i in range(stars):
+        x = int(grain(i, 3, salt) * size[0])
+        y = int(grain(i, 4, salt) ** 1.5 * size[1] * 0.8)
+        big = 4 if grain(i, 5, salt) > 0.86 else 2
+        lift = 0.14 + 0.5 * grain(i, 6, salt)
+        tone = tuple(round(c + (236 - c) * lift) for c in base)
+        for dx in range(big):
+            for dy in range(big):
+                if 0 <= x + dx < size[0] and 0 <= y + dy < size[1]:
+                    px[x + dx, y + dy] = tone + (255,)
+    return im
+
+
+def hero(size=(1600, 900)):
+    """The one picture with a sky of its own, because Home shows it edge to edge. The land stands right of the
+    middle: the words and the buttons are set over the left."""
+    dark = "#150f33"
+    sky = night(size, dark, 17)
+    w, h = size
+    # further off first, smaller and paler the further
+    near = faded(render(faraway(0), size=(round(w * 0.20), round(h * 0.34)), pad=6), dark, 0.42)
+    far = faded(render(faraway(1), size=(round(w * 0.11), round(h * 0.20)), pad=4), dark, 0.62)
+    sky.alpha_composite(far, (round(w * 0.42), round(h * 0.19)))
+    sky.alpha_composite(near, (round(w * 0.09), round(h * 0.20)))
+    box = (round(w * 0.52), round(h * 0.72))
+    land = render(welcome(), size=box, pad=8, most=30.0)
+    sky.alpha_composite(land, (round(w * 0.70 - box[0] / 2), round(h * 0.20)))
+    return sky.convert("RGB")
+
+
 SCENES = {
     "nopacks": nopacks,
     "nofriends": nofriends,
@@ -542,13 +625,14 @@ PLACES = {
     "offline": "discover/scene-offline.png",
     "noresults": "discover/scene-noresults.png",
     "emptylibrary": "library/scene-empty.png",
+    "welcome": "home/welcome.png",
 }
 
 
 def main():
-    names = sys.argv[1:] or list(SCENES)
+    names = sys.argv[1:] or list(PLACES)
     for name in names:
-        im = render(SCENES[name]())
+        im = hero() if name == "welcome" else render(SCENES[name]())
         im.save(OUT / PLACES[name], optimize=True)
         print(name, im.size)
 
