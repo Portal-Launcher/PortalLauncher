@@ -925,7 +925,7 @@ void WardrobeBackend::undoRemove(int token)
             },
             kept.slim, kept.capeId, kept.url, kept.origin, &problem);
         if (isNone(skin)) {
-            note(QStringLiteral("error"), tr("%1 could not be brought back").arg(kept.name), problem);
+            note(QStringLiteral("error"), tr("%1 could not be restored").arg(kept.name), problem);
             continue;
         }
         const QString name = skin.toMap().value("skinId").toString();

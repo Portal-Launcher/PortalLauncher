@@ -492,7 +492,7 @@ SetupStep {
             width: parent.width - 22
             text: step.phase === "done" ? qsTr("More accounts can be added later from the account button in the sidebar.")
                 : step.busy ? qsTr("Changed your mind? I'll do this later cancels the sign-in and carries on.")
-                : qsTr("Later is fine. Making instances, installing mods and every setting work without an account; only playing and the wardrobe wait for it.")
+                : qsTr("Later is fine. Creating instances, installing mods and every setting work without an account; only playing and the wardrobe wait for it.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

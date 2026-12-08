@@ -40,7 +40,7 @@ QtObject {
     readonly property string buttonText: {
         switch (kind) {
         case "update": return pack ? qsTr("Update to %1").arg(Util.versionLabel(info.latest)) : qsTr("Update")
-        case "failed": return qsTr("Retry")
+        case "failed": return qsTr("Try again")
         case "pick": return qsTr("Add to instance")
         case "blocked": return qsTr("Get files")
         }

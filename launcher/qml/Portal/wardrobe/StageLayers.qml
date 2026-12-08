@@ -65,8 +65,8 @@ T.Popup {
 
             Label {
                 text: qsTr("Outer layer")
-                role: "meta"
-                color: Theme.textDim
+                role: "group"
+                color: Theme.textMuted
                 bottomPadding: 4
             }
             CheckBox {
@@ -109,8 +109,8 @@ T.Popup {
 
             Label {
                 text: qsTr("On the back")
-                role: "meta"
-                color: Theme.textDim
+                role: "group"
+                color: Theme.textMuted
                 bottomPadding: 4
             }
             CheckBox {

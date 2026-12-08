@@ -88,8 +88,7 @@ T.Popup {
 
         Label {
             text: section.title
-            role: "small"
-            font.weight: Font.Medium
+            role: "group"
             color: Theme.textMuted
         }
         Flow {

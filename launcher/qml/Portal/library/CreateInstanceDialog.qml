@@ -58,7 +58,7 @@ Dialog {
     // A link that is not a pack to unpack (an invite, a project page) is said, with where it goes instead.
     readonly property bool linkElsewhere: from === "file" && file.length > 0 && !local && ["packUrl", "shareCode", "packFile"].indexOf(fileRead.kind || "") < 0
     readonly property string linkWhy: !linkElsewhere ? ""
-        : (fileRead.kind || "").length === 0 ? qsTr("Portal cannot make an instance from that. Paste a link to a .mrpack or .zip, or a CurseForge share code.")
+        : (fileRead.kind || "").length === 0 ? qsTr("Portal cannot create an instance from that. Paste a link to a .mrpack or .zip, or a CurseForge share code.")
         : qsTr("That is %1, not a pack file.").arg(fileRead.title)
     // A path on this PC, as opposed to an address or a code.
     readonly property bool local: file.length > 0 && (fileRead.kind === "packFile" || /^[A-Za-z]:[\\\/]/.test(file) || file.startsWith("\\\\"))
@@ -356,7 +356,7 @@ Dialog {
                         const missing = dialog.loaderChoices.filter(l => !l.available)
                         // Every loader list failed (offline): one plain line, not the first loader's error.
                         if (!Catalog.loading && missing.length > 0 && missing.length === dialog.loaderChoices.length - 1)
-                            return qsTr("No mods. The mod loader lists could not be loaded, so only Vanilla can be made right now.")
+                            return qsTr("No mods. The mod loader lists could not be loaded, so only Vanilla can be created right now.")
                         const picked = dialog.loader === "Vanilla"
                             ? qsTr("No mods. You can add a loader later.")
                             : dialog.loaderVersion === dialog.chosenLoader.version
@@ -620,7 +620,7 @@ Dialog {
             objectName: "createConfirm"
             variant: "primary"
             iconName: dialog.from === "instance" ? "copy" : "plus"
-            text: dialog.from === "instance" ? qsTr("Make the copy") : qsTr("Create")
+            text: dialog.from === "instance" ? qsTr("Create the copy") : qsTr("Create")
             busy: dialog.waiting
             enabled: dialog.canCreate
             onClicked: dialog.submit()

@@ -638,7 +638,7 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     const QString inBin = m_inBin.take(folder);
     const QVariantList backups = entry->backups();
     const QString newest = backups.isEmpty() ? QString() : backups.first().toMap().value(QStringLiteral("backupId")).toString();
-    work(entry, QStringLiteral("restore"), tr("%1 was not brought back").arg(entry->name()), [saves, root, folder, inBin, newest] {
+    work(entry, QStringLiteral("restore"), tr("%1 was not restored").arg(entry->name()), [saves, root, folder, inBin, newest] {
         // Still in the recycle bin: put the folder itself back, which is instant and exact.
         if (!inBin.isEmpty() && QFileInfo::exists(inBin) && !QFileInfo::exists(QDir(saves).filePath(folder))) {
             if (QFile::rename(inBin, QDir(saves).filePath(folder)))

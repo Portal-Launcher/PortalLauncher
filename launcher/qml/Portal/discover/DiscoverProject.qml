@@ -114,13 +114,13 @@ FocusScope {
             variant: "ghost"
             iconName: "chevron-left"
             text: qsTr("Back")
-            tip: qsTr("Go back")
             onClicked: view.host.backRequested()
         }
         Label {
             anchors.verticalCenter: parent.verticalCenter
+            // Which shelf this came from, as a word: it is a place, not a count.
             text: view.hit ? view.host.labelOf(view.hit.type) : ""
-            role: "meta"
+            role: "small"
             color: Theme.textDim
         }
     }

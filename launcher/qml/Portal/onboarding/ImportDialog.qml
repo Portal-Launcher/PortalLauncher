@@ -21,7 +21,7 @@ FocusScope {
     Dialog {
         id: dialog
         objectName: "importDialog"
-        title: qsTr("Bring in from another launcher")
+        title: qsTr("Import from another launcher")
         subtitle: panel.lead
         width: Math.min(720, parent.width - 48)
         dismissable: panel.phase !== "running"

@@ -39,7 +39,7 @@ SetupStep {
         }
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("A minute of setup, then you play.")
+            text: qsTr("Setup takes about a minute.")
             role: "title"
             font.weight: Font.Normal
             color: Theme.textMuted

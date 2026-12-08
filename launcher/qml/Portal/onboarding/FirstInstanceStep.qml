@@ -17,7 +17,7 @@ SetupStep {
     readonly property bool canPlay: Accounts.count > 0
     readonly property bool versionKnown: Setup.latestVersion.length > 0
 
-    title: qsTr("What do you want to play?")
+    title: qsTr("Your first instance")
     lead: phase === "idle" ? qsTr("Pick one and Portal sets it up now. Each setup like this is called an instance; you can have as many as you like.")
         : phase === "ready" ? (canPlay ? qsTr("%1 is ready. It is in your library whenever you want it.") : qsTr("%1 is in your library. Sign in from the sidebar when you want to play it.")).arg(chosen ? chosen.name : "")
         : phase === "failed" ? qsTr("%1 could not be set up. Pick something else, or carry on and try again later.").arg(chosen ? chosen.name : "")
@@ -178,7 +178,7 @@ SetupStep {
                     width: parent.width
                     text: step.versionKnown ? qsTr("The newest release with nothing added, in one click.")
                         : Catalog.loading ? qsTr("Fetching the list of versions.")
-                        : qsTr("The list of versions could not be fetched. Check the connection; you can make an instance later from the library.")
+                        : qsTr("The list of versions could not be fetched. Check the connection; you can create an instance later from the library.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

@@ -153,8 +153,8 @@ Item {
         x: 22
         y: nav.y + nav.height + 26
         text: qsTr("Pinned")
-        role: "meta"
-        color: Theme.textDim
+        role: "group"
+        color: Theme.textMuted
     }
     Rectangle {
         visible: sidebar.compact && Library.pinned.length > 0

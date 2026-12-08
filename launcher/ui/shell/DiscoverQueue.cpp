@@ -413,7 +413,7 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
                              : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
     m_app->toastAction(QStringLiteral("error"), headline, reason,
-                       tr("Retry"), QStringLiteral("discover.retry:") + job->jobId());
+                       tr("Try again"), QStringLiteral("discover.retry:") + job->jobId());
     pump();
 }
 

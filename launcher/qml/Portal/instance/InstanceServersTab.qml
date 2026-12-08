@@ -42,7 +42,6 @@ FocusScope {
         id: list
         objectName: "serverList"
         anchors.fill: parent
-        visible: tab.servers.all.length > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
         model: tab.servers.all
@@ -97,6 +96,24 @@ FocusScope {
                 onJoinRequested: tab.servers.join(slot.modelData)
                 onEditRequested: tab.edit(slot.modelData)
                 onRemoveRequested: tab.askRemove(slot.modelData)
+            }
+        }
+
+        // With nothing saved the list keeps its place and its footer: joining by address
+        // is the one thing an empty list is still good for.
+        header: Item {
+            width: list.width
+            height: tab.servers.all.length === 0 ? 68 : 0
+            visible: height > 0
+
+            EmptyList {
+                objectName: "noServers"
+                x: tab.host.gutter
+                width: tab.host.usable
+                height: parent.height
+                stacked: false
+                text: qsTr("No saved servers")
+                detail: qsTr("The list is shared with the game's own multiplayer menu.")
             }
         }
 
@@ -169,28 +186,10 @@ FocusScope {
         }
     }
 
-    EmptyState {
-        anchors.fill: parent
-        anchors.topMargin: tab.host.inset
-        visible: tab.servers.all.length === 0
-        iconName: "server"
-        title: qsTr("No servers saved")
-        detail: qsTr("Add a server here and you can join it in one click, without going through the multiplayer menu. The game sees the same list.")
-
-        Button {
-            objectName: "addFirstServer"
-            variant: "primary"
-            iconName: "plus"
-            text: qsTr("Add a server")
-            onClicked: tab.edit(null)
-        }
-    }
-
     Rectangle {
         y: tab.host.inset
         width: parent.width
         height: tab.barHeight
-        visible: list.visible
         color: Theme.window
 
         MouseArea {
@@ -208,7 +207,8 @@ FocusScope {
         Label {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
-            text: Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + "  /  "
+            text: tab.servers.all.length === 0 ? qsTr("No servers")
+                : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + "  /  "
                   + (tab.servers.pinging ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted
         }
@@ -220,6 +220,7 @@ FocusScope {
 
             IconButton {
                 objectName: "serverRefresh"
+                visible: tab.servers.all.length > 0
                 iconName: "refresh-cw"
                 tip: qsTr("Ping again")
                 enabled: !tab.servers.pinging

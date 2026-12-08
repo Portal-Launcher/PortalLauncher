@@ -130,7 +130,8 @@ Item {
             }
         }
         Label {
-            width: Math.min(implicitWidth, card.width - art.width - 34 - roleLabel.implicitWidth - 24)
+            // Stops short of the button in the corner, which hangs low enough to meet this line.
+            width: Math.max(0, Math.min(implicitWidth, manageButton.x - 6 - (art.x + art.width + 10) - (roleLabel.implicitWidth + 10) - 7))
             text: {
                 if (!card.pack)
                     return ""

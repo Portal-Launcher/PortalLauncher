@@ -105,7 +105,7 @@ void Setup::wire()
     connect(m_importer, &OnboardingImport::imported, this, [this](int count) {
         // The flow lets you move on while instances are still coming in; say when they are here.
         if (!m_needed)
-            m_window->app()->toast(QStringLiteral("success"), tr("%n instance(s) brought in from other launchers", nullptr, count));
+            m_window->app()->toast(QStringLiteral("success"), tr("%n instance(s) imported from other launchers", nullptr, count));
     });
 }
 
@@ -364,12 +364,12 @@ void Setup::createFirst(const QString& packId)
             return;
         }
         if (library->creating()) {
-            setFirst(QStringLiteral("failed"), tr("Another instance is being made right now. Try again in a moment."));
+            setFirst(QStringLiteral("failed"), tr("Another instance is being created right now. Try again in a moment."));
             return;
         }
         const bool fetches = APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool();
         m_makingVanilla = true;
-        setFirstProgress(-1, fetches ? tr("Making the instance and downloading the game") : tr("Making the instance"));
+        setFirstProgress(-1, fetches ? tr("Creating the instance and downloading the game") : tr("Creating the instance"));
         setFirst(QStringLiteral("downloading"));
         library->create(QVariantMap{ { "name", m_first.value(QStringLiteral("name")) },
                                      { "mcVersion", version },

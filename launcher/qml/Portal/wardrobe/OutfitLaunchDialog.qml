@@ -153,7 +153,7 @@ Dialog {
             width: parent.width - 40
             visible: dialog.shown.length === 0
             horizontalAlignment: Text.AlignHCenter
-            text: Library.all.length === 0 ? qsTr("You have no instances yet. Make one in the Library first.") : qsTr("No instance matches that.")
+            text: Library.all.length === 0 ? qsTr("You have no instances yet. Create one in the Library first.") : qsTr("No instance matches that.")
             color: Theme.textDim
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

@@ -567,8 +567,8 @@ Item {
 
                 Label {
                     text: qsTr("Recent")
-                    role: "meta"
-                    color: Theme.textDim
+                    role: "group"
+                    color: Theme.textMuted
                 }
                 Item { width: 1; height: 8 }
                 Item {
@@ -604,8 +604,8 @@ Item {
 
                 Label {
                     text: qsTr("In this skin")
-                    role: "meta"
-                    color: Theme.textDim
+                    role: "group"
+                    color: Theme.textMuted
                 }
                 Item { width: 1; height: 8 }
                 Flow {
@@ -641,8 +641,8 @@ Item {
 
                 Label {
                     text: qsTr("Keys")
-                    role: "meta"
-                    color: Theme.textDim
+                    role: "group"
+                    color: Theme.textMuted
                 }
                 Grid {
                     width: parent.width

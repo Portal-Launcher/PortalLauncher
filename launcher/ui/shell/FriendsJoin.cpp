@@ -76,7 +76,7 @@ void PackJoin::start()
 
 void PackJoin::createInstance(const QJsonObject& version)
 {
-    emit progress(tr("Making the instance"), 0.1);
+    emit progress(tr("Creating the instance"), 0.1);
     auto* creation = new ModrinthSharedJoinTask(m_packId, m_name, version);
     Task* staged = APPLICATION->instances()->wrapInstanceTask(creation);
     m_task = staged;
@@ -85,12 +85,12 @@ void PackJoin::createInstance(const QJsonObject& version)
         m_task = nullptr;
         const QString id = existingInstance();
         if (id.isEmpty())
-            return finish(false, tr("The instance was made but could not be found in your library."));
+            return finish(false, tr("The instance was created but could not be found in your library."));
         download(id);
     });
     connect(staged, &Task::failed, this, [this](const QString& reason) {
         m_task = nullptr;
-        finish(false, reason.isEmpty() ? tr("The instance could not be made.") : reason);
+        finish(false, reason.isEmpty() ? tr("The instance could not be created.") : reason);
     });
     connect(staged, &Task::aborted, this, [this] {
         m_task = nullptr;

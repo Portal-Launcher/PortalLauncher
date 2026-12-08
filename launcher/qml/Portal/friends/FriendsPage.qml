@@ -433,7 +433,8 @@ Item {
             // Drops out rather than being cut when the buttons need the room.
             visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= accountButton.x
             // Without the presence socket nobody can be counted as online or not.
-            text: (Friends.presenceKnown ? qsTr("%1 in game").arg(Friends.playingCount) + "  /  " + qsTr("%1 online").arg(Friends.onlineCount - Friends.playingCount) + "  /  " : "") + Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
+            // The count only: the In game and Online sections below each carry their own.
+            text: Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
             role: "meta"
             color: Theme.textDim
         }
@@ -1031,9 +1032,9 @@ Item {
         width: parent.width
         iconName: "users"
         scene: Qt.resolvedUrl("scene-signedout.png")
-        title: qsTr("Play with friends")
+        title: qsTr("Not signed in to Modrinth")
         detail: Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
-                                  : qsTr("Sign in with Modrinth to see which friends are online and join them in one click. You can also share any instance with them, even if they use the Modrinth App.")
+                                  : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.")
 
         Button {
             objectName: "modrinthSignIn"

@@ -776,7 +776,7 @@ FocusScope {
                 Button {
                     variant: "primary"
                     iconName: "refresh-cw"
-                    text: Discover.searchError === "rateLimited" ? qsTr("Try now") : qsTr("Try again")
+                    text: qsTr("Try again")
                     onClicked: page.retry()
                 }
                 Button {
