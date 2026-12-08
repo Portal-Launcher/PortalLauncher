@@ -776,6 +776,11 @@ void InstanceItem::stageLaunch(const QString& state, double progress, const QStr
         m_stage.clear();
         emit progressChanged();
         setActivity(true, true);
+    } else if (state == QLatin1String("fetching")) {
+        // The game files coming down without a launch, as "Download all game files now" does it.
+        setFetching(true, progress, stage);
+    } else if (state == QLatin1String("fetched")) {
+        setFetching(false);
     } else {
         // failed, cancelled, or the game closed
         m_progress = 0;
