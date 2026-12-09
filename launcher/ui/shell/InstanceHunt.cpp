@@ -264,16 +264,25 @@ bool InstanceHunt::apply(const QStringList& on, QString* why)
     for (const CrashHunt::Mod& mod : m_state.mods)
         suspects.insert(mod.file);
     const QSet<QString> lit(on.begin(), on.end());
+    const QDir dir(model->dir());
+    // What is on disk decides, not what the model last read: it reads the folder again on its own after every
+    // rename, and a read that started before a switch can land after it.
+    QSet<QString> done;
     QModelIndexList up;
     QModelIndexList down;
     for (int row = 0; row < model->rowCount(); row++) {
         const Resource& resource = model->at(row);
         const QString file = plain(resource.internalId());
-        if (!suspects.contains(file))
+        if (!suspects.contains(file) || done.contains(file))
             continue;
+        const bool onDisk = QFileInfo::exists(dir.filePath(file));
         const bool wanted = lit.contains(file);
-        if (resource.enabled() != wanted)
-            (wanted ? up : down).append(model->index(row, 0));
+        // The model's row is used when it agrees with the disk, so the Content tab's rows follow at once.
+        if (resource.enabled() == onDisk && resource.fileinfo().exists()) {
+            done.insert(file);
+            if (onDisk != wanted)
+                (wanted ? up : down).append(model->index(row, 0));
+        }
     }
     // The base class on purpose: the mod model's own version asks questions in a dialog.
     bool ok = true;
@@ -281,11 +290,32 @@ bool InstanceHunt::apply(const QStringList& on, QString* why)
         ok = model->ResourceFolderModel::setResourceEnabled(down, EnableAction::DISABLE) && ok;
     if (!up.isEmpty())
         ok = model->ResourceFolderModel::setResourceEnabled(up, EnableAction::ENABLE) && ok;
+    // Rows the model has not caught up with get the same rename it would make; it reads the folder after.
+    bool renamed = false;
+    for (const QString& file : std::as_const(suspects)) {
+        if (done.contains(file))
+            continue;
+        const QString enabled = dir.filePath(file);
+        const QString disabled = enabled + QStringLiteral(".disabled");
+        const bool onDisk = QFileInfo::exists(enabled);
+        const bool wanted = lit.contains(file);
+        if (onDisk == wanted || (!onDisk && !QFileInfo::exists(disabled)))
+            continue;
+        ok = (wanted ? QFile::rename(disabled, enabled) : QFile::rename(enabled, disabled)) && ok;
+        renamed = true;
+    }
+    if (renamed)
+        model->update();
+    // Checked on disk at the end: a test must never run with a set other than the one it says.
+    for (const QString& file : std::as_const(suspects)) {
+        const bool present = QFileInfo::exists(dir.filePath(file)) || QFileInfo::exists(dir.filePath(file) + QStringLiteral(".disabled"));
+        if (present && QFileInfo::exists(dir.filePath(file)) != lit.contains(file))
+            ok = false;
+    }
     if (!ok)
         *why = tr("Some files could not be renamed. They may be open in another program.");
     return ok;
 }
-
 bool InstanceHunt::unchanged(QString* what) const
 {
     const QSet<QString> now = filesIn(modsDir());
@@ -445,7 +475,8 @@ void InstanceHunt::onActivity()
         m_up = false;
         m_seenPast = false;
         m_ask.clear();
-        m_testStarted = now() - 2000;
+        // From now on, not a moment before: the last test's report can be seconds old and must not count again.
+        m_testStarted = now();
         if (m_item->instance())
             m_item->instance()->setCrashed(false);
         emit changed();
@@ -575,8 +606,9 @@ void InstanceHunt::answer(bool crashed)
         for (const CrashHunt::Mod& mod : m_state.mods)
             all.append(mod.file);
         apply(all, &why);
-    } else {
-        apply(CrashHunt::onNow(m_state), &why);
+    } else if (!apply(CrashHunt::onNow(m_state), &why)) {
+        // Said where the next test is set up, so nobody tests a set other than the one shown.
+        m_note = why;
     }
     write();
     emit changed();
@@ -792,6 +824,8 @@ QVariant InstanceHunt::view() const
         { "on", on.size() },
         { "off", off.size() },
         { "offNames", namesOf(off, 6) },
+        // The mod tried alone in a confirming test, by name.
+        { "tried", m_state.phase == CrashHunt::Phase::Confirm && m_state.hi >= 1 ? namesOf(m_state.units.value(m_state.order.at(m_state.hi - 1)), 3) : QStringList() },
         { "last", m_last },
         { "up", m_up },
         { "seenPast", m_seenPast },
@@ -862,6 +896,11 @@ QVariantMap InstanceHunt::lab(const QVariantMap& command)
     for (const QString& part : crashWhen)
         hits += isOn(part) ? 1 : 0;
     bool crash = !crashWhen.isEmpty() && (together ? hits == crashWhen.size() : hits > 0);
+    // The player answering the question truthfully: what the game would have done with these files.
+    if (command.value(QStringLiteral("answer")).toBool()) {
+        answer(crash);
+        return QVariantMap{ { "crash", crash } };
+    }
     const QVariantMap missing = command.value(QStringLiteral("missing")).toMap();
     const bool needsMissing = !missing.isEmpty() && isOn(missing.value(QStringLiteral("needyFile")).toString()) && !isOn(missing.value(QStringLiteral("needsFile")).toString());
     crash = crash || needsMissing;

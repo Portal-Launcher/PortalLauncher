@@ -141,6 +141,7 @@ QVariantMap describe(const CrashAnalyzer::Finding& f)
     if (!cause.endsWith(QLatin1Char('.')))
         cause += QLatin1Char('.');
     out.insert(QStringLiteral("cause"), cause + QLatin1Char(' ') + f.explanation.trimmed());
+    out.insert(QStringLiteral("title"), cause);
     out.insert(QStringLiteral("trigger"), f.suggestion.trimmed());
     out.insert(QStringLiteral("kind"), f.kind);
     out.insert(QStringLiteral("javaNeeded"), f.javaNeeded);
@@ -485,10 +486,11 @@ void InstanceHealth::rebuild()
     }
 
     if (!m_crash.isEmpty()) {
+        // The row has three lines: with a note about the suspect, the headline and the note say more than the explanation.
         QString detail = m_crash.value(QStringLiteral("cause")).toString();
         const QString note = m_crash.value(QStringLiteral("suspectNote")).toString();
         if (!note.isEmpty())
-            detail += QLatin1Char(' ') + note;
+            detail = m_crash.value(QStringLiteral("title"), detail).toString() + QLatin1Char(' ') + note;
         problems.append(QVariantMap{ { "problemId", "crash" },
                                      { "kind", "crash" },
                                      { "severity", "error" },
