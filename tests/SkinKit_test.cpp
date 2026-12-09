@@ -202,8 +202,13 @@ QString throughSomething(const CapePoints& points, const CapeInput& input)
             const QVector3D l = part.to.map(p);
             // A sliver thinner than this can fall between the places the cape is kept clear.
             const float g = part.grow - 0.01f;
-            const QVector3D lo = part.box->min - QVector3D(g, g, g);
+            QVector3D lo = part.box->min - QVector3D(g, g, g);
             QVector3D hi = part.box->max + QVector3D(g, g, g);
+            // A hat stands off the head all round but underneath, where its rim lies over the collar.
+            if (part.box->part == Head) {
+                lo -= QVector3D(input.fit.hat, 0, input.fit.hat);
+                hi += QVector3D(input.fit.hat, input.fit.hat, input.fit.hat);
+            }
             // An arm counts from where it turns down: the top of the shoulder above that is under the cape by design.
             if (part.box->part == RightArm || part.box->part == LeftArm)
                 hi.setY(-0.01f);
@@ -287,7 +292,7 @@ struct Driver {
 
     Joints joints() const
     {
-        const Joints live = evaluate(pose, time);
+        const Joints live = atPace(pose, time, rate);
         const float e = blend * blend * (3 - 2 * blend);
         return blend < 1 ? Joints::mix(from, live, e) : live;
     }
@@ -583,6 +588,17 @@ class SkinKitTest : public QObject {
         QImage front = blankSkin();
         fill(front, outerBox(Body, false).faceRect(Front), ink);
         QCOMPARE(capeFit(forDisplay(front), false).back, 0.0f);
+
+        // A hat with anything on its back or underneath is over the collar when the head tips back; a brim on the
+        // front is not, and neither is a hat taken off.
+        QCOMPARE(bare.hat, 0.0f);
+        QImage hat = blankSkin();
+        fill(hat, outerBox(Head, false).faceRect(Back), ink);
+        QCOMPARE(capeFit(forDisplay(hat), false).hat, 0.5f);
+        QCOMPARE(capeFit(forDisplay(hat), false, true, true, true, false).hat, 0.0f);
+        QImage brim = blankSkin();
+        fill(brim, outerBox(Head, false).faceRect(Front), ink);
+        QCOMPARE(capeFit(forDisplay(brim), false).hat, 0.0f);
     }
 
     void capeLiesOnTheBackAtRest()
@@ -784,6 +800,92 @@ class SkinKitTest : public QObject {
         for (int frame = 0; frame < 240 * 5 && cape.step(input, 1.0f / 240); frame++) {
         }
         QVERIFY(cape.points() == StageCape::rest(input));
+    }
+
+    void aPoseThatStopsStandsOnBothFeet()
+    {
+        // The stage slows a moving pose to a stop when nobody touches it. Frozen where its clock ran out, a walk could
+        // stop with an arm swung back and the cape propped on it, and a jump in mid air. Stopped, the ones that go
+        // somewhere stand on both feet with the arms hanging, whatever moment they were at, and the cape lies on the
+        // back as it does standing.
+        float frozenWorst = 0;
+        float stoppedWorst = 0;
+        for (const Pose pose : { Pose::Walk, Pose::Run, Pose::Jump }) {
+            for (const bool slim : { false, true }) {
+                for (int i = 0; i < 60; i++) {
+                    const float t = float(i) * 0.025f;
+                    const Joints stopped = atPace(pose, t, 0);
+                    const QString where = QStringLiteral("%1 at %2 s, %3").arg(poseName(pose)).arg(double(t)).arg(slim ? "slim" : "classic");
+                    QVERIFY2(stopped.rise == 0 && stopped.lean == 0 && stopped.drop == 0, qPrintable(where + QStringLiteral(" is off the ground")));
+                    QVERIFY2(stopped.rightLeg.x() == 0 && stopped.leftLeg.x() == 0, qPrintable(where + QStringLiteral(" stopped mid-stride")));
+                    QVERIFY2(stopped.rightArm.x() < 0 && stopped.leftArm.x() < 0, qPrintable(where + QStringLiteral(" has an arm behind it")));
+                    CapeInput in = fromJoints(stopped, 0, slim);
+                    float least = 0;
+                    const float gap = gapOnTheBack(StageCape::rest(in), in, &least);
+                    stoppedWorst = std::max(stoppedWorst, gap);
+                    QVERIFY2(gap <= 0.15f && least >= -0.001f, qPrintable(where + QStringLiteral(": the cape is %1 off the back").arg(gap)));
+                    QVERIFY2(throughSomething(StageCape::rest(in), in).isEmpty(), qPrintable(where));
+                    const CapeInput frozen = fromJoints(evaluate(pose, t), 0, slim);
+                    frozenWorst = std::max(frozenWorst, gapOnTheBack(StageCape::rest(frozen), frozen));
+                }
+                // At full pace it is the pose itself, and halfway it is on its way down.
+                QVERIFY(atPace(pose, 0.4f, 1).rightLeg == evaluate(pose, 0.4f).rightLeg);
+            }
+        }
+        // Standing about, the arms drift together: side on, a far hand swung behind the near one showed as a
+        // sliver between the near arm and the cape.
+        for (int i = 0; i < 40; i++) {
+            const Joints idle = evaluate(Pose::Idle, float(i) * 0.37f);
+            QCOMPARE(idle.rightArm.x(), idle.leftArm.x());
+        }
+        // Poses that stay where they are hold whatever moment they stopped at.
+        QVERIFY(atPace(Pose::Wave, 0.7f, 0).rightArm == evaluate(Pose::Wave, 0.7f).rightArm);
+        qInfo("stopped the cape is at most %.3f texels off the back; frozen mid-move it stood %.2f off", double(stoppedWorst), double(frozenWorst));
+
+        // As the stage plays it: a walk, left alone until the pace has eased out, ends standing and the cape asleep on the back.
+        Driver view;
+        view.put(Pose::Walk, true);
+        StageCape cape;
+        cape.reset(view.input());
+        for (int frame = 0; frame < 240 * 2; frame++) {
+            view.advance(1.0f / 240);
+            cape.step(view.input(), 1.0f / 240);
+        }
+        view.rateGoal = 0;
+        int frames = 0;
+        while ((cape.step(view.input(), 1.0f / 240) || view.rate > 0) && frames < 240 * 6) {
+            view.advance(1.0f / 240);
+            frames++;
+        }
+        QVERIFY(cape.asleep());
+        QCOMPARE(view.joints().rise, 0.0f);
+        QVERIFY(gapOnTheBack(cape.points(), view.input()) <= 0.15f);
+        qInfo("a walk left alone stands still with its cape asleep after %.2f s", double(frames) / 240);
+    }
+
+    void capeKeepsClearOfTheHat()
+    {
+        // Looking up or swimming the back of the head comes down over the collar, and a hat stands half a texel further
+        // out than the head on every side but the bottom. The cape gives way for the hat as well.
+        for (const float hat : { 0.0f, 0.5f }) {
+            RigInput up;
+            up.lookPitch = -13;
+            up.lookYaw = 30;
+            CapeInput lookingUp = standing();
+            lookingUp.rig = buildRig(up);
+            lookingUp.fit.hat = hat;
+            StageCape cape;
+            cape.reset(lookingUp);
+            QVERIFY2(throughSomething(cape.points(), lookingUp).isEmpty(), qPrintable(throughSomething(cape.points(), lookingUp)));
+            CapeInput swimming = posed(Pose::Swim, 0.3f);
+            swimming.fit.hat = hat;
+            cape.reset(swimming);
+            QVERIFY2(throughSomething(cape.points(), swimming).isEmpty(), qPrintable(throughSomething(cape.points(), swimming)));
+        }
+        // Standing and looking ahead the hat changes nothing: the cape is sewn right at the shoulders.
+        CapeInput bare = standing();
+        bare.fit.hat = 0;
+        QVERIFY(StageCape::rest(bare) == StageCape::rest(standing()));
     }
 
     void capeMovesTheSameAtAnyFrameRate()
