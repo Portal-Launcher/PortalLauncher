@@ -270,3 +270,6 @@ ecm_add_test(SettingsRank_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_
     TEST_NAME SettingsRank)
 # The table of questions is held against the panes as they are in the tree.
 target_compile_definitions(SettingsRank PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE_DIR}/launcher/qml/Portal/settings")
+
+ecm_add_test(CrashRepair_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CrashRepair)

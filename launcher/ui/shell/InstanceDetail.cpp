@@ -43,6 +43,8 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_transfer(new InstanceTransfer(this))
 {
     m_health->setContent(m_content);
+    m_health->setSettings(m_settings);
+    m_health->setSharing(m_sharing);
     m_step.setSingleShot(true);
     connect(&m_step, &QTimer::timeout, this, &InstanceDetail::bindNext);
 }
@@ -236,8 +238,7 @@ bool InstanceDetail::has(const QString& name) const
     // Not here on purpose: "benchmark" (Portal Runtime has the model of a benchmark run, nothing that
     // runs one, and an ordinary launch measures no frame rate), "boostStartup" and "boostMemory" (the
     // runtime has no such switches), "playtimeDaily" (one total is kept, not a day by day record),
-    // "tellOwner" (nothing carries a crash report to a pack's owner), "hunt" (needs launches the
-    // launcher does not script), "logUpload".
+    // "tellOwner" (nothing carries a crash report to a pack's owner; a member gets a note to copy instead).
     static const QSet<QString> real = {
         "health",          // duplicates, wrong game version or loader, the last crash
         "crash",           // the explanation of the last crash
@@ -262,6 +263,8 @@ bool InstanceDetail::has(const QString& name) const
         "transfer",        // duplicate and export
         "boost",           // Portal Runtime's master switch, for this instance
         "performance",     // the boost, the memory, and how long the launches Portal Runtime timed took
+        "hunt",            // finding the mod that breaks the game by switching halves off (InstanceHunt)
+        "logUpload",       // the log to the paste service chosen in Settings, scrubbed, after one question
     };
     return real.contains(name);
 }

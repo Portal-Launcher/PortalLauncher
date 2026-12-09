@@ -26,6 +26,7 @@
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
+#include "InstanceHunt.h"
 #include "InstanceItem.h"
 #include "InstancePackNotes.h"
 #include "LibraryView.h"
@@ -195,6 +196,8 @@ bool Window::load()
     m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
+    // Puts back any search for a broken mod the launcher was closed in the middle of.
+    new HuntKeeper(m_library, this);
     LibraryView::setSource(m_library);
     // Made now, not when a page asks: links handed to the launcher at start come in through it.
     m_wayIn = new WayIn(m_app, m_library, this);

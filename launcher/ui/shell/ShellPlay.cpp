@@ -185,6 +185,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
     const QString askedAccount = target.value(QStringLiteral("accountId")).toString();
     // Started by the update that was chosen on the way here: it is not offered again.
     const bool packChecked = target.value(QStringLiteral("packChecked")).toBool();
+    // A test of the search for a broken mod: half a pack must never be pulled over or pushed to friends.
+    const bool test = target.value(QStringLiteral("test")).toBool();
 
     QPointer<InstanceItem> guard(item);
     QPointer<Library> self(this);
@@ -192,7 +194,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     auto dry = std::make_shared<bool>(false);
 
     PlayRun::Hooks hooks;
-    hooks.facts = [guard, offline, askedAccount, packChecked] {
+    hooks.facts = [guard, offline, askedAccount, packChecked, test] {
         PlayFlow::Facts facts;
         BaseInstance* inst = guard ? guard->instance() : nullptr;
         if (!inst) {
@@ -230,7 +232,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         facts.warnLowMemory = settings->get("LowMemWarning").toBool();
 
         facts.packUpdateWaiting = inst->isManagedPack() && inst->hasUpdateAvailable() && !inst->updateAvailableVersion().isEmpty();
-        facts.packUpdateOnPlay = !packChecked && settings->get("ManagedPackUpdateOnLaunch").toBool();
+        facts.packUpdateOnPlay = !packChecked && !test && settings->get("ManagedPackUpdateOnLaunch").toBool();
         facts.packFrom = inst->getManagedPackVersionName();
         facts.packTo = inst->updateAvailableVersion();
         return facts;
@@ -241,11 +243,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
             out.append(QVariantMap{ { "key", account->internalId() }, { "label", account->profileName() } });
         return out;
     };
-    hooks.sharedUpdate = [guard, dry](const PlayRun::Asker& ask) {
+    hooks.sharedUpdate = [guard, dry, test](const PlayRun::Asker& ask) {
         PlayRun::Shared none;
         BaseInstance* inst = guard ? guard->instance() : nullptr;
         // A scripted run sends nothing to the shared-instance service.
-        if (!inst || scripted() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
             return none;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())
@@ -262,9 +264,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
         out.changes = [held] { return held ? held->changeLog() : QStringList(); };
         return out;
     };
-    hooks.sharedPush = [guard]() -> Task* {
+    hooks.sharedPush = [guard, test]() -> Task* {
         BaseInstance* inst = guard ? guard->instance() : nullptr;
-        if (!inst || scripted() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
             return nullptr;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isOwner() || !attachment->autoPush)

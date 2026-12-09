@@ -10,6 +10,9 @@
 
 class LaunchTask;
 class LogModel;
+namespace Portal {
+class LogUpload;
+}
 
 namespace Portal {
 
@@ -58,7 +61,13 @@ class InstanceLog : public QObject {
     Q_PROPERTY(bool live READ live NOTIFY liveChanged)
     Q_PROPERTY(int crashLine READ crashLine NOTIFY crashLineChanged)
     Q_PROPERTY(int maxLines READ maxLines CONSTANT)
-    Q_PROPERTY(bool uploading READ uploading CONSTANT)
+    Q_PROPERTY(bool uploading READ uploading NOTIFY uploadChanged)
+    // The link the last upload of this log made, the service uploads go to, and whether the person has
+    // already said yes to sending logs there (the page asks once per service).
+    Q_PROPERTY(QString uploadLink READ uploadLink NOTIFY uploadChanged)
+    Q_PROPERTY(QString uploadHost READ uploadHost NOTIFY uploadChanged)
+    Q_PROPERTY(bool uploadAgreed READ uploadAgreed NOTIFY uploadChanged)
+    Q_PROPERTY(QString uploadError READ uploadError NOTIFY uploadChanged)
     // Nothing is read until the page says the console is on screen, and it is let go again when it is not.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     Q_PROPERTY(QVariantList logs READ logs NOTIFY logsChanged)
@@ -75,7 +84,11 @@ class InstanceLog : public QObject {
     bool live() const;
     int crashLine() const { return m_crashLine; }
     int maxLines() const { return 20000; }
-    bool uploading() const { return false; }
+    bool uploading() const;
+    QString uploadLink() const { return m_uploadLink; }
+    QString uploadHost() const;
+    bool uploadAgreed() const;
+    QString uploadError() const { return m_uploadError; }
     bool active() const { return m_active; }
     void setActive(bool on);
 
@@ -89,6 +102,9 @@ class InstanceLog : public QObject {
     Q_INVOKABLE void copyAll();
     Q_INVOKABLE void copyLine(int index);
     Q_INVOKABLE void openFolder();
+    // Sends the log on screen, with what names the person taken out. gree records the yes to the question.
+    Q_INVOKABLE void upload(bool agree = false);
+    Q_INVOKABLE void copyLink();
 
     // Level of a console line: 0 plain, 1 warning, 2 error. A line of a stack
     // trace takes the level of the line it belongs to.
@@ -105,6 +121,7 @@ class InstanceLog : public QObject {
     void activeChanged();
     void logsChanged();
     void selectedLogChanged();
+    void uploadChanged();
 
    private:
     void start();
@@ -129,6 +146,9 @@ class InstanceLog : public QObject {
     QStringList m_pendingText;
     QList<int> m_pendingLevel;
     QTimer m_flush;
+    LogUpload* m_upload = nullptr;
+    QString m_uploadLink;
+    QString m_uploadError;
 };
 
 }  // namespace Portal

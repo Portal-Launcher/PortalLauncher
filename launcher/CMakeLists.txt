@@ -1715,6 +1715,24 @@ set(LAUNCHER_SOURCES
     discover/DiscoverHide.h
 )
 
+# Crash repair: the ways out of a crash in order, the search that finds the mod by switching halves
+# off, and logs that can leave the PC without the person in them.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    crashfix/CrashHunt.cpp
+    crashfix/CrashHunt.h
+    crashfix/CrashLadder.cpp
+    crashfix/CrashLadder.h
+    crashfix/LogScrub.cpp
+    crashfix/LogScrub.h
+    crashfix/RunStage.cpp
+    crashfix/RunStage.h
+    ui/shell/InstanceHunt.cpp
+    ui/shell/InstanceHunt.h
+    ui/shell/InstanceLogUpload.cpp
+    ui/shell/InstanceLogUpload.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h
