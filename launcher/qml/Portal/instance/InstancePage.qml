@@ -146,14 +146,70 @@ Item {
             ShareFlow.share(instance, view || "")
     }
 
-    // What the launcher can do about the last crash, by the key the health checks give it.
+    // What the launcher can do about the last crash, by the key the health checks give it (see CrashLadder).
     function runCrashAction(key) {
-        if (key === "undo")
+        const way = info.health.crashActions.find(w => w.key === key) || {}
+        switch (key) {
+        case "undo":
             undoModUpdate(info.content.find(info.health.crash.culprit))
-        else if (key === "goBack")
+            break
+        case "goBack":
             goBackToGood(info.health.lastGood)
-        else if (key === "fix")
-            info.health.fix("crash")
+            break
+        case "fix":
+            turnOffSuspect(way.value)
+            break
+        case "hunt":
+            startHunt()
+            break
+        case "resume":
+            resumeHunt()
+            break
+        case "getJava":
+            openTab("settings")
+            break
+        case "getDependency":
+            // Discover on the name, for this instance: the player picks the build that fits.
+            navigate("discover", { type: "mod", instanceId: instance.instanceId, query: way.value || "" })
+            break
+        case "note":
+            info.health.copyNote()
+            break
+        case "log":
+            openTab("logs")
+            break
+        default: {
+            const said = info.health.act(key)
+            if (!said || !said.title)
+                return
+            if (said.undo)
+                offerUndo(said.title, () => info.health.undoAct(said.token))
+            else
+                App.toast("success", said.title, said.detail || "")
+        }
+        }
+    }
+
+    // After a crash: plays without the suspect, with Undo in the message.
+    function turnOffSuspect(fileId) {
+        const content = info.content
+        const mod = content.byId(fileId || "")
+        if (!mod || !mod.enabled || instance.running || instance.launching)
+            return
+        content.setEnabled([mod], false)
+        const changeId = content.history[0].changeId
+        info.health.dismissCrash()
+        offerUndo(qsTr("%1 is off").arg(mod.name), () => content.undo(changeId))
+    }
+
+    // The search for the mod that breaks the game, in its own dialog.
+    function startHunt() {
+        whenBuilt(hunt, item => item.open())
+    }
+
+    function resumeHunt() {
+        if (info.health.resumeHunt())
+            whenBuilt(hunt, item => item.open())
     }
 
     // Minecraft version, loader and loader build. focus "loader" opens it ready to add a loader.
@@ -210,6 +266,8 @@ Item {
             lastGood: info.health.lastGood,
             lastGoodDiff: info.health.lastGoodDiff,
             crashActions: info.health.crashActions.map(a => a.key),
+            crash: info.health.crash,
+            hunt: info.health.hunt,
             pinned: info.content.items.filter(it => it.pinned).map(it => it.name),
             versionsState: info.content.versionsState,
             sharing: { role: info.sharing.role, membersKnown: info.sharing.membersKnown, members: info.sharing.members.length },
@@ -335,7 +393,10 @@ Item {
         case "dataset": info.dataset = c.name; break
         case "flood": info.log.floodRate = c.rate; break
         case "shot": lightbox.show(c.index); break
-        case "hunt": hunt.open(); break
+        case "hunt": startHunt(); break
+        // The game's part in a test of the search, played from the files as they are (see InstanceHunt::lab).
+        case "standin": info.health.lab(c); break
+        case "killHunt": if (hunt.item) hunt.item.close(); break
         case "game": changeGame(c.focus); break
         case "duplicate": duplicate(); break
         case "delete": deleteInstance(); break
@@ -700,14 +761,28 @@ Item {
         }
     }
 
-    InstanceHuntDialog {
+    // The search's dialog, built the first time it is asked for.
+    LazyDialog {
         id: hunt
-        health: info.health
-        instance: page.instance
-    }
-
-    function startHunt() {
-        info.health.startHunt()
-        hunt.open()
+        sourceComponent: InstanceHuntDialog {
+            health: info.health
+            content: info.content
+            instance: page.instance
+            onFinished: said => {
+                if (!said || !said.title)
+                    return
+                if (said.undo) {
+                    const content = info.content
+                    const changeId = content.history[0].changeId
+                    page.offerUndo(said.title, () => content.undo(changeId))
+                } else {
+                    App.toast("success", said.title, said.detail || "")
+                }
+            }
+            onUpdateRequested: mod => {
+                info.content.updateNow(mod)
+                App.toast("success", qsTr("Updating %1 to %2").arg(mod.name).arg(mod.updateVersion), qsTr("Everything else is back the way it was."))
+            }
+        }
     }
 }

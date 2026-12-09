@@ -20,9 +20,9 @@ FocusScope {
     // The last set that closed the game cleanly, and what going back to it would change.
     readonly property var lastGood: health.lastGood
     readonly property var goodDiff: health.lastGoodDiff
-    // Every way out of the crash, best first. What the launcher can do itself comes ranked from
-    // the health checks (undo the update it began after, go back to the last working set, turn
-    // the suspect off); reading the log is what is left when it can do nothing.
+    // Every way out of the crash, best first, as the health checks rank them (CrashLadder): the fix
+    // the log points at, the update, the working set, turning the suspect off, the search, a note for
+    // a pack's owner. Reading the log is the last, and the only one when nothing else fits.
     readonly property var ways: {
         const out = []
         if (crash === null)
@@ -32,32 +32,48 @@ FocusScope {
                 key: a.key,
                 icon: a.icon,
                 label: a.key === "goBack" && lastGood ? qsTr("Go back to %1").arg(InstanceWords.workingSetName(lastGood.when)) : a.label,
+                detail: a.detail || "",
                 enabled: true
             })
         }
-        if (out.length === 0 || log.crashLine >= 0)
-            out.push({ key: "log", icon: "scroll-text", label: out.length === 0 ? qsTr("Show in the log") : qsTr("Show it in the log"), enabled: true })
-        if (member && host.detail.has("tellOwner"))
-            out.push({ key: "tellOwner", icon: sharing.ownerTold ? "check" : "send", label: sharing.ownerTold ? qsTr("Told %1").arg(sharing.ownerName) : qsTr("Tell the owner"), enabled: !sharing.ownerTold })
-        if (host.detail.has("hunt"))
-            out.push({ key: "hunt", icon: "search", label: qsTr("Find the mod by elimination"), enabled: true })
+        if (log.crashLine >= 0)
+            out.push({ key: "log", icon: "scroll-text", label: out.length === 0 ? qsTr("Show in the log") : qsTr("Show it in the log"), detail: "", enabled: true })
+        else if (out.length === 0)
+            out.push({ key: "folder", icon: "folder-open", label: qsTr("Open the logs folder"), detail: "", enabled: true })
         return out
     }
     // The one the banner offers as its main action; the rest sit under "Other ways".
-    readonly property var recommended: ways.length > 0 ? ways[0] : { key: "", icon: "", label: "", enabled: false }
+    readonly property var recommended: ways.length > 0 ? ways[0] : { key: "", icon: "", label: "", detail: "", enabled: false }
     readonly property var otherWays: ways.slice(1)
+    readonly property bool gameOpen: inst !== null && (inst.running || inst.launching)
 
     function take(key) {
-        switch (key) {
-        case "log": showCrash(); break
-        case "tellOwner": sharing.tellOwner(); break
-        case "hunt": host.startHunt(); break
-        default: host.runCrashAction(key)
-        }
+        if (key === "log")
+            showCrash()
+        else if (key === "folder")
+            log.openFolder()
+        else
+            host.runCrashAction(key)
+    }
+
+    // The first upload to a service asks; after a yes, Upload just sends.
+    function upload() {
+        if (log.uploadAgreed)
+            log.upload(false)
+        else
+            uploadAsk.open()
     }
 
     function probe() {
-        return { recommended: recommended.key, recommendedLabel: recommended.label, others: otherWays.map(w => w.key), crash: crash !== null }
+        return { recommended: recommended.key, recommendedLabel: recommended.label, others: otherWays.map(w => w.key), crash: crash !== null,
+                 uploadLink: log.uploadLink, uploadAgreed: log.uploadAgreed, uploading: log.uploading, uploadError: log.uploadError }
+    }
+
+    function lab(c) {
+        if (c.what === "upload")
+            upload()
+        else if (c.what === "otherWays")
+            otherMenu.popup(otherButton, 0, otherButton.height + 6)
     }
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
@@ -412,7 +428,8 @@ FocusScope {
                 }
                 Label {
                     width: parent.width
-                    text: tab.crash ? tab.crash.cause + " " + tab.crash.trigger : ""
+                    // The advice is the main button when there is one; written out only when nothing here can do it.
+                    text: tab.crash ? [tab.crash.cause, tab.crash.suspectNote || "", tab.health.crashActions.length > 0 ? "" : tab.crash.trigger].filter(t => t.length > 0).join(" ") : ""
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -446,6 +463,9 @@ FocusScope {
                         iconName: tab.recommended.icon
                         text: tab.recommended.label
                         busy: tab.health.fixing === "crash"
+                        // Files and settings stay as they are while the game has them open.
+                        enabled: tab.recommended.key === "log" || tab.recommended.key === "folder" || tab.recommended.key === "note" || tab.recommended.key === "getDependency" || !tab.gameOpen
+                        tip: enabled ? "" : qsTr("Close the game first")
                         onClicked: tab.take(tab.recommended.key)
                     }
                     Button {
@@ -478,12 +498,12 @@ FocusScope {
                         }
                     }
                 }
-                // What going back would change, said next to the action that does it.
+                // What the main way does, said next to it: what going back would change, what is kept.
                 Label {
                     objectName: "crashGoBackDetail"
-                    visible: tab.recommended.key === "goBack" && tab.goodDiff.length > 0
+                    visible: text.length > 0
                     width: parent.width
-                    text: qsTr("That changes %1.").arg(InstanceWords.diffSummary(tab.goodDiff, 3))
+                    text: tab.recommended.key === "goBack" && tab.goodDiff.length > 0 ? qsTr("That changes %1.").arg(InstanceWords.diffSummary(tab.goodDiff, 3)) : tab.recommended.detail
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -644,15 +664,26 @@ FocusScope {
                     tip: qsTr("Copy the whole log")
                     onClicked: tab.log.copyAll()
                 }
+                // Once uploaded, the link stays here for this log: the toast it came with goes away.
+                Button {
+                    objectName: "logCopyLink"
+                    visible: tab.log.uploadLink.length > 0
+                    variant: "ghost"
+                    iconName: "link"
+                    text: tab.width > 880 ? qsTr("Copy link") : ""
+                    tip: tab.log.uploadLink
+                    onClicked: tab.log.copyLink()
+                }
                 Button {
                     objectName: "logUpload"
-                    visible: tab.host.detail.has("logUpload")
+                    visible: tab.host.detail.has("logUpload") && tab.log.uploadLink.length === 0
+                    enabled: tab.log.lines.count > 0
                     variant: "ghost"
-                    iconName: "upload"
-                    text: tab.width > 880 ? qsTr("Upload") : ""
-                    tip: qsTr("Upload to mclo.gs and copy the link")
+                    iconName: tab.log.uploadError.length > 0 ? "refresh-cw" : "upload"
+                    text: tab.width > 880 ? (tab.log.uploadError.length > 0 ? qsTr("Try again") : qsTr("Upload")) : ""
+                    tip: tab.log.uploadError.length > 0 ? tab.log.uploadError : qsTr("Upload to %1 and copy the link").arg(tab.log.uploadHost)
                     busy: tab.log.uploading
-                    onClicked: tab.log.upload()
+                    onClicked: tab.upload()
                 }
                 IconButton {
                     id: moreButton
@@ -691,6 +722,59 @@ FocusScope {
             tab.follow = true
             tab.toEnd()
         }
+    }
+
+    // Asked once per service: what leaves the PC, where it goes, and who can read it there.
+    Dialog {
+        id: uploadAsk
+        objectName: "uploadAsk"
+        width: Math.min(500, parent.width - 48)
+        title: qsTr("Upload this log to %1?").arg(tab.log.uploadHost)
+
+        Label {
+            width: parent.width
+            text: qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.")
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+        Label {
+            width: parent.width
+            text: {
+                const picked = tab.log.logs.find(l => l.id === tab.log.selectedLog)
+                const lines = Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines"))
+                return picked && tab.log.selectedLog.length > 0 ? qsTr("What is sent: %1 of %2.").arg(lines).arg(picked.name) : qsTr("What is sent: %1, the log on screen.").arg(lines)
+            }
+            role: "small"
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+        }
+        Label {
+            width: parent.width
+            text: qsTr("Where: %1, the service chosen in Settings under Network. This question is not asked again for it.").arg(tab.log.uploadHost)
+            role: "small"
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+        }
+
+        actions: [
+            Button {
+                variant: "ghost"
+                text: qsTr("Cancel")
+                onClicked: uploadAsk.close()
+            },
+            Button {
+                objectName: "uploadConfirm"
+                variant: "primary"
+                iconName: "upload"
+                text: qsTr("Upload")
+                onClicked: {
+                    uploadAsk.close()
+                    tab.log.upload(true)
+                }
+            }
+        ]
     }
 
     Menu {

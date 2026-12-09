@@ -69,8 +69,9 @@ Item {
         const keys = packProblems.map(p => p.problemId)
         for (const p of otherProblems)
             keys.push(p.problemId)
-        // After what is wrong with this instance: signing in is the same for every one of them.
-        if (signInNeeded)
+        // After what is wrong with this instance: signing in is the same for every one of them. With nothing else
+        // wrong the first line says it, so it is a row only when that line gives way to the problems.
+        if (signInNeeded && problems.length > 0)
             keys.push("signIn")
         if (sharing.busy)
             keys.push("shareBusy")
@@ -160,10 +161,13 @@ Item {
                 objectName: "overviewNow"
                 width: parent.width
                 height: !tab.healthKnown && !tab.gameOpen && !tab.fetching ? 40 : nowWords.height + (nowBar.visible ? 14 : 0)
-                // Signing in is not something wrong with this instance, so the line stays above that row.
+                // Gone when something is wrong with the instance itself: "No problems found" over a problem would be a lie.
                 visible: !tab.healthKnown || tab.gameOpen || tab.fetching || tab.problems.length === 0
 
-                readonly property string mode: tab.fetching ? "fetching" : tab.launch.phase === "running" ? "running" : tab.launch.phase === "starting" ? "starting" : "ready"
+                // A sign-in that ran out is the one thing in the way: the line says so instead of "No problems found",
+                // and the banner's big button is the way to sign in.
+                readonly property string mode: tab.fetching ? "fetching" : tab.launch.phase === "running" ? "running" : tab.launch.phase === "starting" ? "starting"
+                                             : tab.signInNeeded ? "signIn" : "ready"
 
                 // The place of the answer while the files are still being read: the height of the answer,
                 // so nothing moves when it comes.
@@ -180,9 +184,9 @@ Item {
                 Icon {
                     visible: !(!tab.healthKnown && !tab.gameOpen && !tab.fetching)
                     y: 1
-                    name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "circle-check" : "play"
+                    name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "circle-check" : nowLine.mode === "signIn" ? "log-in" : "play"
                     size: 17
-                    color: nowLine.mode === "fetching" ? tab.host.tint : Theme.positive
+                    color: nowLine.mode === "fetching" ? tab.host.tint : nowLine.mode === "signIn" ? Theme.warning : Theme.positive
                 }
                 Column {
                     id: nowWords
@@ -199,6 +203,7 @@ Item {
                             case "fetching": return qsTr("Downloading the game files")
                             case "running": return qsTr("Playing now")
                             case "starting": return qsTr("Starting")
+                            case "signIn": return tab.launch.fix === "signInAgain" ? qsTr("Ready once you sign in again") : qsTr("Ready once you sign in")
                             default: return qsTr("No problems found")
                             }
                         }
@@ -222,7 +227,7 @@ Item {
                                 return tab.launch.percent.length > 0 ? qsTr("%1, %2").arg(tab.launch.stage).arg(tab.launch.percent) : tab.launch.stage
                             }
                             if (!tab.hasMods)
-                                return ""
+                                return nowLine.mode === "signIn" ? (tab.launch.block.detail || "") : ""
                             if (tab.detail.content.loading || s.state === "checking")
                                 return qsTr("Checking Modrinth and CurseForge for newer versions of the mods")
                             if (s.state === "failed" || s.state === "waiting") {
@@ -240,7 +245,7 @@ Item {
                 Button {
                     id: checkNow
                     objectName: "checkUpdates"
-                    visible: nowLine.mode === "ready" && tab.healthKnown && tab.hasMods
+                    visible: (nowLine.mode === "ready" || nowLine.mode === "signIn") && tab.healthKnown && tab.hasMods
                     anchors.right: parent.right
                     y: Math.max(0, Math.round((nowWords.height - height) / 2))
                     variant: "ghost"
@@ -308,22 +313,53 @@ Item {
                             Button {
                                 objectName: "fix-" + problem.modelData.problemId
                                 visible: problem.fixText.length > 0
+                                // A mod's long name would push the other buttons out of the panel.
+                                width: Math.min(implicitWidth, rows.width * 0.48)
                                 size: "sm"
                                 text: problem.fixText
                                 busy: problem.fixing
                                 // Opening the folder is always fine; changing mods under a running game is not.
-                                enabled: (tab.detail.health.fixing.length === 0 || problem.fixing) && (problem.modelData.kind === "pack" || !tab.gameOpen)
-                                tip: enabled || problem.modelData.kind === "pack" ? "" : qsTr("Close the game first")
+                                readonly property string wayKey: problem.crashed ? tab.crashWay : ""
+                                enabled: (tab.detail.health.fixing.length === 0 || problem.fixing)
+                                         && (problem.modelData.kind === "pack" || !tab.gameOpen || wayKey === "note" || wayKey === "getDependency")
+                                // What the way does, when it says more than its label.
+                                tip: !enabled && problem.modelData.kind !== "pack" ? qsTr("Close the game first") : problem.crashed && tab.crashWays.length > 0 ? (tab.crashWays[0].detail || "") : ""
                                 onClicked: problem.crashed ? tab.host.runCrashAction(tab.crashWay) : tab.detail.health.fix(problem.modelData.problemId)
                             },
-                            // The rest are on the Logs tab, under the crash itself.
+                            // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
+                                id: otherWays
                                 objectName: "crashOtherWays"
                                 visible: problem.crashed && tab.crashWays.length > 1
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Other ways")
-                                onClicked: tab.host.openTab("logs")
+                                trailingIconName: "chevron-down"
+                                onClicked: otherMenu.popup(otherWays, otherWays.width - 320, otherWays.height + 6)
+
+                                // Built when it is first opened: most visits never open it.
+                                LazyMenu {
+                                    id: otherMenu
+                                    prebuild: false
+                                    menu: Menu {
+                                        id: ways
+                                        width: 320
+
+                                        Instantiator {
+                                            model: tab.crashWays.slice(1)
+                                            delegate: MenuItem {
+                                                required property var modelData
+                                                objectName: "overviewWay-" + modelData.key
+                                                text: modelData.label
+                                                iconName: modelData.icon
+                                                enabled: !tab.gameOpen || modelData.key === "note" || modelData.key === "getDependency"
+                                                onTriggered: tab.host.runCrashAction(modelData.key)
+                                            }
+                                            onObjectAdded: (index, object) => ways.insertItem(index, object)
+                                            onObjectRemoved: (index, object) => ways.removeItem(object)
+                                        }
+                                    }
+                                }
                             }
                         ]
 
@@ -351,25 +387,17 @@ Item {
                         ProblemRow {}
                     }
 
+                    // Only under the instance's own problems; with nothing else wrong the first line says it. No
+                    // button: the banner's Play button is the sign-in, and a second one here would only repeat it.
                     InstanceAttentionRow {
                         objectName: "signInRow"
-                        visible: tab.signInNeeded
+                        visible: tab.signInNeeded && tab.problems.length > 0
                         width: rows.width
                         first: tab.rowKeys[0] === "signIn"
                         iconName: "log-in"
                         tone: Theme.warning
                         title: tab.launch.block.title || ""
                         detail: tab.launch.block.detail || ""
-                        actions: Button {
-                            objectName: "signInFix"
-                            size: "sm"
-                            text: tab.launch.block.fixLabel || qsTr("Sign in")
-                            onClicked: {
-                                // The same sign-in the account button and Home start, in the Accounts section.
-                                tab.host.navigate("settings", { section: "accounts" })
-                                Accounts.beginSignIn(tab.launch.block.accountId || "")
-                            }
-                        }
                     }
 
                     InstanceAttentionRow {
