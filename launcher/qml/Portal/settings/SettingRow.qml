@@ -61,8 +61,11 @@ FocusScope {
     // The questions this row is the answer to, in a person's words ("where are my instances").
     // A search ranks a row found by these above one that only has the word in its name.
     property string answers: ""
+    // What the row goes by in a search and the command palette when its label carries a number
+    // ("Portal uses 3.2 GB"): the label without the number is no name ("Portal uses").
+    property string searchName: ""
     // How well the row answers the search (Settings.searchScore); the page puts rows in this order.
-    readonly property real score: SettingsUi.scoreOf(answers, label, keywords + (advanced ? " advanced" : ""), groupTitle, description)
+    readonly property real score: SettingsUi.scoreOf(answers, searchName.length > 0 ? label + " " + searchName : label, keywords + (advanced ? " advanced" : ""), groupTitle, description)
     readonly property bool matches: !SettingsUi.searching || (score > 0 && score >= SettingsUi.floor)
     readonly property bool changed: {
         if (!store || !store.changedKeys)

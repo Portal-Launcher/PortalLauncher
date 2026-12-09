@@ -64,6 +64,7 @@ SettingsSection {
                     required property var modelData
 
                     label: modelData.text
+                    searchName: qsTr("Keyboard shortcuts")
                     keywords: "shortcut keyboard key hotkey " + modelData.keys.join(" ")
                     minimumHeight: 46
 
