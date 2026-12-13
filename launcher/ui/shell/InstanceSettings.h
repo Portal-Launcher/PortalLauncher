@@ -52,6 +52,10 @@ class InstanceSettings : public QObject {
     Q_PROPERTY(QString javaDefaultText READ javaDefaultText NOTIFY changed)
     Q_PROPERTY(QString javaPath READ javaPath WRITE setJavaPath NOTIFY changed)
     Q_PROPERTY(QVariantList javaInstalls READ javaInstalls NOTIFY javaInstallsChanged)
+    // The PC is being searched for Java (the list above is not whole yet), and the Java this instance
+    // is set to is not where it was (deleted, or on a drive that is not there).
+    Q_PROPERTY(bool javaScanning READ javaScanning NOTIFY javaInstallsChanged)
+    Q_PROPERTY(bool javaMissing READ javaMissing NOTIFY changed)
     Q_PROPERTY(bool fullscreen READ fullscreen WRITE setFullscreen NOTIFY changed)
     Q_PROPERTY(int windowWidth READ windowWidth WRITE setWindowWidth NOTIFY changed)
     Q_PROPERTY(int windowHeight READ windowHeight WRITE setWindowHeight NOTIFY changed)
@@ -116,6 +120,8 @@ class InstanceSettings : public QObject {
     QString javaPath() const;
     void setJavaPath(const QString& path);
     QVariantList javaInstalls();
+    bool javaScanning() const;
+    bool javaMissing() const;
     bool fullscreen() const;
     void setFullscreen(bool on);
     int windowWidth() const;
@@ -169,6 +175,8 @@ class InstanceSettings : public QObject {
 
     // True for the settings that are real in this launcher.
     Q_INVOKABLE bool has(const QString& name) const;
+    // Reads the instance's settings again, after something other than this object changed them.
+    void reread() { touch(); }
 
     // Pure helpers, kept apart so they can be tested.
     static int recommendedFor(int modCount, int systemMb);

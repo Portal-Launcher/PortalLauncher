@@ -422,6 +422,9 @@ Item {
                         objectName: "settingsName"
                         width: Math.min(320, tab.column * 0.5)
                         text: tab.inst ? tab.inst.name : ""
+                        // A long name is read from its start, not from where the caret was left at its end.
+                        onTextChanged: if (!activeFocus) cursorPosition = 0
+                        onActiveFocusChanged: if (!activeFocus) cursorPosition = 0
                         invalid: text.trim().length === 0
                         onTextEdited: {
                             if (text.trim().length > 0)
@@ -966,21 +969,27 @@ Item {
                     own: tab.prefs.own.java === true
                     defaultText: tab.prefs.javaDefaultText
                     title: qsTr("Java")
-                    detail: own ? qsTr("This instance always starts with the Java picked here. Portal will not update or replace it.")
+                    detail: own && tab.prefs.javaMissing ? qsTr("The Java picked here is not there any more, so the game cannot start with it. Pick another, or the arrow goes back to the one in Settings.")
+                          : own && javaRow.listed.length === 0 && !tab.prefs.javaScanning ? qsTr("No Java was found on this PC. Browse to one, or the arrow goes back to the one in Settings.")
+                          : own ? qsTr("This instance always starts with the Java picked here. Portal will not update or replace it.")
                                 : tab.prefs.javaManaged && tab.prefs.javaDefaultText === qsTr("managed by Portal") ? qsTr("Portal picks the right Java for this version of Minecraft and keeps it up to date.")
                                 : qsTr("Uses the Java chosen in Settings.")
                     onResetRequested: tab.prefs.resetOwn(["java"])
 
                     readonly property var installs: tab.prefs.javaInstalls
-                    // The one in use stays in the list even when the search did not find it.
+                    // The one in use stays in the list even when the search did not find it; one that is gone says so.
                     readonly property var listed: installs.some(j => j.path === tab.prefs.javaPath) || tab.prefs.javaPath.length === 0
-                        ? installs : [{ path: tab.prefs.javaPath, label: tab.prefs.javaPath }].concat(installs)
+                        ? installs : [{ path: tab.prefs.javaPath, label: tab.prefs.javaMissing ? qsTr("Not found: %1").arg(tab.prefs.javaPath) : tab.prefs.javaPath }].concat(installs)
+                    // While the PC is searched, and when the search found nothing, the box says which.
+                    readonly property string waitingWord: javaRow.listed.length > 0 ? "" : tab.prefs.javaScanning ? qsTr("Looking for Java on this PC") : qsTr("No Java found")
 
                     Select {
+                        objectName: "javaChoice"
                         visible: javaRow.own
                         width: 230
-                        model: javaRow.listed.map(j => j.label)
-                        currentIndex: Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                        enabled: javaRow.waitingWord.length === 0
+                        model: javaRow.waitingWord.length > 0 ? [javaRow.waitingWord] : javaRow.listed.map(j => j.label)
+                        currentIndex: javaRow.waitingWord.length > 0 ? 0 : Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
                         onActivated: index => tab.prefs.javaPath = javaRow.listed[index].path
                         Accessible.name: qsTr("Java installation")
                     }

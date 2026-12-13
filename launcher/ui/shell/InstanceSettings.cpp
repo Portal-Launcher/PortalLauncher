@@ -5,6 +5,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QSet>
+#include <QStandardPaths>
 #include <algorithm>
 #include <cmath>
 
@@ -483,10 +484,36 @@ QVariantList InstanceSettings::javaInstalls()
         // The scan starts java to ask its version, so it only happens when the list is wanted.
         m_javaAsked = true;
         Task::Ptr task = list->getLoadTask();
-        connect(task.get(), &Task::finished, this, read);
+        connect(task.get(), &Task::finished, this, [this, read] {
+            read();
+            // The search is over even when it found what the list already had.
+            emit javaInstallsChanged();
+        });
         task->start();
+        // Said after the binding that asked has finished reading.
+        QMetaObject::invokeMethod(this, &InstanceSettings::javaInstallsChanged, Qt::QueuedConnection);
     }
     return m_javaInstalls;
+}
+
+bool InstanceSettings::javaScanning() const
+{
+    JavaInstallList* list = APPLICATION->javalist();
+    return m_javaAsked && list && !list->isLoaded();
+}
+
+bool InstanceSettings::javaMissing() const
+{
+    // Only a Java picked for this instance can be missing; the launcher's own choice is Settings' to say.
+    if (!base() || javaManaged())
+        return false;
+    const QString path = javaPath();
+    if (path.isEmpty())
+        return false;
+    // A bare name ("javaw") is looked for on the PATH, as the launch does.
+    if (QFileInfo(path).isAbsolute())
+        return !QFileInfo(path).isFile();
+    return QStandardPaths::findExecutable(path).isEmpty();
 }
 
 bool InstanceSettings::skipJavaCheck() const
