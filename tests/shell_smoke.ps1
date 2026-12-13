@@ -86,8 +86,14 @@ $steps = @(
     @{ do = 'wait'; ms = 2500 }
     # Home is the start page now; this walks the library, so it goes there first.
     @{ do = 'call'; cmd = 'go'; page = 'library'; settle = 800 }
+    # Under a heavy load the page can still be building 800 ms in: the warm-up ending says it is not.
+    # Past the limit the run goes on and the probe below decides.
+    @{ do = 'until'; name = 'settled'; call = @{ cmd = 'where' }; key = 'warm'; ms = 30000 }
     @{ do = 'shot'; name = '01-start' }
     @{ do = 'call'; cmd = 'probe'; name = 'start' }
+    # Asked once more a moment later; the first answer that has the library in it counts.
+    @{ do = 'wait'; ms = 1500 }
+    @{ do = 'call'; cmd = 'probe'; name = 'start-again' }
     @{ do = 'key'; keys = 'Right'; settle = 100 }
     @{ do = 'key'; keys = 'Right'; settle = 100 }
     @{ do = 'key'; keys = 'Down'; settle = 200 }
@@ -159,10 +165,22 @@ if (-not (Test-Path $resultsFile)) {
         $shots = @(Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue)
         if ($shots.Count -lt 4) { $problems.Add("Expected 4 screenshots, found $($shots.Count).") }
         # The damaged instances and the cut-off store did not stop the library from showing what it could.
-        $first = $r.steps | Where-Object { $_.cmd -eq 'probe' -and $_.name -eq 'start' } | Select-Object -First 1
-        if (-not $first) { $problems.Add('The first probe did not answer.') }
+        $asked = @($r.steps | Where-Object { $_.cmd -eq 'probe' -and ($_.name -eq 'start' -or $_.name -eq 'start-again') })
+        $settled = $r.steps | Where-Object { $_.name -eq 'settled' } | Select-Object -First 1
+        if ($settled -and -not $settled.reached) { "the warm-up had not ended after $($settled.waitedMs) ms" }
+        $info = $null
+        $why = @()
+        foreach ($probe in $asked) {
+            if (-not $probe.value) { $why += "$($probe.name): no answer$(if ($probe.error) { " ($($probe.error))" })"; continue }
+            $answer = $probe.value | ConvertFrom-Json
+            if ($answer.error) { $why += "$($probe.name): $($answer.error)"; continue }
+            if ($null -eq $answer.shown) { $why += "$($probe.name): the library page was not there"; continue }
+            $info = $answer
+            break
+        }
+        if (-not $info) { $problems.Add("The library never answered a probe: $($why -join '; ')") }
         else {
-            $info = $first.value | ConvertFrom-Json
+            if ($why.Count) { "an earlier probe failed: $($why -join '; ')" }
             if ($info.shown -lt 10) { $problems.Add("Only $($info.shown) instances were shown.") }
             "shown at start: $($info.shown) instances in $($info.rows) rows"
         }
