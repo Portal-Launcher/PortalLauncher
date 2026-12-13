@@ -94,9 +94,16 @@ Raw readLastRun(const QString& gameRoot, double launchedAt, double quietFrom, do
 
     const QDir reports(QDir(gameRoot).filePath(QStringLiteral("crash-reports")));
     const QFileInfoList list = reports.entryInfoList({ QStringLiteral("crash-*.txt") }, QDir::Files, QDir::Time);
+    // The newest report that is not one a search's test left behind.
     QFileInfo report;
-    if (!list.isEmpty() && static_cast<double>(list.first().lastModified().toMSecsSinceEpoch()) >= since && !quiet(list.first()))
-        report = list.first();
+    for (const QFileInfo& file : list) {
+        if (static_cast<double>(file.lastModified().toMSecsSinceEpoch()) < since)
+            break;
+        if (!quiet(file)) {
+            report = file;
+            break;
+        }
+    }
 
     const QFileInfo log(QDir(gameRoot).filePath(QStringLiteral("logs/latest.log")));
     const bool logIsFromTheRun = log.exists() && static_cast<double>(log.lastModified().toMSecsSinceEpoch()) >= since && !quiet(log);

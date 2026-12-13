@@ -395,7 +395,7 @@ Item {
         case "shot": lightbox.show(c.index); break
         case "hunt": startHunt(); break
         // The game's part in a test of the search, played from the files as they are (see InstanceHunt::lab).
-        case "standin": info.health.lab(c); break
+        case "standin": case "dropFile": info.health.lab(c); break
         case "killHunt": if (hunt.item) hunt.item.close(); break
         case "game": changeGame(c.focus); break
         case "duplicate": duplicate(); break
