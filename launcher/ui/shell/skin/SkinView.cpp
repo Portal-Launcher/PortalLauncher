@@ -801,7 +801,7 @@ SkinKit::CapeInput SkinView::capeInput() const
     input.floor = m_floor || m_stage || m_shadow;
     input.slim = m_slim;
     if (capeFitStale()) {
-        m_capeFit = SkinKit::capeFit(m_skinImage, m_slim, m_showJacket, m_showSleeves, m_showPants);
+        m_capeFit = SkinKit::capeFit(m_skinImage, m_slim, m_showJacket, m_showSleeves, m_showPants, m_showHat);
         m_capeFitKey = m_skinImage.cacheKey();
         m_capeFitLayers = capeLayers();
     }
@@ -812,7 +812,7 @@ SkinKit::CapeInput SkinView::capeInput() const
 // What the cape lies on depends on the skin and on which of its layers are shown.
 int SkinView::capeLayers() const
 {
-    return int(m_slim) | int(m_showJacket) << 1 | int(m_showSleeves) << 2 | int(m_showPants) << 3;
+    return int(m_slim) | int(m_showJacket) << 1 | int(m_showSleeves) << 2 | int(m_showPants) << 3 | int(m_showHat) << 4;
 }
 
 bool SkinView::capeFitStale() const
@@ -1001,7 +1001,7 @@ bool SkinView::tick(float seconds)
         m_blend = std::min(1.0f, m_blend + seconds / (m_paused ? 0.001f : 0.4f));
         busy = true;
     }
-    const SkinKit::Joints live = SkinKit::evaluate(m_pose, m_time);
+    const SkinKit::Joints live = SkinKit::atPace(m_pose, m_time, m_rate);
     const float eased = m_blend * m_blend * (3 - 2 * m_blend);
     m_joints = m_blend < 1 ? SkinKit::Joints::mix(m_blendFrom, live, eased) : live;
 

@@ -34,6 +34,7 @@ SettingsSection {
     SettingsGroup {
         SettingRow {
             label: qsTr("Portal Launcher %1").arg(App.version)
+            searchName: qsTr("Portal's version")
             description: [Settings.channelName.length > 0 ? qsTr("%1 channel.").arg(Settings.channelName.charAt(0).toUpperCase() + Settings.channelName.slice(1)) : "",
                           Settings.buildDate.length > 0 ? qsTr("Built %1.").arg(Settings.buildDate) : ""].filter(t => t.length > 0).join(" ")
             keywords: "version build about release channel commit"
@@ -91,6 +92,7 @@ SettingsSection {
                 required property int index
 
                 label: qsTr("Version %1").arg(modelData.version)
+                searchName: qsTr("What is new")
                 keywords: "changelog release notes new " + modelData.notes.join(" ")
 
                 present: Settings.has.releaseNotes === true
@@ -175,6 +177,7 @@ SettingsSection {
                 required property var modelData
 
                 label: modelData.name
+                searchName: qsTr("Credits")
                 description: modelData.detail
                 keywords: "credits license thanks people developers " + modelData.license
                 minimumHeight: 52
@@ -199,6 +202,7 @@ SettingsSection {
                 required property var modelData
 
                 label: pane.linkNames[modelData.key].name
+                searchName: qsTr("Website, documentation and bug reports")
                 description: pane.linkNames[modelData.key].detail
                 keywords: "link website help support " + modelData.url
                 iconName: pane.linkNames[modelData.key].icon

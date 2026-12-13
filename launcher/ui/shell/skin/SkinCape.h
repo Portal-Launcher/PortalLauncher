@@ -51,12 +51,14 @@ struct CapeAngles {
 };
 
 // How far the skin's outer layer stands off the body where the cape lies on it, in texels. The jacket and the
-// sleeves meet the cape at the back, the trousers below it. Nothing painted there, nothing in the way.
+// sleeves meet the cape at the back, the trousers below it, and the hat over its collar when the head tips back.
+// Nothing painted there, nothing in the way.
 struct CapeFit {
     float back = 0.27f;
     float legs = 0.25f;
+    float hat = 0.5f;
 };
-CapeFit capeFit(const QImage& skin, bool slim, bool jacket = true, bool sleeves = true, bool pants = true);
+CapeFit capeFit(const QImage& skin, bool slim, bool jacket = true, bool sleeves = true, bool pants = true, bool hat = true);
 
 struct CapeInput {
     Rig rig;

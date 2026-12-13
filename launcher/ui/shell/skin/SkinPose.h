@@ -71,6 +71,10 @@ struct Joints {
 };
 
 Joints evaluate(Pose pose, float seconds);
+// The pose as it plays at `pace`, 1 its full speed down to 0 stopped. A pose that goes somewhere (a walk, a run, a
+// jump) comes to a stop standing on both feet with its arms hanging, not caught mid-stride or in the air; the rest
+// stop wherever they were, which reads as holding still.
+Joints atPace(Pose pose, float seconds, float pace);
 
 struct RigInput {
     Joints joints;

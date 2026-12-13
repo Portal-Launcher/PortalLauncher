@@ -32,6 +32,8 @@ SettingsSection {
                 readonly property bool renewing: pane.waiting && Accounts.signInAccount === modelData.accountId
 
                 label: modelData.name
+                // Each row is named for its account; a search finds them all under one name.
+                searchName: qsTr("Signed-in accounts")
                 description: renewing ? qsTr("Signing in again. The code is just below.")
                            : modelData.checking ? qsTr("Checking the sign-in with Microsoft.")
                            : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")

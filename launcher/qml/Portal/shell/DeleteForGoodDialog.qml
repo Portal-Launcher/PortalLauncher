@@ -1,23 +1,53 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // The recycle bin would not take an instance, so deleting it cannot be undone.
 // Nothing happens until this is answered; Cancel is where the keyboard starts.
+// Several deleted together are asked about together: the bin turns each away on
+// its own, a moment apart, and every one that comes back while this is up joins it.
 Dialog {
     id: dialog
 
-    property string instanceId: ""
-    property string instanceName: ""
-    // What the delete gives back, once worked out: mods other instances share stay on disk.
-    property string freed: ""
+    property var ids: []
+    property var names: []
+    // What the delete gives back, once worked out for each: mods other instances share stay on disk.
+    property var measured: ({})
+
+    readonly property string instanceId: ids.length > 0 ? ids[0] : ""
+    readonly property string instanceName: names.length > 0 ? names[0] : ""
+    readonly property string freed: {
+        let frees = 0
+        let sharedBytes = 0
+        let sharedFiles = 0
+        for (const id of ids) {
+            const m = measured[id]
+            if (!m)
+                return ""
+            frees += m.frees
+            sharedBytes += m.sharedBytes
+            sharedFiles += m.sharedFiles
+        }
+        if (ids.length === 0)
+            return ""
+        let text = qsTr("This frees %1.").arg(bytes(frees))
+        if (sharedFiles > 0)
+            text += " " + qsTr("%1 of the mods (%2) stay, since other instances use them too.").arg(sharedFiles).arg(bytes(sharedBytes))
+        return text
+    }
 
     function ask(id, name) {
-        instanceId = id
-        instanceName = name
-        freed = ""
+        if (visible && ids.indexOf(id) < 0) {
+            ids = ids.concat([id])
+            names = names.concat([name])
+        } else if (!visible) {
+            ids = [id]
+            names = [name]
+            measured = {}
+            open()
+        }
         Storage.measureDelete(id)
-        open()
     }
 
     function bytes(n) {
@@ -28,20 +58,30 @@ Dialog {
         return qsTr("%1 KB").arg(Math.max(1, Math.round(n / 1e3)))
     }
 
+    // Two named, the rest counted.
+    function listed() {
+        if (names.length <= 1)
+            return ""
+        if (names.length === 2)
+            return qsTr("%1 and %2.").arg(names[0]).arg(names[1])
+        return qsTr("%1, %2 and %3 more.").arg(names[0]).arg(names[1]).arg(names.length - 2)
+    }
+
     Connections {
         target: Storage
         function onDeleteMeasured(instanceId, frees, sharedBytes, sharedFiles, others) {
-            if (instanceId !== dialog.instanceId)
+            if (dialog.ids.indexOf(instanceId) < 0)
                 return
-            let text = qsTr("This frees %1.").arg(dialog.bytes(frees))
-            if (sharedFiles > 0)
-                text += " " + qsTr("%1 of its mods (%2) stay, since other instances use them too.").arg(sharedFiles).arg(dialog.bytes(sharedBytes))
-            dialog.freed = text
+            const next = Object.assign({}, dialog.measured)
+            next[instanceId] = { frees: frees, sharedBytes: sharedBytes, sharedFiles: sharedFiles }
+            dialog.measured = next
         }
     }
 
-    title: qsTr("Delete %1 for good?").arg(instanceName)
-    subtitle: qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.") + (freed.length > 0 ? " " + freed : "")
+    title: ids.length > 1 ? Format.count(ids.length, qsTr("Delete 1 instance for good?"), qsTr("Delete %1 instances for good?")) : qsTr("Delete %1 for good?").arg(instanceName)
+    subtitle: (ids.length > 1 ? listed() + " " + qsTr("The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.")
+                              : qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it."))
+              + (freed.length > 0 ? " " + freed : "")
     width: Math.min(480, parent.width - 48)
 
     onOpened: cancel.forceActiveFocus()
@@ -50,7 +90,7 @@ Dialog {
         Button {
             id: cancel
             objectName: "deleteCancel"
-            text: qsTr("Keep it")
+            text: dialog.ids.length > 1 ? qsTr("Keep them") : qsTr("Keep it")
             onClicked: dialog.close()
         },
         Button {
@@ -59,9 +99,9 @@ Dialog {
             iconName: "trash-2"
             text: qsTr("Delete for good")
             onClicked: {
-                const target = Library.byId(dialog.instanceId)
+                const targets = dialog.ids.map(id => Library.byId(id)).filter(t => t)
                 dialog.close()
-                if (target)
+                for (const target of targets)
                     Library.removeForGood(target)
             }
         }

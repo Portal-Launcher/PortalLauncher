@@ -71,6 +71,65 @@ QStringList literals(const QString& line, bool translated)
     return out;
 }
 
+// The qsTr(...) pieces of a line that stand for the whole thing said, leaving out the ones handed to
+// .arg() or Format.count() to fill a gap in another: in qsTr("%1 stored once").arg(Format.count(n,
+// qsTr("1 file"), qsTr("%1 files"))) only "%1 stored once" says what the row is.
+QStringList wholeLiterals(const QString& line)
+{
+    QStringList out;
+    QStringList calls;
+    int fillers = 0;
+    for (int i = 0; i < line.size(); i++) {
+        const QChar c = line.at(i);
+        if (c == QLatin1Char('"')) {
+            QString current;
+            int j = i + 1;
+            for (; j < line.size() && line.at(j) != QLatin1Char('"'); j++) {
+                if (line.at(j) == QLatin1Char('\\') && j + 1 < line.size())
+                    j++;
+                current += line.at(j);
+            }
+            if (fillers == 0 && !calls.isEmpty() && calls.last() == QLatin1String("qsTr"))
+                out.append(current);
+            i = j;
+        } else if (c == QLatin1Char('/') && i + 1 < line.size() && line.at(i + 1) == QLatin1Char('/')) {
+            break;
+        } else if (c == QLatin1Char('(')) {
+            int start = i;
+            while (start > 0 && (line.at(start - 1).isLetterOrNumber() || line.at(start - 1) == QLatin1Char('_')))
+                start--;
+            const QString name = line.mid(start, i - start);
+            const bool filler = name == QLatin1String("arg") || name == QLatin1String("count");
+            calls.append(filler ? QStringLiteral(".fill") : name);
+            if (filler)
+                fillers++;
+        } else if (c == QLatin1Char(')') && !calls.isEmpty()) {
+            if (calls.takeLast() == QLatin1String(".fill"))
+                fillers--;
+        }
+    }
+    return out;
+}
+
+bool hasGap(const QString& text)
+{
+    static const QRegularExpression placeholder(QStringLiteral("%\\d"));
+    return text.contains(placeholder);
+}
+
+// The sentences of a line that read whole without their numbers: "%1 packed into %2. Restore one and
+// it returns" keeps only the second sentence, rather than "packed into . Restore one".
+QString wholeSentences(const QString& text)
+{
+    static const QRegularExpression ends(QStringLiteral("(?<=[.!?])\\s+"));
+    QStringList kept;
+    for (const QString& sentence : text.split(ends, Qt::SkipEmptyParts)) {
+        if (!hasGap(sentence))
+            kept.append(sentence.trimmed());
+    }
+    return kept.join(QLatin1Char(' '));
+}
+
 // How many blocks a line opens, less how many it closes, outside quotes and comments.
 int braceDelta(const QString& line)
 {
@@ -151,7 +210,7 @@ QList<SearchRow> paneRows(const QString& source)
 {
     static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
     static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
-    static const QRegularExpression field(QStringLiteral("^\\s*(label|title|description|keywords|answers|advanced)\\s*:"));
+    static const QRegularExpression field(QStringLiteral("^\\s*(label|searchName|title|description|keywords|answers|advanced)\\s*:"));
     static const QRegularExpression oneKey(QStringLiteral("^\\s*(settingKey|key)\\s*:\\s*\"([^\"]+)\""));
     static const QRegularExpression manyKeys(QStringLiteral("^\\s*(settingKeys|keys)\\s*:\\s*\\[([^\\]]*)\\]"));
 
@@ -160,6 +219,7 @@ QList<SearchRow> paneRows(const QString& source)
         int depth;
         SearchRow row;
         QString title;
+        bool named = false;
     };
 
     QList<SearchRow> out;
@@ -187,13 +247,20 @@ QList<SearchRow> paneRows(const QString& source)
             if (top->kind == Open::Group) {
                 if (name == QLatin1String("title") && top->title.isEmpty())
                     top->title = plain(literals(line, true).value(0));
-            } else if (name == QLatin1String("label")) {
-                // Of a label that reads one way or another, the last is the one at rest.
-                const QStringList found = literals(line, true);
-                if (!found.isEmpty())
-                    top->row.label = plain(found.last());
+            } else if (name == QLatin1String("searchName")) {
+                top->named = true;
+                top->row.label = literals(line, true).value(0);
+            } else if (name == QLatin1String("label") && !top->named) {
+                // Of a label that reads one way or another, the last is the one at rest. One with a number
+                // in it is no name without the number ("files" out of "%1 files"): a row whose every reading
+                // has one says what it goes by in searchName.
+                for (const QString& found : wholeLiterals(line)) {
+                    if (!hasGap(found))
+                        top->row.label = found.simplified();
+                }
             } else if (name == QLatin1String("description")) {
-                top->row.description += QLatin1Char(' ') + plain(literals(line, true).join(QLatin1Char(' ')));
+                for (const QString& found : wholeLiterals(line))
+                    top->row.description += QLatin1Char(' ') + wholeSentences(found);
             } else if (name == QLatin1String("answers")) {
                 top->row.answers += QStringLiteral("; ") + literals(line, false).join(QStringLiteral("; "));
             } else if (name == QLatin1String("keywords")) {

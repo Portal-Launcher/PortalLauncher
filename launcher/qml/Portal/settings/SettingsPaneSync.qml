@@ -158,6 +158,7 @@ SettingsSection {
                 quiet: true
                 present: pane.on
                 label: modelData.title
+                searchName: qsTr("What to sync")
                 description: modelData.detail
                 keywords: "sync " + modelData.words
                 iconName: modelData.icon
@@ -264,6 +265,7 @@ SettingsSection {
                 required property int index
 
                 label: SettingsText.when(modelData.at)
+                searchName: qsTr("Sync history")
                 description: qsTr("%1 in %2, copied from %3").arg(Format.count(modelData.changes, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(modelData.instances, qsTr("1 instance"), qsTr("%1 instances"))).arg(modelData.source)
                 keywords: "sync history undo restore backup"
                 iconName: modelData.undone ? "undo-2" : "history"
@@ -307,6 +309,7 @@ SettingsSection {
         SettingRow {
             present: SettingsSync.history.length > pane.historyShown
             label: qsTr("%1 older").arg(Format.count(SettingsSync.history.length - pane.historyShown, qsTr("1 sync"), qsTr("%1 syncs")))
+            searchName: qsTr("Older syncs")
             keywords: "sync history older"
             iconName: "ellipsis"
 

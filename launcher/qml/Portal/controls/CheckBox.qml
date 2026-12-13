@@ -5,7 +5,8 @@ import Portal
 T.CheckBox {
     id: control
 
-    implicitHeight: 24
+    // A box given less room than its words takes a second line rather than cutting them.
+    implicitHeight: Math.max(24, label.implicitHeight)
     implicitWidth: indicator.width + (text.length > 0 ? label.implicitWidth + 9 : 0)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
@@ -15,8 +16,9 @@ T.CheckBox {
     Accessible.name: text
     Accessible.checked: checked
 
+    // Level with the first line of the words.
     indicator: Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
+        y: 3
         width: 18
         height: 18
         radius: 5
@@ -54,7 +56,11 @@ T.CheckBox {
     contentItem: Label {
         id: label
         leftPadding: control.indicator.width + control.spacing
+        topPadding: 3
+        bottomPadding: 3
         verticalAlignment: Text.AlignVCenter
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
         text: control.text
         color: control.enabled ? Theme.text : Theme.textDisabled
     }

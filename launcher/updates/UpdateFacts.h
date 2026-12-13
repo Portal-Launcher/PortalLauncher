@@ -190,6 +190,9 @@ struct Told {
     QString to;
 };
 Told tellApart(const QString& from, const QString& to, const QString& title);
+// One version name said the same way, for a list where it stands alone: "create-1.21.1-6.0.6" of Create reads
+// 6.0.6, "v2.1.11+mc1.21.1-neoforge" reads v2.1.11. Whole when nothing would be left.
+QString shownVersion(const QString& name, const QString& title);
 // The name a site gives the newer build: CurseForge's display name, Modrinth's version number.
 QString shownName(const Build& build);
 // An offer's two versions, told apart.

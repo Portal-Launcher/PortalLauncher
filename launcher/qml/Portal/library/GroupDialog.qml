@@ -10,15 +10,43 @@ Dialog {
     property string icon: "folder"
     property string color: ""
     property bool creating: false
+    // The instances a new group is made for, so it can say which go in.
+    property var joining: []
 
     signal created(string name)
 
+    // What each marker and color is called, for a tip and a screen reader.
+    readonly property var markerNames: ({
+        "folder": qsTr("Folder"), "users": qsTr("Friends"), "package": qsTr("Modpack"), "flask-conical": qsTr("Testing"),
+        "server": qsTr("Server"), "archive": qsTr("Old ones"), "star": qsTr("Favorite"), "heart": qsTr("Heart"),
+        "swords": qsTr("Combat"), "pickaxe": qsTr("Mining"), "hammer": qsTr("Building"), "wrench": qsTr("Tech"),
+        "rocket": qsTr("Space"), "sparkles": qsTr("Magic"), "gamepad-2": qsTr("Minigames"), "globe": qsTr("Exploring"),
+        "castle": qsTr("Castle"), "trees": qsTr("Nature"), "flame": qsTr("Nether"), "snowflake": qsTr("Winter"),
+        "skull": qsTr("Hardcore"), "ghost": qsTr("Spooky"), "zap": qsTr("Quick"), "music": qsTr("Music"),
+        "book-open": qsTr("Story"), "camera": qsTr("Screenshots"), "trophy": qsTr("Challenge"), "bug": qsTr("Bugs")
+    })
+    readonly property var colorNames: ({
+        "": qsTr("No color"), "#ff4fd8": qsTr("Pink"), "#b46cff": qsTr("Violet"), "#6cb8ff": qsTr("Blue"),
+        "#2fe07a": qsTr("Green"), "#ffb84d": qsTr("Amber"), "#ff5d7c": qsTr("Red"), "#8a7fa3": qsTr("Slate")
+    })
+
     title: creating ? qsTr("New group") : qsTr("Edit group")
-    subtitle: creating ? qsTr("Groups keep related instances together in your library.") : ""
+    // Who goes in, by name: two named, the rest counted.
+    subtitle: {
+        if (!creating || joining.length === 0)
+            return ""
+        const names = joining.slice(0, 2).map(i => i.name)
+        if (joining.length === 1)
+            return qsTr("%1 goes in it.").arg(names[0])
+        if (joining.length === 2)
+            return qsTr("%1 and %2 go in it.").arg(names[0]).arg(names[1])
+        return qsTr("%1, %2 and %3 more go in it.").arg(names[0]).arg(names[1]).arg(joining.length - 2)
+    }
     width: Math.min(440, parent.width - 48)
 
     function edit(group) {
         creating = false
+        joining = []
         original = group.name
         icon = group.icon
         color = group.color
@@ -105,7 +133,8 @@ Dialog {
                     active: dialog.icon === modelData
                     quiet: true
                     iconColor: dialog.icon === modelData ? (dialog.color !== "" ? dialog.color : Theme.text) : hovered ? Theme.text : Theme.textMuted
-                    tip: modelData.replace(/-/g, " ")
+                    tip: dialog.markerNames[modelData] || ""
+                    Accessible.name: dialog.markerNames[modelData] || modelData
                     onClicked: dialog.icon = modelData
                 }
             }
@@ -138,7 +167,7 @@ Dialog {
                     activeFocusOnTab: true
 
                     Accessible.role: Accessible.RadioButton
-                    Accessible.name: modelData === "" ? qsTr("No color") : modelData
+                    Accessible.name: dialog.colorNames[modelData] || modelData
                     Accessible.checked: chosen
                     Accessible.onPressAction: dialog.color = swatch.modelData
 
@@ -204,7 +233,7 @@ Dialog {
             objectName: "groupConfirm"
             variant: "primary"
             enabled: dialog.valid
-            text: dialog.creating ? qsTr("Create group") : qsTr("Save")
+            text: dialog.creating ? qsTr("Create") : qsTr("Save")
             onClicked: dialog.submit()
         }
     ]

@@ -18,11 +18,6 @@ SettingsSection {
         backups: { name: qsTr("Backups"), detail: qsTr("Copies of your worlds, kept inside each instance") },
         archives: { name: qsTr("Archived instances"), detail: qsTr("Instances packed into one file each, out of your library") }
     })
-    readonly property var cacheNames: ({
-        downloads: { name: qsTr("Downloaded packs and pictures"), detail: qsTr("Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.") },
-        metadata: { name: qsTr("Version lists"), detail: qsTr("What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.") },
-        logs: { name: qsTr("Old logs and crash reports"), detail: qsTr("Portal's logs, game logs and crash reports older than 30 days. Recent ones are kept.") }
-    })
     // Nothing has been measured yet. Measuring reads the whole library, so it waits until
     // this section is really on screen: the page is built ahead of time, long before anyone looks.
     readonly property bool unmeasured: !Storage.scanning && Storage.scannedAt <= 0
@@ -39,6 +34,7 @@ SettingsSection {
     SettingsGroup {
         SettingRow {
             label: Storage.scanning || pane.unmeasured ? qsTr("Measuring") : qsTr("Portal uses %1").arg(SettingsText.bytes(Storage.totalBytes))
+            searchName: qsTr("Disk space Portal uses")
             description: Storage.scanning || pane.unmeasured ? qsTr("Adding up every folder. Big libraries take a moment.") : qsTr("Measured %1.").arg(Format.ago(Storage.scannedAt).toLowerCase())
             keywords: "disk space usage size storage drive gigabytes instances pool caches java backups"
 
@@ -147,6 +143,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Not played in %1 months").arg(Storage.staleMonths)
+            searchName: qsTr("Instances not played for months")
             description: Storage.staleInstances.length > 0
                          ? qsTr("%1 using %2. Archiving packs each into one smaller file.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes))
                          : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(Format.count(Storage.longestIdle.idleDays, qsTr("1 day"), qsTr("%1 days")))
@@ -342,35 +339,49 @@ SettingsSection {
         }
     }
 
+    // One cache Portal can empty: how much it holds, and Clear. Written out once per cache below
+    // rather than made by a Repeater, so each is found by name in a search.
+    component SettingsCacheRow: SettingRow {
+        id: cacheRow
+
+        property string cacheKey
+        readonly property real bytes: (Storage.caches.find(c => c.key === cacheKey) || { bytes: 0 }).bytes
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            text: SettingsText.bytes(cacheRow.bytes)
+            tabular: true
+            color: cacheRow.bytes > 0 ? Theme.text : Theme.textDim
+        }
+        Button {
+            objectName: "clearCache-" + cacheRow.cacheKey
+            size: "sm"
+            enabled: cacheRow.bytes > 0
+            text: qsTr("Clear")
+            onClicked: Storage.clearCache(cacheRow.cacheKey)
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Get space back")
 
-        Repeater {
-            model: Storage.caches
-
-            SettingRow {
-                id: cacheRow
-
-                required property var modelData
-
-                label: pane.cacheNames[modelData.key].name
-                description: pane.cacheNames[modelData.key].detail
-                keywords: "cache clear delete free space temporary"
-
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: SettingsText.bytes(cacheRow.modelData.bytes)
-                    tabular: true
-                    color: cacheRow.modelData.bytes > 0 ? Theme.text : Theme.textDim
-                }
-                Button {
-                    objectName: "clearCache-" + cacheRow.modelData.key
-                    size: "sm"
-                    enabled: cacheRow.modelData.bytes > 0
-                    text: qsTr("Clear")
-                    onClicked: Storage.clearCache(cacheRow.modelData.key)
-                }
-            }
+        SettingsCacheRow {
+            cacheKey: "downloads"
+            label: qsTr("Downloaded packs and pictures")
+            keywords: "cache clear delete free space temporary downloads modpack files icons"
+            description: qsTr("Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.")
+        }
+        SettingsCacheRow {
+            cacheKey: "metadata"
+            label: qsTr("Version lists")
+            keywords: "cache clear delete free space temporary metadata versions meta"
+            description: qsTr("What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.")
+        }
+        SettingsCacheRow {
+            cacheKey: "logs"
+            label: qsTr("Old logs and crash reports")
+            keywords: "cache clear delete free space temporary logs crash reports"
+            description: qsTr("Portal's logs, game logs and crash reports older than 30 days. Recent ones are kept.")
         }
 
         SettingRow {

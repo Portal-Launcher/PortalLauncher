@@ -330,9 +330,10 @@ FocusScope {
         }
         function onNewGroupRequested(instance) {
             groupMaker.target = instance
-            if (groupMaker.item)
+            if (groupMaker.item) {
+                groupMaker.item.joining = [instance]
                 groupMaker.item.create()
-            else
+            } else
                 groupMaker.active = true
         }
     }
@@ -350,7 +351,10 @@ FocusScope {
         property var target: null
         active: false
         source: "../library/GroupDialog.qml"
-        onLoaded: item.create()
+        onLoaded: {
+            item.joining = target ? [target] : []
+            item.create()
+        }
     }
     Connections {
         target: groupMaker.item
