@@ -125,7 +125,7 @@ Dialog {
             Button {
                 id: takeBack
                 objectName: "huntTakeBack"
-                visible: dialog.hunt !== null && dialog.hunt.canTakeBack
+                visible: dialog.hunt !== null && dialog.hunt.canTakeBack === true
                 anchors.verticalCenter: parent.verticalCenter
                 variant: "ghost"
                 size: "sm"
@@ -160,9 +160,9 @@ Dialog {
             tabular: true
         }
         Label {
-            visible: dialog.hunt !== null && dialog.hunt.off > 0
+            visible: dialog.hunt !== null && dialog.hunt.off > 0 && dialog.hunt.offNames !== undefined
             width: parent.width
-            text: dialog.hunt ? (dialog.hunt.off > dialog.hunt.offNames.length
+            text: dialog.hunt && dialog.hunt.offNames ? (dialog.hunt.off > dialog.hunt.offNames.length
                                  ? qsTr("Off for this test: %1 and %2 more").arg(dialog.hunt.offNames.join(", ")).arg(InstanceWords.count(dialog.hunt.off - dialog.hunt.offNames.length))
                                  : qsTr("Off for this test: %1").arg(dialog.hunt.offNames.join(", "))) : ""
             role: "small"
@@ -175,7 +175,7 @@ Dialog {
         Label {
             visible: text.length > 0
             width: parent.width
-            text: dialog.hunt ? dialog.hunt.note : ""
+            text: dialog.hunt ? (dialog.hunt.note || "") : ""
             role: "small"
             color: Theme.warning
             wrapMode: Text.WordWrap
