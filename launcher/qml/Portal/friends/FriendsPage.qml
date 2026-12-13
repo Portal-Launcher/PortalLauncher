@@ -884,50 +884,42 @@ Item {
                 }
             }
 
-            Panel {
+            // Nothing shared: the heading above already names the place, so it says what sharing does
+            // and offers it, in the outline a shared pack's card would take. A picture and a second
+            // title here made the rail a stack of posters under a list of people.
+            Rectangle {
+                objectName: "nothingShared"
                 visible: Sharing.packs.length === 0
                 width: parent.width
-                height: emptyColumn.height + 36
+                height: emptyColumn.height + 32
+                radius: Theme.radiusLg
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.line
 
                 Column {
                     id: emptyColumn
-                    x: 18
-                    y: 18
-                    width: parent.width - 36
-                    spacing: 0
+                    x: 16
+                    y: 16
+                    width: parent.width - 32
+                    spacing: 12
 
-                    Image {
-                        width: 208
-                        height: 156
-                        source: Qt.resolvedUrl("scene-nopacks.png")
-                        sourceSize: Qt.size(640, 480)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                        smooth: true
-                        mipmap: true
-                    }
-                    Item { width: 1; height: 10 }
                     Label {
                         width: parent.width
-                        text: qsTr("Nothing shared yet")
-                        role: "title"
-                    }
-                    Item { width: 1; height: 6 }
-                    Label {
-                        width: parent.width
-                        text: qsTr("Share an instance and friends get the same mods you have. When you change something, their copy follows.")
+                        text: Library.count > 0 ? qsTr("Share an instance and friends get the same mods you have. When you change something, their copy follows.")
+                                                : qsTr("Once you have an instance, share it here and friends get the same mods you have.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        lineHeight: 1.35
+                        lineHeight: 1.3
                     }
-                    Item { width: 1; height: 16 }
                     Button {
                         objectName: "shareFirstButton"
+                        visible: Library.count > 0
                         variant: page.primaryKey === "share" ? "primary" : "secondary"
+                        size: "sm"
                         iconName: "send"
                         text: qsTr("Share an instance")
-                        enabled: Library.count > 0
                         onClicked: ShareFlow.share(null)
                     }
                 }

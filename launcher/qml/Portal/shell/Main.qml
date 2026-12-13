@@ -268,14 +268,21 @@ Item {
     // page. Qt's own order follows the order things are written in, which put the sidebar
     // ahead of every page and the instance page's banner after its tabs. F6 hops between
     // the three. Popups and dialogs keep Tab to themselves.
-    function focusables(root, out) {
+    // A strip docked along the bottom of a page (Discover's install queue) says keysAfterPage: Tab goes
+    // through it whole, after the page. In plain reading order its rows would fall between the
+    // stops of a column beside it that runs further down unscrolled, and Tab from a row would leave it.
+    function focusables(root, out, docked) {
         if (!root || !root.visible || !root.enabled || root.opacity < 0.01)
             return out
+        if (docked !== undefined && root.keysAfterPage === true) {
+            docked.push(root)
+            return out
+        }
         if (root !== shell && root.activeFocusOnTab === true && root.width > 0 && root.height > 0)
             out.push(root)
         const kids = root.children
         for (let i = 0; i < kids.length; i++)
-            focusables(kids[i], out)
+            focusables(kids[i], out, docked)
         return out
     }
 
@@ -300,8 +307,15 @@ Item {
         const root = pages.itemFor(page)
         if (!root)
             return []
-        const all = focusables(root, [])
-        const placed = all.map(item => ({ item: item, at: readingPlace(item, root) }))
+        const docked = []
+        let order = inReading(focusables(root, [], docked), root)
+        for (const strip of docked)
+            order = order.concat(inReading(focusables(strip, []), root))
+        return order
+    }
+
+    function inReading(items, root) {
+        const placed = items.map(item => ({ item: item, at: readingPlace(item, root) }))
         // Things on one line (within half a control's height) go left to right.
         placed.sort((a, b) => Math.abs(a.at.y - b.at.y) > 14 ? a.at.y - b.at.y : a.at.x - b.at.x)
         return placed.map(p => p.item)

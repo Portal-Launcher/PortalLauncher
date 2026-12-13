@@ -657,6 +657,28 @@ class UpdatesTest : public QObject {
         modrinth.number = QStringLiteral("7.2.7-neoforge-1.21");
         QCOMPARE(Updates::shownName(modrinth), QStringLiteral("7.2.7-neoforge-1.21"));
     }
+
+    void aVersionAloneSaysOnlyWhatIsItsOwn()
+    {
+        // The Content tab's version column, where a name stands with nothing to compare it to: the mod's own name, the
+        // loader and the game are left out the way the review leaves them out.
+        QCOMPARE(Updates::shownVersion("create-1.21.1-6.0.6", "Create"), QStringLiteral("6.0.6"));
+        QCOMPARE(Updates::shownVersion("v2.1.11+mc1.21.1-neoforge", "Supplementaries"), QStringLiteral("v2.1.11"));
+        QCOMPARE(Updates::shownVersion("Bakery - 2.1.11 - NEOFORGE - 1.21.1", "[Let's Do] Bakery - Farm&Charm Compat"), QStringLiteral("2.1.11"));
+        QCOMPARE(Updates::shownVersion("Croptopia Delight 1.21.1 v1.0.1 NeoForge", "Croptopia Delight"), QStringLiteral("v1.0.1"));
+        QCOMPARE(Updates::shownVersion("mc1.21.1-0.6.13+build.4", "Sodium Extra"), QStringLiteral("0.6.13+build.4"));
+        QCOMPARE(Updates::shownVersion("3.3.12-neoforge-1.21", "[EMF] Entity Model Features [Fabric & Forge]"), QStringLiteral("3.3.12"));
+        // A mark in the name the file cannot carry: Biomes O' Plenty's files say biomes-o-plenty.
+        QCOMPARE(Updates::shownVersion("biomes-o-plenty-neoforge-1.21.1-2.2.10", "Biomes O' Plenty"), QStringLiteral("2.2.10"));
+        QCOMPARE(Updates::tellApart("biomes-o-plenty-neoforge-1.21.1-2.2.10", "biomes-o-plenty-neoforge-1.21.1-2.2.11", "Biomes O' Plenty").from, QStringLiteral("2.2.10"));
+        // Tidy ones are left alone, and one that is nothing but a game version stays whole rather than empty.
+        QCOMPARE(Updates::shownVersion("5.2.4", "Bobby"), QStringLiteral("5.2.4"));
+        QCOMPARE(Updates::shownVersion("1.21.1", "Tiny"), QStringLiteral("1.21.1"));
+        QCOMPARE(Updates::shownVersion("", "Nothing"), QString());
+        // The same words as the review gives the older side of a change.
+        QCOMPARE(Updates::shownVersion("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm"),
+                 Updates::tellApart("Farm&Charm - 1.1.29 - NEOFORGE - 1.21.1", "Farm&Charm - 1.1.30 - NEOFORGE - 1.21.1", "[Let's Do] Farm & Charm").from);
+    }
 };
 
 QTEST_GUILESS_MAIN(UpdatesTest)

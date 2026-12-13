@@ -62,9 +62,12 @@ void breathe(Joints& j, float t)
     const float hang = 2.6f + 2.0f * std::cos(t * 1.9f - 0.9f);
     j.rightArm.setZ(-hang);
     j.leftArm.setZ(hang);
-    // A little in front of the body, as arms hang: swung behind it they would go through the cape.
-    j.rightArm.setX(-1.6f + std::sin(t * 1.27f) * 1.4f);
-    j.leftArm.setX(-1.6f - std::sin(t * 1.27f) * 1.4f);
+    // Straight down to a little in front, never behind: swung back they would go through the cape. Both
+    // drift together with the breath, and not far: side on, a hand that drifts forward opens a gap
+    // between the arm's back and the cape, and the body behind it shows there as a sliver.
+    const float drift = -0.8f + std::sin(t * 1.27f) * 0.8f;
+    j.rightArm.setX(drift);
+    j.leftArm.setX(drift);
 }
 
 // The weight moving from one foot to the other. The hips go across and the legs
@@ -316,8 +319,29 @@ Joints evaluate(Pose pose, float t)
             j.wide = 22.0f;
             j.mid = 19.0f;
             break;
-        }    }
+        }
+    }
     return j;
+}
+
+Joints atPace(Pose pose, float seconds, float pace)
+{
+    const Joints live = evaluate(pose, seconds);
+    const bool travels = pose == Pose::Walk || pose == Pose::Run || pose == Pose::Jump;
+    if (!travels || pace >= 1)
+        return live;
+    // Feet together and arms hanging straight down, so the cape lies flat behind them. What
+    // the cape reads of the stride and what the camera frames stay the pose's own: the view already slows those.
+    Joints still;
+    still.rightArm = { 0, 0, -2.6f };
+    still.leftArm = { 0, 0, 2.6f };
+    still.speed = live.speed;
+    still.bob = live.bob;
+    still.tall = live.tall;
+    still.wide = live.wide;
+    still.mid = live.mid;
+    const float k = std::clamp(pace, 0.0f, 1.0f);
+    return Joints::mix(still, live, k * k * (3 - 2 * k));
 }
 
 Rig buildRig(const RigInput& in)

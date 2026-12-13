@@ -582,6 +582,8 @@ FocusScope {
             resultList.positionViewAtEnd()
         else if (command.op === "focusChip" && toolbarLoader.item)
             toolbarLoader.item.focusChip(command.index || 0)
+        else if (command.op === "queueFocus" && trayLoader.item)
+            trayLoader.item.takeFocus(command.open !== false)
     }
 
     Behavior on dockHeight {

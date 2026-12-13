@@ -35,6 +35,8 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QString group READ group NOTIFY changed)
     Q_PROPERTY(QUrl cover READ cover NOTIFY coverChanged)
     Q_PROPERTY(bool coverPixelated READ coverPixelated NOTIFY coverChanged)
+    // The person picked the cover themselves, rather than it being the pack's artwork or a screenshot.
+    Q_PROPERTY(bool coverChosen READ coverChosen NOTIFY coverChanged)
     Q_PROPERTY(QColor coverColor READ coverColor NOTIFY coverChanged)
     // Without a picture that can fill a card, `cover` is empty and the card is composed from these:
     // a small picture to place (a pack's logo, a small picture the person chose; empty means the
@@ -98,6 +100,7 @@ class InstanceItem : public QObject, public Listed {
     QString group() const override;
     QUrl cover() const;
     bool coverPixelated() const;
+    bool coverChosen() const { return !chosenFile().isEmpty(); }
     // Flat colour to show until the art is ready; transparent when it is not known.
     QColor coverColor() const;
     QUrl posterMark() const;

@@ -218,6 +218,10 @@ class Drape {
             part.hi = box.max;
             switch (box.part) {
                 case Head:
+                    // A hat stands off the head on every side but the bottom: its rim lies over the shoulders, on the
+                    // line the cape is sewn along, as the head itself does.
+                    part.lo -= QVector3D(in.fit.hat, 0, in.fit.hat);
+                    part.hi += QVector3D(in.fit.hat, in.fit.hat, in.fit.hat);
                     // Allowed to brush the collar: the head sits right on the line the cape is sewn along.
                     part.lo += QVector3D(0.01f, 0.01f, 0.01f);
                     part.hi -= QVector3D(0.01f, 0.01f, 0.01f);
@@ -510,15 +514,21 @@ class Drape {
 
 }  // namespace
 
-CapeFit capeFit(const QImage& skin, bool slim, bool jacket, bool sleeves, bool pants)
+CapeFit capeFit(const QImage& skin, bool slim, bool jacket, bool sleeves, bool pants, bool hat)
 {
-    CapeFit fit{ 0, 0 };
+    CapeFit fit{ 0, 0, 0 };
     if (skin.isNull())
         return fit;
     for (const Box& box : boxes()) {
         if (!box.overlay || box.sheet != SkinSheet || !box.usedWith(slim))
             continue;
         const QRect back = box.faceRect(Back);
+        // A brim painted on the front never reaches the cape; the back, the sides and the underside of the hat can.
+        if (box.part == Head) {
+            if (hat && (anyPainted(skin, back) || anyPainted(skin, box.faceRect(Left)) || anyPainted(skin, box.faceRect(Right)) || anyPainted(skin, box.faceRect(Bottom))))
+                fit.hat = box.inflate;
+            continue;
+        }
         // Sleeves sit a little lower than the jacket, but the cape's edge lies on both, so either puts it on the jacket.
         if ((box.part == Body && jacket) || ((box.part == RightArm || box.part == LeftArm) && sleeves)) {
             if (anyPainted(skin, back))
@@ -696,7 +706,7 @@ void StageCape::see(const CapeInput& in)
 bool StageCape::sameAsSeen(const CapeInput& in) const
 {
     return in.rig.parts == m_seen.rig.parts && in.rig.shoulders == m_seen.rig.shoulders && in.speed == m_seen.speed && in.floor == m_seen.floor &&
-           in.slim == m_seen.slim && in.fit.back == m_seen.fit.back && in.fit.legs == m_seen.fit.legs;
+           in.slim == m_seen.slim && in.fit.back == m_seen.fit.back && in.fit.legs == m_seen.fit.legs && in.fit.hat == m_seen.fit.hat;
 }
 
 void StageCape::reset(const CapeInput& in)

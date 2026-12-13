@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QRegularExpression>
 #include <QTest>
 
 #include <algorithm>
@@ -205,7 +206,7 @@ class SettingsRankTest : public QObject {
             { "proxy", "Proxy" },
             { "close launcher when game starts", "Close Portal when the game starts" },
             { "update channel", "Update channel" },
-            { "sign out", "sign out" },
+            { "sign out", "Signed-in accounts" },
             { "delete cache", "Clear every cache" },
             { "shared mods folder", "Mods folder" },
             { "language", "Language" },
@@ -247,6 +248,16 @@ class SettingsRankTest : public QObject {
             { "light theme", "Theme" },
             { "where is the mods folder", "Mods folder" },
             { "proxy password", "Proxy sign-in" },
+            // Rows whose labels are worked out, or were made by a Repeater, are found by their names too.
+            { "clear version lists", "Version lists" },
+            { "old crash reports", "Old logs and crash reports" },
+            { "clear downloaded modpack files", "Downloaded packs and pictures" },
+            { "portal disk space", "Disk space Portal uses" },
+            { "instances not played", "Instances not played for months" },
+            { "duplicate mods", "Shared mods" },
+            { "keyboard shortcuts", "Keyboard shortcuts" },
+            { "release notes", "What is new" },
+            { "report a bug", "Website, documentation and bug reports" },
         };
         for (const auto& [query, first] : table)
             QTest::newRow(query) << QString::fromLatin1(query) << QString::fromLatin1(first);
@@ -259,6 +270,50 @@ class SettingsRankTest : public QObject {
         const QList<Row> rows = ranked(query);
         QVERIFY2(!rows.isEmpty(), qPrintable(QStringLiteral("\"%1\" found nothing").arg(query)));
         QVERIFY2(rows.first().row.label == first, qPrintable(QStringLiteral("\"%1\": %2").arg(query, listed(rows))));
+    }
+
+    // ---- What the index reads out of the panes
+
+    // A name in the palette or the nearest offer is shown as it was read. A label worked out with a
+    // number in it ("%1 files") must not come out as the words around the gap ("files").
+    void everyNameReadsWhole()
+    {
+        static const QRegularExpression gap(QStringLiteral("%\\d"));
+        // A mark with nothing before it, where a number was taken out ("packed into ." or "( )"); ".json" is a word.
+        static const QRegularExpression loose(QStringLiteral("\\s[.,;:)](\\s|$)|\\(\\s|\\s{2}|^[.,;:]"));
+        QStringList bad;
+        for (const Row& one : everyRow()) {
+            const SearchRow& r = one.row;
+            const QString where = kPanes.at(one.pane) + QStringLiteral(": ");
+            const bool oneShortWord = !r.label.contains(QLatin1Char(' ')) && r.label.size() < 4;
+            if (r.label.isEmpty() || r.label.contains(gap) || r.label.at(0).isLower() || loose.match(r.label).hasMatch() || oneShortWord)
+                bad.append(where + QStringLiteral("label \"%1\"").arg(r.label));
+            if (r.description.contains(gap) || loose.match(r.description).hasMatch() || (!r.description.isEmpty() && r.description.at(0).isLower()))
+                bad.append(where + QStringLiteral("\"%1\" has the description \"%2\"").arg(r.label, r.description));
+        }
+        QVERIFY2(bad.isEmpty(), qPrintable(bad.join(QLatin1Char('\n'))));
+    }
+
+    // Every row written in a pane is found by a search, the ones a Repeater makes included.
+    void everyRowIsIndexed()
+    {
+        static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"), QRegularExpression::MultilineOption);
+        QStringList missing;
+        for (int p = 0; p < kPanes.size(); p++) {
+            QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath(kPanes.at(p)));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QString source = QString::fromUtf8(file.readAll());
+            qsizetype written = 0;
+            for (auto it = rowStart.globalMatch(source); it.hasNext();) {
+                // A line of Storage's list of instances is an instance, not a setting.
+                if (it.next().captured(1) != QLatin1String("SettingsStorageRow"))
+                    written++;
+            }
+            const auto indexed = std::count_if(everyRow().begin(), everyRow().end(), [p](const Row& one) { return one.pane == p; });
+            if (indexed != written)
+                missing.append(QStringLiteral("%1: %2 rows written, %3 indexed").arg(kPanes.at(p)).arg(written).arg(indexed));
+        }
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(QLatin1Char('\n'))));
     }
 
     // ---- Fast enough to run for every row on every letter

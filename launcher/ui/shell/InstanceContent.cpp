@@ -572,16 +572,32 @@ void InstanceContent::sync()
 
     if (seen.size() != m_all.size()) {
         QList<ContentItem*> kept;
+        QList<ContentItem*> went;
         for (ContentItem* item : std::as_const(m_all)) {
             if (seen.contains(item->fileId())) {
                 kept.append(item);
             } else {
+                went.append(item);
                 m_byKey.remove(item->fileId());
                 item->deleteLater();
                 structural = true;
             }
         }
         m_all = kept;
+        // An update puts the new file in beside the old one and takes the old one away, so the file a row was
+        // about has a new name. Whoever had it picked or open is told which file it is now, before the list moves.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        for (const ContentItem* gone : std::as_const(went)) {
+            if (gone->project().isEmpty())
+                continue;
+            for (const ContentItem* other : std::as_const(kept)) {
+                if (other->kind() == gone->kind() && other->source() == gone->source() && other->project() == gone->project() &&
+                    (gone->updating() || now - other->born() < 60 * 1000)) {
+                    emit replaced(gone->fileId(), other->fileId());
+                    break;
+                }
+            }
+        }
     }
 
     if (structural) {
@@ -623,6 +639,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     // A pack that no site keeps track of has no version to speak of, and the row says nothing rather than "Unknown".
     if (kind == QLatin1String("mod") || resource.metadata())
         d.version = resource.version();
+    d.shownVersion = ::Updates::shownVersion(d.version, d.name);
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
     if (const auto meta = resource.metadata()) {
