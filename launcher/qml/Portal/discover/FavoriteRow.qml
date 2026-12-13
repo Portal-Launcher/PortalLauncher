@@ -207,5 +207,7 @@ Item {
         key: row.key
         name: row.title
         glyphSize: 17
+        // The list takes the keys for its rows (Ctrl D, Delete, the Menu key); a stop per star would be noise.
+        focusPolicy: Qt.NoFocus
     }
 }

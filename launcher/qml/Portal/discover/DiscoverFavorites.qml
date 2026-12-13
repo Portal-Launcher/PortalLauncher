@@ -100,11 +100,13 @@ FocusScope {
 
         property int count: -1
         property bool chosen: false
+        // Where the keyboard is in the column, which takes Tab once and arrows after that.
+        property bool keyed: false
 
         width: parent ? parent.width : 0
         height: 30
         hoverEnabled: true
-        focusPolicy: Qt.TabFocus
+        focusPolicy: Qt.NoFocus
 
         Accessible.role: Accessible.RadioButton
         Accessible.checkable: true
@@ -119,7 +121,7 @@ FocusScope {
             color: pick.chosen ? Theme.accentWash : pick.hovered ? Theme.hover : "transparent"
 
             FocusRing {
-                visible: pick.visualFocus
+                visible: pick.keyed
             }
         }
         contentItem: Item {
@@ -181,12 +183,34 @@ FocusScope {
     // ---- the column beside the list: kinds, then lists ----
     Flickable {
         id: sideColumn
+        objectName: "favoritesSide"
         visible: place.side
         width: place.sideWidth
         height: parent.height
         contentHeight: sideInner.height + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        // One Tab stop for the whole column; Up and Down walk kinds then lists and pick as they go.
+        activeFocusOnTab: true
+        property int cursor: 0
+        readonly property var stops: place.kinds.map(k => "kind:" + k.key).concat(["list:"]).concat(place.lists.map(l => "list:" + l.id))
+        readonly property string at: activeFocus ? (stops[cursor] || "") : ""
+
+        Accessible.role: Accessible.List
+        Accessible.name: qsTr("Kinds and lists")
+
+        onActiveFocusChanged: if (activeFocus) cursor = Math.max(0, stops.indexOf("kind:" + place.kind))
+        Keys.onPressed: event => {
+            if (event.key !== Qt.Key_Down && event.key !== Qt.Key_Up)
+                return
+            cursor = Math.max(0, Math.min(stops.length - 1, cursor + (event.key === Qt.Key_Down ? 1 : -1)))
+            const stop = stops[cursor]
+            if (stop.indexOf("kind:") === 0)
+                place.kind = stop.slice(5)
+            else
+                place.listId = stop.slice(5)
+            event.accepted = true
+        }
 
         SmoothWheel {
             flickable: sideColumn
@@ -237,6 +261,7 @@ FocusScope {
                     text: modelData.label
                     count: modelData.count
                     chosen: place.kind === modelData.key
+                    keyed: sideColumn.at === "kind:" + modelData.key
                     onClicked: place.kind = modelData.key
                 }
             }
@@ -270,6 +295,7 @@ FocusScope {
                 text: qsTr("All favorites")
                 count: place.counts.all
                 chosen: place.listId === ""
+                keyed: sideColumn.at === "list:"
                 onClicked: place.listId = ""
             }
             Repeater {
@@ -282,6 +308,7 @@ FocusScope {
                     text: modelData.name
                     count: hovered || listMenu.visible ? -1 : modelData.count
                     chosen: place.listId === modelData.id
+                    keyed: sideColumn.at === "list:" + modelData.id
                     onClicked: place.listId = modelData.id
 
                     IconButton {
@@ -484,8 +511,8 @@ FocusScope {
                 iconName: "file-warning"
                 tone: Theme.warning
                 text: Favorites.fileState === "restored"
-                    ? qsTr("Your favorites file was damaged. Showing the copy saved %1; the damaged one is kept beside it.").arg(Format.ago(Favorites.restoredFrom).toLowerCase())
-                    : qsTr("Your favorites file could not be read. It is kept as %1, and nothing in it is lost.").arg(Favorites.setAside.split(/[\\/]/).pop())
+                    ? qsTr("Your favorites file was damaged. Showing the copy from %1.").arg(Format.ago(Favorites.restoredFrom).toLowerCase())
+                    : qsTr("Your favorites file could not be read. It is kept as %1.").arg(Favorites.setAside.split(/[\\/]/).pop())
                 Button {
                     size: "sm"
                     variant: "ghost"
