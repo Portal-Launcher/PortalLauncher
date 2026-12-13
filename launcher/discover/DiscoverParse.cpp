@@ -641,6 +641,10 @@ ParsedVersion curseforgeVersion(const QJsonObject& object)
             case 5:
                 kind = QStringLiteral("incompatible");
                 break;
+            // What a modpack file says it is made of.
+            case 6:
+                kind = QStringLiteral("include");
+                break;
             default:
                 kind = QStringLiteral("other");
                 break;

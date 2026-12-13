@@ -602,6 +602,17 @@ def favorites(fixture):
                               "description": f"{name}, made by {author}.", "downloads": rng.randint(40_000, 9_000_000),
                               "loaders": list(loaders), "game_versions": list(mc), "versions": []}
         add_version(key, slug + "-cf", "2.0.0", loaders, mc, "release", "mod", name)
+    # A CurseForge pack lists what it holds as included files (relation 6), so its Contents tab has rows too.
+    pack_key = "cf:910010"
+    if pack_key not in data.projects:
+        inside = [k for k, p in data.projects.items() if p["source"] == "curseforge" and p["type"] == "mod"]
+        data.projects[pack_key] = {"source": "curseforge", "id": 910010, "slug": "better-mc-forge-bmc4", "title": "Better MC [FORGE] - BMC4",
+                                   "author": "SharkieFPS", "type": "modpack", "description": "Better MC [FORGE] - BMC4, made by SharkieFPS.",
+                                   "downloads": 18_400_000, "loaders": ["forge"], "game_versions": ["1.20.1"], "versions": []}
+        add_version(pack_key, "better-mc-forge-bmc4", "v41.5", ("forge",), ("1.20.1",), "release", "modpack", "Better MC [FORGE] 1.20.1 v41.5")
+        for vid in data.projects[pack_key]["versions"]:
+            data.versions[vid]["name"] = "Better MC [FORGE] 1.20.1 v41.5"
+            data.versions[vid]["dependencies"] = [{"modId": int(k[3:]), "relationType": 6} for k in inside]
     by_slug = {p["slug"]: k for k, p in data.projects.items() if p["source"] == "modrinth"}
     # The Cobblemon pack lists what it is built on, the way Modrinth packs do, so its Contents tab has rows to star.
     pack = by_slug.get("cobblemon-fabric")
@@ -737,6 +748,10 @@ def cf_file(base, v):
     }
 
 
+# CurseForge's class of a project, as its search and its pages give it.
+CF_CLASS = {"mod": 6, "modpack": 4471, "resourcepack": 12, "shader": 6552, "datapack": 6945}
+
+
 def cf_mod(base, state, key, p):
     files = [state.versions[i] for i in p["versions"]]
     files.sort(key=lambda v: v["date_published"], reverse=True)
@@ -744,7 +759,7 @@ def cf_mod(base, state, key, p):
         "id": p["id"], "gameId": 432, "name": p["title"], "slug": p["slug"],
         "links": {"websiteUrl": f"https://www.curseforge.com/minecraft/mc-mods/{p['slug']}", "wikiUrl": "", "issuesUrl": "", "sourceUrl": ""},
         "summary": p["description"], "status": 4, "downloadCount": p["downloads"], "isFeatured": False, "primaryCategoryId": 423,
-        "categories": [], "classId": 6, "authors": [{"id": 1, "name": p["author"], "url": ""}], "logo": None, "screenshots": [],
+        "categories": [], "classId": CF_CLASS.get(p["type"], 6), "authors": [{"id": 1, "name": p["author"], "url": ""}], "logo": None, "screenshots": [],
         "mainFileId": int(files[0]["id"]), "latestFiles": [cf_file(base, v) for v in files[:3]],
         "latestFilesIndexes": [{"gameVersion": v["game_versions"][0], "fileId": int(v["id"]), "filename": v["file"]["name"],
                                 "releaseType": {"release": 1, "beta": 2, "alpha": 3}[v["version_type"]], "gameVersionTypeId": 1,

@@ -880,14 +880,16 @@ QVariantMap Discover::packVersionRow(const QString& key, const QString& versionI
 QVariantMap Discover::packContents(const QString& projectId, const QString& versionId)
 {
     QVariantMap out{ { "state", QStringLiteral("none") }, { "count", 0 }, { "items", QVariantList() } };
-    if (typeOf(projectId) != QLatin1String("modpack") || Discovery::sourceOfKey(projectId) != QLatin1String("modrinth"))
+    if (typeOf(projectId) != QLatin1String("modpack"))
         return out;
     const QVariantMap version = packVersionRow(projectId, versionId);
     QStringList ids;
+    // Modrinth lists what a pack holds as embedded, CurseForge as included (relation 6).
     for (const QVariant& entry : version.value(QStringLiteral("dependencies")).toList()) {
         const QVariantMap dependency = entry.toMap();
         const QString id = dependency.value(QStringLiteral("projectId")).toString();
-        if (dependency.value(QStringLiteral("kind")).toString() == QLatin1String("embedded") && !id.isEmpty() && !ids.contains(id))
+        const QString kind = dependency.value(QStringLiteral("kind")).toString();
+        if ((kind == QLatin1String("embedded") || kind == QLatin1String("include")) && !id.isEmpty() && !ids.contains(id))
             ids.append(id);
     }
     // Older packs and packs whose files are not on Modrinth do not list what is inside.
@@ -931,8 +933,13 @@ QVariantMap Discover::packContents(const QString& projectId, const QString& vers
 void Discover::askPackContents(const QString& contentsKey, const QStringList& ids)
 {
     QStringList unknown;
+    QJsonArray flame;
     for (const QString& id : ids) {
-        if (!m_hits.contains(id))
+        if (m_hits.contains(id))
+            continue;
+        if (Discovery::sourceOfKey(id) == QLatin1String("curseforge"))
+            flame.append(Discovery::rawIdOfKey(id).toLongLong());
+        else
             unknown.append(id);
     }
     auto pending = std::make_shared<int>(0);
@@ -964,6 +971,28 @@ void Discover::askPackContents(const QString& contentsKey, const QStringList& id
                              }
                              settle();
                          });
+    }
+    // CurseForge takes the ids in the body, a hundred at a time as well.
+    for (qsizetype from = 0; from < flame.size(); from += 100) {
+        ++*pending;
+        QJsonArray part;
+        for (qsizetype i = from; i < std::min<qsizetype>(from + 100, flame.size()); i++)
+            part.append(flame.at(i));
+        const QByteArray body = QJsonDocument(QJsonObject{ { QStringLiteral("modIds"), part } }).toJson(QJsonDocument::Compact);
+        Discovery::fetchPost(this, apiUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), body, [this, settle, failed](const Discovery::Reply& reply) {
+            if (!reply.ok)
+                *failed = true;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("data")).toArray()) {
+                const QVariantMap hit = Discovery::curseforgeProject(value.toObject(), QStringLiteral("mod"));
+                const QString key = hit.value(QStringLiteral("id")).toString();
+                if (key.isEmpty())
+                    continue;
+                m_titles.insert(key, hit.value(QStringLiteral("title")).toString());
+                if (!m_hits.contains(key))
+                    m_hits.insert(key, hit);
+            }
+            settle();
+        });
     }
     if (*pending == 0) {
         ++*pending;
