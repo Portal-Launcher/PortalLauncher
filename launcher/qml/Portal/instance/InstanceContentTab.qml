@@ -1619,7 +1619,7 @@ FocusScope {
         MenuItem {
             objectName: "rowFavorite"
             readonly property bool starred: Favorites.revision >= 0 && rowMenu.target !== null && Favorites.hasContent(rowMenu.target)
-            visible: rowMenu.target !== null && !rowMenu.many && rowMenu.target.source.length > 0
+            visible: rowMenu.target !== null && !rowMenu.many && rowMenu.target.favoriteKey.length > 0
             height: visible ? implicitHeight : 0
             text: starred ? qsTr("Remove from Favorites") : qsTr("Add to Favorites")
             iconName: starred ? "star-off" : "star"

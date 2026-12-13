@@ -44,6 +44,16 @@ struct Plan {
 
 Plan plan(const QList<Fact>& facts);
 
+// One mod as the instance has it, for telling whether shaders can load.
+struct ModSeen {
+    QString modId;     // what the mod calls itself in its own metadata; empty when that was not read
+    QString fileName;
+    bool enabled = true;
+};
+// Whether something among these loads shader packs (Iris, Oculus, OptiFine). A mod's own id decides
+// when it was read; its file name only stands in for one whose id was not.
+bool loadsShaders(const QList<ModSeen>& mods);
+
 QVariantMap toVariant(const Plan& plan);
 
 }  // namespace Favorites

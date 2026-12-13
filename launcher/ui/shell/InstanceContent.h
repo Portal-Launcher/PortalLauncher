@@ -67,6 +67,9 @@ class ContentItem : public QObject {
     Q_PROPERTY(QString description READ description NOTIFY changed)
     // Where it came from: "modrinth", "curseforge", or "" for a file no site keeps track of.
     Q_PROPERTY(QString source READ source NOTIFY changed)
+    // The project a star on this row stands for: the one its record names, or for a file with no record
+    // the one Modrinth found by its bytes. Empty when neither knows it.
+    Q_PROPERTY(QString favoriteKey READ favoriteKey NOTIFY changed)
     // "client" or "server" for a mod its site lists for one side only, else "".
     Q_PROPERTY(QString side READ side NOTIFY changed)
     // In an instance made from a pack: "pack" for what the pack brought, "added" for what came later. Else "".
@@ -105,6 +108,8 @@ class ContentItem : public QObject {
         QString description, source, side, origin, website, issuesPage, license, channel, madeFor, changelog;
         // The site's own id of the project, and the ids the mod says it depends on.
         QString project;
+        // A file with no record that Modrinth knows by its bytes: the project it is of.
+        QString lookedUp;
         QStringList wants;
         // The id the mod gives itself (not shown); a crash report names mods by it.
         QString modId;
@@ -184,6 +189,8 @@ class ContentItem : public QObject {
     QString madeFor() const { return m_d.madeFor; }
     QString changelog() const { return m_d.changelog; }
     QString project() const { return m_d.project; }
+    QString lookedUp() const { return m_d.lookedUp; }
+    QString favoriteKey() const;
     QStringList wants() const { return m_d.wants; }
     int needsCount() const { return static_cast<int>(m_t.needs.size()); }
     int neededByCount() const { return static_cast<int>(m_t.neededBy.size()); }
@@ -416,6 +423,8 @@ class InstanceContent : public QObject {
     void probeIcons();
     void probeRemoteIcons();
     void probeAuthors();
+    // Asks Modrinth which project each file with no record is, by its bytes (InstanceContentLookup.cpp).
+    void probeProjects();
     void relink();
     void loadSurroundings();
     void writeOrder(const QStringList& files, const QString& title);
@@ -458,6 +467,10 @@ class InstanceContent : public QObject {
     QSet<QString> m_iconRequests;
     QHash<QString, QString> m_packAuthors;
     QSet<QString> m_authorProbing;
+    // Files with no record, by path: the Modrinth project their bytes are of, and those asked about already
+    // (by path, size and time, so a file replaced under the same name is asked about again).
+    QHash<QString, QString> m_lookedUp;
+    QSet<QString> m_projectAsked;
     // What the updates backend has for this instance: project key -> newer version, and the keys a run is working on.
     QHash<QString, QString> m_offerVersions;
     QSet<QString> m_running;

@@ -6,6 +6,10 @@
 
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
+#include "favorites/FavoritePlan.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/mod/Mod.h"
+#include "minecraft/mod/ModFolderModel.h"
 
 namespace Portal {
 
@@ -34,16 +38,28 @@ void Discover::know(const QVariantMap& hit)
 
 bool Discover::loadsShaders(const QString& instanceId)
 {
-    // By the jars' names: one dropped in by hand has no record, and it loads shaders all the same.
-    const QString folder = folderFor(m_library->itemFor(instanceId), QStringLiteral("mod"));
+    InstanceItem* item = m_library->itemFor(instanceId);
+    // The mods as the launcher has read them: each says its own id once its file has been read.
+    // A record is not needed; one dropped in by hand loads shaders all the same.
+    if (auto* inst = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr) {
+        ModFolderModel* mods = inst->loaderModList();
+        if (mods && mods->rowCount() > 0) {
+            QList<Favorites::ModSeen> seen;
+            for (int row = 0; row < mods->rowCount(); row++) {
+                const Mod& mod = mods->at(row);
+                seen.append({ mod.mod_id(), mod.fileinfo().fileName(), mod.enabled() });
+            }
+            return Favorites::loadsShaders(seen);
+        }
+    }
+    // Not read yet: the files' names are all there is to go on.
+    const QString folder = folderFor(item, QStringLiteral("mod"));
     if (folder.isEmpty())
         return false;
-    for (const QString& name : QDir(folder).entryList({ QStringLiteral("*.jar") }, QDir::Files)) {
-        const QString lower = name.toLower();
-        if (lower.contains(QLatin1String("iris")) || lower.contains(QLatin1String("oculus")) || lower.contains(QLatin1String("optifine")))
-            return true;
-    }
-    return false;
+    QList<Favorites::ModSeen> seen;
+    for (const QString& name : QDir(folder).entryList({ QStringLiteral("*.jar") }, QDir::Files))
+        seen.append({ QString(), name, true });
+    return Favorites::loadsShaders(seen);
 }
 
 bool Discover::contentReady(const QString& instanceId)

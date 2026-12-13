@@ -1750,6 +1750,7 @@ set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
     ui/shell/CrashJava.cpp
     ui/shell/CrashJava.h
+    ui/shell/InstanceContentLookup.cpp
 )
 
 if(WIN32)

@@ -77,4 +77,24 @@ QVariantMap toVariant(const Plan& p)
     };
 }
 
+bool loadsShaders(const QList<ModSeen>& mods)
+{
+    // Iris (Fabric, Quilt and NeoForge), its Forge port, OptiFine, and OptiFine run on Fabric.
+    static const QSet<QString> loaders = { QStringLiteral("iris"), QStringLiteral("oculus"), QStringLiteral("optifine"), QStringLiteral("optifabric") };
+    for (const ModSeen& mod : mods) {
+        if (!mod.enabled)
+            continue;
+        if (!mod.modId.isEmpty()) {
+            // Its own id says what it is; a library called "iris-compat" or a pack named for a flower is not Iris.
+            if (loaders.contains(mod.modId.toLower()))
+                return true;
+            continue;
+        }
+        const QString name = mod.fileName.toLower();
+        if (name.contains(QLatin1String("iris")) || name.contains(QLatin1String("oculus")) || name.contains(QLatin1String("optifine")))
+            return true;
+    }
+    return false;
+}
+
 }  // namespace Favorites

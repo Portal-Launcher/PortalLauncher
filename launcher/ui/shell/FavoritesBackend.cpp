@@ -585,10 +585,9 @@ QVariantMap FavoritesBackend::entry(const QString& key) const
 
 QString FavoritesBackend::contentKey(QObject* object) const
 {
+    // Its record's project, or the one Modrinth found by the file's bytes.
     const auto* item = qobject_cast<ContentItem*>(object);
-    if (!item || item->project().isEmpty() || item->source().isEmpty())
-        return {};
-    return Discovery::projectKey(item->source(), item->project());
+    return item ? item->favoriteKey() : QString();
 }
 
 bool FavoritesBackend::hasContent(QObject* object) const

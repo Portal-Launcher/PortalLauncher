@@ -303,6 +303,25 @@ class FavoritesTest : public QObject {
         QVERIFY2(timer.elapsed() < 500, qPrintable(QString::number(timer.elapsed())));
         QVERIFY(again.find("id499"));
     }
+
+    void shaderLoadersAreKnownByTheirOwnId()
+    {
+        using Favorites::ModSeen;
+        // Renamed by hand: the id still says Iris.
+        QVERIFY(Favorites::loadsShaders({ { "sodium", "sodium-fabric-0.6.5+mc1.21.1.jar", true }, { "iris", "shaders-do-not-rename-me.jar", true } }));
+        QVERIFY(Favorites::loadsShaders({ { "oculus", "oculus-mc1.20.1-1.8.0.jar", true } }));
+        QVERIFY(Favorites::loadsShaders({ { "optifabric", "OptiFabric-1.14.3.jar", true } }));
+        QVERIFY(Favorites::loadsShaders({ { "OptiFine", "OptiFine_1.20.1_HD_U_I6.jar", true } }));
+        // A name that only sounds like one: its id says otherwise.
+        QVERIFY(!Favorites::loadsShaders({ { "iris_flywheel_compat", "iris-flywheel-compat-forge-1.20.1-0.2.2.jar", true } }));
+        QVERIFY(!Favorites::loadsShaders({ { "irisbloom", "[Let's Do] Iris Bloom Flowers 1.21.1 v2.0.3 NeoForge.jar", true } }));
+        // Switched off, it loads nothing.
+        QVERIFY(!Favorites::loadsShaders({ { "iris", "iris-fabric-1.8.8+mc1.21.1.jar", false } }));
+        // Not read yet: the file's name stands in.
+        QVERIFY(Favorites::loadsShaders({ { "", "iris-fabric-1.8.8+mc1.21.1.jar", true } }));
+        QVERIFY(!Favorites::loadsShaders({ { "", "sodium-fabric-0.6.5+mc1.21.1.jar", true } }));
+        QVERIFY(!Favorites::loadsShaders({}));
+    }
 };
 
 QTEST_GUILESS_MAIN(FavoritesTest)

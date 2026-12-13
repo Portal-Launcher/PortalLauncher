@@ -623,6 +623,7 @@ void InstanceContent::sync()
     probeIcons();
     probeRemoteIcons();
     probeAuthors();
+    probeProjects();
 }
 
 ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFolderModel* model, const QString&, unsigned supported) const
@@ -642,6 +643,8 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     d.shownVersion = ::Updates::shownVersion(d.version, d.name);
     d.homepage = resource.homepage();
     d.author = m_packAuthors.value(d.filePath);
+    if (!resource.metadata())
+        d.lookedUp = m_lookedUp.value(d.filePath);
     if (const auto meta = resource.metadata()) {
         d.source = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
         d.project = meta->project_id.toString();

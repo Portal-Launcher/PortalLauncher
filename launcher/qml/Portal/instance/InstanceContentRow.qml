@@ -350,10 +350,10 @@ Item {
         height: 28
         spacing: 12
 
-        // Only for a file a site keeps track of: a file nobody lists cannot be found again by its id.
+        // Only for a file a site knows, by its record or by its bytes: a file nobody lists cannot be found again.
         Loader {
             anchors.verticalCenter: parent.verticalCenter
-            active: row.item !== null && row.item.source.length > 0
+            active: row.item !== null && row.item.favoriteKey.length > 0
             visible: active
             sourceComponent: FavoriteStar {
                 objectName: "contentStar"
