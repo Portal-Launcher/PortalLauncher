@@ -818,7 +818,7 @@ class SkinKitTest : public QObject {
                     const QString where = QStringLiteral("%1 at %2 s, %3").arg(poseName(pose)).arg(double(t)).arg(slim ? "slim" : "classic");
                     QVERIFY2(stopped.rise == 0 && stopped.lean == 0 && stopped.drop == 0, qPrintable(where + QStringLiteral(" is off the ground")));
                     QVERIFY2(stopped.rightLeg.x() == 0 && stopped.leftLeg.x() == 0, qPrintable(where + QStringLiteral(" stopped mid-stride")));
-                    QVERIFY2(stopped.rightArm.x() < 0 && stopped.leftArm.x() < 0, qPrintable(where + QStringLiteral(" has an arm behind it")));
+                    QVERIFY2(stopped.rightArm.x() == 0 && stopped.leftArm.x() == 0, qPrintable(where + QStringLiteral(" does not hang its arms straight")));
                     CapeInput in = fromJoints(stopped, 0, slim);
                     float least = 0;
                     const float gap = gapOnTheBack(StageCape::rest(in), in, &least);
@@ -837,6 +837,7 @@ class SkinKitTest : public QObject {
         for (int i = 0; i < 40; i++) {
             const Joints idle = evaluate(Pose::Idle, float(i) * 0.37f);
             QCOMPARE(idle.rightArm.x(), idle.leftArm.x());
+            QVERIFY(idle.rightArm.x() <= 0.0001f && idle.rightArm.x() >= -1.6001f);
         }
         // Poses that stay where they are hold whatever moment they stopped at.
         QVERIFY(atPace(Pose::Wave, 0.7f, 0).rightArm == evaluate(Pose::Wave, 0.7f).rightArm);
