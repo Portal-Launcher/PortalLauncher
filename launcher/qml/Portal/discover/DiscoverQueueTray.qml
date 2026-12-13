@@ -13,6 +13,8 @@ Item {
 
     required property Item host
     property bool expanded: false
+    // Tab goes through the queue whole, after the page above it (see the shell's focusables).
+    readonly property bool keysAfterPage: true
 
     signal projectRequested(string projectId)
     signal instanceRequested(string instanceId)
