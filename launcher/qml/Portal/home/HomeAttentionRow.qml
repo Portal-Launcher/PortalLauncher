@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 // One thing that wants a decision, with the one action that settles it.
 // item.kind: crash, crashes, invite, invites, updates (mod updates), update and
@@ -18,11 +19,20 @@ HomeRow {
     readonly property var instance: kind === "crash" || kind === "update" ? Library.byId(item.instanceId) : null
     readonly property bool working: {
         if (kind !== "updates")
-            return invite !== null && invite.state === "installing"
+            return (invite !== null && invite.state === "installing") || javaWorking
         const r = Updates.revision
         return item.ids.some(id => Updates.runFor(id) !== null)
     }
-    readonly property real progress: kind === "updates" ? 0 : invite ? invite.progress : 0
+    readonly property real progress: kind === "updates" ? 0 : invite ? invite.progress : javaWorking ? Math.max(0, java.progress) : 0
+
+    // A crash: the same reading of it as the instance's Overview, and the same first way out (CrashLadder).
+    // The page keeps one reader per crashed instance, so a row made again does not read the files again.
+    property var health: null
+    readonly property var crash: health ? health.crash : null
+    readonly property var way: health && crash !== null && health.crashActions.length > 0 ? health.crashActions[0] : null
+    readonly property var java: way !== null && way.key === "getJava" ? health.javaFetch : ({})
+    readonly property bool javaWorking: InstanceWords.javaFetching(java)
+    readonly property bool javaFailed: java.state === "failed"
 
     function gigabytes(bytes) {
         return qsTr("%1 GB").arg((bytes / 1e9).toLocaleString(Qt.locale(), "f", 1))
@@ -45,7 +55,8 @@ HomeRow {
 
     readonly property string title: {
         switch (kind) {
-        case "crash": return instance ? qsTr("%1 crashed last time").arg(instance.name) : ""
+        // The name leads, so a long one is cut at its own end and the red mark says what happened.
+        case "crash": return instance ? instance.name : ""
         case "crashes": return qsTr("%1 instances crashed last time").arg(item.count)
         case "invite":
             if (invite.state === "installed")
@@ -68,7 +79,12 @@ HomeRow {
     }
     readonly property string detail: {
         switch (kind) {
-        case "crash": return item.summary ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.summary) : Format.ago(item.when)
+        case "crash":
+            if (javaWorking || javaFailed)
+                return InstanceWords.javaFetchLine(java)
+            // When, and what the log says once it has been read.
+            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.ago(item.when).toLowerCase()).arg(crash.cause)
+                                                                         : qsTr("Crashed %1").arg(Format.ago(item.when).toLowerCase())
         case "crashes": return item.names
         case "invite":
             if (invite.state === "installing")
@@ -99,7 +115,7 @@ HomeRow {
     }
     readonly property string action: {
         switch (kind) {
-        case "crash": return qsTr("See what went wrong")
+        case "crash": return javaWorking ? qsTr("Cancel") : javaFailed ? qsTr("Try again") : way !== null ? way.label : qsTr("See what went wrong")
         case "crashes":
         case "updatePacks":
         case "invites": return qsTr("Review")
@@ -179,6 +195,7 @@ HomeRow {
         anchors.bottomMargin: 3
         width: Math.max(40, button.x - 14 - x)
         height: 3
+        indeterminate: row.javaWorking && !(row.java.progress >= 0)
         value: row.progress
     }
 
@@ -189,9 +206,13 @@ HomeRow {
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
+        // A fix names a mod, which can be long; the words beside it keep at least half the row.
+        width: Math.min(implicitWidth, Math.round(row.width * 0.46))
+        variant: row.javaWorking ? "ghost" : "secondary"
         text: row.action
-        busy: row.working
-        enabled: !row.working
+        busy: row.working && !row.javaWorking
+        // A Java on its way can be stopped from the row.
+        enabled: !row.working || row.javaWorking
         focusPolicy: Qt.NoFocus
         onClicked: row.acted()
         Accessible.onPressAction: clicked()

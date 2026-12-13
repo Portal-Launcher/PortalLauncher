@@ -42,6 +42,9 @@ class InstanceHealth : public QObject {
     // Every way out of the last crash the launcher can take, the one most likely to help first:
     // [{ key, label, icon, detail }]. See CrashLadder for the keys and their order.
     Q_PROPERTY(QVariantList crashActions READ crashActions NOTIFY wayOutChanged)
+    // The Java the crash asks for, being fetched from the crash row: { state, major, step, progress, build, error,
+    // waiting } (see CrashJava::view), or empty when nothing was asked.
+    Q_PROPERTY(QVariantMap javaFetch READ javaFetch NOTIFY javaFetchChanged)
 
    public:
     explicit InstanceHealth(QObject* parent = nullptr);
@@ -72,6 +75,10 @@ class InstanceHealth : public QObject {
     Q_INVOKABLE void undoAct(const QString& token);
     // A short note for a shared pack's owner, on the clipboard.
     Q_INVOKABLE void copyNote();
+    // Fetches the Java the crash asks for and sets this instance to it (getJava), or stops waiting for it.
+    Q_INVOKABLE void getJava();
+    Q_INVOKABLE void cancelJava();
+    QVariantMap javaFetch() const;
 
     // The search. finishHunt returns { title, detail, undo } like act().
     Q_INVOKABLE bool startHunt();
@@ -109,8 +116,11 @@ class InstanceHealth : public QObject {
     void crashChanged();
     void wayOutChanged();
     void huntChanged();
+    void javaFetchChanged();
 
    private:
+    // The Java version the crash asks for, or the one the game version runs on when the log does not say.
+    int javaWanted() const;
     void rebuild();
     void findWaysOut();
     void readCrash();

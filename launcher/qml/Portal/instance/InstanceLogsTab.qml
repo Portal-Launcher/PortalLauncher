@@ -45,6 +45,10 @@ FocusScope {
     // The one the banner offers as its main action; the rest sit under "Other ways".
     readonly property var recommended: ways.length > 0 ? ways[0] : { key: "", icon: "", label: "", detail: "", enabled: false }
     readonly property var otherWays: ways.slice(1)
+    // Get Java runs from the banner itself; it says how far along it is and can be stopped there.
+    readonly property var java: recommended.key === "getJava" ? health.javaFetch : ({})
+    readonly property bool fetchingJava: InstanceWords.javaFetching(java)
+    readonly property bool javaFailed: java.state === "failed"
     readonly property bool gameOpen: inst !== null && (inst.running || inst.launching)
 
     function take(key) {
@@ -459,14 +463,15 @@ FocusScope {
                     Button {
                         objectName: "crashFix"
                         size: "sm"
-                        variant: "primary"
-                        iconName: tab.recommended.icon
-                        text: tab.recommended.label
+                        variant: tab.fetchingJava ? "ghost" : "primary"
+                        iconName: tab.fetchingJava ? "" : tab.recommended.icon
+                        text: tab.fetchingJava ? qsTr("Cancel") : tab.javaFailed ? qsTr("Try again") : tab.recommended.label
                         busy: tab.health.fixing === "crash"
                         // Files and settings stay as they are while the game has them open.
-                        enabled: tab.recommended.key === "log" || tab.recommended.key === "folder" || tab.recommended.key === "note" || tab.recommended.key === "getDependency" || !tab.gameOpen
+                        enabled: tab.recommended.key === "log" || tab.recommended.key === "folder" || tab.recommended.key === "note" || tab.recommended.key === "getDependency"
+                                 || tab.recommended.key === "getJava" || !tab.gameOpen
                         tip: enabled ? "" : qsTr("Close the game first")
-                        onClicked: tab.take(tab.recommended.key)
+                        onClicked: tab.fetchingJava ? tab.health.cancelJava() : tab.take(tab.recommended.key)
                     }
                     Button {
                         id: otherButton
@@ -498,14 +503,22 @@ FocusScope {
                         }
                     }
                 }
+                ProgressBar {
+                    objectName: "crashJavaBar"
+                    visible: tab.fetchingJava
+                    width: Math.min(360, parent.width)
+                    indeterminate: !(tab.java.progress >= 0)
+                    value: tab.fetchingJava ? Math.max(0, tab.java.progress) : 0
+                }
                 // What the main way does, said next to it: what going back would change, what is kept.
                 Label {
                     objectName: "crashGoBackDetail"
                     visible: text.length > 0
                     width: parent.width
-                    text: tab.recommended.key === "goBack" && tab.goodDiff.length > 0 ? qsTr("That changes %1.").arg(InstanceWords.diffSummary(tab.goodDiff, 3)) : tab.recommended.detail
+                    text: tab.fetchingJava || tab.javaFailed ? InstanceWords.javaFetchLine(tab.java)
+                          : tab.recommended.key === "goBack" && tab.goodDiff.length > 0 ? qsTr("That changes %1.").arg(InstanceWords.diffSummary(tab.goodDiff, 3)) : tab.recommended.detail
+                    color: tab.javaFailed ? Theme.danger : Theme.textMuted
                     role: "small"
-                    color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                 }

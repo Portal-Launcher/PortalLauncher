@@ -146,6 +146,38 @@ Item {
             ShareFlow.share(instance, view || "")
     }
 
+    // Home's crash row sends the way out it offered. The files may still be being read here, so it is taken
+    // once the same way is on offer, and only once for one visit (the shell hands the page its arguments again
+    // whenever the library changes).
+    property var crashAsk: null
+    property var crashAskFrom: null
+    function takeCrashAction(key, from) {
+        if (from === crashAskFrom)
+            return
+        crashAskFrom = from
+        crashAsk = { key: key, instance: instance, until: Date.now() + 15000 }
+        crashAskTimer.restart()
+    }
+    Timer {
+        id: crashAskTimer
+        interval: 150
+        repeat: true
+        onTriggered: {
+            const ask = page.crashAsk
+            if (!ask || ask.instance !== page.instance || Date.now() > ask.until) {
+                // Another instance, or the crash had its answer elsewhere: nothing is done blindly.
+                page.crashAsk = null
+                stop()
+                return
+            }
+            if (!info.health.crashActions.some(w => w.key === ask.key))
+                return
+            page.crashAsk = null
+            stop()
+            page.runCrashAction(ask.key)
+        }
+    }
+
     // What the launcher can do about the last crash, by the key the health checks give it (see CrashLadder).
     function runCrashAction(key) {
         const way = info.health.crashActions.find(w => w.key === key) || {}
@@ -166,7 +198,11 @@ Item {
             resumeHunt()
             break
         case "getJava":
-            openTab("settings")
+            // Fetched from the row itself when the version is known; the settings tab has the rest.
+            if (way.value > 0)
+                info.health.getJava()
+            else
+                openTab("settings")
             break
         case "getDependency":
             // Discover on the name, for this instance: the player picks the build that fits.

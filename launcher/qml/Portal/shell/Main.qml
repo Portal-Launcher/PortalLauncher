@@ -725,6 +725,9 @@ Item {
                             // A caller can ask for a tab, as Home does when it opens the logs after a crash.
                             if (args.tab !== undefined && it.tab !== undefined)
                                 it.tab = args.tab
+                            // Home's crash row: the way out it offered is taken here, as the Overview would.
+                            if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
+                                it.takeCrashAction(args.crashAction, args)
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
@@ -1276,7 +1279,12 @@ Item {
         case "probe": {
             // What a page says about itself (the open one unless a name is given), for a script that checks it.
             const item = pages.itemFor(c.page || page)
-            return JSON.stringify(item && item.probe ? item.probe() : {})
+            // A probe that throws says why instead of answering nothing at all.
+            try {
+                return JSON.stringify(item && item.probe ? item.probe() : {})
+            } catch (e) {
+                return JSON.stringify({ error: String(e) })
+            }
         }
         case "invoke": {
             // Calls a function on the open page, for states that need more than a property.

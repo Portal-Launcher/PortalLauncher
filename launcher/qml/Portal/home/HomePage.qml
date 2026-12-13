@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 // Home: one click back into the game, and a glance at what changed since
 // last time. Top to bottom: the instance you played last, the ones before it,
@@ -105,6 +106,40 @@ FocusScope {
         return out
     }
 
+    // One reader per crashed instance with a row of its own, kept while its row is: the attention list is made
+    // again whenever anything in it changes, and the files would be read again with every row.
+    readonly property string crashKey: attentionRows.filter(i => i.kind === "crash").map(i => i.instanceId).join("|")
+    Instantiator {
+        id: crashReaders
+        model: page.crashKey.length > 0 ? page.crashKey.split("|") : []
+        delegate: QtObject {
+            required property string modelData
+            readonly property string instanceId: modelData
+            readonly property InstanceDetail detail: InstanceDetail {
+                view: "crashRow"
+                instance: Library.byId(modelData)
+            }
+            readonly property var crash: detail.health.crash
+            // Read once and then answered (a Java fetched from the row, a fix on the instance page): the row goes.
+            property bool seen: false
+            onCrashChanged: {
+                if (crash !== null)
+                    seen = true
+                else if (seen)
+                    Feed.dismiss("crash-" + instanceId)
+            }
+        }
+    }
+
+    function crashHealthOf(instanceId, count) {
+        for (let i = 0; i < count; i++) {
+            const reader = crashReaders.objectAt(i)
+            if (reader && reader.instanceId === instanceId)
+                return reader.detail.health
+        }
+        return null
+    }
+
     function nameOf(instanceId) {
         const inst = Library.byId(instanceId)
         return inst ? inst.name : ""
@@ -122,15 +157,32 @@ FocusScope {
         return instance ? friends.filter(f => f.presence === "playing" && f.instanceId === instance.instanceId) : []
     }
 
-    function act(item) {
+    function act(item, health) {
         switch (item.kind) {
-        case "crash":
+        case "crash": {
+            const way = health && health.crash !== null && health.crashActions.length > 0 ? health.crashActions[0] : null
+            if (way !== null && way.key === "getJava" && way.value > 0) {
+                // Fetched from here, with its progress on the row; the row goes when the instance uses it.
+                if (InstanceWords.javaFetching(health.javaFetch))
+                    health.cancelJava()
+                else
+                    health.getJava()
+                break
+            }
+            if (way !== null && way.key === "note") {
+                health.copyNote()
+                break
+            }
             Feed.dismiss(item.itemId)
-            if (instancePageOn)
-                page.navigate("instance", { id: item.instanceId, tab: "logs" })
-            else
+            if (!instancePageOn)
                 App.openLegacy("edit", item.instanceId + "|log")
+            else if (way !== null)
+                // The instance page takes the same step its own Overview row would, with its Undo and its dialogs.
+                page.navigate("instance", { id: item.instanceId, tab: "overview", crashAction: way.key })
+            else
+                page.navigate("instance", { id: item.instanceId, tab: "logs" })
             break
+        }
         case "crashes":
             page.navigate("library", {})
             break
@@ -259,7 +311,17 @@ FocusScope {
         glide.restart()
     }
 
-    onVisibleChanged: if (visible) Feed.refresh()
+    onVisibleChanged: {
+        if (!visible)
+            return
+        Feed.refresh()
+        // A crash may have had its answer on the instance's own page meanwhile.
+        for (let i = 0; i < crashReaders.count; i++) {
+            const reader = crashReaders.objectAt(i)
+            if (reader)
+                reader.detail.health.check()
+        }
+    }
     Component.onCompleted: if (visible) Feed.refresh()
 
     Keys.onPressed: event => {
@@ -567,8 +629,9 @@ FocusScope {
                                     required property var modelData
                                     width: attentionList.cellWidth
                                     item: modelData
+                                    health: modelData.kind === "crash" ? page.crashHealthOf(modelData.instanceId, crashReaders.count) : null
                                     current: attentionList.activeFocus && GridView.isCurrentItem
-                                    onActed: page.act(modelData)
+                                    onActed: page.act(modelData, health)
                                 }
                             }
                         }

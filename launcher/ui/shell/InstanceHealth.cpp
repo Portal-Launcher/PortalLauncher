@@ -15,6 +15,7 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashJava.h"
 #include "FileSystem.h"
 #include "InstanceContent.h"
 #include "InstanceHunt.h"
@@ -32,8 +33,11 @@
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "logs/CrashAnalyzer.h"
+#include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "settings/SettingsObject.h"
+#include "updates/UpdateFacts.h"
 
 namespace Portal {
 
@@ -183,6 +187,59 @@ InstanceHealth::InstanceHealth(QObject* parent) : QObject(parent), m_hunt(new In
         // A search left half way is one of the ways out; one that ends changes nothing else.
         findWaysOut();
     });
+    // The Java fetch is the launcher's, not this page's: it goes on when the page closes, and another
+    // instance that needs the same Java shares it.
+    CrashJava* java = CrashJava::instance();
+    // Another crash can ask for another Java.
+    connect(this, &InstanceHealth::crashChanged, this, &InstanceHealth::javaFetchChanged);
+    connect(java, &CrashJava::changed, this, [this](int major) {
+        if (major == javaWanted())
+            emit javaFetchChanged();
+    });
+    connect(java, &CrashJava::applied, this, [this](const QString& instanceId, const QString&) {
+        if (!m_item || m_item->instanceId() != instanceId)
+            return;
+        // The settings tab reads the new Java, and the crash row it answered goes.
+        if (m_settings)
+            m_settings->reread();
+        readCrash();
+        emit javaFetchChanged();
+    });
+}
+
+int InstanceHealth::javaWanted() const
+{
+    const int asked = m_crash.value(QStringLiteral("javaNeeded")).toInt();
+    if (asked > 0)
+        return asked;
+    // The log did not name a version; the game version's own does.
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    if (!inst || m_crash.value(QStringLiteral("kind")).toString() != QLatin1String("java"))
+        return 0;
+    const auto profile = inst->getPackProfile() ? inst->getPackProfile()->getProfile() : nullptr;
+    const QList<int> majors = profile ? profile->getCompatibleJavaMajors() : QList<int>();
+    return majors.isEmpty() ? 0 : majors.first();
+}
+
+QVariantMap InstanceHealth::javaFetch() const
+{
+    const int major = javaWanted();
+    return m_item && major > 0 ? CrashJava::instance()->view(major, m_item->instanceId()) : QVariantMap();
+}
+
+void InstanceHealth::getJava()
+{
+    const int major = javaWanted();
+    if (!m_item || major <= 0)
+        return;
+    CrashJava::instance()->get(major, m_item, m_crash.value(QStringLiteral("identity")).toString());
+}
+
+void InstanceHealth::cancelJava()
+{
+    const int major = javaWanted();
+    if (m_item && major > 0)
+        CrashJava::instance()->cancel(major, m_item->instanceId());
 }
 
 QObject* InstanceHealth::instance() const
@@ -695,7 +752,7 @@ void InstanceHealth::findWaysOut()
                                                         : CrashLadder::loweredMemory(current, recommended);
         }
         facts.memoryCanChange = memoryTo > 0;
-        const int javaNeeded = m_crash.value(QStringLiteral("javaNeeded")).toInt();
+        const int javaNeeded = javaWanted();
         const QVariantMap java = kind == QLatin1String("java") ? javaChoice(javaNeeded) : QVariantMap();
         facts.javaHere = !java.isEmpty();
 
@@ -721,7 +778,9 @@ void InstanceHealth::findWaysOut()
             } else if (key == QLatin1String("getJava")) {
                 way.insert(QStringLiteral("label"), javaNeeded > 0 ? tr("Get Java %1").arg(javaNeeded) : tr("Get a newer Java"));
                 way.insert(QStringLiteral("icon"), QStringLiteral("download"));
-                way.insert(QStringLiteral("detail"), tr("Opens this instance's Java settings, where it can be downloaded."));
+                way.insert(QStringLiteral("detail"), javaNeeded > 0 ? tr("Downloads it into Portal's Java folder and sets this instance to use it.")
+                                                                    : tr("Opens this instance's Java settings, where one can be downloaded."));
+                way.insert(QStringLiteral("value"), javaNeeded);
             } else if (key == QLatin1String("getDependency")) {
                 const QString name = need.value(QStringLiteral("name")).toString();
                 way.insert(QStringLiteral("label"), tr("Get %1").arg(name));
@@ -729,7 +788,8 @@ void InstanceHealth::findWaysOut()
                 way.insert(QStringLiteral("detail"), tr("%1 needs it. Discover opens on it, for this instance.").arg(need.value(QStringLiteral("requesterName")).toString()));
                 way.insert(QStringLiteral("value"), name.isEmpty() ? need.value(QStringLiteral("id")).toString() : name);
             } else if (key == QLatin1String("updateDependency")) {
-                way.insert(QStringLiteral("label"), tr("Update %1 to %2").arg(needed->name(), needed->updateVersion()));
+                // A CurseForge file name says the mod, the game and the loader again; the row keeps what is new.
+                way.insert(QStringLiteral("label"), tr("Update %1 to %2").arg(needed->name(), ::Updates::shownVersion(needed->updateVersion(), needed->name())));
                 way.insert(QStringLiteral("icon"), QStringLiteral("arrow-up"));
                 way.insert(QStringLiteral("detail"), minimum.isEmpty() ? QString() : tr("%1 needs %2 or later.").arg(need.value(QStringLiteral("requesterName")).toString(), minimum));
                 way.insert(QStringLiteral("value"), needed->fileId());
@@ -737,7 +797,7 @@ void InstanceHealth::findWaysOut()
                 way.insert(QStringLiteral("label"), tr("Undo the %1 update").arg(culprit->name()));
                 way.insert(QStringLiteral("icon"), QStringLiteral("undo-2"));
             } else if (key == QLatin1String("update")) {
-                way.insert(QStringLiteral("label"), tr("Update %1 to %2").arg(suspectName, suspect->updateVersion()));
+                way.insert(QStringLiteral("label"), tr("Update %1 to %2").arg(suspectName, ::Updates::shownVersion(suspect->updateVersion(), suspectName)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("arrow-up"));
                 way.insert(QStringLiteral("detail"), suspect->pinned() ? tr("It is held at %1; this takes the newer one anyway.").arg(suspect->version()) : QString());
                 way.insert(QStringLiteral("value"), suspect->fileId());
@@ -859,10 +919,14 @@ void InstanceHealth::undoAct(const QString& token)
         s->set(QStringLiteral("OverrideMemory"), parts.at(1) == QLatin1String("1"));
         s->set(QStringLiteral("MaxMemAlloc"), parts.at(2).toInt());
         s->set(QStringLiteral("MinMemAlloc"), parts.at(3).toInt());
+        if (m_settings)
+            m_settings->reread();
     } else if (parts.first() == QLatin1String("java") && parts.size() >= 4) {
         s->set(QStringLiteral("AutomaticJava"), parts.at(1) == QLatin1String("1"));
         s->set(QStringLiteral("OverrideJavaLocation"), parts.at(2) == QLatin1String("1"));
         s->set(QStringLiteral("JavaPath"), parts.mid(3).join(QLatin1Char('|')));
+        if (m_settings)
+            m_settings->reread();
     } else if (parts.first() == QLatin1String("rollback") && parts.size() >= 2 && m_content) {
         m_content->rollback(m_content->find(parts.mid(1).join(QLatin1Char('|'))));
     }

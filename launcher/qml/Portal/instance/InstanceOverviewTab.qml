@@ -288,13 +288,17 @@ Item {
                         // The working set is shown in full when going back to it is the thing to do; its own button is then the row's action.
                         readonly property bool offersGoodSet: crashed && tab.crashWay === "goBack" && tab.goodDiff.length > 0
                         readonly property string fixText: !crashed ? modelData.fixLabel : offersGoodSet || tab.crashWays.length === 0 ? "" : tab.crashWays[0].label
+                        // Get Java runs on the row itself: its progress in place of the detail, Cancel in place of the button.
+                        readonly property var java: crashed && tab.crashWay === "getJava" ? tab.detail.health.javaFetch : ({})
+                        readonly property bool fetchingJava: InstanceWords.javaFetching(java)
+                        readonly property bool javaFailed: java.state === "failed"
 
                         width: rows.width
                         first: tab.rowKeys[0] === modelData.problemId
                         iconName: modelData.severity === "warning" ? "triangle-alert" : "circle-alert"
                         tone: modelData.severity === "warning" ? Theme.warning : Theme.danger
                         title: modelData.title
-                        detail: modelData.detail
+                        detail: fetchingJava || javaFailed ? InstanceWords.javaFetchLine(java) : modelData.detail
                         actions: [
                             // The log is the crash's own action when the launcher has nothing to try, a small one beside a fix when it has.
                             IconButton {
@@ -311,20 +315,30 @@ Item {
                                 onClicked: tab.host.openTab("logs")
                             },
                             Button {
+                                id: fixButton
                                 objectName: "fix-" + problem.modelData.problemId
                                 visible: problem.fixText.length > 0
-                                // A mod's long name would push the other buttons out of the panel.
-                                width: Math.min(implicitWidth, rows.width * 0.48)
+                                // A long label puts the buttons under the words (InstanceAttentionRow), where the
+                                // fix may take the row's width less the buttons beside it; it is cut only past that.
+                                width: Math.min(implicitWidth, rows.width - problem.textX - (otherWays.visible ? otherWays.implicitWidth + 6 : 0) - 40)
                                 size: "sm"
-                                text: problem.fixText
+                                variant: problem.fetchingJava ? "ghost" : "secondary"
+                                text: problem.fetchingJava ? qsTr("Cancel") : problem.javaFailed ? qsTr("Try again") : problem.fixText
                                 busy: problem.fixing
                                 // Opening the folder is always fine; changing mods under a running game is not.
                                 readonly property string wayKey: problem.crashed ? tab.crashWay : ""
                                 enabled: (tab.detail.health.fixing.length === 0 || problem.fixing)
-                                         && (problem.modelData.kind === "pack" || !tab.gameOpen || wayKey === "note" || wayKey === "getDependency")
+                                         && (problem.modelData.kind === "pack" || !tab.gameOpen || wayKey === "note" || wayKey === "getDependency" || wayKey === "getJava")
                                 // What the way does, when it says more than its label.
                                 tip: !enabled && problem.modelData.kind !== "pack" ? qsTr("Close the game first") : problem.crashed && tab.crashWays.length > 0 ? (tab.crashWays[0].detail || "") : ""
-                                onClicked: problem.crashed ? tab.host.runCrashAction(tab.crashWay) : tab.detail.health.fix(problem.modelData.problemId)
+                                onClicked: {
+                                    if (problem.fetchingJava)
+                                        tab.detail.health.cancelJava()
+                                    else if (problem.crashed)
+                                        tab.host.runCrashAction(tab.crashWay)
+                                    else
+                                        tab.detail.health.fix(problem.modelData.problemId)
+                                }
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
@@ -352,7 +366,7 @@ Item {
                                                 objectName: "overviewWay-" + modelData.key
                                                 text: modelData.label
                                                 iconName: modelData.icon
-                                                enabled: !tab.gameOpen || modelData.key === "note" || modelData.key === "getDependency"
+                                                enabled: !tab.gameOpen || modelData.key === "note" || modelData.key === "getDependency" || modelData.key === "getJava"
                                                 onTriggered: tab.host.runCrashAction(modelData.key)
                                             }
                                             onObjectAdded: (index, object) => ways.insertItem(index, object)
@@ -362,6 +376,16 @@ Item {
                                 }
                             }
                         ]
+
+                        // The Java on its way, under the words.
+                        ProgressBar {
+                            objectName: "crashJavaBar"
+                            visible: problem.fetchingJava
+                            width: Math.min(360, parent.width)
+                            tone: tab.host.tint
+                            indeterminate: !(problem.java.progress >= 0)
+                            value: problem.fetchingJava ? Math.max(0, problem.java.progress) : 0
+                        }
 
                         // Only built for the crash it belongs to.
                         Loader {

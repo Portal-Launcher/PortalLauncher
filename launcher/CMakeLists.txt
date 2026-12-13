@@ -1745,6 +1745,13 @@ set(LAUNCHER_SOURCES
     ui/shell/FavoritesDiscover.cpp
 )
 
+# The tail of round nine: the Java a crash asks for, fetched from the crash row, and the project a file with no record is, found by its bytes.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    ui/shell/CrashJava.cpp
+    ui/shell/CrashJava.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h

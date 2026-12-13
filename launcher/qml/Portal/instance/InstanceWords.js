@@ -8,6 +8,26 @@ function packProjectKey(pack) {
 
 // Words and number formats the instance page uses in more than one tab.
 
+// What a crash row says while it fetches the Java the crash asked for (InstanceHealth.javaFetch):
+// "Downloading Java 21, 45%", the same for two instances when another waits on it too, or why it stopped.
+function javaFetchLine(f) {
+    if (!f || !f.state)
+        return ""
+    if (f.state === "failed")
+        return f.error
+    const java = f.waiting > 1 ? qsTr("Java %1 for %2 instances").arg(f.major).arg(f.waiting) : qsTr("Java %1").arg(f.major)
+    if (f.state === "listing")
+        return qsTr("Finding %1").arg(java)
+    if (f.state !== "downloading")
+        return ""
+    const line = f.unpacking ?qsTr("Unpacking %1").arg(java) : qsTr("Downloading %1").arg(java)
+    return f.progress >= 0 ? qsTr("%1, %2%").arg(line).arg(Math.round(f.progress * 100)) : line
+}
+
+function javaFetching(f) {
+    return f !== undefined && f !== null && (f.state === "listing" || f.state === "downloading")
+}
+
 function mode(gameMode) {
     switch (gameMode) {
     case "creative": return qsTr("Creative")
