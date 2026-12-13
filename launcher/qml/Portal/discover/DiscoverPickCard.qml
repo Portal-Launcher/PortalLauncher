@@ -31,6 +31,13 @@ Item {
     Keys.onReturnPressed: event => event.modifiers & Qt.ControlModifier ? pick.act() : pick.opened()
     Keys.onEnterPressed: event => event.modifiers & Qt.ControlModifier ? pick.act() : pick.opened()
     Keys.onSpacePressed: pick.opened()
+    // The key people already know for keeping something.
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) {
+            star.toggle()
+            event.accepted = true
+        }
+    }
 
     function act() {
         if (card.kind === "failed")
@@ -80,10 +87,20 @@ Item {
         name: pick.hit ? pick.hit.title : ""
     }
 
+    FavoriteStar {
+        id: star
+        objectName: "pickStar"
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        y: 6
+        glyphSize: 15
+        hit: pick.hit
+        reveal: pick.hot
+    }
     Label {
         x: 74
         y: 12
-        width: parent.width - x - 14
+        width: parent.width - x - 14 - star.width
         text: pick.hit ? pick.hit.title : ""
         role: "strong"
         font.weight: Font.DemiBold

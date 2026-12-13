@@ -74,10 +74,19 @@ Item {
         id: title
         x: 76
         y: 18
-        width: parent.width - x - 16
+        width: parent.width - x - 16 - star.width
         text: tile.hit ? tile.hit.title : ""
         role: "title"
         color: tile.faded ? Theme.textMuted : Theme.text
+    }
+    FavoriteStar {
+        id: star
+        objectName: "tileStar"
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        y: 10
+        hit: tile.hit
+        reveal: tile.hot || tile.current
     }
     Label {
         id: author

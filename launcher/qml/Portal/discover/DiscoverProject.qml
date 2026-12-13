@@ -397,6 +397,35 @@ FocusScope {
             onArt: view.art
             onInstallRequested: anchor => view.host.install(view.hit, anchor)
         }
+        // Kept for every instance, and the lists it is in.
+        Row {
+            width: parent.width
+            spacing: 8
+
+            FavoriteStar {
+                id: projectStar
+                objectName: "projectStar"
+                width: parent.width - listsButton.width - 8
+                labelled: true
+                onArt: view.art
+                hit: view.hit
+            }
+            Button {
+                id: listsButton
+                objectName: "projectLists"
+                iconName: "list"
+                trailingIconName: "chevron-down"
+                tip: qsTr("Lists")
+                onClicked: projectStar.openLists()
+            }
+        }
+    }
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && view.hit) {
+            projectStar.toggle()
+            event.accepted = true
+        }
     }
 
     readonly property real headBottom: view.art ? banner.y + banner.height + 10

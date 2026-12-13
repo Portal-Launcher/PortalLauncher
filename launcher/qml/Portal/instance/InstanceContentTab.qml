@@ -240,6 +240,11 @@ FocusScope {
     // A Repeater inside a Menu cannot follow a list that changes while the menu exists,
     // so menus that list loadouts or groups are filled each time they open.
     // make(entry) gives the properties of one item.
+    function addFavorites() {
+        if (tab.inst)
+            tab.host.navigate("discover", { type: "favorites", instanceId: tab.inst.instanceId, addFavorites: true })
+    }
+
     function fillMenu(menu, list, make, whenEmpty) {
         while (menu.dynamic > 0) {
             menu.takeItem(0).destroy()
@@ -556,6 +561,13 @@ FocusScope {
             case Qt.Key_Left:
                 tab.openId = ""
                 break
+            case Qt.Key_D:
+                // Into Favorites, or out of it: the file under the keyboard, when a site lists it.
+                if ((event.modifiers & Qt.ControlModifier) && tab.cursor >= 0)
+                    Favorites.toggleContent(view.itemAt(tab.cursor))
+                else if (!tab.typeAhead(event))
+                    return
+                break
             case Qt.Key_A:
                 if (event.modifiers & Qt.ControlModifier)
                     tab.selectAll()
@@ -777,7 +789,16 @@ FocusScope {
             return qsTr("Drop a .zip here, or add one from Modrinth and CurseForge.")
         }
 
-        // Add content is already in the bar above.
+        // Add content is already in the bar above. A new instance is where the usual mods go first.
+        Button {
+            objectName: "emptyAddFavorites"
+            visible: !noContent.vanilla && Favorites.count > 0 && App.pages.indexOf("discover") >= 0
+            variant: "primary"
+            size: "sm"
+            iconName: "star"
+            text: qsTr("Add your favorites")
+            onClicked: tab.addFavorites()
+        }
         Button {
             visible: noContent.vanilla
             objectName: "installLoader"
@@ -908,6 +929,15 @@ FocusScope {
                         onTriggered: saveLoadout.open()
                     }
                 }
+            }
+            // The usual mods in one go: Favorites aimed at this instance, with what fits already worked out.
+            Button {
+                objectName: "addFavorites"
+                visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
+                iconName: "star"
+                text: tab.width > 900 ? qsTr("Add favorites") : ""
+                tip: qsTr("Add favorites to this instance in one go")
+                onClicked: tab.addFavorites()
             }
             Button {
                 objectName: "addContent"
@@ -1584,6 +1614,16 @@ FocusScope {
             iconName: "chevron-down"
             shortcut: "Enter"
             onTriggered: tab.openId = tab.openId === rowMenu.target.fileId ? "" : rowMenu.target.fileId
+        }
+        MenuItem {
+            objectName: "rowFavorite"
+            readonly property bool starred: Favorites.revision >= 0 && rowMenu.target !== null && Favorites.hasContent(rowMenu.target)
+            visible: rowMenu.target !== null && !rowMenu.many && rowMenu.target.source.length > 0
+            height: visible ? implicitHeight : 0
+            text: starred ? qsTr("Remove from Favorites") : qsTr("Add to Favorites")
+            iconName: starred ? "star-off" : "star"
+            shortcut: "Ctrl D"
+            onTriggered: Favorites.toggleContent(rowMenu.target)
         }
         MenuItem {
             visible: rowMenu.target !== null && rowMenu.target.hasUpdate

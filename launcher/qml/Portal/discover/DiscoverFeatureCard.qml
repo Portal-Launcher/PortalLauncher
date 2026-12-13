@@ -124,11 +124,32 @@ Item {
             labelColor: feature.ink
         }
     }
+    // Starred, top right on its own plate, so it reads on any picture.
+    Rectangle {
+        id: starPlate
+        visible: favStar.on || feature.hot
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        y: 10
+        width: 28
+        height: 28
+        radius: 7
+        color: Theme.alpha(Theme.obsidian, 0.78)
+
+        FavoriteStar {
+            id: favStar
+            objectName: "coverStar"
+            anchors.centerIn: parent
+            glyphSize: 15
+            onArt: true
+            hit: feature.hit
+        }
+    }
     // Already in the library, top right.
     Rectangle {
         visible: card.kind === "installed" || card.kind === "update"
-        anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.right: starPlate.visible ? starPlate.left : parent.right
+        anchors.rightMargin: starPlate.visible ? 6 : 12
         y: 12
         width: owned.implicitWidth + 16
         height: 24

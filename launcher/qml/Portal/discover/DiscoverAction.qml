@@ -12,6 +12,8 @@ Item {
     property int buttonWidth: 150
     property bool alignRight: true
     property int captionLines: 2
+    // A place that says the same thing in its own words leaves the line out.
+    property bool captioned: true
     // Sitting on a picture under a scrim: the words take the picture's ink.
     property bool onArt: false
     // The button's words, when the place it sits in has a better way to say them.
@@ -117,7 +119,7 @@ Item {
 
     Label {
         id: caption
-        visible: text.length > 0
+        visible: action.captioned && text.length > 0
         y: 38
         width: parent.width
         horizontalAlignment: action.alignRight ? Text.AlignRight : Text.AlignLeft
