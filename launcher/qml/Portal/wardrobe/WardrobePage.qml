@@ -1202,24 +1202,18 @@ Item {
                     }
                 }
 
-                EmptyState {
+                // Where the first outfit will stand, holding the look on the stage.
+                OutfitSlot {
                     objectName: "noOutfits"
                     width: parent.width
                     height: parent.height - 28
                     visible: page.tab === "outfits" && Wardrobe.outfits.length === 0
-                    iconName: "bookmark-plus"
-                    title: qsTr("No outfits yet")
-                    detail: Wardrobe.canTieOutfits !== false
-                            ? qsTr("An outfit remembers a skin together with its arm style and cape. Wear one in a click, or tie it to an instance so it goes on when that instance launches.")
-                            : qsTr("An outfit remembers a skin together with its arm style and cape, so you can put the whole look on in a click.")
-
-                    Button {
-                        variant: "primary"
-                        enabled: page.skin !== null
-                        iconName: "bookmark-plus"
-                        text: qsTr("Save this look as an outfit")
-                        onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
-                    }
+                    skin: page.skin
+                    slim: page.lookSlim
+                    capeFile: page.lookCape ? page.lookCape.file : ""
+                    capeName: page.lookCape ? page.lookCape.name : ""
+                    canTie: Wardrobe.canTieOutfits !== false
+                    onSaveRequested: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
                 }
 
                 Loader {
