@@ -376,15 +376,28 @@ Item {
             }
         }
 
+        // Said the way the review says it, the mod's own name, the loader and the game left out; the
+        // name as the file gives it is in the tip.
         Label {
+            id: versionLabel
+            objectName: "contentVersion"
             width: row.wide ? 124 : 88
             horizontalAlignment: Text.AlignRight
             anchors.verticalCenter: parent.verticalCenter
             visible: !update.active
-            text: row.item ? row.item.version : ""
+            text: row.item ? row.item.shownVersion : ""
             role: "meta"
-            elide: Text.ElideLeft
+            font.capitalization: Font.MixedCase
+            elide: Text.ElideMiddle
             color: row.off ? Theme.textDisabled : Theme.textMuted
+
+            HoverHandler {
+                id: versionHover
+            }
+            Tip {
+                text: row.item && (versionLabel.truncated || row.item.shownVersion !== row.item.version) ? row.item.version : ""
+                shown: versionHover.hovered
+            }
         }
 
         Loader {
@@ -427,6 +440,7 @@ Item {
                             // CurseForge names a version with a whole title; that goes in the tip and the details.
                             text: !row.item ? "" : row.item.updateVersion.length <= 14 && row.item.updateVersion.indexOf(" ") < 0 ? row.item.updateVersion : qsTr("Update")
                             role: "meta"
+                            font.capitalization: Font.MixedCase
                             color: row.tint
                             anchors.verticalCenter: parent.verticalCenter
                         }

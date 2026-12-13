@@ -621,8 +621,14 @@ QSet<QString> lettersOf(const QString& text)
 {
     static const QRegularExpression apart(QStringLiteral("[^\\p{L}\\p{N}']+"));
     QSet<QString> out;
-    for (const QString& part : text.toLower().split(apart, Qt::SkipEmptyParts))
+    for (const QString& part : text.toLower().split(apart, Qt::SkipEmptyParts)) {
         out.insert(part);
+        // A file name has no room for the mark: "Biomes O' Plenty" is biomes-o-plenty, "Let's Do" letsdo.
+        if (part.contains(QLatin1Char('\''))) {
+            QString bare = part;
+            out.insert(bare.remove(QLatin1Char('\'')));
+        }
+    }
     return out;
 }
 
@@ -680,6 +686,19 @@ Told tellApart(const QString& from, const QString& to, const QString& title)
     if (from.isEmpty() || to.isEmpty() || shortFrom.isEmpty() || shortTo.isEmpty() || shortFrom.compare(shortTo, Qt::CaseInsensitive) == 0)
         return { from, to };
     return { shortFrom, shortTo };
+}
+
+QString shownVersion(const QString& name, const QString& title)
+{
+    const QSet<QString> titleWords = lettersOf(title);
+    QList<Word> kept;
+    for (const Word& word : wordsOf(name)) {
+        if (!saysNothing(word.text, titleWords))
+            kept.append(word);
+    }
+    // A name that is nothing but what it says nothing about ("1.21.1", "fabric") is shown as it is.
+    const QString out = joined(kept);
+    return out.isEmpty() ? name : out;
 }
 
 QString shownName(const Build& build)

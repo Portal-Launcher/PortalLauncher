@@ -40,6 +40,12 @@ FocusScope {
     property int selectionCount: 0
     property int cursor: -1
     property int anchorIndex: -1
+    // The files the cursor and the anchor are on. Rows come and go under them while files are
+    // added, removed or swapped by an update; the indexes are found again from these.
+    property string cursorId: ""
+    property string anchorId: ""
+    onCursorChanged: cursorId = cursor >= 0 && cursor < view.count ? view.itemAt(cursor).fileId : ""
+    onAnchorIndexChanged: anchorId = anchorIndex >= 0 && anchorIndex < view.count ? view.itemAt(anchorIndex).fileId : ""
 
     function selectedItems() {
         return content.items.filter(it => selection[it.fileId] === true)
@@ -312,6 +318,8 @@ FocusScope {
             all: view.filterCounts.all,
             trouble: view.filterCounts.trouble,
             selected: selectionCount,
+            picked: selectedItems().map(it => it.name),
+            cursorOn: cursor >= 0 && cursor < view.count ? view.itemAt(cursor).name : "",
             sort: view.sort,
             groupBy: view.groupBy,
             sections: view.sections,
@@ -427,12 +435,30 @@ FocusScope {
         id: view
         source: tab.content
         search: search.text
+        // The cursor stays on its file wherever the file went. One that left the list (a filter
+        // let it go) hands the cursor to the row that took its place, as a deletion does.
         onArranged: {
-            tab.cursor = -1
-            tab.anchorIndex = -1
+            const at = id => {
+                const item = id.length > 0 ? tab.content.byId(id) : null
+                return item ? view.rowOf(item) : -1
+            }
+            // A picked file that went for good is not picked any more, so the count says what is.
+            const kept = Object.keys(tab.selection).filter(id => tab.content.byId(id) !== null)
+            if (kept.length !== tab.selectionCount) {
+                const next = {}
+                for (const id of kept)
+                    next[id] = true
+                tab.setSelection(next)
+            }
+            const was = tab.cursor
+            const cursorAt = at(tab.cursorId)
+            tab.anchorIndex = at(tab.anchorId)
+            tab.cursor = cursorAt >= 0 || was < 0 || view.count === 0 ? cursorAt : Math.min(was, view.count - 1)
         }
         onKindChanged: {
             tab.openId = ""
+            tab.cursor = -1
+            tab.anchorIndex = -1
             tab.recallView()
         }
     }
@@ -444,6 +470,23 @@ FocusScope {
         }
         function onInstanceChanged() {
             tab.openId = ""
+            tab.cursorId = ""
+            tab.anchorId = ""
+        }
+        // An update swapped a file for its newer one: it is still the same row to whoever had it.
+        function onReplaced(from, to) {
+            if (tab.selection[from] === true) {
+                const next = Object.assign({}, tab.selection)
+                delete next[from]
+                next[to] = true
+                tab.setSelection(next)
+            }
+            if (tab.openId === from)
+                tab.openId = to
+            if (tab.cursorId === from)
+                tab.cursorId = to
+            if (tab.anchorId === from)
+                tab.anchorId = to
         }
     }
     Component.onCompleted: recallView()

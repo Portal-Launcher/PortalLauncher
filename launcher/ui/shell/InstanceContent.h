@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QDateTime>
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -45,6 +46,8 @@ class ContentItem : public QObject {
     Q_PROPERTY(QString name READ name NOTIFY changed)
     Q_PROPERTY(QString author READ author NOTIFY changed)
     Q_PROPERTY(QString version READ version NOTIFY changed)
+    // The version as a list shows it: without the mod's own name, the loader and the game (Updates::shownVersion).
+    Q_PROPERTY(QString shownVersion READ shownVersion NOTIFY changed)
     Q_PROPERTY(QString fileName READ fileName NOTIFY changed)
     Q_PROPERTY(QString filePath READ filePath NOTIFY changed)
     Q_PROPERTY(QUrl icon READ icon NOTIFY changed)
@@ -98,7 +101,7 @@ class ContentItem : public QObject {
 
    public:
     struct Data {
-        QString name, author, version, fileName, filePath, updateVersion, group, issue, homepage, previousVersion;
+        QString name, author, version, shownVersion, fileName, filePath, updateVersion, group, issue, homepage, previousVersion;
         QString description, source, side, origin, website, issuesPage, license, channel, madeFor, changelog;
         // The site's own id of the project, and the ids the mod says it depends on.
         QString project;
@@ -136,7 +139,12 @@ class ContentItem : public QObject {
         bool operator==(const Ties&) const = default;
     };
 
-    ContentItem(const QString& kind, const QString& id, QObject* parent) : QObject(parent), m_kind(kind), m_id(id) {}
+    ContentItem(const QString& kind, const QString& id, QObject* parent)
+        : QObject(parent), m_kind(kind), m_id(id), m_born(QDateTime::currentMSecsSinceEpoch())
+    {}
+
+    // When the file first turned up, in ms since the epoch: a file that came in a moment ago is a fresh one.
+    qint64 born() const { return m_born; }
 
     QString fileId() const { return m_kind + QLatin1Char(':') + m_id; }
     QString resourceId() const { return m_id; }
@@ -144,6 +152,7 @@ class ContentItem : public QObject {
     QString name() const { return m_d.name; }
     QString author() const { return m_d.author; }
     QString version() const { return m_d.version; }
+    QString shownVersion() const { return m_d.shownVersion; }
     QString fileName() const { return m_d.fileName; }
     QString modId() const { return m_d.modId; }
     QString iconEntry() const { return m_d.iconEntry; }
@@ -200,6 +209,7 @@ class ContentItem : public QObject {
    private:
     QString m_kind;
     QString m_id;
+    qint64 m_born = 0;
     Data m_d;
     Ties m_t;
 };
@@ -366,6 +376,9 @@ class InstanceContent : public QObject {
     void troubleCountChanged();
     // Something the person should hear about, in plain words.
     void notice(const QString& kind, const QString& title, const QString& detail);
+    // A file went and another of the same project took its place (an update swapped it): what was said
+    // of the one goes for the other. Sent before the list changes.
+    void replaced(const QString& fromFileId, const QString& toFileId);
 
    private:
     struct Change {
