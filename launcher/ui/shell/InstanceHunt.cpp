@@ -1,0 +1,979 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceHunt.h"
+
+#include <QDateTime>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QtConcurrentRun>
+
+#include <algorithm>
+
+#include "BaseInstance.h"
+#include "InstanceContent.h"
+#include "InstanceItem.h"
+#include "ShellLibrary.h"
+#include "ShellNotice.h"
+#include "ShellNull.h"
+#include "crashfix/RunStage.h"
+#include "logs/CrashAnalyzer.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/mod/ModFolderModel.h"
+#include "minecraft/mod/Resource.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
+
+namespace Portal {
+
+QSet<QString> InstanceHunt::s_live;
+
+namespace {
+
+double now()
+{
+    return static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+}
+
+QString plain(QString name)
+{
+    if (name.endsWith(QLatin1String(".disabled")))
+        name.chop(9);
+    return name;
+}
+
+QString tailOf(const QString& path, qint64 bytes)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    if (file.size() > bytes)
+        file.seek(file.size() - bytes);
+    return QString::fromUtf8(file.readAll());
+}
+
+QJsonObject readJson(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+bool writeJson(const QString& path, const QJsonObject& json)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(QJsonDocument(json).toJson(QJsonDocument::Indented));
+    return file.commit();
+}
+
+// Every file in the mods folder, by the name it has when switched on.
+QSet<QString> filesIn(const QString& dir)
+{
+    QSet<QString> out;
+    for (const QString& name : QDir(dir).entryList(QDir::Files | QDir::Hidden))
+        out.insert(plain(name));
+    return out;
+}
+
+// What a test run left behind, read off the GUI thread.
+struct Outcome {
+    bool crashed = false;
+    int stage = 0;
+    QList<CrashAnalyzer::Requirement> needs;
+};
+
+Outcome readOutcome(const QString& game, double since, bool flagged)
+{
+    Outcome out;
+    const QString log = tailOf(QDir(game).filePath(QStringLiteral("logs/latest.log")), 1536 * 1024);
+    out.stage = RunStage::reached(log);
+    QString report;
+    const QFileInfoList reports = QDir(QDir(game).filePath(QStringLiteral("crash-reports"))).entryInfoList({ QStringLiteral("crash-*.txt") }, QDir::Files, QDir::Time);
+    if (!reports.isEmpty() && static_cast<double>(reports.first().lastModified().toMSecsSinceEpoch()) >= since)
+        report = tailOf(reports.first().absoluteFilePath(), 512 * 1024);
+    bool fatal = false;
+    for (const QFileInfo& file : QDir(game).entryInfoList({ QStringLiteral("hs_err_pid*.log") }, QDir::Files, QDir::Time)) {
+        fatal = static_cast<double>(file.lastModified().toMSecsSinceEpoch()) >= since;
+        break;
+    }
+    out.crashed = flagged || fatal || !report.isEmpty() || CrashAnalyzer::endsInError(log);
+    if (out.crashed) {
+        for (const CrashAnalyzer::Finding& finding : CrashAnalyzer::analyze(log + QLatin1Char('\n') + report)) {
+            if (finding.kind == QLatin1String("dependency"))
+                out.needs += finding.requirements;
+        }
+    }
+    return out;
+}
+
+QString flat(const QString& text)
+{
+    QString out;
+    for (const QChar c : text.toLower()) {
+        if (c.isLetterOrNumber())
+            out.append(c);
+    }
+    return out;
+}
+
+}  // namespace
+
+InstanceHunt::InstanceHunt(QObject* parent) : QObject(parent)
+{
+    // While a test runs its log is looked at now and then, to see it get past where the crash was.
+    m_peek.setInterval(1500);
+    connect(&m_peek, &QTimer::timeout, this, &InstanceHunt::peek);
+}
+
+InstanceHunt::~InstanceHunt()
+{
+    // Closing the launcher in the middle: the files go back now, and the journal stays as a search to pick up.
+    if (m_live && m_item && m_item->instance()) {
+        QStringList all;
+        for (const CrashHunt::Mod& mod : m_state.mods)
+            all.append(mod.file);
+        QString why;
+        if (apply(all, &why)) {
+            QJsonObject journal = readJson(journalOf(root()));
+            journal.insert(QStringLiteral("applied"), false);
+            writeJson(journalOf(root()), journal);
+        }
+        s_live.remove(root());
+    }
+}
+
+QString InstanceHunt::journalOf(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral(".portal-hunt.json"));
+}
+
+bool InstanceHunt::testing(const QString& instanceRoot)
+{
+    return s_live.contains(QDir::cleanPath(instanceRoot));
+}
+
+QString InstanceHunt::root() const
+{
+    return m_item && m_item->instance() ? QDir::cleanPath(m_item->instance()->instanceRoot()) : QString();
+}
+
+QString InstanceHunt::modsDir() const
+{
+    auto* minecraft = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    return minecraft ? minecraft->modsRoot() : QString();
+}
+
+void InstanceHunt::setInstance(InstanceItem* item)
+{
+    if (item == m_item)
+        return;
+    if (m_live) {
+        // Another instance on the page: this one is put back and its search waits.
+        QStringList all;
+        for (const CrashHunt::Mod& mod : m_state.mods)
+            all.append(mod.file);
+        QString why;
+        apply(all, &why);
+        leave(true);
+    }
+    if (m_item)
+        disconnect(m_item, nullptr, this, nullptr);
+    m_item = item;
+    if (m_item)
+        connect(m_item, &InstanceItem::activityChanged, this, &InstanceHunt::onActivity);
+    readPaused();
+    emit changed();
+}
+
+void InstanceHunt::setContent(InstanceContent* content)
+{
+    m_content = content;
+}
+
+void InstanceHunt::setCrash(const QVariantMap& crash)
+{
+    m_crash = crash;
+}
+
+int InstanceHunt::suspectCount() const
+{
+    int count = 0;
+    if (m_content) {
+        for (ContentItem* item : m_content->all()) {
+            if (item->kind() == QLatin1String("mod") && item->enabled())
+                count++;
+        }
+    }
+    return count;
+}
+
+void InstanceHunt::readPaused()
+{
+    m_pausedTests = -1;
+    m_pausedOf = 0;
+    if (m_live || root().isEmpty() || testing(root()))
+        return;
+    const QJsonObject journal = readJson(journalOf(root()));
+    if (journal.isEmpty())
+        return;
+    const CrashHunt::State state = CrashHunt::fromJson(journal.value(QStringLiteral("state")).toObject());
+    if (state.mods.isEmpty())
+        return;
+    m_pausedTests = state.tests;
+    m_pausedOf = state.tests + CrashHunt::testsLeft(state);
+}
+
+void InstanceHunt::write()
+{
+    if (!m_live)
+        return;
+    QJsonArray baseline;
+    for (const QString& file : std::as_const(m_baseline))
+        baseline.append(file);
+    writeJson(journalOf(root()), QJsonObject{ { "formatVersion", 1 },
+                                              { "instanceId", m_item ? m_item->instanceId() : QString() },
+                                              { "startedAt", m_startedAt },
+                                              { "crashStage", m_crashStage },
+                                              { "applied", true },
+                                              { "baseline", baseline },
+                                              { "state", CrashHunt::toJson(m_state) } });
+}
+
+bool InstanceHunt::apply(const QStringList& on, QString* why)
+{
+    BaseInstance* inst = m_item ? m_item->instance() : nullptr;
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(inst);
+    ModFolderModel* model = minecraft ? minecraft->loaderModList() : nullptr;
+    if (!model) {
+        *why = tr("The mods of this instance could not be read.");
+        return false;
+    }
+    // The folder model asks in a dialog when the game is open; a search never switches under a running game.
+    if (inst->isRunning()) {
+        *why = tr("Close the game first.");
+        return false;
+    }
+    QSet<QString> suspects;
+    for (const CrashHunt::Mod& mod : m_state.mods)
+        suspects.insert(mod.file);
+    const QSet<QString> lit(on.begin(), on.end());
+    const QDir dir(model->dir());
+    // What is on disk decides, not what the model last read: it reads the folder again on its own after every
+    // rename, and a read that started before a switch can land after it.
+    QSet<QString> done;
+    QModelIndexList up;
+    QModelIndexList down;
+    for (int row = 0; row < model->rowCount(); row++) {
+        const Resource& resource = model->at(row);
+        const QString file = plain(resource.internalId());
+        if (!suspects.contains(file) || done.contains(file))
+            continue;
+        const bool onDisk = QFileInfo::exists(dir.filePath(file));
+        const bool wanted = lit.contains(file);
+        // The model's row is used when it agrees with the disk, so the Content tab's rows follow at once.
+        if (resource.enabled() == onDisk && resource.fileinfo().exists()) {
+            done.insert(file);
+            if (onDisk != wanted)
+                (wanted ? up : down).append(model->index(row, 0));
+        }
+    }
+    // The base class on purpose: the mod model's own version asks questions in a dialog.
+    bool ok = true;
+    if (!down.isEmpty())
+        ok = model->ResourceFolderModel::setResourceEnabled(down, EnableAction::DISABLE) && ok;
+    if (!up.isEmpty())
+        ok = model->ResourceFolderModel::setResourceEnabled(up, EnableAction::ENABLE) && ok;
+    // Rows the model has not caught up with get the same rename it would make; it reads the folder after.
+    bool renamed = false;
+    for (const QString& file : std::as_const(suspects)) {
+        if (done.contains(file))
+            continue;
+        const QString enabled = dir.filePath(file);
+        const QString disabled = enabled + QStringLiteral(".disabled");
+        const bool onDisk = QFileInfo::exists(enabled);
+        const bool wanted = lit.contains(file);
+        if (onDisk == wanted || (!onDisk && !QFileInfo::exists(disabled)))
+            continue;
+        ok = (wanted ? QFile::rename(disabled, enabled) : QFile::rename(enabled, disabled)) && ok;
+        renamed = true;
+    }
+    if (renamed)
+        model->update();
+    // Checked on disk at the end: a test must never run with a set other than the one it says.
+    for (const QString& file : std::as_const(suspects)) {
+        const bool present = QFileInfo::exists(dir.filePath(file)) || QFileInfo::exists(dir.filePath(file) + QStringLiteral(".disabled"));
+        if (present && QFileInfo::exists(dir.filePath(file)) != lit.contains(file))
+            ok = false;
+    }
+    if (!ok)
+        *why = tr("Some files could not be renamed. They may be open in another program.");
+    return ok;
+}
+bool InstanceHunt::unchanged(QString* what) const
+{
+    const QSet<QString> now = filesIn(modsDir());
+    if (now == m_baseline)
+        return true;
+    QStringList came;
+    QStringList went;
+    for (const QString& file : now) {
+        if (!m_baseline.contains(file))
+            came.append(file);
+    }
+    for (const QString& file : m_baseline) {
+        if (!now.contains(file))
+            went.append(file);
+    }
+    came.sort(Qt::CaseInsensitive);
+    went.sort(Qt::CaseInsensitive);
+    QStringList parts;
+    if (!came.isEmpty())
+        parts.append(came.size() == 1 ? tr("%1 was added").arg(came.first()) : tr("%1 files were added").arg(came.size()));
+    if (!went.isEmpty())
+        parts.append(went.size() == 1 ? tr("%1 is gone").arg(went.first()) : tr("%1 files are gone").arg(went.size()));
+    *what = parts.join(QLatin1String(", "));
+    return false;
+}
+
+void InstanceHunt::goLive(const CrashHunt::State& state)
+{
+    m_state = state;
+    m_live = true;
+    s_live.insert(root());
+    m_testing = false;
+    m_up = false;
+    m_seenPast = false;
+    m_last.clear();
+    m_ask.clear();
+    m_note.clear();
+    m_changed.clear();
+    m_pausedTests = -1;
+}
+
+bool InstanceHunt::start(QString* why)
+{
+    if (m_live)
+        return true;
+    if (!m_item || !m_item->instance() || !m_content || m_content->loading()) {
+        *why = tr("The mods are still being read.");
+        return false;
+    }
+    if (m_item->running() || m_item->launching()) {
+        *why = tr("Close the game first.");
+        return false;
+    }
+    // The suspects are the mods on now; each with the mods it needs among them.
+    QHash<QString, ContentItem*> byFileId;
+    for (ContentItem* item : m_content->all())
+        byFileId.insert(item->fileId(), item);
+    QList<CrashHunt::Mod> mods;
+    for (ContentItem* item : m_content->all()) {
+        if (item->kind() != QLatin1String("mod") || !item->enabled())
+            continue;
+        CrashHunt::Mod mod;
+        mod.file = item->resourceId();
+        mod.name = item->name().isEmpty() ? item->fileName() : item->name();
+        mod.version = item->version();
+        for (const QString& fileId : item->ties().needs) {
+            ContentItem* needed = byFileId.value(fileId);
+            if (needed && needed->kind() == QLatin1String("mod") && needed->enabled())
+                mod.needs.append(needed->resourceId());
+        }
+        mods.append(mod);
+    }
+    if (mods.size() < 2) {
+        *why = tr("There have to be at least two mods on to look among.");
+        return false;
+    }
+    goLive(CrashHunt::begin(mods));
+    m_baseline = filesIn(modsDir());
+    m_crashStage = m_crash.value(QStringLiteral("stage")).toInt();
+    m_startedAt = now();
+    // Written before a single file moves: from here a closed launcher still knows what to put back.
+    write();
+    if (!apply(CrashHunt::onNow(m_state), why)) {
+        QStringList all;
+        for (const CrashHunt::Mod& mod : m_state.mods)
+            all.append(mod.file);
+        QString ignored;
+        apply(all, &ignored);
+        leave(false);
+        return false;
+    }
+    emit changed();
+    return true;
+}
+
+bool InstanceHunt::resume(QString* why)
+{
+    if (m_live)
+        return true;
+    if (!m_item || !m_item->instance() || m_item->running() || m_item->launching()) {
+        *why = tr("Close the game first.");
+        return false;
+    }
+    const QJsonObject journal = readJson(journalOf(root()));
+    const CrashHunt::State state = CrashHunt::fromJson(journal.value(QStringLiteral("state")).toObject());
+    if (state.mods.isEmpty()) {
+        forget();
+        *why = tr("The search that was left could not be read, so it was dropped.");
+        return false;
+    }
+    QSet<QString> baseline;
+    for (const QJsonValue& v : journal.value(QStringLiteral("baseline")).toArray())
+        baseline.insert(v.toString());
+    if (filesIn(modsDir()) != baseline) {
+        forget();
+        *why = tr("The mods changed since the search stopped, so its answers no longer hold. Start it again to look among the mods as they are now.");
+        return false;
+    }
+    goLive(state);
+    m_baseline = baseline;
+    m_crashStage = journal.value(QStringLiteral("crashStage")).toInt();
+    m_startedAt = journal.value(QStringLiteral("startedAt")).toDouble();
+    write();
+    if (!CrashHunt::over(m_state) && !apply(CrashHunt::onNow(m_state), why)) {
+        leave(true);
+        return false;
+    }
+    emit changed();
+    return true;
+}
+
+void InstanceHunt::play()
+{
+    if (!m_live || CrashHunt::over(m_state) || !m_item || m_item->running() || m_item->launching())
+        return;
+    QString what;
+    if (!unchanged(&what)) {
+        endChanged(what);
+        return;
+    }
+    m_note.clear();
+    m_last.clear();
+    m_ask.clear();
+    // A test never pulls the owner's version of a shared pack or pushes this half of it to anybody.
+    m_item->library()->launch(m_item, QVariantMap{ { "test", true } });
+}
+
+void InstanceHunt::onActivity()
+{
+    // Once it has ended there is nothing a run can tell it.
+    if (!m_live || !m_item || CrashHunt::over(m_state) || !m_changed.isEmpty())
+        return;
+    const bool busy = m_item->running() || m_item->launching();
+    if (busy && !m_testing) {
+        // Any start of this instance while the search is on is a test of the set that is on.
+        m_testing = true;
+        m_up = false;
+        m_seenPast = false;
+        m_ask.clear();
+        // From now on, not a moment before: the last test's report can be seconds old and must not count again.
+        m_testStarted = now();
+        if (m_item->instance())
+            m_item->instance()->setCrashed(false);
+        emit changed();
+    }
+    if (!m_testing)
+        return;
+    if (m_item->running()) {
+        if (!m_up) {
+            m_up = true;
+            m_peek.start();
+            emit changed();
+        }
+        return;
+    }
+    if (m_item->launching())
+        return;
+    if (!m_up) {
+        // It never came up: not a test of anything.
+        m_testing = false;
+        if (m_item->launchEnd() == QLatin1String("failed"))
+            m_note = tr("The game did not start. %1").arg(m_item->launchEndDetail());
+        emit changed();
+        return;
+    }
+    testEnded();
+}
+
+void InstanceHunt::peek()
+{
+    if (!m_live || !m_up || m_seenPast || !m_item || !m_item->instance()) {
+        m_peek.stop();
+        return;
+    }
+    const QString log = QDir(m_item->instance()->gameRoot()).filePath(QStringLiteral("logs/latest.log"));
+    const int run = ++m_peekRun;
+    QPointer<InstanceHunt> self(this);
+    (void)QtConcurrent::run([self, log, run] {
+        const int stage = RunStage::reached(tailOf(log, 1536 * 1024));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, stage, run] {
+                if (!self || run != self->m_peekRun || !self->m_up || self->m_seenPast)
+                    return;
+                if (RunStage::past(self->m_crashStage, stage)) {
+                    self->m_seenPast = true;
+                    emit self->changed();
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceHunt::testEnded()
+{
+    m_testing = false;
+    m_up = false;
+    m_peek.stop();
+    const QString game = m_item->instance()->gameRoot();
+    const double since = m_testStarted;
+    const bool flagged = m_item->instance()->hasCrashed();
+    QPointer<InstanceHunt> self(this);
+    emit changed();
+    (void)QtConcurrent::run([self, game, since, flagged] {
+        const Outcome outcome = readOutcome(game, since, flagged);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, outcome] {
+                if (!self || !self->m_live || CrashHunt::over(self->m_state))
+                    return;
+                QString what;
+                if (!self->unchanged(&what)) {
+                    self->endChanged(what);
+                    return;
+                }
+                if (outcome.crashed) {
+                    // A crash the search caused itself: a mod needs one that this test had off. Learnt, and the test is set up again.
+                    QHash<QString, QString> fileOfId;
+                    if (self->m_content) {
+                        for (ContentItem* item : self->m_content->all()) {
+                            if (item->kind() == QLatin1String("mod") && !item->modId().isEmpty())
+                                fileOfId.insert(flat(item->modId()), item->resourceId());
+                        }
+                    }
+                    const QStringList on = CrashHunt::onNow(self->m_state);
+                    for (const CrashAnalyzer::Requirement& need : outcome.needs) {
+                        const QString needy = fileOfId.value(flat(need.requesterId));
+                        const QString needed = fileOfId.value(flat(need.id));
+                        if (needy.isEmpty() || needed.isEmpty() || !on.contains(needy) || on.contains(needed))
+                            continue;
+                        CrashHunt::learn(self->m_state, needy, needed);
+                        self->m_note = tr("%1 needs %2, which that test had off, so it did not count. The two stay together from now on.")
+                                           .arg(need.requesterName.isEmpty() ? need.requesterId : need.requesterName, need.name.isEmpty() ? need.id : need.name);
+                        self->m_last.clear();
+                        QString why;
+                        self->apply(CrashHunt::onNow(self->m_state), &why);
+                        self->write();
+                        emit self->changed();
+                        return;
+                    }
+                    self->answer(true);
+                    return;
+                }
+                if (self->m_seenPast || RunStage::past(self->m_crashStage, outcome.stage)) {
+                    self->answer(false);
+                    return;
+                }
+                // It closed without crashing, and nothing says it got past where it crashed: only the player knows.
+                self->m_ask = QStringLiteral("ask");
+                emit self->changed();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceHunt::answer(bool crashed)
+{
+    if (!m_live || CrashHunt::over(m_state) || m_testing)
+        return;
+    CrashHunt::answer(m_state, crashed);
+    m_last = crashed ? QStringLiteral("crashed") : QStringLiteral("worked");
+    m_ask.clear();
+    m_seenPast = false;
+    QString why;
+    if (CrashHunt::over(m_state)) {
+        // Everything is back on while the player reads what was found; their choice comes after.
+        QStringList all;
+        for (const CrashHunt::Mod& mod : m_state.mods)
+            all.append(mod.file);
+        apply(all, &why);
+    } else if (!apply(CrashHunt::onNow(m_state), &why)) {
+        // Said where the next test is set up, so nobody tests a set other than the one shown.
+        m_note = why;
+    }
+    write();
+    emit changed();
+}
+
+void InstanceHunt::takeBack()
+{
+    if (!m_live || m_testing || !CrashHunt::takeBack(m_state))
+        return;
+    m_last.clear();
+    m_ask.clear();
+    m_note.clear();
+    QString why;
+    apply(CrashHunt::onNow(m_state), &why);
+    write();
+    emit changed();
+}
+
+void InstanceHunt::endChanged(const QString& what)
+{
+    // What was learnt was about files that are not all there any more. Everything that can be put back is.
+    QStringList all;
+    for (const CrashHunt::Mod& mod : m_state.mods)
+        all.append(mod.file);
+    QString why;
+    apply(all, &why);
+    m_changed = what;
+    m_testing = false;
+    m_peek.stop();
+    QFile::remove(journalOf(root()));
+    s_live.remove(root());
+    emit changed();
+}
+
+QVariantMap InstanceHunt::finish(const QString& offFile)
+{
+    if (!m_live)
+        return {};
+    QStringList all;
+    for (const CrashHunt::Mod& mod : m_state.mods)
+        all.append(mod.file);
+    QString why;
+    if (!apply(all, &why)) {
+        say(QStringLiteral("warning"), tr("Not finished yet"), why);
+        return {};
+    }
+    leave(false);
+    if (offFile.isEmpty() || !m_content)
+        return QVariantMap{ { "title", tr("Your mods are back the way they were") }, { "undo", false } };
+    for (ContentItem* item : m_content->all()) {
+        if (item->kind() == QLatin1String("mod") && item->resourceId() == offFile) {
+            const QString name = item->name().isEmpty() ? item->fileName() : item->name();
+            // Through the Content backend, so it is the one change in History and can be undone.
+            m_content->setEnabled({ QVariant::fromValue(static_cast<QObject*>(item)) }, false);
+            return QVariantMap{ { "title", tr("%1 is off").arg(name) }, { "detail", tr("Everything else is back the way it was.") }, { "undo", true } };
+        }
+    }
+    return QVariantMap{ { "title", tr("Your mods are back the way they were") }, { "undo", false } };
+}
+
+void InstanceHunt::stop()
+{
+    if (!m_live && m_changed.isEmpty())
+        return;
+    if (m_live) {
+        QStringList all;
+        for (const CrashHunt::Mod& mod : m_state.mods)
+            all.append(mod.file);
+        QString why;
+        if (!apply(all, &why)) {
+            say(QStringLiteral("warning"), tr("The search is still on"), why);
+            return;
+        }
+        const bool tested = m_state.tests > 0 && !CrashHunt::over(m_state);
+        leave(false);
+        if (tested)
+            say(QStringLiteral("success"), tr("Your mods are back the way they were"), QString());
+        return;
+    }
+    leave(false);
+}
+
+void InstanceHunt::pause()
+{
+    // A search that has ended, or whose files changed, has nothing to come back to.
+    if (!m_live || CrashHunt::over(m_state) || !m_changed.isEmpty()) {
+        stop();
+        return;
+    }
+    if (m_testing)
+        return;
+    QStringList all;
+    for (const CrashHunt::Mod& mod : m_state.mods)
+        all.append(mod.file);
+    QString why;
+    if (!apply(all, &why)) {
+        say(QStringLiteral("warning"), tr("The search is still on"), why);
+        return;
+    }
+    leave(true);
+}
+void InstanceHunt::forget()
+{
+    if (m_live)
+        return;
+    const QString r = root();
+    if (!r.isEmpty())
+        QFile::remove(journalOf(r));
+    m_changed.clear();
+    readPaused();
+    emit changed();
+}
+
+void InstanceHunt::leave(bool keepJournal)
+{
+    const QString r = root();
+    if (keepJournal) {
+        QJsonObject journal = readJson(journalOf(r));
+        journal.insert(QStringLiteral("applied"), false);
+        writeJson(journalOf(r), journal);
+    } else if (!r.isEmpty()) {
+        QFile::remove(journalOf(r));
+    }
+    s_live.remove(r);
+    m_live = false;
+    m_state = CrashHunt::State();
+    m_testing = false;
+    m_up = false;
+    m_seenPast = false;
+    m_last.clear();
+    m_ask.clear();
+    m_note.clear();
+    m_changed.clear();
+    m_peek.stop();
+    readPaused();
+    emit changed();
+}
+
+QStringList InstanceHunt::namesOf(const QStringList& files, int most) const
+{
+    QHash<QString, QString> names;
+    for (const CrashHunt::Mod& mod : m_state.mods)
+        names.insert(mod.file, mod.name);
+    QStringList out;
+    for (const QString& file : files) {
+        out.append(names.value(file, file));
+        if (most > 0 && out.size() >= most)
+            break;
+    }
+    return out;
+}
+
+QVariant InstanceHunt::view() const
+{
+    if (!m_changed.isEmpty())
+        return QVariantMap{ { "state", "changed" }, { "changed", m_changed } };
+    if (!m_live) {
+        if (m_pausedTests >= 0)
+            return QVariantMap{ { "state", "paused" }, { "round", m_pausedTests + 1 }, { "rounds", m_pausedOf } };
+        return jsNull();
+    }
+    const bool over = CrashHunt::over(m_state);
+    QString state;
+    if (over)
+        state = CrashHunt::phaseName(m_state.phase);
+    else if (m_testing)
+        state = QStringLiteral("testing");
+    else if (!m_ask.isEmpty())
+        state = QStringLiteral("ask");
+    else
+        state = QStringLiteral("ready");
+
+    // The suspects still in play: what is being searched, or the one being tried alone.
+    int under = 0;
+    if (m_state.phase == CrashHunt::Phase::Search || m_state.phase == CrashHunt::Phase::AllOn) {
+        for (int i = m_state.lo; i < m_state.hi && i < m_state.order.size(); i++)
+            under += static_cast<int>(m_state.units.value(m_state.order.at(i)).size());
+    } else if (m_state.phase == CrashHunt::Phase::Confirm && m_state.hi >= 1) {
+        under = static_cast<int>(m_state.units.value(m_state.order.at(m_state.hi - 1)).size());
+    }
+    const QStringList on = over ? QStringList() : CrashHunt::onNow(m_state);
+    const QStringList off = over ? QStringList() : CrashHunt::offNow(m_state);
+
+    QVariantList culprits;
+    for (const QString& file : CrashHunt::culprits(m_state)) {
+        QVariantMap row{ { "file", file } };
+        for (const CrashHunt::Mod& mod : m_state.mods) {
+            if (mod.file == file) {
+                row.insert(QStringLiteral("name"), mod.name);
+                row.insert(QStringLiteral("version"), mod.version);
+            }
+        }
+        if (m_content) {
+            for (ContentItem* item : m_content->all()) {
+                if (item->kind() == QLatin1String("mod") && item->resourceId() == file) {
+                    row.insert(QStringLiteral("fileId"), item->fileId());
+                    row.insert(QStringLiteral("updateVersion"), item->updateVersion());
+                    row.insert(QStringLiteral("source"), item->source());
+                }
+            }
+        }
+        culprits.append(row);
+    }
+    const QVariantMap first = culprits.isEmpty() ? QVariantMap() : culprits.first().toMap();
+    return QVariantMap{
+        { "state", state },
+        { "phase", CrashHunt::phaseName(m_state.phase) },
+        { "round", m_state.tests + 1 },
+        { "rounds", m_state.tests + CrashHunt::testsLeft(m_state) },
+        { "tests", m_state.tests },
+        { "total", m_state.mods.size() },
+        { "suspects", under },
+        { "on", on.size() },
+        { "off", off.size() },
+        { "offNames", namesOf(off, 6) },
+        // The mod tried alone in a confirming test, by name.
+        { "tried", m_state.phase == CrashHunt::Phase::Confirm && m_state.hi >= 1 ? namesOf(m_state.units.value(m_state.order.at(m_state.hi - 1)), 3) : QStringList() },
+        { "last", m_last },
+        { "up", m_up },
+        { "seenPast", m_seenPast },
+        // Whether a test that gets further than the crash did can answer itself.
+        { "detects", m_crashStage < RunStage::World },
+        { "canTakeBack", !m_state.before.isEmpty() && !m_testing && !over },
+        { "note", m_note },
+        { "culprits", culprits },
+        { "culprit", first.value(QStringLiteral("name")).toString() },
+        { "culpritVersion", first.value(QStringLiteral("version")).toString() },
+        { "member", m_item && m_item->shareRole() == QLatin1String("member") },
+        { "owner", m_item && m_item->shareRole() == QLatin1String("owner") },
+    };
+}
+
+int InstanceHunt::restore(const QString& instanceRoot, const QString& modsDir)
+{
+    const QString path = journalOf(instanceRoot);
+    QJsonObject journal = readJson(path);
+    if (journal.isEmpty())
+        return -1;
+    if (!journal.value(QStringLiteral("applied")).toBool())
+        return 0;
+    const CrashHunt::State state = CrashHunt::fromJson(journal.value(QStringLiteral("state")).toObject());
+    int back = 0;
+    QDir dir(modsDir);
+    for (const CrashHunt::Mod& mod : state.mods) {
+        const QString on = dir.filePath(mod.file);
+        const QString off = on + QStringLiteral(".disabled");
+        // The rename the folder model makes when a mod is switched on; nothing is written into the jar.
+        if (!QFile::exists(on) && QFile::exists(off) && QFile::rename(off, on))
+            back++;
+    }
+    journal.insert(QStringLiteral("applied"), false);
+    writeJson(path, journal);
+    return back;
+}
+
+#ifdef LAUNCHER_UI_DRIVER
+QVariantMap InstanceHunt::lab(const QVariantMap& command)
+{
+    if (!UiDriver::requested() || !m_item || !m_item->instance())
+        return {};
+    const QString what = command.value(QStringLiteral("what")).toString();
+    if (what == QLatin1String("huntProbe"))
+        return view().toMap();
+    // Something else changing the mods folder while the search is on, the way an update landing would.
+    if (what == QLatin1String("dropFile")) {
+        QFile file(QDir(modsDir()).filePath(command.value(QStringLiteral("name")).toString()));
+        if (file.open(QIODevice::WriteOnly))
+            file.write(QByteArray(22, '\0'));
+        return {};
+    }
+    if (what != QLatin1String("standin") || m_item->running() || m_item->launching() || (m_live && CrashHunt::over(m_state)))
+        return {};
+    // Plays the game's part: what it would load is what is on in the mods folder right now.
+    QStringList loaded;
+    for (const QString& name : QDir(modsDir()).entryList(QDir::Files)) {
+        if (!name.endsWith(QLatin1String(".disabled")))
+            loaded.append(name.toLower());
+    }
+    const auto isOn = [&loaded](const QString& part) {
+        return std::any_of(loaded.begin(), loaded.end(), [&part](const QString& file) { return file.contains(part.toLower()); });
+    };
+    const QStringList crashWhen = command.value(QStringLiteral("crashWhen")).toStringList();
+    const bool together = command.value(QStringLiteral("together")).toBool();
+    int hits = 0;
+    for (const QString& part : crashWhen)
+        hits += isOn(part) ? 1 : 0;
+    bool crash = !crashWhen.isEmpty() && (together ? hits == crashWhen.size() : hits > 0);
+    // The player answering the question truthfully: what the game would have done with these files.
+    if (command.value(QStringLiteral("answer")).toBool()) {
+        answer(crash);
+        return QVariantMap{ { "crash", crash } };
+    }
+    const QVariantMap missing = command.value(QStringLiteral("missing")).toMap();
+    const bool needsMissing = !missing.isEmpty() && isOn(missing.value(QStringLiteral("needyFile")).toString()) && !isOn(missing.value(QStringLiteral("needsFile")).toString());
+    crash = crash || needsMissing;
+
+    const QString stageWord = command.value(QStringLiteral("stage")).toString();
+    QStringList lines{ QStringLiteral("[main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.9"),
+                       QStringLiteral("[main/INFO]: Loading %1 mods").arg(loaded.size()) };
+    if (needsMissing) {
+        lines << QStringLiteral("[main/ERROR]: Incompatible mods found!")
+              << QStringLiteral("\t - Mod '%1' (%2) 1.0 requires any version of mod '%3' (%4), which is missing!")
+                     .arg(missing.value(QStringLiteral("needyName")).toString(), missing.value(QStringLiteral("needyId")).toString(),
+                          missing.value(QStringLiteral("needsName")).toString(), missing.value(QStringLiteral("needsId")).toString())
+              << QStringLiteral("Exception in thread \"main\" java.lang.RuntimeException: Some of your mods are incompatible with the game or each other!");
+    } else if (!crash) {
+        lines << QStringLiteral("[Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot");
+        if (stageWord != QLatin1String("window"))
+            lines << QStringLiteral("[Render thread/INFO]: Sound engine started");
+        if (stageWord == QLatin1String("title") || stageWord == QLatin1String("world"))
+            lines << QStringLiteral("[Render thread/INFO]: [portal] title-screen 21480");
+        if (stageWord == QLatin1String("world"))
+            lines << QStringLiteral("[Server thread/INFO]: Preparing spawn area: 0%");
+        lines << QStringLiteral("[Render thread/INFO]: Stopping!");
+    }
+    const QString game = m_item->instance()->gameRoot();
+    QPointer<InstanceItem> item(m_item);
+    m_item->stageLaunch(QStringLiteral("preparing"), 0, QString());
+    QTimer::singleShot(250, this, [item] {
+        if (item)
+            item->stageLaunch(QStringLiteral("running"), 0, QString());
+    });
+    QTimer::singleShot(900, this, [item, game, lines, crash, needsMissing] {
+        if (!item || !item->instance())
+            return;
+        QDir(game).mkpath(QStringLiteral("logs"));
+        QFile log(QDir(game).filePath(QStringLiteral("logs/latest.log")));
+        if (log.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            log.write(lines.join(QLatin1Char('\n')).toUtf8() + '\n');
+        log.close();
+        if (crash && !needsMissing) {
+            QDir(game).mkpath(QStringLiteral("crash-reports"));
+            QFile report(QDir(game).filePath(QStringLiteral("crash-reports/crash-%1-client.txt").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH.mm.ss")))));
+            if (report.open(QIODevice::WriteOnly))
+                report.write("---- Minecraft Crash Report ----\nDescription: Rendering overlay\n\njava.lang.NullPointerException: Cannot invoke \"net.minecraft.class_1087.method_4709()\" because \"model\" is null\n");
+        }
+        item->instance()->setCrashed(crash);
+        item->stageLaunch(QStringLiteral("closed"), 0, QString());
+    });
+    return QVariantMap{ { "crash", crash }, { "loaded", loaded.size() } };
+}
+#endif
+
+HuntKeeper::HuntKeeper(Library* library, QObject* parent) : QObject(parent), m_library(library)
+{
+    connect(m_library, &Library::loadedChanged, this, &HuntKeeper::sweep);
+    sweep();
+}
+
+void HuntKeeper::sweep()
+{
+    if (m_done || !m_library->loaded())
+        return;
+    m_done = true;
+    for (InstanceItem* item : m_library->instances()) {
+        BaseInstance* inst = item->instance();
+        if (!inst || InstanceHunt::testing(inst->instanceRoot()) || !QFile::exists(InstanceHunt::journalOf(inst->instanceRoot())))
+            continue;
+        auto* minecraft = dynamic_cast<MinecraftInstance*>(inst);
+        if (!minecraft)
+            continue;
+        const int back = InstanceHunt::restore(inst->instanceRoot(), minecraft->modsRoot());
+        if (back > 0)
+            qInfo() << "Put back" << back << "mods a search left switched off in" << inst->id();
+    }
+}
+
+}  // namespace Portal

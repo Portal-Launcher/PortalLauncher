@@ -14,6 +14,9 @@
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "InstanceLogUpload.h"
+#include "ShellLibrary.h"
+#include "ShellStore.h"
 #include "ShellNotice.h"
 #include "launch/LaunchTask.h"
 #include "launch/LogModel.h"
@@ -186,6 +189,10 @@ void InstanceLog::setInstance(QObject* instance)
     m_source = nullptr;
     m_item = item;
     m_selectedLog.clear();
+    // A link is for the log it was made from.
+    m_uploadLink.clear();
+    m_uploadError.clear();
+    emit uploadChanged();
     refreshLogs();
     emit selectedLogChanged();
     ++m_generation;
@@ -247,6 +254,9 @@ void InstanceLog::setSelectedLog(const QString& id)
     ++m_generation;
     clear();
     m_selectedLog = id;
+    m_uploadLink.clear();
+    m_uploadError.clear();
+    emit uploadChanged();
     emit selectedLogChanged();
     emit liveChanged();
     if (m_active)
@@ -468,6 +478,57 @@ void InstanceLog::copyAll()
 {
     QGuiApplication::clipboard()->setText(m_lines->joined());
     say(QStringLiteral("success"), tr("Log copied"), tr("%1 lines are on your clipboard.").arg(m_lines->count()));
+}
+
+bool InstanceLog::uploading() const
+{
+    return m_upload && m_upload->busy();
+}
+
+QString InstanceLog::uploadHost() const
+{
+    return LogUpload::host();
+}
+
+bool InstanceLog::uploadAgreed() const
+{
+    return m_item && m_item->library() && m_item->library()->store()->value(QStringLiteral("logUploadAgreed:") + LogUpload::host()).toBool();
+}
+
+void InstanceLog::upload(bool agree)
+{
+    if (!m_item || uploading() || m_lines->count() == 0)
+        return;
+    // The yes is kept per service: a new place to send logs is asked about again.
+    if (agree && m_item->library())
+        m_item->library()->store()->setValue(QStringLiteral("logUploadAgreed:") + LogUpload::host(), true);
+    if (!uploadAgreed())
+        return;
+    if (!m_upload) {
+        m_upload = new LogUpload(this);
+        connect(m_upload, &LogUpload::finished, this, [this](const QString& link, const QString& error) {
+            m_uploadLink = link;
+            m_uploadError = error;
+            emit uploadChanged();
+            if (!link.isEmpty()) {
+                QGuiApplication::clipboard()->setText(link);
+                say(QStringLiteral("success"), tr("Log uploaded"), tr("The link %1 is on your clipboard.").arg(link));
+            } else {
+                say(QStringLiteral("error"), tr("The log was not uploaded"), error);
+            }
+        });
+    }
+    m_uploadError.clear();
+    m_upload->start(m_lines->joined(), m_item->instanceId());
+    emit uploadChanged();
+}
+
+void InstanceLog::copyLink()
+{
+    if (m_uploadLink.isEmpty())
+        return;
+    QGuiApplication::clipboard()->setText(m_uploadLink);
+    say(QStringLiteral("success"), tr("Link copied"), m_uploadLink);
 }
 
 void InstanceLog::copyLine(int index)

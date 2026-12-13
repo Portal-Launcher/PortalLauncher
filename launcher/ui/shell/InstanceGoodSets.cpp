@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceGoodSets.h"
+#include "InstanceHunt.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -362,6 +363,9 @@ QList<GoodSets::Mod> GoodSetRecorder::modsOf(BaseInstance* instance)
 
 void GoodSetRecorder::save(BaseInstance* instance, double playedMs)
 {
+    // A test of the search for a broken mod runs with half the mods off on purpose; that is nobody's working set.
+    if (InstanceHunt::testing(instance->instanceRoot()))
+        return;
     auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
     ModFolderModel* model = minecraft ? minecraft->loaderModList() : nullptr;
     if (!model)

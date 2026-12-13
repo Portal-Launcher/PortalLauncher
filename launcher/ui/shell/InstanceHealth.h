@@ -13,11 +13,15 @@ namespace Portal {
 
 class InstanceItem;
 class InstanceContent;
+class InstanceHunt;
+class InstanceSettings;
+class InstanceSharing;
 class ContentItem;
 
 // What is wrong with an instance right now, in plain words, from what is on
 // disk: mods that appear twice, files built for another game version or
-// loader, and the last crash. Nothing here asks the network.
+// loader, and the last crash with every way out of it the launcher can stand
+// behind. Nothing here asks the network.
 class InstanceHealth : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
@@ -26,15 +30,17 @@ class InstanceHealth : public QObject {
     Q_PROPERTY(QString fixing READ fixing NOTIFY fixingChanged)
     Q_PROPERTY(bool checking READ checking NOTIFY checkingChanged)
     Q_PROPERTY(double lastChecked READ lastChecked NOTIFY lastCheckedChanged)
+    // The last crash: { when, afterSeconds, cause, trigger, suspect, suspectVersion, suspectNote, suspectFileId,
+    // kind, stage, culprit, identity, fixLabel }, or null.
     Q_PROPERTY(QVariant crash READ crash NOTIFY crashChanged)
-    Q_PROPERTY(QVariant hunt READ hunt CONSTANT)
+    // The search for the mod that breaks the game: see InstanceHunt::view. Null when there is none.
+    Q_PROPERTY(QVariant hunt READ hunt NOTIFY huntChanged)
     // After a crash: the newest set saved at a clean exit before it, when going back to it would change
     // something, or null; and what it would change, as [{ fileId, name, kind, from, to }].
     Q_PROPERTY(QVariant lastGood READ lastGood NOTIFY wayOutChanged)
     Q_PROPERTY(QVariantList lastGoodDiff READ lastGoodDiff NOTIFY wayOutChanged)
-    // What the launcher itself can do about the last crash, the one most likely to help first:
-    // [{ key, label, icon }]. key: "undo" (take back the update the crash began after), "goBack"
-    // (the last working set), "fix" (turn the suspect off). Empty when all it can do is show the log.
+    // Every way out of the last crash the launcher can take, the one most likely to help first:
+    // [{ key, label, icon, detail }]. See CrashLadder for the keys and their order.
     Q_PROPERTY(QVariantList crashActions READ crashActions NOTIFY wayOutChanged)
 
    public:
@@ -44,12 +50,15 @@ class InstanceHealth : public QObject {
     void setInstance(QObject* instance);
     QObject* content() const;
     void setContent(QObject* content);
+    // Memory and Java are changed through the instance's own settings; a pack's owner is named from its sharing.
+    void setSettings(InstanceSettings* settings) { m_settings = settings; }
+    void setSharing(InstanceSharing* sharing);
     QVariantList problems() const { return m_problems; }
     QString fixing() const { return m_fixing; }
     bool checking() const { return m_checking; }
     double lastChecked() const { return m_lastChecked; }
     QVariant crash() const { return m_crash.isEmpty() ? jsNull() : QVariant(m_crash); }
-    QVariant hunt() const { return jsNull(); }
+    QVariant hunt() const;
     QVariant lastGood() const { return m_lastGood.isEmpty() ? jsNull() : QVariant(m_lastGood); }
     QVariantList lastGoodDiff() const { return m_lastGoodDiff; }
     QVariantList crashActions() const { return m_crashActions; }
@@ -57,18 +66,38 @@ class InstanceHealth : public QObject {
     Q_INVOKABLE void fix(const QString& problemId);
     Q_INVOKABLE void check();
     Q_INVOKABLE void dismissCrash();
-    // Finding a broken mod by elimination needs launches the launcher does not script.
-    Q_INVOKABLE void startHunt() {}
-    Q_INVOKABLE void answerHunt(bool) {}
-    Q_INVOKABLE void finishHunt(bool) {}
-    Q_INVOKABLE void stopHunt() {}
+    // Carries out a way out that needs nothing of the page: memory, java, update, updateDependency, look, note.
+    // Returns { title, detail, undo, token } for the message; undoAct(token) takes it back.
+    Q_INVOKABLE QVariantMap act(const QString& key);
+    Q_INVOKABLE void undoAct(const QString& token);
+    // A short note for a shared pack's owner, on the clipboard.
+    Q_INVOKABLE void copyNote();
+
+    // The search. finishHunt returns { title, detail, undo } like act().
+    Q_INVOKABLE bool startHunt();
+    Q_INVOKABLE bool resumeHunt();
+    Q_INVOKABLE void playHunt();
+    Q_INVOKABLE void answerHunt(bool crashed);
+    Q_INVOKABLE void takeBackHunt();
+    Q_INVOKABLE QVariantMap finishHunt(const QString& offFile);
+    Q_INVOKABLE void stopHunt();
+    Q_INVOKABLE void forgetHunt();
+    Q_INVOKABLE void pauseHunt();
+
+#ifdef LAUNCHER_UI_DRIVER
+    // Hooks for scripted runs: the stand-in game for a search test, and a probe of the search.
+    Q_INVOKABLE QVariantMap lab(const QVariantMap& command);
+#endif
 
     // What the log and the crash report of the last run say went wrong, as
-    // { cause, trigger, suspect }. Empty when nothing did.
+    // { cause, trigger, suspect, kind, ... }. Empty when nothing did.
     static QVariantMap explain(const QString& logText, const QString& crashReport, const QStringList& installedIds);
-    // The order the fixes for a crash are offered in, given which of them are possible. The first
-    // is the one the page recommends; the rest go under "Other ways".
+    // The same for a run in which Java itself died (an hs_err file).
+    static QVariantMap explainFatal(const QString& hsErrText);
+    // The order the fixes for a crash are offered in, given which of them are possible (the first three rungs).
     static QStringList crashFixOrder(bool canUndoUpdate, bool canGoBack, bool canTurnOff);
+    // The Java of a major version this launcher has in its own Java folder: { path, major }, or empty.
+    static QVariantMap javaIn(const QString& javaRoot, int major);
 
    signals:
     void instanceChanged();
@@ -79,16 +108,23 @@ class InstanceHealth : public QObject {
     void checkingChanged();
     void crashChanged();
     void wayOutChanged();
+    void huntChanged();
 
    private:
     void rebuild();
     void findWaysOut();
     void readCrash();
     ContentItem* suspectItem() const;
+    ContentItem* modItem(const QString& id) const;
     QString dismissKey() const;
+    QString ownerName() const;
+    QVariantMap javaChoice(int major) const;
 
     QPointer<InstanceItem> m_item;
     QPointer<InstanceContent> m_content;
+    QPointer<InstanceSettings> m_settings;
+    QPointer<InstanceSharing> m_sharing;
+    InstanceHunt* m_hunt;
     QVariantList m_problems;
     QVariantMap m_crash;
     QVariantMap m_lastGood;
@@ -98,6 +134,7 @@ class InstanceHealth : public QObject {
     bool m_checking = false;
     double m_lastChecked = 0;
     int m_generation = 0;
+    bool m_huntWasLive = false;
     QTimer m_soon;
 };
 
