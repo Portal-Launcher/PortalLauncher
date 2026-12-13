@@ -25,16 +25,23 @@ function name(item) {
     return words.length > 0 ? kind + " \"" + words.slice(0, 48) + "\"" : kind
 }
 
-// Where the words themselves are, in the item's own frame.
+// Where the words themselves are, in the item's own frame. Padding is room the words keep clear of:
+// a check box's label is padded past its own box, so the mark and the words never share a pixel.
 function painted(item) {
     if (!isText(item))
         return { x: 0, y: 0, w: item.width, h: item.height }
+    const left = item.leftPadding || 0
+    const right = item.rightPadding || 0
+    const top = item.topPadding || 0
+    const bottom = item.bottomPadding || 0
+    const roomW = Math.max(0, item.width - left - right)
+    const roomH = Math.max(0, item.height - top - bottom)
     const cut = item.elide !== 0
-    const w = cut ? Math.min(item.contentWidth, item.width) : item.contentWidth
+    const w = cut ? Math.min(item.contentWidth, roomW) : item.contentWidth
     const h = item.contentHeight
     // Text.AlignRight is 2, AlignHCenter 4; AlignBottom 64, AlignVCenter 128.
-    const x = item.horizontalAlignment === 2 ? item.width - w : item.horizontalAlignment === 4 ? (item.width - w) / 2 : 0
-    const y = item.verticalAlignment === 64 ? item.height - h : item.verticalAlignment === 128 ? (item.height - h) / 2 : 0
+    const x = left + (item.horizontalAlignment === 2 ? roomW - w : item.horizontalAlignment === 4 ? (roomW - w) / 2 : 0)
+    const y = top + (item.verticalAlignment === 64 ? roomH - h : item.verticalAlignment === 128 ? (roomH - h) / 2 : 0)
     // A text that clips itself shows only what is inside it.
     if (item.clip)
         return intersect({ x: x, y: y, w: w, h: h }, { x: 0, y: 0, w: item.width, h: item.height }) || { x: 0, y: 0, w: 0, h: 0 }
@@ -130,9 +137,58 @@ function scrolled(item, root) {
     return null
 }
 
+// A box drawn with a line round it, the kind a list can be framed by.
+function isFrame(item) {
+    return item.radius !== undefined && item.border !== undefined && item.border.width >= 0.5 && item.border.color.a > 0.05 && item.width > 40 && item.height > 24
+}
+
+// The pieces of a leaf that are really drawn on. A wrapped name that knows where its last line ends
+// (tailX, tailY) leaves the rest of that line empty, which is where an arrow after it sits.
+function partsOf(item, root) {
+    const p = painted(item)
+    if (!isText(item) || item.lineCount === undefined || item.lineCount < 2 || item.tailX === undefined || !(item.tailY > 0))
+        return [seen(item, root, p)].filter(r => r)
+    const upper = seen(item, root, { x: p.x, y: p.y, w: p.w, h: item.tailY })
+    const last = seen(item, root, { x: p.x, y: p.y + item.tailY, w: Math.max(0, item.tailX - p.x), h: Math.max(0, p.h - item.tailY) })
+    return [upper, last].filter(r => r)
+}
+
+function touching(a, b) {
+    for (const x of a.parts) {
+        for (const y of b.parts) {
+            const both = intersect(x, y)
+            if (both && both.w > 2 && both.h > 2)
+                return true
+        }
+    }
+    return false
+}
+
+// The boxes a scrolling list is framed by: one it sits in, and one drawn over or under it at about
+// its own size (a ring round the list). A row of the list must stay inside the line, never run
+// across it or show below it.
+function framesOf(view, frames, root) {
+    const out = []
+    const box = inRoot(view, root, { x: 0, y: 0, w: view.width, h: view.height })
+    for (const f of frames) {
+        if (inside(f, view.contentItem))
+            continue
+        const r = inRoot(f, root, { x: 0, y: 0, w: f.width, h: f.height })
+        if (inside(view, f)) {
+            out.push({ frame: f, rect: r })
+            continue
+        }
+        const both = intersect(r, box)
+        if (both && both.w * both.h >= 0.6 * box.w * box.h && both.w * both.h >= 0.6 * r.w * r.h)
+            out.push({ frame: f, rect: r })
+    }
+    return out
+}
+
 function probe(root, limit) {
     const problems = []
     const leaves = []
+    const frames = []
     const most = limit || 40
     function walk(item) {
         if (!item || !shown(item))
@@ -143,12 +199,15 @@ function probe(root, limit) {
         if (isText(item) || isPressable(item)) {
             const rect = seen(item, root, painted(item))
             if (rect)
-                leaves.push({ item: item, rect: rect })
+                leaves.push({ item: item, rect: rect, parts: partsOf(item, root) })
         }
+        if (isFrame(item))
+            frames.push(item)
         if (isText(item) && String(item.text).length > 0) {
             // Wider than its room and not cut: it runs over whatever is beside it.
-            if (item.elide === 0 && item.contentWidth > item.width + 1)
-                problems.push({ kind: "overflows", what: name(item), by: Math.round(item.contentWidth - item.width) })
+            const room = item.width - (item.leftPadding || 0) - (item.rightPadding || 0)
+            if (item.elide === 0 && item.contentWidth > room + 1)
+                problems.push({ kind: "overflows", what: name(item), by: Math.round(item.contentWidth - room) })
             // Cut through the middle by a box that does not scroll.
             const whole = inRoot(item, root, painted(item))
             const left = seen(item, root, painted(item))
@@ -191,6 +250,29 @@ function probe(root, limit) {
         if (leaf.rect.x < edge.x - 2 || leaf.rect.x + leaf.rect.w > edge.x + edge.w + 2)
             problems.push({ kind: "past its card", what: name(leaf.item), box: name(card) })
     }
+    // Rows of a list that show across or below the line framing it: the list is taller or wider than
+    // the frame, or flush with it so its rows are clipped on the line instead of inside it.
+    const framed = new Map()
+    for (const leaf of leaves) {
+        if (problems.length >= most)
+            break
+        const view = scrolled(leaf.item, root)
+        if (!view)
+            continue
+        if (!framed.has(view))
+            framed.set(view, framesOf(view, frames, root))
+        for (const f of framed.get(view)) {
+            const line = f.frame.border.width
+            const inner = { x: f.rect.x + line, y: f.rect.y + line, w: f.rect.w - 2 * line, h: f.rect.h - 2 * line }
+            const r = leaf.rect
+            if (!intersect(r, f.rect))
+                continue
+            if (r.x < inner.x - 0.5 || r.y < inner.y - 0.5 || r.x + r.w > inner.x + inner.w + 0.5 || r.y + r.h > inner.y + inner.h + 0.5) {
+                problems.push({ kind: "across the line of", what: name(leaf.item), box: name(f.frame) })
+                break
+            }
+        }
+    }
     for (let i = 0; i < leaves.length && problems.length < most; i++) {
         for (let j = i + 1; j < leaves.length && problems.length < most; j++) {
             const a = leaves[i]
@@ -204,8 +286,7 @@ function probe(root, limit) {
                 continue
             if (pooledCopy(a.item, b.item, root))
                 continue
-            const both = intersect(a.rect, b.rect)
-            if (both && both.w > 2 && both.h > 2)
+            if (touching(a, b))
                 problems.push({ kind: "on top of", what: name(a.item), other: name(b.item) })
         }
     }
