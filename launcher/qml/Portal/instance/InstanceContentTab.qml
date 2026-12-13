@@ -795,7 +795,7 @@ FocusScope {
             visible: !noContent.vanilla && Favorites.count > 0 && App.pages.indexOf("discover") >= 0
             variant: "primary"
             size: "sm"
-            iconName: "star"
+            iconName: "star-plus"
             text: qsTr("Add your favorites")
             onClicked: tab.addFavorites()
         }
@@ -934,7 +934,8 @@ FocusScope {
             Button {
                 objectName: "addFavorites"
                 visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
-                iconName: "star"
+                // A plain star would read as starring this instance; the plus says it adds.
+                iconName: "star-plus"
                 text: tab.width > 1120 ? qsTr("Add favorites") : ""
                 tip: qsTr("Add favorites to this instance in one go")
                 onClicked: tab.addFavorites()
