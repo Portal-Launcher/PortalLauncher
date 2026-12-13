@@ -130,11 +130,14 @@ Column {
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.incoming ? qsTr("%1 wants to be friends").arg(person.name) : qsTr("Request sent to %1").arg(person.name)
 
+            // In the narrow column Decline is a cross, so the name and when they asked keep their room.
             Button {
                 visible: request.modelData.incoming
                 size: "sm"
                 variant: "ghost"
-                text: qsTr("Decline")
+                iconName: block.width < 360 ? "x" : ""
+                text: block.width < 360 ? "" : qsTr("Decline")
+                tip: block.width < 360 ? qsTr("Decline") : ""
                 Accessible.name: qsTr("Decline %1").arg(request.person.name)
                 onClicked: Friends.decline(request.person.userId)
             }
