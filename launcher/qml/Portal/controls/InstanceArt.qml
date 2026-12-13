@@ -63,7 +63,8 @@ Item {
     // brought to about the same brightness whatever the hue, so a blue reads as
     // strongly as a yellow. A grey icon gets the theme's pale violet grey.
     function inkFrom(base) {
-        if (base.hslSaturation < 0.08)
+        // An instance deleted out from under a card answers nothing for a moment before the card goes.
+        if (base === undefined || base === null || base.hslSaturation === undefined || base.hslSaturation < 0.08)
             return Theme.inkPale
         const hue = base.hslHue < 0 ? 0 : base.hslHue
         const warm = Math.cos((hue - 0.17) * 2 * Math.PI)
@@ -199,9 +200,9 @@ Item {
                 opacity: face.show
                 sourceComponent: Cover {
                     radius: face.wide ? 14 : Math.round(width * 0.16)
-                    source: face.inst ? face.inst.posterMark : ""
+                    source: face.inst && face.inst.posterMark !== undefined ? face.inst.posterMark : ""
                     decodeSize: face.wide ? Qt.size(256, 256) : Qt.size(192, 192)
-                    placeholder: face.inst ? face.inst.posterPlate : Theme.raised
+                    placeholder: face.inst && face.inst.posterPlate !== undefined ? face.inst.posterPlate : Theme.raised
                 }
             }
         }
