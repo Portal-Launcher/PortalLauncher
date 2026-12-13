@@ -60,10 +60,12 @@ FocusScope {
     readonly property var context: contextId !== "" ? Library.byId(contextId) : null
     readonly property string typed: searchText.trim()
     readonly property int filterCount: versions.length + loaders.length + categories.length + (environment !== "" ? 1 : 0) + (openSource ? 1 : 0)
-    readonly property bool showFront: context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
-    readonly property bool busy: !showFront && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
-    readonly property bool failed: !showFront && !busy && Discover.searchState === "error"
-    readonly property bool empty: !showFront && !busy && Discover.searchState === "ready" && Discover.total === 0
+    // Favorites is a place of its own: what was starred, read from disk, no search behind it.
+    readonly property bool favorites: type === "favorites"
+    readonly property bool showFront: !favorites && context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
+    readonly property bool busy: !showFront && !favorites && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
+    readonly property bool failed: !showFront && !favorites && !busy && Discover.searchState === "error"
+    readonly property bool empty: !showFront && !favorites && !busy && Discover.searchState === "ready" && Discover.total === 0
     readonly property bool trayVisible: Discover.queue.length > 0
 
     readonly property int gutter: 28
@@ -78,7 +80,10 @@ FocusScope {
     readonly property real toolbarHeight: toolbarLoader.item ? toolbarLoader.item.height : 34
 
     readonly property var tabList: Discover.types.filter(t => contextId === "" || t.key !== "modpack")
+        .concat([{ key: "favorites", label: qsTr("Favorites"), icon: "star", count: Favorites.count > 0 ? Favorites.count : undefined }])
     readonly property string typeLabel: {
+        if (favorites)
+            return qsTr("Favorites")
         for (const t of Discover.types) {
             if (t.key === type)
                 return t.label
@@ -138,6 +143,7 @@ FocusScope {
     readonly property Item header: headerLoader.item
     readonly property Item frontView: frontLoader.item
     readonly property Item projectView: projectLoader.item
+    readonly property Item favoritesView: favoritesLoader.item
     readonly property Item resultList: resultsLoader.item ? resultsLoader.item.list : null
 
     function sectionOpen(key) {
@@ -239,6 +245,8 @@ FocusScope {
     }
 
     function refresh() {
+        if (favorites)
+            return
         if (showFront) {
             if (frontType !== type || Discover.frontState === "error" || Discover.frontState === "idle") {
                 frontType = type
@@ -291,6 +299,8 @@ FocusScope {
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
             frontState: Discover.frontState, frontSaved: Discover.frontSaved,
+            favorites: { count: Favorites.count, shown: Favorites.model.count, refresh: Favorites.refreshState, file: Favorites.fileState, lists: Favorites.lists.map(l => l.name + " (" + l.count + ")"),
+                         starred: rows.map(r => Favorites.has(r.id)) },
             sections: (Discover.front.sections || []).map(s => s.title + " (" + s.items.length + ")"),
             projectState: Discover.projectState, projectError: Discover.projectError,
             project: project ? {
@@ -343,12 +353,28 @@ FocusScope {
         }
         // Sent here to do something with the project once its page is in: a link to a mod opens
         // the instance picker, Home's update row and "Update and play" open the pack's update.
+        // From an instance's Content tab: Favorites aimed at it, with adding in one go already open.
+        if (a.addFavorites === true && next === "")
+            pendingFavorites = true
         pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "", playTarget: a.playTarget || ({}) } : a.pick === true ? { pick: true, version: a.pickVersion || "" } : null
         schedule()
         Qt.callLater(openPending)
     }
 
     property var pendingOpen: null
+    property bool pendingFavorites: false
+    // Set the first time Favorites is opened; its place is kept from then on.
+    property bool favoritesWanted: false
+    onFavoritesChanged: if (favorites) favoritesWanted = true
+
+    function openPendingFavorites() {
+        if (!pendingFavorites || !favorites || !favoritesView)
+            return
+        pendingFavorites = false
+        favoritesView.addInOneGo()
+    }
+    onFavoritesViewChanged: Qt.callLater(openPendingFavorites)
+    onPendingFavoritesChanged: Qt.callLater(openPendingFavorites)
 
     // Keys onto the queue's line along the bottom; with open, its list is shown as well.
     function focusQueue(open) {
@@ -530,6 +556,11 @@ FocusScope {
     }
 
     function focusResults() {
+        if (favorites) {
+            if (favoritesView)
+                favoritesView.focusList()
+            return
+        }
         if (showFront) {
             if (frontView)
                 frontView.focusFirst()
@@ -584,6 +615,21 @@ FocusScope {
             toolbarLoader.item.focusChip(command.index || 0)
         else if (command.op === "queueFocus" && trayLoader.item)
             trayLoader.item.takeFocus(command.open !== false)
+        // Favorites: the store's own steps, and the place's dialogs.
+        else if (command.op === "fav")
+            Favorites.lab(command.fav)
+        else if (command.op === "favoritesAdd" && favoritesView)
+            favoritesView.addInOneGo()
+        else if (command.op === "favoritesAddGo" && popups.favoritesAdd)
+            popups.favoritesAdd.go()
+        else if (command.op === "favoritesImport" && favoritesView)
+            favoritesView.importList()
+        else if (command.op === "favoritesPlace" && favoritesView)
+            Object.assign(favoritesView, command.set || {})
+        else if (command.op === "favoritesFocus" && favoritesView)
+            favoritesView.focusList()
+        else if (command.op === "star" && Discover.results.count > (command.index || 0))
+            Favorites.toggle(Discover.results.get(command.index || 0).modelData)
     }
 
     Behavior on dockHeight {
@@ -730,6 +776,7 @@ FocusScope {
         // Filters, as a column on wide windows
         Loader {
             id: filtersLoader
+            visible: !page.favorites
             active: page.wide && frontLoader.status === Loader.Ready
             asynchronous: true
             x: page.gutter
@@ -745,7 +792,7 @@ FocusScope {
             width: page.areaWidth
             active: !page.showFront || (frontLoader.status === Loader.Ready && (!page.wide || filtersLoader.status === Loader.Ready))
             asynchronous: true
-            visible: !page.showFront
+            visible: !page.showFront && !page.favorites
         }
 
         Loader {
@@ -756,8 +803,22 @@ FocusScope {
             height: page.bodyHeight - y
             active: toolbarLoader.active
             asynchronous: true
-            visible: !page.showFront
+            visible: !page.showFront && !page.favorites
             onLoaded: if (page.warm.length === 0) page.warmUp()
+        }
+
+        // Built the first time Favorites is opened, then kept: going back to it is instant.
+        Loader {
+            id: favoritesLoader
+            objectName: "favoritesPlace"
+            x: page.gutter
+            y: page.bodyTop
+            width: page.width - page.gutter * 2
+            height: page.bodyHeight - y
+            active: page.favoritesWanted
+            asynchronous: true
+            visible: page.favorites
+            onActiveChanged: if (active) setSource("DiscoverFavorites.qml", { host: page })
         }
 
         // Only built when something has gone wrong.

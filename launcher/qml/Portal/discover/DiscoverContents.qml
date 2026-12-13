@@ -116,6 +116,12 @@ Item {
 
         Keys.onReturnPressed: if (currentIndex >= 0) tab.host.showProject(tab.items[currentIndex].id)
         Keys.onEnterPressed: if (currentIndex >= 0) tab.host.showProject(tab.items[currentIndex].id)
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && currentIndex >= 0) {
+                Favorites.toggle(tab.items[currentIndex].id)
+                event.accepted = true
+            }
+        }
 
         delegate: Item {
             id: cell
@@ -167,15 +173,27 @@ Item {
             Label {
                 x: 60
                 y: 11
-                width: plate.width - x - 12 - kind.width
+                width: plate.width - x - 12 - kind.width - star.width
                 text: cell.modelData.title
                 role: "strong"
                 font.weight: Font.DemiBold
             }
+            // What the pack is built on is often what a player wants in their own instances too.
+            FavoriteStar {
+                id: star
+                objectName: "contentsStar"
+                anchors.right: plate.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: plate.verticalCenter
+                glyphSize: 15
+                key: cell.modelData.id
+                name: cell.modelData.title
+                reveal: cell.hot || cell.current
+            }
             Label {
                 id: kind
-                anchors.right: plate.right
-                anchors.rightMargin: 12
+                anchors.right: star.left
+                anchors.rightMargin: 4
                 y: 13
                 visible: cell.modelData.type !== "mod"
                 width: visible ? implicitWidth : 0
@@ -186,7 +204,7 @@ Item {
             Label {
                 x: 60
                 y: 31
-                width: plate.width - x - 12
+                width: plate.width - x - 12 - star.width
                 text: cell.modelData.summary
                 role: "small"
                 color: Theme.textMuted

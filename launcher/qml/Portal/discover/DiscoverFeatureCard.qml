@@ -107,6 +107,7 @@ Item {
 
     // Where it comes from, top left.
     Rectangle {
+        id: originPlate
         x: 12
         y: 12
         width: origin.width + 16
@@ -122,6 +123,29 @@ Item {
             size: 13
             labelled: !feature.compact
             labelColor: feature.ink
+        }
+    }
+    // Starred, beside where it comes from on a plate of its own, so it reads on any picture and
+    // never sits on the icon that stands in for a missing one.
+    Rectangle {
+        id: starPlate
+        visible: favStar.on || feature.hot
+        x: originPlate.x + originPlate.width + 6
+        y: 12
+        width: 24
+        height: 24
+        radius: 6
+        color: Theme.alpha(Theme.obsidian, 0.78)
+
+        FavoriteStar {
+            id: favStar
+            objectName: "coverStar"
+            anchors.centerIn: parent
+            width: 24
+            height: 24
+            glyphSize: 14
+            onArt: true
+            hit: feature.hit
         }
     }
     // Already in the library, top right.

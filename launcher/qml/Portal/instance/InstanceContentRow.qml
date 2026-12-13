@@ -350,6 +350,19 @@ Item {
         height: 28
         spacing: 12
 
+        // Only for a file a site keeps track of: a file nobody lists cannot be found again by its id.
+        Loader {
+            anchors.verticalCenter: parent.verticalCenter
+            active: row.item !== null && row.item.source.length > 0
+            visible: active
+            sourceComponent: FavoriteStar {
+                objectName: "contentStar"
+                fileItem: row.item
+                glyphSize: row.compact ? 14 : 15
+                reveal: row.hot || row.current
+            }
+        }
+
         Loader {
             anchors.verticalCenter: parent.verticalCenter
             active: row.metric.length > 0 && row.wide

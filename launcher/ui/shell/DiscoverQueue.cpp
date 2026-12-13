@@ -121,6 +121,15 @@ struct Discover::Run {
 
     // Work done elsewhere (a run of mod updates); empty for the queue's own installs.
     External external;
+
+    // Many favorites into one instance: the projects asked for, what kind each part is (its
+    // dependencies take its kind), which one named each dependency, and what was left out or
+    // went in as a beta, for the message the job ends with.
+    QStringList many;
+    QHash<QString, QString> kinds;
+    QHash<QString, QString> neededBy;
+    QStringList leftOut;
+    QStringList betas;
 };
 
 // ---- the list ----
@@ -177,6 +186,10 @@ QObject* Discover::jobFor(const QString& projectId, const QString& instanceId) c
     for (qsizetype i = m_queue.size() - 1; i >= 0; i--) {
         DiscoverJob* job = m_queue.at(i);
         if (job->projectId() == projectId && (instanceId.isEmpty() || job->instanceId() == instanceId))
+            return job;
+        // A favorite going in with others: the batch speaks for it until it is in.
+        if (const std::shared_ptr<Run> run = m_runs.value(job); run && run->many.contains(projectId) && (instanceId.isEmpty() || job->instanceId() == instanceId) &&
+                                                               job->phase() != QLatin1String("done"))
             return job;
     }
     // A run of updates that this project is part of speaks for it while it goes.
@@ -246,6 +259,25 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     run->instanceId = target;
     run->versionId = versionId;
     run->type = type;
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
+QObject* Discover::installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon)
+{
+    if (keys.isEmpty() || !m_library->itemFor(instanceId))
+        return nullptr;
+    const QString batch = QStringLiteral("many:%1:%2").arg(instanceId).arg(m_jobSerial + 1);
+    DiscoverJob* job = makeJob(batch, QStringLiteral("install"), instanceId, title, QStringLiteral("mod"));
+    job->setIdentity(job->jobId(), batch, title, icon.isEmpty() ? job->icon() : icon, QStringLiteral("mod"), QStringLiteral("install"), Discovery::sourceOfKey(keys.constFirst()));
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = batch;
+    run->instanceId = instanceId;
+    run->type = QStringLiteral("mod");
+    run->many = keys;
     m_runs.insert(job, run);
     changed();
     pump();
@@ -443,6 +475,24 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     } else if (!job->alsoInstalls().isEmpty()) {
         detail = tr("Added to %1, with %2").arg(where, job->alsoInstalls().join(QStringLiteral(", ")));
     }
+    if (const std::shared_ptr<Run> run = runOf(job); run && !run->many.isEmpty()) {
+        // Favorites in one go: what went in, what came with them, and what did not, in one message.
+        int added = 0;
+        for (const Resolved& part : std::as_const(run->parts))
+            added += run->many.contains(part.key) ? 1 : 0;
+        title = added == 0 ? tr("Nothing new for %1").arg(where) : added == 1 ? tr("1 favorite added to %1").arg(where) : tr("%1 favorites added to %2").arg(added).arg(where);
+        QStringList lines;
+        if (added == 0)
+            lines.append(tr("Everything was there already."));
+        if (!job->alsoInstalls().isEmpty())
+            lines.append(tr("With %1, which they need.").arg(job->alsoInstalls().join(QStringLiteral(", "))));
+        if (!run->leftOut.isEmpty())
+            lines.append(tr("Left out, with no build for it: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+        if (!run->betas.isEmpty())
+            lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
+                                                : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
+        detail = lines.join(QLatin1Char(' '));
+    }
     if (job->instanceId().isEmpty())
         m_app->toast(QStringLiteral("success"), title, detail);
     else
@@ -462,7 +512,8 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     }
     run->target = targetOf(item);
     run->folder = folderFor(item, run->type);
-    if (run->folder.isEmpty()) {
+    const bool many = !run->many.isEmpty();
+    if (run->folder.isEmpty() && !many) {
         failJob(job, fitFor(run->key, item).reason);
         return;
     }
@@ -470,21 +521,48 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->named.clear();
     run->failure.clear();
     run->blocked.clear();
+    run->kinds.clear();
+    run->neededBy.clear();
+    run->leftOut.clear();
+    run->betas.clear();
     job->setStage(tr("Resolving"));
     job->setProgress(0.05);
 
     QList<QPair<QString, QString>> roots = run->updates;
     const bool updatesOnly = !roots.isEmpty();
-    if (roots.isEmpty())
+    if (many) {
+        // Looked at again now rather than when the plan was made: something may have come in since,
+        // from this queue or by hand, and a second copy of a mod is what a player least wants.
+        const Content& have = contentFor(run->instanceId);
+        for (const QString& key : std::as_const(run->many)) {
+            if (installedOf(have, key))
+                continue;
+            const QString type = typeOf(key);
+            if (folderFor(item, type).isEmpty()) {
+                run->leftOut.append(titleOf(key).isEmpty() ? key : titleOf(key));
+                continue;
+            }
+            run->kinds.insert(key, type);
+            roots.append({ key, QString() });
+        }
+        if (roots.isEmpty()) {
+            finishJob(job, tr("Already there"));
+            return;
+        }
+    } else if (roots.isEmpty()) {
         roots.append({ run->key, run->versionId });
+    }
     for (const auto& root : std::as_const(roots))
         run->named.insert(root.first);
     run->pending = static_cast<int>(roots.size());
     for (const auto& root : std::as_const(roots)) {
-        resolveOne(run, root.first, root.second, run->type, run->target, [this, run, updatesOnly](const Resolved& resolved) {
+        resolveOne(run, root.first, root.second, many ? run->kinds.value(root.first) : run->type, run->target, [this, run, updatesOnly, many](const Resolved& resolved) {
             if (run->cancelled)
                 return;
-            if (!resolved.ok) {
+            if (!resolved.ok && many) {
+                // One favorite with no build for this instance does not hold up the rest.
+                run->leftOut.append(titleOf(resolved.key).isEmpty() ? resolved.key : titleOf(resolved.key));
+            } else if (!resolved.ok) {
                 if (run->failure.isEmpty())
                     run->failure = resolved.error;
             } else {
@@ -665,7 +743,13 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
             continue;
         run->named.insert(key);
         run->pending++;
-        resolveOne(run, key, QString(), run->type, run->target, [this, run](const Resolved& resolved) {
+        // What a favorite needs goes where the favorite goes.
+        const QString kind = run->kinds.value(from.key, run->type);
+        if (!run->many.isEmpty()) {
+            run->kinds.insert(key, kind);
+            run->neededBy.insert(key, run->neededBy.value(from.key, from.key));
+        }
+        resolveOne(run, key, QString(), kind, run->target, [this, run](const Resolved& resolved) {
             if (run->cancelled)
                 return;
             if (resolved.ok) {
@@ -686,26 +770,32 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
     DiscoverJob* job = run->job;
     if (run->cancelled)
         return;
+    const bool many = !run->many.isEmpty();
     if (!run->failure.isEmpty() || run->parts.isEmpty()) {
-        failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure);
+        if (many && run->failure.isEmpty())
+            failJob(job, tr("None of them has a build for this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+        else
+            failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure);
         return;
     }
     const bool updatesOnly = !run->updates.isEmpty();
+    const InstanceItem* target = m_library->itemFor(run->instanceId);
     QStringList also;
     run->steps.clear();
-    const QString rootRaw = Discovery::rawIdOfKey(run->key);
     for (const Resolved& part : std::as_const(run->parts)) {
-        const bool dependency = !updatesOnly && part.key != run->key;
+        const bool dependency = many ? !run->many.contains(part.key) : !updatesOnly && part.key != run->key;
         if (dependency)
             also.append(part.title);
+        else if (many && part.version.row.value(QStringLiteral("channel")).toString() != QLatin1String("release"))
+            run->betas.append(part.title);
         Discovery::InstallStep step;
         step.pack = part.pack;
         step.version = part.version.indexed;
-        step.folder = run->folder;
-        step.indexDir = QDir(run->folder).filePath(QStringLiteral(".index"));
+        step.folder = many ? folderFor(target, run->kinds.value(part.key, run->type)) : run->folder;
+        step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
         step.title = part.title;
         step.dependency = dependency;
-        step.dependentOn = dependency ? rootRaw : QString();
+        step.dependentOn = dependency ? Discovery::rawIdOfKey(many ? run->neededBy.value(part.key) : run->key) : QString();
         if (const auto* have = contentFor(run->instanceId).set.find(part.key)) {
             step.previousFile = have->fileName;
             step.userUpdated = have->versionId != step.version.fileId.toString();
@@ -729,7 +819,7 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
             }
         }
         run->steps.append(step);
-        if (!dependency && !updatesOnly)
+        if (!dependency && !updatesOnly && !many)
             job->setVersion(part.version.row.value(QStringLiteral("id")).toString(), part.version.row.value(QStringLiteral("number")).toString());
     }
     job->setAlsoInstalls(also);

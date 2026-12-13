@@ -21,7 +21,7 @@ Item {
     readonly property bool faded: card.kind === "incompatible"
     readonly property real actionWidth: width < 620 ? 164 : 196
     readonly property real textLeft: 88
-    readonly property real textWidth: Math.max(60, body.width - textLeft - actionWidth - 36)
+    readonly property real textWidth: Math.max(60, body.width - textLeft - actionWidth - 36 - star.width)
 
     implicitHeight: 112
 
@@ -198,7 +198,19 @@ Item {
         }
     }
 
+    // Beside the button, out of the way until the row is pointed at or starred.
+    FavoriteStar {
+        id: star
+        objectName: "resultStar"
+        anchors.right: action.left
+        anchors.rightMargin: 4
+        y: 17
+        hit: row.hit
+        reveal: row.hot || row.current
+    }
+
     DiscoverAction {
+        id: action
         anchors.right: body.right
         anchors.rightMargin: 16
         y: 14

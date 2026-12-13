@@ -46,6 +46,7 @@ T.Popup {
         { title: qsTr("New instance"), hint: qsTr("Create from scratch"), icon: "plus", keys: "Ctrl N", more: "add make", run: () => commander.newInstanceRequested() },
         { title: qsTr("Browse modpacks"), hint: qsTr("Modrinth and CurseForge"), icon: "compass", keys: "", more: "install pack discover", run: () => available("discover") ? commander.navigate("discover", { type: "modpack" }) : App.openLegacy("browse") },
         { title: qsTr("Browse mods"), hint: qsTr("Modrinth and CurseForge"), icon: "puzzle", keys: "", more: "install discover", shown: available("discover"), run: () => commander.navigate("discover", { type: "mod" }) },
+        { title: qsTr("Favorites"), hint: qsTr("What you starred, in Discover"), icon: "star", keys: "", more: "favourites starred bookmarks lists every instance", shown: available("discover"), run: () => commander.navigate("discover", { type: "favorites" }) },
         { title: qsTr("Import a file or link"), hint: qsTr(".mrpack, .zip, share code"), icon: "download", keys: "", more: "add open url curseforge modrinth mrpack zip", run: () => commander.importRequested() },
         { title: qsTr("Import from another launcher"), hint: qsTr("Prism, MultiMC, CurseForge, Modrinth and more"), icon: "arrow-right-left", keys: "", more: "import migrate copy", run: () => available("onboarding") ? Setup.begin("import") : App.openLegacy("launchers") },
         { title: qsTr("Manage accounts"), hint: qsTr("Sign in, switch or remove"), icon: "user-round", keys: "", more: "microsoft login profile", run: () => commander.accountsRequested() },
@@ -294,6 +295,22 @@ T.Popup {
             add(1, qsTr("Worlds"), 4, worlds)
             add(2, qsTr("Servers"), 4, servers)
             add(6, qsTr("Mods"), 5, mods)
+        }
+
+        // What was starred, by name or the name it had before a rename: its page, or the Favorites place.
+        if (typed && available("discover")) {
+            const kindWords = { mod: qsTr("Mod"), resourcepack: qsTr("Resource pack"), shader: qsTr("Shader"), datapack: qsTr("Data pack"), modpack: qsTr("Modpack") }
+            const favs = Favorites.find(text, 5).map(f => ({
+                // Scored the way every other row here is; a match on an old name only by the store's own measure.
+                s: (rank(f.title.toLowerCase(), words) >= 0 ? rank(f.title.toLowerCase(), words) : f.score) - 6, title: f.title, hint: f.gone ? qsTr("No longer listed, in Favorites") : qsTr("%1, in Favorites").arg(kindWords[f.type] || kindWords.mod),
+                icon: f.icon === "" ? "star" : "", image: f.icon, keys: "", verb: verbOpen, altVerb: qsTr("Show in Favorites"),
+                run: () => {
+                    const hit = Favorites.hitFor(f.key)
+                    commander.navigate("discover", hit ? { projectId: hit.id } : { type: "favorites", query: f.title })
+                },
+                alt: () => commander.navigate("discover", { type: "favorites", query: f.title })
+            }))
+            add(6, qsTr("Favorites"), 5, favs)
         }
 
         const pageRows = []

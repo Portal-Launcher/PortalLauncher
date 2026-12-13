@@ -35,8 +35,8 @@ Item {
         objectName: "discoverSearch"
         x: title.x + title.width + 22
         y: 22
-        width: sourceSwitch.x - x - 14
-        placeholderText: host.context !== null ? qsTr("Search %1 for %2").arg(host.typeLabel.toLowerCase()).arg(host.context.name) : qsTr("Search %1").arg(host.typeLabel.toLowerCase())
+        width: (sourceSwitch.visible ? sourceSwitch.x : header.width - host.gutter) - x - 14
+        placeholderText: host.favorites ? qsTr("Search Favorites") : host.context !== null ? qsTr("Search %1 for %2").arg(host.typeLabel.toLowerCase()).arg(host.context.name) : qsTr("Search %1").arg(host.typeLabel.toLowerCase())
         busy: host.busy
         onTextChanged: host.searchChanged(text)
         onAccepted: host.searchAccepted()
@@ -46,6 +46,8 @@ Item {
     Segmented {
         id: sourceSwitch
         objectName: "discoverSource"
+        // Favorites keeps both sites in one record; there is nothing to choose between.
+        visible: !host.favorites
         anchors.right: parent.right
         anchors.rightMargin: host.gutter
         y: 27
@@ -79,7 +81,7 @@ Item {
     Button {
         id: filtersButton
         objectName: "discoverFiltersButton"
-        visible: !host.wide
+        visible: !host.wide && !host.favorites
         anchors.right: parent.right
         anchors.rightMargin: host.gutter
         y: 78

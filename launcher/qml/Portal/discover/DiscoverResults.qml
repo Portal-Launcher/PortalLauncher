@@ -183,6 +183,8 @@ Item {
                 go(0)
             } else if (event.key === Qt.Key_End) {
                 go(count - 1)
+            } else if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && currentIndex >= 0) {
+                Favorites.toggle(area.hitAt(currentIndex))
             } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && currentIndex >= 0) {
                 const hit = area.hitAt(currentIndex)
                 if (event.modifiers & Qt.ControlModifier)
