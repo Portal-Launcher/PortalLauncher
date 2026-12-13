@@ -9,6 +9,7 @@ Dialog {
 
     property var instance: null
     property var before: ({})
+    readonly property bool ownCover: instance !== null && instance.coverChosen === true
 
     title: qsTr("Name, icon and cover")
     width: Math.min(720, parent.width - 48)
@@ -46,13 +47,24 @@ Dialog {
                 instance: dialog.instance
                 enabled: false
             }
+            // The group sits under the card it files, where the column had room going spare.
+            Item {
+                width: 1
+                height: 4
+            }
             Label {
+                text: qsTr("Group")
+                role: "caption"
+                color: Theme.textMuted
+            }
+            Select {
+                id: groupSelect
                 width: parent.width
-                text: qsTr("This is how it looks in your library.")
-                role: "small"
-                color: Theme.textDim
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
+                model: [qsTr("No group")].concat(Library.groups.filter(g => g.name.length > 0).map(g => g.title))
+                onActivated: index => {
+                    const groups = Library.groups.filter(g => g.name.length > 0)
+                    Library.setGroup(dialog.instance, index > 0 ? groups[index - 1].name : "")
+                }
             }
         }
 
@@ -139,30 +151,30 @@ Dialog {
                         }
                     }
                 }
-                Button {
-                    size: "sm"
-                    variant: "ghost"
-                    text: qsTr("Use pack artwork or latest gameplay screenshot")
-                    onClicked: Library.setCover(dialog.instance, "")
-                }
-            }
+                // Which cover it has now, and the way back to the one Portal picks.
+                Row {
+                    width: parent.width
+                    spacing: 8
 
-            Column {
-                width: parent.width
-                spacing: 6
-
-                Label {
-                    text: qsTr("Group")
-                    role: "caption"
-                    color: Theme.textMuted
-                }
-                Select {
-                    id: groupSelect
-                    width: 220
-                    model: [qsTr("No group")].concat(Library.groups.filter(g => g.name.length > 0).map(g => g.title))
-                    onActivated: index => {
-                        const groups = Library.groups.filter(g => g.name.length > 0)
-                        Library.setGroup(dialog.instance, index > 0 ? groups[index - 1].name : "")
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - (automatic.visible ? automatic.width + 8 : 0)
+                        text: dialog.ownCover ? qsTr("Your own picture.") : qsTr("Picked for you: the pack's artwork, or your latest screenshot.")
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Button {
+                        id: automatic
+                        visible: dialog.ownCover
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        iconName: "rotate-ccw"
+                        text: qsTr("Restore")
+                        tip: qsTr("Go back to the pack's artwork, or your latest screenshot")
+                        onClicked: Library.setCover(dialog.instance, "")
                     }
                 }
             }
