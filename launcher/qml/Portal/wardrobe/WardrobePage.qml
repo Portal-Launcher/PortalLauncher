@@ -925,7 +925,8 @@ Item {
                     }
                     Button {
                         objectName: "newOutfitButton"
-                        visible: page.tab === "outfits"
+                        // With no outfits the place of the first one has this button in it; once is enough.
+                        visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
                         enabled: page.skin !== null
                         iconName: "bookmark-plus"
                         text: qsTr("Save this look")
