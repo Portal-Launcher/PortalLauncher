@@ -77,45 +77,19 @@ SetupStep {
 
                     Label {
                         width: parent.width
-                        text: step.phase === "opening" ? qsTr("Asking Microsoft for a code") : qsTr("What happens when you sign in")
+                        text: step.phase === "opening" ? qsTr("Asking Microsoft for a code") : qsTr("A short code, typed into Microsoft's page")
                         role: "heading"
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
-                    Column {
+                    // Said as it happens, in one go: three icon bullets for three steps read as a brochure.
+                    Label {
                         width: parent.width
-                        spacing: 11
-
-                        Repeater {
-                            model: [
-                                { icon: "external-link", text: qsTr("Your browser opens Microsoft's sign-in page.") },
-                                { icon: "copy", text: qsTr("You enter a short code that Portal shows you here.") },
-                                { icon: "check", text: qsTr("Portal picks up your player name and skin, and you are in.") }
-                            ]
-
-                            Item {
-                                id: beat
-                                required property var modelData
-                                width: parent.width
-                                height: beatText.height
-
-                                Icon {
-                                    y: Math.round((beatText.font.pixelSize * 1.3 - height) / 2)
-                                    name: beat.modelData.icon
-                                    size: 15
-                                    color: Theme.textDim
-                                }
-                                Label {
-                                    id: beatText
-                                    x: 27
-                                    width: parent.width - 27
-                                    text: beat.modelData.text
-                                    color: Theme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideNone
-                                }
-                            }
-                        }
+                        text: qsTr("Your browser opens the page and the code shows here, ready to copy. Once it is in, your player name and skin come across and this card says who you are.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
                     }
                 }
                 Row {
@@ -322,35 +296,30 @@ SetupStep {
                 Item {
                     id: failTop
                     width: parent.width
-                    height: Math.max(failTile.height, failColumn.height)
+                    height: failColumn.height
 
-                    Rectangle {
-                        id: failTile
-                        width: 44
-                        height: 44
-                        radius: 12
-                        color: Theme.alpha(Theme.danger, 0.14)
-
-                        Icon {
-                            anchors.centerIn: parent
-                            name: "circle-alert"
-                            size: 20
-                            color: Theme.danger
-                        }
-                    }
                     Column {
                         id: failColumn
-                        anchors.left: failTile.right
-                        anchors.leftMargin: 16
-                        anchors.right: parent.right
+                        width: parent.width
                         spacing: 5
 
-                        Label {
+                        Row {
                             width: parent.width
-                            text: qsTr("Sign-in did not finish")
-                            role: "heading"
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
+                            spacing: 9
+
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "circle-alert"
+                                size: 18
+                                color: Theme.danger
+                            }
+                            Label {
+                                width: parent.width - 27
+                                text: qsTr("Sign-in did not finish")
+                                role: "heading"
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
                         }
                         Label {
                             width: parent.width
