@@ -107,6 +107,7 @@ Item {
 
     // Where it comes from, top left.
     Rectangle {
+        id: originPlate
         x: 12
         y: 12
         width: origin.width + 16
@@ -124,23 +125,25 @@ Item {
             labelColor: feature.ink
         }
     }
-    // Starred, top right on its own plate, so it reads on any picture.
+    // Starred, beside where it comes from on a plate of its own, so it reads on any picture and
+    // never sits on the icon that stands in for a missing one.
     Rectangle {
         id: starPlate
         visible: favStar.on || feature.hot
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        y: 10
-        width: 28
-        height: 28
-        radius: 7
+        x: originPlate.x + originPlate.width + 6
+        y: 12
+        width: 24
+        height: 24
+        radius: 6
         color: Theme.alpha(Theme.obsidian, 0.78)
 
         FavoriteStar {
             id: favStar
             objectName: "coverStar"
             anchors.centerIn: parent
-            glyphSize: 15
+            width: 24
+            height: 24
+            glyphSize: 14
             onArt: true
             hit: feature.hit
         }
@@ -148,8 +151,8 @@ Item {
     // Already in the library, top right.
     Rectangle {
         visible: card.kind === "installed" || card.kind === "update"
-        anchors.right: starPlate.visible ? starPlate.left : parent.right
-        anchors.rightMargin: starPlate.visible ? 6 : 12
+        anchors.right: parent.right
+        anchors.rightMargin: 12
         y: 12
         width: owned.implicitWidth + 16
         height: 24

@@ -30,7 +30,7 @@ Item {
     }
 
     readonly property bool hot: hover.hovered || current
-    readonly property var hit: Favorites.revision >= 0 && !gone ? Favorites.hitFor(key) : null
+    readonly property var hit: Favorites.revision >= 0 && !gone ? (Favorites.hitFor(key) || null) : null
     readonly property var status: Favorites.revision >= 0 && Discover.revision >= 0 ? Favorites.statusFor(key, host.contextId) : ({ state: "" })
     readonly property var places: host.contextId === "" && type !== "modpack" && Discover.revision >= 0 && !gone ? Favorites.installedIn(key) : []
     readonly property bool faded: gone || status.state === "incompatible"
@@ -131,7 +131,7 @@ Item {
         y: 33
         width: row.textWidth
         // Found by the name it had before the site renamed it: that name is what was typed.
-        text: row.former !== "" ? qsTr("Was called %1").arg(row.former) : row.summary !== "" ? row.summary : row.known ? "" : qsTr("Starred from a file; its page has not been read yet")
+        text: row.former !== "" ? qsTr("Was called %1").arg(row.former) : row.summary !== "" ? row.summary : row.known ? "" : row.gone ? qsTr("Starred from a file; the site took it down before it was read") : qsTr("Starred from a file; its page has not been read yet")
         role: "small"
         color: Theme.textMuted
     }

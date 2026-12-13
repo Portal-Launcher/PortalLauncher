@@ -602,9 +602,15 @@ def favorites(fixture):
                               "description": f"{name}, made by {author}.", "downloads": rng.randint(40_000, 9_000_000),
                               "loaders": list(loaders), "game_versions": list(mc), "versions": []}
         add_version(key, slug + "-cf", "2.0.0", loaders, mc, "release", "mod", name)
-    data.save()
-
     by_slug = {p["slug"]: k for k, p in data.projects.items() if p["source"] == "modrinth"}
+    # The Cobblemon pack lists what it is built on, the way Modrinth packs do, so its Contents tab has rows to star.
+    pack = by_slug.get("cobblemon-fabric")
+    if pack:
+        inside = [by_slug[s] for s in ("sodium", "lithium", "iris", "modmenu", "entityculling", "ferrite-core", "dynamic-fps", "appleskin",
+                                        "jade", "xaeros-minimap", "reeses-sodium-options", "not-enough-animations-fav") if s in by_slug]
+        for vid in data.projects[pack]["versions"]:
+            data.versions[vid]["dependencies"] = [{"project_id": k, "version_id": None, "dependency_type": "embedded"} for k in inside]
+    data.save()
 
     def entry(key, added_days, lists=(), **over):
         p = data.projects[key]

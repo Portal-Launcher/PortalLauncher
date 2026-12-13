@@ -935,7 +935,7 @@ FocusScope {
                 objectName: "addFavorites"
                 visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
                 iconName: "star"
-                text: tab.width > 900 ? qsTr("Add favorites") : ""
+                text: tab.width > 1120 ? qsTr("Add favorites") : ""
                 tip: qsTr("Add favorites to this instance in one go")
                 onClicked: tab.addFavorites()
             }
