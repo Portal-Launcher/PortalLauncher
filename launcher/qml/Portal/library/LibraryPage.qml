@@ -365,6 +365,7 @@ Item {
         onPersonalizeRequested: instance => personalize.show(instance)
         onNewGroupRequested: instance => {
             groupDialog.pending = instance
+            groupDialog.joining = [instance]
             groupDialog.create()
         }
         onRemoveManyRequested: instances => page.removeMany(instances)
@@ -453,6 +454,16 @@ Item {
 
     function labEditGroup(index) {
         groupDialog.edit(Library.groups[index])
+    }
+
+    // What the bulk bar's buttons do with the cards picked now: "newGroup", "delete", or "pin" on or off.
+    function labBulk(what, on) {
+        if (what === "newGroup")
+            bulk.newGroupRequested(lib.selectedItems())
+        else if (what === "delete")
+            bulk.removeRequested(lib.selectedItems())
+        else if (what === "pin")
+            Library.setPinnedMany(lib.selectedItems(), on !== false)
     }
 
     function create(how) {
@@ -841,6 +852,8 @@ Item {
                         instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
                         beside: { cardItem.token; return [lib.cardAt(cardItem.index, index - 1), lib.cardAt(cardItem.index - 1, index)] }
                         selected: instance !== null && page.selected === instance
+                        // Sorted by hours, size or age, each card says its own on the cover.
+                        fact: lib.sort === "playtime" || lib.sort === "size" || lib.sort === "created" ? lib.sort : ""
                         picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
                         picking: page.picking
                         dragging: page.dragKind === "cards" && page.dragged.indexOf(instance) >= 0
@@ -1408,6 +1421,7 @@ Item {
         view: lib
         onNewGroupRequested: instances => {
             groupDialog.pending = instances
+            groupDialog.joining = instances
             groupDialog.create()
         }
         onRemoveRequested: instances => page.removeMany(instances)

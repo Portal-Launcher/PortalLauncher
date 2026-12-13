@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 // One instance in the library grid: cover art on top, identity underneath.
 // A resting card is as few items as possible; the status pills,
@@ -52,8 +53,24 @@ Item {
     readonly property real coverHeight: Math.round(width * 9 / 16)
     readonly property bool active: instance !== null && (instance.running || instance.launching)
     readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned || instance.needsAttention)
-    // Fixed place on every card, lower left of the cover: when it was last played,
-    // or what the launch is doing while one is under way.
+    // A fact the grid is put in order by, when that is not just when it was last played: "playtime",
+    // "size" or "created". Sorted the usual way the order says how recent each is, and the banner,
+    // the list view and Home's hero give the time; a time tag on every cover said it again 151 times.
+    property string fact: ""
+    readonly property string factText: {
+        const it = instance
+        if (it === null)
+            return ""
+        switch (fact) {
+        // The unplayed ones are the end of the list, and say nothing rather than the same thing each.
+        case "playtime": return it.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(it.playtime)) : ""
+        case "size": return it.size >= 0 ? InstanceWords.bytes(it.size) : ""
+        case "created": return it.created > 0 ? qsTr("Made %1").arg(Format.ago(it.created).toLowerCase()) : ""
+        }
+        return ""
+    }
+    // On the cover, lower left: what a launch is doing or that it failed, and otherwise the fact
+    // the grid is sorted by, if any.
     readonly property string stampText: {
         if (instance === null)
             return ""
@@ -61,10 +78,10 @@ Item {
             return instance.stage
         if (launch.phase === "failed" || launch.phase === "cancelled")
             return launch.word
-        return instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("New")
+        return factText
     }
     // Where the stamp ends, for a page that puts something else beside it.
-    readonly property real stampEnd: stamp.x + stamp.width
+    readonly property real stampEnd: stamp.visible ? stamp.x + stamp.width : stamp.x - 8
 
     implicitHeight: coverHeight + 64
     visible: instance !== null
@@ -204,11 +221,13 @@ Item {
                 tone: Theme.positive
                 pulsing: true
             }
+            // The arrow says what the number counts, as on any update badge.
             StatusPill {
                 visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
-                text: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+                text: card.instance ? Number(card.instance.updateCount).toLocaleString(Qt.locale(), "f", 0) : ""
                 tone: Theme.onArt
                 iconName: "arrow-up"
+                Accessible.name: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
             }
             StatusPill {
                 visible: card.instance !== null && card.instance.shareRole !== ""
@@ -258,7 +277,7 @@ Item {
         }
     }
 
-    // Last played, or the launch stage, on the art
+    // The launch stage, or the sort's fact, on the art, said in plain case like the words under it.
     Rectangle {
         id: stamp
         x: 10
@@ -267,7 +286,7 @@ Item {
         height: 22
         radius: 6
         color: Theme.artTag
-        visible: card.instance !== null
+        visible: card.instance !== null && card.stampText.length > 0
 
         Label {
             id: stampLabel
@@ -275,7 +294,7 @@ Item {
             width: parent.width - 16
             anchors.verticalCenter: parent.verticalCenter
             text: card.stampText
-            role: "meta"
+            role: "caption"
             color: card.launch.phase === "failed" ? Theme.danger : Theme.onArt
         }
     }
@@ -348,6 +367,7 @@ Item {
     }
 
     Row {
+        id: versionRow
         x: 62
         y: card.coverHeight + 36
         spacing: 8
@@ -363,7 +383,6 @@ Item {
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
         }
     }
-
     Loader {
         active: card.focusRing && card.selected
         anchors.fill: body
