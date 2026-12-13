@@ -110,7 +110,7 @@ Dialog {
             const p = dialog.plan
             if (!p.total)
                 return dialog.listId !== "" ? qsTr("Nothing in this list yet.") : qsTr("Nothing in Favorites yet.")
-            const parts = [qsTr("%1 of %2 fit %3.").arg(dialog.fitting).arg(p.total).arg(dialog.where)]
+            const parts = [qsTr("%1 of %2 fit.").arg(dialog.fitting).arg(p.total)]
             const also = []
             if (p.there.length > 0)
                 also.push(p.there.length === 1 ? qsTr("1 is already there") : qsTr("%1 are already there").arg(p.there.length))
@@ -192,7 +192,7 @@ Dialog {
 
     Section {
         visible: (dialog.plan.wontFit || []).length > 0
-        text: qsTr("Doesn't fit %1").arg(dialog.where)
+        text: qsTr("Don't fit")
     }
     ListView {
         id: misfits
@@ -277,7 +277,7 @@ Dialog {
             iconName: "plus"
             enabled: dialog.adding.length > 0
             width: Math.min(implicitWidth, 320)
-            text: dialog.adding.length === 1 ? qsTr("Add 1 to %1").arg(dialog.where) : qsTr("Add %1 to %2").arg(dialog.adding.length).arg(dialog.where)
+            text: qsTr("Add %1").arg(dialog.adding.length)
             onClicked: dialog.go()
         }
     ]
