@@ -199,6 +199,14 @@ class Discover : public QObject, public Discovery::Prompts {
     // The one for a window, made when first needed, by the page or by anything else.
     static Discover* ensure(Library* library, App* app, QObject* window);
 
+    // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
+    // session, without writing over what Discover knows; whether an instance has a mod that loads
+    // shader packs; whether its files have been read; and many projects into one instance as one job.
+    void know(const QVariantMap& hit);
+    bool loadsShaders(const QString& instanceId);
+    bool contentReady(const QString& instanceId);
+    QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon);
+
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
     bool updateExisting(const QString& versionText) override;
     bool takeNewName(const QString& oldName, const QString& newName) override;

@@ -15,7 +15,7 @@
 #
 # POST /_control takes a JSON object that changes how it answers until the next
 # one: { "throttle": 429 count, "throttleFiles": 429 count for downloads, "down": true, "slow": bytes per second,
-#        "badHash": [file names], "gone": [version ids], "status": { name: code } }
+#        "badHash": [file names], "gone": [version ids], "goneProjects": [project keys], "status": { name: code } }
 
 import argparse
 import hashlib
@@ -533,6 +533,131 @@ def make(fixture, big=0, long_names=False):
 
 
 # ---------------------------------------------------------------------------
+# Favorites: more projects with the names people really star, and a favorites file that holds
+# them, a CurseForge twin, one starred while offline, one renamed and one the sites took down.
+
+FAV_MR = [
+    # name, slug, author, type, loaders, game versions, channel of the only build
+    ("YUNG's Better Nether Fortresses (NeoForge)", "yungs-better-nether-fortresses", "YUNGNICKYOUNG", "mod", ("neoforge",), ("1.21.1",), "release"),
+    ("Distant Horizons: A Level of Detail mod", "distanthorizons-fav", "jeseibel", "mod", ("fabric", "neoforge"), ("1.21.1", "1.20.1"), "release"),
+    ("Sodium Extra", "sodium-extra", "FlashyReese", "mod", ("fabric",), ("1.21.1",), "beta"),
+    ("Reese's Sodium Options", "reeses-sodium-options", "FlashyReese", "mod", ("fabric",), ("1.21.1",), "release"),
+    ("Create Fabric (Unofficial Port, Refabricated)", "create-fabric-refabricated", "Fabricators of Create", "mod", ("fabric",), ("1.20.1",), "release"),
+    ("Not Enough Animations", "not-enough-animations-fav", "tr7zw", "mod", ("fabric", "forge", "neoforge"), ("1.21.1",), "release"),
+    ("Better Leaves", "better-leaves", "Motschen", "resourcepack", (), ("1.21.1", "1.20.1"), "release"),
+    ("Photon Shader", "photon-shader", "SixthSurge", "shader", ("iris",), ("1.21.1",), "release"),
+    ("Terralith Data Pack (World Generation Overhaul)", "terralith", "Stardust Labs", "datapack", (), ("1.21.1",), "release"),
+    ("Cobblemon Official Modpack [Fabric]", "cobblemon-fabric", "Cobblemon", "modpack", ("fabric",), ("1.21.1",), "release"),
+]
+# The same mods on CurseForge: two are the same project (same slug, same author), one only shares a name.
+FAV_CF = [
+    (910001, "Sodium Extra", "sodium-extra", "FlashyReese", ("fabric",), ("1.21.1",)),
+    (910002, "Better Leaves", "better-leaves-remastered", "Saltin", ("forge",), ("1.20.1",)),
+    (910003, "Waystones Teleport Plus", "waystones-teleport-plus", "SomebodyElse", ("forge",), ("1.20.1",)),
+]
+
+
+def favorites(fixture):
+    root = os.path.join(fixture, "standin")
+    with open(os.path.join(root, "standin.json"), encoding="utf-8") as f:
+        raw = json.load(f)
+    data = Data(root)
+    data.projects, data.versions, data.files = raw["projects"], raw["versions"], raw["files"]
+    now = int(time.time())
+    rng = random.Random(11)
+
+    def add_version(key, pid_for_files, number, loaders, mc, channel, kind, name):
+        vid = rid(f"version:{key}:{number}") if not key.startswith("cf:") else str(5_900_000 + len(data.versions))
+        if kind in ("mod",):
+            payload = mod_jar(pid_for_files, name, number, "author", 30000, loader=(loaders[0] if loaders else "fabric"), seed=3)
+            file_name = f"{pid_for_files}-{number}.jar"
+        else:
+            payload = pack_zip(name, kind, 3)
+            file_name = f"{pid_for_files}-{number}.zip"
+        info = data.add_file(file_name, payload)
+        data.versions[vid] = {
+            "id": vid, "project_id": key, "version_number": number, "name": number, "version_type": channel,
+            "date_published": iso(now - rng.randint(2, 90) * DAY), "status": "listed", "changelog": "",
+            "loaders": list(loaders) or (["minecraft"] if kind != "datapack" else ["datapack"]), "game_versions": list(mc),
+            "dependencies": [], "file": {"name": file_name, **info},
+        }
+        data.projects[key]["versions"].append(vid)
+
+    for name, slug, author, ptype, loaders, mc, channel in FAV_MR:
+        pid = rid("project:" + slug)
+        if pid in data.projects:
+            continue
+        data.projects[pid] = {
+            "source": "modrinth", "id": pid, "slug": slug, "title": name, "author": author, "type": ptype,
+            "description": f"{name}, made by {author}.", "downloads": rng.randint(40_000, 60_000_000), "follows": rng.randint(100, 40_000),
+            "loaders": list(loaders), "game_versions": list(mc), "categories": ["utility"], "versions": [],
+            "published": iso(now - rng.randint(300, 1500) * DAY), "updated": iso(now - rng.randint(1, 60) * DAY),
+        }
+        add_version(pid, slug, "1.4.2", loaders, mc, channel, ptype, name)
+    for mid, name, slug, author, loaders, mc in FAV_CF:
+        key = f"cf:{mid}"
+        if key in data.projects:
+            continue
+        data.projects[key] = {"source": "curseforge", "id": mid, "slug": slug, "title": name, "author": author, "type": "mod",
+                              "description": f"{name}, made by {author}.", "downloads": rng.randint(40_000, 9_000_000),
+                              "loaders": list(loaders), "game_versions": list(mc), "versions": []}
+        add_version(key, slug + "-cf", "2.0.0", loaders, mc, "release", "mod", name)
+    data.save()
+
+    by_slug = {p["slug"]: k for k, p in data.projects.items() if p["source"] == "modrinth"}
+
+    def entry(key, added_days, lists=(), **over):
+        p = data.projects[key]
+        e = {"id": key, "title": p["title"], "author": p["author"], "summary": p["description"], "type": p["type"],
+             "slug": p["slug"], "gameVersions": p["game_versions"], "loaders": p["loaders"] if p["type"] in ("mod", "modpack", "shader") else [],
+             "added": (now - added_days * DAY) * 1000, "checked": (now - added_days * DAY) * 1000, "lists": list(lists)}
+        e.update(over)
+        return e
+
+    every, totry = "l-every", "l-totry"
+    picks = [
+        ("sodium", 1, (every,)), ("iris", 1, (every,)), ("lithium", 2, (every,)), ("modmenu", 2, (every,)),
+        ("entityculling", 3, (every,)), ("ferrite-core", 3, (every,)), ("dynamic-fps", 4, (every,)), ("appleskin", 4, (every,)),
+        ("mouse-tweaks", 5, (every,)), ("xaeros-minimap", 5, (every,)), ("jade", 6, (every,)), ("continuity", 6, (every,)),
+        ("yungs-better-nether-fortresses", 7, (totry,)), ("distanthorizons-fav", 8, (totry,)), ("sodium-extra", 9, (every, totry)),
+        ("reeses-sodium-options", 9, ()), ("create-fabric-refabricated", 10, (totry,)), ("not-enough-animations-fav", 11, ()),
+        ("better-leaves", 12, ()), ("photon-shader", 13, (totry,)), ("complementary-reimagined", 13, ()), ("fresh-animations", 14, ()),
+        ("faithful-32x", 15, ()), ("terralith", 16, (totry,)), ("cobblemon-fabric", 17, (totry,)), ("fabulously-optimized", 18, ()),
+        ("entitytexturefeatures", 19, ()), ("embeddiumplus", 20, ()), ("fancymenu", 21, ()),
+    ]
+    favs = []
+    for slug, days, lists in picks:
+        key = by_slug.get(slug)
+        if key:
+            favs.append(entry(key, days, lists))
+    for key, days in (("cf:238222", 22), ("cf:328085", 23), ("cf:900000", 24), ("cf:910003", 25)):
+        if key in data.projects:
+            favs.append(entry(key, days))
+    # Sodium Extra is on both sites: the same slug and the same author, so it is one favorite.
+    for f in favs:
+        if f.get("slug") == "sodium-extra":
+            f["twin"] = "cf:910001"
+    # Starred from a Content tab while offline: only what the file said.
+    favs.append({"id": rid("project:clear-skies"), "title": "Clear Skies", "author": "grondag", "summary": "", "type": "mod",
+                 "gameVersions": [], "loaders": [], "added": (now - 26 * DAY) * 1000, "lists": [totry]})
+    # Taken down from Modrinth since it was starred: what was saved stays.
+    favs.append({"id": rid("project:better-clouds-gone"), "title": "Better Clouds", "author": "Qendolin",
+                 "summary": "Beautiful clouds in touching distance.", "type": "mod", "slug": "better-clouds",
+                 "gameVersions": ["1.21.1", "1.20.1"], "loaders": ["fabric"], "added": (now - 40 * DAY) * 1000,
+                 "checked": (now - 40 * DAY) * 1000, "lists": []})
+    # Renamed on the site since: the saved name is the old one until the sites are asked.
+    for f in favs:
+        if f.get("slug") == "fancymenu":
+            f["title"] = "FancyMenu [Forge]"
+            f["checked"] = 0
+    lists = [{"id": every, "name": "Every instance", "created": (now - 30 * DAY) * 1000},
+             {"id": totry, "name": "To try", "created": (now - 20 * DAY) * 1000}]
+    with open(os.path.join(fixture, "portal-favorites.json"), "w", encoding="utf-8") as f:
+        json.dump({"version": 1, "lists": lists, "favorites": favs}, f, indent=1)
+    print(f"favorites: {len(favs)} in {fixture}, stand-in now {len(data.projects)} projects")
+
+
+# ---------------------------------------------------------------------------
 # Serving
 
 
@@ -621,6 +746,11 @@ def cf_mod(base, state, key, p):
         "dateCreated": "2021-01-01T00:00:00Z", "dateModified": files[0]["date_published"], "dateReleased": files[0]["date_published"],
         "allowModDistribution": not any(v.get("blocked") for v in files), "gamePopularityRank": 10, "isAvailable": True, "thumbsUpCount": 0,
     }
+
+
+def c_gone(state):
+    """Projects a test says were taken down from their site."""
+    return set(state.control.get("goneProjects", []))
 
 
 def channel_rank(name):
@@ -751,7 +881,7 @@ class Handler(BaseHTTPRequestHandler):
             out = []
             for mid in body.get("modIds", []):
                 key = f"cf:{mid}"
-                if key in s.projects:
+                if key in s.projects and key not in c_gone(s):
                     out.append(cf_mod(base, s, key, s.projects[key]))
             return self.reply(200, {"data": out})
         if path == "/curseforge/v1/mods/files":
@@ -817,7 +947,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/project/"):
             rest = path[len("/project/"):].split("/")
             key = rest[0] if rest[0] in s.projects else s.by_slug.get(rest[0])
-            if not key or s.projects[key]["source"] != "modrinth":
+            if not key or s.projects[key]["source"] != "modrinth" or key in c_gone(s):
                 return self.reply(404, {"error": "not_found"})
             p = s.projects[key]
             if len(rest) > 1 and rest[1] == "version":
@@ -829,7 +959,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, mr_project(base, key, p))
         if path == "/projects":
             ids = json.loads(query.get("ids", ["[]"])[0])
-            return self.reply(200, [mr_project(base, i, s.projects[i]) for i in ids if i in s.projects])
+            return self.reply(200, [mr_project(base, i, s.projects[i]) for i in ids if i in s.projects and i not in c_gone(s)])
         if path == "/search":
             return self.search(query)
         if path.startswith("/tag/"):
@@ -859,7 +989,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"data": [], "pagination": {"index": 0, "pageSize": 0, "resultCount": 0, "totalCount": 0}})
         if len(parts) >= 2 and parts[0] == "mods":
             key = f"cf:{parts[1]}"
-            if key not in s.projects:
+            if key not in s.projects or key in c_gone(s):
                 return self.reply(404, {"error": "not found"})
             p = s.projects[key]
             if len(parts) == 2:
@@ -891,7 +1021,7 @@ def serve(fixture, port):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["make", "serve"])
+    parser.add_argument("what", choices=["make", "serve", "favorites"])
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--big", type=int, default=0, help="add an instance with this many mods, fifty of them with an update")
@@ -902,6 +1032,8 @@ def main():
         sys.exit(f"{fixture} was not made by make-fixture.ps1")
     if args.what == "make":
         make(fixture, args.big, args.long)
+    elif args.what == "favorites":
+        favorites(fixture)
     else:
         serve(fixture, args.port)
 

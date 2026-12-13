@@ -1733,6 +1733,18 @@ set(LAUNCHER_SOURCES
     ui/shell/InstanceLogUpload.h
 )
 
+# Favorites: projects starred for the whole launcher, their lists, and adding them to an instance in one go.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    favorites/FavoritePlan.cpp
+    favorites/FavoritePlan.h
+    favorites/FavoriteStore.cpp
+    favorites/FavoriteStore.h
+    ui/shell/FavoritesBackend.cpp
+    ui/shell/FavoritesBackend.h
+    ui/shell/FavoritesDiscover.cpp
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h
