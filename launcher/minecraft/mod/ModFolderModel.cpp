@@ -59,24 +59,23 @@
 #include "modplatform/ModIndex.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
-ModFolderModel::ModFolderModel(const QDir& dir, BaseInstance* instance, bool isIndexed, bool createDir, QObject* parent)
+ModFolderModel::ModFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent)
     : ResourceFolderModel(QDir(dir), instance, isIndexed, createDir, parent)
 {
-    m_columnNames = QStringList({ "Enable", "Image", "Name", "Version", "Last Modified", "Provider", "Size", "Side", "Loaders",
-                                  "Minecraft Versions", "Release Type", "Requires", "Required By", "Group", "File Name" });
+    m_columnNames = QStringList({ "Enable", "Name", "Version", "Last Modified", "Provider", "Size", "Side", "Loaders", "Minecraft Versions",
+                                  "Release Type", "Requires", "Required By", "File Name", "Group" });
     m_columnNamesTranslated =
-        QStringList({ tr("Enable"), tr("Image"), tr("Name"), tr("Version"), tr("Last Modified"), tr("Provider"), tr("Size"), tr("Side"),
-                      tr("Loaders"), tr("Minecraft Versions"), tr("Release Type"), tr("Requires"), tr("Required By"), tr("Group"),
-                      tr("File Name") });
+        QStringList({ "", tr("Name"), tr("Version"), tr("Last Modified"), tr("Provider"), tr("Size"), tr("Side"), tr("Loaders"),
+                      tr("Minecraft Versions"), tr("Release Type"), tr("Requires"), tr("Required By"), tr("File Name"), tr("Group") });
     // the Group column sorts by group in ModProxyModel; the key here is a placeholder
-    m_columnSortKeys = { SortType::Enabled,     SortType::Name,     SortType::Name,       SortType::Version, SortType::Date,
-                         SortType::Provider,    SortType::Size,     SortType::Side,       SortType::Loaders, SortType::McVersions,
-                         SortType::ReleaseType, SortType::Requires, SortType::RequiredBy, SortType::Name,    SortType::Filename };
-    m_columnResizeModes = { QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Stretch,     QHeaderView::Interactive,
-                            QHeaderView::ResizeToContents, QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
+    m_columnSortKeys = { SortType::Enabled,  SortType::Name,       SortType::Version,  SortType::Date,       SortType::Provider,
+                         SortType::Size,     SortType::Side,       SortType::Loaders,  SortType::McVersions, SortType::ReleaseType,
+                         SortType::Requires, SortType::RequiredBy, SortType::Filename, SortType::Name };
+    m_columnResizeModes = { QHeaderView::Fixed,       QHeaderView::Stretch,     QHeaderView::Interactive, QHeaderView::Interactive,
                             QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
-                            QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive };
-    m_columnsHideable = { false, true, false, true, true, true, true, true, true, true, true, true, true, true, true };
+                            QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
+                            QHeaderView::Interactive, QHeaderView::Interactive };
+    m_columnsHideable = { false, false, true, true, true, true, true, true, true, true, true, true, true, true };
 
     m_dir.setFilter(QDir::Readable | QDir::NoDotAndDotDot | QDir::Files);
     if (instance) {
@@ -195,28 +194,17 @@ QVariant ModFolderModel::data(const QModelIndex& index, int role) const
                     break;
             }
             break;
-        case Qt::DecorationRole: {
-            if (column == ImageColumn) {
-                return at(row).icon({ 32, 32 }, Qt::KeepAspectRatio);
-            }
-            break;
-        }
-        case Qt::SizeHintRole:
-            if (column == ImageColumn) {
-                return QSize(32, 32);
-            }
-            break;
         case Qt::ToolTipRole:
             switch (column) {
                 case RequiredByColumn: {
-                    const auto list = requiredByList(at(row).mod_id());
+                    const auto list = requiredByList(at(row).modId());
                     if (!list.isEmpty()) {
                         return list.join(QLatin1Char('\n'));
                     }
                     break;
                 }
                 case RequiresColumn: {
-                    const auto list = requiresList(at(row).mod_id());
+                    const auto list = requiresList(at(row).modId());
                     if (!list.isEmpty()) {
                         return list.join(QLatin1Char('\n'));
                     }
@@ -226,6 +214,11 @@ QVariant ModFolderModel::data(const QModelIndex& index, int role) const
                     break;
             }
             break;
+        case Qt::CheckStateRole:
+            if (column == ActiveColumn) {
+                return at(row).enabled() ? Qt::Checked : Qt::Unchecked;
+            }
+            return {};
         default:
             break;
     }
@@ -238,6 +231,9 @@ QVariant ModFolderModel::data(const QModelIndex& index, int role) const
             break;
         case NameColumn:
             mappedIndex = index.siblingAtColumn(ResourceFolderModel::NameColumn);
+            break;
+        case VersionColumn:
+            mappedIndex = index.siblingAtColumn(ResourceFolderModel::VersionColumn);
             break;
         case DateColumn:
             mappedIndex = index.siblingAtColumn(ResourceFolderModel::DateColumn);
@@ -262,6 +258,47 @@ QVariant ModFolderModel::data(const QModelIndex& index, int role) const
     return {};
 }
 
+namespace {
+QIcon fallbackIcon(ModPlatform::ModLoaderType type)
+{
+    switch (type) {
+        default:
+            return QIcon::fromTheme("loadermods");
+        case ModPlatform::ModLoaderType::NeoForge:
+            return QIcon::fromTheme("neoforged");
+        case ModPlatform::ModLoaderType::Forge:
+            return QIcon::fromTheme("forge");
+        case ModPlatform::ModLoaderType::LiteLoader:
+            return QIcon::fromTheme("liteloader");
+        case ModPlatform::ModLoaderType::Fabric:
+            return QIcon::fromTheme("fabricmc");
+        case ModPlatform::ModLoaderType::Quilt:
+            return QIcon::fromTheme("quiltmc");
+    }
+}
+};  // namespace
+
+QList<MultiDecorationItemDelegate::Icon> ModFolderModel::icons(int row) const
+{
+    auto result = ResourceFolderModel::icons(row);
+    static const QSize s_iconSize = { 32, 32 };
+
+    if (m_showImages) {
+        const auto& mod = at(row);
+
+        QIcon icon;
+        if (const auto pixmap = mod.icon(s_iconSize, Qt::KeepAspectRatio); pixmap.isNull()) {
+            icon = fallbackIcon(mod.details().loader);
+        } else {
+            icon = pixmap;
+        }
+
+        result.prepend({ .icon = icon, .size = s_iconSize });
+    }
+
+    return result;
+}
+
 QVariant ModFolderModel::headerData(int section, [[maybe_unused]] Qt::Orientation orientation, int role) const
 {
     switch (role) {
@@ -272,7 +309,6 @@ QVariant ModFolderModel::headerData(int section, [[maybe_unused]] Qt::Orientatio
                 case VersionColumn:
                 case DateColumn:
                 case ProviderColumn:
-                case ImageColumn:
                 case SideColumn:
                 case LoadersColumn:
                 case McVersionsColumn:
@@ -367,7 +403,7 @@ void ModFolderModel::onParseSucceeded(int ticket, const QString& resourceId)
 namespace {
 Mod* findById(QSet<Mod*> mods, const QString& resourceId)
 {
-    auto found = std::ranges::find_if(mods, [resourceId](Mod* m) { return m->mod_id() == resourceId; });
+    auto found = std::ranges::find_if(mods, [resourceId](Mod* m) { return m->modId() == resourceId; });
     return found != mods.end() ? *found : nullptr;
 }
 }  // namespace
@@ -385,17 +421,17 @@ void ModFolderModel::onParseFinished()
 
     auto findByProjectID = [mods](const QVariant& modId, ModPlatform::ResourceProvider provider) -> Mod* {
         auto found = std::ranges::find_if(mods, [modId, provider](Mod* m) {
-            return m->metadata() && m->metadata()->provider == provider && m->metadata()->project_id == modId;
+            return m->metadata() && m->metadata()->provider == provider && m->metadata()->projectId == modId;
         });
         return found != mods.end() ? *found : nullptr;
     };
     for (auto* mod : mods) {
-        auto id = mod->mod_id();
+        auto id = mod->modId();
         for (const auto& dep : mod->dependencies()) {
             auto* d = findById(mods, dep);
             if (d) {
                 m_requires[id] << d;
-                m_requiredBy[d->mod_id()] << mod;
+                m_requiredBy[d->modId()] << mod;
             }
         }
         if (mod->metadata()) {
@@ -404,17 +440,17 @@ void ModFolderModel::onParseFinished()
                     auto* d = findByProjectID(dep.addonId, mod->metadata()->provider);
                     if (d) {
                         m_requires[id] << d;
-                        m_requiredBy[d->mod_id()] << mod;
+                        m_requiredBy[d->modId()] << mod;
                     }
                 }
             }
         }
     }
     for (auto* mod : mods) {
-        auto id = mod->mod_id();
+        auto id = mod->modId();
         if (mod->requiredByCount() != m_requiredBy[id].count() || mod->requiresCount() != m_requires[id].count()) {
-            mod->setRequiredByCount(m_requiredBy[id].count());
-            mod->setRequiresCount(m_requires[id].count());
+            mod->setRequiredByCount(static_cast<int>(m_requiredBy[id].count()));
+            mod->setRequiresCount(static_cast<int>(m_requires[id].count()));
             int row = m_resourcesIndex[mod->internalId()];
             emit dataChanged(index(row), index(row, columnCount(QModelIndex()) - 1));
         }
@@ -428,11 +464,11 @@ QSet<Mod*> collectMods(const QSet<Mod*>& mods, QHash<QString, QSet<Mod*>> relati
     QSet<Mod*> affectedList = {};
     QSet<Mod*> needToCheck = {};
     for (auto* mod : mods) {
-        auto id = mod->mod_id();
+        auto id = mod->modId();
         if (!seen.contains(id)) {
             seen.insert(id);
             for (auto* affected : relation[id]) {
-                auto affectedId = affected->mod_id();
+                auto affectedId = affected->modId();
 
                 if (findById(mods, affectedId) == nullptr && !seen.contains(affectedId)) {
                     if (shouldBeEnabled != affected->enabled()) {
@@ -476,7 +512,7 @@ QModelIndexList ModFolderModel::getAffectedMods(const QModelIndexList& indexes, 
         }
     }
     for (auto* affected : affectedMods) {
-        auto affectedId = affected->mod_id();
+        auto affectedId = affected->modId();
         auto row = m_resourcesIndex[affected->internalId()];
         affectedList << index(row, 0);
     }
@@ -612,17 +648,17 @@ bool ModFolderModel::deleteResources(const QModelIndexList& indexes)
             }
         }
     };
-    auto rsp = ResourceFolderModel::deleteResources(indexes);
+    auto res = ResourceFolderModel::deleteResources(indexes);
     for (auto* mod : allMods()) {
-        auto id = mod->mod_id();
+        auto id = mod->modId();
         deleteInvalid(m_requiredBy[id]);
         deleteInvalid(m_requires[id]);
         if (mod->requiredByCount() != m_requiredBy[id].count() || mod->requiresCount() != m_requires[id].count()) {
-            mod->setRequiredByCount(m_requiredBy[id].count());
-            mod->setRequiresCount(m_requires[id].count());
+            mod->setRequiredByCount(static_cast<int>(m_requiredBy[id].count()));
+            mod->setRequiresCount(static_cast<int>(m_requires[id].count()));
             int row = m_resourcesIndex[mod->internalId()];
             emit dataChanged(index(row, RequiresColumn), index(row, RequiredByColumn));
         }
     }
-    return rsp;
+    return res;
 }

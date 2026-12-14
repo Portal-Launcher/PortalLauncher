@@ -67,7 +67,7 @@ enum InstSortMode {
     // Sort by which instance has the most playtime.
     Sort_Playtime,
     // The order the user made by dragging instances around.
-    Sort_Custom
+    Sort_Custom,
 };
 
 LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::LauncherPage)
@@ -207,6 +207,16 @@ void LauncherPage::on_javaDirBrowseBtn_clicked()
     }
 }
 
+void LauncherPage::on_templateDirBrowseBtn_clicked()
+{
+    QString rawDir = QFileDialog::getExistingDirectory(this, tr("Instance Template Folder"), ui->templateDirTextBox->text());
+
+    if (!rawDir.isEmpty() && QDir(rawDir).exists()) {
+        QString cookedDir = FS::NormalizePath(rawDir);
+        ui->templateDirTextBox->setText(cookedDir);
+    }
+}
+
 void LauncherPage::on_skinsDirBrowseBtn_clicked()
 {
     QString rawDir = QFileDialog::getExistingDirectory(this, tr("Skins Folder"), ui->skinsDirTextBox->text());
@@ -239,7 +249,7 @@ void LauncherPage::applySettings()
 
     s->set("NumberOfConcurrentTasks", ui->numberOfConcurrentTasksSpinBox->value());
     s->set("NumberOfConcurrentDownloads", ui->numberOfConcurrentDownloadsSpinBox->value());
-    s->set("NumberOfManualRetries", ui->numberOfManualRetriesSpinBox->value());
+    s->set("NetworkRetryLimit", ui->networkRetryLimitSpinBox->value());
     s->set("RequestTimeout", ui->timeoutSecondsSpinBox->value());
 
     // Console settings
@@ -254,13 +264,14 @@ void LauncherPage::applySettings()
         for (int i = 0; i < ui->additionalInstDirsList->count(); ++i) {
             additionalDirs << ui->additionalInstDirsList->item(i)->text();
         }
-        s->set("AdditionalInstanceDirs", additionalDirs);
+        s->set("AdditionalInstanceDirs", Json::fromStringList(additionalDirs));
     }
     s->set("CentralModsDir", ui->modsDirTextBox->text());
     s->set("IconsDir", ui->iconsDirTextBox->text());
     s->set("DownloadsDir", ui->downloadsDirTextBox->text());
     s->set("SkinsDir", ui->skinsDirTextBox->text());
     s->set("JavaDir", ui->javaDirTextBox->text());
+    s->set("TemplateDir", ui->templateDirTextBox->text());
     s->set("DownloadsDirWatchRecursive", ui->downloadsDirWatchRecursiveCheckBox->isChecked());
     s->set("MoveModsFromDownloadsDir", ui->downloadsDirMoveCheckBox->isChecked());
 
@@ -272,6 +283,7 @@ void LauncherPage::applySettings()
             break;
         case Sort_Custom:
             s->set("InstSortMode", "Custom");
+            break;
         case Sort_Playtime:
             s->set("InstSortMode", "Playtime");
             break;
@@ -297,7 +309,6 @@ void LauncherPage::applySettings()
     s->set("ShowModIncompat", ui->showModIncompatCheckBox->isChecked());
     s->set("SkipModpackUpdatePrompt", !ui->modpackUpdatePromptBtn->isChecked());
     s->set("CheckPackUpdates", ui->packUpdatesCheckBox->isChecked());
-
     s->set("DownloadGameFilesDuringInstanceCreation", ui->downloadGameFilesBtn->isChecked());
 
     switch (ui->modUpdateChannelComboBox->currentIndex()) {
@@ -327,7 +338,7 @@ void LauncherPage::loadSettings()
 
     ui->numberOfConcurrentTasksSpinBox->setValue(s->get("NumberOfConcurrentTasks").toInt());
     ui->numberOfConcurrentDownloadsSpinBox->setValue(s->get("NumberOfConcurrentDownloads").toInt());
-    ui->numberOfManualRetriesSpinBox->setValue(s->get("NumberOfManualRetries").toInt());
+    ui->networkRetryLimitSpinBox->setValue(s->get("NetworkRetryLimit").toInt());
     ui->timeoutSecondsSpinBox->setValue(s->get("RequestTimeout").toInt());
 
     // Console settings
@@ -337,12 +348,13 @@ void LauncherPage::loadSettings()
     // Folders
     ui->instDirTextBox->setText(s->get("InstanceDir").toString());
     ui->additionalInstDirsList->clear();
-    ui->additionalInstDirsList->addItems(s->get("AdditionalInstanceDirs").toStringList());
+    ui->additionalInstDirsList->addItems(Json::toStringList(s->get("AdditionalInstanceDirs").toString()));
     ui->modsDirTextBox->setText(s->get("CentralModsDir").toString());
     ui->iconsDirTextBox->setText(s->get("IconsDir").toString());
     ui->downloadsDirTextBox->setText(s->get("DownloadsDir").toString());
     ui->skinsDirTextBox->setText(s->get("SkinsDir").toString());
     ui->javaDirTextBox->setText(s->get("JavaDir").toString());
+    ui->templateDirTextBox->setText(s->get("TemplateDir").toString());
     ui->downloadsDirWatchRecursiveCheckBox->setChecked(s->get("DownloadsDirWatchRecursive").toBool());
     ui->downloadsDirMoveCheckBox->setChecked(s->get("MoveModsFromDownloadsDir").toBool());
 
@@ -352,7 +364,7 @@ void LauncherPage::loadSettings()
         ui->sortLastLaunchedBtn->setChecked(true);
     } else if (sortMode == "Custom") {
         ui->sortCustomBtn->setChecked(true);
-    } else if (sortMode == "Playtime"){
+    } else if (sortMode == "Playtime") {
         ui->sortByPlaytimeBtn->setChecked(true);
     } else {
         ui->sortByNameBtn->setChecked(true);
@@ -372,7 +384,6 @@ void LauncherPage::loadSettings()
     ui->showModIncompatCheckBox->setChecked(s->get("ShowModIncompat").toBool());
     ui->modpackUpdatePromptBtn->setChecked(!s->get("SkipModpackUpdatePrompt").toBool());
     ui->packUpdatesCheckBox->setChecked(s->get("CheckPackUpdates").toBool());
-
     ui->downloadGameFilesBtn->setChecked(s->get("DownloadGameFilesDuringInstanceCreation").toBool());
 
     const auto releaseTypesSetting = Json::toStringList(s->get("ModUpdateReleaseTypes").toString());

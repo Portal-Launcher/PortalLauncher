@@ -8,12 +8,11 @@
 #include <QTreeView>
 
 #include "Resource.h"
-
-#include "BaseInstance.h"
-
 #include "tasks/ConcurrentTask.h"
 #include "tasks/Task.h"
+#include "ui/MultiDecorationItemDelegate.h"
 
+class MinecraftInstance;
 class QSortFilterProxyModel;
 
 /* A macro to define useful functions to handle Resource* -> T* more easily on derived classes */
@@ -58,7 +57,7 @@ class QSortFilterProxyModel;
 class ResourceFolderModel : public QAbstractListModel {
     Q_OBJECT
    public:
-    ResourceFolderModel(const QDir& dir, BaseInstance* instance, bool isIndexed, bool createDir, QObject* parent = nullptr);
+    ResourceFolderModel(const QDir& dir, MinecraftInstance* instance, bool isIndexed, bool createDir, QObject* parent = nullptr);
     ~ResourceFolderModel() override;
 
     virtual QString id() const { return "resource"; }
@@ -110,7 +109,7 @@ class ResourceFolderModel : public QAbstractListModel {
     virtual bool update();
 
     /** Creates a new parse task, if needed, for 'res' and start it.*/
-    virtual void resolveResource(Resource::Ptr res);
+    virtual void resolveResource(const Resource::Ptr& res);
 
     qsizetype size() const { return m_resources.size(); }
     [[nodiscard]] bool empty() const { return size() == 0; }
@@ -163,12 +162,16 @@ class ResourceFolderModel : public QAbstractListModel {
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
     bool setData(const QModelIndex& index, const QVariant& value, int role = Qt::EditRole) override;
 
+    virtual QList<MultiDecorationItemDelegate::Icon> icons(int row) const;
+
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
-    void setupHeaderAction(QAction* act, int column);
+    void setupHeaderAction(QAction* act, int column) const;
     void saveColumns(QTreeView* tree);
     void loadColumns(QTreeView* tree);
     QMenu* createHeaderContextMenu(QTreeView* tree);
+
+    virtual bool supportsImage() const { return false; }
 
     /** This creates a proxy model to filter / sort the model for a UI.
      *
@@ -189,11 +192,14 @@ class ResourceFolderModel : public QAbstractListModel {
     };
 
     QString instDirPath() const;
-    BaseInstance* instance() const { return m_instance; }
+    MinecraftInstance* instance() const { return m_instance; }
+
+    bool setUpdateLock(const QModelIndexList& indexes, EnableAction action);
 
    signals:
     void updateFinished();
     void parseFinished();
+    void sizeHintChanged();
 
    protected:
     [[nodiscard]] virtual Task* createPreUpdateTask() { return nullptr; }
@@ -244,20 +250,23 @@ class ResourceFolderModel : public QAbstractListModel {
     virtual void onParseFailed(int ticket, const QString& resourceId);
 
    protected:
+    bool m_showImages = true;
     // Represents the relationship between a column's index (represented by the list index), and it's sorting key.
     // As such, the order in with they appear is very important!
     QList<SortType> m_columnSortKeys = { SortType::Enabled,  SortType::Name, SortType::Version, SortType::Date,
                                          SortType::Provider, SortType::Size, SortType::Filename };
     QStringList m_columnNames = { "Enable", "Name", "Version", "Last Modified", "Provider", "Size", "File Name" };
-    QStringList m_columnNamesTranslated = { tr("Enable"),   tr("Name"), tr("Version"),  tr("Last Modified"),
-                                            tr("Provider"), tr("Size"), tr("File Name") };
-    QList<QHeaderView::ResizeMode> m_columnResizeModes = { QHeaderView::Interactive, QHeaderView::Stretch,     QHeaderView::Interactive,
-                                                           QHeaderView::ResizeToContents, QHeaderView::Interactive, QHeaderView::Interactive,
+    QStringList m_columnNamesTranslated = {
+        "", tr("Name"), tr("Version"), tr("Last Modified"), tr("Provider"), tr("Size"), tr("File Name")
+    };
+    QList<QHeaderView::ResizeMode> m_columnResizeModes = { QHeaderView::Fixed,       QHeaderView::Stretch,
+                                                           QHeaderView::Interactive, QHeaderView::Interactive,
+                                                           QHeaderView::Interactive, QHeaderView::Interactive,
                                                            QHeaderView::Interactive };
     QList<bool> m_columnsHideable = { false, false, true, true, true, true, true };
 
     QDir m_dir;
-    BaseInstance* m_instance;
+    MinecraftInstance* m_instance;
     QFileSystemWatcher m_watcher;
     bool m_isWatching = false;
 
@@ -275,7 +284,7 @@ class ResourceFolderModel : public QAbstractListModel {
     // Runs off-thread
     ConcurrentTask m_resourceResolver;
     bool m_resourceResolverRunning = false;
-    QThread m_resourceResolverThread{this};
+    QThread m_resourceResolverThread{ this };
 
     QMap<int, Task::Ptr> m_activeParseTasks;
     std::atomic<int> m_nextResolutionTicket = 0;

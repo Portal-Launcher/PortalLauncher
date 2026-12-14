@@ -128,7 +128,7 @@ void ExportToModListDialog::triggerImp()
         m_ui->finalText->setPlainText(ExportToModList::exportToModList(m_mods, m_ui->templateText->toPlainText()));
         return;
     }
-    auto opt = 0;
+    ExportToModList::OptionalData opt = ExportToModList::None;
     if (m_ui->authorsCheckBox->isChecked()) {
         opt |= ExportToModList::Authors;
     }
@@ -141,7 +141,7 @@ void ExportToModListDialog::triggerImp()
     if (m_ui->filenameCheckBox->isChecked()) {
         opt |= ExportToModList::FileName;
     }
-    auto txt = ExportToModList::exportToModList(m_mods, m_format, static_cast<ExportToModList::OptionalData>(opt));
+    auto txt = ExportToModList::exportToModList(m_mods, m_format, opt);
     m_ui->finalText->setPlainText(txt);
     switch (m_format) {
         case ExportToModList::CUSTOM:
@@ -171,13 +171,13 @@ void ExportToModListDialog::done(int result)
             QFileDialog::getSaveFileName(this, tr("Export %1").arg(m_name), FS::PathCombine(QDir::homePath(), filename + extension()),
                                          tr("File") + " (*.txt *.html *.md *.json *.csv)", nullptr);
 
-        if (output.isEmpty())
+        if (output.isEmpty()) {
             return;
+        }
 
-        try {
-            FS::write(output, m_ui->finalText->toPlainText().toUtf8());
-        } catch (const FS::FileSystemException& e) {
-            qCritical() << "Failed to save mod list file :" << e.cause();
+        auto res = FS::write(output, m_ui->finalText->toPlainText().toUtf8());
+        if (!res) {
+            qCritical() << "Failed to save mod list file :" << res.error();
         }
     }
 
@@ -219,6 +219,9 @@ void ExportToModListDialog::addExtra(ExportToModList::OptionalData option)
             break;
         case ExportToModList::FileName:
             m_ui->templateText->insertPlainText("{filename}");
+            break;
+        case ExportToModList::None:
+        default:
             break;
     }
 }

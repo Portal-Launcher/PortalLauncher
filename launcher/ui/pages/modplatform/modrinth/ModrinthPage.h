@@ -37,7 +37,6 @@
 #pragma once
 
 #include "modplatform/ModIndex.h"
-#include "modplatform/modrinth/ModrinthAPI.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"
@@ -70,7 +69,6 @@ class ModrinthPage : public QWidget, public ModpackProviderBasePage {
     static QString debugName() { return "Modrinth"; }
     static QString metaEntryBase() { return "ModrinthModpacks"; };
 
-    ModPlatform::IndexedPack::Ptr getCurrent() { return m_current; }
     void suggestCurrent();
 
     void updateUI();
@@ -105,7 +103,6 @@ class ModrinthPage : public QWidget, public ModpackProviderBasePage {
     std::unique_ptr<ModFilterWidget> m_filterWidget;
     Task::Ptr m_categoriesTask;
 
-    ModrinthAPI m_api;
     Task::Ptr m_job;
     Task::Ptr m_job2;
 };

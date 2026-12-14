@@ -48,6 +48,7 @@
 
 #include "Component.h"
 #include "LaunchProfile.h"
+#include "Result.h"
 #include "modplatform/ModIndex.h"
 #include "net/Mode.h"
 
@@ -61,19 +62,6 @@ class PackProfile : public QAbstractListModel {
 
    public:
     enum Columns { NameColumn = 0, VersionColumn, NUM_COLUMNS };
-
-    struct Result {
-        bool success;
-        QString error;
-
-        // Implicit conversion to bool
-        operator bool() const { return success; }
-
-        // Factory methods for convenience
-        static Result Success() { return { true, "" }; }
-
-        static Result Error(const QString& errorMessage) { return { false, errorMessage }; }
-    };
 
     explicit PackProfile(MinecraftInstance* instance);
     virtual ~PackProfile();
@@ -115,7 +103,7 @@ class PackProfile : public QAbstractListModel {
     bool revertToBase(int index);
 
     /// reload the list, reload all components, resolve dependencies
-    Result reload(Net::Mode netmode);
+    Result<> reload(Net::Mode netmode);
 
     /// whether mmc-pack.json has been read into this list (an empty list that was never read is not "vanilla")
     bool isLoaded() const;
@@ -187,7 +175,7 @@ class PackProfile : public QAbstractListModel {
     void disableInteraction(bool disable);
 
    private:
-    Result load();
+    Result<> load();
     bool installJarMods_internal(QStringList filepaths);
     bool installCustomJar_internal(QString filepath);
     bool installAgents_internal(QStringList filepaths);

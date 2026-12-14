@@ -83,10 +83,12 @@
 
 #include "icons/IconList.h"
 
+#include "mod/Mod.h"
 #include "mod/ModFolderModel.h"
 #include "mod/ResourcePackFolderModel.h"
 #include "mod/ShaderPackFolderModel.h"
 #include "mod/TexturePackFolderModel.h"
+#include "mod/DataPackFolderModel.h"
 
 #include "WorldList.h"
 
@@ -310,11 +312,6 @@ void MinecraftInstance::updateRuntimeContext()
     m_components->invalidateLaunchProfile();
 }
 
-QString MinecraftInstance::typeName() const
-{
-    return "Minecraft";
-}
-
 PackProfile* MinecraftInstance::getPackProfile() const
 {
     return m_components.get();
@@ -452,11 +449,6 @@ QString MinecraftInstance::modsRoot() const
     return FS::PathCombine(gameRoot(), "mods");
 }
 
-QString MinecraftInstance::modsCacheLocation() const
-{
-    return FS::PathCombine(instanceRoot(), "mods.cache");
-}
-
 QString MinecraftInstance::coreModsDir() const
 {
     return FS::PathCombine(gameRoot(), "coremods");
@@ -522,11 +514,6 @@ QDir MinecraftInstance::jarmodsPath() const
     return QDir(jarModsDir());
 }
 
-QDir MinecraftInstance::versionsPath() const
-{
-    return QDir::current().absoluteFilePath("versions");
-}
-
 QStringList MinecraftInstance::getClassPath()
 {
     QStringList jars, nativeJars;
@@ -559,7 +546,7 @@ static QString replaceTokensIn(const QString& text, const QMap<QString, QString>
     int lastCapturedEnd = 0;
     while (i.hasNext()) {
         QRegularExpressionMatch match = i.next();
-        result.append(text.mid(lastCapturedEnd, match.capturedStart()));
+        result.append(text.mid(lastCapturedEnd, match.capturedStart() - lastCapturedEnd));
         QString key = match.captured(1);
         auto iter = with.find(key);
         if (iter != with.end()) {
@@ -654,14 +641,14 @@ QStringList MinecraftInstance::javaArguments()
     args.append(extraArguments());
 
     // OSX dock icon and name
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     args << "-Xdock:icon=icon.png";
     args << QString("-Xdock:name=\"%1\"").arg(windowTitle());
 #endif
     auto traits_ = traits();
     // HACK: fix issues on macOS with 1.13 snapshots
     // NOTE: Oracle Java option. if there are alternate jvm implementations, this would be the place to customize this for them
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
     if (traits_.contains("FirstThreadOnMacOS")) {
         args << QString("-XstartOnFirstThread");
     }
@@ -1150,6 +1137,12 @@ QMap<QString, QString> MinecraftInstance::makeProfileVarMapping(std::shared_ptr<
 
     result["library_directory"] = APPLICATION->metacache()->getBasePath("libraries");
 
+#ifdef Q_OS_WIN
+    result["classpath_separator"] = ";";
+#else
+    result["classpath_separator"] = ":";
+#endif
+
     return result;
 }
 
@@ -1168,7 +1161,9 @@ QString MinecraftInstance::getStatusbarDescription()
     QString mcVersion = m_components->getComponentVersion("net.minecraft");
     if (mcVersion.isEmpty()) {
         // Load component info if needed
-        m_components->reload(Net::Mode::Offline);
+        if (auto res = m_components->reload(Net::Mode::Offline); !res) {
+            qWarning() << "Failed to reload components:" << res.error();
+        }
         mcVersion = m_components->getComponentVersion("net.minecraft");
     }
 

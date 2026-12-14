@@ -35,7 +35,7 @@ class ResourceModel : public QAbstractListModel {
    public:
     using DownloadTaskPtr = shared_qobject_ptr<ResourceDownloadTask>;
 
-    ResourceModel(ResourceFolderModel*, ResourceAPI* api);
+    ResourceModel(ResourceFolderModel*, const ResourceAPI* api);
     ~ResourceModel() override;
 
     auto data(const QModelIndex& /*index*/, int role) const -> QVariant override;
@@ -79,8 +79,6 @@ class ResourceModel : public QAbstractListModel {
 
     virtual ResourceAPI::VersionSearchArgs createVersionsArguments(const QModelIndex&) = 0;
 
-    virtual ResourceAPI::ProjectInfoArgs createInfoArguments(const QModelIndex&) = 0;
-
     /** Requests the API for more entries. */
     virtual void search();
 
@@ -91,7 +89,7 @@ class ResourceModel : public QAbstractListModel {
     void refresh();
 
     /** Gets the icon at the URL for the given index. If it's not fetched yet, fetch it and update when fisinhed. */
-    std::optional<QIcon> getIcon(QModelIndex&, const QUrl&);
+    std::optional<QIcon> getIcon(const QModelIndex&, const QUrl&);
 
     void addPack(ModPlatform::IndexedPack::Ptr pack,
                  ModPlatform::IndexedVersion& version,
@@ -106,7 +104,7 @@ class ResourceModel : public QAbstractListModel {
     /** Resets the model's data. */
     void clearData();
 
-    void runSearchJob(Task::Ptr);
+    void runSearchJob(const Task::Ptr&);
     void runInfoJob(Task::Ptr);
 
     auto getCurrentSortingMethodByIndex() const -> std::optional<ResourceAPI::SortingMethod>;
@@ -122,7 +120,7 @@ class ResourceModel : public QAbstractListModel {
 
     ResourceFolderModel* m_resourceList = nullptr;
 
-    std::unique_ptr<ResourceAPI> m_api;
+    const ResourceAPI* m_api;
 
     // Job for searching for new entries
     shared_qobject_ptr<Task> m_currentSearchJob;
@@ -142,12 +140,12 @@ class ResourceModel : public QAbstractListModel {
 
    private:
     /* Default search request callbacks */
-    void searchRequestSucceeded(QList<ModPlatform::IndexedPack::Ptr>&);
-    void searchRequestForOneSucceeded(ModPlatform::IndexedPack::Ptr);
-    void searchRequestFailed(QString reason, int network_error_code);
+    void searchRequestSucceeded(const QList<ModPlatform::IndexedPack>&);
+    void searchRequestForOneSucceeded(const ModPlatform::IndexedPack::Ptr&);
+    void searchRequestFailed(const QString& reason, int networkErrorCode);
     void searchRequestAborted();
 
-    void versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>&, QVariant, const QModelIndex&);
+    void versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>&, const QVariant&, const QModelIndex&);
 
     void infoRequestSucceeded(ModPlatform::IndexedPack::Ptr, const QModelIndex&);
 

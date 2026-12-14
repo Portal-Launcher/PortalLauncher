@@ -44,6 +44,7 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "Json.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -120,8 +121,10 @@
 #include <QNetworkAccessManager>
 #include <QStringList>
 #include <QStringLiteral>
+#include <QStyle>
 #include <QStyleFactory>
 #include <QTimer>
+#include <QStyleHints>
 #include <QTranslator>
 #include <QWindow>
 #include <utility>
@@ -169,7 +172,7 @@
 #include <sys/types.h>
 #endif
 
-#if defined(Q_OS_MAC)
+#if defined(Q_OS_MACOS)
 #if defined(SPARKLE_ENABLED)
 #include "updater/MacSparkleUpdater.h"
 #endif
@@ -184,14 +187,7 @@
 #include <windows.h>
 #endif
 
-#if defined(Q_OS_WIN32) || defined(Q_OS_MAC)
-#include <QStyleHints>
-#endif
-
 #include "console/Console.h"
-
-#define STRINGIFY(x) #x
-#define TOSTRING(x) STRINGIFY(x)
 
 static const QLatin1String g_liveCheckFile("live.check");
 
@@ -297,7 +293,11 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
 
 std::tuple<QDateTime, QString, QString, QString, QString> readLockFile(const QString& path)
 {
-    auto contents = QString(FS::read(path));
+    auto res = FS::read(path);
+    if (!res) {
+        qFatal("Failed to read lock file: %s", res.error().toUtf8().constData());
+    }
+    auto contents = QString(res.value());
     auto lines = contents.split('\n');
 
     QDateTime timestamp;
@@ -340,7 +340,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
-    m_startTime = QDateTime::currentDateTime();
 
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run must not put anything on the screen, wizards included.
@@ -428,7 +427,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_rootPath = foo.absolutePath();
 #elif defined(Q_OS_WIN32)
         m_rootPath = binPath;
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
         QDir foo(FS::PathCombine(binPath, "../.."));
         m_rootPath = foo.absolutePath();
         // on macOS, touch the root to force Finder to reload the .app metadata (and fix any icon change issues)
@@ -445,11 +444,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // the dir param. it makes multimc data path point to whatever the user specified
         // on command line
         adjustedBy = "Command line";
-        dataPath = dirParam;
+        dataPath = QDir(dirParam).absolutePath();
     } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
                !dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
-        dataPath = dataDirEnv;
+        dataPath = QDir(dataDirEnv).absolutePath();
     } else {
         QDir foo;
         if (DesktopServices::isSnap()) {
@@ -654,16 +653,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     {
-        bool migrated = false;
-
-        if (!migrated)
-            migrated = handleDataMigration(
-                dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
-                "polymc.cfg");
-        if (!migrated)
-            migrated = handleDataMigration(
-                dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"), "MultiMC",
-                "multimc.cfg");
+        auto migrated = handleDataMigration(
+            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
+            "polymc.cfg");
+        if (!migrated) {
+            handleDataMigration(dataPath,
+                                FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
+                                "MultiMC", "multimc.cfg");
+        }
     }
 
     {
@@ -728,15 +725,15 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("NumberOfConcurrentTasks", 10);
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
-        m_settings->registerSetting("NumberOfManualRetries", 1);
-        m_settings->registerSetting("RequestTimeout", 60);
+        m_settings->registerSetting("NetworkRetryLimit", 2);
+        m_settings->registerSetting("RequestTimeout", 15);
 
         QString defaultMonospace;
         int defaultSize = 11;
 #ifdef Q_OS_WIN32
         defaultMonospace = "Courier";
         defaultSize = 10;
-#elif defined(Q_OS_MAC)
+#elif defined(Q_OS_MACOS)
         defaultMonospace = "Menlo";
 #else
         defaultMonospace = "Monospace";
@@ -764,7 +761,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Folders
         m_settings->registerSetting("InstanceDir", "instances");
-        m_settings->registerSetting("AdditionalInstanceDirs", QVariant(QStringList()));
+        m_settings->registerSetting("AdditionalInstanceDirs", "[]");
         m_settings->registerSetting("LastUsedInstDirForNewInstance", "");
         m_settings->registerSetting({ "CentralModsDir", "ModsDir" }, "mods");
         m_settings->registerSetting("IconsDir", "icons");
@@ -773,6 +770,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("MoveModsFromDownloadsDir", false);
         m_settings->registerSetting("SkinsDir", "skins");
         m_settings->registerSetting("JavaDir", "java");
+        m_settings->registerSetting("TemplateDir", "instance-template");
 
 #ifdef Q_OS_MACOS
         // Folder security-scoped bookmarks
@@ -782,6 +780,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("DownloadsDirBookmark", "");
         m_settings->registerSetting("SkinsDirBookmark", "");
         m_settings->registerSetting("JavaDirBookmark", "");
+        m_settings->registerSetting("TemplateDirBookmark", "");
 #endif
 
         // Editors
@@ -823,6 +822,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("JavaVersion", "");
         m_settings->registerSetting("JavaVendor", "");
         m_settings->registerSetting("LastHostname", "");
+        m_settings->registerSetting("PinnedJavaPaths", "{}");
         m_settings->registerSetting("JvmArgs", "");
         m_settings->registerSetting("OptimizedGcArgs", false);
         m_settings->registerSetting("OptimizedGcPreset", "g1");
@@ -949,14 +949,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // HACK: This code feels so stupid is there a less stupid way of doing this?
         {
             m_settings->registerSetting("PastebinURL", "");
-            m_settings->registerSetting("PastebinType", PasteUpload::PasteType::Mclogs);
+            m_settings->registerSetting("PastebinType", static_cast<int>(PasteUpload::Type::Mclogs));
             m_settings->registerSetting("PastebinCustomAPIBase", "");
 
             QString pastebinURL = m_settings->get("PastebinURL").toString();
 
             bool userHadDefaultPastebin = pastebinURL == "https://0x0.st";
             if (!pastebinURL.isEmpty() && !userHadDefaultPastebin) {
-                m_settings->set("PastebinType", PasteUpload::PasteType::NullPointer);
+                m_settings->set("PastebinType", static_cast<int>(PasteUpload::Type::NullPointer));
                 m_settings->set("PastebinCustomAPIBase", pastebinURL);
                 m_settings->reset("PastebinURL");
             }
@@ -964,7 +964,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             bool ok = false;
             int pasteType = m_settings->get("PastebinType").toInt(&ok);
             // If PastebinType is invalid then reset the related settings.
-            if (!ok || pasteType < PasteUpload::PasteType::First || pasteType > PasteUpload::PasteType::Last) {
+            if (!ok || !PasteUpload::Type(pasteType).isValid()) {
                 m_settings->reset("PastebinType");
                 m_settings->reset("PastebinCustomAPIBase");
             }
@@ -1039,13 +1039,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             Portal::warmGraphics();
     }
 
-    // Initialize playtime settings, stored separately so this data can be synced
-    // independently of machine-specific configuration
-    {
-        m_playtimeSettings.reset(new INISettingsObject(QString("playtime.cfg"), this));
-        m_playtimeSettings->registerSetting("TotalPlayTime", 0);
-        m_playtimeSettings->registerSetting("TotalPlayTimeMigrated", false);
-    }
 
 #ifndef QT_NO_ACCESSIBILITY
     QAccessible::installFactory(groupViewAccessibleFactory);
@@ -1089,6 +1082,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->get("DownloadsDir");
         m_settings->get("SkinsDir");
         m_settings->get("JavaDir");
+        m_settings->get("TemplateDir");
     }
 #endif
 
@@ -1103,7 +1097,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (FS::checkProblemticPathJava(QDir(instDir))) {
             qWarning() << "Your instance path contains \'!\' and this is known to cause java problems!";
         }
-        QStringList additionalDirs = m_settings->get("AdditionalInstanceDirs").toStringList();
+        QStringList additionalDirs = Json::toStringList(m_settings->get("AdditionalInstanceDirs").toString());
         QStringList allInstDirs;
         allInstDirs << instDir;
         for (const auto& dir : additionalDirs) {
@@ -1237,7 +1231,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update In Progress"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
             msgBox.setDefaultButton(QMessageBox::Abort);
             msgBox.setModal(true);
-            msgBox.setDetailedText(FS::read(updateLogPath));
+            auto maybeRes = FS::read(updateLogPath);
+            if (!maybeRes) {
+                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
+            }
+            msgBox.setDetailedText(maybeRes.value());
             msgBox.setMinimumWidth(460);
             msgBox.adjustSize();
             auto res = msgBox.exec();
@@ -1269,7 +1267,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update Failed"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
             msgBox.setDefaultButton(QMessageBox::Abort);
             msgBox.setModal(true);
-            msgBox.setDetailedText(FS::read(updateLogPath));
+            auto maybeRes = FS::read(updateLogPath);
+            if (!maybeRes) {
+                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
+            }
+            msgBox.setDetailedText(maybeRes.value());
             msgBox.setMinimumWidth(460);
             msgBox.adjustSize();
             auto res = msgBox.exec();
@@ -1300,7 +1302,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                                .arg(updateLogPath);
             auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Update Succeeded"), infoMsg, QMessageBox::Ok);
             msgBox->setDefaultButton(QMessageBox::Ok);
-            msgBox->setDetailedText(FS::read(updateLogPath));
+            auto res = FS::read(updateLogPath);
+            if (!res) {
+                qFatal("Failed to read update log: %s", res.error().toUtf8().constData());
+            }
+            msgBox->setDetailedText(res.value());
             msgBox->setAttribute(Qt::WA_DeleteOnClose);
             msgBox->setMinimumWidth(460);
             msgBox->adjustSize();
@@ -1391,16 +1397,24 @@ bool Application::createSetupWizard()
     bool themeInterventionRequired = !validWidgets || !validIcons;
     bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
     if (wizardRequired) {
+        const bool darkMode = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
         // set default theme after going into theme wizard
         if (!validIcons) {
-            settings()->set("IconTheme", QString("pe_colored"));
+            QString defaultIconTheme;
+            if (QApplication::style()->name() == "breeze") {
+                defaultIconTheme = darkMode ? "breeze_dark" : "breeze_light";
+            } else {
+                defaultIconTheme = darkMode ? "flat_white" : "flat";
+            }
+
+            settings()->set("IconTheme", defaultIconTheme);
         }
         if (!validWidgets) {
-#if defined(Q_OS_WIN32) || defined(Q_OS_MACOS)
-            const QString style =
-                QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark ? QStringLiteral("dark") : QStringLiteral("bright");
+#if defined(Q_OS_LINUX)
+            const QString style = "system";
 #else
-            const QString style = QStringLiteral("system");
+            const QString style = darkMode ? QStringLiteral("dark") : QStringLiteral("bright");
+
 #endif
 
             settings()->set("ApplicationTheme", style);
@@ -1440,7 +1454,7 @@ bool Application::createSetupWizard()
 
 bool Application::updaterEnabled()
 {
-#if defined(Q_OS_MAC)
+#if defined(Q_OS_MACOS)
     return BuildConfig.UPDATER_ENABLED;
 #else
     return BuildConfig.UPDATER_ENABLED && QFileInfo(FS::PathCombine(m_rootPath, updaterBinaryName())).isFile();
@@ -1533,7 +1547,7 @@ void Application::performMainStartupAction()
     // initialize the updater
     if (updaterEnabled()) {
         qDebug() << "Initializing updater";
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 #if defined(SPARKLE_ENABLED)
         m_updater.reset(new MacSparkleUpdater());
 #endif
@@ -1585,7 +1599,11 @@ void Application::messageReceived(const QByteArray& message)
         m_instances->finishLoading();
 
     ApplicationMessage received;
-    received.parse(message);
+    auto res = received.parse(message);
+    if (!res) {
+        qWarning() << "Received invalid message:" << res.error();
+        return;
+    }
 
     auto& command = received.command;
 
@@ -1626,7 +1644,7 @@ void Application::messageReceived(const QByteArray& message)
         QString offlineName = received.args["offline_name"];
         bool warm = received.args["warm"] == "true";
 
-        BaseInstance* instance = nullptr;
+        MinecraftInstance* instance = nullptr;
         if (!id.isEmpty()) {
             instance = instances()->getInstanceById(id);
             if (!instance) {
@@ -1701,7 +1719,7 @@ bool Application::openJsonEditor(const QString& filename)
 
 bool Application::releaseWarm(const QString& instanceId, QString* message)
 {
-    auto* instance = dynamic_cast<MinecraftInstance*>(instances()->getInstanceById(instanceId));
+    auto* instance = instances()->getInstanceById(instanceId);
     if (!instance) {
         if (message)
             *message = tr("there is no instance with the id %1").arg(instanceId);
@@ -1716,7 +1734,7 @@ bool Application::releaseWarm(const QString& instanceId, QString* message)
     return runtime->release(message);
 }
 
-bool Application::launch(BaseInstance* instance,
+bool Application::launch(MinecraftInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
                          MinecraftAccountPtr accountToUse,
@@ -1798,7 +1816,7 @@ bool Application::launch(BaseInstance* instance,
     return false;
 }
 
-LaunchController* Application::startController(BaseInstance* instance,
+LaunchController* Application::startController(MinecraftInstance* instance,
                                                LaunchMode mode,
                                                MinecraftTarget::Ptr targetToJoin,
                                                MinecraftAccountPtr accountToUse,
@@ -1808,19 +1826,14 @@ LaunchController* Application::startController(BaseInstance* instance,
 {
     if (warm) {
         // Portal Runtime reads this when the launch task is built
-        if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance))
-            minecraft->requestWarmLaunch();
+        instance->requestWarmLaunch();
     }
-    QMutexLocker locker(&m_instanceExtrasMutex);
-    auto& extras = m_instanceExtras[instance->id()];
-    auto* window = extras.window;
-    if (window) {
-        if (!window->saveAll()) {
-            return nullptr;
-        }
+    auto* window = instance->window();
+    if (window != nullptr && !window->saveAll()) {
+        return nullptr;
     }
-    auto& controller = extras.controller;
-    controller = std::make_unique<LaunchController>();
+    instance->setLaunchController(std::make_unique<LaunchController>());
+    auto* controller = instance->launchController();
     controller->setInstance(instance);
     controller->setLaunchMode(mode);
     controller->setProfiler(profilers().value(instance->settings()->get("Profiler").toString(), nullptr).get());
@@ -1835,7 +1848,7 @@ LaunchController* Application::startController(BaseInstance* instance,
     } else if (m_mainWindow) {
         controller->setParentWidget(m_mainWindow);
     }
-    connect(controller.get(), &LaunchController::finished, this, &Application::controllerFinished);
+    connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
     addRunningInstance();
     // Let Modrinth friends see what we are playing.
     if (ModrinthShared::isSignedIn()) {
@@ -1843,11 +1856,11 @@ LaunchController* Application::startController(BaseInstance* instance,
         ModrinthFriends::get()->setPlaying(instance->name());
     }
     DiscordPresence::get()->setPlaying(instance->name());
-    QMetaObject::invokeMethod(controller.get(), &Task::start, Qt::QueuedConnection);
-    return controller.get();
+    QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
+    return controller;
 }
 
-LaunchController* Application::launchQuietly(BaseInstance* instance,
+LaunchController* Application::launchQuietly(MinecraftInstance* instance,
                                              LaunchMode mode,
                                              MinecraftTarget::Ptr targetToJoin,
                                              MinecraftAccountPtr accountToUse,
@@ -1871,10 +1884,7 @@ LaunchController* Application::launchQuietly(BaseInstance* instance,
 
 bool Application::stopQuietly(BaseInstance* instance)
 {
-    QMutexLocker locker(&m_instanceExtrasMutex);
-    const auto found = m_instanceExtras.find(instance->id());
-    LaunchController* controller = found != m_instanceExtras.end() ? found->second.controller.get() : nullptr;
-    locker.unlock();
+    LaunchController* controller = instance->launchController();
     if (!controller)
         return false;
     controller->setQuiet(true);
@@ -1887,13 +1897,8 @@ bool Application::kill(BaseInstance* instance)
         qWarning() << "Attempted to kill instance" << instance->id() << ", which isn't running.";
         return false;
     }
-    QMutexLocker locker(&m_instanceExtrasMutex);
-    auto& extras = m_instanceExtras[instance->id()];
-    // NOTE: copy of the shared pointer keeps it alive
-    auto& controller = extras.controller;
-    locker.unlock();
-    if (controller) {
-        return controller->abort();
+    if (instance->launchController() != nullptr) {
+        return instance->launchController()->abort();
     }
     return true;
 }
@@ -1969,17 +1974,16 @@ void Application::controllerFinished()
     }
     auto id = controller->id();
 
-    QMutexLocker locker(&m_instanceExtrasMutex);
-    auto& extras = m_instanceExtras.at(id);
+    auto* instance = controller->instance();
 
     const bool wasSuccessful = controller->wasSuccessful();
     // on success, do...
-    if (wasSuccessful && controller->instance()->settings()->get("AutoCloseConsole").toBool()) {
-        if (extras.window) {
-            QMetaObject::invokeMethod(extras.window, &QWidget::close, Qt::QueuedConnection);
+    if (wasSuccessful && instance->settings()->get("AutoCloseConsole").toBool()) {
+        if (instance->window() != nullptr) {
+            QMetaObject::invokeMethod(instance->window(), &QWidget::close, Qt::QueuedConnection);
         }
     }
-    extras.controller.reset();
+    instance->setLaunchController(nullptr);
     subRunningInstance(id);
 
     // quit when there are no more windows.
@@ -2126,7 +2130,10 @@ MainWindow* Application::showMainWindow(bool minimized)
 
         m_mainWindow->checkInstancePathForProblems();
         connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
-        connect(m_mainWindow, &MainWindow::isClosing, this, &Application::on_windowClose);
+        connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
+            m_mainWindow = nullptr;
+            on_windowClose();
+        });
         m_openWindows++;
     }
     return m_mainWindow;
@@ -2140,23 +2147,24 @@ ViewLogWindow* Application::showLogWindow()
         m_viewLogWindow->activateWindow();
     } else {
         m_viewLogWindow = new ViewLogWindow();
-        connect(m_viewLogWindow, &ViewLogWindow::isClosing, this, &Application::on_windowClose);
+        connect(m_viewLogWindow, &ViewLogWindow::isClosing, this, [this] {
+            m_viewLogWindow = nullptr;
+            on_windowClose();
+        });
         m_openWindows++;
     }
     return m_viewLogWindow;
 }
 
-InstanceWindow* Application::showInstanceWindow(BaseInstance* instance, const QString& page)
+InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, const QString& page)
 {
     if (!instance) {
         return nullptr;
     }
     auto id = instance->id();
-    QMutexLocker locker(&m_instanceExtrasMutex);
-    auto& extras = m_instanceExtras[id];
-    auto& window = extras.window;
+    auto* window = instance->window();
 
-    if (window) {
+    if (window != nullptr) {
 // If the window is minimized on macOS or Windows, activate and bring it up
 #ifdef Q_OS_MACOS
         if (window->isMinimized()) {
@@ -2173,14 +2181,21 @@ InstanceWindow* Application::showInstanceWindow(BaseInstance* instance, const QS
     } else {
         window = new InstanceWindow(instance);
         m_openWindows++;
-        connect(window, &InstanceWindow::isClosing, this, &Application::on_windowClose);
+        connect(window, &InstanceWindow::isClosing, this, [this, instance] {
+            instance->setWindow(nullptr);
+            if (instance->launchController() != nullptr) {
+                instance->launchController()->setParentWidget(m_mainWindow);
+            }
+            on_windowClose();
+        });
+        instance->setWindow(window);
     }
 
     if (!page.isEmpty()) {
         window->selectPage(page);
     }
-    if (extras.controller) {
-        extras.controller->setParentWidget(window);
+    if (instance->launchController() != nullptr) {
+        instance->launchController()->setParentWidget(window);
     }
     return window;
 }
@@ -2188,23 +2203,6 @@ InstanceWindow* Application::showInstanceWindow(BaseInstance* instance, const QS
 void Application::on_windowClose()
 {
     m_openWindows--;
-    auto* instWindow = qobject_cast<InstanceWindow*>(sender());
-    if (instWindow) {
-        QMutexLocker locker(&m_instanceExtrasMutex);
-        auto& extras = m_instanceExtras[instWindow->instanceId()];
-        extras.window = nullptr;
-        if (extras.controller) {
-            extras.controller->setParentWidget(m_mainWindow);
-        }
-    }
-    auto* mainWindow = qobject_cast<MainWindow*>(sender());
-    if (mainWindow) {
-        m_mainWindow = nullptr;
-    }
-    auto* logWindow = qobject_cast<ViewLogWindow*>(sender());
-    if (logWindow) {
-        m_viewLogWindow = nullptr;
-    }
     // quit when there are no more windows.
     if (shouldExitNow()) {
         exit(0);

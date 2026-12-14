@@ -91,7 +91,7 @@ class ModFilterWidget : public QTabWidget {
         {
             return ((!loaders || !v.loaders || loaders.testAnyFlags(v.loaders)) &&  // loaders
                     (releases.empty() ||                                            // releases
-                     std::ranges::find(releases, v.version_type) != releases.cend()) &&
+                     std::ranges::contains(releases, v.versionType)) &&
                     checkMcVersions({ v.mcVersion }));  // gameVersion}
         }
     };

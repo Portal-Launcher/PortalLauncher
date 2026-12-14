@@ -28,10 +28,10 @@ class ModModel : public ResourceModel {
     Q_OBJECT
 
    public:
-    ModModel(BaseInstance&, ResourceFolderModel*, ResourceAPI* api, const QString& debugName, QString metaEntryBase);
+    ModModel(BaseInstance&, ResourceFolderModel*, const ResourceAPI* api, const QString& debugName, QString metaEntryBase);
 
     /* Ask the API for more information */
-    void searchWithTerm(const QString& term, unsigned int sort, bool filter_changed);
+    void searchWithTerm(const QString& term, unsigned int sort, bool filterChanged);
 
     void setFilter(std::shared_ptr<ModFilterWidget::Filter> filter) { m_filter = std::move(filter); }
     [[nodiscard]] QString debugName() const override { return m_debugName; }
@@ -40,14 +40,13 @@ class ModModel : public ResourceModel {
    public slots:
     ResourceAPI::SearchArgs createSearchArguments() override;
     ResourceAPI::VersionSearchArgs createVersionsArguments(const QModelIndex& index) override;
-    ResourceAPI::ProjectInfoArgs createInfoArguments(const QModelIndex& index) override;
 
    protected:
     bool checkFilters(ModPlatform::IndexedPack::Ptr pack) override;
     bool checkVersionFilters(const ModPlatform::IndexedVersion& version) override;
 
    protected:
-    BaseInstance& m_base_instance;
+    BaseInstance& m_baseInstance;
 
     std::shared_ptr<ModFilterWidget::Filter> m_filter = nullptr;
 

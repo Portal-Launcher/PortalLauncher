@@ -10,7 +10,7 @@
 namespace ResourceDownload {
 
 ResourcePackResourceModel::ResourcePackResourceModel(ResourceFolderModel* resourceList,
-                                                     ResourceAPI* api,
+                                                     const ResourceAPI* api,
                                                      const QString& debugName,
                                                      QString metaEntryBase)
     : ResourceModel(resourceList, api), m_debugName(debugName + " (Model)"), m_metaEntryBase(std::move(metaEntryBase))
@@ -38,12 +38,6 @@ ResourceAPI::VersionSearchArgs ResourcePackResourceModel::createVersionsArgument
 {
     auto pack = m_packs[entry.row()];
     return { .pack = pack, .mcVersions = {}, .loaders = {}, .resourceType = ModPlatform::ResourceType::ResourcePack };
-}
-
-ResourceAPI::ProjectInfoArgs ResourcePackResourceModel::createInfoArguments(const QModelIndex& entry)
-{
-    auto pack = m_packs[entry.row()];
-    return { .pack = pack };
 }
 
 void ResourcePackResourceModel::searchWithTerm(const QString& term, unsigned int sort)

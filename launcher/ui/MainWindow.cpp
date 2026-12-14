@@ -69,6 +69,7 @@
 #include <QLineEdit>
 #include <QShortcut>
 #include <QStatusBar>
+#include <QTextEdit>
 #include <QToolBar>
 #include <QToolButton>
 #include <QWidget>
@@ -86,7 +87,7 @@
 #include <launch/LaunchTask.h>
 #include <minecraft/MinecraftInstance.h>
 #include <minecraft/auth/AccountList.h>
-#include <net/ApiDownload.h>
+#include <net/ApiRequest.h>
 #include <net/ContentPoolDedupTask.h>
 #include <net/NetJob.h>
 #include <news/NewsChecker.h>
@@ -95,8 +96,6 @@
 #include <updater/ExternalUpdater.h>
 #include "InstanceWindow.h"
 
-#include "ui/GuiUtil.h"
-#include "ui/ViewLogWindow.h"
 #include "ui/dialogs/AboutDialog.h"
 #include "ui/dialogs/CopyInstanceDialog.h"
 #include "ui/dialogs/CreateShortcutDialog.h"
@@ -130,7 +129,7 @@
 #include "ui/instanceview/InstanceView.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
-#include "ui/widgets/LabeledToolButton.h"
+#include "ui/widgets/EditableLabel.h"
 
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
@@ -178,27 +177,52 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // instance toolbar stuff
     {
-        // Qt doesn't like vertical moving toolbars, so we have to force them...
-        // See https://github.com/PolyMC/PolyMC/issues/493
-        connect(ui->instanceToolBar, &QToolBar::orientationChanged, this,
-                [this](Qt::Orientation) { ui->instanceToolBar->setOrientation(Qt::Vertical); });
+        connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
+
+        // FIXME: why doesn't this work when done in the UI file?
+        ui->instanceToolBar->setMinimumWidth(140);
 
         // if you try to add a widget to a toolbar in a .ui file
         // qt designer will delete it when you save the file >:(
-        changeIconButton = new LabeledToolButton(this);
-        changeIconButton->setObjectName(QStringLiteral("changeIconButton"));
-        changeIconButton->setIcon(QIcon::fromTheme("news"));
-        changeIconButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        connect(changeIconButton, &QToolButton::clicked, this, &MainWindow::on_actionChangeInstIcon_triggered);
-        ui->instanceToolBar->insertWidgetBefore(ui->actionLaunchInstance, changeIconButton);
+        // HACK: the toolbar interferes with the sizing for some reason
+        auto* infoWidget = new QWidget(this);
+        auto* infoLayout = new QVBoxLayout(infoWidget);
+        infoLayout->setContentsMargins(2, 0, 2, 0);
 
-        renameButton = new LabeledToolButton(this);
-        renameButton->setObjectName(QStringLiteral("renameButton"));
-        renameButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-        connect(renameButton, &QToolButton::clicked, this, &MainWindow::on_actionRenameInstance_triggered);
-        ui->instanceToolBar->insertWidgetBefore(ui->actionLaunchInstance, renameButton);
+        m_changeIconButton = new QToolButton(infoWidget);
+        m_changeIconButton->setObjectName(QStringLiteral("changeIconButton"));
+        m_changeIconButton->setIconSize({ ui->instanceToolBar->minimumWidth(), 80 });
+        m_changeIconButton->setAutoRaise(true);
+        updateInstanceToolIcon("default");
+        m_changeIconButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        connect(m_changeIconButton, &QToolButton::clicked, this, &MainWindow::on_actionChangeInstIcon_triggered);
+        infoLayout->addWidget(m_changeIconButton);
 
-        ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
+        m_nameLabel = new EditableLabel(infoWidget);
+        m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
+        m_nameLabel->setText(tr("No Instance Selected"));
+        connect(m_nameLabel, &EditableLabel::textChanged, this, [this](const QString& newName) {
+            if (m_selectedInstance == nullptr) {
+                return;
+            }
+            auto* instances = APPLICATION->instances();
+            const auto oldName = m_selectedInstance->name();
+            const bool ok = instances->setData(instances->index(instances->getInstIndex(m_selectedInstance)), newName, Qt::EditRole);
+            if (!ok) {
+                m_nameLabel->setText(m_selectedInstance->name());
+                return;
+            }
+
+            handleInstanceRename(oldName, m_selectedInstance->name());
+            m_nameLabel->setText(m_selectedInstance->name());
+        });
+
+        infoLayout->addWidget(m_nameLabel);
+
+        m_instanceInfoWidget = ui->instanceToolBar->insertWidgetBefore(ui->actionLaunchInstance, infoWidget);
+        Q_ASSERT(m_instanceInfoWidget != nullptr);
+
+        m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
     }
 
     // set the menu for the folders help, accounts, and export tool buttons
@@ -232,7 +256,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         ui->actionCheckUpdate->setVisible(APPLICATION->updaterEnabled() || ForkUpdater::available());
 
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
         ui->actionAddToPATH->setVisible(false);
 #endif
 
@@ -320,22 +344,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setFrameShape(QFrame::NoFrame);
         // do not show ugly blue border on the mac
         view->setAttribute(Qt::WA_MacShowFocusRect, false);
-        connect(delegate, &ListViewDelegate::textChanged, this, [this](QString before, QString after) {
-            if (auto newRoot = askToUpdateInstanceDirName(m_selectedInstance, before, after, this); !newRoot.isEmpty()) {
-                auto oldID = m_selectedInstance->id();
-                auto newID = QFileInfo(newRoot).fileName();
-                QString origGroup(APPLICATION->instances()->getInstanceGroup(oldID));
-                bool syncGroup = origGroup != GroupId() && oldID != newID;
-                if (syncGroup)
-                    APPLICATION->instances()->setInstanceGroup(oldID, GroupId());
-
-                refreshInstances();
-                setSelectedInstanceById(newID);
-
-                if (syncGroup)
-                    APPLICATION->instances()->setInstanceGroup(newID, origGroup);
-            }
-        });
+        connect(delegate, &ListViewDelegate::textChanged, this, &MainWindow::handleInstanceRename);
 
         view->installEventFilter(this);
         view->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -438,9 +447,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // track icon changes and update the toolbar!
     connect(APPLICATION->icons(), &IconList::iconUpdated, this, &MainWindow::iconUpdated);
-
-    // model reset -> selection is invalid. All the instance pointers are wrong.
-    connect(APPLICATION->instances(), &InstanceList::dataIsInvalid, this, &MainWindow::selectionBad);
 
     // handle newly added instances
     connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, this, &MainWindow::instanceSelectRequest);
@@ -559,7 +565,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
 // macOS always has a native menu bar, so these fixes are not applicable
 // Other systems may or may not have a native menu bar (most do not - it seems like only Ubuntu Unity does)
-#ifndef Q_OS_MAC
+#ifndef Q_OS_MACOS
 void MainWindow::keyReleaseEvent(QKeyEvent* event)
 {
     if (event->key() == Qt::Key_Alt && !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool())
@@ -575,6 +581,7 @@ void MainWindow::retranslateUi()
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
     } else {
         m_statusLeft->setText(tr("No instance selected"));
+        m_nameLabel->setText(tr("No Instance Selected"));
     }
 
     ui->retranslateUi(this);
@@ -585,8 +592,7 @@ void MainWindow::retranslateUi()
         ui->actionAccountsButton->setText(profileLabel);
     }
 
-    changeIconButton->setToolTip(ui->actionChangeInstIcon->toolTip());
-    renameButton->setToolTip(ui->actionRenameInstance->toolTip());
+    m_changeIconButton->setToolTip(ui->actionChangeInstIcon->toolTip());
 
     // replace the %1 with the launcher display name in some actions
     if (helpMenuButton->toolTip().contains("%1"))
@@ -658,9 +664,11 @@ void MainWindow::konamiTriggered()
 void MainWindow::showInstanceContextMenu(const QPoint& pos)
 {
     updateShareQuickActions();
+    auto* menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
     QList<QAction*> actions;
 
-    QAction* actionSep = new QAction("", this);
+    auto* actionSep = new QAction("", menu);
     actionSep->setSeparator(true);
 
     bool onInstance = view->indexAt(pos).isValid();
@@ -682,21 +690,21 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
 
         // add header
         actions.prepend(actionSep);
-        QAction* actionVoid = new QAction(m_selectedInstance->name(), this);
+        auto* actionVoid = new QAction(m_selectedInstance->name(), menu);
         actionVoid->setEnabled(false);
         actions.prepend(actionVoid);
     } else {
         auto group = view->groupNameAt(pos);
 
-        QAction* actionVoid = new QAction(group.isNull() ? BuildConfig.LAUNCHER_DISPLAYNAME : group, this);
+        auto* actionVoid = new QAction(group.isNull() ? BuildConfig.LAUNCHER_DISPLAYNAME : group, menu);
         actionVoid->setEnabled(false);
 
-        QAction* actionCreateInstance = new QAction(tr("&Create instance"), this);
+        auto* actionCreateInstance = new QAction(tr("&Create instance"), menu);
         actionCreateInstance->setToolTip(ui->actionAddInstance->toolTip());
         if (!group.isNull()) {
-            QVariantMap instance_action_data;
-            instance_action_data["group"] = group;
-            actionCreateInstance->setData(instance_action_data);
+            QVariantMap instanceActionData;
+            instanceActionData["group"] = group;
+            actionCreateInstance->setData(instanceActionData);
         }
 
         connect(actionCreateInstance, &QAction::triggered, this, &MainWindow::on_actionAddInstance_triggered);
@@ -705,20 +713,29 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.prepend(actionVoid);
         actions.append(actionCreateInstance);
         if (!group.isNull()) {
-            QAction* actionDeleteGroup = new QAction(tr("&Delete group"), this);
+            auto* actionDeleteGroup = new QAction(tr("&Delete group"), menu);
             connect(actionDeleteGroup, &QAction::triggered, this, [this, group] { deleteGroup(group); });
             actions.append(actionDeleteGroup);
 
-            QAction* actionRenameGroup = new QAction(tr("&Rename group"), this);
+            auto* actionRenameGroup = new QAction(tr("&Rename group"), menu);
             connect(actionRenameGroup, &QAction::triggered, this, [this, group] { renameGroup(group); });
             actions.append(actionRenameGroup);
+
+            QAction* actionChangeGroupIcon = new QAction(tr("Change group &icon"), this);
+            connect(actionChangeGroupIcon, &QAction::triggered, this, [this, group] { setGroupIcon(group); });
+            actions.append(actionChangeGroupIcon);
+
+            if (!APPLICATION->instances()->getGroupIconKey(group).isEmpty()) {
+                QAction* actionRemoveGroupIcon = new QAction(tr("Delete &group icon"), this);
+                connect(actionRemoveGroupIcon, &QAction::triggered, this, [this, group] { removeGroupIcon(group); });
+                actions.append(actionRemoveGroupIcon);
+            }
         }
     }
-    QMenu myMenu;
     if (onInstance && m_selectedInstance) {
         // Quick "move to group" submenu so regrouping does not need the modal
         // group dialog every time.
-        auto* moveMenu = new QMenu(tr("Move to group"), &myMenu);
+        auto* moveMenu = new QMenu(tr("Move to group"), menu);
         moveMenu->setIcon(QIcon::fromTheme("tag"));
         const QString instanceId = m_selectedInstance->id();
         const QString currentGroup = APPLICATION->instances()->getInstanceGroup(instanceId);
@@ -726,26 +743,22 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
             auto* act = moveMenu->addAction(label);
             act->setCheckable(true);
             act->setChecked(target == currentGroup);
-            connect(act, &QAction::triggered, this,
-                    [instanceId, target] { APPLICATION->instances()->setInstanceGroup(instanceId, target); });
+            connect(act, &QAction::triggered, this, [instanceId, target] { APPLICATION->instances()->setInstanceGroup(instanceId, target); });
         };
         addGroupAction(tr("(no group)"), QString());
         auto groups = APPLICATION->instances()->getGroups();
         groups.sort(Qt::CaseInsensitive);
         for (const QString& group : groups) {
-            if (!group.isEmpty())
+            if (!group.isEmpty()) {
                 addGroupAction(group, group);
+            }
         }
         moveMenu->addSeparator();
         moveMenu->addAction(tr("New group…"), this, &MainWindow::on_actionChangeInstGroup_triggered);
         actions.insert(qMin(4, actions.size()), moveMenu->menuAction());
     }
-    myMenu.addActions(actions);
-    /*
-    if (onInstance)
-        myMenu.setEnabled(m_selectedInstance->canLaunch());
-    */
-    myMenu.exec(view->mapToGlobal(pos));
+    menu->addActions(actions);
+    menu->popup(view->mapToGlobal(pos));
 }
 
 void MainWindow::updateMainToolBar()
@@ -789,9 +802,9 @@ void MainWindow::updateThemeMenu()
         }
         themeAction->setActionGroup(themesGroup);
 
-        connect(themeAction, &QAction::triggered, APPLICATION, [theme]() {
-            APPLICATION->themeManager()->setApplicationTheme(theme->id());
-            APPLICATION->settings()->set("ApplicationTheme", theme->id());
+        connect(themeAction, &QAction::triggered, APPLICATION, [id = theme->id()]() {
+            APPLICATION->themeManager()->setApplicationTheme(id);
+            APPLICATION->settings()->set("ApplicationTheme", id);
         });
     }
 
@@ -814,6 +827,9 @@ void MainWindow::repopulateAccountsMenu()
     auto accounts = APPLICATION->accounts();
     MinecraftAccountPtr defaultAccount = accounts->defaultAccount();
     
+    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
+    ui->actionManageSkins->setEnabled(canChangeSkin);
+
     bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
@@ -982,24 +998,6 @@ void MainWindow::updateNewsLabel()
             ui->actionMoreNews->setVisible(false);
         }
     }
-}
-
-QList<int> stringToIntList(const QString& string)
-{
-    QStringList split = string.split(',', Qt::SkipEmptyParts);
-    QList<int> out;
-    for (int i = 0; i < split.size(); ++i) {
-        out.append(split.at(i).toInt());
-    }
-    return out;
-}
-QString intListToString(const QList<int>& list)
-{
-    QStringList slist;
-    for (int i = 0; i < list.size(); ++i) {
-        slist.append(QString::number(list.at(i)));
-    }
-    return slist.join(',');
 }
 
 void MainWindow::onCatToggled(bool state)
@@ -1193,18 +1191,27 @@ void MainWindow::processURLs(QList<QUrl> urls)
                 extra_info.insert("pack_id", addonId);
                 extra_info.insert("pack_version_id", fileId);
 
-                auto api = FlameAPI();
-                auto [job, array] = api.getFile(addonId, fileId);
+                auto [job, array] = FlameAPI::getFile(addonId, fileId);
 
-                connect(job.get(), &Task::failed, this,
-                        [this](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+                connect(job.get(), &Task::failed, this, [this](const QString& reason) {
+                    CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
+                });
                 connect(job.get(), &Task::succeeded, this, [this, array, addonId, fileId, &dl_url, &version] {
                     qDebug() << "Returned CFURL Json:\n" << array->toStdString().c_str();
                     auto doc = Json::requireDocument(*array);
-                    auto data = doc.object()["data"].toObject();
+                    if (!doc) {
+                        CustomMessageBox::selectable(this, tr("Error"), doc.error(), QMessageBox::Critical)->show();
+                        return;
+                    }
+                    auto data = doc->object()["data"].toObject();
                     // No way to find out if it's a mod or a modpack before here
                     // And also we need to check if it ends with .zip, instead of any better way
-                    version = FlameMod::loadIndexedPackVersion(data);
+                    auto versionRes = FlameMod::loadIndexedPackVersion(data);
+                    if (!versionRes) {
+                        CustomMessageBox::selectable(this, tr("Error"), versionRes.error(), QMessageBox::Critical)->show();
+                        return;
+                    }
+                    version = versionRes.value();
                     auto fileName = version.fileName;
 
                     // Have to use ensureString then use QUrl to get proper url encoding
@@ -1217,8 +1224,6 @@ void MainWindow::processURLs(QList<QUrl> urls)
                             ->show();
                         return;
                     }
-
-                    QFileInfo dl_file(dl_url.fileName());
                 });
 
                 {  // drop stack
@@ -1306,7 +1311,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
             auto entry = APPLICATION->metacache()->resolveEntry("general", path);
             entry->setStale(true);
             auto dl_job = unique_qobject_ptr<NetJob>(new NetJob(tr("Modpack download"), APPLICATION->network()));
-            dl_job->addNetAction(Net::ApiDownload::makeCached(dl_url, entry));
+            dl_job->addNetAction(Net::ApiRequest::makeCached(dl_url, entry));
             auto archivePath = entry->getFullPath();
 
             bool dl_success = false;
@@ -1339,7 +1344,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
 
         auto type = ResourceUtils::identify(localFileInfo);
 
-        if (ModPlatform::ResourceTypeUtils::VALID_RESOURCES.count(type) == 0) {  // probably instance/modpack
+        if (ModPlatform::ResourceTypeUtils::g_VALID_RESOURCES.count(type) == 0) {  // probably instance/modpack
             addInstance(localFileName, extra_info);
             continue;
         }
@@ -1360,7 +1365,7 @@ void MainWindow::processURLs(QList<QUrl> urls)
         qDebug() << "Adding resource" << localFileName << "to" << dlg.selectedInstanceKey;
 
         auto inst = APPLICATION->instances()->getInstanceById(dlg.selectedInstanceKey);
-        auto minecraftInst = dynamic_cast<MinecraftInstance*>(inst);
+        auto minecraftInst = inst;
 
         switch (type) {
             case ModPlatform::ResourceType::ResourcePack:
@@ -1415,7 +1420,7 @@ void MainWindow::on_actionChangeInstIcon_triggered()
         m_selectedInstance->setIconKey(dlg.selectedIconKey);
         auto icon = APPLICATION->icons()->getIcon(dlg.selectedIconKey);
         ui->actionChangeInstIcon->setIcon(icon);
-        changeIconButton->setIcon(icon);
+        m_changeIconButton->setIcon(icon);
     }
 }
 
@@ -1423,9 +1428,7 @@ void MainWindow::iconUpdated(QString icon)
 {
     // An empty key is a broadcast: anything may have changed.
     if (icon.isEmpty() || icon == m_currentInstIcon) {
-        auto new_icon = APPLICATION->icons()->getIcon(m_currentInstIcon);
-        ui->actionChangeInstIcon->setIcon(new_icon);
-        changeIconButton->setIcon(new_icon);
+        updateInstanceToolIcon(m_currentInstIcon);
     }
 }
 
@@ -1434,7 +1437,7 @@ void MainWindow::updateInstanceToolIcon(QString new_icon)
     m_currentInstIcon = new_icon;
     auto icon = APPLICATION->icons()->getIcon(m_currentInstIcon);
     ui->actionChangeInstIcon->setIcon(icon);
-    changeIconButton->setIcon(icon);
+    m_changeIconButton->setIcon(icon);
 }
 
 void MainWindow::setSelectedInstanceById(const QString& id)
@@ -1477,6 +1480,32 @@ void MainWindow::deleteGroup(QString group)
                                             QMessageBox::Yes | QMessageBox::No);
     if (reply == QMessageBox::Yes)
         APPLICATION->instances()->deleteGroup(group);
+}
+
+void MainWindow::setGroupIcon(QString group)
+{
+    Q_ASSERT(!group.isEmpty());
+
+    InstanceList* instances = APPLICATION->instances();
+
+    IconPickerDialog dlg(this);
+    dlg.execWithSelection(instances->getGroupIconKey(group));
+
+    if (dlg.result() == QDialog::Accepted) {
+        instances->setGroupIconKey(group, dlg.selectedIconKey);
+        view->updateGeometries();
+        view->viewport()->update();
+    }
+}
+
+void MainWindow::removeGroupIcon(QString group)
+{
+    Q_ASSERT(!group.isEmpty());
+
+    InstanceList* instances = APPLICATION->instances();
+    instances->setGroupIconKey(group, "");
+    view->updateGeometries();
+    view->viewport()->update();
 }
 
 void MainWindow::renameGroup(QString group)
@@ -1557,6 +1586,11 @@ void MainWindow::on_actionViewLogsFolder_triggered()
 void MainWindow::on_actionViewJavaFolder_triggered()
 {
     DesktopServices::openPath(APPLICATION->javaPath(), true);
+}
+
+void MainWindow::on_actionViewTemplateFolder_triggered()
+{
+    DesktopServices::openPath(APPLICATION->settings()->get("TemplateDir").toString(), true);
 }
 
 void MainWindow::refreshInstances()
@@ -1734,8 +1768,8 @@ void MainWindow::on_actionClearMetadata_triggered()
     // This if contains side effects!
     if (!APPLICATION->metacache()->evictAll()) {
         CustomMessageBox::selectable(this, tr("Error"),
-                                     tr("Metadata cache clear Failed!\nTo clear the metadata cache manually, press Folders -> View "
-                                        "Launcher Root Folder, and after closing the launcher delete the folder named \"meta\"\n"),
+                                     tr("Metadata cache clear Failed!\nTo clear the metadata cache manually, press Folders -> Launcher "
+                                        "Data, and after closing the launcher delete the folder named \"meta\"\n"),
                                      QMessageBox::Warning)
             ->show();
     }
@@ -1767,7 +1801,7 @@ void MainWindow::on_actionReclaimSpace_triggered()
     CustomMessageBox::selectable(this, tr("Reclaim Disk Space"), summary, QMessageBox::Information)->show();
 }
 
-#ifdef Q_OS_MAC
+#ifdef Q_OS_MACOS
 void MainWindow::on_actionAddToPATH_triggered()
 {
     auto binaryPath = APPLICATION->applicationFilePath();
@@ -1936,29 +1970,23 @@ void MainWindow::on_actionExportInstanceZip_triggered()
 void MainWindow::on_actionExportInstanceMrPack_triggered()
 {
     if (m_selectedInstance) {
-        auto instance = dynamic_cast<MinecraftInstance*>(m_selectedInstance);
-        if (instance != nullptr) {
-            ExportPackDialog dlg(instance, this);
-            dlg.exec();
-        }
+        ExportPackDialog dlg(m_selectedInstance, this);
+        dlg.exec();
     }
 }
 
 void MainWindow::on_actionExportInstanceFlamePack_triggered()
 {
     if (m_selectedInstance) {
-        auto instance = dynamic_cast<MinecraftInstance*>(m_selectedInstance);
-        if (instance) {
-            if (auto cmp = instance->getPackProfile()->getComponent("net.minecraft");
-                cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
-                QMessageBox msgBox(this);
-                msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
-                msgBox.exec();
-                return;
-            }
-            ExportPackDialog dlg(instance, this, ModPlatform::ResourceProvider::FLAME);
-            dlg.exec();
+        if (auto cmp = m_selectedInstance->getPackProfile()->getComponent("net.minecraft");
+            cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
+            QMessageBox msgBox(this);
+            msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
+            msgBox.exec();
+            return;
         }
+        ExportPackDialog dlg(m_selectedInstance, this, ModPlatform::ResourceProvider::FLAME);
+        dlg.exec();
     }
 }
 
@@ -1999,7 +2027,7 @@ void MainWindow::instanceActivated(QModelIndex index)
     if (!index.isValid())
         return;
     QString id = index.data(InstanceList::InstanceIDRole).toString();
-    BaseInstance* inst = APPLICATION->instances()->getInstanceById(id);
+    MinecraftInstance* inst = APPLICATION->instances()->getInstanceById(id);
     if (!inst)
         return;
 
@@ -2014,7 +2042,7 @@ void MainWindow::instanceActivated(QModelIndex index)
         }
         return;
     }
-    activateInstance(inst);
+    APPLICATION->launch(inst);
 }
 
 void MainWindow::on_actionLaunchInstance_triggered()
@@ -2022,11 +2050,6 @@ void MainWindow::on_actionLaunchInstance_triggered()
     if (m_selectedInstance && !m_selectedInstance->isRunning()) {
         APPLICATION->launch(m_selectedInstance);
     }
-}
-
-void MainWindow::activateInstance(BaseInstance* instance)
-{
-    APPLICATION->launch(instance);
 }
 
 void MainWindow::on_actionKillInstance_triggered()
@@ -2088,7 +2111,7 @@ void MainWindow::instanceChanged(const QModelIndex& current, [[maybe_unused]] co
         ui->actionLaunchInstance->setVisible(!running);
         ui->actionKillInstance->setVisible(running);
         ui->actionExportInstance->setEnabled(m_selectedInstance->canExport());
-        renameButton->setText(m_selectedInstance->name());
+        m_nameLabel->setText(m_selectedInstance->name());
         m_statusLeft->setText(m_selectedInstance->getStatusbarDescription());
         updateStatusCenter();
         updateInstanceToolIcon(m_selectedInstance->iconKey());
@@ -2132,8 +2155,8 @@ void MainWindow::selectionBad()
     ui->actionLaunchInstance->setVisible(true);
     ui->actionKillInstance->setVisible(false);
     updateLaunchButton();
-    renameButton->setText(tr("Rename Instance"));
-    updateInstanceToolIcon("grass");
+    m_nameLabel->setText(tr("No Instance Selected"));
+    updateInstanceToolIcon("default");
 
     // ...and then see if we can enable the previously selected instance
     setSelectedInstanceById(APPLICATION->settings()->get("SelectedInstance").toString());
@@ -2175,7 +2198,8 @@ void MainWindow::checkInstancePathForProblems()
 void MainWindow::updateStatusCenter()
 {
     m_statusCenter->setVisible(APPLICATION->settings()->get("ShowGlobalGameTime").toBool());
-    int64_t timePlayed = APPLICATION->playtimeSettings()->get("TotalPlayTime").toLongLong();
+
+    int64_t timePlayed = APPLICATION->instances()->getTotalPlayTime();
     if (timePlayed > 0) {
         m_statusCenter->setText(
             tr("Total playtime: %1")
@@ -2202,4 +2226,43 @@ void MainWindow::refreshCurrentInstance()
 {
     auto current = view->selectionModel()->currentIndex();
     instanceChanged(current, current);
+}
+
+void MainWindow::updateInstanceToolBarOrientation(Qt::Orientation orientation)
+{
+    ui->instanceToolBar->removeAction(ui->actionRenameInstance);
+    ui->instanceToolBar->removeAction(ui->actionChangeInstIcon);
+
+    if (orientation == Qt::Vertical) {
+        m_instanceInfoWidget->setVisible(true);
+    } else {
+        m_instanceInfoWidget->setVisible(false);
+        ui->instanceToolBar->insertActionBefore(m_instanceToolBarTopSeparator, ui->actionRenameInstance);
+        ui->instanceToolBar->insertActionBefore(m_instanceToolBarTopSeparator, ui->actionChangeInstIcon);
+    }
+    // HACK: sync size (no, I don't know why this works)
+    ui->instanceToolBar->resize(0, 0);
+}
+
+void MainWindow::handleInstanceRename(const QString& before, const QString& after)
+{
+    const auto newRoot = askToUpdateInstanceDirName(m_selectedInstance, before, after, this);
+    if (newRoot.isEmpty()) {
+        return;
+    }
+
+    auto oldID = m_selectedInstance->id();
+    auto newID = QFileInfo(newRoot).fileName();
+    QString origGroup(APPLICATION->instances()->getInstanceGroup(oldID));
+    bool syncGroup = origGroup != GroupId() && oldID != newID;
+    if (syncGroup) {
+        APPLICATION->instances()->setInstanceGroup(oldID, GroupId());
+    }
+
+    refreshInstances();
+    setSelectedInstanceById(newID);
+
+    if (syncGroup) {
+        APPLICATION->instances()->setInstanceGroup(newID, origGroup);
+    }
 }

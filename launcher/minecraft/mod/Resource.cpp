@@ -1,6 +1,5 @@
 #include "Resource.h"
 
-#include <QDirIterator>
 #include <QFileInfo>
 #include <QObject>
 #include <QRegularExpression>
@@ -21,8 +20,7 @@ Resource::Resource(const QFileInfo& fileInfo)
 void Resource::setFile(QFileInfo fileInfo)
 {
     m_fileInfo = std::move(fileInfo);
-    m_symlink_under_cache = -1;
-    m_hardlink_cache = -1;
+    m_symlinkUnderCache = -1;
     parseFile();
 }
 
@@ -39,7 +37,7 @@ std::tuple<QString, qint64> calculateFileSize(const QFileInfo& file)
         }
         return { QString("%1 %2").arg(QString::number(count), str), count };
     }
-    return { StringUtils::humanReadableFileSize(static_cast<double>(file.size()), true), file.size() };
+    return { StringUtils::humanReadableFileSize(static_cast<double>(file.size())), file.size() };
 }
 }  // namespace
 
@@ -52,6 +50,7 @@ void Resource::parseFile()
     m_internalId = fileName;
 
     std::tie(m_sizeStr, m_sizeInfo) = calculateFileSize(m_fileInfo);
+    m_hardLinkCount = m_fileInfo.exists() ? FS::hardLinkCount(m_fileInfo.absoluteFilePath()) : 0;
     if (m_fileInfo.isDir()) {
         m_type = ResourceType::FOLDER;
         m_name = fileName;
@@ -110,7 +109,7 @@ auto Resource::provider() const -> QString
 auto Resource::version() const -> QString
 {
     if (metadata()) {
-        return metadata()->version_number;
+        return metadata()->versionNumber;
     }
 
     return QObject::tr("Unknown");
@@ -119,10 +118,15 @@ auto Resource::version() const -> QString
 auto Resource::homepage() const -> QString
 {
     if (metadata()) {
-        return ModPlatform::getMetaURL(metadata()->provider, metadata()->project_id);
+        return ModPlatform::getMetaURL(metadata()->provider, metadata()->projectId);
     }
 
     return {};
+}
+
+bool Resource::lockUpdate() const
+{
+    return metadata() && metadata()->lockUpdate;
 }
 
 void Resource::setMetadata(std::shared_ptr<Metadata::ModStruct>&& metadata)
@@ -146,7 +150,7 @@ QStringList Resource::issues() const
     return result;
 }
 
-void Resource::updateIssues(const BaseInstance* inst)
+void Resource::updateIssues(const MinecraftInstance* inst)
 {
     m_issues.clear();
 
@@ -154,12 +158,7 @@ void Resource::updateIssues(const BaseInstance* inst)
         return;
     }
 
-    const auto* mcInst = dynamic_cast<const MinecraftInstance*>(inst);
-    if (mcInst == nullptr) {
-        return;
-    }
-
-    auto* profile = mcInst->getPackProfile();
+    auto* profile = inst->getPackProfile();
     QString mcVersion = profile->getComponentVersion("net.minecraft");
 
     if (!m_metadata->mcVersions.empty() && !m_metadata->mcVersions.contains(mcVersion)) {
@@ -330,8 +329,9 @@ auto Resource::destroyMetadata(const QDir& indexDir) -> void
 
 bool Resource::isSymLinkUnder(const QString& instPath) const
 {
-    if (m_symlink_under_cache >= 0)
-        return m_symlink_under_cache != 0;
+    if (m_symlinkUnderCache >= 0) {
+        return m_symlinkUnderCache != 0;
+    }
 
     bool result;
     if (isSymLink()) {
@@ -344,26 +344,13 @@ bool Resource::isSymLinkUnder(const QString& instPath) const
 
         result = relAbsPath != relCanonPath;
     }
-    m_symlink_under_cache = result ? 1 : 0;
+    m_symlinkUnderCache = result ? 1 : 0;
     return result;
 }
 
 bool Resource::isMoreThanOneHardLink() const
 {
-    if (m_hardlink_cache >= 0)
-        return m_hardlink_cache != 0;
-    const bool result = m_fileInfo.exists() && FS::hardLinkCount(m_fileInfo.absoluteFilePath()) > 1;
-    m_hardlink_cache = result ? 1 : 0;
-    return result;
-}
-
-auto Resource::getOriginalFileName() const -> QString
-{
-    auto fileName = m_fileInfo.fileName();
-    if (!m_enabled) {
-        fileName.chop(9);
-    }
-    return fileName;
+    return m_hardLinkCount > 1;
 }
 
 QDebug operator<<(QDebug debug, ResourceType type)

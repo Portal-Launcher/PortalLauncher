@@ -101,9 +101,11 @@ SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& a
 
     auto manifestInfo = QFileInfo(dir.absoluteFilePath("index.json"));
     if (manifestInfo.exists()) {
-        try {
-            auto doc = Json::requireDocument(manifestInfo.absoluteFilePath(), "SkinList JSON file");
-            const auto root = doc.object();
+        auto doc = Json::requireDocument(manifestInfo.absoluteFilePath(), "SkinList JSON file");
+        if (!doc) {
+            qCritical() << "Couldn't load skins json:" << doc.error();
+        } else {
+            const auto root = doc->object();
             auto skins = root["skins"].toArray();
             for (auto jSkin : skins) {
                 SkinModel s(dir, jSkin.toObject());
@@ -111,8 +113,6 @@ SkinList::Listing SkinList::readFolder(const QString& path, const AccountSkin& a
                     newSkins << s;
                 }
             }
-        } catch (const Exception& e) {
-            qCritical() << "Couldn't load skins json:" << e.cause();
         }
     }
 
@@ -357,7 +357,7 @@ QString SkinList::installSkin(const QString& file, const QString& name)
         return tr("Not a file.");
     if (!fileinfo.isReadable())
         return tr("File is not readable.");
-    if (fileinfo.suffix() != "png" && !SkinModel(fileinfo.absoluteFilePath()).isValid())
+    if (fileinfo.suffix() != "png" || !SkinModel(fileinfo.absoluteFilePath()).isValid())
         return tr("Skin images must be 64x64 or 64x32 pixel PNG files.");
 
     QString target = getUniqueFile(m_dir.absolutePath(), name.isEmpty() ? fileinfo.fileName() : name);
@@ -422,10 +422,9 @@ void SkinList::save()
         arr << s.toJSON();
     }
     doc["skins"] = arr;
-    try {
-        Json::write(doc, m_dir.absoluteFilePath("index.json"));
-    } catch (const FS::FileSystemException& e) {
-        qCritical() << "Failed to write skin index file :" << e.cause();
+    auto res = Json::write(doc, m_dir.absoluteFilePath("index.json"));
+    if (!res) {
+        qCritical() << "Failed to write skin index file :" << res.error();
     }
 }
 
@@ -472,7 +471,7 @@ void SkinList::updateSkin(SkinModel* s)
         }
     }
     if (!done) {
-        beginInsertRows(QModelIndex(), m_skinList.count(), m_skinList.count() + 1);
+        beginInsertRows(QModelIndex(), m_skinList.count(), m_skinList.count());
         m_skinList.append(*s);
         endInsertRows();
     }

@@ -43,20 +43,16 @@
 #include <QSet>
 #include <QStack>
 #include <QStringList>
+#include <cstdint>
 
-#include "BaseInstance.h"
+#include "minecraft/MinecraftInstance.h"
 
 class QFileSystemWatcher;
 class InstanceTask;
-struct InstanceName;
 
 using InstanceId = QString;
 using GroupId = QString;
-using InstanceLocator = std::pair<BaseInstance*, int>;
-
-enum class InstCreateError { NoCreateError = 0, NoSuchVersion, UnknownCreateError, InstExists, CantCreateDir };
-
-enum class GroupsState { NotLoaded, Steady, Dirty };
+using InstanceLocator = std::pair<MinecraftInstance*, int>;
 
 struct TrashShortcutItem {
     ShortcutData data;
@@ -71,12 +67,17 @@ struct TrashHistoryItem {
     QList<TrashShortcutItem> shortcuts;
 };
 
+struct GroupData {
+    QString iconKey = "";
+    int refs = 0;
+};
+
 class InstanceList : public QAbstractListModel {
     Q_OBJECT
 
    public:
-    explicit InstanceList(SettingsObject* settings, const QStringList& instDirs, QObject* parent = 0);
-    virtual ~InstanceList();
+    explicit InstanceList(SettingsObject* settings, const QStringList& instDirs, QObject* parent = nullptr);
+    ~InstanceList() override = default;
 
    public:
     QModelIndex index(int row, int column = 0, const QModelIndex& parent = QModelIndex()) const override;
@@ -96,9 +97,9 @@ class InstanceList : public QAbstractListModel {
      * NoError Indicates that no error occurred.
      * UnknownError indicates that an unspecified error occurred.
      */
-    enum InstListError { NoError = 0, UnknownError };
+    enum InstListError : std::uint8_t { NoError = 0, UnknownError };
 
-    BaseInstance* at(int i) const { return m_instances.at(i).get(); }
+    MinecraftInstance* at(int i) const { return m_instances.at(i).get(); }
 
     int count() const { return static_cast<int>(m_instances.size()); }
 
@@ -117,9 +118,10 @@ class InstanceList : public QAbstractListModel {
     void saveNow();
 
     /* O(n) */
-    BaseInstance* getInstanceById(QString id) const;
+    MinecraftInstance* getInstanceById(const QString& id) const;
+    int getInstIndex(MinecraftInstance* inst) const;
     /* O(n) */
-    BaseInstance* getInstanceByManagedName(const QString& managed_name) const;
+    MinecraftInstance* getInstanceByManagedName(const QString& managedName) const;
     QModelIndex getInstanceIndexById(const QString& id) const;
     QStringList getGroups();
     bool isGroupCollapsed(const QString& groupName);
@@ -139,6 +141,9 @@ class InstanceList : public QAbstractListModel {
                             const InstanceId& draggedId,
                             const GroupId& targetGroup,
                             const InstanceId& anchorId);
+
+    QString getGroupIconKey(const GroupId& groupName) const;
+    void setGroupIconKey(const GroupId& groupName, const QString& iconKey);
 
     void deleteGroup(const GroupId& name);
     void renameGroup(const GroupId& src, const GroupId& dst);
@@ -162,13 +167,9 @@ class InstanceList : public QAbstractListModel {
      * should_override is used when another similar instance already exists, and we want to override it
      * - for instance, when updating it.
      */
-    bool commitStagedInstance(const QString& keyPath, const InstanceName& instanceName, QString groupName, const InstanceTask&);
+    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
 
-    /**
-     * Destroy a previously created staging area given by @keyPath - used when creation fails.
-     * Used by instance manipulation tasks.
-     */
-    bool destroyStagingPath(const QString& keyPath);
+    int64_t getTotalPlayTime();
 
     Qt::DropActions supportedDragActions() const override;
 
@@ -187,7 +188,6 @@ class InstanceList : public QAbstractListModel {
     const QStringList& instanceDirs() const { return m_instDirs; }
 
    signals:
-    void dataIsInvalid();
     void instancesChanged();
     void instanceSelectRequest(QString instanceId);
     void groupsChanged(QSet<QString> groups);
@@ -195,24 +195,24 @@ class InstanceList : public QAbstractListModel {
     void loaded();
 
    public slots:
-    void on_InstFolderChanged(const Setting& setting, QVariant value);
+    void on_InstFolderChanged(const Setting& setting, const QVariant& value);
     void on_GroupStateChanged(const QString& group, bool collapsed);
 
    private slots:
-    void propertiesChanged(BaseInstance* inst);
-    void providerUpdated();
+    void propertiesChanged(MinecraftInstance* inst);
     void instanceDirContentsChanged(const QString& path);
 
    private:
-    int getInstIndex(BaseInstance* inst) const;
-    void migrateTotalPlayTime();
+    void updateTotalPlayTime();
+    // While a caller rearranges the folders, changes on disk are only noted; resuming loads them.
     void suspendWatch();
     void resumeWatch();
-    void add(std::vector<std::unique_ptr<BaseInstance>>& list);
+    void providerUpdated();
+    void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
     void loadGroupList();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
-    std::unique_ptr<BaseInstance> loadInstance(const InstanceId& id);
+    std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
 
     /// What walking the instance folders finds. Reads the disk only, so it may run on any thread.
     struct Discovery {
@@ -232,11 +232,12 @@ class InstanceList : public QAbstractListModel {
     void rebuildCustomOrderRank();
 
    private:
+    int64_t m_totalPlayTime = 0;
     int m_watchLevel = 0;
     bool m_dirty = false;
-    std::vector<std::unique_ptr<BaseInstance>> m_instances;
+    std::vector<std::unique_ptr<MinecraftInstance>> m_instances;
     // id -> refs
-    QMap<QString, int> m_groupNameCache;
+    QMap<QString, GroupData> m_groupDataCache;
 
     SettingsObject* m_globalSettings;
     QStringList m_instDirs;
@@ -249,7 +250,7 @@ class InstanceList : public QAbstractListModel {
     // drag-to-arrange order; the list is what gets saved, the hash is for O(1) rank lookups
     QStringList m_customOrder;
     QHash<InstanceId, int> m_customOrderRank;
-    QSet<InstanceId> instanceSet;
+    QSet<InstanceId> m_instanceSet;
     bool m_groupsLoaded = false;
     bool m_instancesProbed = false;
 

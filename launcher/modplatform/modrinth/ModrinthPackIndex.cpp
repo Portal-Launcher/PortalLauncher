@@ -19,30 +19,219 @@
 
 #include "ModrinthPackIndex.h"
 #include "FileSystem.h"
-#include "ModrinthAPI.h"
 
 #include <algorithm>
 
 #include "Json.h"
-#include "minecraft/MinecraftInstance.h"
-#include "minecraft/PackProfile.h"
 #include "modplatform/ModIndex.h"
+#include "modplatform/ResourceType.h"
 
+namespace {
 bool shouldDownloadOnSide(const QString& side)
 {
     return side == "required" || side == "optional";
 }
 
+/** Best-effort thumbnail variant of a Modrinth CDN gallery image (the CDN serves
+ *  a downscaled copy with a _350 suffix). Callers fall back to the full URL. */
+QString modrinthThumbnail(const QString& url)
+{
+    if (!url.contains("cdn.modrinth.com") || url.contains("_350.")) {
+        return url;
+    }
+    auto dot = url.lastIndexOf('.');
+    if (dot <= url.lastIndexOf('/')) {
+        return url;
+    }
+    return url.left(dot) + "_350" + url.mid(dot);
+}
+
+// Downloads, followers, license, dates, categories and gallery. A search hit and the full
+// project object spell several of these differently, so each is only set when it is there.
+void loadRichInfo(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
+{
+    if (obj.contains("downloads")) {
+        pack.extraData.downloads = static_cast<qint64>(obj["downloads"].toDouble(-1));
+    }
+    if (obj.contains("follows")) {
+        pack.extraData.followers = static_cast<qint64>(obj["follows"].toDouble(-1));
+    }
+    if (obj.contains("followers")) {
+        pack.extraData.followers = static_cast<qint64>(obj["followers"].toDouble(-1));
+    }
+    if (obj["license"].isString()) {
+        pack.extraData.license = obj["license"].toString();
+    } else if (auto license = obj["license"].toObject(); !license.isEmpty()) {
+        pack.extraData.license = license["name"].toString();
+        if (pack.extraData.license.isEmpty()) {
+            pack.extraData.license = license["id"].toString();
+        }
+    }
+    for (const auto* key : { "date_created", "published" }) {
+        if (obj.contains(key)) {
+            pack.extraData.dateCreated = QDateTime::fromString(obj[key].toString(), Qt::ISODateWithMs);
+        }
+    }
+    for (const auto* key : { "date_modified", "updated" }) {
+        if (obj.contains(key)) {
+            pack.extraData.dateModified = QDateTime::fromString(obj[key].toString(), Qt::ISODateWithMs);
+        }
+    }
+
+    auto categories = obj["display_categories"].toArray();
+    if (categories.isEmpty()) {
+        categories = obj["categories"].toArray();
+    }
+    if (!categories.isEmpty()) {
+        pack.extraData.categories.clear();
+        for (auto c : categories) {
+            if (auto cat = c.toString(); !cat.isEmpty()) {
+                pack.extraData.categories.append(cat);
+            }
+        }
+    }
+
+    // Search hits carry the gallery as a plain list of image URLs: a preview until the full
+    // project (with titles, ordering and full-size URLs) is loaded, which then replaces it.
+    QList<QPair<double, ModPlatform::GalleryImage>> ordered;
+    QList<ModPlatform::GalleryImage> preview;
+    for (auto img : obj["gallery"].toArray()) {
+        if (img.isString()) {
+            if (auto url = img.toString(); !url.isEmpty()) {
+                preview.append({ .url = url, .thumbnailUrl = url, .title = {}, .description = {} });
+            }
+            continue;
+        }
+        auto imgObj = img.toObject();
+        ModPlatform::GalleryImage image;
+        // "url" is a downscaled display copy (often _350); "raw_url" is the original
+        image.url = imgObj["raw_url"].toString();
+        image.thumbnailUrl = imgObj["url"].toString();
+        if (image.url.isEmpty()) {
+            image.url = image.thumbnailUrl;
+        }
+        if (image.thumbnailUrl.isEmpty()) {
+            image.thumbnailUrl = modrinthThumbnail(image.url);
+        }
+        image.title = imgObj["title"].toString();
+        image.description = imgObj["description"].toString();
+        if (!image.url.isEmpty()) {
+            ordered.append({ imgObj["ordering"].toDouble(0), image });
+        }
+    }
+    if (!ordered.isEmpty()) {
+        std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        pack.extraData.gallery.clear();
+        for (auto& [ordering, image] : ordered) {
+            pack.extraData.gallery.append(image);
+        }
+    } else if (pack.extraData.gallery.isEmpty()) {
+        pack.extraData.gallery = preview;
+    }
+}
+
+Result<> loadExtraPackData(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
+{
+    pack.extraData.issuesUrl = obj["issues_url"].toString();
+    if (pack.extraData.issuesUrl.endsWith('/')) {
+        pack.extraData.issuesUrl.chop(1);
+    }
+
+    pack.extraData.sourceUrl = obj["source_url"].toString();
+    if (pack.extraData.sourceUrl.endsWith('/')) {
+        pack.extraData.sourceUrl.chop(1);
+    }
+
+    pack.extraData.wikiUrl = obj["wiki_url"].toString();
+    if (pack.extraData.wikiUrl.endsWith('/')) {
+        pack.extraData.wikiUrl.chop(1);
+    }
+
+    pack.extraData.discordUrl = obj["discord_url"].toString();
+    if (pack.extraData.discordUrl.endsWith('/')) {
+        pack.extraData.discordUrl.chop(1);
+    }
+
+    auto donateArr = obj["donation_urls"].toArray();
+    for (auto d : donateArr) {
+        TRY_INTO(const auto& dObj, Json::requireObject(d))
+
+        ModPlatform::DonationData donate;
+
+        donate.id = dObj["id"].toString();
+        donate.platform = dObj["platform"].toString();
+        donate.url = dObj["url"].toString();
+
+        pack.extraData.donate.append(donate);
+    }
+
+    pack.extraData.status = obj["status"].toString();
+
+    pack.extraData.body = obj["body"].toString().remove("<br>");
+
+    loadRichInfo(pack, obj);
+
+    pack.extraDataLoaded = !pack.extraData.body.isEmpty();
+    return {};
+}
+
+QString mapMCVersionFromModrinth(QString v)
+{
+    static const QString s_preString = " Pre-Release ";
+    bool pre = false;
+    if (v.contains("-pre")) {
+        pre = true;
+        v.replace("-pre", s_preString);
+    }
+    v.replace("-", " ");
+    if (pre) {
+        v.replace(" Pre Release ", s_preString);
+    }
+    return v;
+}
+
+const auto g_resourceTypeMap = std::array{
+    std::pair{ ModPlatform::ResourceType::Mod, "mod" },           std::pair{ ModPlatform::ResourceType::ResourcePack, "resourcepack" },
+    std::pair{ ModPlatform::ResourceType::ShaderPack, "shader" }, std::pair{ ModPlatform::ResourceType::DataPack, "datapack" },
+    std::pair{ ModPlatform::ResourceType::Modpack, "modpack" },
+};
+
+ModPlatform::ResourceType getResourceType(const QString& param)
+{
+    for (const auto& [key, value] : g_resourceTypeMap) {
+        if (value == param) {
+            return key;
+        }
+    }
+
+    qWarning() << "Invalid resource type for Modrinth API!" << param;
+    return ModPlatform::ResourceType::Unknown;
+}
+
+QString getAuthorURL(const QString& name)
+{
+    return "https://modrinth.com/user/" + name;
+};
+
+}  // namespace
+
+namespace Modrinth::Parse {
+
 // https://docs.modrinth.com/api/operations/getproject/
-void Modrinth::loadIndexedPack(ModPlatform::IndexedPack& pack, QJsonObject& obj)
+Result<> loadIndexedPack(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
 {
     pack.addonId = obj["project_id"].toString();
     if (pack.addonId.toString().isEmpty()) {
-        pack.addonId = Json::requireString(obj, "id");
+        TRY_INTO(pack.addonId, Json::requireString(obj, "id"))
     }
 
     pack.provider = ModPlatform::ResourceProvider::MODRINTH;
-    pack.name = Json::requireString(obj, "title");
+    TRY_INTO(pack.name, Json::requireString(obj, "title"))
+    pack.resourceType = getResourceType(obj["project_type"].toString());
+    if ((obj.contains("loaders") && obj.value("loaders").toArray({}).contains("datapack")) ||
+        (obj.contains("all_project_types") && obj.value("all_project_types").toArray({}).contains("datapack"))) {
+        pack.resourceType = ModPlatform::ResourceType::DataPack;
+    }
 
     pack.slug = obj["slug"].toString("");
     if (!pack.slug.isEmpty()) {
@@ -59,7 +248,7 @@ void Modrinth::loadIndexedPack(ModPlatform::IndexedPack& pack, QJsonObject& obj)
     if (obj.contains("author")) {
         ModPlatform::ModpackAuthor modAuthor;
         modAuthor.name = obj["author"].toString();
-        modAuthor.url = ModrinthAPI::getAuthorURL(modAuthor.name);
+        modAuthor.url = getAuthorURL(modAuthor.name);
         pack.authors = { modAuthor };
     }
 
@@ -74,177 +263,42 @@ void Modrinth::loadIndexedPack(ModPlatform::IndexedPack& pack, QJsonObject& obj)
         pack.side = ModPlatform::SideType::ClientSide;
     }
 
-    // Rich info available straight from the search results. Only set what's present,
-    // since this also runs on the full project object where some keys differ.
-    if (obj.contains("downloads")) {
-        pack.extraData.downloads = static_cast<qint64>(obj["downloads"].toDouble(-1));
-    }
-    if (obj.contains("follows")) {
-        pack.extraData.followers = static_cast<qint64>(obj["follows"].toDouble(-1));
-    }
-    if (obj.contains("license") && obj["license"].isString()) {
-        pack.extraData.license = obj["license"].toString();
-    }
-    if (obj.contains("date_created")) {
-        pack.extraData.dateCreated = QDateTime::fromString(obj["date_created"].toString(), Qt::ISODateWithMs);
-    }
-    if (obj.contains("date_modified")) {
-        pack.extraData.dateModified = QDateTime::fromString(obj["date_modified"].toString(), Qt::ISODateWithMs);
-    }
-
-    auto categories = obj["display_categories"].toArray();
-    if (categories.isEmpty()) {
-        categories = obj["categories"].toArray();
-    }
-    if (!categories.isEmpty()) {
-        pack.extraData.categories.clear();
-        for (auto c : categories) {
-            auto cat = c.toString();
-            if (!cat.isEmpty()) {
-                pack.extraData.categories.append(cat);
-            }
-        }
-    }
-
-    // Search hits carry the gallery as a plain list of image URLs. Keep it as a preview
-    // until the full project info (with titles and full-size URLs) is loaded.
-    if (pack.extraData.gallery.isEmpty()) {
-        for (auto img : obj["gallery"].toArray()) {
-            if (auto url = img.toString(); !url.isEmpty()) {
-                ModPlatform::GalleryImage image;
-                image.url = url;
-                image.thumbnailUrl = url;
-                pack.extraData.gallery.append(image);
-            }
-        }
-    }
-
     // Modrinth can have more data than what's provided by the basic search :)
     pack.extraDataLoaded = false;
+    return loadExtraPackData(pack, obj);
 }
 
-/** Best-effort thumbnail variant of a Modrinth CDN gallery image (the CDN serves
- *  a downscaled copy with a _350 suffix). Callers fall back to the full URL. */
-static QString modrinthThumbnail(const QString& url)
+QString resourceTypeParameter(ModPlatform::ResourceType type)
 {
-    if (!url.contains("cdn.modrinth.com") || url.contains("_350.")) {
-        return url;
+    for (const auto& [key, value] : g_resourceTypeMap) {
+        if (key == type) {
+            return value;
+        }
     }
-    auto dot = url.lastIndexOf('.');
-    if (dot <= url.lastIndexOf('/')) {
-        return url;
-    }
-    return url.left(dot) + "_350" + url.mid(dot);
+
+    qWarning() << "Invalid resource type for Modrinth API!" << static_cast<std::uint8_t>(type);
+    return "";
 }
+}  // namespace Modrinth::Parse
 
-void Modrinth::loadExtraPackData(ModPlatform::IndexedPack& pack, QJsonObject& obj)
-{
-    pack.extraData.issuesUrl = obj["issues_url"].toString();
-    if (pack.extraData.issuesUrl.endsWith('/'))
-        pack.extraData.issuesUrl.chop(1);
-
-    pack.extraData.sourceUrl = obj["source_url"].toString();
-    if (pack.extraData.sourceUrl.endsWith('/'))
-        pack.extraData.sourceUrl.chop(1);
-
-    pack.extraData.wikiUrl = obj["wiki_url"].toString();
-    if (pack.extraData.wikiUrl.endsWith('/'))
-        pack.extraData.wikiUrl.chop(1);
-
-    pack.extraData.discordUrl = obj["discord_url"].toString();
-    if (pack.extraData.discordUrl.endsWith('/')) {
-        pack.extraData.discordUrl.chop(1);
-    }
-
-    auto donate_arr = obj["donation_urls"].toArray();
-    for (auto d : donate_arr) {
-        auto d_obj = Json::requireObject(d);
-
-        ModPlatform::DonationData donate;
-
-        donate.id = d_obj["id"].toString();
-        donate.platform = d_obj["platform"].toString();
-        donate.url = d_obj["url"].toString();
-
-        pack.extraData.donate.append(donate);
-    }
-
-    pack.extraData.status = obj["status"].toString();
-
-    pack.extraData.body = obj["body"].toString().remove("<br>");
-
-    // The full project object is authoritative for the rich info
-    if (obj.contains("downloads")) {
-        pack.extraData.downloads = static_cast<qint64>(obj["downloads"].toDouble(-1));
-    }
-    if (obj.contains("followers")) {
-        pack.extraData.followers = static_cast<qint64>(obj["followers"].toDouble(-1));
-    }
-    if (auto license = obj["license"].toObject(); !license.isEmpty()) {
-        pack.extraData.license = license["name"].toString();
-        if (pack.extraData.license.isEmpty()) {
-            pack.extraData.license = license["id"].toString();
-        }
-    }
-    if (obj.contains("published")) {
-        pack.extraData.dateCreated = QDateTime::fromString(obj["published"].toString(), Qt::ISODateWithMs);
-    }
-    if (obj.contains("updated")) {
-        pack.extraData.dateModified = QDateTime::fromString(obj["updated"].toString(), Qt::ISODateWithMs);
-    }
-
-    auto gallery = obj["gallery"].toArray();
-    if (!gallery.isEmpty()) {
-        pack.extraData.gallery.clear();
-
-        QList<QPair<double, ModPlatform::GalleryImage>> ordered;
-        for (auto img : gallery) {
-            auto img_obj = img.toObject();
-
-            ModPlatform::GalleryImage image;
-            // "url" is a downscaled display copy (often _350); "raw_url" is the original
-            image.url = img_obj["raw_url"].toString();
-            image.thumbnailUrl = img_obj["url"].toString();
-            if (image.url.isEmpty()) {
-                image.url = image.thumbnailUrl;
-            }
-            if (image.thumbnailUrl.isEmpty()) {
-                image.thumbnailUrl = modrinthThumbnail(image.url);
-            }
-            image.title = img_obj["title"].toString();
-            image.description = img_obj["description"].toString();
-
-            if (!image.url.isEmpty()) {
-                ordered.append({ img_obj["ordering"].toDouble(0), image });
-            }
-        }
-        std::stable_sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
-        for (auto& [ordering, image] : ordered) {
-            pack.extraData.gallery.append(image);
-        }
-    }
-
-    pack.extraDataLoaded = true;
-}
-
-ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
-                                                             const QString& preferred_hash_type,
-                                                             const QString& preferred_file_name)
+Result<ModPlatform::IndexedVersion> Modrinth::loadIndexedPackVersion(const QJsonObject& obj,
+                                                                     const QString& preferredHashType,
+                                                                     const QString& preferredFileName)
 {
     ModPlatform::IndexedVersion file;
 
-    file.addonId = Json::requireString(obj, "project_id");
-    file.fileId = Json::requireString(obj, "id");
-    file.date = Json::requireString(obj, "date_published");
-    auto versionArray = Json::requireArray(obj, "game_versions");
+    TRY_INTO(file.addonId, Json::requireString(obj, "project_id"))
+    TRY_INTO(file.fileId, Json::requireString(obj, "id"))
+    TRY_INTO(file.date, Json::requireString(obj, "date_published"))
+    TRY_INTO(const auto& versionArray, Json::requireArray(obj, "game_versions"))
     if (versionArray.empty()) {
         return {};
     }
     for (auto mcVer : versionArray) {
-        file.mcVersion.append({ ModrinthAPI::mapMCVersionFromModrinth(mcVer.toString()),
-                                mcVer.toString() });  // double this so we can check both strings when filtering
+        file.mcVersion.append(
+            { mapMCVersionFromModrinth(mcVer.toString()), mcVer.toString() });  // double this so we can check both strings when filtering
     }
-    auto loaders = Json::requireArray(obj, "loaders");
+    TRY_INTO(const auto& loaders, Json::requireArray(obj, "loaders"))
     for (auto loader : loaders) {
         if (loader == "neoforge") {
             file.loaders |= ModPlatform::NeoForge;
@@ -260,15 +314,16 @@ ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
             file.loaders |= ModPlatform::Quilt;
         }
     }
-    file.version = Json::requireString(obj, "name");
-    file.version_number = Json::requireString(obj, "version_number");
-    file.version_type = ModPlatform::IndexedVersionType::fromString(Json::requireString(obj, "version_type"));
+    TRY_INTO(file.version, Json::requireString(obj, "name"))
+    TRY_INTO(file.versionNumber, Json::requireString(obj, "version_number"))
+    TRY_INTO(const auto& versionType, Json::requireString(obj, "version_type"))
+    file.versionType = ModPlatform::IndexedVersionType::fromString(versionType);
     if (obj.contains("downloads")) {
         file.downloads = static_cast<qint64>(obj["downloads"].toDouble(-1));
     }
 
     if (obj.contains("changelog")) {
-        file.changelog = Json::requireString(obj, "changelog");
+        TRY_INTO(file.changelog, Json::requireString(obj, "changelog"))
     }
 
     auto dependencies = obj["dependencies"].toArray();
@@ -277,7 +332,7 @@ ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
         ModPlatform::Dependency dependency;
         dependency.addonId = dep["project_id"].toString();
         dependency.version = dep["version_id"].toString();
-        auto depType = Json::requireString(dep, "dependency_type");
+        TRY_INTO(const auto& depType, Json::requireString(dep, "dependency_type"))
 
         if (depType == "required") {
             dependency.type = ModPlatform::DependencyType::REQUIRED;
@@ -294,7 +349,7 @@ ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
         file.dependencies.append(dependency);
     }
 
-    auto files = Json::requireArray(obj, "files");
+    TRY_INTO(const auto& files, Json::requireArray(obj, "files"))
     int i = 0;
 
     if (files.empty()) {
@@ -309,15 +364,16 @@ ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
     // NOTE: files.count() is 1-indexed, so we need to subtract 1 to become 0-indexed
     while (i < files.count() - 1) {
         auto parent = files[i].toObject();
-        auto fileName = Json::requireString(parent, "filename");
+        TRY_INTO(const auto& fileName, Json::requireString(parent, "filename"))
 
-        if (!preferred_file_name.isEmpty() && fileName.contains(preferred_file_name)) {
-            file.is_preferred = true;
+        if (!preferredFileName.isEmpty() && fileName.contains(preferredFileName)) {
+            file.isPreferred = true;
             break;
         }
 
+        TRY_INTO(const auto& primary, Json::requireBoolean(parent, "primary"))
         // Grab the primary file, if available
-        if (Json::requireBoolean(parent, "primary")) {
+        if (primary) {
             break;
         }
 
@@ -326,21 +382,23 @@ ModPlatform::IndexedVersion Modrinth::loadIndexedPackVersion(QJsonObject& obj,
 
     auto parent = files[i].toObject();
     if (parent.contains("url")) {
-        file.downloadUrl = Json::requireString(parent, "url");
-        file.fileName = Json::requireString(parent, "filename");
+        TRY_INTO(file.downloadUrl, Json::requireString(parent, "url"))
+        TRY_INTO(file.fileName, Json::requireString(parent, "filename"))
         file.fileName = FS::RemoveInvalidPathChars(file.fileName);
-        file.is_preferred = Json::requireBoolean(parent, "primary") || (files.count() == 1);
-        auto hash_list = Json::requireObject(parent, "hashes");
+        TRY_INTO(const auto& primary, Json::requireBoolean(parent, "primary"))
+        file.isPreferred = primary || (files.count() == 1);
+        auto hashList = Json::requireObject(parent, "hashes");
+        TRY(hashList)
 
-        if (hash_list.contains(preferred_hash_type)) {
-            file.hash = Json::requireString(hash_list, preferred_hash_type);
-            file.hash_type = preferred_hash_type;
+        if (hashList->contains(preferredHashType)) {
+            TRY_INTO(file.hash, Json::requireString(hashList.value(), preferredHashType))
+            file.hashType = preferredHashType;
         } else {
-            auto hash_types = ModPlatform::ProviderCapabilities::hashType(ModPlatform::ResourceProvider::MODRINTH);
-            for (auto& hash_type : hash_types) {
-                if (hash_list.contains(hash_type)) {
-                    file.hash = Json::requireString(hash_list, hash_type);
-                    file.hash_type = hash_type;
+            auto hashTypes = ModPlatform::ProviderCapabilities::hashType(ModPlatform::ResourceProvider::MODRINTH);
+            for (auto& hashType : hashTypes) {
+                if (hashList->contains(hashType)) {
+                    TRY_INTO(file.hash, Json::requireString(hashList.value(), hashType))
+                    file.hashType = hashType;
                     break;
                 }
             }

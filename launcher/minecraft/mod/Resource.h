@@ -45,7 +45,7 @@
 
 #include "MetadataHandler.h"
 
-class BaseInstance;
+class MinecraftInstance;
 
 enum class ResourceType : std::uint8_t {
     UNKNOWN,     //!< Indicates an unspecified resource type.
@@ -97,9 +97,9 @@ class Resource {
 
    public:
     using Ptr = std::shared_ptr<Resource>;
-    Resource(const QFileInfo& fileInfo);
+    explicit Resource(const QFileInfo& fileInfo);
 
-    Resource(const QString& filePath) : Resource(QFileInfo(filePath)) {}
+    explicit Resource(const QString& filePath) : Resource(QFileInfo(filePath)) {}
 
     virtual ~Resource() = default;
 
@@ -111,7 +111,6 @@ class Resource {
     auto internalId() const -> QString { return m_internalId; }
     auto type() const -> ResourceType { return m_type; }
     bool enabled() const { return m_enabled; }
-    auto getOriginalFileName() const -> QString;
     QString sizeStr() const { return m_sizeStr; }
     qint64 sizeInfo() const { return m_sizeInfo; }
 
@@ -124,6 +123,7 @@ class Resource {
     auto provider() const -> QString;
     virtual auto version() const -> QString;
     virtual auto homepage() const -> QString;
+    bool lockUpdate() const;
 
     void setStatus(ResourceStatus status) { m_status = status; }
     void setMetadata(std::shared_ptr<Metadata::ModStruct>&& metadata);
@@ -134,7 +134,7 @@ class Resource {
      * This is initially empty, and may be updated when calling updateIssues.
      */
     QStringList issues() const;
-    void updateIssues(const BaseInstance* inst);
+    void updateIssues(const MinecraftInstance* inst);
     bool hasIssues() const { return !m_issues.empty(); }
 
     /** Compares two Resources, for sorting purposes, considering a ascending order, returning:
@@ -180,8 +180,8 @@ class Resource {
      * @return true
      * @return false
      *
-     * The answer is cached: both this and isMoreThanOneHardLink() open a file
-     * handle on Windows, and they get asked per row per repaint of the list.
+     * The answer is cached: it opens a file handle on Windows, and it gets asked
+     * per row per repaint of the list.
      */
     bool isSymLinkUnder(const QString& instPath) const;
 
@@ -209,9 +209,8 @@ class Resource {
     /* Whether the resource is enabled (e.g. shows up in the game) or not. */
     bool m_enabled = true;
 
-    /* Lazily computed link states (-1 unknown, 0 no, 1 yes); reset in setFile. */
-    mutable int m_symlink_under_cache = -1;
-    mutable int m_hardlink_cache = -1;
+    /* Lazily computed link state (-1 unknown, 0 no, 1 yes); reset in setFile. */
+    mutable int m_symlinkUnderCache = -1;
 
     QList<const char*> m_issues;
 
@@ -221,4 +220,5 @@ class Resource {
     int m_resolutionTicket = 0;
     QString m_sizeStr;
     qint64 m_sizeInfo = 0;
+    std::uintmax_t m_hardLinkCount = 0;
 };
