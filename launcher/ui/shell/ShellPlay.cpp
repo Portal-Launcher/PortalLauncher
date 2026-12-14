@@ -4,7 +4,9 @@
 // way it ends comes back to the instance as a launch end, and no widget is ever opened.
 #include "ShellLibrary.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QPointer>
 #include <QStandardPaths>
@@ -444,6 +446,12 @@ void Library::askToStop(InstanceItem* item)
 
 void Library::answerLaunch(const QString& questionId, const QString& choice)
 {
+    if (const auto waiting = m_answers.constFind(questionId); waiting != m_answers.constEnd()) {
+        const auto done = waiting.value();
+        m_answers.remove(questionId);
+        done(choice);
+        return;
+    }
     const QString instanceId = m_questions.take(questionId);
     if (instanceId.isEmpty())
         return;
@@ -464,6 +472,44 @@ void Library::answerLaunch(const QString& questionId, const QString& choice)
     }
     if (PlayRun* run = m_runs.value(instanceId))
         run->answer(questionId, choice);
+}
+
+bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
+{
+    if (files.isEmpty())
+        return true;
+    const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
+    const int count = static_cast<int>(files.size());
+    const QVariantMap question{
+        { "id", id },
+        { "what", QStringLiteral("untrusted") },
+        { "instanceName", packName },
+        { "title", count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count) },
+        { "detail", count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
+                                    "put it in if you trust where the pack came from.")
+                               : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "
+                                    "them. Only put them in if you trust where the pack came from.")
+                                     .arg(count) },
+        { "items", QVariant(files) },
+        { "choices", QVariantList{ QVariantMap{ { "key", "stop" }, { "label", tr("Don't install") }, { "tone", "secondary" }, { "fix", false } },
+                                   QVariantMap{ { "key", "take" }, { "label", tr("Put them in") }, { "tone", "primary" }, { "fix", false } } } },
+    };
+    // The pack's task waits here, as a question from Play does, until the window answers. Closing
+    // the window, or the question, is a no.
+    QString answer = QStringLiteral("cancel");
+    QEventLoop loop;
+    m_answers.insert(id, [&answer, &loop](const QString& choice) {
+        answer = choice;
+        loop.quit();
+    });
+    connect(qApp, &QCoreApplication::aboutToQuit, &loop, &QEventLoop::quit);
+    qInfo() << "Asking whether to put in" << count << "unchecked files of" << packName;
+    emit launchAsked(question);
+    loop.exec();
+    m_answers.remove(id);
+    emit launchQuestionClosed(id);
+    qInfo() << "Unchecked files of" << packName << (answer == QLatin1String("take") ? "put in" : "refused");
+    return answer == QLatin1String("take");
 }
 
 void Library::stageAsk(QObject* object, const QString& what)

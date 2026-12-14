@@ -1178,12 +1178,18 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
     if (original) {
         // As the instance's own update page does it: a name that carries the old version follows the new one.
         task->setOriginalName(original->getManagedPackName(), number);
-        task->setName(original->name().replace(original->getManagedPackVersionName(), number));
+        task->setName(Discovery::updatedInstanceName(original->name(), original->getManagedPackVersionName(), number));
         task->setGroup(APPLICATION->instances()->getInstanceGroup(original->id()));
         task->setIcon(original->iconKey());
         task->setConfirmUpdate(false);
     } else {
-        task->setName(resolved.title);
+        // The version is written down with the pack, so a later update knows what it is leaving.
+        task->setOriginalName(resolved.title, number);
+        QStringList taken;
+        InstanceList* instances = APPLICATION->instances();
+        for (int i = 0; i < instances->count(); i++)
+            taken.append(instances->at(i)->name());
+        task->setName(Discovery::freeInstanceName(resolved.title, taken));
         // The pack's own picture becomes the instance's icon when it is already on disk.
         const QString slug = resolved.pack.slug.isEmpty() ? resolved.pack.addonId.toString() : resolved.pack.slug;
         const QString cached = DiscoverImageProvider::fileFor(resolved.pack.logoUrl);
@@ -1285,6 +1291,18 @@ bool Discover::chooseOptional(const QStringList&, QStringList* chosen)
 bool Discover::carryOn(const QString&, const QString&)
 {
     return true;
+}
+
+bool Discover::trustFiles(const QStringList& files)
+{
+    // Packs from the sites are installed as trusted, so this comes up only if that ever changes;
+    // the person is asked all the same rather than answered for.
+    const std::shared_ptr<Run> run = m_packRun;
+    if (!run || run->cancelled)
+        return false;
+    run->job->setStage(tr("Waiting for your answer"));
+    const bool take = m_library->askToTrustFiles(run->job->title(), files);
+    return take && !run->cancelled;
 }
 
 bool Discover::blockedFiles(QList<BlockedMod>& files, const QString& hashType)

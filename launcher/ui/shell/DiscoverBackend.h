@@ -213,6 +213,7 @@ class Discover : public QObject, public Discovery::Prompts {
     bool chooseOptional(const QStringList& files, QStringList* chosen) override;
     bool blockedFiles(QList<BlockedMod>& files, const QString& hashType) override;
     bool carryOn(const QString& title, const QString& text) override;
+    bool trustFiles(const QStringList& files) override;
 
    signals:
     void gameVersionsChanged();

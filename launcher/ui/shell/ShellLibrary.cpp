@@ -84,8 +84,12 @@ class FilePrompts : public Discovery::Prompts {
         return false;
     }
     bool carryOn(const QString&, const QString&) override { return true; }
+    // A file from anywhere is exactly where these come from, so the person is asked.
+    bool trustFiles(const QStringList& files) override { return library && library->askToTrustFiles(packName, files); }
 
     int blocked = 0;
+    Library* library = nullptr;
+    QString packName;
 };
 
 FilePrompts& filePrompts()
@@ -1075,6 +1079,8 @@ void Library::create(const QVariantMap& spec)
     Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
     if (m_createFromFile) {
         filePrompts().blocked = 0;
+        filePrompts().library = this;
+        filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
     }
     connect(staged, &Task::succeeded, this, [this] {

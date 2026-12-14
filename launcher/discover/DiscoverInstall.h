@@ -65,4 +65,12 @@ void writeIndexEntry(const InstallStep& step);
 // "The newest of what fits", worded as a person would say it, for a download that failed with this status.
 QString downloadProblem(const QString& title, int status, const QString& raw);
 
+// The name a pack's new instance gets: its own, or with " (2)", " (3)" after it when the
+// library already has an instance called that, so two copies can be told apart.
+QString freeInstanceName(const QString& wanted, const QStringList& taken);
+
+// An updated pack's instance name: the old version in it becomes the new one. A name without
+// the old version in it, or a pack that never had its version written down, stays as it is.
+QString updatedInstanceName(const QString& name, const QString& oldVersion, const QString& newVersion);
+
 }  // namespace Discovery

@@ -27,6 +27,9 @@ class Prompts {
     virtual bool blockedFiles(QList<BlockedMod>& files, const QString& hashType) = 0;
     // Something that only needs an OK to go on (an update without the old version's file list).
     virtual bool carryOn(const QString& title, const QString& text) = 0;
+    // Files the pack brings that neither Modrinth nor CurseForge checked (Prism's "untrusted"
+    // files). True to put them in; false stops the install. Always asked, never answered for the person.
+    virtual bool trustFiles(const QStringList& files) = 0;
 
     // Null unless a Discover install is running right now.
     static Prompts* active();

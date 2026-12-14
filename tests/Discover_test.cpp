@@ -3,6 +3,7 @@
 #include <QTest>
 #include <QUrlQuery>
 
+#include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
@@ -448,6 +449,27 @@ class DiscoverTest : public QObject {
         QVERIFY(!html.contains("<script"));
         QVERIFY(!html.contains("position:"));
         QVERIFY(!html.contains("<base"));
+    }
+
+    // A second copy of a pack is told apart from the first, whatever case the first is in.
+    void aSecondCopyOfAPackGetsItsOwnName()
+    {
+        const QString pack = "SmoothCraft: Fabric & Forge Edition – Boost FPS & Visuals";
+        QCOMPARE(Discovery::freeInstanceName(pack, { "Homestead - A Cozy Survival Experience" }), pack);
+        QCOMPARE(Discovery::freeInstanceName(pack, { pack }), pack + " (2)");
+        QCOMPARE(Discovery::freeInstanceName(pack, { pack.toLower(), pack + " (2)" }), pack + " (3)");
+        QCOMPARE(Discovery::freeInstanceName("Pack (2)", { "Pack (2)" }), QString("Pack (2) (2)"));
+    }
+
+    // Packs installed before their version was written down have none to replace; the
+    // old code put the new version between every letter of the name.
+    void anUpdatedPackKeepsAReadableName()
+    {
+        const QString name = "Minimalist Mangrove SMP Season 3: Modded.";
+        QCOMPARE(Discovery::updatedInstanceName(name, "", "1.1.1"), name);
+        QCOMPARE(Discovery::updatedInstanceName(name, "1.1.0", "1.1.1"), name);
+        QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", "1.1.1"), QString("Mangrove 1.1.1"));
+        QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", ""), QString("Mangrove 1.1.0"));
     }
 };
 
