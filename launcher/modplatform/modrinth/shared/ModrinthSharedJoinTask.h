@@ -24,10 +24,11 @@ class ModrinthSharedJoinTask : public InstanceTask {
 
    protected:
     void executeTask() override;
-
-   private:
+    // Writes the instance into the staging folder. Apart from executeTask so a test can run it
+    // without the rest of the launcher (fetching the game's files needs the application).
     std::unique_ptr<MinecraftInstance> createInstance(QString* error);
 
+   private:
     std::unique_ptr<MinecraftInstance> m_instance;
     QString m_sharedInstanceId;
     QJsonObject m_remoteVersion;
