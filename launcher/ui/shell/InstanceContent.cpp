@@ -647,7 +647,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.lookedUp = m_lookedUp.value(d.filePath);
     if (const auto meta = resource.metadata()) {
         d.source = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
-        d.project = meta->project_id.toString();
+        d.project = meta->projectId.toString();
         d.userUpdated = meta->userUpdated;
         // Modrinth says which side a mod is for. CurseForge only has tags its authors tick as they
         // please (plenty of client mods carry "Server" alone), which is not something to repeat as fact.
@@ -688,7 +688,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     if (kind == QLatin1String("mod")) {
         const auto& mod = static_cast<const Mod&>(resource);
         d.author = mod.authors().join(QLatin1String(", "));
-        d.modId = mod.mod_id();
+        d.modId = mod.modId();
         d.description = oneLine(mod.description());
         d.website = mod.details().homeurl;
         d.issuesPage = mod.issueTracker();
@@ -729,7 +729,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     d.lastUpdated = before.second;
     if (resource.metadata()) {
         d.pinKey = Pins::keyFor(QString::fromLatin1(ModPlatform::ProviderCapabilities::name(resource.metadata()->provider)),
-                                resource.metadata()->project_id.toString());
+                                resource.metadata()->projectId.toString());
         d.pinned = m_pins.isPinned(d.pinKey);
     }
     return d;
@@ -786,7 +786,7 @@ void InstanceContent::probeIcons()
                 there = QFile::exists(QDir(want.path).filePath(want.entry));
             } else {
                 MMCZip::ArchiveReader zip(want.path);
-                there = zip.goToFile(want.entry) != nullptr;
+                there = zip.goToFile(want.entry).has_value();
             }
             result.insert(iconKey(want.path, want.entry), there);
         }
@@ -833,8 +833,8 @@ void InstanceContent::probeRemoteIcons()
             if (resource.metadata() && resource.metadata()->isValid()) {
                 const auto meta = resource.metadata();
                 const QString endpoint = meta->provider == ModPlatform::ResourceProvider::MODRINTH
-                    ? Discovery::modrinthBase() + QStringLiteral("/project/") + meta->project_id.toString()
-                    : Discovery::curseforgeBase() + QStringLiteral("/mods/") + meta->project_id.toString();
+                    ? Discovery::modrinthBase() + QStringLiteral("/project/") + meta->projectId.toString()
+                    : Discovery::curseforgeBase() + QStringLiteral("/mods/") + meta->projectId.toString();
                 known[endpoint].append(path);
             } else if (item->kind() == QLatin1String("mod") && resource.fileinfo().isFile()) {
                 unknown.append(path);
@@ -921,8 +921,8 @@ void InstanceContent::probeAuthors()
                 if (resource.fileinfo().absoluteFilePath() != item->filePath() || !resource.metadata())
                     continue;
                 const auto meta = resource.metadata();
-                if (meta->provider == ModPlatform::ResourceProvider::FLAME && meta->project_id.toInt() > 0)
-                    indexedProjects.insert(item->filePath(), meta->project_id.toString());
+                if (meta->provider == ModPlatform::ResourceProvider::FLAME && meta->projectId.toInt() > 0)
+                    indexedProjects.insert(item->filePath(), meta->projectId.toString());
                 break;
             }
         }
@@ -940,8 +940,7 @@ void InstanceContent::probeAuthors()
                     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
                 }
                 MMCZip::ArchiveReader zip(path);
-                auto file = zip.goToFile(entry);
-                return file ? file->readAll() : QByteArray();
+                return zip.readFile(entry).value_or(QByteArray());
             };
             const QJsonObject meta = QJsonDocument::fromJson(readEntry(QStringLiteral("pack.mcmeta"))).object();
             const QJsonObject pack = meta.value(QStringLiteral("pack")).toObject();
@@ -994,18 +993,23 @@ void InstanceContent::probeAuthors()
         if (!hashes.isEmpty()) {
             for (auto it = bundledBy.begin(); it != bundledBy.end(); ++it) {
                 MMCZip::ArchiveReader mod(it.key());
-                mod.parse([&](MMCZip::ArchiveReader::File* file) {
+                const auto walked = mod.parse([&](MMCZip::ArchiveReader::File* file) -> Result<bool> {
                     if (!file->filename().endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
-                        file->skip();
+                        TRY(file->skip())
                         return true;
                     }
-                    const QString hash = QString::fromLatin1(QCryptographicHash::hash(file->readAll(), QCryptographicHash::Sha1).toHex());
+                    TRY_INTO(const auto& bytes, file->readAll())
+                    const QString hash = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
                     if (hashes.contains(hash)) {
                         authors.insert(hashes.value(hash), it.value());
                         hashes.remove(hash);
                     }
                     return true;
                 });
+                // A jar that cannot be read only means its packs stay uncredited.
+                if (!walked) {
+                    qDebug() << "Could not look through" << it.key() << walked.error();
+                }
                 if (hashes.isEmpty())
                     break;
             }
@@ -2128,7 +2132,7 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     ResourceFolderModel* model = modelFor(item->kind());
     const Resource::Ptr resource =
         model ? model->find(item->enabled() ? item->resourceId() : item->resourceId() + QStringLiteral(".disabled")) : Resource::Ptr();
-    if (!inst || !resource || !resource->metadata() || resource->metadata()->project_id.toString().isEmpty()) {
+    if (!inst || !resource || !resource->metadata() || resource->metadata()->projectId.toString().isEmpty()) {
         // Older updates could lose their index entry. Identify the installed
         // bytes on both sites before declaring that no versions can be offered.
         if (inst && resource && lookup < 2 && !APPLICATION->settings()->get("ModMetadataDisabled").toBool() && !UpdatesBackend::scriptedWithoutStandIn()) {
@@ -2158,7 +2162,7 @@ void InstanceContent::loadVersions(ContentItem* item, int lookup)
     // loader are no use here; builds for another game version are listed, and marked.
     UpdatesBackend* updates = UpdatesBackend::active();
     const bool flame = resource->metadata()->provider == ModPlatform::ResourceProvider::FLAME;
-    m_versions->key = Discovery::projectKey(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), resource->metadata()->project_id.toString());
+    m_versions->key = Discovery::projectKey(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), resource->metadata()->projectId.toString());
     m_versions->slug = resource->metadata()->slug;
     m_versions->game = m_item->mcVersion();
     if (!updates) {

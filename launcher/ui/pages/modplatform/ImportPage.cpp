@@ -292,10 +292,8 @@ void ImportPage::lookupCurseForgeCode()
             return;
 
         QString author;
-        try {
-            auto doc = Json::requireDocument(*response);
-            author = doc.object()["data"].toObject()["sharedBy"].toString();
-        } catch (const Json::JsonException&) {
+        if (auto doc = Json::requireDocument(*response)) {
+            author = doc->object()["data"].toObject()["sharedBy"].toString();
         }
 
         if (!author.isEmpty() && author != self->m_cfCodeAuthor) {

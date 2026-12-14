@@ -82,13 +82,13 @@ void PackUpdateChecker::startOne(const QString& instanceId)
     const QString type = inst->getManagedPackType();
 
     ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks{};
-    callbacks.on_succeed = [this, instanceId, type](QVector<ModPlatform::IndexedVersion>& versions) {
+    callbacks.onSucceed = [this, instanceId, type](QVector<ModPlatform::IndexedVersion>& versions) {
         evaluate(instanceId, type, versions);
     };
-    callbacks.on_fail = [instanceId](const QString& reason, int) {
+    callbacks.onFail = [instanceId](const QString& reason, int) {
         qDebug() << "Pack update check for" << instanceId << "failed:" << reason;
     };
-    callbacks.on_abort = []() {};
+    callbacks.onAbort = []() {};
 
     ModPlatform::IndexedPack pack;
     pack.addonId = inst->getManagedPackID();

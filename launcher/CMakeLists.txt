@@ -457,6 +457,7 @@ set(SETTINGS_SOURCES
     # Settings
     settings/INIFile.cpp
     settings/INIFile.h
+    settings/InstanceDirList.h
     settings/INISettingsObject.cpp
     settings/INISettingsObject.h
     settings/OverrideSetting.cpp

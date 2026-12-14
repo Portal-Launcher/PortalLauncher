@@ -259,8 +259,7 @@ QImage ContentImageProvider::requestImage(const QString& id, QSize* size, const 
                 bytes = file.readAll();
         } else {
             MMCZip::ArchiveReader zip(path);
-            if (auto file = zip.goToFile(entry))
-                bytes = file->readAll();
+            bytes = zip.readFile(entry).value_or(QByteArray());
         }
         if (!bytes.isEmpty()) {
             QBuffer buffer(&bytes);

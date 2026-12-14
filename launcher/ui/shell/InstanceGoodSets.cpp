@@ -350,7 +350,7 @@ QList<GoodSets::Mod> GoodSetRecorder::modsOf(BaseInstance* instance)
         entry.file = mod->internalId();
         if (entry.file.endsWith(QLatin1String(".disabled")))
             entry.file.chop(9);
-        entry.key = GoodSets::keyOf(mod->mod_id(), entry.file);
+        entry.key = GoodSets::keyOf(mod->modId(), entry.file);
         entry.name = mod->name();
         entry.version = mod->version();
         entry.enabled = mod->enabled();

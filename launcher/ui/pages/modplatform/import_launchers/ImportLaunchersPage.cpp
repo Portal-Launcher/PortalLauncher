@@ -145,8 +145,7 @@ void ImportLaunchersPage::importAll()
     QStringList failed;
     for (const auto& inst : batch) {
         auto* import = new LauncherImportTask(inst);
-        InstanceName instName(inst.name, inst.mcVersion);
-        import->setName(instName);
+        import->setOriginalName(inst.name, inst.mcVersion);
         import->setGroup(group);
         QString icon = "default";
         if (!inst.iconPath.isEmpty() && QFileInfo::exists(inst.iconPath)) {

@@ -10,13 +10,24 @@
 ModrinthSharedJoinTask::ModrinthSharedJoinTask(const QString& sharedInstanceId,
                                                const QString& instanceName,
                                                const QJsonObject& remoteVersion)
-    : InstanceCreationTask(), m_sharedInstanceId(sharedInstanceId), m_remoteVersion(remoteVersion)
+    : m_sharedInstanceId(sharedInstanceId), m_remoteVersion(remoteVersion)
 {
-    m_original_name = instanceName;
-    m_original_version = remoteVersion.value("game_version").toString();
+    setOriginalName(instanceName, remoteVersion.value("game_version").toString());
 }
 
-std::unique_ptr<MinecraftInstance> ModrinthSharedJoinTask::createInstance()
+void ModrinthSharedJoinTask::executeTask()
+{
+    QString error;
+    m_instance = createInstance(&error);
+    if (!m_instance) {
+        emitFailed(error);
+        return;
+    }
+    // Fetches the game's own files when the settings ask for that, then succeeds.
+    downloadFiles(m_instance.get());
+}
+
+std::unique_ptr<MinecraftInstance> ModrinthSharedJoinTask::createInstance(QString* error)
 {
     setStatus(tr("Creating the shared instance…"));
 
@@ -24,7 +35,7 @@ std::unique_ptr<MinecraftInstance> ModrinthSharedJoinTask::createInstance()
     const QString loader = m_remoteVersion.value("loader").toString();
     const QString loaderVersion = m_remoteVersion.value("loader_version").toString();
     if (gameVersion.isEmpty()) {
-        setError(tr("The shared instance has no Minecraft version."));
+        *error = tr("The shared instance has no Minecraft version.");
         return nullptr;
     }
 
@@ -56,7 +67,7 @@ std::unique_ptr<MinecraftInstance> ModrinthSharedJoinTask::createInstance()
     attachment.role = "member";
     attachment.appliedVersion = -1;
     if (!attachment.save(m_stagingPath)) {
-        setError(tr("Could not write the shared-instance link file."));
+        *error = tr("Could not write the shared-instance link file.");
         return nullptr;
     }
 

@@ -192,7 +192,7 @@ void Library::rebuild()
 
     QSet<QString> present;
     for (int i = 0; i < list->count(); i++) {
-        BaseInstance* instance = list->at(i);
+        MinecraftInstance* instance = list->at(i);
         present.insert(instance->id());
         // On its way out: the list still has it, the interface no longer does.
         if (m_leaving.contains(instance->id()))

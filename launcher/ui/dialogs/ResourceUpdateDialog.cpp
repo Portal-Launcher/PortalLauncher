@@ -349,8 +349,8 @@ QStringList ResourceUpdateDialog::findMissingDependencies(
 
     for (auto* mod : modModel->allMods()) {
         if (auto meta = mod->metadata(); meta != nullptr) {
-            satisfied.insert(projectKey(meta->provider, meta->project_id.toString()));
-            satisfied.insert(versionKey(meta->provider, meta->file_id.toString()));
+            satisfied.insert(projectKey(meta->provider, meta->projectId.toString()));
+            satisfied.insert(versionKey(meta->provider, meta->fileId.toString()));
         }
     }
     for (const auto& sel : selectedVers) {

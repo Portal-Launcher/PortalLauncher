@@ -142,6 +142,7 @@
 #include "tools/JVisualVM.h"
 
 #include "settings/INISettingsObject.h"
+#include "settings/InstanceDirList.h"
 #include "settings/Setting.h"
 
 #include "meta/Index.h"
@@ -1097,7 +1098,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (FS::checkProblemticPathJava(QDir(instDir))) {
             qWarning() << "Your instance path contains \'!\' and this is known to cause java problems!";
         }
-        QStringList additionalDirs = Json::toStringList(m_settings->get("AdditionalInstanceDirs").toString());
+        QStringList additionalDirs = InstanceDirList::read(m_settings->get("AdditionalInstanceDirs"));
         QStringList allInstDirs;
         allInstDirs << instDir;
         for (const auto& dir : additionalDirs) {

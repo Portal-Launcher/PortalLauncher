@@ -323,7 +323,7 @@ PackProfile* MinecraftInstance::loadedPackProfile(QString* error)
         return m_components.get();
     if (auto result = m_components->reload(Net::Mode::Offline); !result) {
         if (error)
-            *error = result.error;
+            *error = result.error();
         return nullptr;
     }
     return m_components.get();

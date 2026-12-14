@@ -44,12 +44,12 @@ Scanned scanPlaces(const QList<Place>& places)
             covered.insert(mod.filename);
             Have have;
             const QString site = mod.provider == ModPlatform::ResourceProvider::FLAME ? QStringLiteral("curseforge") : QStringLiteral("modrinth");
-            have.key = Discovery::projectKey(site, mod.project_id.toString());
-            have.versionId = mod.file_id.toString();
-            have.versionNumber = mod.version_number;
+            have.key = Discovery::projectKey(site, mod.projectId.toString());
+            have.versionId = mod.fileId.toString();
+            have.versionNumber = mod.versionNumber;
             have.fileName = mod.filename;
             have.hash = mod.hash;
-            have.hashFormat = mod.hash_format;
+            have.hashFormat = mod.hashFormat;
             have.type = place.type;
             have.title = mod.name;
             have.slug = mod.slug;

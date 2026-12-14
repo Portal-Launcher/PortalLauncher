@@ -216,7 +216,10 @@ bool InstanceServers::save()
         std::ostringstream stream;
         nbt::io::write_tag("", out, stream);
         const std::string bytes = stream.str();
-        FS::write(path(), QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())));
+        if (!FS::write(path(), QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())))) {
+            say(QStringLiteral("error"), tr("Could not save the server list"));
+            return false;
+        }
     } catch (...) {
         say(QStringLiteral("error"), tr("Could not save the server list"));
         return false;

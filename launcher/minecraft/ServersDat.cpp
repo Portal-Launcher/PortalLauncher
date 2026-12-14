@@ -21,7 +21,10 @@ namespace {
 std::unique_ptr<nbt::tag_compound> parseFile(const QString& path)
 {
     try {
-        QByteArray input = FS::read(path);
+        const auto read = FS::read(path);
+        if (!read)
+            return nullptr;
+        const QByteArray& input = *read;
         std::istringstream in(std::string(input.constData(), input.size()));
         auto pair = nbt::io::read_compound(in);
         if (pair.first != "" || pair.second == nullptr)
@@ -40,8 +43,7 @@ bool writeFile(const QString& path, nbt::tag_compound& root)
         std::ostringstream out;
         nbt::io::write_tag("", root, out);
         QByteArray bytes(out.str().data(), static_cast<int>(out.str().size()));
-        FS::write(path, bytes);
-        return true;
+        return FS::write(path, bytes).has_value();
     } catch (...) {
         return false;
     }

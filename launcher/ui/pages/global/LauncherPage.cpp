@@ -53,6 +53,7 @@
 #include "settings/SettingsObject.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
+#include "settings/InstanceDirList.h"
 #include "updater/ExternalUpdater.h"
 
 #include <QApplication>
@@ -348,7 +349,7 @@ void LauncherPage::loadSettings()
     // Folders
     ui->instDirTextBox->setText(s->get("InstanceDir").toString());
     ui->additionalInstDirsList->clear();
-    ui->additionalInstDirsList->addItems(Json::toStringList(s->get("AdditionalInstanceDirs").toString()));
+    ui->additionalInstDirsList->addItems(InstanceDirList::read(s->get("AdditionalInstanceDirs")));
     ui->modsDirTextBox->setText(s->get("CentralModsDir").toString());
     ui->iconsDirTextBox->setText(s->get("IconsDir").toString());
     ui->downloadsDirTextBox->setText(s->get("DownloadsDir").toString());

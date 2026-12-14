@@ -198,7 +198,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         if (rules.format == QLatin1String("mrpack")) {
             const QString summary = spec.value(QStringLiteral("summary")).toString();
             settings->set("ExportSummary", summary);
-            task = new ModrinthPackExportTask(name, version, summary, optional, instance, output, filterFor(instance, rules));
+            task = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, filterFor(instance, rules));
         } else {
             const QString author = spec.value(QStringLiteral("author")).toString();
             settings->set("ExportAuthor", author);

@@ -10,9 +10,12 @@
 
 #include <QJsonObject>
 
-#include "InstanceCreationTask.h"
+#include <memory>
 
-class ModrinthSharedJoinTask : public InstanceCreationTask {
+#include "InstanceTask.h"
+#include "minecraft/MinecraftInstance.h"
+
+class ModrinthSharedJoinTask : public InstanceTask {
     Q_OBJECT
    public:
     /** remoteVersion: the latest-version JSON from the shared-instances service. */
@@ -20,9 +23,12 @@ class ModrinthSharedJoinTask : public InstanceCreationTask {
     ~ModrinthSharedJoinTask() override = default;
 
    protected:
-    std::unique_ptr<MinecraftInstance> createInstance() override;
+    void executeTask() override;
 
    private:
+    std::unique_ptr<MinecraftInstance> createInstance(QString* error);
+
+    std::unique_ptr<MinecraftInstance> m_instance;
     QString m_sharedInstanceId;
     QJsonObject m_remoteVersion;
 };

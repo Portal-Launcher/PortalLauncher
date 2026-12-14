@@ -58,6 +58,7 @@
 #include <QStack>
 #include <QTimer>
 #include <QUuid>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QPointer>
 #include <QtConcurrentRun>
@@ -74,6 +75,7 @@
 #include "WatchLock.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
+#include "settings/InstanceDirList.h"
 
 #ifdef Q_OS_WIN32
 #include <windows.h>
@@ -1219,7 +1221,7 @@ void InstanceList::instanceDirContentsChanged(const QString& path)
 void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting, [[maybe_unused]] const QVariant& value)
 {
     QString instDir = m_globalSettings->get("InstanceDir").toString();
-    const QStringList additionalDirs = Json::toStringList(m_globalSettings->get("AdditionalInstanceDirs").toString());
+    const QStringList additionalDirs = InstanceDirList::read(m_globalSettings->get("AdditionalInstanceDirs"));
 
     QStringList newDirs;
     QStringList candidates;

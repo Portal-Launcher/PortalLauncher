@@ -53,6 +53,7 @@
 #include <algorithm>
 #include <set>
 
+#include "minecraft/MinecraftInstance.h"
 #include "minecraft/mod/Resource.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "minecraft/mod/tasks/LocalModParseTask.h"

@@ -280,7 +280,7 @@ class SharedWatch : public QObject {
 
 }  // namespace
 
-InstanceItem::InstanceItem(BaseInstance* instance, Library* library)
+InstanceItem::InstanceItem(MinecraftInstance* instance, Library* library)
     : QObject(library), m_instance(instance), m_library(library), m_id(instance->id())
 {
     m_details = library->store()->details(m_id);

@@ -410,7 +410,7 @@ class DiscoverTest : public QObject {
         QCOMPARE(parsed.row.value("dependencies").toList().first().toMap().value("kind").toString(), QString("required"));
         QVERIFY(!parsed.row.value("changelog").toString().contains("<img"));
         QCOMPARE(parsed.indexed.fileName, QString("sodium.jar"));
-        QCOMPARE(parsed.indexed.hash_type, QString("sha512"));
+        QCOMPARE(parsed.indexed.hashType, QString("sha512"));
     }
 
     void richDescriptionRetainsAuthorLayoutAndAnimation()

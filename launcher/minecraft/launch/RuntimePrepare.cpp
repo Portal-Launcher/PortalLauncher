@@ -307,8 +307,8 @@ void RuntimePrepare::prepareMods()
     for (const auto* mod : instance->loaderModList()->allMods()) {
         if (!mod->enabled())
             continue;
-        m_request.installed.append({ mod->mod_id(), QString(), mod->fileinfo().fileName() });
-        ids << mod->mod_id().toLower() + QLatin1Char('/') + mod->fileinfo().fileName().toLower();
+        m_request.installed.append({ mod->modId(), QString(), mod->fileinfo().fileName() });
+        ids << mod->modId().toLower() + QLatin1Char('/') + mod->fileinfo().fileName().toLower();
     }
     ids.sort();
 
@@ -433,7 +433,7 @@ void RuntimePrepare::injectChosen(const QList<Runtime::ChosenMod>& chosen)
     m_job->setAskRetry(false);
     for (const auto& slot : missing) {
         FS::ensureFilePathExists(slot.path);
-        auto download = Net::Download::makeFile(QUrl(slot.url), slot.path);
+        auto download = Net::Request::makeFile(QUrl(slot.url), slot.path);
         if (!slot.sha512.isEmpty())
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha512, QByteArray::fromHex(slot.sha512.toLatin1())));
         else if (!slot.sha1.isEmpty())

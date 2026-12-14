@@ -10,7 +10,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
-#include "BaseInstance.h"
+#include "minecraft/MinecraftInstance.h"
 #include "InstancePackArt.h"
 #include "InstancePoster.h"
 #include "ShellListed.h"
@@ -87,9 +87,9 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(QString folder READ folder CONSTANT)
 
    public:
-    InstanceItem(BaseInstance* instance, Library* library);
+    InstanceItem(MinecraftInstance* instance, Library* library);
 
-    BaseInstance* instance() const { return m_instance; }
+    MinecraftInstance* instance() const { return m_instance; }
     Library* library() const { return m_library; }
 
     QString instanceId() const { return m_id; }
@@ -219,7 +219,7 @@ class InstanceItem : public QObject, public Listed {
     const Poster::Colors& poster() const;
     void coverMoved();
 
-    QPointer<BaseInstance> m_instance;
+    QPointer<MinecraftInstance> m_instance;
     Library* m_library;
     QString m_id;
     Store::Details m_details;

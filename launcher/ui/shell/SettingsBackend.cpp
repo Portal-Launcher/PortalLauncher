@@ -38,6 +38,7 @@
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "Json.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -53,6 +54,7 @@
 #include "portalsettings/SettingsInherit.h"
 #include "portalsettings/SettingsSearch.h"
 #include "portalperf/FolderTally.h"
+#include "settings/InstanceDirList.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "translations/TranslationsModel.h"
@@ -267,10 +269,12 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     applyWidgetTheme();
     readLastCheck();
 
-    // The total grows each time a game ends.
-    if (SettingsObject* times = APPLICATION->playtimeSettings()) {
-        if (Setting* total = times->getSetting(QStringLiteral("TotalPlayTime")).get())
-            connect(total, &Setting::SettingChanged, this, &Settings::playTimeChanged);
+    // The total is the instances' own counts added up; it grows each time a game ends and an
+    // instance's row changes, and moves when instances come or go.
+    if (InstanceList* instances = APPLICATION->instances()) {
+        connect(instances, &QAbstractItemModel::dataChanged, this, &Settings::playTimeChanged);
+        connect(instances, &QAbstractItemModel::rowsInserted, this, &Settings::playTimeChanged);
+        connect(instances, &QAbstractItemModel::rowsRemoved, this, &Settings::playTimeChanged);
     }
 }
 
@@ -471,8 +475,8 @@ void Settings::setUpdateIntervalHours(int hours)
 
 double Settings::totalPlayTime() const
 {
-    SettingsObject* times = APPLICATION->playtimeSettings();
-    return times ? times->get(QStringLiteral("TotalPlayTime")).toDouble() : 0;
+    InstanceList* instances = APPLICATION->instances();
+    return instances ? static_cast<double>(instances->getTotalPlayTime()) : 0;
 }
 
 QString Settings::doubleClickAction() const
@@ -1053,7 +1057,7 @@ void Settings::setOverrides(const QVariantMap& map)
 
 QStringList Settings::additionalFolders() const
 {
-    QStringList list = value("AdditionalInstanceDirs").toStringList();
+    QStringList list = InstanceDirList::read(value("AdditionalInstanceDirs"));
     list.removeAll(QString());
     return list;
 }
@@ -1184,7 +1188,7 @@ bool Settings::addInstanceFolderPath(const QString& path)
     }
     QStringList extra = additionalFolders();
     extra.append(cooked);
-    put("AdditionalInstanceDirs", extra);
+    put("AdditionalInstanceDirs", Json::fromStringList(extra));
     emit instanceFolderAdded(QDir::toNativeSeparators(cooked));
     return true;
 }
@@ -1206,7 +1210,7 @@ void Settings::removeInstanceFolder(const QString& path)
         return;
     QStringList extra = additionalFolders();
     extra.removeIf([&path](const QString& dir) { return samePath(dir, path); });
-    put("AdditionalInstanceDirs", extra);
+    put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 
 void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
@@ -1220,7 +1224,7 @@ void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
         return;
     // The list on screen counts the default folder first.
     extra.insert(std::clamp(index - 1, 0, static_cast<int>(extra.size())), cleanPath(path));
-    put("AdditionalInstanceDirs", extra);
+    put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 
 void Settings::setPrimaryFolder(const QString& path)
@@ -1233,10 +1237,10 @@ void Settings::setPrimaryFolder(const QString& path)
     // joins the extra folders, the new one becomes the default, and then leaves the extras.
     QStringList extra = additionalFolders();
     extra.append(dirs.first());
-    put("AdditionalInstanceDirs", extra);
+    put("AdditionalInstanceDirs", Json::fromStringList(extra));
     put("InstanceDir", cooked);
     extra.removeIf([&cooked](const QString& dir) { return samePath(dir, cooked); });
-    put("AdditionalInstanceDirs", extra);
+    put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 
 // ---- Updates

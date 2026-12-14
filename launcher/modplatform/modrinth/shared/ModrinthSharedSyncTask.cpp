@@ -21,7 +21,7 @@
 #include "modplatform/helpers/HashUtils.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
-#include "net/Download.h"
+#include "net/Request.h"
 
 namespace {
 
@@ -531,7 +531,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
                 continue;
         }
 
-        auto download = Net::Download::makeFile(QUrl(target.url), dest);
+        auto download = Net::Request::makeFile(QUrl(target.url), dest);
         if (!target.sha1.isEmpty()) {
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, target.sha1));
             m_downloadedFiles.append({ dest, target.sha1 });
@@ -547,7 +547,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
             return;
         }
         m_downloadJob->addNetAction(
-            Net::Download::makeFile(QUrl(m_configBundleUrl), FS::PathCombine(m_tempDir.path(), "configs.zip")));
+            Net::Request::makeFile(QUrl(m_configBundleUrl), FS::PathCombine(m_tempDir.path(), "configs.zip")));
         queued++;
     }
 

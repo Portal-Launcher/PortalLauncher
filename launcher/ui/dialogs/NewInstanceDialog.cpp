@@ -43,6 +43,7 @@
 #include "ui/pages/modplatform/ModpackProviderBasePage.h"
 #include "ui/pages/modplatform/import_ftb/ImportFTBPage.h"
 #include "ui/pages/modplatform/import_launchers/ImportLaunchersPage.h"
+#include "settings/InstanceDirList.h"
 #include "ui_NewInstanceDialog.h"
 
 #include <BaseVersion.h>
@@ -288,7 +289,7 @@ void NewInstanceDialog::refreshInstDirBox()
 
     auto instDir = APPLICATION->settings()->get("InstanceDir").toString();
     addAccessibleDir(instDir, tr("Default (%1)").arg(instDir));
-    const auto instDirs = Json::toStringList(APPLICATION->settings()->get("AdditionalInstanceDirs").toString());
+    const auto instDirs = InstanceDirList::read(APPLICATION->settings()->get("AdditionalInstanceDirs"));
     for (const auto& dir : instDirs) {
         addAccessibleDir(dir, {});
     }

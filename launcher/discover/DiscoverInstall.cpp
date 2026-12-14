@@ -10,7 +10,7 @@
 #include "FileSystem.h"
 #include "minecraft/mod/MetadataHandler.h"
 #include "modplatform/helpers/HashUtils.h"
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 
@@ -29,14 +29,14 @@ QString tr(const char* text)
 
 bool hasHash(const ModPlatform::IndexedVersion& version)
 {
-    return !version.hash_type.isEmpty() && !version.hash.isEmpty();
+    return !version.hashType.isEmpty() && !version.hash.isEmpty();
 }
 
-void addValidator(Net::Download* action, const ModPlatform::IndexedVersion& version)
+void addValidator(Net::Request* action, const ModPlatform::IndexedVersion& version)
 {
     if (!hasHash(version))
         return;
-    switch (Hashing::algorithmFromString(version.hash_type)) {
+    switch (Hashing::algorithmFromString(version.hashType)) {
         case Hashing::Algorithm::Md5:
             action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, version.hash));
             break;
@@ -100,8 +100,8 @@ void FilesTask::executeTask()
         m_pooled.append(false);
         // Another instance may already hold this exact file.
         if (hasHash(step.version)) {
-            const QString cached = ContentCache::find(step.version.hash_type, step.version.hash);
-            if (!cached.isEmpty() && ContentCache::deploy(cached, path, step.version.hash_type, step.version.hash)) {
+            const QString cached = ContentCache::find(step.version.hashType, step.version.hash);
+            if (!cached.isEmpty() && ContentCache::deploy(cached, path, step.version.hashType, step.version.hash)) {
                 m_pooled[i] = true;
                 continue;
             }
@@ -110,7 +110,7 @@ void FilesTask::executeTask()
                                         .gameVersion = m_gameVersion,
                                         .loader = m_loader,
                                         .dependentOn = step.dependentOn };
-        auto action = Net::ApiDownload::makeFile(step.version.downloadUrl, path, Net::Download::Option::NoOptions, meta);
+        auto action = Net::ApiRequest::makeFile(step.version.downloadUrl, path, Net::Request::Option::NoOptions, meta);
         addValidator(action.get(), step.version);
         m_job->addNetAction(action);
     }
@@ -118,7 +118,7 @@ void FilesTask::executeTask()
     connect(m_job.get(), &NetJob::progress, this, [this](qint64 current, qint64 total) { setProgress(current, total); });
     connect(m_job.get(), &NetJob::succeeded, this, &FilesTask::finishFiles);
     connect(m_job.get(), &NetJob::failed, this, [this](const QString& reason) {
-        for (Net::NetRequest* request : m_job->getFailedActions()) {
+        for (Net::Request* request : m_job->getFailedActions()) {
             Failure failure;
             for (int i = 0; i < m_steps.size(); i++) {
                 if (request && request->url().toString() == m_steps.at(i).version.downloadUrl)
@@ -144,7 +144,7 @@ void FilesTask::finishFiles()
     for (int i = 0; i < m_steps.size(); i++) {
         const InstallStep& step = m_steps.at(i);
         if (!m_pooled.value(i) && hasHash(step.version))
-            ContentCache::store(step.version.hash_type, step.version.hash, QDir(step.folder).filePath(step.version.fileName));
+            ContentCache::store(step.version.hashType, step.version.hash, QDir(step.folder).filePath(step.version.fileName));
         writeIndexEntry(step);
     }
     emitSucceeded();
@@ -171,12 +171,12 @@ void writeIndexEntry(const InstallStep& step)
         previous = Metadata::forFile(indexDir, step.previousFile);
     Metadata::ModStruct created = Metadata::create(indexDir, pack, version);
     created.packOrigin = previous.packOrigin.isEmpty() ? step.packOrigin : previous.packOrigin;
-    created.userUpdated = step.userUpdated || previous.userUpdated || (previous.isValid() && previous.file_id != version.fileId);
+    created.userUpdated = step.userUpdated || previous.userUpdated || (previous.isValid() && previous.fileId != version.fileId);
     if (!created.isValid())
         return;
     Metadata::update(indexDir, created);
     const auto saved = Metadata::get(indexDir, created.slug);
-    if (!saved.isValid() || saved.file_id != created.file_id || saved.filename != created.filename)
+    if (!saved.isValid() || saved.fileId != created.fileId || saved.filename != created.filename)
         return;
     if (previous.isValid() || !step.previousFile.isEmpty()) {
         const QString before = previous.isValid() ? previous.filename : step.previousFile;

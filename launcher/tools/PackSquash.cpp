@@ -134,9 +134,7 @@ void PackSquash::optimize(QObject* ctx, const QString& zipPath, const QString& s
 
     const QString outputPath = FS::PathCombine(tempDir->path(), "optimized.zip");
     const QString optionsPath = FS::PathCombine(tempDir->path(), "packsquash.toml");
-    try {
-        FS::write(optionsPath, optionsFile(extractDir, outputPath).toUtf8());
-    } catch (...) {
+    if (!FS::write(optionsPath, optionsFile(extractDir, outputPath).toUtf8())) {
         callback(zipPath);
         return;
     }

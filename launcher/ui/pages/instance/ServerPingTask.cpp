@@ -63,11 +63,9 @@ void ServerPingTask::executeTask()
         connect(client, &McClient::succeeded, this, [this](QJsonObject data) {
             m_outputLatencyMs = static_cast<int>(m_pingTimer.elapsed());
             m_outputOnlinePlayers = getOnlinePlayers(data);
-            try {
-                m_outputMaxPlayers = Json::requireInteger(Json::requireObject(data, "players"), "max");
-            } catch (Exception&) {
-                m_outputMaxPlayers = -1;
-            }
+            m_outputMaxPlayers = Json::requireObject(data, "players")
+                                     .and_then([](const QJsonObject& players) { return Json::requireInteger(players, "max"); })
+                                     .value_or(-1);
             m_outputVersion = data.value("version").toObject().value("name").toString();
             m_outputMotd = stripLegacyFormatting(flattenChatComponent(data.value("description")));
             qDebug() << "Online players:" << m_outputOnlinePlayers << "latency:" << m_outputLatencyMs << "ms";

@@ -127,7 +127,7 @@ void App::openLegacy(const QString& what, const QString& arg)
     if (what == QLatin1String("instanceSettings") || what == QLatin1String("edit")) {
         // arg is "<instance id>" or "<instance id>|<page>"
         const QStringList parts = arg.split(QLatin1Char('|'));
-        if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(parts.value(0)))
+        if (MinecraftInstance* instance = APPLICATION->instances()->getInstanceById(parts.value(0)))
             APPLICATION->showInstanceWindow(instance, parts.value(1));
         return;
     }
@@ -155,7 +155,7 @@ void App::openLegacy(const QString& what, const QString& arg)
         return;
     }
     if (what == QLatin1String("installLoader")) {
-        if (BaseInstance* instance = APPLICATION->instances()->getInstanceById(arg))
+        if (MinecraftInstance* instance = APPLICATION->instances()->getInstanceById(arg))
             APPLICATION->showInstanceWindow(instance, QStringLiteral("version"));
         return;
     }

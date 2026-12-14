@@ -830,9 +830,6 @@ void MainWindow::repopulateAccountsMenu()
     bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
-    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
-    ui->actionManageSkins->setEnabled(canChangeSkin);
-
     QString active_profileId = "";
     if (defaultAccount) {
         // this can be called before accountMenuButton exists

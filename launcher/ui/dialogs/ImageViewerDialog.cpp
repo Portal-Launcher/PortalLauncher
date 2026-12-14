@@ -34,7 +34,7 @@
 #include "Application.h"
 #include "DesktopServices.h"
 #include "MediaUtils.h"
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/NetJob.h"
 
 // ---------------------------------------------------------------------------
@@ -387,7 +387,7 @@ void ImageViewerDialog::preloadAll()
             m_metaEntry,
             QString("images/%1").arg(QString(QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Algorithm::Sha1).toHex())));
 
-        auto action = Net::ApiDownload::makeCached(url, entry);
+        auto action = Net::ApiRequest::makeCached(url, entry);
         const QString fullPath = entry->getFullPath();
         connect(action.get(), &Task::succeeded, this, [this, i, fullPath] {
             m_cachedPaths[i] = fullPath;

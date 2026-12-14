@@ -87,7 +87,7 @@ void ModrinthOptionalModsDialog::populate()
         QString fileName = mod.fileinfo().fileName();
         auto meta = mod.metadata();
         const bool hasProject = meta && meta->isValid();
-        const QString key = hasProject ? meta->project_id.toString() : fileName;
+        const QString key = hasProject ? meta->projectId.toString() : fileName;
 
         auto* item = new QTreeWidgetItem(m_tree);
         item->setText(0, mod.name().isEmpty() ? fileName : mod.name());

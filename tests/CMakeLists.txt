@@ -1,4 +1,5 @@
 project(tests)
+include(ECMAddTests)
 include(ECMMarkAsTest)
 include(ECMMarkNonGuiExecutable)
 
