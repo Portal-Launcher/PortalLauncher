@@ -120,6 +120,18 @@ jobs:
         run: |
           ctest --preset "$CMAKE_PRESET" --build-config "$BUILD_TYPE"
 
+      # ctest shows nothing a Qt test prints on Windows, so the failed ones run once more into a file
+      - name: Print what the failed tests said
+        if: ${{ failure() && runner.os == 'Windows' }}
+        run: |
+          list=build/Testing/Temporary/LastTestsFailed.log
+          [ -f "$list" ] || exit 0
+          while IFS=: read -r _ name; do
+            name=${name%$'\r'}
+            "./build/$BUILD_TYPE/$name.exe" -o "$name.txt,txt" || true
+            cat "$name.txt"
+          done < "$list"
+
       ##
       # PACKAGE
       ##
