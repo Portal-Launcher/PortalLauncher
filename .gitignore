@@ -41,7 +41,6 @@ install
 /qt-dir.txt
 /BASE_TAG.txt
 /aqtinstall.log
-/cmake/vcpkg/
 
 # Output of tools/dev/check.ps1 and the other scripted runs
 /_gate/
