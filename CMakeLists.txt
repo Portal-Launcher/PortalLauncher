@@ -189,9 +189,9 @@ set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" 
 # Portal Launcher has its own versioning, separate from upstream Prism.
 # Release tags must match this exactly (e.g. "1.0.0") so the updater
 # can compare the installed version against GitHub releases.
-set(Launcher_VERSION_MAJOR 1)
+set(Launcher_VERSION_MAJOR 2)
 set(Launcher_VERSION_MINOR 0)
-set(Launcher_VERSION_PATCH 8)
+set(Launcher_VERSION_PATCH 0)
 
 set(Launcher_VERSION_NAME "${Launcher_VERSION_MAJOR}.${Launcher_VERSION_MINOR}.${Launcher_VERSION_PATCH}")
 set(Launcher_VERSION_NAME4 "${Launcher_VERSION_MAJOR}.${Launcher_VERSION_MINOR}.${Launcher_VERSION_PATCH}.0")
