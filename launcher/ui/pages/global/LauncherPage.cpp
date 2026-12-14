@@ -272,6 +272,7 @@ void LauncherPage::applySettings()
             break;
         case Sort_Custom:
             s->set("InstSortMode", "Custom");
+            break;
         case Sort_Playtime:
             s->set("InstSortMode", "Playtime");
             break;
