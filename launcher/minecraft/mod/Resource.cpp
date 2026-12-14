@@ -154,7 +154,8 @@ void Resource::updateIssues(const MinecraftInstance* inst)
 {
     m_issues.clear();
 
-    if (m_metadata == nullptr) {
+    // A folder model can have no instance (a bare folder, the tests); there is nothing to check against.
+    if (m_metadata == nullptr || inst == nullptr) {
         return;
     }
 
