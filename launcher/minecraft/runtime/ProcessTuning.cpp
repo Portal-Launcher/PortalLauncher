@@ -36,7 +36,7 @@ QString outcomeName(TuningOutcome outcome)
     return QString();
 }
 
-QString priorityName(PriorityLevel level)
+[[maybe_unused]] QString priorityName(PriorityLevel level)
 {
     switch (level) {
         case PriorityLevel::Idle:
@@ -57,7 +57,7 @@ QString priorityName(PriorityLevel level)
     return QString();
 }
 
-int priorityRank(PriorityLevel level)
+[[maybe_unused]] int priorityRank(PriorityLevel level)
 {
     switch (level) {
         case PriorityLevel::Idle:

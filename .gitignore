@@ -32,6 +32,23 @@ build
 install
 /install-*
 
+# Packaged releases and what tools/package-release.ps1 downloads to make them
+/dist/
+/NSISPlugins/
+/tools/packsquash/
+
+# Local toolchain notes and logs
+/qt-dir.txt
+/BASE_TAG.txt
+/aqtinstall.log
+/cmake/vcpkg/
+
+# Output of tools/dev/check.ps1 and the other scripted runs
+/_gate/
+
+# Copied in by hand to run the QML from source (see tools/dev/run-ui-script.ps1)
+/launcher/qml/Portal/qmldir
+
 # Ctags File
 tags
 
