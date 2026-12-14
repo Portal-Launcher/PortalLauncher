@@ -23,6 +23,10 @@ on:
         description: Type of build (Debug or Release)
         type: string
         default: Debug
+      keep-going:
+        description: Build past the first error, to see every one in a single run
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -110,7 +114,7 @@ jobs:
 
       - name: Run build
         run: |
-          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE"
+          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" ${{ inputs.keep-going && '-- -k 0' || '' }}
 
       - name: Run tests
         run: |
