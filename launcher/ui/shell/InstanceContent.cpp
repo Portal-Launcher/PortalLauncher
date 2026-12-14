@@ -1982,7 +1982,7 @@ void InstanceContent::hold(const QVariantList& list, const QString& reason)
     for (const QString& key : std::as_const(keys))
         updates->hold(id, key, reason);
     const QString what = names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size());
-    record(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [this, id, keys] {
+    record(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [id, keys] {
         if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (const QString& key : keys)
                 updates->release(id, key);

@@ -687,7 +687,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             url += QStringLiteral("&loaders=") + encoded(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))));
         }
     }
-    Discovery::fetch(this, apiUrl(url), [this, run, key, flame, site, choose, done](const Discovery::Reply& reply) {
+    Discovery::fetch(this, apiUrl(url), [run, key, flame, site, choose, done](const Discovery::Reply& reply) {
         if (run->cancelled)
             return;
         if (!reply.ok) {
@@ -875,7 +875,7 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
         if (!run->cancelled && total > 0)
             job->setProgress(0.15 + 0.75 * static_cast<double>(current) / static_cast<double>(total));
     });
-    connect(task, &Task::succeeded, this, [run, job, done, this] {
+    connect(task, &Task::succeeded, this, [run, job, done] {
         if (run->cancelled)
             return;
         job->setStage(tr("Installing"));

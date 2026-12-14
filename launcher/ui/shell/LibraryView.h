@@ -69,6 +69,8 @@ class LibraryView : public QAbstractListModel {
 
     QString search() const { return m_search; }
     void setSearch(const QString& search);
+    // the model's own sort(column, order) stays in sight next to the property
+    using QAbstractListModel::sort;
     QString sort() const { return m_sort; }
     void setSort(const QString& sort);
     QString filter() const;

@@ -34,7 +34,7 @@ WayIn* WayIn::s_current = nullptr;
 
 namespace {
 
-bool scripted()
+[[maybe_unused]] bool scripted()
 {
 #ifdef LAUNCHER_UI_DRIVER
     return UiDriver::requested();

@@ -1,18 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PlayRun.h"
 
-#include <QCoreApplication>
-
 #include "tasks/Task.h"
 
 namespace PlayFlow {
 
 namespace {
-
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("PlayFlow", text);
-}
 
 QVariantMap choice(const QString& key, const QString& label, const QString& tone, bool fix = false)
 {

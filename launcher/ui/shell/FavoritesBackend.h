@@ -47,6 +47,8 @@ class FavoritesModel : public QAbstractListModel {
     QString query() const { return m_query; }
     QString kind() const { return m_kind; }
     QString listId() const { return m_listId; }
+    // the model's own sort(column, order) stays in sight next to the property
+    using QAbstractListModel::sort;
     QString sort() const { return m_sort; }
     QString instanceId() const { return m_instanceId; }
     bool hideInstalled() const { return m_hideInstalled; }

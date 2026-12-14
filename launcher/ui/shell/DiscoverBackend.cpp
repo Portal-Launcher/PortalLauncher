@@ -55,11 +55,6 @@ int problemRank(const QString& problem)
     return problem.isEmpty() ? 0 : 1;
 }
 
-QVariantMap pair(const char* key, const QString& value)
-{
-    return { { QLatin1String(key), value } };
-}
-
 }  // namespace
 
 Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app), m_results(new DiscoverList(this))

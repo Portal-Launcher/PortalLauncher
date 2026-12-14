@@ -588,6 +588,8 @@ class InstanceContentView : public QAbstractListModel {
     void setFilter(const QString& filter);
     QString search() const { return m_query.search; }
     void setSearch(const QString& search);
+    // the model's own sort(column, order) stays in sight next to the property
+    using QAbstractListModel::sort;
     QString sort() const { return m_query.sort; }
     void setSort(const QString& sort);
     QString groupBy() const { return m_query.groupBy; }

@@ -78,8 +78,9 @@ class Background {
     Background& operator=(const Background&) = delete;
 
    private:
-    bool m_on;
-    int m_was = 0;
+    // only Windows has a use for these
+    [[maybe_unused]] bool m_on;
+    [[maybe_unused]] int m_was = 0;
 };
 
 bool stopped(const std::atomic_bool* stop)
