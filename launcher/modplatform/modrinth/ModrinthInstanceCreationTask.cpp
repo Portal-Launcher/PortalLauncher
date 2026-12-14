@@ -540,6 +540,14 @@ bool ModrinthCreationTask::promptForUntrustedMods()
         return true;
     }
 
+    // A pack the new window installs asks there, not in a dialog of its own.
+    if (auto* prompts = Discovery::Prompts::active()) {
+        return prompts->carryOn(tr("Files from outside the mod sites"),
+                                tr("This pack brings files that were not checked by Modrinth or CurseForge:\n%1\n\nOnly go on if you trust "
+                                   "where the pack came from.")
+                                    .arg(untrustedMods.join('\n')));
+    }
+
     UntrustedModsDialog dialog{ untrustedMods, m_parent };
     return dialog.exec() == QDialog::Accepted;
 }
