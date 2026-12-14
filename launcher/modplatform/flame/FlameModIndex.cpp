@@ -91,6 +91,7 @@ Result<ModPlatform::IndexedVersion> FlameMod::loadIndexedPackVersion(const QJson
     TRY_INTO(file.fileName, Json::requireString(obj, "fileName"))
     if (file.downloadUrl.isEmpty()) {
         file.downloadUrl = FlameAPI::cdnFileUrl(file.fileId.toInt(), file.fileName);
+        qDebug() << "CurseForge gives no download link for" << file.fileName << "so it comes from" << file.downloadUrl;
     }
     file.fileName = FS::RemoveInvalidPathChars(file.fileName);
 

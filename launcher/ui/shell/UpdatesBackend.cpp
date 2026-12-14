@@ -66,7 +66,8 @@ QString siteWord(const QString& site)
 bool keptFromSites()
 {
 #ifdef LAUNCHER_UI_DRIVER
-    return UiDriver::requested() && Discovery::standInBase().isEmpty();
+    // PORTAL_LIVE_SITES lets a run that sets out to try the real sites (run-ui-script.ps1 -LiveSites) ask them.
+    return UiDriver::requested() && Discovery::standInBase().isEmpty() && qEnvironmentVariableIsEmpty("PORTAL_LIVE_SITES");
 #else
     return false;
 #endif

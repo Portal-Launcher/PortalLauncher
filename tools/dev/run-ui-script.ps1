@@ -9,12 +9,15 @@
 # folder that make-fixture.ps1 did not make, and it never starts the game: leave
 # launch steps out of the script.
 #   -FromSource  load the QML from launcher\qml instead of the copy built in
+#   -LiveSites   let the mod update checks ask Modrinth and CurseForge for real (a
+#                scripted run otherwise keeps them from the sites; Discover always asks)
 param(
     [Parameter(Mandatory = $true)][string]$Fixture,
     [Parameter(Mandatory = $true)][string]$Script,
     [Parameter(Mandatory = $true)][string]$Out,
     [int]$TimeoutSec = 150,
     [switch]$FromSource,
+    [switch]$LiveSites,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
     [switch]$Bundled
@@ -40,6 +43,7 @@ if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
 $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
+if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_LIVE_SITES -ErrorAction SilentlyContinue }
 if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
 $p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
