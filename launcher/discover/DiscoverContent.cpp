@@ -101,12 +101,12 @@ Scan scanFolders(const QList<Folder>& folders)
                     continue;
                 covered.insert(mod.filename);
                 Installed have;
-                have.key = projectKey(providerSource(mod.provider), mod.project_id.toString());
-                have.versionId = mod.file_id.toString();
-                have.versionNumber = mod.version_number;
+                have.key = projectKey(providerSource(mod.provider), mod.projectId.toString());
+                have.versionId = mod.fileId.toString();
+                have.versionNumber = mod.versionNumber;
                 have.fileName = mod.filename;
                 have.hash = mod.hash;
-                have.hashFormat = mod.hash_format;
+                have.hashFormat = mod.hashFormat;
                 have.type = folder.type;
                 scan.set.add(have);
             }

@@ -40,6 +40,7 @@
 #include "Commandline.h"
 #include "minecraft/WorldList.h"
 #include "settings/SettingsObject.h"
+#include "tasks/ConcurrentTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui_WorldListPage.h"
@@ -58,6 +59,7 @@
 #include <QSortFilterProxyModel>
 #include <QTreeView>
 #include <Qt>
+#include <algorithm>
 #include <memory>
 
 #include <QFileInfo>
@@ -67,11 +69,11 @@
 #include "FileSystem.h"
 #include "minecraft/WorldBackup.h"
 #include "tasks/Task.h"
-#include "ui/dialogs/ProgressDialog.h"
 
 #include "DesktopServices.h"
 #include "Json.h"
 #include "ui/GuiUtil.h"
+#include "ui/MultiDecorationItemDelegate.h"
 
 #include "Application.h"
 #include "DataPackPage.h"
@@ -89,13 +91,27 @@ class WorldListProxyModel : public QSortFilterProxyModel {
         QModelIndex sourceIndex = mapToSource(index);
 
         if (index.column() == 0 && role == Qt::DecorationRole) {
+            QList<MultiDecorationItemDelegate::Icon> icons;
+
             auto* worlds = qobject_cast<WorldList*>(sourceModel());
             auto iconFile = worlds->data(sourceIndex, WorldList::IconFileRole).toString();
-            if (iconFile.isNull()) {
-                // NOTE: Minecraft uses the same placeholder for servers AND worlds
-                return QIcon::fromTheme("unknown_server");
+            // NOTE: Minecraft uses the same placeholder for servers AND worlds
+            const auto icon = !iconFile.isNull() ? QIcon(iconFile) : QIcon::fromTheme("unknown_server");
+            icons.append({
+                .icon = icon,
+                .size = { 64, 64 },
+            });
+
+            if (worlds->data(sourceIndex, WorldList::LinkedRole).toBool()) {
+                icons.append({
+                    .icon = QIcon::fromTheme("status-linked"),
+                    .size = { 16, 16 },
+                });
             }
-            return QIcon(iconFile);
+
+            QVariant result;
+            result.setValue(icons);
+            return result;
         }
 
         return sourceIndex.data(role);
@@ -119,6 +135,7 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     m_ui->worldTreeView->installEventFilter(this);
     m_ui->worldTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
     m_ui->worldTreeView->setIconSize(QSize(64, 64));
+    m_ui->worldTreeView->setItemDelegate(new MultiDecorationItemDelegate(this));
     connect(m_ui->worldTreeView, &QTreeView::customContextMenuRequested, this, &WorldListPage::ShowContextMenu);
     connect(m_ui->worldTreeView, &QAbstractItemView::activated, this, [this] {
         if (m_ui->actionJoin->isEnabled()) {
@@ -133,27 +150,25 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
 
     // World backups: zip and restore from the toolbar, plus an opt-in
     // automatic backup of changed worlds on every launch.
-    {
-        m_backupNowAction = new QAction(QIcon::fromTheme("export"), tr("Back Up"), this);
-        m_backupNowAction->setToolTip(tr("Zip the selected world into this instance's backups folder."));
-        connect(m_backupNowAction, &QAction::triggered, this, &WorldListPage::backupSelectedWorld);
-        m_restoreBackupAction = new QAction(QIcon::fromTheme("import"), tr("Restore…"), this);
-        m_restoreBackupAction->setToolTip(tr("Put the selected world back the way a backup remembers it."));
-        connect(m_restoreBackupAction, &QAction::triggered, this, &WorldListPage::restoreWorldBackup);
-        m_backupOnLaunchAction = new QAction(tr("Back Up on Launch"), this);
-        m_backupOnLaunchAction->setCheckable(true);
-        m_backupOnLaunchAction->setChecked(m_inst->settings()->get("BackupWorldsOnLaunch").toBool());
-        m_backupOnLaunchAction->setToolTip(
-            tr("Before every launch, zip each world that changed since its last backup (the %1 newest are kept).")
-                .arg(m_inst->settings()->get("WorldBackupKeep").toInt()));
-        connect(m_backupOnLaunchAction, &QAction::toggled, this,
-                [this](bool checked) { m_inst->settings()->set("BackupWorldsOnLaunch", checked); });
-        m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_backupNowAction);
-        m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_restoreBackupAction);
-        m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_backupOnLaunchAction);
-    }
+    m_backupNowAction = new QAction(QIcon::fromTheme("export"), tr("Back Up"), this);
+    m_backupNowAction->setToolTip(tr("Zip the selected world into this instance's backups folder."));
+    connect(m_backupNowAction, &QAction::triggered, this, &WorldListPage::backupSelectedWorld);
+    m_restoreBackupAction = new QAction(QIcon::fromTheme("import"), tr("Restore…"), this);
+    m_restoreBackupAction->setToolTip(tr("Put the selected world back the way a backup remembers it."));
+    connect(m_restoreBackupAction, &QAction::triggered, this, &WorldListPage::restoreWorldBackup);
+    m_backupOnLaunchAction = new QAction(tr("Back Up on Launch"), this);
+    m_backupOnLaunchAction->setCheckable(true);
+    m_backupOnLaunchAction->setChecked(m_inst->settings()->get("BackupWorldsOnLaunch").toBool());
+    m_backupOnLaunchAction->setToolTip(tr("Before every launch, zip each world that changed since its last backup (the %1 newest are kept).")
+                                           .arg(m_inst->settings()->get("WorldBackupKeep").toInt()));
+    connect(m_backupOnLaunchAction, &QAction::toggled, this, [this](bool checked) { m_inst->settings()->set("BackupWorldsOnLaunch", checked); });
+    m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_backupNowAction);
+    m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_restoreBackupAction);
+    m_ui->toolBar->insertActionBefore(m_ui->actionRefresh, m_backupOnLaunchAction);
 
-    connect(m_ui->worldTreeView->selectionModel(), &QItemSelectionModel::currentChanged, this, &WorldListPage::worldChanged);
+    connect(m_ui->worldTreeView->selectionModel(), &QItemSelectionModel::selectionChanged, this, &WorldListPage::worldChanged);
+    connect(proxy, &QAbstractItemModel::rowsRemoved, this, &WorldListPage::worldChanged);
+    connect(proxy, &QAbstractItemModel::modelReset, this, &WorldListPage::worldChanged);
 
     m_ui->actionWorldTools->setMenu(m_worldToolsMenu);
     connect(m_ui->actionWorldTools, &QAction::triggered, this, [this] {
@@ -163,7 +178,7 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     });
     connect(APPLICATION->settings()->getSetting("WorldTools").get(), &Setting::SettingChanged, this, [this] { populateWorldToolsMenu(); });
 
-    worldChanged(QModelIndex(), QModelIndex());
+    worldChanged();
 }
 
 void WorldListPage::openedImpl()
@@ -184,7 +199,6 @@ void WorldListPage::closedImpl()
 
 WorldListPage::~WorldListPage()
 {
-    m_worlds->stopWatching();
     delete m_ui;
 }
 
@@ -234,28 +248,39 @@ bool WorldListPage::eventFilter(QObject* obj, QEvent* ev)
 
 void WorldListPage::on_actionRemove_triggered()
 {
-    auto proxiedIndex = getSelectedWorld();
-    if (!proxiedIndex.isValid()) {
+    const auto selected = getSelectedWorlds();
+    if (selected.isEmpty()) {
         return;
     }
 
-    const auto& world = m_worlds->allWorlds().at(proxiedIndex.row());
+    QString text;
+    if (selected.size() == 1) {
+        const auto& world = m_worlds->allWorlds().at(selected.first().row());
+        text = tr("You are about to delete \"%1\".\n"
+                  "The world may be gone forever (A LONG TIME).\n\n"
+                  "Are you sure?")
+                   .arg(world.name());
+    } else {
+        text =
+            tr("You are about to delete %n world(s).\n"
+               "These worlds may be gone forever (A LONG TIME).\n\n"
+               "Are you sure?",
+               nullptr, static_cast<int>(selected.size()));
+    }
 
-    auto result = CustomMessageBox::selectable(this, tr("Confirm Deletion"),
-                                               tr("You are about to delete \"%1\".\n"
-                                                  "The world may be gone forever (A LONG TIME).\n\n"
-                                                  "Are you sure?")
-                                                   .arg(world.name()),
-                                               QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+    auto result = CustomMessageBox::selectable(this, tr("Confirm Deletion"), text, QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No,
+                                               QMessageBox::No)
                       ->exec();
 
     if (result != QMessageBox::Yes) {
         return;
     }
 
-    auto task = m_worlds->createDeleteWorldTask(proxiedIndex.row());
-    if (!task) {
-        return;
+    auto task = std::make_unique<ConcurrentTask>(tr("Deleting worlds"));
+    for (const auto& index : selected) {
+        if (auto deleteTask = m_worlds->createDeleteWorldTask(index.row())) {
+            task->addTask(Task::Ptr(deleteTask.release()));
+        }
     }
 
     m_worlds->stopWatching();
@@ -329,23 +354,26 @@ void WorldListPage::on_actionData_Packs_triggered()
 
 void WorldListPage::on_actionReset_Icon_triggered()
 {
-    auto proxiedIndex = getSelectedWorld();
-
-    if (!proxiedIndex.isValid()) {
-        return;
+    for (const auto& index : getSelectedWorlds()) {
+        m_worlds->resetIcon(index.row());
     }
-
-    if (m_worlds->resetIcon(proxiedIndex.row())) {
-        m_ui->actionReset_Icon->setEnabled(false);
-    }
+    worldChanged();
 }
 
 QModelIndex WorldListPage::getSelectedWorld()
 {
-    auto index = m_ui->worldTreeView->selectionModel()->currentIndex();
+    const auto selected = getSelectedWorlds();
+    return selected.size() == 1 ? selected.first() : QModelIndex();
+}
 
+QModelIndexList WorldListPage::getSelectedWorlds()
+{
     auto* proxy = dynamic_cast<QSortFilterProxyModel*>(m_ui->worldTreeView->model());
-    return proxy->mapToSource(index);
+    QModelIndexList result;
+    for (const auto& index : m_ui->worldTreeView->selectionModel()->selectedRows()) {
+        result.append(proxy->mapToSource(index));
+    }
+    return result;
 }
 
 void WorldListPage::on_actionCopy_Seed_triggered()
@@ -416,12 +444,12 @@ void WorldListPage::launchWorldTool(const QString& name, const QString& command)
     }
 }
 
-void WorldListPage::worldChanged([[maybe_unused]] const QModelIndex& current, [[maybe_unused]] const QModelIndex& previous)
+void WorldListPage::worldChanged()
 {
     QModelIndex index = getSelectedWorld();
     bool enable = index.isValid();
     m_ui->actionCopy_Seed->setEnabled(enable);
-    m_ui->actionRemove->setEnabled(enable);
+    m_ui->actionRemove->setEnabled(m_ui->worldTreeView->selectionModel()->hasSelection());
     m_ui->actionCopy->setEnabled(enable);
     m_ui->actionRename->setEnabled(enable);
     m_ui->actionData_Packs->setEnabled(enable);
@@ -429,11 +457,11 @@ void WorldListPage::worldChanged([[maybe_unused]] const QModelIndex& current, [[
     if (m_backupNowAction) {
         m_backupNowAction->setEnabled(enable);
         const QString folder = QFileInfo(index.data(WorldList::FolderRole).toString()).fileName();
-        m_restoreBackupAction->setEnabled(enable &&
-                                          !WorldBackup::listBackups(m_inst->instanceRoot(), folder).isEmpty());
+        m_restoreBackupAction->setEnabled(enable && !WorldBackup::listBackups(m_inst->instanceRoot(), folder).isEmpty());
     }
-    bool hasIcon = !index.data(WorldList::IconFileRole).isNull();
-    m_ui->actionReset_Icon->setEnabled(enable && hasIcon);
+    const auto selected = getSelectedWorlds();
+    const bool anyHasIcon = std::ranges::any_of(selected, [](const auto& world) { return !world.data(WorldList::IconFileRole).isNull(); });
+    m_ui->actionReset_Icon->setEnabled(anyHasIcon);
 
     auto supportsJoin = (m_inst != nullptr) && m_inst->traits().contains("feature:is_quick_play_singleplayer");
     m_ui->actionJoin->setEnabled(enable && supportsJoin);
@@ -445,7 +473,7 @@ void WorldListPage::worldChanged([[maybe_unused]] const QModelIndex& current, [[
 
 void WorldListPage::on_actionAdd_triggered()
 {
-    auto list = GuiUtil::BrowseForFiles(displayName(), tr("Select a Minecraft world zip"), tr("Minecraft World Zip File") + " (*.zip)",
+    auto list = GuiUtil::browseForFiles(displayName(), tr("Select a Minecraft world zip"), tr("Minecraft World Zip File") + " (*.zip)",
                                         QString(), this->parentWidget());
     if (list.empty()) {
         return;
@@ -601,7 +629,7 @@ void WorldListPage::backupSelectedWorld()
     });
     ProgressDialog dialog(this);
     if (dialog.execWithTask(&task) == QDialog::Accepted)
-        worldChanged(QModelIndex(), QModelIndex());  // light up Restore
+        worldChanged();  // light up Restore
     else if (!task.failReason().isEmpty())
         QMessageBox::warning(this, tr("Back up world"), task.failReason());
 }

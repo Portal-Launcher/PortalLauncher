@@ -10,7 +10,7 @@
 namespace ResourceDownload {
 
 ShaderPackResourceModel::ShaderPackResourceModel(ResourceFolderModel* resourceList,
-                                                 ResourceAPI* api,
+                                                 const ResourceAPI* api,
                                                  const QString& debugName,
                                                  QString metaEntryBase)
     : ResourceModel(resourceList, api), m_debugName(debugName + " (Model)"), m_metaEntryBase(std::move(metaEntryBase))
@@ -38,12 +38,6 @@ ResourceAPI::VersionSearchArgs ShaderPackResourceModel::createVersionsArguments(
 {
     auto pack = m_packs[entry.row()];
     return { .pack = pack, .mcVersions = {}, .loaders = {}, .resourceType = ModPlatform::ResourceType::ShaderPack };
-}
-
-ResourceAPI::ProjectInfoArgs ShaderPackResourceModel::createInfoArguments(const QModelIndex& entry)
-{
-    auto pack = m_packs[entry.row()];
-    return { .pack = pack };
 }
 
 void ShaderPackResourceModel::searchWithTerm(const QString& term, unsigned int sort)

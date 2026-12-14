@@ -11,15 +11,15 @@
 #include "modplatform/ModIndex.h"
 #include "ui_ManagedPackPage.h"
 
+#include <QAbstractItemView>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <memory>
 
 #include "Application.h"
-#include "BuildConfig.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
 #include "InstanceTask.h"
-#include "Json.h"
 #include "Markdown.h"
 #include "StringUtils.h"
 
@@ -27,20 +27,20 @@
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 
-#include "net/ApiDownload.h"
-
-ManagedPackPage* ManagedPackPage::createPage(BaseInstance* inst, QString type, QWidget* parent)
+ManagedPackPage* ManagedPackPage::createPage(BaseInstance* inst, const QString& type, QWidget* parent)
 {
-    if (type == "modrinth")
+    if (type == "modrinth") {
         return new ModrinthManagedPackPage(inst, nullptr, parent);
-    if (type == "flame" && (APPLICATION->capabilities() & Application::SupportsFlame))
+    }
+    if (type == "flame" && ((APPLICATION->capabilities() & Application::SupportsFlame) != 0U)) {
         return new FlameManagedPackPage(inst, nullptr, parent);
+    }
 
     return new GenericManagedPackPage(inst, nullptr, parent);
 }
 
-ManagedPackPage::ManagedPackPage(BaseInstance* inst, InstanceWindow* instance_window, QWidget* parent)
-    : QWidget(parent), m_instance_window(instance_window), ui(new Ui::ManagedPackPage), m_inst(inst)
+ManagedPackPage::ManagedPackPage(BaseInstance* inst, InstanceWindow* instanceWindow, QWidget* parent)
+    : QWidget(parent), m_instanceWindow(instanceWindow), ui(new Ui::ManagedPackPage), m_inst(inst)
 {
     Q_ASSERT(inst);
 
@@ -69,24 +69,28 @@ ManagedPackPage::ManagedPackPage(BaseInstance* inst, InstanceWindow* instance_wi
         connect(unlinkButton, &QPushButton::clicked, this, &ManagedPackPage::unlinkPack);
     }
 
-    connect(ui->changelogTextBrowser, &QTextBrowser::anchorClicked, this, [](const QUrl url) {
+    connect(ui->changelogTextBrowser, &QTextBrowser::anchorClicked, this, [](const QUrl& url) {
         if (url.scheme().isEmpty()) {
             auto querry =
                 QUrlQuery(url.query()).queryItemValue("remoteUrl", QUrl::FullyDecoded);  // curseforge workaround for linkout?remoteUrl=
             auto decoded = QUrl::fromPercentEncoding(querry.toUtf8());
             auto newUrl = QUrl(decoded);
-            if (newUrl.isValid() && (newUrl.scheme() == "http" || newUrl.scheme() == "https"))
+            if (newUrl.isValid() && (newUrl.scheme() == "http" || newUrl.scheme() == "https")) {
                 QDesktopServices ::openUrl(newUrl);
+            }
             return;
         }
         QDesktopServices::openUrl(url);
     });
 
-    connect(ui->urlLine, &QLineEdit::textChanged, this, [this](QString text) { m_inst->settings()->set("ManagedPackURL", text.trimmed()); });
+    connect(ui->urlLine, &QLineEdit::textChanged, this,
+            [this](const QString& text) { m_inst->settings()->set("ManagedPackURL", text.trimmed()); });
 
     ui->updateOnLaunchCheckBox->setChecked(m_inst->settings()->get("ManagedPackUpdateOnLaunch").toBool());
     connect(ui->updateOnLaunchCheckBox, &QCheckBox::toggled, this,
             [this](bool checked) { m_inst->settings()->set("ManagedPackUpdateOnLaunch", checked); });
+
+    connect(ui->updateFromUrlButton, &QPushButton::clicked, this, &ManagedPackPage::updateFromUrl);
 }
 
 ManagedPackPage::~ManagedPackPage()
@@ -102,6 +106,8 @@ void ManagedPackPage::openedImpl()
         ui->packOrigin->hide();
         ui->packOriginLabel->hide();
         ui->versionsComboBox->hide();
+        // the URL line edit already covers this for local packs
+        ui->updateFromUrlButton->hide();
         ui->updateToVersionLabel->setText(tr("URL:"));
         ui->updateButton->setText(tr("Update Pack"));
         ui->updateButton->setDisabled(false);
@@ -127,10 +133,12 @@ void ManagedPackPage::openedImpl()
 QString ManagedPackPage::displayName() const
 {
     auto type = m_inst->getManagedPackType();
-    if (type.isEmpty())
+    if (type.isEmpty()) {
         return {};
-    if (type == "flame")
+    }
+    if (type == "flame") {
         type = "CurseForge";
+    }
     return type.replace(0, 1, type[0].toUpper());
 }
 
@@ -189,11 +197,11 @@ bool ManagedPackPage::runUpdateTask(InstanceTask* task)
 {
     Q_ASSERT(task);
 
-    unique_qobject_ptr<Task> wrapped_task(APPLICATION->instances()->wrapInstanceTask(task));
+    const unique_qobject_ptr<Task> wrappedTask(APPLICATION->instances()->wrapInstanceTask(task));
 
-    connect(wrapped_task.get(), &Task::failed, this,
+    connect(wrappedTask.get(), &Task::failed, this,
             [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
-    connect(wrapped_task.get(), &Task::succeeded, this, [this, task]() {
+    connect(wrappedTask.get(), &Task::succeeded, this, [this, task]() {
         QStringList warnings = task->warnings();
         if (warnings.count()) {
             CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
@@ -202,9 +210,9 @@ bool ManagedPackPage::runUpdateTask(InstanceTask* task)
 
     ProgressDialog loadDialog(this);
     loadDialog.showSkipButton();
-    loadDialog.execWithTask(wrapped_task.get());
+    loadDialog.execWithTask(wrappedTask.get());
 
-    return wrapped_task->wasSuccessful();
+    return wrappedTask->wasSuccessful();
 }
 
 void ManagedPackPage::suggestVersion()
@@ -231,8 +239,8 @@ void ManagedPackPage::setFailState()
     ui->reloadButton->setVisible(true);
 }
 
-ModrinthManagedPackPage::ModrinthManagedPackPage(BaseInstance* inst, InstanceWindow* instance_window, QWidget* parent)
-    : ManagedPackPage(inst, instance_window, parent)
+ModrinthManagedPackPage::ModrinthManagedPackPage(BaseInstance* inst, InstanceWindow* instanceWindow, QWidget* parent)
+    : ManagedPackPage(inst, instanceWindow, parent)
 {
     Q_ASSERT(inst->isManagedPack());
     connect(ui->versionsComboBox, &QComboBox::currentIndexChanged, this, &ModrinthManagedPackPage::suggestVersion);
@@ -250,15 +258,15 @@ void ModrinthManagedPackPage::parseManagedPack()
         return;
     }
 
-    if (m_fetch_job && m_fetch_job->isRunning()) {
-        m_fetch_job->abort();
+    if (m_fetchJob && m_fetchJob->isRunning()) {
+        m_fetchJob->abort();
     }
 
     ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks{};
     m_pack = { .addonId = m_inst->getManagedPackID() };
 
     // Use default if no callbacks are set
-    callbacks.on_succeed = [this](auto& doc) {
+    callbacks.onSucceed = [this](auto& doc) {
         m_pack.versions = doc;
         m_pack.versionsLoaded = true;
 
@@ -283,18 +291,18 @@ void ModrinthManagedPackPage::parseManagedPack()
 
         m_loaded = true;
     };
-    callbacks.on_fail = [this](const QString& /*reason*/, int) { setFailState(); };
-    callbacks.on_abort = [this]() { setFailState(); };
-    m_fetch_job = m_api.getProjectVersions({ .pack = std::make_shared<ModPlatform::IndexedPack>(m_pack),
-                                             .mcVersions = {},
-                                             .loaders = {},
-                                             .resourceType = ModPlatform::ResourceType::Modpack,
-                                             .includeChangelog = true },
-                                           std::move(callbacks));
+    callbacks.onFail = [this](const QString& /*reason*/, int) { setFailState(); };
+    callbacks.onAbort = [this]() { setFailState(); };
+    m_fetchJob = ModrinthAPI::get().getProjectVersions({ .pack = std::make_shared<ModPlatform::IndexedPack>(m_pack),
+                                                         .mcVersions = {},
+                                                         .loaders = {},
+                                                         .resourceType = ModPlatform::ResourceType::Modpack,
+                                                         .includeChangelog = true },
+                                                       callbacks);
 
     ui->changelogTextBrowser->setText(tr("Fetching changelogs..."));
 
-    m_fetch_job->start();
+    m_fetchJob->start();
 }
 
 QString ModrinthManagedPackPage::url() const
@@ -319,12 +327,13 @@ void ModrinthManagedPackPage::suggestVersion()
 /// @brief Called when the update task has completed.
 /// Internally handles the closing of the instance window if the update was successful and shows a message box.
 /// @param did_succeed Whether the update task was successful.
-void ManagedPackPage::onUpdateTaskCompleted(bool did_succeed) const
+void ManagedPackPage::onUpdateTaskCompleted(bool didSucceed) const
 {
     // Close the window if the update was successful
-    if (did_succeed) {
-        if (m_instance_window != nullptr)
-            m_instance_window->close();
+    if (didSucceed) {
+        if (m_instanceWindow != nullptr) {
+            m_instanceWindow->close();
+        }
 
         CustomMessageBox::selectable(nullptr, tr("Update Successful"),
                                      tr("The instance updated to pack version %1 successfully.").arg(m_inst->getManagedPackVersionName()),
@@ -360,15 +369,16 @@ void ModrinthManagedPackPage::update()
 void ModrinthManagedPackPage::updateFromFile()
 {
     auto output = QFileDialog::getOpenFileUrl(this, tr("Choose update file"), QDir::homePath(), tr("Modrinth pack") + " (*.mrpack *.zip)");
-    if (output.isEmpty())
+    if (output.isEmpty()) {
         return;
+    }
 
     updatePack(output, false);
 }
 
 // FLAME
-FlameManagedPackPage::FlameManagedPackPage(BaseInstance* inst, InstanceWindow* instance_window, QWidget* parent)
-    : ManagedPackPage(inst, instance_window, parent)
+FlameManagedPackPage::FlameManagedPackPage(BaseInstance* inst, InstanceWindow* instanceWindow, QWidget* parent)
+    : ManagedPackPage(inst, instanceWindow, parent)
 {
     Q_ASSERT(inst->isManagedPack());
     connect(ui->versionsComboBox, &QComboBox::currentIndexChanged, this, &FlameManagedPackPage::suggestVersion);
@@ -403,8 +413,8 @@ void FlameManagedPackPage::parseManagedPack()
         return;
     }
 
-    if (m_fetch_job && m_fetch_job->isRunning()) {
-        m_fetch_job->abort();
+    if (m_fetchJob && m_fetchJob->isRunning()) {
+        m_fetchJob->abort();
     }
 
     QString id = m_inst->getManagedPackID();
@@ -413,7 +423,7 @@ void FlameManagedPackPage::parseManagedPack()
     ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks{};
 
     // Use default if no callbacks are set
-    callbacks.on_succeed = [this](auto& doc) {
+    callbacks.onSucceed = [this](auto& doc) {
         m_pack.versions = doc;
         m_pack.versionsLoaded = true;
 
@@ -436,16 +446,16 @@ void FlameManagedPackPage::parseManagedPack()
 
         m_loaded = true;
     };
-    callbacks.on_fail = [this](const QString& /*reason*/, int) { setFailState(); };
-    callbacks.on_abort = [this]() { setFailState(); };
-    m_fetch_job = m_api.getProjectVersions({ .pack = std::make_shared<ModPlatform::IndexedPack>(m_pack),
-                                             .mcVersions = {},
-                                             .loaders = {},
-                                             .resourceType = ModPlatform::ResourceType::Modpack,
-                                             .includeChangelog = true },
-                                           std::move(callbacks));
+    callbacks.onFail = [this](const QString& /*reason*/, int) { setFailState(); };
+    callbacks.onAbort = [this]() { setFailState(); };
+    m_fetchJob = FlameAPI::get().getProjectVersions({ .pack = std::make_shared<ModPlatform::IndexedPack>(m_pack),
+                                                      .mcVersions = {},
+                                                      .loaders = {},
+                                                      .resourceType = ModPlatform::ResourceType::Modpack,
+                                                      .includeChangelog = true },
+                                                    callbacks);
 
-    m_fetch_job->start();
+    m_fetchJob->start();
 }
 
 QString FlameManagedPackPage::url() const
@@ -464,7 +474,7 @@ void FlameManagedPackPage::suggestVersion()
     auto version = m_pack.versions.at(index);
 
     ui->changelogTextBrowser->setHtml(
-        StringUtils::htmlListPatch(m_api.getModFileChangelog(m_inst->getManagedPackID().toInt(), version.fileId.toInt())));
+        StringUtils::htmlListPatch(FlameAPI::getModFileChangelog(m_inst->getManagedPackID().toInt(), version.fileId.toInt())));
 
     ManagedPackPage::suggestVersion();
 }
@@ -483,22 +493,42 @@ void FlameManagedPackPage::update()
     }
     auto version = m_pack.versions.at(index);
 
-    updatePack(version.downloadUrl, true, version.fileId.toString());
+    updatePack(version.downloadUrl, true, version.fileId.toString(), version.version);
 }
 
 void FlameManagedPackPage::updateFromFile()
 {
     auto output = QFileDialog::getOpenFileUrl(this, tr("Choose update file"), QDir::homePath(), tr("CurseForge pack") + " (*.zip)");
-    if (output.isEmpty())
+    if (output.isEmpty()) {
         return;
+    }
 
     updatePack(output, false);
 }
 
-void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionID, QString versionName)
+void ManagedPackPage::updateFromUrl()
+{
+    bool ok = false;
+    auto input = QInputDialog::getText(this, tr("Update from URL"), tr("Enter the download URL of the modpack file:"), QLineEdit::Normal,
+                                       QString(), &ok)
+                     .trimmed();
+    if (!ok || input.isEmpty()) {
+        return;
+    }
+
+    auto url = QUrl::fromUserInput(input);
+    if (!url.isValid() || (url.scheme() != "http" && url.scheme() != "https")) {
+        CustomMessageBox::selectable(this, tr("Invalid URL"), tr("Please enter a valid HTTP(S) URL."), QMessageBox::Critical)->show();
+        return;
+    }
+
+    updatePack(url, false);
+}
+
+void ManagedPackPage::updatePack(const QUrl& url, bool trusted, const QString& versionID, const QString& versionName)
 {
     QString confirmMessage;
-    if (versionID.isEmpty()) {
+    if (versionName.isEmpty()) {
         confirmMessage =
             tr("You are about to update the modpack to a new version.\n"
                "Irreversible changes may be made to the instance's files.\n"
@@ -509,7 +539,7 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionI
                             "Irreversible changes may be made to the instance's files.\n"
                             "As such, it is strongly recommended to create a backup copy of the instance.\n\n"
                             "Are you sure?")
-                             .arg(versionName);
+                             .arg(!versionName.isEmpty() ? versionName : versionID);
     }
 
     auto response = CustomMessageBox::selectable(this, tr("Confirm Update"), confirmMessage, QMessageBox::Warning,
@@ -519,26 +549,25 @@ void ManagedPackPage::updatePack(const QUrl& url, bool trusted, QString versionI
         return;
     }
 
-    QMap<QString, QString> extra_info;
+    QMap<QString, QString> extraInfo;
     // NOTE: Don't use 'm_pack.id' here, since we didn't completely parse all the metadata for the pack, including this field.
-    extra_info.insert("pack_id", m_inst->getManagedPackID());
-    extra_info.insert("pack_version_id", versionID);
-    extra_info.insert("original_instance_id", m_inst->id());
+    extraInfo.insert("pack_id", m_inst->getManagedPackID());
+    extraInfo.insert("pack_version_id", versionID);
+    extraInfo.insert("original_instance_id", m_inst->id());
 
-    auto extracted = new InstanceImportTask(url, trusted, this, std::move(extra_info));
+    auto* extracted = new InstanceImportTask(url, trusted, this, std::move(extraInfo));
 
     if (versionName.isEmpty()) {
         extracted->setName(m_inst->name());
     } else {
-        InstanceName inst_name(m_inst->getManagedPackName(), versionName);
-        inst_name.setName(m_inst->name().replace(m_inst->getManagedPackVersionName(), versionName));
-        extracted->setName(inst_name);
+        extracted->setOriginalName(m_inst->getManagedPackName(), versionName);
+        extracted->setName(m_inst->name().replace(m_inst->getManagedPackVersionName(), versionName));
     }
     extracted->setGroup(APPLICATION->instances()->getInstanceGroup(m_inst->id()));
     extracted->setIcon(m_inst->iconKey());
     extracted->setConfirmUpdate(false);
 
     // Run our task then handle the result
-    auto did_succeed = runUpdateTask(extracted);
-    onUpdateTaskCompleted(did_succeed);
+    auto didSucceed = runUpdateTask(extracted);
+    onUpdateTaskCompleted(didSucceed);
 }

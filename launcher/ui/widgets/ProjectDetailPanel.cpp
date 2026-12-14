@@ -42,7 +42,7 @@
 #include "MediaUtils.h"
 #include "StringUtils.h"
 
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/NetJob.h"
 
 #include "ui/dialogs/ImageViewerDialog.h"
@@ -629,9 +629,9 @@ void ProjectDetailPanel::updateVersions()
 
         auto* item = new QTreeWidgetItem(m_versions);
         item->setText(0, name);
-        item->setToolTip(0, version.version_number);
-        item->setText(1, version.version_type.isValid() ? version.version_type.toString() : QString());
-        if (auto color = versionTypeColor(version.version_type, m_versions->palette()); color.isValid()) {
+        item->setToolTip(0, version.versionNumber);
+        item->setText(1, version.versionType.isValid() ? version.versionType.toString() : QString());
+        if (auto color = versionTypeColor(version.versionType, m_versions->palette()); color.isValid()) {
             item->setForeground(1, color);
         }
         item->setText(2, loaders.join(", "));
@@ -710,7 +710,7 @@ void ProjectDetailPanel::rebuildChangelog()
 
         auto* job = new NetJob(QString("Flame changelog: %1").arg(version.fileId.toString()), APPLICATION->network());
         job->setAskRetry(false);
-        auto [action, response] = Net::ApiDownload::makeByteArray(QUrl(url));
+        auto [action, response] = Net::ApiRequest::makeByteArray(QUrl(url));
         job->addNetAction(action);
 
         connect(job, &NetJob::succeeded, this, [this, response, generation, versionIndex] {
@@ -783,7 +783,7 @@ void ProjectDetailPanel::fetchMediaFile(const QUrl& url, int generation, const s
 
     auto* job = new NetJob(QString("Load image: %1").arg(url.fileName()), APPLICATION->network());
     job->setAskRetry(false);
-    job->addNetAction(Net::ApiDownload::makeCached(url, entry));
+    job->addNetAction(Net::ApiRequest::makeCached(url, entry));
 
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::succeeded, this, [this, generation, fullPath, onDone] {

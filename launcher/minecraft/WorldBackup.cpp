@@ -52,7 +52,8 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
             if (!writer.addFile(info.absoluteFilePath(), worldName + '/' + rel)) {
                 if (error)
                     *error = QObject::tr("Could not add %1 to the backup").arg(rel);
-                writer.close();
+                // Failing already; the half-written zip is removed whatever close says.
+                (void)writer.close();
                 QFile::remove(tempPath);
                 return false;
             }

@@ -84,7 +84,7 @@ QStringList ModGroups::keysFor(const Mod& mod)
 {
     QStringList keys;
     if (auto meta = mod.metadata(); meta && meta->isValid())
-        keys.append(QString::fromUtf8(ModPlatform::ProviderCapabilities::name(meta->provider)) + ':' + meta->project_id.toString());
+        keys.append(QString::fromUtf8(ModPlatform::ProviderCapabilities::name(meta->provider)) + ':' + meta->projectId.toString());
     keys.append(fileKey(mod.fileinfo().fileName()));
     return keys;
 }

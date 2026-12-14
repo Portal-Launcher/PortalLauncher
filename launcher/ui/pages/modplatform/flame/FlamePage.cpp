@@ -147,7 +147,7 @@ void FlamePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelInde
 
         auto addonId = m_current->addonId;
         // Use default if no callbacks are set
-        callbacks.on_succeed = [this, curr, addonId](auto& doc) {
+        callbacks.onSucceed = [this, curr, addonId](auto& doc) {
             if (addonId != m_current->addonId) {
                 return;  // wrong request
             }
@@ -165,10 +165,10 @@ void FlamePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelInde
                 m_ui->versionSelectionBox->addItem(version.getVersionDisplayString(), QVariant(version.downloadUrl));
             }
 
-            QVariant current_updated;
-            current_updated.setValue(m_current);
+            QVariant currentUpdated;
+            currentUpdated.setValue(m_current);
 
-            if (!m_listModel->setData(curr, current_updated, Qt::UserRole)) {
+            if (!m_listModel->setData(curr, currentUpdated, Qt::UserRole)) {
                 qWarning() << "Failed to cache versions for the current pack!";
             }
 
@@ -178,11 +178,12 @@ void FlamePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelInde
             }
             suggestCurrent();
         };
-        callbacks.on_fail = [this](const QString& reason, int) {
+        callbacks.onFail = [this](const QString& reason, int) {
             CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec();
         };
 
-        auto netJob = FlameAPI().getProjectVersions({ m_current, {}, {}, ModPlatform::ResourceType::Modpack }, std::move(callbacks));
+        auto netJob = FlameAPI::get().getProjectVersions(
+            { .pack = m_current, .mcVersions = {}, .loaders = {}, .resourceType = ModPlatform::ResourceType::Modpack }, callbacks);
 
         m_job = netJob;
         netJob->start();
@@ -197,6 +198,34 @@ void FlamePage::onSelectionChanged(QModelIndex curr, [[maybe_unused]] QModelInde
     // TODO: Check whether it's a connection issue or the project disabled 3rd-party distribution.
     if (m_current->versionsLoaded && m_ui->versionSelectionBox->count() < 1) {
         m_ui->versionSelectionBox->addItem(tr("No version is available!"), -1);
+    }
+
+    if (!m_current->extraDataLoaded) {
+        qDebug() << "Loading flame modpack extra info";
+
+        auto addonId = m_current->addonId;
+
+        auto [job, response] = FlameAPI::get().getProjectTask(addonId.toString(), true);
+
+        QObject::connect(job.get(), &NetJob::succeeded, job.get(), [this, addonId, response] {
+            if (addonId != m_current->addonId) {
+                return;  // wrong request
+            }
+
+            // Preserve any version data already loaded into the pack, since the project request only carries the pack info
+            auto versions = std::move(m_current->versions);
+            auto versionsLoaded = m_current->versionsLoaded;
+            *m_current = *response;
+            m_current->versions = std::move(versions);
+            m_current->versionsLoaded = versionsLoaded;
+
+            updateUi();
+        });
+        QObject::connect(job.get(), &NetJob::failed, job.get(),
+                         [](const QString& reason) { qWarning() << "Failed to load extra info for the current pack:" << reason; });
+
+        m_extraJob = job;
+        m_extraJob->start();
     }
 
     updateUi();
@@ -215,11 +244,11 @@ void FlamePage::suggestCurrent()
 
     auto version = m_current->versions.at(m_selectedVersionIndex);
 
-    QMap<QString, QString> extra_info;
-    extra_info.insert("pack_id", m_current->addonId.toString());
-    extra_info.insert("pack_version_id", version.fileId.toString());
+    QMap<QString, QString> extraInfo;
+    extraInfo.insert("pack_id", m_current->addonId.toString());
+    extraInfo.insert("pack_version_id", version.fileId.toString());
 
-    m_dialog->setSuggestedPack(m_current->name, new InstanceImportTask(version.downloadUrl, true, this, std::move(extra_info)));
+    m_dialog->setSuggestedPack(m_current->name, new InstanceImportTask(version.downloadUrl, true, this, std::move(extraInfo)));
     QString editedLogoName = "curseforge_" + m_current->logoName;
     m_listModel->getLogo(m_current->logoName, m_current->logoUrl,
                          [this, editedLogoName](const QString& logo) { m_dialog->setSuggestedIconFromFile(logo, editedLogoName); });
@@ -227,10 +256,10 @@ void FlamePage::suggestCurrent()
 
 void FlamePage::onVersionSelectionChanged(int index)
 {
-    bool is_blocked = false;
-    m_ui->versionSelectionBox->itemData(index).toInt(&is_blocked);
+    bool isBlocked = false;
+    m_ui->versionSelectionBox->itemData(index).toInt(&isBlocked);
 
-    if (index == -1 || is_blocked) {
+    if (index == -1 || isBlocked) {
         m_selectedVersionIndex = -1;
         return;
     }
@@ -283,8 +312,10 @@ void FlamePage::updateUi()
         }
     }
 
-    text += "<hr>";
-    text += FlameAPI().getModDescription(m_current->addonId.toInt()).toUtf8();
+    if (m_current->extraDataLoaded && !m_current->extraData.body.isEmpty()) {
+        text += "<hr>";
+        text += m_current->extraData.body;
+    }
 
     m_ui->packDescription->setHtml(StringUtils::htmlListPatch(text + m_current->description));
     m_ui->packDescription->flush();
@@ -315,7 +346,7 @@ void FlamePage::createFilterWidget()
     auto [task, response] = FlameAPI::getCategories(ModPlatform::ResourceType::Modpack);
     m_categoriesTask = task;
     connect(m_categoriesTask.get(), &Task::succeeded, this, [this, response]() {
-        auto categories = FlameAPI().loadModCategories(*response);
+        auto categories = FlameAPI::get().loadModCategories(*response);
         m_filterWidget->setCategories(categories);
     });
     m_categoriesTask->start();

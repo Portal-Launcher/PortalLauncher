@@ -4,8 +4,7 @@
 #include <QDebug>
 
 #include "Application.h"
-#include "minecraft/skins/CapeChange.h"
-#include "minecraft/skins/SkinUpload.h"
+#include "minecraft/skins/SkinRequests.h"
 
 namespace Wardrobe {
 
@@ -73,9 +72,9 @@ void LiveWear::send()
     // A question about trying again would be a dialog; the page says what went wrong instead.
     m_job->setAskRetry(false);
     if (plan.uploadSkin)
-        m_job->addNetAction(SkinUpload::make(token, m_request.skinPath, plan.variant));
+        m_job->addNetAction(makeSkinUploadRequest(token, m_request.skinPath, plan.variant));
     if (plan.changeCape)
-        m_job->addNetAction(CapeChange::make(token, plan.capeId));
+        m_job->addNetAction(makeCapeChangeRequest(token, plan.capeId));
 
     const QString first = plan.uploadSkin ? tr("Uploading skin") : plan.capeId.isEmpty() ? tr("Removing cape") : tr("Setting cape");
     const QString second = plan.capeId.isEmpty() ? tr("Removing cape") : tr("Setting cape");
@@ -95,7 +94,7 @@ void LiveWear::send()
     });
     connect(m_job.get(), &Task::failed, this, [this](const QString& reason) {
         int status = 0;
-        for (Net::NetRequest* action : m_job->getFailedActions()) {
+        for (Net::Request* action : m_job->getFailedActions()) {
             status = action->replyStatusCode();
             if (status > 0)
                 break;

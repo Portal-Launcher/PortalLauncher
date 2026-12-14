@@ -196,7 +196,7 @@ QStringList getRecommendedJavaVersionsFromVersionList(const Meta::VersionList::P
 }  // namespace
 namespace Java {
 
-InstallDialog::InstallDialog(const QString& uid, BaseInstance* instance, QWidget* parent)
+InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QWidget* parent)
     : QDialog(parent), m_container(new PageContainer(this, QString(), this)), m_buttons(new QDialogButtonBox(this))
 {
     auto* layout = new QVBoxLayout(this);
@@ -245,8 +245,8 @@ InstallDialog::InstallDialog(const QString& uid, BaseInstance* instance, QWidget
     resize(840, 480);
 
     QStringList recommendedJavas;
-    if (auto mcInst = dynamic_cast<MinecraftInstance*>(instance); mcInst) {
-        auto mc = mcInst->getPackProfile()->getComponent("net.minecraft");
+    if (instance != nullptr) {
+        auto mc = instance->getPackProfile()->getComponent("net.minecraft");
         if (mc) {
             auto file = mc->getVersionFile();  // no need for load as it should already be loaded
             if (file) {

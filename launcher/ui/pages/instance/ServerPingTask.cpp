@@ -3,20 +3,22 @@
 #include <QRegularExpression>
 
 #include <Json.h>
-#include "Exception.h"
 #include "McClient.h"
 #include "McResolver.h"
+#include "Result.h"
 #include "ServerPingTask.h"
 
-unsigned getOnlinePlayers(QJsonObject data)
+namespace {
+unsigned getOnlinePlayers(const QJsonObject& data)
 {
-    try {
-        return Json::requireInteger(Json::requireObject(data, "players"), "online");
-    } catch (Exception& e) {
-        qWarning() << "server ping failed to parse response" << e.what();
+    auto res = Json::requireObject(data, "players").and_then([](const auto& v) { return Json::requireInteger(v, "online"); });
+    if (!res) {
+        qWarning() << "server ping failed to parse response" << res.error();
         return 0;
     }
+    return res.value();
 }
+}  // namespace
 
 // The description can be a plain string or a chat component tree; flatten it to text
 static QString flattenChatComponent(const QJsonValue& value)
@@ -61,11 +63,9 @@ void ServerPingTask::executeTask()
         connect(client, &McClient::succeeded, this, [this](QJsonObject data) {
             m_outputLatencyMs = static_cast<int>(m_pingTimer.elapsed());
             m_outputOnlinePlayers = getOnlinePlayers(data);
-            try {
-                m_outputMaxPlayers = Json::requireInteger(Json::requireObject(data, "players"), "max");
-            } catch (Exception&) {
-                m_outputMaxPlayers = -1;
-            }
+            m_outputMaxPlayers = Json::requireObject(data, "players")
+                                     .and_then([](const QJsonObject& players) { return Json::requireInteger(players, "max"); })
+                                     .value_or(-1);
             m_outputVersion = data.value("version").toObject().value("name").toString();
             m_outputMotd = stripLegacyFormatting(flattenChatComponent(data.value("description")));
             qDebug() << "Online players:" << m_outputOnlinePlayers << "latency:" << m_outputLatencyMs << "ms";

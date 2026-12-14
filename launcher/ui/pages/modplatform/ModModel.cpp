@@ -23,11 +23,11 @@ namespace ResourceDownload {
 
 ModModel::ModModel(BaseInstance& baseInst,
                    ResourceFolderModel* resourceList,
-                   ResourceAPI* api,
+                   const ResourceAPI* api,
                    const QString& debugName,
                    QString metaEntryBase)
     : ResourceModel(resourceList, api)
-    , m_base_instance(baseInst)
+    , m_baseInstance(baseInst)
     , m_debugName(debugName + " (Model)")
     , m_metaEntryBase(std::move(metaEntryBase))
 {}
@@ -36,7 +36,7 @@ ModModel::ModModel(BaseInstance& baseInst,
 
 ResourceAPI::SearchArgs ModModel::createSearchArguments()
 {
-    auto* profile = static_cast<const MinecraftInstance&>(m_base_instance).getPackProfile();
+    auto* profile = static_cast<const MinecraftInstance&>(m_baseInstance).getPackProfile();
 
     Q_ASSERT(profile);
     Q_ASSERT(m_filter);
@@ -76,7 +76,7 @@ ResourceAPI::SearchArgs ModModel::createSearchArguments()
 ResourceAPI::VersionSearchArgs ModModel::createVersionsArguments(const QModelIndex& index)
 {
     auto pack = m_packs[index.row()];
-    auto* profile = static_cast<const MinecraftInstance&>(m_base_instance).getPackProfile();
+    auto* profile = static_cast<const MinecraftInstance&>(m_baseInstance).getPackProfile();
 
     Q_ASSERT(profile);
     Q_ASSERT(m_filter);
@@ -93,15 +93,9 @@ ResourceAPI::VersionSearchArgs ModModel::createVersionsArguments(const QModelInd
     return { .pack = pack, .mcVersions = versions, .loaders = loaders, .resourceType = ModPlatform::ResourceType::Mod };
 }
 
-ResourceAPI::ProjectInfoArgs ModModel::createInfoArguments(const QModelIndex& index)
+void ModModel::searchWithTerm(const QString& term, unsigned int sort, bool filterChanged)
 {
-    auto pack = m_packs[index.row()];
-    return { pack };
-}
-
-void ModModel::searchWithTerm(const QString& term, unsigned int sort, bool filter_changed)
-{
-    if (m_searchTerm == term && m_searchTerm.isNull() == term.isNull() && m_currentSortIndex == sort && !filter_changed) {
+    if (m_searchTerm == term && m_searchTerm.isNull() == term.isNull() && m_currentSortIndex == sort && !filterChanged) {
         return;
     }
 
@@ -133,7 +127,7 @@ bool ModModel::checkVersionFilters(const ModPlatform::IndexedVersion& v)
     if (!m_filter) {
         return true;
     }
-    auto loaders = static_cast<MinecraftInstance&>(m_base_instance).getPackProfile()->getSupportedModLoaders();
+    auto loaders = static_cast<MinecraftInstance&>(m_baseInstance).getPackProfile()->getSupportedModLoaders();
     if (m_filter->loaders != 0U) {
         loaders = m_filter->loaders;
     }
@@ -141,7 +135,7 @@ bool ModModel::checkVersionFilters(const ModPlatform::IndexedVersion& v)
             (!loaders.has_value() || !v.loaders || ((loaders.value() & v.loaders) != 0U)) &&  // loaders
             checkSide(m_filter->side, v.side) &&                                              // side
             (m_filter->releases.empty() ||                                                    // releases
-             std::find(m_filter->releases.cbegin(), m_filter->releases.cend(), v.version_type) != m_filter->releases.cend()) &&
+             std::find(m_filter->releases.cbegin(), m_filter->releases.cend(), v.versionType) != m_filter->releases.cend()) &&
             m_filter->checkMcVersions(v.mcVersion));  // mcVersions
 }
 

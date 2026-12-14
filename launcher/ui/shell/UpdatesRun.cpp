@@ -20,7 +20,7 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
 #include "modplatform/helpers/HashUtils.h"
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 #include "settings/SettingsObject.h"
@@ -285,7 +285,7 @@ void UpdateRun::fetch(int at)
 
     auto net = NetJob::Ptr(new NetJob(QStringLiteral("Update %1").arg(step.title), APPLICATION->network()));
     net->setAskRetry(false);
-    auto action = Net::ApiDownload::makeFile(QUrl(build.url), step.staged);
+    auto action = Net::ApiRequest::makeFile(QUrl(build.url), step.staged);
     switch (Hashing::algorithmFromString(build.hashType)) {
         case Hashing::Algorithm::Sha1:
             action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, build.hash));
@@ -322,7 +322,7 @@ void UpdateRun::fetch(int at)
         const int at = indexOf(key);
         if (at < 0 || m_items.at(at).state != QLatin1String("fetching"))
             return;
-        const QList<Net::NetRequest*> failures = net->getFailedActions();
+        const QList<Net::Request*> failures = net->getFailedActions();
         const int status = failures.isEmpty() || !failures.constFirst() ? 0 : failures.constFirst()->replyStatusCode();
         fetched(at, false, status, reason);
     });

@@ -10,7 +10,6 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
-#include "Exception.h"
 #include "InstanceItem.h"
 #include "ShellNotice.h"
 #include "meta/Version.h"
@@ -132,7 +131,7 @@ QVariantList InstanceComponents::all() const
                                 { "canRemove", component->isRemovable() },
                                 { "canCustomize", component->isCustomizable() },
                                 { "canRevert", component->isRevertible() },
-                                { "canChangeVersion", component->isVersionChangeable(false) },
+                                { "canChangeVersion", component->isVersionChangeable() },
                                 { "loaded", loaded },
                                 { "problem", problem } });
     }
@@ -271,12 +270,7 @@ void InstanceComponents::move(const QString& uid, bool up)
     const int row = locked() ? -1 : rowOf(uid);
     if (row < 0)
         return;
-    try {
-        profile()->move(row, up ? PackProfile::MoveUp : PackProfile::MoveDown);
-    } catch (const Exception& e) {
-        say(QStringLiteral("warning"), tr("That component cannot move"), e.cause());
-        return;
-    }
+    profile()->move(row, up ? PackProfile::MoveUp : PackProfile::MoveDown);
     afterChange();
 }
 
@@ -290,7 +284,9 @@ void InstanceComponents::remove(const QString& uid)
         say(QStringLiteral("warning"), tr("%1 could not be removed").arg(name), tr("Its file is still in the instance folder."));
         return;
     }
-    profile()->reload(Net::Mode::Offline);
+    if (auto reloaded = profile()->reload(Net::Mode::Offline); !reloaded) {
+        qWarning() << "Could not read the components again after a removal:" << reloaded.error();
+    }
     afterChange();
 }
 

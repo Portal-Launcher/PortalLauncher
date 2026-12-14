@@ -172,9 +172,6 @@ QVariant migrateQByteArrayToBase64(const QString& key, QVariant value)
     }
     return value;
 }
-}  // namespace
-
-namespace {
 
 // A line QSettings can read: blank, a comment, a whole [section] or key=value.
 bool readableLine(const QByteArray& raw)

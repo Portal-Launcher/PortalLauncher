@@ -1,6 +1,6 @@
 # Contributions Guidelines
 
-## Restrictions on Generative AI Usage (AI Policy)
+## Foreword on AI usage
 
 > [!NOTE]
 > The following is adapted from [matplotlib's contributing guide](https://matplotlib.org/devdocs/devel/contribute.html#generative-ai) and the [Linux Kernel policy guide](https://www.kernel.org/doc./html/next/process/coding-assistants.html)

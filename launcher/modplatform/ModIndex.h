@@ -30,12 +30,14 @@
 #include <memory>
 #include <utility>
 #include "EnumWrapper.h"
+#include "modplatform/ResourceType.h"
 
 class QIODevice;
 
 namespace ModPlatform {
 
 enum class ModLoaderType : std::uint16_t {
+    None = 0U,
     NeoForge = 1U << 0U,
     Forge = 1U << 1U,
     Cauldron = 1U << 2U,
@@ -241,28 +243,28 @@ struct IndexedVersion {
     QVariant addonId;
     QVariant fileId;
     QString version;
-    QString version_number;
-    IndexedVersionType version_type;
+    QString versionNumber;
+    IndexedVersionType versionType;
     QStringList mcVersion;
     QString downloadUrl;
     QString date;
     QString fileName;
     ModLoaderTypes loaders;
-    QString hash_type;
+    QString hashType;
     QString hash;
-    bool is_preferred = true;
+    bool isPreferred = true;
     QString changelog;
     QList<Dependency> dependencies;
     SideType side = SideType::NoSide;  // this is for flame API
     qint64 downloads = -1;             // negative means the provider didn't supply it
 
     // For internal use, not provided by APIs
-    bool is_currently_selected = false;
+    bool isCurrentlySelected = false;
 
     QString getVersionDisplayString() const
     {
-        auto release_type = version_type.isValid() ? QString(" [%1]").arg(version_type.toString()) : "";
-        auto versionStr = !version.contains(version_number) ? version_number : "";
+        auto releaseType = versionType.isValid() ? QString(" [%1]").arg(versionType.toString()) : "";
+        auto versionStr = !version.contains(versionNumber) ? versionNumber : "";
         QString gameVersion = "";
         for (const auto& v : mcVersion) {
             if (version.contains(v)) {
@@ -273,7 +275,7 @@ struct IndexedVersion {
                 gameVersion = QObject::tr(" for %1").arg(v);
             }
         }
-        return QString("%1%2 — %3%4").arg(version, gameVersion, versionStr, release_type);
+        return QString("%1%2 — %3%4").arg(version, gameVersion, versionStr, releaseType);
     }
 };
 
@@ -332,6 +334,7 @@ struct IndexedPack {
     QString metaLineCache;
     qint64 metaLineDownloads = -2;      // -2 = cache never built
     bool metaLineHadDate = false;
+    ResourceType resourceType = ResourceType::Unknown;
 
     // For internal use, not provided by APIs
     bool isVersionSelected(int index) const
@@ -340,7 +343,7 @@ struct IndexedPack {
             return false;
         }
 
-        return versions.at(index).is_currently_selected;
+        return versions.at(index).isCurrentlySelected;
     }
     bool isAnyVersionSelected() const
     {
@@ -348,7 +351,7 @@ struct IndexedPack {
             return false;
         }
 
-        return std::any_of(versions.constBegin(), versions.constEnd(), [](const auto& v) { return v.is_currently_selected; });
+        return std::any_of(versions.constBegin(), versions.constEnd(), [](const auto& v) { return v.isCurrentlySelected; });
     }
 };
 

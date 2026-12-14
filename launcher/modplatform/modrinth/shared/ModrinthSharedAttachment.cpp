@@ -126,12 +126,7 @@ bool Attachment::save(const QString& instanceRoot) const
     }
     obj["sharedServers"] = servers;
 
-    try {
-        FS::write(filePath(instanceRoot), QJsonDocument(obj).toJson(QJsonDocument::Indented));
-        return true;
-    } catch (...) {
-        return false;
-    }
+    return FS::write(filePath(instanceRoot), QJsonDocument(obj).toJson(QJsonDocument::Indented)).has_value();
 }
 
 void Attachment::remove(const QString& instanceRoot)

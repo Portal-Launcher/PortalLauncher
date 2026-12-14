@@ -47,7 +47,7 @@ bool Discover::loadsShaders(const QString& instanceId)
             QList<Favorites::ModSeen> seen;
             for (int row = 0; row < mods->rowCount(); row++) {
                 const Mod& mod = mods->at(row);
-                seen.append({ mod.mod_id(), mod.fileinfo().fileName(), mod.enabled() });
+                seen.append({ mod.modId(), mod.fileinfo().fileName(), mod.enabled() });
             }
             return Favorites::loadsShaders(seen);
         }

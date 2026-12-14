@@ -46,14 +46,12 @@
 
 #include "Application.h"
 #include "Json.h"
+#include "LaunchController.h"
 #include "launch/LaunchTask.h"
-#include "settings/INISettingsObject.h"
-#include "settings/OverrideSetting.h"
 #include "settings/Setting.h"
 
 #include "BuildConfig.h"
 #include "Commandline.h"
-#include "FileSystem.h"
 
 int getConsoleMaxLines(SettingsObject* settings)
 {
@@ -72,15 +70,13 @@ bool shouldStopOnConsoleOverflow(SettingsObject* settings)
     return settings->get("ConsoleOverflowStop").toBool();
 }
 
-BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<SettingsObject> settings, const QString& rootDir) : QObject()
+BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<SettingsObject> settings, QString rootDir)
+    : m_rootDir(std::move(rootDir)), m_settings(std::move(settings)), m_globalSettings(globalSettings)
 {
-    m_settings = std::move(settings);
-    m_globalSettings = globalSettings;
-    m_rootDir = rootDir;
     // id() sits on paint and lookup hot paths (delegates, group resolution,
     // O(N) list scans); deriving it through QFileInfo every call is measurable
     // with large instance counts, so derive it exactly once.
-    m_id = QFileInfo(rootDir).fileName();
+    m_id = QFileInfo(m_rootDir).fileName();
 
     m_settings->registerSetting("name", "Unnamed Instance");
     m_settings->registerSetting("iconKey", "default");
@@ -88,8 +84,9 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 
     m_settings->registerSetting("lastLaunchTime", 0);
     m_settings->registerSetting("totalTimePlayed", 0);
-    if (m_settings->get("totalTimePlayed").toLongLong() < 0)
+    if (m_settings->get("totalTimePlayed").toLongLong() < 0) {
         m_settings->reset("totalTimePlayed");
+    }
     m_settings->registerSetting("lastTimePlayed", 0);
 
     m_settings->registerSetting("linkedInstances", "[]");
@@ -112,8 +109,9 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 
     // NOTE: Sometimees InstanceType is already registered, as it was used to identify the type of
     // a locally stored instance
-    if (!m_settings->getSetting("InstanceType"))
+    if (!m_settings->getSetting("InstanceType")) {
         m_settings->registerSetting("InstanceType", "");
+    }
 
     // Custom Commands
     auto commandSetting = m_settings->registerSetting({ "OverrideCommands", "OverrideLaunchCmd" }, false);
@@ -145,7 +143,7 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     m_settings->registerSetting("Profiler", "");
 }
 
-BaseInstance::~BaseInstance() {}
+BaseInstance::~BaseInstance() = default;
 
 QString BaseInstance::getPreLaunchCommand()
 {
@@ -230,22 +228,6 @@ void BaseInstance::unlinkManagedPack()
     setUpdateAvailableVersion(QString());
 }
 
-void BaseInstance::copyManagedPack(BaseInstance& other)
-{
-    m_settings->set("ManagedPack", other.isManagedPack());
-    m_settings->set("ManagedPackType", other.getManagedPackType());
-    m_settings->set("ManagedPackID", other.getManagedPackID());
-    m_settings->set("ManagedPackName", other.getManagedPackName());
-    m_settings->set("ManagedPackVersionID", other.getManagedPackVersionID());
-    m_settings->set("ManagedPackVersionName", other.getManagedPackVersionName());
-
-    if (APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
-        m_settings->get("OverrideJavaLocation").toBool()) {
-        m_settings->set("OverrideJavaLocation", false);
-        m_settings->set("JavaPath", "");
-    }
-}
-
 QStringList BaseInstance::getLinkedInstances() const
 {
     auto setting = m_settings->get("linkedInstances").toString();
@@ -267,7 +249,7 @@ void BaseInstance::addLinkedInstanceId(const QString& id)
 bool BaseInstance::removeLinkedInstanceId(const QString& id)
 {
     auto linkedInstances = getLinkedInstances();
-    int numRemoved = linkedInstances.removeAll(id);
+    auto numRemoved = linkedInstances.removeAll(id);
     setLinkedInstances(linkedInstances);
     return numRemoved > 0;
 }
@@ -278,11 +260,11 @@ bool BaseInstance::isLinkedToInstanceId(const QString& id) const
     return linkedInstances.contains(id);
 }
 
-void BaseInstance::iconUpdated(QString key)
+void BaseInstance::iconUpdated(const QString& key)
 {
     // An empty key is a broadcast: anything may have changed.
     if (key.isEmpty() || iconKey() == key) {
-        emit propertiesChanged(this);
+        emit propertiesChanged();
     }
 }
 
@@ -325,8 +307,9 @@ bool BaseInstance::isRunning() const
 
 void BaseInstance::setRunning(bool running)
 {
-    if (running == m_isRunning)
+    if (running == m_isRunning) {
         return;
+    }
 
     m_isRunning = running;
 
@@ -347,17 +330,11 @@ void BaseInstance::setMinecraftRunning(bool running)
     } else {
         QDateTime timeEnded = QDateTime::currentDateTime();
         qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
-
         qint64 current = settings()->get("totalTimePlayed").toLongLong();
         settings()->set("totalTimePlayed", current + secondsPlayed);
         settings()->set("lastTimePlayed", secondsPlayed);
 
-        if (countTimePlayed()) {
-            qint64 globalTotal = APPLICATION->playtimeSettings()->get("TotalPlayTime").toLongLong();
-            APPLICATION->playtimeSettings()->set("TotalPlayTime", globalTotal + secondsPlayed);
-        }
-
-        emit propertiesChanged(this);
+        emit propertiesChanged();
     }
 }
 
@@ -427,10 +404,10 @@ void BaseInstance::setLastLaunch(qint64 val)
 {
     // FIXME: if no change, do not set. setting involves saving a file.
     m_settings->set("lastLaunchTime", val);
-    emit propertiesChanged(this);
+    emit propertiesChanged();
 }
 
-void BaseInstance::setNotes(QString val)
+void BaseInstance::setNotes(const QString& val)
 {
     // FIXME: if no change, do not set. setting involves saving a file.
     m_settings->set("notes", val);
@@ -441,11 +418,11 @@ QString BaseInstance::notes() const
     return m_settings->get("notes").toString();
 }
 
-void BaseInstance::setIconKey(QString val)
+void BaseInstance::setIconKey(const QString& val)
 {
     // FIXME: if no change, do not set. setting involves saving a file.
     m_settings->set("iconKey", val);
-    emit propertiesChanged(this);
+    emit propertiesChanged();
 }
 
 QString BaseInstance::iconKey() const
@@ -453,11 +430,11 @@ QString BaseInstance::iconKey() const
     return m_settings->get("iconKey").toString();
 }
 
-void BaseInstance::setName(QString val)
+void BaseInstance::setName(const QString& val)
 {
     // FIXME: if no change, do not set. setting involves saving a file.
     m_settings->set("name", val);
-    emit propertiesChanged(this);
+    emit propertiesChanged();
 }
 
 bool BaseInstance::syncInstanceDirName(const QString& newRoot) const
@@ -490,21 +467,24 @@ void BaseInstance::setShortcuts(const QList<ShortcutData>& shortcuts)
 QList<ShortcutData> BaseInstance::shortcuts() const
 {
     auto data = m_settings->get("shortcuts").toString().toUtf8();
-    QJsonParseError parseError;
-    auto document = QJsonDocument::fromJson(data, &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isArray())
+    auto document = Json::requireArray(data);
+    if (!document) {
         return {};
+    }
 
     QList<ShortcutData> results;
-    for (const auto& elem : document.array()) {
-        if (!elem.isObject())
+    for (const auto& elem : document.value()) {
+        if (!elem.isObject()) {
             continue;
+        }
         auto dict = elem.toObject();
-        if (!dict.contains("name") || !dict.contains("filePath") || !dict.contains("target"))
+        if (!dict.contains("name") || !dict.contains("filePath") || !dict.contains("target")) {
             continue;
+        }
         int value = dict["target"].toInt(-1);
-        if (!dict["name"].isString() || !dict["filePath"].isString() || value < 0 || value >= 3)
+        if (!dict.value("name").isString() || !dict.value("filePath").isString() || value < 0 || value >= 3) {
             continue;
+        }
 
         QString shortcutName = dict["name"].toString();
         QString filePath = dict["filePath"].toString();
@@ -512,7 +492,7 @@ QList<ShortcutData> BaseInstance::shortcuts() const
             qWarning() << "Shortcut" << shortcutName << "for instance" << name() << "have non-existent path" << filePath;
             continue;
         }
-        results.append({ shortcutName, filePath, static_cast<ShortcutTarget>(value) });
+        results.append({ .name = shortcutName, .filePath = filePath, .target = static_cast<ShortcutTarget>(value) });
     }
     return results;
 }
@@ -538,12 +518,17 @@ LaunchTask* BaseInstance::getLaunchTask()
     return m_launchProcess.get();
 }
 
+void BaseInstance::setLaunchController(std::unique_ptr<LaunchController> controller)
+{
+    m_launchController = std::move(controller);
+}
+
 void BaseInstance::updateRuntimeContext()
 {
     // NOOP
 }
 
-bool BaseInstance::isLegacy()
+bool BaseInstance::isLegacy() const
 {
     return traits().contains("legacyLaunch") || traits().contains("alphaLaunch");
 }

@@ -22,7 +22,7 @@
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/NetJob.h"
 
 #include "ui/widgets/ProjectItem.h"
@@ -31,7 +31,7 @@ namespace ResourceDownload {
 
 QHash<ResourceModel*, bool> ResourceModel::s_runningModels;
 
-ResourceModel::ResourceModel(ResourceFolderModel* resourceList, ResourceAPI* api) : m_resourceList(resourceList), m_api(api)
+ResourceModel::ResourceModel(ResourceFolderModel* resourceList, const ResourceAPI* api) : m_resourceList(resourceList), m_api(api)
 {
     s_runningModels.insert(this, true);
     if (APPLICATION_DYN) {
@@ -64,7 +64,7 @@ QString normalisedModName(const QString& name)
 bool metadataMatchesPack(const Metadata::ModStruct& meta, const ModPlatform::IndexedPack& pack)
 {
     if (meta.provider == pack.provider)
-        return meta.project_id == pack.addonId;
+        return meta.projectId == pack.addonId;
     if (!meta.slug.isEmpty() && !pack.slug.isEmpty() && meta.slug.compare(pack.slug, Qt::CaseInsensitive) == 0)
         return true;
     const QString ours = normalisedModName(meta.name);
@@ -124,8 +124,7 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
         }
         case Qt::DecorationRole: {
             if (APPLICATION_DYN) {
-                if (auto iconOrNone = const_cast<ResourceModel*>(this)->getIcon(const_cast<QModelIndex&>(index), pack->logoUrl);
-                    iconOrNone.has_value()) {
+                if (auto iconOrNone = const_cast<ResourceModel*>(this)->getIcon(index, pack->logoUrl); iconOrNone.has_value()) {
                     return iconOrNone.value();
                 }
 
@@ -226,64 +225,76 @@ void ResourceModel::search()
     if (m_searchState != SearchState::ResetRequested && m_searchTerm.startsWith("#")) {
         auto projectId = m_searchTerm.mid(1);
         if (!projectId.isEmpty()) {
-            ResourceAPI::Callback<ModPlatform::IndexedPack::Ptr> callbacks;
+            auto [job, response] = m_api->getProjectTask(projectId, true, false);
 
-            callbacks.on_fail = [this](QString reason, int networkErrorCode) {
+            connect(job.get(), &NetJob::succeeded, job.get(), [response, this] {
+                auto pack = std::make_shared<ModPlatform::IndexedPack>();
+                *pack = *response;
+                if (!s_runningModels.constFind(this).value()) {
+                    return;
+                }
+                searchRequestForOneSucceeded(pack);
+            });
+            auto weak = job.toWeakRef();
+            connect(job.get(), &NetJob::failed, job.get(), [weak, this](const QString& reason) {
+                int networkErrorCode = -1;
+                if (auto job = weak.lock()) {
+                    if (auto* failedAction = job->getFailedActions().at(0); failedAction) {
+                        networkErrorCode = failedAction->replyStatusCode();
+                    }
+                }
                 if (!s_runningModels.constFind(this).value()) {
                     return;
                 }
                 if (networkErrorCode == 404) {
                     m_searchState = SearchState::ResetRequested;
                 }
-                searchRequestFailed(std::move(reason), networkErrorCode);
-            };
-            callbacks.on_abort = [this] {
+                searchRequestFailed(reason, networkErrorCode);
+            });
+            connect(job.get(), &NetJob::aborted, job.get(), [this] {
                 if (!s_runningModels.constFind(this).value()) {
                     return;
                 }
                 searchRequestAborted();
-            };
+            });
 
-            callbacks.on_succeed = [this](auto& pack) {
-                if (!s_runningModels.constFind(this).value()) {
-                    return;
-                }
-                searchRequestForOneSucceeded(pack);
-            };
-            auto project = std::make_shared<ModPlatform::IndexedPack>();
-            project->addonId = projectId;
-            if (auto job = m_api->getProjectInfo({ project }, std::move(callbacks), false); job) {
-                runSearchJob(job);
-            }
+            runSearchJob(job);
             return;
         }
     }
     auto args{ createSearchArguments() };
 
-    ResourceAPI::Callback<QList<ModPlatform::IndexedPack::Ptr>> callbacks{};
+    auto [job, response] = m_api->searchProjectsTask(args);
 
-    callbacks.on_succeed = [this](auto& doc) {
+    connect(job.get(), &NetJob::succeeded, job.get(), [response, this] {
         if (!s_runningModels.constFind(this).value()) {
             return;
         }
-        searchRequestSucceeded(doc);
-    };
-    callbacks.on_fail = [this](QString reason, int networkErrorCode) {
+        searchRequestSucceeded(*response);
+    });
+
+    auto weak = job.toWeakRef();
+    connect(job.get(), &NetJob::failed, job.get(), [weak, this](const QString& reason) {
+        int networkErrorCode = -1;
+        if (auto job = weak.lock()) {
+            if (auto* failedAction = job->getFailedActions().at(0); failedAction) {
+                networkErrorCode = failedAction->replyStatusCode();
+            }
+        }
         if (!s_runningModels.constFind(this).value()) {
             return;
         }
-        searchRequestFailed(std::move(reason), networkErrorCode);
-    };
-    callbacks.on_abort = [this] {
+        searchRequestFailed(reason, networkErrorCode);
+    });
+
+    connect(job.get(), &NetJob::aborted, job.get(), [this] {
         if (!s_runningModels.constFind(this).value()) {
             return;
         }
         searchRequestAborted();
-    };
+    });
 
-    if (auto job = m_api->searchProjects(std::move(args), std::move(callbacks)); job) {
-        runSearchJob(job);
-    }
+    runSearchJob(job);
 }
 
 void ResourceModel::loadEntry(const QModelIndex& entry)
@@ -300,52 +311,55 @@ void ResourceModel::loadEntry(const QModelIndex& entry)
 
         auto addonId = pack->addonId;
         // Use default if no callbacks are set
-        if (!callbacks.on_succeed) {
-            callbacks.on_succeed = [this, entry, addonId](auto& doc) {
+        if (!callbacks.onSucceed) {
+            callbacks.onSucceed = [this, entry, addonId](auto& doc) {
                 if (!s_runningModels.constFind(this).value()) {
                     return;
                 }
                 versionRequestSucceeded(doc, addonId, entry);
             };
         }
-        if (!callbacks.on_fail) {
-            callbacks.on_fail = [](const QString& reason, int) {
+        if (!callbacks.onFail) {
+            callbacks.onFail = [](const QString& reason, int) {
                 QMessageBox::critical(nullptr, tr("Error"),
                                       tr("A network error occurred. Could not load project versions: %1").arg(reason));
             };
         }
 
-        if (auto job = m_api->getProjectVersions(std::move(args), std::move(callbacks)); job) {
+        if (auto job = m_api->getProjectVersions(args, callbacks); job) {
             runInfoJob(job);
         }
     }
 
     if (!pack->extraDataLoaded) {
-        auto args{ createInfoArguments(entry) };
-        ResourceAPI::Callback<ModPlatform::IndexedPack::Ptr> callbacks{};
+        auto [job, response] = m_api->getProjectTask(pack->addonId.toString(), true);
 
-        callbacks.on_succeed = [this, entry](auto& newpack) {
+        QObject::connect(job.get(), &NetJob::succeeded, job.get(), [project = pack, response, this, entry] {
+            // Preserve any version data already loaded into the pack, since the project request only carries the pack info
+            auto old = std::move(*project);
+            *project = *response;
+            project->versions = std::move(old.versions);
+            project->versionsLoaded = old.versionsLoaded;
+            project->authors = std::move(old.authors);
             if (!s_runningModels.constFind(this).value()) {
                 return;
             }
-            infoRequestSucceeded(newpack, entry);
-        };
-        callbacks.on_fail = [this](const QString& reason, int) {
+            infoRequestSucceeded(project, entry);
+        });
+        QObject::connect(job.get(), &NetJob::failed, job.get(), [this](const QString& reason) {
             if (!s_runningModels.constFind(this).value()) {
                 return;
             }
             QMessageBox::critical(nullptr, tr("Error"), tr("A network error occurred. Could not load project info: %1").arg(reason));
-        };
-        callbacks.on_abort = [this] {
+        });
+        QObject::connect(job.get(), &NetJob::aborted, job.get(), [this] {
             if (!s_runningModels.constFind(this).value()) {
                 return;
             }
             qCritical() << tr("The request was aborted for an unknown reason");
-        };
+        });
 
-        if (auto job = m_api->getProjectInfo(std::move(args), std::move(callbacks)); job) {
-            runInfoJob(job);
-        }
+        runInfoJob(job);
     }
 }
 
@@ -382,7 +396,7 @@ void ResourceModel::clearData()
     endResetModel();
 }
 
-void ResourceModel::runSearchJob(Task::Ptr ptr)
+void ResourceModel::runSearchJob(const Task::Ptr& ptr)
 {
     m_currentSearchJob.reset(ptr);  // clean up first
     m_currentSearchJob->start();
@@ -416,7 +430,7 @@ std::optional<ResourceAPI::SortingMethod> ResourceModel::getCurrentSortingMethod
     return sort;
 }
 
-std::optional<QIcon> ResourceModel::getIcon(QModelIndex& index, const QUrl& url)
+std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl& url)
 {
     QPixmap pixmap;
     if (QPixmapCache::find(url.toString(), &pixmap)) {
@@ -438,7 +452,7 @@ std::optional<QIcon> ResourceModel::getIcon(QModelIndex& index, const QUrl& url)
     auto cacheEntry = APPLICATION->metacache()->resolveEntry(
         metaEntryBase(),
         QString("logos/%1").arg(QString(QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Algorithm::Sha1).toHex())));
-    auto iconFetchAction = Net::ApiDownload::makeCached(url, cacheEntry);
+    auto iconFetchAction = Net::ApiRequest::makeCached(url, cacheEntry);
 
     auto fullFilePath = cacheEntry->getFullPath();
     connect(iconFetchAction.get(), &Task::succeeded, this, [this, url, fullFilePath, index] {
@@ -466,30 +480,30 @@ std::optional<QIcon> ResourceModel::getIcon(QModelIndex& index, const QUrl& url)
 
 /* Default callbacks */
 
-void ResourceModel::searchRequestSucceeded(QList<ModPlatform::IndexedPack::Ptr>& newList)
+void ResourceModel::searchRequestSucceeded(const QList<ModPlatform::IndexedPack>& newList)
 {
     QList<ModPlatform::IndexedPack::Ptr> filteredNewList;
-    for (auto pack : newList) {
+    for (const auto& pack : newList) {
         ModPlatform::IndexedPack::Ptr p;
         if (auto sel = std::ranges::find_if(m_selected,
                                             [&pack](const DownloadTaskPtr& i) {
                                                 const auto ipack = i->getPack();
-                                                return ipack->provider == pack->provider && ipack->addonId == pack->addonId;
+                                                return ipack->provider == pack.provider && ipack->addonId == pack.addonId;
                                             });
             sel != m_selected.end()) {
             p = sel->get()->getPack();
         } else {
-            p = pack;
+            p = std::make_shared<ModPlatform::IndexedPack>(pack);
         }
         if (checkFilters(p)) {
             filteredNewList << p;
         }
     }
 
-    if (newList.size() < 25) {
+    if (newList.size() < ResourceAPI::SearchPageSize) {
         m_searchState = SearchState::Finished;
     } else {
-        m_nextSearchOffset += 25;
+        m_nextSearchOffset += ResourceAPI::SearchPageSize;
         m_searchState = SearchState::CanFetchMore;
     }
 
@@ -498,21 +512,21 @@ void ResourceModel::searchRequestSucceeded(QList<ModPlatform::IndexedPack::Ptr>&
         return;
     }
 
-    beginInsertRows(QModelIndex(), m_packs.size(), m_packs.size() + filteredNewList.size() - 1);
+    beginInsertRows(QModelIndex(), static_cast<int>(m_packs.size()), static_cast<int>(m_packs.size() + filteredNewList.size() - 1));
     m_packs.append(filteredNewList);
     endInsertRows();
 }
 
-void ResourceModel::searchRequestForOneSucceeded(ModPlatform::IndexedPack::Ptr pack)
+void ResourceModel::searchRequestForOneSucceeded(const ModPlatform::IndexedPack::Ptr& pack)
 {
     m_searchState = SearchState::Finished;
 
-    beginInsertRows(QModelIndex(), static_cast<int>(m_packs.size()), static_cast<int>(m_packs.size() + 1));
+    beginInsertRows(QModelIndex(), static_cast<int>(m_packs.size()), static_cast<int>(m_packs.size()));
     m_packs.append(pack);
     endInsertRows();
 }
 
-void ResourceModel::searchRequestFailed([[maybe_unused]] QString reason, int networkErrorCode)
+void ResourceModel::searchRequestFailed([[maybe_unused]] const QString& reason, int networkErrorCode)
 {
     switch (networkErrorCode) {
         default:
@@ -552,7 +566,7 @@ void ResourceModel::searchRequestAborted()
     search();
 }
 
-void ResourceModel::versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>& doc, QVariant pack, const QModelIndex& index)
+void ResourceModel::versionRequestSucceeded(QVector<ModPlatform::IndexedVersion>& doc, const QVariant& pack, const QModelIndex& index)
 {
     if (!index.isValid()) {
         return;
@@ -610,8 +624,9 @@ void ResourceModel::addPack(ModPlatform::IndexedPack::Ptr pack,
                             QString downloadReason,
                             QString dependentOn)
 {
-    version.is_currently_selected = true;
-    m_selected.append(makeShared<ResourceDownloadTask>(std::move(pack), version, packs, isIndexed, std::move(downloadReason), std::move(dependentOn)));
+    version.isCurrentlySelected = true;
+    m_selected.append(
+        makeShared<ResourceDownloadTask>(std::move(pack), version, packs, isIndexed, std::move(downloadReason), std::move(dependentOn)));
 }
 
 void ResourceModel::removePack(const QString& rem)
@@ -626,7 +641,7 @@ void ResourceModel::removePack(const QString& rem)
         return;
     }
     for (auto& ver : pack->get()->versions) {
-        ver.is_currently_selected = false;
+        ver.isCurrentlySelected = false;
     }
 }
 

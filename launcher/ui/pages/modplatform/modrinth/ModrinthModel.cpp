@@ -43,7 +43,7 @@
 #include "net/NetJob.h"
 #include "ui/widgets/ProjectItem.h"
 
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 
 #include <QMessageBox>
 #include <memory>
@@ -155,50 +155,73 @@ void ModpackListModel::performPaginatedSearch()
     if (hasActiveSearchJob()) {
         return;
     }
-    static const ModrinthAPI api;
 
     // Modrinth ids are not limited to numbers and can be any length
     if (m_searchState != ResetRequested && m_currentSearchTerm.startsWith("#")) {
         auto projectId = m_currentSearchTerm.mid(1);
         if (!projectId.isEmpty()) {
-            ResourceAPI::Callback<ModPlatform::IndexedPack::Ptr> callbacks;
+            auto [job, response] = ModrinthAPI::get().getProjectTask(projectId, true, false);
 
-            callbacks.on_fail = [this](QString reason, int network_error_code) {
-                if (network_error_code == 404) {
+            connect(job.get(), &NetJob::succeeded, this, [response, this] {
+                auto pack = std::make_shared<ModPlatform::IndexedPack>();
+                *pack = *response;
+                searchRequestForOneSucceeded(pack);
+            });
+            auto weak = job.toWeakRef();
+            connect(job.get(), &NetJob::failed, this, [weak, this](const QString& reason) {
+                int networkErrorCode = -1;
+                if (auto job = weak.lock()) {
+                    if (auto* failedAction = job->getFailedActions().at(0); failedAction) {
+                        networkErrorCode = failedAction->replyStatusCode();
+                    }
+                }
+                if (networkErrorCode == 404) {
                     m_searchState = ResetRequested;
                 }
-                searchRequestFailed(reason, network_error_code);
-            };
-            callbacks.on_succeed = [this](auto& pack) { searchRequestForOneSucceeded(pack); };
-            callbacks.on_abort = [this] {
+                searchRequestFailed(reason, networkErrorCode);
+            });
+            connect(job.get(), &NetJob::aborted, this, [this] {
                 qCritical() << "Search task aborted by an unknown reason!";
                 searchRequestFailed("Aborted", 0);
-            };
-            auto project = std::make_shared<ModPlatform::IndexedPack>();
-            project->addonId = projectId;
-            if (auto job = api.getProjectInfo({ project }, std::move(callbacks), false); job) {
-                m_jobPtr = job;
-                m_jobPtr->start();
-            }
+            });
+
+            m_jobPtr = job;
+            m_jobPtr->start();
+
             return;
         }
     }  // TODO: Move to standalone API
     ResourceAPI::SortingMethod sort{};
     sort.name = m_currentSort;
 
-    ResourceAPI::Callback<QList<ModPlatform::IndexedPack::Ptr>> callbacks{};
+    auto [netJob, response] = ModrinthAPI::get().searchProjectsTask({
+        .type = ModPlatform::ResourceType::Modpack,
+        .offset = m_nextSearchOffset,
+        .search = m_currentSearchTerm,
+        .sorting = sort,
+        .loaders = m_filter->loaders,
+        .versions = m_filter->versions,
+        .side = ModPlatform::SideType::NoSide,
+        .categoryIds = m_filter->categoryIds,
+        .openSource = m_filter->openSource,
+        .excludeDisclosureTypes = m_filter->excludeDisclosureTypes,
+    });
 
-    callbacks.on_succeed = [this](auto& doc) { searchRequestFinished(doc); };
-    callbacks.on_fail = [this](QString reason, int network_error_code) { searchRequestFailed(reason, network_error_code); };
-    callbacks.on_abort = [this] {
+    connect(netJob.get(), &NetJob::succeeded, this, [response, this] { searchRequestFinished(*response); });
+    auto weak = netJob.toWeakRef();
+    connect(netJob.get(), &NetJob::failed, this, [weak, this](const QString& reason) {
+        int networkErrorCode = -1;
+        if (auto job = weak.lock()) {
+            if (auto* failedAction = job->getFailedActions().at(0); failedAction) {
+                networkErrorCode = failedAction->replyStatusCode();
+            }
+        }
+        searchRequestFailed(reason, networkErrorCode);
+    });
+    connect(netJob.get(), &NetJob::aborted, this, [this] {
         qCritical() << "Search task aborted by an unknown reason!";
         searchRequestFailed("Aborted", 0);
-    };
-
-    auto netJob = api.searchProjects({ ModPlatform::ResourceType::Modpack, m_nextSearchOffset, m_currentSearchTerm, sort, m_filter->loaders,
-                                       m_filter->versions, ModPlatform::SideType::NoSide, m_filter->categoryIds, m_filter->openSource,
-                                       m_filter->excludeDisclosureTypes },
-                                     std::move(callbacks));
+    });
 
     m_jobPtr = netJob;
     m_jobPtr->start();
@@ -261,7 +284,7 @@ void ModpackListModel::requestLogo(const QString& logo, const QString& url)
     MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry(ModrinthPage::metaEntryBase(), QString("logos/%1").arg(logo));
     auto* job = new NetJob(QString("%1 Icon Download %2").arg(ModrinthPage::debugName()).arg(logo), APPLICATION->network());
     job->setAskRetry(false);
-    job->addNetAction(Net::ApiDownload::makeCached(QUrl(url), entry));
+    job->addNetAction(Net::ApiRequest::makeCached(QUrl(url), entry));
 
     auto fullPath = entry->getFullPath();
     connect(job, &NetJob::succeeded, this, [this, logo, fullPath, job] {
@@ -300,14 +323,14 @@ void ModpackListModel::logoFailed(const QString& logo)
     m_loadingLogos.removeAll(logo);
 }
 
-void ModpackListModel::searchRequestFinished(QList<ModPlatform::IndexedPack::Ptr>& newList)
+void ModpackListModel::searchRequestFinished(const QList<ModPlatform::IndexedPack>& newList)
 {
     m_jobPtr.reset();
 
-    if (newList.size() < m_modpacksPerPage) {
+    if (newList.size() < ResourceAPI::SearchPageSize) {
         m_searchState = Finished;
     } else {
-        m_nextSearchOffset += m_modpacksPerPage;
+        m_nextSearchOffset += ResourceAPI::SearchPageSize;
         m_searchState = CanPossiblyFetchMore;
     }
 
@@ -317,7 +340,11 @@ void ModpackListModel::searchRequestFinished(QList<ModPlatform::IndexedPack::Ptr
     }
 
     beginInsertRows(QModelIndex(), static_cast<int>(m_modpacks.size()), static_cast<int>(m_modpacks.size() + newList.size() - 1));
-    m_modpacks.append(newList);
+    for (const auto& p : newList) {
+        auto pack = std::make_shared<ModPlatform::IndexedPack>();
+        *pack = p;
+        m_modpacks.append(pack);
+    }
     endInsertRows();
 }
 
@@ -325,17 +352,17 @@ void ModpackListModel::searchRequestForOneSucceeded(ModPlatform::IndexedPack::Pt
 {
     m_jobPtr.reset();
 
-    beginInsertRows(QModelIndex(), static_cast<int>(m_modpacks.size()), static_cast<int>(m_modpacks.size() + 1));
+    beginInsertRows(QModelIndex(), static_cast<int>(m_modpacks.size()), static_cast<int>(m_modpacks.size()));
     m_modpacks.append(pack);
     endInsertRows();
 }
 
-void ModpackListModel::searchRequestFailed(QString reason, int network_error_code)
+void ModpackListModel::searchRequestFailed(const QString& /*reason*/, int networkErrorCode)
 {
-    if (network_error_code == -1) {
+    if (networkErrorCode == -1) {
         // Unknown error in network stack
         QMessageBox::critical(nullptr, tr("Error"), tr("A network error occurred. Could not load modpacks."));
-    } else if (network_error_code == 409) {
+    } else if (networkErrorCode == 409) {
         // 409 Gone, notify user to update
         QMessageBox::critical(nullptr, tr("Error"),
                               //: %1 refers to the launcher itself

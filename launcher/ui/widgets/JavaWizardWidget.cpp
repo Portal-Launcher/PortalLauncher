@@ -283,12 +283,12 @@ QString JavaWizardWidget::javaPath() const
 
 int JavaWizardWidget::maxHeapSize() const
 {
-    return (std::max)(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
+    return std::max(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
 }
 
 int JavaWizardWidget::minHeapSize() const
 {
-    return (std::min)(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
+    return std::min(m_minMemSpinBox->value(), m_maxMemSpinBox->value());
 }
 
 bool JavaWizardWidget::permGenEnabled() const
@@ -546,5 +546,7 @@ void JavaWizardWidget::onSpinBoxValueChanged(int /*unused*/)
 
 JavaWizardWidget::~JavaWizardWidget()
 {
+    // the spacer is owned by us, take it out of the layout so the layout doesn't delete it too
+    m_verticalLayout->removeItem(m_verticalSpacer);
     delete m_verticalSpacer;
-};
+}

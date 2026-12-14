@@ -52,7 +52,7 @@
 #include "Application.h"
 #include "modplatform/technic/SolderPackManifest.h"
 
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 
 TechnicPage::TechnicPage(NewInstanceDialog* dialog, QWidget* parent)
     : QWidget(parent), ui(new Ui::TechnicPage), dialog(dialog), model(new Technic::ListModel(this)), m_fetch_progress(this, false)
@@ -152,7 +152,7 @@ void TechnicPage::suggestCurrent()
 
     auto netJob = makeShared<NetJob>(QString("Technic::PackMeta(%1)").arg(current.name), APPLICATION->network());
     QString slug = current.slug;
-    auto [action, responsePtr] = Net::ApiDownload::makeByteArray(
+    auto [action, responsePtr] = Net::ApiRequest::makeByteArray(
         QString("%1modpack/%2?build=%3").arg(BuildConfig.TECHNIC_API_BASE_URL, slug, BuildConfig.TECHNIC_API_BUILD));
     netJob->addNetAction(action);
     connect(netJob.get(), &NetJob::succeeded, this, [this, responsePtr, slug] {
@@ -164,14 +164,13 @@ void TechnicPage::suggestCurrent()
             return;
         }
 
-        QJsonParseError parseError{};
-        QJsonDocument doc = QJsonDocument::fromJson(response, &parseError);
-        QJsonObject obj = doc.object();
-        if (parseError.error != QJsonParseError::NoError) {
-            qWarning() << "Error while parsing JSON response from Technic at" << parseError.offset << "reason:" << parseError.errorString();
+        auto doc = Json::requireDocument(response);
+        if (!doc) {
+            qWarning() << "Error while parsing JSON response from Technic" << doc.error();
             qWarning() << response;
             return;
         }
+        auto obj = doc->object();
         if (!obj.contains("url")) {
             qWarning() << "Json doesn't contain an url key";
             return;
@@ -203,7 +202,7 @@ void TechnicPage::suggestCurrent()
 
         metadataLoaded();
     });
-    connect(jobPtr.get(), &NetJob::failed, this,
+    connect(netJob.get(), &NetJob::failed, this,
             [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec(); });
 
     jobPtr = netJob;
@@ -254,11 +253,11 @@ void TechnicPage::metadataLoaded()
 
         auto netJob = makeShared<NetJob>(QString("Technic::SolderMeta(%1)").arg(current.name), APPLICATION->network());
         auto url = QString("%1/modpack/%2").arg(current.url, current.slug);
-        auto [action, response] = Net::ApiDownload::makeByteArray(QUrl(url));
+        auto [action, response] = Net::ApiRequest::makeByteArray(QUrl(url));
         netJob->addNetAction(action);
 
         connect(netJob.get(), &NetJob::succeeded, this, [this, response] { onSolderLoaded(response); });
-        connect(jobPtr.get(), &NetJob::failed, this,
+        connect(netJob.get(), &NetJob::failed, this,
                 [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->exec(); });
 
         jobPtr = netJob;
@@ -303,21 +302,14 @@ void TechnicPage::onSolderLoaded(QByteArray* responsePtr)
 
     current.versions.clear();
 
-    QJsonParseError parseError{};
-    auto doc = QJsonDocument::fromJson(response, &parseError);
-    if (parseError.error != QJsonParseError::NoError) {
-        qWarning() << "Error while parsing JSON response from Solder at" << parseError.offset << "reason:" << parseError.errorString();
-        qWarning() << response;
-        fallback();
-        return;
-    }
-    auto obj = doc.object();
-
     TechnicSolder::Pack pack;
-    try {
-        TechnicSolder::loadPack(pack, obj);
-    } catch (const JSONValidationError& err) {
-        qCritical() << "Couldn't parse Solder pack metadata:" << err.cause();
+    auto doc = Json::requireDocument(response).and_then([&pack](const auto& v) {
+        auto obj = v.object();
+        return TechnicSolder::loadPack(pack, obj);
+    });
+    if (!doc) {
+        qWarning() << "Error while parsing JSON response from Solder:" << doc.error();
+        qWarning() << response;
         fallback();
         return;
     }

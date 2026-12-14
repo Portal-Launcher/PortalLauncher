@@ -31,19 +31,14 @@
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/helpers/HashUtils.h"
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 
 namespace {
-Net::ModrinthDownloadMeta createModrinthMeta(BaseInstance* instance, QString reason, QString dependentOn)
+Net::ModrinthDownloadMeta createModrinthMeta(MinecraftInstance* instance, QString reason, QString dependentOn)
 {
-    auto* mcInstance = dynamic_cast<MinecraftInstance*>(instance);
-    if (!mcInstance) {
-        return {};
-    }
-
-    auto* profile = mcInstance->loadedPackProfile();
+    auto* profile = instance->loadedPackProfile();
     if (!profile) {
         return {};
     }
@@ -74,11 +69,11 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
 
     // Same file already downloaded for another instance? Serve it from the
     // content cache and skip the network entirely.
-    const bool hasHash = !m_pack_version.hash_type.isEmpty() && !m_pack_version.hash.isEmpty();
-    const QString cachedPath = hasHash ? ContentCache::find(m_pack_version.hash_type, m_pack_version.hash) : QString();
+    const bool hasHash = !m_pack_version.hashType.isEmpty() && !m_pack_version.hash.isEmpty();
+    const QString cachedPath = hasHash ? ContentCache::find(m_pack_version.hashType, m_pack_version.hash) : QString();
     if (!cachedPath.isEmpty()) {
         auto copyTask = makeShared<ContentCache::CopyTask>(cachedPath, m_pack_model->dir().absoluteFilePath(getFilename()),
-                                                           m_pack_version.hash_type, m_pack_version.hash);
+                                                           m_pack_version.hashType, m_pack_version.hash);
         addTask(copyTask);
         if (m_update_task)
             addTask(m_update_task);
@@ -90,11 +85,11 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
     m_filesNetJob.reset(new NetJob(tr("Resource download"), APPLICATION->network()));
     m_filesNetJob->setStatus(tr("Downloading resource:\n%1").arg(m_pack_version.downloadUrl));
 
-    auto action = Net::ApiDownload::makeFile(
-        m_pack_version.downloadUrl, m_pack_model->dir().absoluteFilePath(getFilename()), Net::Download::Option::NoOptions,
+    auto action = Net::ApiRequest::makeFile(
+        m_pack_version.downloadUrl, m_pack_model->dir().absoluteFilePath(getFilename()), Net::Request::Option::NoOptions,
         createModrinthMeta(m_pack_model->instance(), std::move(downloadReason), std::move(dependentOn)));
-    if (!m_pack_version.hash_type.isEmpty() && !m_pack_version.hash.isEmpty()) {
-        switch (Hashing::algorithmFromString(m_pack_version.hash_type)) {
+    if (!m_pack_version.hashType.isEmpty() && !m_pack_version.hash.isEmpty()) {
+        switch (Hashing::algorithmFromString(m_pack_version.hashType)) {
             case Hashing::Algorithm::Md4:
                 action->addValidator(new Net::ChecksumValidator(QCryptographicHash::Algorithm::Md4, m_pack_version.hash));
                 break;
@@ -132,8 +127,8 @@ void ResourceDownloadTask::downloadSucceeded()
 {
     // Remember the verified file for future installs of the same version.
     // Nothing to do on a cache-served install: the entry already exists.
-    if (m_filesNetJob && !m_pack_version.hash_type.isEmpty() && !m_pack_version.hash.isEmpty())
-        ContentCache::store(m_pack_version.hash_type, m_pack_version.hash, m_pack_model->dir().absoluteFilePath(getFilename()));
+    if (m_filesNetJob && !m_pack_version.hashType.isEmpty() && !m_pack_version.hash.isEmpty())
+        ContentCache::store(m_pack_version.hashType, m_pack_version.hash, m_pack_model->dir().absoluteFilePath(getFilename()));
 
     m_filesNetJob.reset();
     auto oldName = std::get<0>(to_delete);

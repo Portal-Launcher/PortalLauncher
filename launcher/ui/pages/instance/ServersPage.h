@@ -54,7 +54,7 @@ class ServersPage : public QMainWindow, public BasePage {
     Q_OBJECT
 
    public:
-    explicit ServersPage(BaseInstance* inst, QWidget* parent = 0);
+    explicit ServersPage(MinecraftInstance* inst, QWidget* parent = 0);
     virtual ~ServersPage();
 
     void openedImpl() override;
@@ -75,8 +75,7 @@ class ServersPage : public QMainWindow, public BasePage {
     bool saveIsScheduled() const;
 
    private slots:
-    void currentChanged(const QModelIndex& current, const QModelIndex& previous);
-    void rowsRemoved(const QModelIndex& parent, int first, int last);
+    void selectionChanged();
 
     void on_actionAdd_triggered();
     void on_actionRemove_triggered();
@@ -98,5 +97,5 @@ class ServersPage : public QMainWindow, public BasePage {
     bool m_locked = true;
     Ui::ServersPage* ui = nullptr;
     ServersModel* m_model = nullptr;
-    BaseInstance* m_inst = nullptr;
+    MinecraftInstance* m_inst = nullptr;
 };

@@ -986,7 +986,7 @@ void Discover::checkDownloads()
                 want.hashType = run->hashType;
                 want.hash = run->blockedMods->value(at).hash;
             } else if (at >= 0 && at < run->steps.size()) {
-                want.hashType = run->steps.at(at).version.hash_type;
+                want.hashType = run->steps.at(at).version.hashType;
                 want.hash = run->steps.at(at).version.hash;
             }
             wanted.append(want);
@@ -1177,9 +1177,8 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
     auto* task = new InstanceImportTask(QUrl(resolved.version.indexed.downloadUrl), true, nullptr, std::move(extra));
     if (original) {
         // As the instance's own update page does it: a name that carries the old version follows the new one.
-        InstanceName name(original->getManagedPackName(), number);
-        name.setName(original->name().replace(original->getManagedPackVersionName(), number));
-        task->setName(name);
+        task->setOriginalName(original->getManagedPackName(), number);
+        task->setName(original->name().replace(original->getManagedPackVersionName(), number));
         task->setGroup(APPLICATION->instances()->getInstanceGroup(original->id()));
         task->setIcon(original->iconKey());
         task->setConfirmUpdate(false);
@@ -1237,11 +1236,8 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
             QFile::remove(backFile);
         } else if (update && !backFile.isEmpty() && !run->fromId.isEmpty() && run->fromId != made->getManagedPackVersionID()) {
             const QJsonObject back{ { "project", run->key }, { "versionId", run->fromId }, { "version", run->fromName } };
-            try {
-                FS::write(backFile, QJsonDocument(back).toJson(QJsonDocument::Compact));
-            } catch (const std::exception&) {
-                // Only the way back is lost; the update itself went through.
-            }
+            // Only the way back is lost if this cannot be written; the update itself went through.
+            TRY_OR_LOG(FS::write(backFile, QJsonDocument(back).toJson(QJsonDocument::Compact)))
         }
         finishJob(job, update ? tr("Updated") : tr("Installed"));
     });
@@ -1452,10 +1448,8 @@ void Discover::lab(const QVariantMap& command)
             const QJsonObject back{ { "project", key },
                                     { "versionId", command.value(QStringLiteral("versionId")).toString() },
                                     { "version", command.value(QStringLiteral("version")).toString() } };
-            try {
-                FS::write(packBackFile(item->instance()), QJsonDocument(back).toJson(QJsonDocument::Compact));
-            } catch (const std::exception&) {
-            }
+            // Only the way back would be lost if this cannot be written.
+            TRY_OR_LOG(FS::write(packBackFile(item->instance()), QJsonDocument(back).toJson(QJsonDocument::Compact)))
             bump();
         }
     } else if (op == QLatin1String("mark")) {

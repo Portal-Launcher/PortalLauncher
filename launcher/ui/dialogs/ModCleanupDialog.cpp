@@ -46,17 +46,17 @@ QString identityKey(const Mod& mod)
 {
     auto meta = mod.metadata();
     if (meta && meta->isValid())
-        return QString("project:%1:%2").arg(ModPlatform::ProviderCapabilities::name(meta->provider), meta->project_id.toString());
-    if (!mod.mod_id().isEmpty())
-        return QString("modid:%1").arg(mod.mod_id().toLower());
+        return QString("project:%1:%2").arg(ModPlatform::ProviderCapabilities::name(meta->provider), meta->projectId.toString());
+    if (!mod.modId().isEmpty())
+        return QString("modid:%1").arg(mod.modId().toLower());
     return QString("name:%1").arg(mod.name().toLower());
 }
 
 QString versionKey(const Mod& mod)
 {
     auto meta = mod.metadata();
-    if (meta && meta->isValid() && !meta->file_id.isNull())
-        return QString("file:%1").arg(meta->file_id.toString());
+    if (meta && meta->isValid() && !meta->fileId.isNull())
+        return QString("file:%1").arg(meta->fileId.toString());
     if (!mod.version().isEmpty())
         return QString("version:%1").arg(mod.version());
     // fall back to the filename with any .disabled suffix stripped

@@ -418,9 +418,8 @@ void OnboardingImport::next()
 
     auto* import = new LauncherImportTask(found);
     // The name the player gave it, as it was: the version is shown beside it everywhere already.
-    InstanceName name(found.name, found.mcVersion);
-    name.setName(found.name);
-    import->setName(name);
+    import->setOriginalName(found.name, found.mcVersion);
+    import->setName(found.name);
     QString icon = QStringLiteral("default");
     if (!found.iconPath.isEmpty() && QFileInfo::exists(found.iconPath)) {
         const QString key = iconKeyFor(found);

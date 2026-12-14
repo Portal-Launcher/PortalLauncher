@@ -6,8 +6,6 @@
 
 #include <QAbstractListModel>
 
-#include "BaseInstance.h"
-
 #include "ui/pages/modplatform/ResourceModel.h"
 
 class Version;
@@ -18,7 +16,7 @@ class ShaderPackResourceModel : public ResourceModel {
     Q_OBJECT
 
    public:
-    ShaderPackResourceModel(ResourceFolderModel*, ResourceAPI*, const QString& debugName, QString metaEntryBase);
+    ShaderPackResourceModel(ResourceFolderModel*, const ResourceAPI*, const QString& debugName, QString metaEntryBase);
 
     /* Ask the API for more information */
     void searchWithTerm(const QString& term, unsigned int sort);
@@ -29,7 +27,6 @@ class ShaderPackResourceModel : public ResourceModel {
    public slots:
     ResourceAPI::SearchArgs createSearchArguments() override;
     ResourceAPI::VersionSearchArgs createVersionsArguments(const QModelIndex&) override;
-    ResourceAPI::ProjectInfoArgs createInfoArguments(const QModelIndex&) override;
 
    private:
     QString m_debugName;

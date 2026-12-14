@@ -196,7 +196,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     PlayRun::Hooks hooks;
     hooks.facts = [guard, offline, askedAccount, packChecked, test] {
         PlayFlow::Facts facts;
-        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         if (!inst) {
             facts.cantLaunch = true;
             facts.cantLaunchWhy = tr("The instance is gone.");
@@ -245,7 +245,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     };
     hooks.sharedUpdate = [guard, dry, test](const PlayRun::Asker& ask) {
         PlayRun::Shared none;
-        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // A scripted run sends nothing to the shared-instance service.
         if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
             return none;
@@ -265,7 +265,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         return out;
     };
     hooks.sharedPush = [guard, test]() -> Task* {
-        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
             return nullptr;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
@@ -278,7 +278,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         return task;
     };
     hooks.signIn = [guard, askedAccount](const QString& chosen) -> Task* {
-        BaseInstance* inst = guard ? guard->instance() : nullptr;
+        MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // Microsoft is never asked from a scripted run.
         if (!inst || scripted())
             return nullptr;

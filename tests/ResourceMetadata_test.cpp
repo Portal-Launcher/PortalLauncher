@@ -32,7 +32,7 @@ class ResourceMetadataTest : public QObject {
         ModPlatform::IndexedVersion version;
         version.fileId = flame ? QVariant(100) : QVariant("version1");
         version.fileName = "example-1.jar";
-        version.hash_type = "sha1";
+        version.hashType = "sha1";
         version.hash = "abc";
         auto before = Metadata::create(index, pack, version);
         before.packOrigin = "pack";
@@ -48,8 +48,8 @@ class ResourceMetadataTest : public QObject {
         const auto after = Metadata::get(index, pack.slug);
         QVERIFY(after.isValid());
         QCOMPARE(after.provider, pack.provider);
-        QCOMPARE(after.project_id, pack.addonId);
-        QCOMPARE(after.file_id, version.fileId);
+        QCOMPARE(after.projectId, pack.addonId);
+        QCOMPARE(after.fileId, version.fileId);
         QCOMPARE(after.filename, version.fileName);
         QCOMPARE(after.packOrigin, QString("pack"));
         QVERIFY(after.userUpdated);
@@ -59,7 +59,7 @@ class ResourceMetadataTest : public QObject {
         LocalResourceUpdateTask invalid(index, pack, version);
         invalid.start();
         QVERIFY(!invalid.wasSuccessful());
-        QCOMPARE(Metadata::get(index, pack.slug).file_id, after.file_id);
+        QCOMPARE(Metadata::get(index, pack.slug).fileId, after.fileId);
     }
 
     void changingProviderKeepsOriginAndDisabledState()
@@ -144,8 +144,8 @@ class ResourceMetadataTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(done.count() > 0, 10000);
         QCOMPARE(model.at(0).dateTimeChanged(), modified);
         QVERIFY(model.at(0).metadata());
-        QCOMPARE(model.at(0).metadata()->project_id, pack.addonId);
-        QCOMPARE(model.at(0).metadata()->file_id, version.fileId);
+        QCOMPARE(model.at(0).metadata()->projectId, pack.addonId);
+        QCOMPARE(model.at(0).metadata()->fileId, version.fileId);
         QCOMPARE(model.at(0).status(), ResourceStatus::Installed);
     }
 };

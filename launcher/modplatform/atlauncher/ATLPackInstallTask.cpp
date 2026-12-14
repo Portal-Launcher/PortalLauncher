@@ -50,26 +50,18 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/OneSixVersionFormat.h"
 #include "minecraft/PackProfile.h"
+#include "modplatform/ModIndex.h"
 #include "modplatform/atlauncher/ATLPackManifest.h"
 #include "net/ChecksumValidator.h"
 #include "settings/INISettingsObject.h"
 
-#include "net/ApiDownload.h"
+#include "net/ApiRequest.h"
 
 #include "Application.h"
 #include "BuildConfig.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 
 namespace {
-bool isPathTraversal(const QString& basePath, const QString& entryName)
-{
-    auto safeName = FS::RemoveInvalidPathChars(entryName);
-    auto fullPath = FS::PathCombine(basePath, safeName);
-    auto baseUrl = QUrl::fromLocalFile(basePath);
-    auto fullUrl = QUrl::fromLocalFile(fullPath);
-    return !(baseUrl == fullUrl || baseUrl.isParentOf(fullUrl));
-}
-
 Meta::Version::Ptr getComponentVersion(const QString& uid, const QString& version)
 {
     return APPLICATION->metadataIndex()->getLoadedVersion(uid, version);
@@ -100,7 +92,7 @@ void PackInstallTask::executeTask()
     auto searchUrl =
         QString(BuildConfig.ATL_DOWNLOAD_SERVER_URL + "packs/%1/versions/%2/Configs.json").arg(m_packSafeName).arg(m_versionName);
 
-    auto [action, response] = Net::ApiDownload::makeByteArray(QUrl(searchUrl));
+    auto [action, response] = Net::ApiRequest::makeByteArray(QUrl(searchUrl));
     netJob->addNetAction(action);
 
     connect(netJob.get(), &NetJob::succeeded, this, [this, response] { onDownloadSucceeded(response); });
@@ -119,22 +111,18 @@ void PackInstallTask::onDownloadSucceeded(QByteArray* responsePtr)
     QByteArray response = std::move(*responsePtr);
     m_jobPtr.reset();
 
-    QJsonParseError parseError{};
-    QJsonDocument doc = QJsonDocument::fromJson(response, &parseError);
-    if (parseError.error != QJsonParseError::NoError) {
-        qWarning() << "Error while parsing JSON response from ATLauncher at" << parseError.offset << "reason:" << parseError.errorString();
+    ATLauncher::PackVersion version{};
+    auto doc = Json::requireDocument(response, "ATLauncher pack manifest").and_then([&version](const auto& v) {
+        auto obj = v.object();
+        return ATLauncher::loadVersion(version, obj);
+    });
+    if (!doc) {
+        qWarning() << "Error while parsing JSON response from ATLauncher:" << doc.error();
         qWarning() << response;
+        emitFailed(tr("Could not understand pack manifest:\n") + doc.error());
         return;
     }
-    auto obj = doc.object();
 
-    ATLauncher::PackVersion version;
-    try {
-        ATLauncher::loadVersion(version, obj);
-    } catch (const JSONValidationError& e) {
-        emitFailed(tr("Could not understand pack manifest:\n") + e.cause());
-        return;
-    }
     m_version = version;
 
     // Derived from the installation mode
@@ -274,29 +262,36 @@ void PackInstallTask::deleteExistingFiles()
     for (const auto& item : deletes.files) {
         auto basePath = getPathForBase(item.base);
         auto targetPath = convertToSystemPath(item.target);
-        auto fullPath = FS::PathCombine(basePath, targetPath);
 
-        if (shouldKeep(fullPath)) {
+        auto fullPath = FS::getSafePathInRoot(basePath, targetPath);
+        if (!fullPath) {
+            qWarning() << fullPath.error() << targetPath;
+            continue;
+        }
+        if (shouldKeep(*fullPath)) {
             continue;
         }
 
-        filesToDelete.insert(fullPath);
+        filesToDelete.insert(*fullPath);
     }
 
     for (const auto& item : deletes.folders) {
         auto basePath = getPathForBase(item.base);
         auto targetPath = convertToSystemPath(item.target);
-        auto fullPath = FS::PathCombine(basePath, targetPath);
 
-        QDirIterator it(fullPath, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            auto path = it.next();
+        auto fullPath = FS::getSafePathInRoot(basePath, targetPath);
+        if (!fullPath) {
+            qWarning() << fullPath.error() << targetPath;
+            continue;
+        }
 
-            if (shouldKeep(path)) {
+        for (const auto& entry :
+             QDirListing(*fullPath, QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::Recursive)) {
+            if (shouldKeep(entry.absoluteFilePath())) {
                 continue;
             }
 
-            filesToDelete.insert(path);
+            filesToDelete.insert(entry.absoluteFilePath());
         }
     }
 
@@ -373,7 +368,7 @@ QString PackInstallTask::getVersionForLoader(const QString& uid)
                 // filter by minecraft version, if the loader depends on a certain version.
                 // not all mod loaders depend on a given Minecraft version, so we won't do this
                 // filtering for those loaders.
-                if (m_version.loader.type != "fabric") {
+                if (m_version.loader.type != ModPlatform::ModLoaderType::Fabric) {
                     auto iter = std::ranges::find_if(reqs, [](const Meta::Require& req) { return req.uid == "net.minecraft"; });
                     if (iter == reqs.end()) {
                         continue;
@@ -393,12 +388,12 @@ QString PackInstallTask::getVersionForLoader(const QString& uid)
                 return version->descriptor();
             }
 
-            emitFailed(tr("Failed to find version for %1 loader").arg(m_version.loader.type));
+            emitFailed(tr("Failed to find version for %1 loader").arg(ModPlatform::getModLoaderAsString(m_version.loader.type)));
             return nullptr;
         }
         if (m_version.loader.choose) {
             // Fabric Loader doesn't depend on a given Minecraft version.
-            if (m_version.loader.type == "fabric") {
+            if (m_version.loader.type == ModPlatform::ModLoaderType::Fabric) {
                 return m_support->chooseVersion(vlist, nullptr);
             }
 
@@ -662,7 +657,7 @@ void PackInstallTask::installConfigs()
     auto entry = APPLICATION->metacache()->resolveEntry("ATLauncherPacks", path);
     entry->setStale(true);
 
-    auto dl = Net::ApiDownload::makeCached(url, entry);
+    auto dl = Net::ApiRequest::makeCached(url, entry);
     if (!m_version.configs.sha1.isEmpty()) {
         dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, m_version.configs.sha1));
     }
@@ -771,7 +766,7 @@ void PackInstallTask::downloadMods()
             entry->setStale(true);
             m_modsToExtract.insert(entry->getFullPath(), mod);
 
-            auto dl = Net::ApiDownload::makeCached(url, entry);
+            auto dl = Net::ApiRequest::makeCached(url, entry);
             if (!mod.md5.isEmpty()) {
                 dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, mod.md5));
             }
@@ -781,7 +776,7 @@ void PackInstallTask::downloadMods()
             entry->setStale(true);
             m_modsToDecomp.insert(entry->getFullPath(), mod);
 
-            auto dl = Net::ApiDownload::makeCached(url, entry);
+            auto dl = Net::ApiRequest::makeCached(url, entry);
             if (!mod.md5.isEmpty()) {
                 dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, mod.md5));
             }
@@ -792,16 +787,23 @@ void PackInstallTask::downloadMods()
                 continue;
             }
 
+            auto modDir = FS::PathCombine(m_stagingPath, "minecraft", relpath);
+            auto fullPath = FS::getSafePathInRoot(modDir, mod.file);
+            if (!fullPath) {
+                qWarning() << fullPath.error() << mod.file;
+                emitFailed(tr("Blocked path traversal in %1").arg(mod.file));
+                return;
+            }
+
             auto entry = APPLICATION->metacache()->resolveEntry("ATLauncherPacks", cacheName);
             entry->setStale(true);
 
-            auto dl = Net::ApiDownload::makeCached(url, entry);
+            auto dl = Net::ApiRequest::makeCached(url, entry);
             if (!mod.md5.isEmpty()) {
                 dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, mod.md5));
             }
             m_jobPtr->addNetAction(dl);
-
-            auto path = FS::PathCombine(m_stagingPath, "minecraft", relpath, mod.file);
+            const auto& path = *fullPath;
 
             if (mod.type == ModType::Forge) {
                 auto ver = getComponentVersion("net.minecraftforge", mod.version);
@@ -870,7 +872,15 @@ void PackInstallTask::downloadMods()
                         continue;
                     }
 
-                    auto path = FS::PathCombine(m_stagingPath, "minecraft", relpath, mod.file);
+                    auto modDir = FS::PathCombine(m_stagingPath, "minecraft", relpath);
+                    auto fullPath = FS::getSafePathInRoot(modDir, mod.file);
+                    if (!fullPath) {
+                        qWarning() << fullPath.error() << mod.file;
+                        emitFailed(tr("Blocked path traversal in %1").arg(mod.file));
+                        return;
+                    }
+
+                    const auto& path = *fullPath;
 
                     if (mod.type == ModType::Forge) {
                         auto ver = getComponentVersion("net.minecraftforge", mod.version);
@@ -966,15 +976,16 @@ bool PackInstallTask::extractMods(const QMap<QString, VersionMod>& toExtract,
             folderToExtract = mod.extractFolder;
             static const QRegularExpression s_regex("^/");
             folderToExtract.remove(s_regex);
-            if (isPathTraversal(extractToPath, folderToExtract)) {
-                qWarning() << "Blocked path traversal in" << mod.extractFolder;
+            auto fullPath = FS::getSafePathInRoot(extractToPath, folderToExtract);
+            if (!fullPath) {
+                qWarning() << fullPath.error() << mod.extractFolder;
                 return false;
             }
         }
 
         qDebug() << "Extracting " + mod.file + " to " + extractToDir;
-        if (!MMCZip::extractDir(modPath, folderToExtract, extractToPath)) {
-            // assume error
+        if (const auto result = MMCZip::extractDir(modPath, folderToExtract, extractToPath); !result) {
+            qWarning() << "Failed to extract:" << result.error();
             return false;
         }
     }
@@ -987,14 +998,15 @@ bool PackInstallTask::extractMods(const QMap<QString, VersionMod>& toExtract,
         QDir extractDir(m_stagingPath);
         auto extractToPath = FS::PathCombine(extractDir.absolutePath(), "minecraft", extractToDir, mod.decompFile);
 
-        if (isPathTraversal(extractToPath, mod.decompFile)) {
-            qWarning() << "Blocked path traversal in decompFile" << mod.decompFile;
+        auto fullPath = FS::getSafePathInRoot(extractToPath, mod.decompFile);
+        if (!fullPath) {
+            qWarning() << fullPath.error() << mod.decompFile;
             return false;
         }
 
         qDebug() << "Extracting " + mod.decompFile + " to " + extractToDir;
-        if (!MMCZip::extractFile(modPath, mod.decompFile, extractToPath)) {
-            qWarning() << "Failed to extract" << mod.decompFile;
+        if (const auto result = MMCZip::extractFile(modPath, mod.decompFile, extractToPath); !result) {
+            qWarning() << "Failed to extract" << mod.decompFile << "-" << result.error();
             return false;
         }
     }
@@ -1045,30 +1057,41 @@ void PackInstallTask::install()
         components->setComponentVersion("net.minecraft", m_version.minecraft, true);
 
         // Loader
-        if (m_version.loader.type == QString("forge")) {
-            auto version = getVersionForLoader("net.minecraftforge");
-            if (version == nullptr) {
+        switch (m_version.loader.type) {
+            case ModPlatform::ModLoaderType::NeoForge: {
+                auto version = getVersionForLoader("net.neoforged");
+                if (version == nullptr) {
+                    return;
+                }
+
+                components->setComponentVersion("net.neoforged", version);
+                break;
+            }
+            case ModPlatform::ModLoaderType::Forge: {
+                auto version = getVersionForLoader("net.minecraftforge");
+                if (version == nullptr) {
+                    return;
+                }
+
+                components->setComponentVersion("net.minecraftforge", version);
+                break;
+            }
+            case ModPlatform::ModLoaderType::Fabric: {
+                auto version = getVersionForLoader("net.fabricmc.fabric-loader");
+                if (version == nullptr) {
+                    return;
+                }
+
+                components->setComponentVersion("net.fabricmc.fabric-loader", version);
+                break;
+            }
+            case ModPlatform::ModLoaderType::None: {
+                break;
+            }
+            default: {
+                emitFailed(tr("Unknown loader type: ") + ModPlatform::getModLoaderAsString(m_version.loader.type));
                 return;
             }
-
-            components->setComponentVersion("net.minecraftforge", version);
-        } else if (m_version.loader.type == QString("neoforge")) {
-            auto version = getVersionForLoader("net.neoforged");
-            if (version == nullptr) {
-                return;
-            }
-
-            components->setComponentVersion("net.neoforged", version);
-        } else if (m_version.loader.type == QString("fabric")) {
-            auto version = getVersionForLoader("net.fabricmc.fabric-loader");
-            if (version == nullptr) {
-                return;
-            }
-
-            components->setComponentVersion("net.fabricmc.fabric-loader", version);
-        } else if (m_version.loader.type != QString()) {
-            emitFailed(tr("Unknown loader type: ") + m_version.loader.type);
-            return;
         }
 
         for (const auto& componentUid : m_componentsToInstall.keys()) {
@@ -1093,7 +1116,7 @@ void PackInstallTask::install()
 
         m_jarmods.clear();
     }
-    emitSucceeded();
+    downloadFiles(m_instance.get());
 }
 
 }  // namespace ATLauncher

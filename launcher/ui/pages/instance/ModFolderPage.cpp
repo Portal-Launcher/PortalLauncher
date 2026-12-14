@@ -80,19 +80,19 @@
 #include "tasks/Task.h"
 #include "ui/dialogs/ProgressDialog.h"
 
-ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget* parent)
+ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWidget* parent)
     : ExternalResourcesPage(inst, model, parent), m_model(model)
 {
-    ui->actionDownloadItem->setText(tr("Download Mods"));
-    ui->actionDownloadItem->setToolTip(tr("Download mods from online mod platforms"));
-    ui->actionDownloadItem->setEnabled(true);
-    ui->actionsToolbar->insertActionBefore(ui->actionAddItem, ui->actionDownloadItem);
+    m_ui->actionDownloadItem->setText(tr("Download Mods"));
+    m_ui->actionDownloadItem->setToolTip(tr("Download mods from online mod platforms"));
+    m_ui->actionDownloadItem->setEnabled(true);
+    m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionDownloadItem);
 
-    connect(ui->actionDownloadItem, &QAction::triggered, this, &ModFolderPage::downloadMods);
+    connect(m_ui->actionDownloadItem, &QAction::triggered, this, &ModFolderPage::downloadMods);
 
-    ui->actionUpdateItem->setToolTip(tr("Try to check or update all selected mods (all mods if none are selected)"));
-    connect(ui->actionUpdateItem, &QAction::triggered, this, [this] { updateMods(); });
-    ui->actionsToolbar->insertActionBefore(ui->actionAddItem, ui->actionUpdateItem);
+    m_ui->actionUpdateItem->setToolTip(tr("Try to check or update all selected mods (all mods if none are selected)"));
+    connect(m_ui->actionUpdateItem, &QAction::triggered, this, [this] { updateMods(); });
+    m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionUpdateItem);
 
     auto* updateMenu = new QMenu(this);
 
@@ -112,16 +112,16 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
                             ModPlatform::IndexedVersionType::Alpha });
     });
 
-    updateMenu->addAction(ui->actionVerifyItemDependencies);
-    connect(ui->actionVerifyItemDependencies, &QAction::triggered, this, [this] { updateMods(true); });
+    updateMenu->addAction(m_ui->actionVerifyItemDependencies);
+    connect(m_ui->actionVerifyItemDependencies, &QAction::triggered, this, [this] { updateMods(true); });
 
     auto depsDisabled = APPLICATION->settings()->getSetting("ModDependenciesDisabled");
-    ui->actionVerifyItemDependencies->setVisible(!depsDisabled->get().toBool());
+    m_ui->actionVerifyItemDependencies->setVisible(!depsDisabled->get().toBool());
     connect(depsDisabled.get(), &Setting::SettingChanged, this,
-            [this](const Setting&, const QVariant& value) { ui->actionVerifyItemDependencies->setVisible(!value.toBool()); });
+            [this](const Setting&, const QVariant& value) { m_ui->actionVerifyItemDependencies->setVisible(!value.toBool()); });
 
-    updateMenu->addAction(ui->actionResetItemMetadata);
-    connect(ui->actionResetItemMetadata, &QAction::triggered, this, &ModFolderPage::deleteModMetadata);
+    updateMenu->addAction(m_ui->actionResetItemMetadata);
+    connect(m_ui->actionResetItemMetadata, &QAction::triggered, this, &ModFolderPage::deleteModMetadata);
 
     auto* revertUpdate = updateMenu->addAction(tr("Revert Last Mod Update"));
     revertUpdate->setToolTip(tr("Restore the mod files that were replaced by the most recent mod update."));
@@ -141,23 +141,25 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
         }
     });
 
-    ui->actionUpdateItem->setMenu(updateMenu);
+    m_ui->actionUpdateItem->setMenu(updateMenu);
 
-    ui->actionChangeVersion->setToolTip(tr("Change a mod's version."));
-    connect(ui->actionChangeVersion, &QAction::triggered, this, &ModFolderPage::changeModVersion);
-    ui->actionsToolbar->insertActionAfter(ui->actionUpdateItem, ui->actionChangeVersion);
+    m_ui->actionChangeVersion->setToolTip(tr("Change a mod's version."));
+    connect(m_ui->actionChangeVersion, &QAction::triggered, this, &ModFolderPage::changeModVersion);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionUpdateItem, m_ui->actionChangeVersion);
 
     auto* findDuplicates = updateMenu->addAction(tr("Find Duplicates"));
     findDuplicates->setToolTip(tr("Look for mods installed more than once and clean up the redundant copies."));
     connect(findDuplicates, &QAction::triggered, this, &ModFolderPage::findDuplicates);
 
-    ui->actionViewHomepage->setToolTip(tr("View the homepages of all selected mods."));
+    m_ui->actionViewHomepage->setToolTip(tr("View the homepages of all selected mods."));
 
-    ui->actionExportMetadata->setToolTip(tr("Export mod's metadata to text."));
-    connect(ui->actionExportMetadata, &QAction::triggered, this, &ModFolderPage::exportModMetadata);
-    ui->actionsToolbar->insertActionAfter(ui->actionViewHomepage, ui->actionExportMetadata);
+    m_ui->actionExportMetadata->setToolTip(tr("Export mod's metadata to text."));
+    connect(m_ui->actionExportMetadata, &QAction::triggered, this, &ModFolderPage::exportModMetadata);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionViewHomepage, m_ui->actionExportMetadata);
 
-    ui->actionsToolbar->insertActionAfter(ui->actionViewFolder, ui->actionViewConfigs);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionViewFolder, m_ui->actionViewConfigs);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionChangeVersion, m_ui->actionLockUpdates);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionLockUpdates, m_ui->actionUnlockUpdates);
 
     // Groups: file the selected mods under a name, then filter the list by it.
     m_groupAction = new QAction(QIcon::fromTheme("tag"), tr("Group"), this);
@@ -165,7 +167,7 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
     m_groupMenu = new QMenu(this);
     m_groupAction->setMenu(m_groupMenu);
     connect(m_groupMenu, &QMenu::aboutToShow, this, &ModFolderPage::rebuildGroupMenu);
-    ui->actionsToolbar->insertActionAfter(ui->actionChangeVersion, m_groupAction);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionChangeVersion, m_groupAction);
 
     // Loadouts: whole enabled/disabled sets as named presets ("everything",
     // "performance only", "server testing") applied in one click.
@@ -174,18 +176,18 @@ ModFolderPage::ModFolderPage(BaseInstance* inst, ModFolderModel* model, QWidget*
     m_loadoutMenu = new QMenu(this);
     m_loadoutAction->setMenu(m_loadoutMenu);
     connect(m_loadoutMenu, &QMenu::aboutToShow, this, &ModFolderPage::rebuildLoadoutMenu);
-    ui->actionsToolbar->insertActionAfter(m_groupAction, m_loadoutAction);
-    connect(ui->treeView->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-            [this] { m_groupAction->setEnabled(ui->treeView->selectionModel()->hasSelection()); });
+    m_ui->actionsToolbar->insertActionAfter(m_groupAction, m_loadoutAction);
+    connect(m_ui->treeView->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            [this] { m_groupAction->setEnabled(m_ui->treeView->selectionModel()->hasSelection()); });
     m_groupAction->setEnabled(false);
 
     m_groupFilter = new QComboBox(this);
     m_groupFilter->setToolTip(tr("Only show mods from one group"));
     m_groupFilter->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    if (auto* grid = qobject_cast<QGridLayout*>(ui->filterEdit->parentWidget()->layout())) {
+    if (auto* grid = qobject_cast<QGridLayout*>(m_ui->filterEdit->parentWidget()->layout())) {
         // the search box spans both columns; give the right one to the group filter
-        grid->removeWidget(ui->filterEdit);
-        grid->addWidget(ui->filterEdit, 3, 1);
+        grid->removeWidget(m_ui->filterEdit);
+        grid->addWidget(m_ui->filterEdit, 3, 1);
         grid->addWidget(m_groupFilter, 3, 2);
     }
     connect(m_groupFilter, &QComboBox::currentIndexChanged, this, [this](int) {
@@ -224,7 +226,7 @@ void ModFolderPage::rebuildGroupFilter()
 void ModFolderPage::rebuildGroupMenu()
 {
     m_groupMenu->clear();
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto mods = m_model->selectedMods(selection);
     const QStringList groups = m_model->groups().groupNames();
 
@@ -285,7 +287,7 @@ void ModFolderPage::rebuildGroupMenu()
 
 void ModFolderPage::assignSelectedToGroup(const QString& group)
 {
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto mods = m_model->selectedMods(selection);
     if (mods.isEmpty())
         return;
@@ -386,7 +388,7 @@ void ModFolderPage::updateFrame(const QModelIndex& current, [[maybe_unused]] con
     auto sourceCurrent = m_filterModel->mapToSource(current);
     int row = sourceCurrent.row();
     const Mod& mod = m_model->at(row);
-    ui->frame->updateWithMod(mod);
+    m_ui->frame->updateWithMod(mod);
 }
 
 void ModFolderPage::removeItems(const QItemSelection& selection)
@@ -432,11 +434,7 @@ void ModFolderPage::removeItems(const QItemSelection& selection)
 
 void ModFolderPage::downloadMods()
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
+    auto* profile = m_instance->getPackProfile();
     if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -451,24 +449,19 @@ void ModFolderPage::downloadMods()
 void ModFolderPage::downloadDialogFinished(int result)
 {
     if (result != 0) {
-        auto* tasks = new ConcurrentTask(tr("Download Mods"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(tasks, &Task::failed, this, [this, tasks](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::aborted, tasks, &QObject::deleteLater);
-        connect(tasks, &Task::succeeded, this, [this, tasks]() {
-            QStringList warnings = tasks->warnings();
+        ConcurrentTask tasks(tr("Download Mods"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+        connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
+            QStringList warnings = tasks.warnings();
             if (warnings.count()) {
                 CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
             }
-
-            tasks->deleteLater();
         });
 
         if (m_downloadDialog) {
             for (auto& task : m_downloadDialog->getTasks()) {
-                tasks->addTask(task);
+                tasks.addTask(task);
             }
         } else {
             qWarning() << "ResourceDownloadDialog vanished before we could collect tasks!";
@@ -476,7 +469,7 @@ void ModFolderPage::downloadDialogFinished(int result)
 
         ProgressDialog loadDialog(this);
         loadDialog.showSkipButton();
-        loadDialog.execWithTask(tasks);
+        loadDialog.execWithTask(&tasks);
 
         m_model->update();
     }
@@ -487,11 +480,7 @@ void ModFolderPage::downloadDialogFinished(int result)
 
 void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::IndexedVersionType> releaseTypes)
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
-    }
-
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
+    auto* profile = m_instance->getPackProfile();
     if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -513,7 +502,7 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
             return;
         }
     }
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
 
     auto modsList = m_model->selectedResources(selection);
     bool useAll = modsList.empty();
@@ -525,7 +514,6 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
     updateDialog.checkCandidates();
 
     if (updateDialog.aborted()) {
-        CustomMessageBox::selectable(this, tr("Aborted"), tr("The mod updater was aborted!"), QMessageBox::Warning)->show();
         return;
     }
     if (updateDialog.noUpdates()) {
@@ -549,27 +537,23 @@ void ModFolderPage::updateMods(bool includeDeps, std::vector<ModPlatform::Indexe
             qWarning() << "Could not create a mod update snapshot; 'Revert Last Mod Update' will not cover this update.";
         }
 
-        auto* tasks = new ConcurrentTask("Download Mods", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(tasks, &Task::failed, this, [this, tasks](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-            tasks->deleteLater();
-        });
-        connect(tasks, &Task::aborted, tasks, &QObject::deleteLater);
-        connect(tasks, &Task::succeeded, this, [this, tasks]() {
-            QStringList warnings = tasks->warnings();
+        ConcurrentTask tasks("Download Mods", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
+        connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
+            QStringList warnings = tasks.warnings();
             if (warnings.count()) {
                 CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n'), QMessageBox::Warning)->show();
             }
-            tasks->deleteLater();
         });
 
         for (const auto& task : updateTasks) {
-            tasks->addTask(task);
+            tasks.addTask(task);
         }
 
         ProgressDialog loadDialog(this);
         loadDialog.showSkipButton();
-        loadDialog.execWithTask(tasks);
+        loadDialog.execWithTask(&tasks);
 
         m_model->update();
     }
@@ -650,7 +634,7 @@ void ModFolderPage::revertLastUpdate()
 
 void ModFolderPage::deleteModMetadata()
 {
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto selectionCount = m_model->selectedMods(selection).length();
     if (selectionCount == 0) {
         return;
@@ -673,8 +657,18 @@ void ModFolderPage::deleteModMetadata()
 
 void ModFolderPage::changeModVersion()
 {
-    if (m_instance->typeName() != "Minecraft") {
-        return;  // this is a null instance or a legacy instance
+    if (m_instance != nullptr && m_instance->isRunning()) {
+        auto response = CustomMessageBox::selectable(
+                            this, tr("Confirm Change Version"),
+                            tr("Changing version of mods while the game is running may cause mod duplication and game crashes.\n"
+                               "The old files may not be deleted as they are in use.\n"
+                               "Are you sure you want to do this?"),
+                            QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                            ->exec();
+
+        if (response != QMessageBox::Yes) {
+            return;
+        }
     }
 
     if (m_instance->isRunning()) {
@@ -691,7 +685,7 @@ void ModFolderPage::changeModVersion()
         }
     }
 
-    auto* profile = static_cast<MinecraftInstance*>(m_instance)->getPackProfile();
+    auto* profile = m_instance->getPackProfile();
     if (!profile->getModLoaders().has_value() && handleNoModLoader()) {
         return;
     }
@@ -699,7 +693,7 @@ void ModFolderPage::changeModVersion()
         QMessageBox::critical(this, tr("Error"), tr("Mod updates are unavailable when metadata is disabled!"));
         return;
     }
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto modsList = m_model->selectedMods(selection);
     if (modsList.length() != 1 || modsList[0]->metadata() == nullptr) {
         return;
@@ -715,7 +709,7 @@ void ModFolderPage::changeModVersion()
 
 void ModFolderPage::exportModMetadata()
 {
-    auto selection = m_filterModel->mapSelectionToSource(ui->treeView->selectionModel()->selection()).indexes();
+    auto selection = m_filterModel->mapSelectionToSource(m_ui->treeView->selectionModel()->selection()).indexes();
     auto selectedMods = m_model->selectedMods(selection);
     if (selectedMods.length() == 0) {
         selectedMods = m_model->allMods();
@@ -726,25 +720,24 @@ void ModFolderPage::exportModMetadata()
     dlg.exec();
 }
 
-CoreModFolderPage::CoreModFolderPage(BaseInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent)
+CoreModFolderPage::CoreModFolderPage(MinecraftInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent)
 {
-    auto* mcInst = dynamic_cast<MinecraftInstance*>(m_instance);
-    if (mcInst) {
-        auto* version = mcInst->getPackProfile();
-        if ((version != nullptr) && version->getComponent("net.minecraftforge") && version->getComponent("net.minecraft")) {
-            auto minecraftCmp = version->getComponent("net.minecraft");
-            if (!minecraftCmp->m_loaded) {
-                version->reload(Net::Mode::Offline);
-                auto update = version->getCurrentTask();
-                if (update) {
-                    connect(update.get(), &Task::finished, this, [this] {
-                        if (m_container) {
-                            m_container->refreshContainer();
-                        }
-                    });
-                    if (!update->isRunning()) {
-                        update->start();
+    auto* version = inst->getPackProfile();
+    if ((version != nullptr) && version->getComponent("net.minecraftforge") && version->getComponent("net.minecraft")) {
+        auto minecraftCmp = version->getComponent("net.minecraft");
+        if (!minecraftCmp->m_loaded) {
+            if (auto res = version->reload(Net::Mode::Offline); !res) {
+                qWarning() << "Failed to reload components:" << res.error();
+            }
+            auto update = version->getCurrentTask();
+            if (update) {
+                connect(update.get(), &Task::finished, this, [this] {
+                    if (m_container) {
+                        m_container->refreshContainer();
                     }
+                });
+                if (!update->isRunning()) {
+                    update->start();
                 }
             }
         }
@@ -754,12 +747,7 @@ CoreModFolderPage::CoreModFolderPage(BaseInstance* inst, ModFolderModel* mods, Q
 bool CoreModFolderPage::shouldDisplay() const
 {
     if (ModFolderPage::shouldDisplay()) {
-        auto* inst = dynamic_cast<MinecraftInstance*>(m_instance);
-        if (!inst) {
-            return true;
-        }
-
-        auto* version = inst->getPackProfile();
+        auto* version = m_instance->getPackProfile();
         if ((version == nullptr) || !version->getComponent("net.minecraftforge") || !version->getComponent("net.minecraft")) {
             return false;
         }
@@ -769,7 +757,7 @@ bool CoreModFolderPage::shouldDisplay() const
     return false;
 }
 
-NilModFolderPage::NilModFolderPage(BaseInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent) {}
+NilModFolderPage::NilModFolderPage(MinecraftInstance* inst, ModFolderModel* mods, QWidget* parent) : ModFolderPage(inst, mods, parent) {}
 
 bool NilModFolderPage::shouldDisplay() const
 {
@@ -785,7 +773,7 @@ inline bool ModFolderPage::handleNoModLoader()
         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
     if (resp == QMessageBox::Yes) {
         // Should be safe
-        auto* profile = static_cast<MinecraftInstance*>(this->m_instance)->getPackProfile();
+        auto* profile = this->m_instance->getPackProfile();
         InstallLoaderDialog dialog(profile, QString(), this);
         // true if the user went through the install loader dialog
         // false if the dialog got canceled/closed

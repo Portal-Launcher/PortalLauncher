@@ -40,7 +40,7 @@ void ManagedPackUpdateTask::executeTask()
     setStatus(tr("Looking up the newest pack version…"));
 
     ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> callbacks{};
-    callbacks.on_succeed = [this, type](QVector<ModPlatform::IndexedVersion>& versions) {
+    callbacks.onSucceed = [this, type](QVector<ModPlatform::IndexedVersion>& versions) {
         auto newer = PackUpdateChecker::findNewerVersion(m_instance, type, versions);
         if (!newer) {
             emitFailed(tr("No newer pack version could be found."));
@@ -52,8 +52,8 @@ void ManagedPackUpdateTask::executeTask()
         }
         startImport(QUrl(newer->downloadUrl), newer->fileId.toString(), newer->version);
     };
-    callbacks.on_fail = [this](const QString& reason, int) { emitFailed(reason); };
-    callbacks.on_abort = [this]() { emitAborted(); };
+    callbacks.onFail = [this](const QString& reason, int) { emitFailed(reason); };
+    callbacks.onAbort = [this]() { emitAborted(); };
 
     ModPlatform::IndexedPack pack;
     pack.addonId = m_instance->getManagedPackID();
@@ -78,9 +78,8 @@ void ManagedPackUpdateTask::startImport(const QUrl& url, const QString& versionI
     extraInfo.insert("original_instance_id", m_instance->id());
 
     auto* importTask = new InstanceImportTask(url, /* trustedSource */ true, m_parentWidget, std::move(extraInfo));
-    InstanceName name(m_instance->getManagedPackName(), versionName);
-    name.setName(QString(m_instance->name()).replace(m_instance->getManagedPackVersionName(), versionName));
-    importTask->setName(name);
+    importTask->setOriginalName(m_instance->getManagedPackName(), versionName);
+    importTask->setName(QString(m_instance->name()).replace(m_instance->getManagedPackVersionName(), versionName));
     importTask->setGroup(APPLICATION->instances()->getInstanceGroup(m_instance->id()));
     importTask->setIcon(m_instance->iconKey());
     importTask->setConfirmUpdate(false);

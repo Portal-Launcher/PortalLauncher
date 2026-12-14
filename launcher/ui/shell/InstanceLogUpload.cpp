@@ -18,10 +18,10 @@ QHash<QString, QString> LogUpload::s_links;
 
 namespace {
 
-PasteUpload::PasteType pasteType()
+PasteUpload::Type pasteType()
 {
-    const int type = APPLICATION->settings()->get("PastebinType").toInt();
-    return type >= PasteUpload::First && type <= PasteUpload::Last ? static_cast<PasteUpload::PasteType>(type) : PasteUpload::Mclogs;
+    const PasteUpload::Type type(APPLICATION->settings()->get("PastebinType").toInt());
+    return type.isValid() ? type : PasteUpload::Type(PasteUpload::Type::Mclogs);
 }
 
 }  // namespace
@@ -31,7 +31,7 @@ LogUpload::LogUpload(QObject* parent) : QObject(parent) {}
 QString LogUpload::base()
 {
     const QString custom = APPLICATION->settings()->get("PastebinCustomAPIBase").toString().trimmed();
-    return custom.isEmpty() ? PasteUpload::PasteTypes.at(pasteType()).defaultBase : custom;
+    return custom.isEmpty() ? pasteType().defaultBase() : custom;
 }
 
 QString LogUpload::host()
@@ -52,7 +52,7 @@ QString LogUpload::prepared(const QString& text)
     }
     known.people = { qEnvironmentVariable("USERNAME"), qEnvironmentVariable("USER"), qEnvironmentVariable("COMPUTERNAME") };
     // mclo.gs keeps 25,000 lines; the others take what they are given.
-    return LogScrub::fit(LogScrub::scrub(text, known), pasteType() == PasteUpload::Mclogs ? 25000 : 0);
+    return LogScrub::fit(LogScrub::scrub(text, known), pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0);
 }
 
 void LogUpload::start(const QString& text, const QString& instanceId)
@@ -67,13 +67,13 @@ void LogUpload::start(const QString& text, const QString& instanceId)
         return;
     }
 #endif
-    auto* paste = new PasteUpload(prepared(text), base(), pasteType());
+    auto [paste, pasteLink] = pasteType().make(prepared(text), base());
     m_running = true;
     // The last job is let go here, not from inside its own signal.
     m_job = NetJob::Ptr(new NetJob(QStringLiteral("Log upload"), APPLICATION->network()));
-    m_job->addNetAction(Net::NetRequest::Ptr(paste));
-    connect(m_job.get(), &Task::succeeded, this, [this, paste, instanceId] {
-        const QString link = paste->pasteLink();
+    m_job->addNetAction(paste);
+    connect(m_job.get(), &Task::succeeded, this, [this, pasteLink, instanceId] {
+        const QString link = *pasteLink;
         m_running = false;
         if (link.isEmpty()) {
             emit finished(QString(), tr("The service answered without a link."));

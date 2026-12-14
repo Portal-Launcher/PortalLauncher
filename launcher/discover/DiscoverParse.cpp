@@ -549,11 +549,11 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
 {
     ParsedVersion parsed;
     QJsonObject copy = object;
-    try {
-        parsed.indexed = Modrinth::loadIndexedPackVersion(copy);
-    } catch (const std::exception&) {
+    auto indexed = Modrinth::loadIndexedPackVersion(copy);
+    if (!indexed) {
         return parsed;
     }
+    parsed.indexed = *indexed;
     if (!parsed.indexed.fileId.isValid() || parsed.indexed.downloadUrl.isEmpty())
         return parsed;
 
@@ -600,11 +600,11 @@ ParsedVersion curseforgeVersion(const QJsonObject& object)
 {
     ParsedVersion parsed;
     QJsonObject copy = object;
-    try {
-        parsed.indexed = FlameMod::loadIndexedPackVersion(copy, false);
-    } catch (const std::exception&) {
+    auto indexed = FlameMod::loadIndexedPackVersion(copy, false);
+    if (!indexed) {
         return parsed;
     }
+    parsed.indexed = *indexed;
     if (!parsed.indexed.fileId.isValid() || parsed.indexed.downloadUrl.isEmpty())
         return parsed;
 

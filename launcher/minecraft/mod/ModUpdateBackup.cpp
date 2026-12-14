@@ -115,7 +115,7 @@ bool ModUpdateBackup::createSnapshot(const BaseInstance* instance, ModFolderMode
         for (auto* mod : allMods) {
             auto meta = mod->metadata();
             if (pack != nullptr && meta != nullptr && meta->provider == task->getProvider() &&
-                meta->project_id.toString() == pack->addonId.toString()) {
+                meta->projectId.toString() == pack->addonId.toString()) {
                 oldMod = mod;
                 break;
             }
@@ -167,10 +167,8 @@ bool ModUpdateBackup::createSnapshot(const BaseInstance* instance, ModFolderMode
     manifest.insert("created", QDateTime::currentDateTime().toString(Qt::ISODate));
     manifest.insert("entries", entries);
 
-    try {
-        FS::write(FS::PathCombine(path, "manifest.json"), QJsonDocument(manifest).toJson());
-    } catch (const FS::FileSystemException& e) {
-        qWarning() << "Could not write mod update snapshot manifest:" << e.cause();
+    if (auto res = FS::write(FS::PathCombine(path, "manifest.json"), QJsonDocument(manifest).toJson()); !res) {
+        qWarning() << "Could not write mod update snapshot manifest:" << res.error();
         FS::deletePath(path);
         return false;
     }

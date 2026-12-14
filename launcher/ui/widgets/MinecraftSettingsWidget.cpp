@@ -462,14 +462,14 @@ void MinecraftSettingsWidget::saveSettings()
     // Game time
     bool gameTime = m_instance == nullptr || m_ui->gameTimeGroupBox->isChecked();
 
-    if (m_instance != nullptr)
+    if (m_instance != nullptr) {
         settings->set("OverrideGameTime", gameTime);
 
-    if (m_instance != nullptr) {
-        if (gameTime)
+        if (gameTime) {
             settings->set("CountGameTime", m_ui->countGameTime->isChecked());
-        else
+        } else {
             settings->reset("CountGameTime");
+        }
     }
 
     if (gameTime) {

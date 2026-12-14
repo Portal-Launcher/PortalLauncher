@@ -73,6 +73,7 @@ class ITheme;
 class ThemeManager;
 class IconTheme;
 class BaseInstance;
+class MinecraftInstance;
 
 class LogModel;
 
@@ -120,9 +121,6 @@ class Application : public QApplication {
     bool event(QEvent* event) override;
 
     SettingsObject* settings() const { return m_settings.get(); }
-    SettingsObject* playtimeSettings() const { return m_playtimeSettings.get(); }
-
-    qint64 timeSinceStart() const { return m_startTime.msecsTo(QDateTime::currentDateTime()); }
 
     static QIcon logo();
 
@@ -188,7 +186,7 @@ class Application : public QApplication {
      */
     bool openJsonEditor(const QString& filename);
 
-    InstanceWindow* showInstanceWindow(BaseInstance* instance, const QString& page = QString());
+    InstanceWindow* showInstanceWindow(MinecraftInstance* instance, const QString& page = QString());
     MainWindow* showMainWindow(bool minimized = false);
     /// The classic main window, created without being shown when the new interface is in use.
     /// It still runs the dialogs and flows the new interface has not replaced.
@@ -222,7 +220,7 @@ class Application : public QApplication {
 #endif
 
    public slots:
-    bool launch(BaseInstance* instance,
+    bool launch(MinecraftInstance* instance,
                 LaunchMode mode = LaunchMode::Normal,
                 std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
@@ -234,7 +232,7 @@ class Application : public QApplication {
     static void closeCurrentWindow();
     // The new window's start: it asked every question itself, so nothing here opens a widget.
     // The start is on its way when this returns it; null, with the reason, when it could not begin.
-    LaunchController* launchQuietly(BaseInstance* instance,
+    LaunchController* launchQuietly(MinecraftInstance* instance,
                                     LaunchMode mode,
                                     std::shared_ptr<MinecraftTarget> targetToJoin,
                                     shared_qobject_ptr<MinecraftAccount> accountToUse,
@@ -248,16 +246,16 @@ class Application : public QApplication {
     void shellClosed();
     void shellFailed(const QString& reason);
     void messageReceived(const QByteArray& message);
+    void controllerFinished();
 
    private:
-    LaunchController* startController(BaseInstance* instance,
+    LaunchController* startController(MinecraftInstance* instance,
                                       LaunchMode mode,
                                       std::shared_ptr<MinecraftTarget> targetToJoin,
                                       shared_qobject_ptr<MinecraftAccount> accountToUse,
                                       const QString& offlineName,
                                       bool warm,
                                       bool quiet);
-    void controllerFinished();
 
    private:
     static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
@@ -279,8 +277,6 @@ class Application : public QApplication {
     mutable QMutex m_qsaveResourcesMutex;
 
    private:
-    QDateTime m_startTime;
-
     std::unique_ptr<QNetworkAccessManager> m_network;
 
     std::unique_ptr<ExternalUpdater> m_updater;
@@ -290,13 +286,11 @@ class Application : public QApplication {
     std::unique_ptr<Meta::Index> m_metadataIndex;
 
     std::unique_ptr<SettingsObject> m_settings;
-    std::unique_ptr<SettingsObject> m_playtimeSettings;
     std::unique_ptr<InstanceList> m_instances;
     std::unique_ptr<IconList> m_icons;
     std::unique_ptr<JavaInstallList> m_javalist;
     std::unique_ptr<TranslationsModel> m_translations;
     std::unique_ptr<GenericPageProvider> m_globalSettingsProvider;
-    QSet<QString> m_features;
     std::unique_ptr<ThemeManager> m_themeManager;
 
     QMap<QString, std::shared_ptr<BaseProfilerFactory>> m_profilers;
@@ -310,14 +304,6 @@ class Application : public QApplication {
 #ifdef Q_OS_MACOS
     Qt::ApplicationState m_prevAppState = Qt::ApplicationInactive;
 #endif
-
-    // FIXME: attach to instances instead.
-    struct InstanceXtras {
-        InstanceWindow* window = nullptr;
-        std::unique_ptr<LaunchController> controller;
-    };
-    std::map<QString, InstanceXtras> m_instanceExtras;
-    mutable QMutex m_instanceExtrasMutex;
 
     // main state variables
     size_t m_openWindows = 0;
