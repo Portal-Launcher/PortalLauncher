@@ -169,9 +169,13 @@ void InstanceTask::downloadFiles(MinecraftInstance* inst)
             return;
         }
         if (!task->wasSuccessful()) {
-            CustomMessageBox::selectable(QApplication::activeWindow(), tr("Error"),
-                                         tr("Could not download game files: %1").arg(task->failReason()), QMessageBox::Warning)
-                ->show();
+            // The new window has no place for a box of the old one; the game's files are fetched again when it starts.
+            if (APPLICATION->usingShell())
+                logWarning(tr("Could not download game files: %1").arg(task->failReason()));
+            else
+                CustomMessageBox::selectable(QApplication::activeWindow(), tr("Error"),
+                                             tr("Could not download game files: %1").arg(task->failReason()), QMessageBox::Warning)
+                    ->show();
         }
         emitSucceeded();
     });

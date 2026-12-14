@@ -178,7 +178,9 @@ void NetJob::emitFailed(QString reason)
 {
 #ifdef LAUNCHER_APPLICATION
 
-    if (APPLICATION_DYN && m_askRetry && isOnline()) {
+    // The new window says itself what failed and offers to try again; a dialog from the old one
+    // would come up over it and hold the job until somebody found it.
+    if (APPLICATION_DYN && m_askRetry && isOnline() && !APPLICATION->usingShell()) {
         auto failed = getFailedActions();
         QWidget* activeWindow = QApplication::activeWindow();
         auto* dialog = new NetworkJobFailedDialog(objectName(), m_try, m_done.size(), failed.size(), activeWindow);
