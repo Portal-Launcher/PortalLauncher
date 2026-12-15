@@ -76,6 +76,31 @@ function until(ms) {
     return qsTr("in %1 days").arg(Math.round(h / 24))
 }
 
+// A day as people write it: "3 Mar 2026".
+function day(ms) {
+    return Qt.formatDate(new Date(ms), "d MMM yyyy")
+}
+
+// When something was seen, from first to last: "3 Mar 2026", "3 Mar to 9 Apr 2026",
+// "28 Dec 2025 to 2 Jan 2026". Empty when there is no date.
+function stretch(first, last) {
+    if (!last || last <= 0)
+        return ""
+    const a = new Date(first > 0 ? first : last)
+    const b = new Date(last)
+    if (a.toDateString() === b.toDateString())
+        return day(last)
+    if (a.getFullYear() === b.getFullYear())
+        return qsTr("%1 to %2").arg(Qt.formatDate(a, "d MMM")).arg(day(last))
+    return qsTr("%1 to %2").arg(day(first)).arg(day(last))
+}
+
+// A Minecraft UUID short enough for a line: "2b7e1a9c…0912".
+function shortUuid(uuid) {
+    const plain = String(uuid).replace(/-/g, "")
+    return plain.length === 32 ? plain.substring(0, 8) + "…" + plain.substring(28) : plain
+}
+
 function clip(text, max) {
     return text.length > max ? text.substring(0, max - 1).trim() + "…" : text
 }

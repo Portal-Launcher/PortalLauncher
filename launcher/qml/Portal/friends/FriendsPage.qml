@@ -61,6 +61,44 @@ Item {
         return Object.keys(seen).length
     }
 
+    // The friend whose profile lies over the page, if any.
+    property string profileId: ""
+    property bool profileByKey: false
+    // Once the profile is fully in, what is under it is not drawn or reachable.
+    readonly property bool covered: profileLoader.item !== null && profileLoader.item.reveal >= 1
+
+    function openProfile(userId, byKey) {
+        if (!Friends.signedIn || userId.length === 0)
+            return
+        profileByKey = byKey === true
+        profileId = userId
+    }
+
+    // Back to the list, with the keyboard on the friend whose profile it was when it came from there.
+    function closeProfile() {
+        const id = profileId
+        const byKey = profileByKey
+        profileId = ""
+        Qt.callLater(() => {
+            if (byKey) {
+                page.landOn(id, true)
+            } else {
+                const at = view.indexOfUser(id)
+                if (at >= 0)
+                    list.currentIndex = at
+            }
+        })
+    }
+
+    // Previous and next in the order of the whole list, round from the last to the first.
+    function stepProfile(delta) {
+        const all = Friends.all
+        const at = all.findIndex(f => f.userId === profileId)
+        if (at < 0 || all.length < 2)
+            return
+        profileId = all[(at + delta + all.length) % all.length].userId
+    }
+
     function inRow(r, userId) {
         return r.kind === "friend" ? r.userId === userId : r.kind === "session" && r.members.some(m => m.userId === userId)
     }
@@ -83,6 +121,8 @@ Item {
                 lonelyForm.focusField()
         } else if (a.invite === true) {
             inviteLink.focusField()
+        } else if (a.profile !== undefined) {
+            openProfile(String(a.profile), false)
         } else if (a.userId !== undefined) {
             landOn(String(a.userId), true)
         }
@@ -115,9 +155,13 @@ Item {
             Qt.callLater(() => page.landOn(userId, false))
     }
 
-    onVisibleChanged: ShareFlow.friendsVisible = visible
+    onVisibleChanged: {
+        ShareFlow.friendsVisible = visible
+        Friends.pageShown = visible
+    }
     Component.onCompleted: {
         ShareFlow.friendsVisible = visible
+        Friends.pageShown = visible
         Qt.callLater(page.offerFriend)
     }
 
@@ -140,6 +184,7 @@ Item {
     Component.onDestruction: {
         try {
             ShareFlow.friendsVisible = false
+            Friends.pageShown = false
         } catch (e) {
         }
     }
@@ -154,11 +199,13 @@ Item {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
         const minecraft = { profiles: Friends.all.map(f => ({ userId: f.userId, name: f.minecraftName || "", uuid: f.minecraftUuid || "" })), recent: Friends.recentPlayers, matches: view.matchCount }
+        const profile = profileLoader.item ? profileLoader.item.probe() : null
         if (!item)
-            return { focus: "", minecraft: minecraft }
+            return { focus: "", minecraft: minecraft, profile: profile }
         const at = item.mapToItem(page, 0, 0)
         return {
             minecraft: minecraft,
+            profile: profile,
             focus: item.objectName.length > 0 ? item.objectName : String(item.Accessible.name) + " " + String(item).split("(")[0],
             y: Math.round(at.y), h: Math.round(item.height), top: header.height, bottom: page.height,
             listY: Math.round(list.contentY), railY: Math.round(rail.contentY)
@@ -210,12 +257,22 @@ Item {
             return
         }
         const f = Friends.byId(r.userId)
+        if (r.kind === "friend")
+            page.openProfile(r.userId, true)
+        else if (Friends.canJoin(f))
+            Friends.join(f.userId)
+        else
+            page.find(r.name)
+    }
+
+    // J on a row: join what they are playing, when that can be done.
+    function joinRow(index) {
+        const r = rowAt(index)
+        if (!r || (r.kind !== "friend" && r.kind !== "session"))
+            return
+        const f = Friends.byId(r.userId)
         if (Friends.canJoin(f))
             Friends.join(f.userId)
-        else if (r.kind === "session")
-            page.find(r.name)
-        else
-            showRowMenu(index, list.itemAtIndex(index), list.width - 230, 50)
     }
 
     FriendsView {
@@ -228,6 +285,13 @@ Item {
 
         property var friend: null
 
+        MenuItem {
+            objectName: "friendViewProfile"
+            text: qsTr("View profile")
+            iconName: "user-round"
+            shortcut: "Enter"
+            onTriggered: page.openProfile(rowMenu.friend.userId, false)
+        }
         MenuItem {
             objectName: "friendInviteToPack"
             text: qsTr("Invite to a pack...")
@@ -254,14 +318,7 @@ Item {
                 minecraftDialog.open()
             }
         }
-        MenuItem {
-            text: rowMenu.friend && rowMenu.friend.minecraftName ? qsTr("Minecraft profile (%1)").arg(rowMenu.friend.minecraftName) : qsTr("Minecraft profile")
-            visible: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
-            height: visible ? implicitHeight : 0
-            iconName: "external-link"
-            enabled: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
-            onTriggered: App.openExternal("https://namemc.com/profile/" + rowMenu.friend.minecraftUuid)
-        }
+
         MenuItem {
             text: qsTr("Unlink Minecraft account")
             iconName: "unlink"
@@ -333,7 +390,7 @@ Item {
         property var friend: null
 
         title: friend ? qsTr("Remove %1 from your friends?").arg(friend.name) : ""
-        subtitle: qsTr("You stop seeing each other online. Packs you share with them stay shared, and you can add them again later.")
+        subtitle: qsTr("You stop seeing each other online. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
         actions: [
             Button {
                 text: qsTr("Cancel")
@@ -345,10 +402,8 @@ Item {
                 iconName: "user-minus"
                 text: qsTr("Remove")
                 onClicked: {
-                    const name = removeDialog.friend.name
                     Friends.remove(removeDialog.friend.userId)
                     removeDialog.close()
-                    App.toast("info", qsTr("Removed %1").arg(name), "")
                 }
             }
         ]
@@ -401,6 +456,7 @@ Item {
         width: parent.width
         height: Friends.signedIn && page.hasFriends ? 138 : 84
         z: 2
+        visible: !page.covered
 
         Rectangle {
             anchors.fill: parent
@@ -522,7 +578,7 @@ Item {
     ListView {
         id: list
         objectName: "friendsList"
-        visible: Friends.signedIn && page.hasFriends
+        visible: Friends.signedIn && page.hasFriends && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
@@ -607,6 +663,8 @@ Item {
                 page.showRowMenu(list.currentIndex, list.itemAtIndex(list.currentIndex), list.width - 230, 50)
             } else if (event.key === Qt.Key_Delete) {
                 page.askRemove(list.currentIndex)
+            } else if (event.key === Qt.Key_J) {
+                page.joinRow(list.currentIndex)
             } else if (event.key === Qt.Key_I) {
                 const item = list.itemAtIndex(list.currentIndex)
                 if (item)
@@ -690,6 +748,7 @@ Item {
                         page.activate(slot.index)
                     }
                     onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
+                    onMemberProfileRequested: userId => page.openProfile(userId, false)
                     onFindRequested: page.find(slot.name)
                 }
             }
@@ -703,6 +762,7 @@ Item {
                     userId: slot.userId
                     name: slot.name
                     minecraftName: slot.minecraftName
+                    minecraftUuid: slot.minecraftUuid
                     avatar: slot.avatar
                     presence: slot.presence
                     playing: slot.playing
@@ -726,6 +786,7 @@ Item {
                     }
                     onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
                     onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
+                    onProfileRequested: page.openProfile(slot.userId, false)
                 }
             }
         }
@@ -733,7 +794,7 @@ Item {
 
     // Signed in, friends exist, but the filter matches nobody.
     EmptyState {
-        visible: Friends.signedIn && page.hasFriends && view.matchCount === 0
+        visible: Friends.signedIn && page.hasFriends && view.matchCount === 0 && !page.covered
         x: page.gutter
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
@@ -752,7 +813,7 @@ Item {
     // Signed in, no friends yet.
     Item {
         id: lonely
-        visible: Friends.signedIn && !page.hasFriends
+        visible: Friends.signedIn && !page.hasFriends && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
@@ -786,7 +847,7 @@ Item {
     Flickable {
         id: rail
         objectName: "packRail"
-        visible: Friends.signedIn
+        visible: Friends.signedIn && !page.covered
         x: page.railX
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
@@ -974,6 +1035,11 @@ Item {
                             width: recent.tileWidth
                             player: modelData
                             onActivated: {
+                                // Someone already linked opens their friend's profile; anyone else is offered to a friend.
+                                if (modelData.friendId && Friends.byId(modelData.friendId)) {
+                                    page.openProfile(modelData.friendId, false)
+                                    return
+                                }
                                 minecraftDialog.friendId = modelData.friendId
                                 minecraftDialog.playerName = modelData.name
                                 minecraftDialog.playerUuid = modelData.uuid
@@ -1035,6 +1101,38 @@ Item {
             iconName: Friends.signingIn ? "" : "log-in"
             text: Friends.signingIn ? qsTr("Cancel") : qsTr("Sign in with Modrinth")
             onClicked: Friends.signingIn ? Friends.cancelSignIn() : Friends.signIn()
+        }
+    }
+
+    // A friend's profile, over everything above. Made when it opens and gone when it closes,
+    // figure and all, so a closed profile costs nothing.
+    Loader {
+        id: profileLoader
+        objectName: "friendProfile"
+        anchors.fill: parent
+        z: 20
+        active: page.profileId.length > 0 && Friends.signedIn
+        sourceComponent: FriendProfile {
+            userId: page.profileId
+            byKey: page.profileByKey
+            onCloseRequested: page.closeProfile()
+            onStepRequested: delta => page.stepProfile(delta)
+            onNavigate: (name, args) => page.navigate(name, args)
+            onInviteRequested: (friend, anchor) => {
+                inviteMenu.friend = friend
+                inviteMenu.popup(anchor, 0, anchor.height + 4)
+            }
+            onRemoveRequested: friend => {
+                removeDialog.friend = friend
+                removeDialog.open()
+            }
+            onLinkRequested: friend => {
+                minecraftDialog.friendId = friend.userId
+                minecraftDialog.playerName = ""
+                minecraftDialog.playerUuid = ""
+                minecraftName.text = friend.minecraftName || ""
+                minecraftDialog.open()
+            }
         }
     }
 }

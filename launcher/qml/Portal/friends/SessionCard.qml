@@ -24,6 +24,7 @@ Item {
     signal picked()
     signal activated()
     signal memberMenuRequested(string userId, Item anchor, real x, real y)
+    signal memberProfileRequested(string userId)
     signal findRequested()
 
     readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
@@ -181,8 +182,15 @@ Item {
                         id: headHover
                         cursorShape: Qt.PointingHandCursor
                     }
+                    // A face opens that friend's profile; the right button gives their menu.
                     TapHandler {
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onTapped: {
+                            card.picked()
+                            card.memberProfileRequested(head.modelData.userId)
+                        }
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
                         onTapped: {
                             card.picked()
                             card.memberMenuRequested(head.modelData.userId, head, 0, head.height + 4)
@@ -207,7 +215,7 @@ Item {
                         bust: true
                     }
                     Tip {
-                        text: head.modelData.name
+                        text: qsTr("%1. Select to open their profile").arg(head.modelData.name)
                         shown: headHover.hovered
                     }
                 }

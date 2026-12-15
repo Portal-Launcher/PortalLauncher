@@ -5,7 +5,8 @@ import "Social.js" as Social
 
 // One friend: who, what they are doing and for how long, and what you can do
 // about it. Join is always visible when it is possible; the rest shows on
-// hover or when the row is selected with the keyboard.
+// hover or when the row is selected with the keyboard. The row itself opens
+// their profile.
 Item {
     id: row
 
@@ -13,6 +14,7 @@ Item {
     property string name
     property bool recentlyPlayed: false
     property string minecraftName: ""
+    property string minecraftUuid: ""
     property string avatar
     property string presence
     property string playing
@@ -32,17 +34,21 @@ Item {
     signal activated()
     signal menuRequested(Item anchor, real x, real y)
     signal inviteRequested(Item anchor)
+    signal profileRequested()
 
     readonly property bool hot: hover.hovered || menuOpen || current
     readonly property var instance: instanceId.length > 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
     readonly property bool joinable: presence === "playing" && (instance !== null || invite !== null)
     readonly property color backdrop: hot ? Theme.raised : Theme.window
+    // Modrinth answered without them: the account was deleted. Read through ll so it follows.
+    readonly property bool gone: Friends.all.length >= 0 && (Friends.byId(userId) || ({})).gone === true
+    readonly property string shownName: gone ? qsTr("Deleted account") : name
 
     implicitHeight: 56
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: name
+    Accessible.name: shownName
     Accessible.description: statusLabel.text
     Accessible.onPressAction: row.activated()
 
@@ -53,10 +59,14 @@ Item {
 
     HoverHandler {
         id: hover
+        cursorShape: Qt.PointingHandCursor
     }
     TapHandler {
         gesturePolicy: TapHandler.ReleaseWithinBounds
-        onTapped: row.picked()
+        onTapped: {
+            row.picked()
+            row.profileRequested()
+        }
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -104,8 +114,10 @@ Item {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         size: 36
-        name: row.name
-        image: row.avatar
+        name: row.shownName
+        image: row.gone ? "" : row.avatar
+        minecraftUuid: row.minecraftUuid
+        bust: true
         presence: row.presence
         ringColor: row.backdrop
         opacity: row.presence === "offline" ? 0.55 : 1
@@ -116,7 +128,9 @@ Item {
         x: 58
         y: 10
         width: Math.max(40, actions.x - x - 12)
-        text: row.minecraftName.length > 0 ? row.name + "  \u00b7  " + row.minecraftName : row.name
+        // Their Minecraft name beside the Modrinth one, unless it says the same thing twice.
+        text: row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase()
+              ? row.shownName + "  \u00b7  " + row.minecraftName : row.shownName
         role: "strong"
         font.weight: Font.DemiBold
         color: row.presence === "offline" ? Theme.textMuted : Theme.text
@@ -157,7 +171,8 @@ Item {
         Label {
             id: statusLabel
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
-            text: row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
+            text: row.gone ? qsTr("Deleted Modrinth account")
+                : row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
                 : row.presence === "online" ? qsTr("Online")
                 : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
