@@ -16,8 +16,25 @@ Item {
     property string minecraftUuid: ""
     property bool bust: false
 
+    // Asked for only while it can be seen: a page built ahead in a quiet moment must not send
+    // Portal to Mojang for faces nobody is looking at. Once known, the face stays while hidden.
     // Read through revision so a skin that arrives later is picked up.
-    readonly property var skin: bust && minecraftUuid.length > 0 && Busts.revision >= 0 ? Busts.player(minecraftUuid) : ({})
+    property var skin: ({})
+    Binding {
+        target: root
+        property: "skin"
+        when: root.visible && root.bust && root.minecraftUuid.length > 0
+        value: Busts.revision >= 0 ? Busts.player(root.minecraftUuid) : ({})
+        restoreMode: Binding.RestoreNone
+    }
+    // Someone else in a reused row, or nobody linked: no face from before.
+    Binding {
+        target: root
+        property: "skin"
+        when: !root.bust || root.minecraftUuid.length === 0
+        value: ({})
+        restoreMode: Binding.RestoreNone
+    }
     readonly property bool standing: figure.ready
 
     width: size

@@ -242,6 +242,7 @@ Item {
         clip: true
 
         Icon {
+            id: doneMark
             visible: !card.pending && !card.working
             name: "check"
             size: 13
@@ -249,6 +250,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
+            // Ends before the button with an ellipsis instead of running under it at 960.
+            width: Math.max(0, Math.min(implicitWidth, parent.width - (doneMark.visible ? doneMark.width + parent.spacing : 0)))
             text: {
                 if (!card.pack)
                     return ""

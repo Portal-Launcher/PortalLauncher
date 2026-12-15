@@ -810,10 +810,57 @@ Item {
         }
     }
 
+    // The first list after signing in is on its way: the shape of a few rows, not "No friends yet",
+    // which used to show for the second or two Modrinth took to answer.
+    Column {
+        id: waiting
+        objectName: "friendsLoading"
+        visible: Friends.signedIn && Friends.loading && !page.hasFriends && !page.covered
+        x: page.gutter - 10
+        anchors.top: header.bottom
+        anchors.topMargin: 16
+        width: page.listWidth + 20
+
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Loading your friends")
+
+        Repeater {
+            model: 6
+
+            Item {
+                required property int index
+
+                width: waiting.width
+                height: 56
+                opacity: 1 - index * 0.14
+
+                Skeleton {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36
+                    height: 36
+                    radius: Theme.radius
+                }
+                Skeleton {
+                    x: 58
+                    y: 14
+                    width: 110 + (parent.index * 37) % 90
+                    height: 11
+                }
+                Skeleton {
+                    x: 58
+                    y: 33
+                    width: 64 + (parent.index * 53) % 60
+                    height: 9
+                }
+            }
+        }
+    }
+
     // Signed in, no friends yet.
     Item {
         id: lonely
-        visible: Friends.signedIn && !page.hasFriends && !page.covered
+        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !page.covered
         x: page.gutter - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom

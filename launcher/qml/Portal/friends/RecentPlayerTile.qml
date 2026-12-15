@@ -77,7 +77,10 @@ Item {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: !tile.player ? "" : tile.linked ? tile.player.friendName : Social.ago(tile.player.lastSeen)
+            // The friend they are, when that says something their own name does not; else when they were here.
+            text: !tile.player ? ""
+                : tile.linked && tile.player.friendName.toLowerCase() !== tile.player.name.toLowerCase() ? tile.player.friendName
+                : Social.ago(tile.player.lastSeen)
             role: "caption"
             color: tile.linked ? Theme.accentText : Theme.textDim
         }
