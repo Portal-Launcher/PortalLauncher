@@ -1360,7 +1360,7 @@ void Discover::cancel(QObject* object)
         if (run->waiting)
             run->waiting->quit();
         else if (run->staged)
-            run->staged->abort();
+            APPLICATION->instances()->cancelInstanceTask(run->staged);
     }
     m_queue.removeAll(job);
     m_runs.remove(job);
