@@ -83,7 +83,7 @@ class UiDriver : public QObject {
 
     void run();
     void next();
-    void finish(bool timedOut = false);
+    void finish(bool timedOut = false, bool leave = true);
     void shot(const QString& name);
     void note(const QJsonObject& step, const QJsonObject& data);
     void drag(const QJsonObject& step, const std::function<void()>& proceed);
@@ -100,6 +100,8 @@ class UiDriver : public QObject {
     QJsonArray m_results;
     QStringList m_warnings;
     int m_index = 0;
+    // The last close step asked to leave the ending to the launcher.
+    bool m_natural = false;
 
     // Time since the process was created, measured when the driver started.
     QElapsedTimer m_clock;

@@ -9,6 +9,8 @@
 # data folder (make-fixture.ps1), opens every page the new window offers and
 # fails on any of these: a QML warning, a page that did not open, a frame over
 # budget while a page opens, a page that keeps drawing once it has settled.
+# Then it closes the window the way a person does (close-check.ps1) and fails
+# when the process is not gone within a few seconds.
 # It ends with one table and a sheet of screenshots, and exits 1 on a failure.
 param(
     [switch]$NoBuild,
@@ -30,7 +32,9 @@ param(
     [switch]$Stress,
     [int]$StressCount = 1024,
     # Threads the launcher may have at once during that walk.
-    [int]$StressThreads = 250
+    [int]$StressThreads = 250,
+    # From closing the window to the process being gone.
+    [int]$CloseBudgetMs = 5000
 )
 
 $ErrorActionPreference = 'Stop'
@@ -198,6 +202,14 @@ foreach ($page in $order) {
     $steps.Add(@{ do = 'idle'; name = "early-$page"; ms = 2000 })
     $steps.Add(@{ do = 'wait'; ms = 4000 })
     $steps.Add(@{ do = 'idle'; name = "idle-$page"; ms = 2000 })
+    if ($page -eq 'settings') {
+        # The pointer resting on each section, as a person going down the list does. A section
+        # with a changed setting builds its tip then, which once read its place from nothing.
+        foreach ($key in 'general', 'appearance', 'minecraft', 'performance', 'mods', 'folders', 'network', 'accounts', 'sync', 'storage', 'privacy', 'shortcuts', 'about') {
+            $steps.Add(@{ do = 'move'; object = "settingsNav-$key"; settle = 250 })
+        }
+        $steps.Add(@{ do = 'move'; x = 640; y = 6; settle = 600 })
+    }
 }
 
 $walk = Invoke-Walk 'walk' $steps.ToArray()
@@ -254,6 +266,28 @@ foreach ($page in $order) {
         elseif ($early -and $early.frames -gt $IdleFrames) { $notes[-1] += " ($($early.frames) in the first seconds)" }
     }
     Add-Row $page $ok ($notes -join ', ')
+}
+
+# Closing the window the way a person does has to end the process within a few seconds, with
+# the window manager and drawing objects it holds in bounds. Closing once looped for a minute,
+# asking Windows to make the window again about 500 times a second, until Windows refused the
+# process any more. The third close has Qt say that Windows would not make a window, the way the
+# loop did, and the launcher has to give up and leave.
+$closeOut = Join-Path $Out 'close'
+$closeArgs = @{ Fixture = $fixture; Out = $closeOut; ExitBudgetMs = $CloseBudgetMs }
+if ($FromSource) { $closeArgs.FromSource = $true }
+& (Join-Path $PSScriptRoot 'close-check.ps1') @closeArgs | Out-File (Join-Path $Out 'close.log') -Encoding utf8
+$closes = @()
+if (Test-Path (Join-Path $closeOut 'close.json')) { $closes = @(Get-Content (Join-Path $closeOut 'close.json') -Raw | ConvertFrom-Json) }
+if (-not $closes.Count) { Add-Row 'close' $false 'the close check wrote nothing (see close.log)' }
+foreach ($c in $closes) {
+    $what = switch ($c.How) { 'button' { 'close (button)' } 'system' { 'close (Alt+F4)' } default { 'close (no window)' } }
+    if ($c.LeftRunning) {
+        $detail = 'still running {0:N0} s after, killed; {1} window failures, {2} USER objects' -f 15, $c.WindowFailures, $c.PeakUser
+    } else {
+        $detail = 'gone {0:N0} ms after, USER {1} GDI {2} at most, {3} window failures' -f $c.ExitMs, $c.PeakUser, $c.PeakGdi, $c.WindowFailures
+    }
+    Add-Row $what ([bool]$c.Ok) $detail
 }
 
 # The same walk on a big library, started fresh: the instances still come in while the

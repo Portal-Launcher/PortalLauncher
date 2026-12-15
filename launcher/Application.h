@@ -245,6 +245,7 @@ class Application : public QApplication {
     void on_windowClose();
     void shellClosed();
     void shellFailed(const QString& reason);
+    void windowsKeepFailing();
     void messageReceived(const QByteArray& message);
     void controllerFinished();
 

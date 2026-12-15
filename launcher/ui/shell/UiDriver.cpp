@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "UiDriver.h"
 
+#include "Application.h"
+#include "InstanceList.h"
+#include "minecraft/MinecraftInstance.h"
+
+#include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
@@ -296,6 +301,81 @@ QJsonArray origins(int top)
     for (qsizetype i = 0; i < std::min<qsizetype>(sorted.size(), top); i++)
         out.append(QJsonObject{ { "count", sorted[i].first }, { "where", sorted[i].second } });
     return out;
+}
+
+// What wakes the window's thread while a "wakes" step runs: timer events by who gets them,
+// queued calls and other events by kind, and the messages Windows sends.
+QString whoIs(const QObject* object)
+{
+    if (!object)
+        return QStringLiteral("?");
+    QString name = kindOf(object);
+    if (!object->objectName().isEmpty())
+        name += QLatin1Char('"') + object->objectName() + QLatin1Char('"');
+    if (const QQmlContext* context = qmlContext(object)) {
+        const QQmlData* data = QQmlData::get(object);
+        name += QLatin1Char(' ') + context->baseUrl().fileName() + (data && data->lineNumber ? QLatin1Char(':') + QString::number(data->lineNumber) : QString());
+    } else if (object->parent()) {
+        name += QStringLiteral(" in ") + kindOf(object->parent());
+    }
+    return name;
+}
+
+class WakeCounter : public QObject, public QAbstractNativeEventFilter {
+   public:
+    QHash<QString, int> timers;
+    QHash<int, int> events;
+    QHash<unsigned, int> messages;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (QThread::currentThread() != thread())
+            return false;
+        if (event->type() == QEvent::Timer)
+            timers[whoIs(watched)]++;
+        else
+            events[int(event->type())]++;
+        return false;
+    }
+    bool nativeEventFilter(const QByteArray& type, void* message, qintptr*) override
+    {
+#ifdef Q_OS_WIN
+        if (type == "windows_generic_MSG" || type == "windows_dispatcher_MSG")
+            messages[static_cast<MSG*>(message)->message]++;
+#else
+        Q_UNUSED(type)
+        Q_UNUSED(message)
+#endif
+        return false;
+    }
+};
+
+// QML timers and animations that are running anywhere under `root`.
+void running(QObject* root, QSet<QObject*>& seen, QJsonArray& out)
+{
+    if (!root || seen.contains(root))
+        return;
+    seen.insert(root);
+    const QMetaObject* meta = root->metaObject();
+    bool animation = false;
+    for (const QMetaObject* m = meta; m; m = m->superClass()) {
+        if (qstrcmp(m->className(), "QQuickAbstractAnimation") == 0 || qstrcmp(m->className(), "QQmlTimer") == 0) {
+            animation = true;
+            break;
+        }
+    }
+    if (animation && root->property("running").toBool()) {
+        QString what = whoIs(root);
+        if (root->property("repeat").isValid())
+            what += QStringLiteral(" every %1 ms").arg(root->property("interval").toInt());
+        out.append(what);
+    }
+    for (QObject* child : root->children())
+        running(child, seen, out);
+    if (auto* item = qobject_cast<QQuickItem*>(root)) {
+        for (QQuickItem* child : item->childItems())
+            running(child, seen, out);
+    }
 }
 
 // Every object under `root`, by its QObject children and by its child items, each once.
@@ -641,6 +721,12 @@ QJsonObject UiDriver::stats(const QJsonObject& step) const
         out["privateMB"] = std::round(static_cast<double>(memory.PrivateUsage) / 104857.6) / 10;
         out["peakWorkingMB"] = std::round(static_cast<double>(memory.PeakWorkingSetSize) / 104857.6) / 10;
     }
+    // Kernel handles, and the window manager and drawing objects that ran out once.
+    DWORD handles = 0;
+    if (GetProcessHandleCount(GetCurrentProcess(), &handles))
+        out["handles"] = static_cast<double>(handles);
+    out["userObjects"] = static_cast<double>(GetGuiResources(GetCurrentProcess(), GR_USEROBJECTS));
+    out["gdiObjects"] = static_cast<double>(GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS));
     // The threads, and with `threads` the busiest of them by name, to say who spends the processor at rest.
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
     if (snapshot != INVALID_HANDLE_VALUE) {
@@ -832,6 +918,9 @@ void UiDriver::next()
     const QJsonObject step = m_steps.at(m_index++).toObject();
     const QString what = step["do"].toString();
     const int settle = step["settle"].toInt(0);
+    // Any step that can close the window (a click on its close button, a key) can say so.
+    if (step.contains("natural"))
+        m_natural = step["natural"].toBool();
     auto proceed = [this, settle] { QTimer::singleShot(settle, m_window, [this] { next(); }); };
 
     if (what == "wait") {
@@ -883,11 +972,57 @@ void UiDriver::next()
         poll->start();
     } else if (what == "close") {
         // As the close button does it. A window that asks first stays, and the script goes on with the question up.
+        // With `natural` the launcher is left to end the process the way it does for a person, so a run can
+        // see whether it does. `how` "system" closes it the way Alt+F4 and the taskbar do, through Windows.
+#ifdef Q_OS_WIN
+        if (step["how"].toString() == QLatin1String("system")) {
+            PostMessageW(reinterpret_cast<HWND>(m_window->winId()), WM_CLOSE, 0, 0);
+            note(step, { { "posted", true } });
+            proceed();
+            return;
+        }
+#endif
         m_window->close();
         // A window that did close has ended the run, and nothing here is touched after that.
         if (g_finished)
             return;
         note(step, { { "closed", false } });
+        proceed();
+    } else if (what == "game") {
+        // An instance that reads as having its game up, as HomeFeed's test hook does it, so a run can
+        // see what the launcher costs beside a game without one being started.
+        InstanceList* list = APPLICATION->instances();
+        BaseInstance* instance = step.contains("id") ? list->getInstanceById(step["id"].toString()) : (list->count() > 0 ? list->at(0) : nullptr);
+        const bool on = step["on"].toBool(true);
+        if (instance) {
+            instance->setRunning(on);
+            instance->setMinecraftRunning(on);
+        }
+        note(step, { { "instance", instance ? instance->id() : QString() }, { "on", on } });
+        proceed();
+    } else if (what == "window") {
+        // As a person leaves it: minimized from the taskbar, put back, or out of focus behind
+        // another window (`state` inactive, which is what being covered changes for the window).
+        // Minimizing for real would leave a minimized tool window's bar on the desktop, so it is
+        // told what Windows tells it then: the new state, and that none of it can be seen.
+        const QString state = step["state"].toString();
+        if (state == QLatin1String("minimized")) {
+            QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
+            QWindowSystemInterface::handleWindowStateChanged(m_window, Qt::WindowMinimized);
+            QWindowSystemInterface::handleExposeEvent(m_window, QRegion());
+        } else if (state == QLatin1String("hidden")) {
+            m_window->hide();
+        } else if (state == QLatin1String("inactive")) {
+            QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
+        } else {
+            if (!m_window->isVisible())
+                m_window->show();
+            QWindowSystemInterface::handleWindowStateChanged(m_window, Qt::WindowNoState);
+            QWindowSystemInterface::handleExposeEvent(m_window, QRegion(QRect(QPoint(), m_window->size())));
+            QWindowSystemInterface::handleFocusWindowChanged(m_window, Qt::ActiveWindowFocusReason);
+        }
+        QCoreApplication::processEvents();
+        note(step, { { "visibility", static_cast<int>(m_window->visibility()) }, { "active", m_window->isActive() } });
         proceed();
     } else if (what == "resize") {
         m_window->resize(step["w"].toInt(1280), step["h"].toInt(800));
@@ -987,6 +1122,49 @@ void UiDriver::next()
         const Cost before = cost();
         QTimer::singleShot(ms, m_window, [this, step, ms, proceed, before] {
             note(step, { { "frames", m_frames.count() }, { "ms", ms }, { "spent", spentSince(before) } });
+            proceed();
+        });
+    } else if (what == "spin") {
+        // Says what Qt says when Windows will not make a window, as fast as the launcher once
+        // made it say it, so a run can see the launcher give up instead of going on.
+        for (int i = 0; i < step["times"].toInt(60); i++)
+            qWarning("Failed to create platform window for a scripted check");
+        note(step, { { "said", step["times"].toInt(60) } });
+        proceed();
+    } else if (what == "wakes") {
+        // Like idle, and says what woke the process meanwhile: a settled window should need nothing.
+        const int ms = step["ms"].toInt(10000);
+        auto* counter = new WakeCounter;
+        qApp->installEventFilter(counter);
+        qApp->installNativeEventFilter(counter);
+        m_frames.begin();
+        const Cost before = cost();
+        QTimer::singleShot(ms, m_window, [this, step, ms, proceed, before, counter] {
+            qApp->removeNativeEventFilter(counter);
+            qApp->removeEventFilter(counter);
+            const int frames = m_frames.count();
+            QJsonObject row{ { "frames", frames }, { "ms", ms }, { "spent", spentSince(before) } };
+            auto top = [](auto hash, auto name) {
+                QList<QPair<int, QString>> sorted;
+                for (auto it = hash.cbegin(); it != hash.cend(); ++it)
+                    sorted.append({ it.value(), name(it.key()) });
+                std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+                QJsonObject out;
+                for (qsizetype i = 0; i < std::min<qsizetype>(sorted.size(), 20); i++)
+                    out[sorted[i].second] = sorted[i].first;
+                return out;
+            };
+            row["timers"] = top(counter->timers, [](const QString& key) { return key; });
+            row["events"] = top(counter->events, [](int key) { return QString::number(key); });
+            row["messages"] = top(counter->messages, [](unsigned key) { return QStringLiteral("0x%1").arg(key, 4, 16, QLatin1Char('0')); });
+            QSet<QObject*> seen;
+            QJsonArray live;
+            running(m_window, seen, live);
+            if (QQmlEngine* engine = qmlEngine(m_window->contentItem()))
+                running(engine, seen, live);
+            row["running"] = live;
+            delete counter;
+            note(step, row);
             proceed();
         });
     } else if (what == "frames") {
@@ -1095,10 +1273,10 @@ void UiDriver::note(const QJsonObject& step, const QJsonObject& data)
 void UiDriver::windowClosed()
 {
     m_results.append(QJsonObject{ { "do", "closed" }, { "closed", true }, { "atMs", static_cast<double>(sinceProcessStart()) } });
-    finish();
+    finish(false, !m_natural);
 }
 
-void UiDriver::finish(bool timedOut)
+void UiDriver::finish(bool timedOut, bool leave)
 {
     if (g_finished.exchange(true))
         return;
@@ -1120,6 +1298,9 @@ void UiDriver::finish(bool timedOut)
     // keep a plain quit from returning, so a run that timed out leaves for good.
     if (timedOut)
         leaveAfter(2000, 2);
+    // The launcher ends itself, or the watchdog from guardWidgets does, and the caller sees which.
+    if (!leave)
+        return;
     // A turn later: this can be reached from inside the window's close, and leaving takes the
     // scene (and this driver) away at once.
     const int code = timedOut ? 2 : 0;

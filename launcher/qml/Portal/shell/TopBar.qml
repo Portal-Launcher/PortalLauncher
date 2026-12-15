@@ -277,6 +277,7 @@ Item {
 
                 required property var modelData
 
+                objectName: "chrome" + modelData.act.charAt(0).toUpperCase() + modelData.act.slice(1)
                 width: 46
                 height: bar.height
                 hoverEnabled: true
