@@ -33,7 +33,7 @@ $Out = [IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force $Out | Out-Null
 Remove-Item (Join-Path $Out 'results.json') -ErrorAction SilentlyContinue
 
-$qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64'
+$qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
 if (-not $Exe) { $Exe = Join-Path $repo 'build\Release\prismlauncher.exe' }

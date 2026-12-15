@@ -55,7 +55,7 @@ function Show-AndLeave {
     exit 0
 }
 
-$qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64'
+$qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
 

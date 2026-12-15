@@ -122,7 +122,7 @@ $qt = $null
 foreach ($candidate in @((Join-Path $Repo 'qt-dir.txt'))) {
     if (Test-Path $candidate) { $qt = (Get-Content $candidate -TotalCount 1).Trim() }
 }
-if (-not $qt) { $qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64' }
+if (-not $qt) { $qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64' }
 $env:PATH = "$qt\bin;" + $env:PATH
 $env:PORTAL_UI_SCRIPT = $scriptFile
 $env:PORTAL_UI_OUT = $out

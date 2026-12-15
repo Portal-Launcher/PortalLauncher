@@ -41,7 +41,7 @@ New-Item -ItemType Directory -Force $source | Out-Null
 $qt = $null
 $qtFile = Join-Path $Repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
-if (-not $qt) { $qt = 'C:\Users\tinsl\Qt\6.10.2\msvc2022_64' }
+if (-not $qt) { $qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64' }
 $env:PATH = "$qt\bin;" + $env:PATH
 if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $Repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 Remove-Item Env:\PORTAL_UI_FAIL -ErrorAction SilentlyContinue

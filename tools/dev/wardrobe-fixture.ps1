@@ -15,7 +15,7 @@
 # The pictures come from the UI lab's art folder; -Art points somewhere else.
 param(
     [Parameter(Mandatory = $true)][string]$Fixture,
-    [string]$Art = 'C:\Users\tinsl\OneDrive\Documents\PrisimUPDATE\ui-lab\art',
+    [string]$Art = (Join-Path $PSScriptRoot '..\..\..\ui-lab\art'),
     [int]$Extra = 0,
     [switch]$NoSkins,
     [switch]$NoCapes,

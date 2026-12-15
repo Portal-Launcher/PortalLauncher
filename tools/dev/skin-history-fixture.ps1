@@ -13,7 +13,7 @@
 #   -Empty     no history at all, the first-run state
 param(
     [Parameter(Mandatory = $true)][string]$Fixture,
-    [string]$Art = 'C:\Users\tinsl\OneDrive\Documents\PrisimUPDATE\ui-lab\art',
+    [string]$Art = (Join-Path $PSScriptRoot '..\..\..\ui-lab\art'),
     [int]$Count = 48,
     [switch]$Empty
 )
