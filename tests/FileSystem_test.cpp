@@ -744,6 +744,21 @@ class FileSystemTest : public QObject {
         QCOMPARE(FS::pathTruncate("C:\\bar\\foo.txt", 1), QDir::toNativeSeparators("C:\\bar"));
 #endif
     }
+
+    // The folder has to be called what the instance list is told, and Windows takes dots and
+    // spaces off the end of a folder name.
+    void test_dir_name_from_string()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QStringList dirs{ root.path() };
+        QCOMPARE(FS::DirNameFromString("Minimalist Mangrove SMP Season 3: Modded.", dirs), QString("Minimalist Mangrove SMP Season 3- Modded"));
+        QCOMPARE(FS::DirNameFromString("Feather | Lightweight Vanilla+ Modpack", dirs), QString("Feather - Lightweight Vanilla+ Modpack"));
+        QCOMPARE(FS::DirNameFromString("Pack . . ", dirs), QString("Pack"));
+        QCOMPARE(FS::DirNameFromString("...", dirs), QString("instance"));
+        QVERIFY(QDir(root.path()).mkdir("Pack"));
+        QCOMPARE(FS::DirNameFromString("Pack.", dirs), QString("Pack(1)"));
+    }
 };
 
 QTEST_GUILESS_MAIN(FileSystemTest)

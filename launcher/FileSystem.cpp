@@ -1048,6 +1048,12 @@ QString DirNameFromString(const QString& string, const QStringList& inDirs)
 {
     int num = 0;
     QString baseName = RemoveInvalidFilenameChars(string, '-');
+    // Windows drops dots and spaces from the end of a folder name, so the folder would not
+    // be called what the instance list was told ("Season 3: Modded." made "Season 3- Modded").
+    while (baseName.endsWith('.') || baseName.endsWith(' '))
+        baseName.chop(1);
+    if (baseName.isEmpty())
+        baseName = "instance";
     QString dirName;
     do {
         if (num == 0) {

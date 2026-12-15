@@ -71,6 +71,26 @@ QString downloadProblem(const QString& title, int status, const QString& raw)
     return tr("%1 could not be downloaded (error %2).").arg(title).arg(status);
 }
 
+QString freeInstanceName(const QString& wanted, const QStringList& taken)
+{
+    auto used = [&taken](const QString& name) { return taken.contains(name, Qt::CaseInsensitive); };
+    if (!used(wanted))
+        return wanted;
+    for (int n = 2;; n++) {
+        const QString next = QStringLiteral("%1 (%2)").arg(wanted).arg(n);
+        if (!used(next))
+            return next;
+    }
+}
+
+QString updatedInstanceName(const QString& name, const QString& oldVersion, const QString& newVersion)
+{
+    // QString::replace with an empty needle puts the new text between every letter.
+    if (oldVersion.isEmpty() || newVersion.isEmpty() || !name.contains(oldVersion))
+        return name;
+    return QString(name).replace(oldVersion, newVersion);
+}
+
 FilesTask::FilesTask(QList<InstallStep> steps, const QString& gameVersion, const QString& loader)
     : m_steps(std::move(steps)), m_gameVersion(gameVersion), m_loader(loader)
 {}

@@ -1486,6 +1486,8 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
                 qWarning() << "Failed to override" << path << "to" << destination;
                 return false;
             }
+            // Everything in it now has a name in the instance too, so the staged copy only takes room.
+            FS::deletePath(path);
         } else {
             if (!FS::move(path, destination)) {
                 qWarning() << "Failed to move" << path << "to" << destination;

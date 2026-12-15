@@ -12,6 +12,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
 #include "ShellCovers.h"
 #include "ShellListed.h"
 #include "ShellStore.h"
@@ -170,6 +172,9 @@ class Library : public ItemSource {
     // chooseAccount, java, signIn, signInAgain, running, stopGame) in its real words.
     Q_INVOKABLE void stageAsk(QObject* instance, const QString& what);
     QVariantMap playBlock() const;
+    // A pack being made into an instance brings files neither site checked: asks in the window
+    // (the same question Play uses) and waits for the answer. True when the person said to put them in.
+    bool askToTrustFiles(const QString& packName, const QStringList& files);
 
     // InstanceItem tells us when it starts or stops being busy.
     void activityChangedFor(InstanceItem* item);
@@ -293,6 +298,9 @@ class Library : public ItemSource {
     QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
     QHash<QString, QString> m_questions;
     QVariantMap m_playBlock;
+    // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.
+    QHash<QString, std::function<void(const QString&)>> m_answers;
+    int m_askSerial = 0;
 };
 
 }  // namespace Portal
