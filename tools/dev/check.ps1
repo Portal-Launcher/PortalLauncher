@@ -323,7 +323,7 @@ $closeArgs = @{ Fixture = $fixture; Out = $closeOut; ExitBudgetMs = $CloseBudget
 if ($FromSource) { $closeArgs.FromSource = $true }
 & (Join-Path $PSScriptRoot 'close-check.ps1') @closeArgs | Out-File (Join-Path $Out 'close.log') -Encoding utf8
 $closes = @()
-if (Test-Path (Join-Path $closeOut 'close.json')) { $closes = @(Get-Content (Join-Path $closeOut 'close.json') -Raw | ConvertFrom-Json) }
+if (Test-Path (Join-Path $closeOut 'close.json')) { $closes = @(Get-Content (Join-Path $closeOut 'close.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }) }
 if (-not $closes.Count) { Add-Row 'close' $false 'the close check wrote nothing (see close.log)' }
 foreach ($c in $closes) {
     $what = switch ($c.How) { 'button' { 'close (button)' } 'system' { 'close (Alt+F4)' } default { 'close (no window)' } }
