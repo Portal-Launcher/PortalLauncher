@@ -54,6 +54,9 @@ FocusScope {
     property bool eager: false
     property int builtCount: 0
     property int slotCount: 0
+    // Nothing near the view is left to build, so the builder waits for the view to move. Without
+    // this it looked for work 33 times a second for as long as Settings was open.
+    property bool buildIdle: false
     property double lastScrollAt: 0
     // Where the rail jump started, and how far along it is.
     property real jumpFrom: 0
@@ -282,9 +285,13 @@ FocusScope {
         }
         if (best)
             best.load = true
+        else
+            buildIdle = true
     }
 
     function cull() {
+        // Called whenever what is near the view can have changed: the builder looks again.
+        buildIdle = false
         const top = scroller.contentY
         const h = scroller.height
         for (const slot of panes) {
@@ -672,6 +679,7 @@ FocusScope {
             page.updateCurrent()
             page.cull()
         }
+        onHeightChanged: page.buildIdle = false
         onContentHeightChanged: {
             if (page.restoring >= 0)
                 contentY = Math.max(0, Math.min(page.restoring, contentHeight - height))
@@ -841,7 +849,7 @@ FocusScope {
             Timer {
                 interval: 30
                 repeat: true
-                running: page.slotCount === page.sections.length && page.builtCount < page.sections.length && page.visible
+                running: page.slotCount === page.sections.length && page.builtCount < page.sections.length && page.visible && !page.buildIdle
                 onTriggered: page.buildNext()
             }
         }
