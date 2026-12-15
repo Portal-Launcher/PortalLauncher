@@ -645,6 +645,8 @@ double Storage::storeProgress() const
 QVariantMap Storage::sharing() const
 {
     QVariantMap out{ { "known", false } };
+    if (m_keeper && !m_keeper->hasUsage())
+        m_keeper->wantUsage();
     if (!m_keeper || !m_keeper->hasUsage())
         return out;
     const auto& usage = m_keeper->usage();
@@ -713,6 +715,9 @@ void Storage::checkFiles()
 
 int Storage::alsoIn(const QString& filePath) const
 {
+    // Worked out the first time a row asks, not at every start.
+    if (m_keeper && !m_keeper->hasUsage())
+        m_keeper->wantUsage();
     return m_keeper ? m_keeper->alsoIn(filePath) : 0;
 }
 

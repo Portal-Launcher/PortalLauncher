@@ -66,6 +66,12 @@ int main(int argc, char* argv[])
 #endif
 
 #ifdef PORTAL_WEB_DESCRIPTIONS
+    // The browser only shows Discover's descriptions: text, pictures and the odd video, which it
+    // draws as well without a graphics card of its own. With one it opened a second device on the
+    // card, about 50 more threads and 40 MB the launcher kept for good after the first project
+    // page. Anyone who sets Chromium's flags themselves is left alone.
+    if (qEnvironmentVariableIsEmpty("QTWEBENGINE_CHROMIUM_FLAGS"))
+        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu");
     // PORTAL_NO_WEB_INIT leaves it out, for measuring what it costs at start.
     if (!qEnvironmentVariableIsSet("PORTAL_NO_WEB_INIT"))
         QtWebEngineQuick::initialize();

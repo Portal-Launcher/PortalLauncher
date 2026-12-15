@@ -67,6 +67,9 @@ struct StillSpec {
 // cape or wing texture the frame needs, null for none.
 void drawPhoto(const SkinFrame& frame, const LookPtr& look, const QImage& back, const QSize& pixels, std::function<void(const QImage&)> done);
 
+// Lets go of the pictures kept for reuse, as the launcher does beside a running game.
+void releaseStills();
+
 }  // namespace SkinKit
 
 // The part of this that QML calls: turns what a card knows into an image URL.

@@ -102,6 +102,23 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
             m_watcher->addPath(canonical);
         }
     }
+
+    // What an install that was stopped or cut off in an earlier run left in staging (a file can be
+    // held when the install is stopped, see dropStaging). Only folders from before this start, so an
+    // install already under way is never touched; late and off the window's thread, with the disk quiet.
+    const QDateTime started = QDateTime::currentDateTime();
+    const QStringList roots = m_instDirs;
+    QTimer::singleShot(45 * 1000, this, [roots, started] {
+        (void)QtConcurrent::run([roots, started] {
+            for (const QString& root : roots) {
+                const QDir staging(FS::PathCombine(root, ".tmp"));
+                for (const QFileInfo& left : staging.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
+                    if (left.birthTime().isValid() && left.birthTime() < started && FS::deletePath(left.absoluteFilePath()))
+                        qDebug() << "Cleared what a stopped install left in" << left.absoluteFilePath();
+                }
+            }
+        });
+    });
 }
 
 Qt::DropActions InstanceList::supportedDragActions() const
@@ -1269,6 +1286,16 @@ void InstanceList::on_GroupStateChanged(const QString& group, bool collapsed)
 
 namespace {
 
+// Drops a staging folder. A file in it that was just written can still be held for a moment (a
+// download closing, a virus scanner reading it), and a try then stops at that file and leaves
+// everything after it; it is tried again a few times, and what still stands is cleared at the next start.
+void dropStaging(const QString& path, int attempt = 0)
+{
+    if (path.isEmpty() || FS::deletePath(path) || !QFileInfo::exists(path) || attempt >= 6)
+        return;
+    QTimer::singleShot(250 << attempt, QCoreApplication::instance(), [path, attempt] { dropStaging(path, attempt + 1); });
+}
+
 class InstanceStaging : public Task {
     Q_OBJECT
     const unsigned m_minBackoff = 1;
@@ -1305,7 +1332,7 @@ class InstanceStaging : public Task {
         if (m_held) {
             // Held whole in staging (a scripted run): stopping it leaves nothing behind.
             m_held = false;
-            FS::deletePath(m_stagingPath);
+            dropStaging(m_stagingPath);
             emitAborted();
             return true;
         }
@@ -1314,6 +1341,14 @@ class InstanceStaging : public Task {
         }
 
         return m_child->abort();
+    }
+    // Stopped for good. An abort can mean "skip" to the step it reaches (the game's own files at
+    // the end of an install take it that way and the install goes on), so nothing is committed
+    // after this whatever the child does with it.
+    bool cancel()
+    {
+        m_cancelled = true;
+        return abort();
     }
     bool canAbort() const override { return m_held || (m_child && m_child->canAbort()); }
 
@@ -1336,6 +1371,11 @@ class InstanceStaging : public Task {
         // the list, so it can close the window on one being made. Nothing else ever sets this.
         static const bool s_hold =
             !qEnvironmentVariableIsEmpty("PORTAL_UI_SCRIPT") && qEnvironmentVariable("PORTAL_UI_HOLD") == QLatin1String("staging");
+        if (m_cancelled) {
+            dropStaging(m_stagingPath);
+            emitAborted();
+            return;
+        }
         if (s_hold && !m_held) {
             m_held = true;
             setStatus(tr("Held before it goes into the library"));
@@ -1383,14 +1423,14 @@ class InstanceStaging : public Task {
     void childFailed(const QString& reason)
     {
         m_backoffTimer.stop();
-        FS::deletePath(m_stagingPath);
+        dropStaging(m_stagingPath);
         emitFailed(reason);
     }
 
     void childAborted()
     {
         m_backoffTimer.stop();
-        FS::deletePath(m_stagingPath);
+        dropStaging(m_stagingPath);
         emitAborted();
     }
 
@@ -1406,12 +1446,20 @@ class InstanceStaging : public Task {
     std::unique_ptr<InstanceTask> m_child;
     QTimer m_backoffTimer;
     bool m_held = false;
+    bool m_cancelled = false;
 };
 }  // namespace
 
 Task* InstanceList::wrapInstanceTask(InstanceTask* task)
 {
     return new InstanceStaging(this, task, m_globalSettings);
+}
+
+bool InstanceList::cancelInstanceTask(Task* staged)
+{
+    if (auto* staging = qobject_cast<InstanceStaging*>(staged))
+        return staging->cancel();
+    return staged && staged->abort();
 }
 
 QString InstanceList::getStagedInstancePath(const QString& targetDir)

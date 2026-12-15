@@ -265,7 +265,8 @@ bool Window::load()
         m_driver->attach(m_window);
 #endif
 #ifdef Q_OS_WIN
-    if (m_app->customChrome() && !m_driver) {
+    // Scripted runs get the frame too: closing with it in place is what once looped for a minute.
+    if (m_app->customChrome()) {
         m_window->create();
         m_frame = new WindowFrame(m_window, this);
         connect(m_app, &App::frameTinted, m_frame, &WindowFrame::setBorderColor);

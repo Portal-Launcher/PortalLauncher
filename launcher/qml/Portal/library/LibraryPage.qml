@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQml.Models
 import Portal
 import Portal.Backend
@@ -1368,7 +1367,7 @@ Item {
         readonly property var first: page.dragKind === "cards" && page.dragged.length > 0 ? page.dragged[0] : null
         readonly property var target: page.dropGroup !== null ? Library.groups.find(g => g.name === page.dropGroup) : null
 
-        RectangularShadow {
+        SoftShadow {
             anchors.fill: parent
             z: -1
             offset.y: 8

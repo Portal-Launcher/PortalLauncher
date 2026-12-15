@@ -37,6 +37,7 @@
 #include "World.h"
 #include <QDebug>
 #include <QDir>
+#include <QLoggingCategory>
 #include <QString>
 
 #include <FileSystem.h>
@@ -54,6 +55,8 @@
 #include "FileSystem.h"
 #include "PSaveFile.h"
 #include "archive/ArchiveReader.h"
+
+Q_STATIC_LOGGING_CATEGORY(worldLogC, "launcher.world")
 
 using std::nullopt;
 using std::optional;
@@ -509,13 +512,9 @@ void World::loadFromLevelDat(QByteArray data)
     }
     m_randomSeed = randomSeed ? *randomSeed : 0;
 
-    qDebug() << "World Name:" << m_actualName;
-    qDebug() << "Last Played:" << m_lastPlayed.toString();
-    if (randomSeed) {
-        qDebug() << "Seed:" << *randomSeed;
-    }
-    qDebug() << "Size:" << m_size;
-    qDebug() << "GameType:" << m_gameType.toLogString();
+    // Every world of every instance is read at start (Home, the palette), so this is off unless asked for.
+    qCDebug(worldLogC) << "World" << m_actualName << "last played" << m_lastPlayed.toString() << "seed" << m_randomSeed << "size" << m_size
+                       << m_gameType.toLogString();
 }
 
 bool World::destroy()

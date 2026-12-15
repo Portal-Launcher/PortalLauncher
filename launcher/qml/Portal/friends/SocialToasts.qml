@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 import "Social.js" as Social
@@ -125,7 +124,7 @@ Item {
                     id: cardHover
                 }
 
-                RectangularShadow {
+                SoftShadow {
                     anchors.fill: panel
                     offset.y: 10
                     radius: panel.radius

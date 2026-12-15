@@ -9,6 +9,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -151,7 +152,13 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
     m_userAgent = APPLICATION ? APPLICATION->getUserAgent() : QStringLiteral("PortalLauncher");
 
     m_firstTimer.setSingleShot(true);
-    connect(&m_firstTimer, &QTimer::timeout, this, &StoreKeeper::shareNow);
+    connect(&m_firstTimer, &QTimer::timeout, this, [this] {
+        // Never passed before (or the record is gone): everything. Otherwise only what changed.
+        if (!m_hadRecord)
+            shareNow();
+        else
+            lookForChanges(true);
+    });
     m_queueTimer.setSingleShot(true);
     m_queueTimer.setInterval(kQueueQuietMs);
     connect(&m_queueTimer, &QTimer::timeout, this, &StoreKeeper::runPass);
@@ -165,11 +172,17 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
     m_hourly.setInterval(60 * 60 * 1000);
     connect(&m_hourly, &QTimer::timeout, this, &StoreKeeper::sweepSoon);
 
-    // Files copied into an instance by hand are noticed by looking every so often. A folder watch
-    // would hold each folder open, and Windows then cannot move the instance to the recycle bin in
-    // one piece: it copies it instead, and every shared file in it becomes a copy of its own.
-    m_lookTimer.setInterval(kLookEveryMs);
-    connect(&m_lookTimer, &QTimer::timeout, this, &StoreKeeper::lookForChanges);
+    // Files copied into an instance by hand are noticed when the launcher comes back to the front,
+    // which is when the person who copied them comes back to it. A folder watch would hold each
+    // folder open, and Windows then cannot move the instance to the recycle bin in one piece: it
+    // copies it instead, and every shared file in it becomes a copy of its own. Looking on a clock
+    // read every file name of every instance twice a minute, minimized and beside a game too.
+    if (auto* gui = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        connect(gui, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive && !m_firstTimer.isActive() && (!m_lookedAt.isValid() || m_lookedAt.elapsed() > kLookEveryMs))
+                lookForChanges();
+        });
+    }
     // The list loads row by row and says so as a model; a copy, an import or a delete says it in
     // either way. Many of those in a row are one change.
     m_libraryTimer.setSingleShot(true);
@@ -191,10 +204,20 @@ void StoreKeeper::libraryChanged()
     for (const auto& instance : instancesFor({}))
         now.insert(instance.id);
     // Anything new to the library (an import, a copy, one brought back from the bin) is looked at.
+    // Not while the list is still coming in at start: the first look after start covers those, and
+    // taking each in as it arrived went over every instance of the library again at every start.
+    // One that comes in later and was known at the last pass is compared with what it held then.
+    bool lookAgain = false;
     for (const QString& id : std::as_const(now)) {
-        if (!m_seen.contains(id))
+        if (m_seen.contains(id) || m_firstTimer.isActive())
+            continue;
+        if (m_prints.contains(id))
+            lookAgain = true;
+        else
             queue(id);
     }
+    if (lookAgain)
+        lookForChanges();
     // One that left may have taken the last name of a stored file with it.
     for (const QString& id : std::as_const(m_seen)) {
         if (!now.contains(id)) {
@@ -233,9 +256,41 @@ void StoreKeeper::start(int delayMs)
     // The first pass goes over all of these; only what comes after is new.
     for (const auto& instance : instancesFor({}))
         m_seen.insert(instance.id);
+    loadPrints();
     m_firstTimer.start(std::max(0, delayMs));
     m_hourly.start();
-    m_lookTimer.start();
+}
+
+void StoreKeeper::loadPrints()
+{
+    m_printsFile = QDir(ContentCache::folder()).filePath(QStringLiteral("keeper-prints.json"));
+    QFile file(m_printsFile);
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    const QJsonObject saved = QJsonDocument::fromJson(file.readAll()).object();
+    for (auto it = saved.constBegin(); it != saved.constEnd(); ++it) {
+        bool ok = false;
+        const quint64 print = it.value().toString().toULongLong(&ok);
+        if (ok)
+            m_prints.insert(it.key(), print);
+    }
+    m_hadRecord = !m_prints.isEmpty();
+}
+
+void StoreKeeper::savePrints() const
+{
+    if (m_printsFile.isEmpty())
+        return;
+    QJsonObject out;
+    for (auto it = m_prints.constBegin(); it != m_prints.constEnd(); ++it) {
+        if (!m_pending.contains(it.key()))
+            out.insert(it.key(), QString::number(it.value()));
+    }
+    QSaveFile file(m_printsFile);
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(QJsonDocument(out).toJson(QJsonDocument::Compact));
+        file.commit();
+    }
 }
 
 void StoreKeeper::followInstances()
@@ -281,27 +336,45 @@ void StoreKeeper::followInstances()
     ContentCache::setInstanceFolders(roots);
 }
 
-void StoreKeeper::lookForChanges()
+void StoreKeeper::lookForChanges(bool first)
 {
-    if (m_busy || m_looking)
+    if (m_busy || m_looking) {
+        // The start's look is not dropped, only put off.
+        if (first)
+            m_firstTimer.start(3000);
         return;
+    }
     m_looking = true;
+    m_lookedAt.start();
     const QList<StoreTakeIn::Instance> all = instancesFor({});
     const QPointer<StoreKeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, all] {
+    (void)QtConcurrent::run(&m_pool, [self, all, first] {
         QHash<QString, quint64> prints;
         for (const auto& instance : all)
             prints.insert(instance.id, fingerprint(instance.root));
         QMetaObject::invokeMethod(
             qApp,
-            [self, prints] {
+            [self, prints, first] {
                 if (!self)
                     return;
                 self->m_looking = false;
                 for (auto it = prints.constBegin(); it != prints.constEnd(); ++it) {
                     const auto was = self->m_prints.constFind(it.key());
-                    if (was != self->m_prints.constEnd() && was.value() != it.value())
+                    const bool known = was != self->m_prints.constEnd();
+                    if ((known && was.value() != it.value()) || (!known && first))
                         self->queue(it.key());
+                }
+                if (first) {
+                    // One that went while the launcher was closed may have taken the last name of a stored file.
+                    for (auto it = self->m_prints.constBegin(); it != self->m_prints.constEnd(); ++it) {
+                        if (!prints.contains(it.key())) {
+                            self->m_sweepPending = true;
+                            self->m_queueTimer.start();
+                            break;
+                        }
+                    }
+                    if (self->m_pending.isEmpty() && !self->m_sweepPending)
+                        self->setState(QStringLiteral("idle"), 1);
                 }
                 // What a pass leaves behind is what the next look compares with (finishPass).
                 for (auto it = prints.constBegin(); it != prints.constEnd(); ++it) {
@@ -318,6 +391,14 @@ void StoreKeeper::shareNow()
     m_firstTimer.stop();
     m_pendingAll = true;
     runPass();
+}
+
+void StoreKeeper::wantUsage()
+{
+    if (m_hasUsage || m_usagePending)
+        return;
+    m_usagePending = true;
+    m_queueTimer.start();
 }
 
 void StoreKeeper::queue(const QString& instanceId)
@@ -367,11 +448,14 @@ void StoreKeeper::runPass()
     const bool all = m_pendingAll;
     const QSet<QString> ids = all ? QSet<QString>() : m_pending;
     const bool sweepOnly = !all && ids.isEmpty();
-    if (sweepOnly && !m_sweepPending)
+    if (sweepOnly && !m_sweepPending && !m_usagePending)
         return;
+    // Only who uses what was asked for: nothing is taken in or let go.
+    const bool sweeps = !sweepOnly || m_sweepPending;
     m_pendingAll = false;
     m_pending.clear();
     m_sweepPending = false;
+    m_usagePending = false;
     m_busy = true;
 
     const QList<StoreTakeIn::Instance> allInstances = instancesFor({});
@@ -382,7 +466,7 @@ void StoreKeeper::runPass()
     const auto stop = m_stop;
     const auto running = m_running;
     const QPointer<StoreKeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, stop, running, work, allInstances] {
+    (void)QtConcurrent::run(&m_pool, [self, stop, running, work, allInstances, sweeps] {
         StoreTakeIn::Options options;
         options.stop = stop.get();
         options.running = [running](const QString& id) {
@@ -422,16 +506,21 @@ void StoreKeeper::runPass()
         }
         StoreTakeIn::Usage usage;
         if (!stop->load()) {
-            const StoreTakeIn::Sweep swept = StoreTakeIn::sweep(stop.get());
-            if (swept.removed > 0)
-                qDebug() << "Shared store: let go of" << swept.removed << "files nothing uses," << swept.bytes << "bytes";
+            if (sweeps) {
+                const StoreTakeIn::Sweep swept = StoreTakeIn::sweep(stop.get());
+                if (swept.removed > 0)
+                    qDebug() << "Shared store: let go of" << swept.removed << "files nothing uses," << swept.bytes << "bytes";
+            }
             usage = StoreTakeIn::usage(allInstances, stop.get());
         }
         // How the folders look now that the pass is through them: a later look compares with this,
-        // so the pass's own replacements are not taken for files that arrived.
+        // so the pass's own replacements are not taken for files that arrived. One a game kept
+        // the pass out of is left unmarked, so it is taken in later even after a restart.
         QHash<QString, quint64> passed;
-        for (const auto& instance : work)
-            passed.insert(instance.id, fingerprint(instance.root));
+        for (const auto& instance : work) {
+            if (!report.running.contains(instance.id))
+                passed.insert(instance.id, fingerprint(instance.root));
+        }
         QMetaObject::invokeMethod(
             qApp,
             [self, report, usage, passed] {
@@ -447,6 +536,8 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
     m_busy = false;
     for (auto it = prints.constBegin(); it != prints.constEnd(); ++it)
         m_prints.insert(it.key(), it.value());
+    if (!prints.isEmpty() && !report.stopped)
+        savePrints();
     if (!prints.isEmpty()) {
         m_report = report;
         m_reported = true;

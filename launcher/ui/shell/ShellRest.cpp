@@ -3,6 +3,9 @@
 
 #include <QPixmapCache>
 #include <QQmlEngine>
+#include <QQuickWindow>
+
+#include "skin/SkinStills.h"
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -26,7 +29,11 @@ void App::rest()
             // The compiled pages nothing uses any more.
             engine->trimComponentCache();
         }
+        // Glyph caches and the graphics resources nothing on screen uses; made again when drawn.
+        if (auto* quick = qobject_cast<QQuickWindow*>(m_window))
+            quick->releaseResources();
     }
+    SkinKit::releaseStills();
     QPixmapCache::clear();
 #ifdef Q_OS_WIN
     _heapmin();

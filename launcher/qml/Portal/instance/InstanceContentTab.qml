@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
@@ -1488,7 +1487,7 @@ FocusScope {
             NumberAnimation { duration: Theme.fast }
         }
 
-        RectangularShadow {
+        SoftShadow {
             anchors.fill: bulkPanel
             offset.y: 12
             radius: bulkPanel.radius

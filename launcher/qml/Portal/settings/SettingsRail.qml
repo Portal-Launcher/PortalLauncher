@@ -78,7 +78,9 @@ Item {
             model: rail.sections
 
             T.AbstractButton {
-                id: item
+                // Not "item": inside the Loader below that name is the Loader's own, still null
+                // while the tip is being made, and the tip read its place from nothing.
+                id: entry
 
                 required property var modelData
                 required property int index
@@ -104,14 +106,14 @@ Item {
                 Accessible.description: isBest ? qsTr("Best match") : ""
 
                 // Up and Down walk the list, Enter picks, like Space does.
-                Keys.onReturnPressed: item.click()
-                Keys.onEnterPressed: item.click()
+                Keys.onReturnPressed: entry.click()
+                Keys.onEnterPressed: entry.click()
                 // Up and Down stay in the list. Up from the first section goes back to the search
                 // field above it; Down from the last one stays put.
                 Keys.onDownPressed: rail.focusAt(index + 1, 1)
                 Keys.onUpPressed: {
                     if (!rail.focusAt(index - 1, -1))
-                        item.nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+                        entry.nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                 }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Home) {
@@ -128,27 +130,27 @@ Item {
                     anchors.topMargin: 1
                     anchors.bottomMargin: 1
                     radius: Theme.radius
-                    color: item.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18)
-                         : item.down ? Theme.hover : item.hovered ? Theme.raised : "transparent"
+                    color: entry.selected ? Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18)
+                         : entry.down ? Theme.hover : entry.hovered ? Theme.raised : "transparent"
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.fast }
                     }
 
                     FocusRing {
-                        visible: item.visualFocus
+                        visible: entry.visualFocus
                     }
                 }
 
                 contentItem: Item {
-                    opacity: item.reachable ? 1 : 0.38
+                    opacity: entry.reachable ? 1 : 0.38
 
                     Icon {
                         x: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        name: item.modelData.icon
+                        name: entry.modelData.icon
                         size: 15
-                        color: item.selected ? Theme.accentText : item.hovered ? Theme.text : Theme.textDim
+                        color: entry.selected ? Theme.accentText : entry.hovered ? Theme.text : Theme.textDim
 
                         Behavior on color {
                             ColorAnimation { duration: Theme.fast }
@@ -156,12 +158,12 @@ Item {
                     }
                     Label {
                         x: 35
-                        width: parent.width - x - (SettingsUi.filtering ? (item.shownCount > 0 ? 34 : 12) : (item.changedCount > 0 ? 34 : 12))
+                        width: parent.width - x - (SettingsUi.filtering ? (entry.shownCount > 0 ? 34 : 12) : (entry.changedCount > 0 ? 34 : 12))
                         anchors.verticalCenter: parent.verticalCenter
-                        text: item.modelData.title
+                        text: entry.modelData.title
                         role: "strong"
-                        font.weight: item.selected ? Font.DemiBold : Font.Medium
-                        color: item.selected || item.hovered ? Theme.text : Theme.textMuted
+                        font.weight: entry.selected ? Font.DemiBold : Font.Medium
+                        color: entry.selected || entry.hovered ? Theme.text : Theme.textMuted
 
                         Behavior on color {
                             ColorAnimation { duration: Theme.fast }
@@ -169,18 +171,18 @@ Item {
                     }
                     // How many rows the search found here; the section with the best answer says so.
                     Label {
-                        visible: SettingsUi.filtering && item.shownCount > 0
+                        visible: SettingsUi.filtering && entry.shownCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        text: item.isBest ? qsTr("Best") : item.shownCount
+                        text: entry.isBest ? qsTr("Best") : entry.shownCount
                         role: "small"
                         tabular: true
-                        font.weight: item.isBest ? Font.DemiBold : Font.Normal
-                        color: item.isBest ? Theme.accentText : Theme.textDim
+                        font.weight: entry.isBest ? Font.DemiBold : Font.Normal
+                        color: entry.isBest ? Theme.accentText : Theme.textDim
                     }
                     Rectangle {
-                        visible: !SettingsUi.filtering && item.changedCount > 0
+                        visible: !SettingsUi.filtering && entry.changedCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -193,12 +195,12 @@ Item {
 
                 // Only built for a row that has something to say, once it is hovered.
                 Loader {
-                    active: item.changedCount > 0 && item.hovered
+                    active: entry.changedCount > 0 && entry.hovered
                     sourceComponent: Tip {
-                        text: item.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(item.changedCount)
-                        shown: item.hovered && item.changedCount > 0 && !SettingsUi.filtering
-                        x: item.width + 6
-                        y: Math.round((item.height - height) / 2)
+                        text: entry.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(entry.changedCount)
+                        shown: entry.hovered && entry.changedCount > 0 && !SettingsUi.filtering
+                        x: entry.width + 6
+                        y: Math.round((entry.height - height) / 2)
                     }
                 }
             }

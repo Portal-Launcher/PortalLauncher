@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 
@@ -18,7 +17,7 @@ Item {
     Accessible.role: Accessible.AlertMessage
     Accessible.name: words.text
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: panel
         offset.y: 10
         radius: panel.radius

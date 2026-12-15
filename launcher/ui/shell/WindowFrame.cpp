@@ -2,6 +2,7 @@
 #include "WindowFrame.h"
 
 #include <QGuiApplication>
+#include <QPlatformSurfaceEvent>
 #include <QWindow>
 
 #ifdef Q_OS_WIN
@@ -68,10 +69,10 @@ WindowFrame::WindowFrame(QWindow* window, QObject* parent) : QObject(parent), m_
 {
 #ifdef Q_OS_WIN
     qApp->installNativeEventFilter(this);
+    window->installEventFilter(this);
     m_active = true;
-    // The frame is recalculated the next time Windows asks, so ask now.
-    const HWND hwnd = reinterpret_cast<HWND>(window->winId());
-    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    if (window->handle())
+        adopt();
 #endif
 }
 
@@ -82,34 +83,64 @@ WindowFrame::~WindowFrame()
 #endif
 }
 
-void WindowFrame::setBorderColor(const QColor& color, bool dark)
+bool WindowFrame::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_window && event->type() == QEvent::PlatformSurface) {
+        const auto type = static_cast<QPlatformSurfaceEvent*>(event)->surfaceEventType();
+        if (type == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed)
+            m_hwnd = nullptr;
+        else if (type == QPlatformSurfaceEvent::SurfaceCreated)
+            adopt();
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void WindowFrame::adopt()
 {
 #ifdef Q_OS_WIN
-    if (!m_window)
+    // Only ever called with the system window there, so winId() has nothing to make.
+    if (!m_window || !m_window->handle())
         return;
     const HWND hwnd = reinterpret_cast<HWND>(m_window->winId());
-    const BOOL useDark = dark ? TRUE : FALSE;
+    m_hwnd = hwnd;
+    // The frame is recalculated the next time Windows asks, so ask now.
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    paintBorder();
+#endif
+}
+
+void WindowFrame::setBorderColor(const QColor& color, bool dark)
+{
+    m_border = color;
+    m_dark = dark;
+    m_hasBorder = true;
+    paintBorder();
+}
+
+void WindowFrame::paintBorder()
+{
+#ifdef Q_OS_WIN
+    if (!m_hwnd || !m_hasBorder)
+        return;
+    const HWND hwnd = static_cast<HWND>(m_hwnd);
+    const BOOL useDark = m_dark ? TRUE : FALSE;
     DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &useDark, sizeof(useDark));
     // Windows 11 only; older builds ignore attributes they do not know.
-    const COLORREF ref = RGB(color.red(), color.green(), color.blue());
+    const COLORREF ref = RGB(m_border.red(), m_border.green(), m_border.blue());
     DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &ref, sizeof(ref));
     DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &ref, sizeof(ref));
-#else
-    Q_UNUSED(color)
-    Q_UNUSED(dark)
 #endif
 }
 
 bool WindowFrame::nativeEventFilter(const QByteArray& eventType, void* message, qintptr* result)
 {
 #ifdef Q_OS_WIN
-    if (!m_window || eventType != "windows_generic_MSG")
+    if (!m_hwnd || eventType != "windows_generic_MSG")
         return false;
     const MSG* msg = static_cast<MSG*>(message);
-    const HWND hwnd = reinterpret_cast<HWND>(m_window->winId());
+    const HWND hwnd = static_cast<HWND>(m_hwnd);
     if (msg->hwnd != hwnd)
         return false;
-
     switch (msg->message) {
         case WM_NCCALCSIZE: {
             if (!msg->wParam)

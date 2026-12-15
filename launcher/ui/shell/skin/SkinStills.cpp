@@ -356,6 +356,14 @@ class Hub : public QObject {
             answer(ticket, image, image.isNull() ? QStringLiteral("The picture could not be drawn") : QString());
     }
 
+    // Any thread: lets go of the pictures and skins kept for reuse. They are drawn again when asked.
+    void release()
+    {
+        std::lock_guard<std::mutex> lock(m_lock);
+        m_done.clear();
+        m_files.clear();
+    }
+
     // Any thread: asks the GUI thread to give the render thread a frame to work in.
     void wake()
     {
@@ -366,7 +374,9 @@ class Hub : public QObject {
     }
 
    private:
-    Hub() : m_done(48 * 1024 * 1024), m_files(64) {}
+    // A wardrobe page of outfits is a few megabytes of pictures; more than that was memory the
+    // process kept for good, since what it once holds is not given back to the system.
+    Hub() : m_done(16 * 1024 * 1024), m_files(64) {}
 
     QImage decoded(const QString& path, bool cape)
     {
@@ -653,6 +663,11 @@ void drawPhoto(const SkinFrame& frame, const LookPtr& look, const QImage& back, 
     job->frame = frame;
     job->done = std::move(done);
     Hub::instance().submit(job);
+}
+
+void releaseStills()
+{
+    Hub::instance().release();
 }
 
 }  // namespace SkinKit

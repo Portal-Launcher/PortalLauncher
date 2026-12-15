@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 import Portal.Skin
@@ -82,7 +81,7 @@ Item {
         }
     }
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: body
         offset.y: 12
         radius: body.radius

@@ -58,7 +58,6 @@ Item {
 
     function show(name, args) {
         ask(name)
-        warmer.note(name)
         if (name !== page)
             pages.askedAt = Date.now()
         pageArgs = args || {}
@@ -854,22 +853,15 @@ Item {
         }
 
         // Discover and the Wardrobe cost the most to build out of sight: Discover asks the network
-        // for its front and fades its pictures in, the Wardrobe sets up its figure (about 50 MB, and
-        // hundreds of frames drawn for nobody). Plenty of people never open them, so they are built
-        // ahead only once they have been opened on some earlier start; until then the first click
-        // builds them behind the skeleton, as any page that is not ready yet.
-        readonly property var learned: ["discover", "wardrobe"]
-        // Kept as one string: a script array handed to the store arrived there empty.
-        property var opened: String(Library.pref("openedPages", "") || "").split(",").filter(n => n.length > 0)
+        // for its front and fades its pictures in, the Wardrobe sets up its figure. About 50 MB each,
+        // and memory a page once took is not given back when it goes. They were built ahead for anyone
+        // who had opened them once, which came to every start for most people; built on the first
+        // click instead, behind the skeleton, Discover stands there in about 20 ms and the Wardrobe in
+        // about a quarter of a second.
+        readonly property var heavy: ["discover", "wardrobe"]
 
         function worth(name) {
-            return learned.indexOf(name) < 0 || opened.indexOf(name) >= 0
-        }
-        function note(name) {
-            if (learned.indexOf(name) < 0 || opened.indexOf(name) >= 0)
-                return
-            opened = opened.concat([name])
-            Library.setPref("openedPages", opened.join(","))
+            return heavy.indexOf(name) < 0
         }
     }
 
@@ -1264,6 +1256,15 @@ Item {
         case "warm": warmPages = c.on; break
         case "rest": App.rest(); break
         case "built": return JSON.stringify(visited)
+        // Lets a page that is built go again (not the open one), to see what that gives back.
+        case "forget": {
+            if (c.page === page || visited[c.page] !== true)
+                break
+            const next = Object.assign({}, visited)
+            delete next[c.page]
+            visited = next
+            break
+        }
         // Builds a page out of sight the way the warm-up does, to see what each one costs.
         case "ask": ask(c.page); break
         case "prop": {

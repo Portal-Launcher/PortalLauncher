@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
@@ -28,7 +27,7 @@ T.Popup {
     exit: PopupExit {}
 
     background: Item {
-        RectangularShadow {
+        SoftShadow {
             anchors.fill: panel
             offset.y: 12
             radius: panel.radius

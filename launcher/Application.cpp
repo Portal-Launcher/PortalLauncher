@@ -264,6 +264,19 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
         qSetMessagePattern(g_defaultLogFormat);
     }
 
+    // Qt says this each time something asks for a window Windows will not make. See windowsKeepFailing.
+    if (type == QtWarningMsg && msg.startsWith(QLatin1String("Failed to create platform window"))) {
+        static qint64 since = 0;
+        static int failures = 0;
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (now - since > 5000) {
+            since = now;
+            failures = 0;
+        }
+        if (++failures == 40)
+            QMetaObject::invokeMethod(APPLICATION, "windowsKeepFailing", Qt::QueuedConnection);
+    }
+
     QString out = qFormatLogMessage(type, context, msg);
     if (APPLICATION->logModel) {
         APPLICATION->logModel->append(MessageLevel::fromQtMsgType(type), out);
@@ -2045,6 +2058,33 @@ void Application::shellClosed()
                 exit(0);
         },
         Qt::QueuedConnection);
+}
+
+// Something kept asking for a window that Windows would not make. The launcher once did that
+// for every message it got after its window closed, about 500 times a second, and each try
+// leaked window manager objects until Windows refused the process any more, a minute later.
+// Whatever the cause, it stops here: the new window goes for good, and the launcher leaves,
+// or stays without a window until the game it started is over.
+void Application::windowsKeepFailing()
+{
+    static bool done = false;
+    if (done)
+        return;
+    done = true;
+    qCritical() << "Windows keeps refusing to make a window; the launcher's window is closed for good.";
+    if (m_shell) {
+        m_openWindows--;
+        m_closingShell = m_shell;
+        m_shell = nullptr;
+    }
+    m_shellUnavailable = true;
+    if (m_closingShell) {
+        Portal::Window* shell = m_closingShell;
+        m_closingShell = nullptr;
+        shell->deleteLater();
+    }
+    if (m_runningInstances == 0)
+        exit(1);
 }
 
 // The scene loaded but cannot draw. Whatever was learned stays, the new window is

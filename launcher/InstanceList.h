@@ -154,6 +154,9 @@ class InstanceList : public QAbstractListModel {
 
     // Wrap an instance creation task in some more task machinery and make it ready to be used
     Task* wrapInstanceTask(InstanceTask* task);
+    // Stops a task made by wrapInstanceTask for good: nothing of it reaches the library, even
+    // from a step that takes a plain abort as "skip this" (the game's files after an install).
+    bool cancelInstanceTask(Task* staged);
 
     /**
      * Create a new empty staging area for instance creation and @return a path/key top commit it later.

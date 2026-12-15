@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Templates as T
 import Portal
 
@@ -42,7 +41,7 @@ T.Menu {
     }
 
     background: Item {
-        RectangularShadow {
+        SoftShadow {
             anchors.fill: panel
             offset.y: 10
             radius: panel.radius
