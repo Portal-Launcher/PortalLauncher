@@ -54,8 +54,13 @@ jobs:
           # Four downloads, one per platform, plus the plain zip the in-app
           # updater installs from. Everything else the build makes (portable
           # variants, source tarball, zsync) stays a CI artifact.
-          mv PortalLauncher-*.AppImage/PortalLauncher-*-x86_64.AppImage PortalLauncher-Linux-x86_64.AppImage
-          mv PortalLauncher-macOS*/PortalLauncher.dmg PortalLauncher-macOS-${{ env.VERSION }}.dmg
+          # A platform the build left out this time is simply not in the release.
+          for f in PortalLauncher-*.AppImage/PortalLauncher-*-x86_64.AppImage; do
+            if [ -e "$f" ]; then mv "$f" PortalLauncher-Linux-x86_64.AppImage; fi
+          done
+          for f in PortalLauncher-macOS*/PortalLauncher.dmg; do
+            if [ -e "$f" ]; then mv "$f" PortalLauncher-macOS-${{ env.VERSION }}.dmg; fi
+          done
 
           # Naming rules the in-app updater depends on (validReleaseArtifacts in
           # PrismUpdater.cpp): the zip is only offered as an update when its
@@ -76,10 +81,20 @@ jobs:
         run: python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/check-update-archives.py
 
       - name: Compute checksums
+        id: checksums
         run: |
-          sha256sum PortalLauncher-Setup-${{ env.VERSION }}.exe PortalLauncher-Windows-MSVC-${{ env.VERSION }}.zip \
-            PortalLauncher-macOS-${{ env.VERSION }}.dmg PortalLauncher-Linux-x86_64.AppImage > checksums.txt
+          # Windows is the one platform a release cannot go without
+          downloads=("PortalLauncher-Setup-$VERSION.exe" "PortalLauncher-Windows-MSVC-$VERSION.zip")
+          for f in "PortalLauncher-macOS-$VERSION.dmg" PortalLauncher-Linux-x86_64.AppImage; do
+            if [ -e "$f" ]; then downloads+=("$f"); fi
+          done
+          sha256sum "${downloads[@]}" > checksums.txt
           cat checksums.txt
+          {
+            echo "files<<EOF"
+            printf '%s\n' "${downloads[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
@@ -108,8 +123,4 @@ jobs:
           draft: true
           prerelease: false
           fail_on_unmatched_files: true
-          files: |
-            PortalLauncher-Setup-${{ env.VERSION }}.exe
-            PortalLauncher-Windows-MSVC-${{ env.VERSION }}.zip
-            PortalLauncher-macOS-${{ env.VERSION }}.dmg
-            PortalLauncher-Linux-x86_64.AppImage
+          files: ${{ steps.checksums.outputs.files }}

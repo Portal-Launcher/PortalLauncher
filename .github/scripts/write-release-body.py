@@ -16,7 +16,7 @@ Usage: write-release-body.py <version> <owner/repo> <checksums-file>
 
 import sys
 
-TEMPLATE = """<!--
+HEAD = """<!--
   Release notes go above this comment, in this order:
     1. one paragraph: what this release is
     2. ## What's new
@@ -26,29 +26,46 @@ TEMPLATE = """<!--
 ## Download and install
 
 Pick the one for your computer. You only ever need one file.
+"""
 
+WINDOWS = """
 ### Windows
 
 Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". Any Prism Launcher instances and accounts you already have are picked up automatically.
 
 The [PortalLauncher-Windows-MSVC-{version}.zip]({base}/PortalLauncher-Windows-MSVC-{version}.zip) is what the launcher's built-in updater downloads. You do not need it unless you want to unpack the launcher somewhere yourself.
+"""
 
+MACOS = """
 ### macOS
 
-Download **[PortalLauncher-macOS-{version}.dmg]({base}/PortalLauncher-macOS-{version}.dmg)**, open it and drag Portal Launcher into Applications. It runs on Apple silicon and Intel Macs, macOS 12 or newer. The first time you open it macOS will say it cannot check the app for malware: close that message, open System Settings, go to Privacy & Security, scroll down and click "Open Anyway" next to Portal Launcher. On macOS 14 and older, right click the app and choose Open instead. You only have to do this once.
+Download **[PortalLauncher-macOS-{version}.dmg]({base}/PortalLauncher-macOS-{version}.dmg)**, open it and drag Portal Launcher into Applications. It runs on Apple silicon and Intel Macs, macOS 13 or newer. The first time you open it macOS will say it cannot check the app for malware: close that message, open System Settings, go to Privacy & Security, scroll down and click "Open Anyway" next to Portal Launcher. On macOS 14 and older, right click the app and choose Open instead. You only have to do this once.
+"""
 
+LINUX = """
 ### Linux
 
 Download **[PortalLauncher-Linux-x86_64.AppImage]({base}/PortalLauncher-Linux-x86_64.AppImage)**, mark it executable (`chmod +x PortalLauncher-Linux-x86_64.AppImage`) and run it.
+"""
 
+# For a release that went out without one of them.
+NOT_YET = """
+### {names}
+
+Not in this release yet, a later one brings {them} back. Until then the newest build for {names} is further down the [releases page]({releases}).
+"""
+
+UPDATES = """
 ## Checking for updates
 
-Windows installs update themselves: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over. On macOS and Linux, download the new file from the newest release when one comes out; your settings and instances stay where they are.
+Windows installs update themselves: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{others}
 
 <!--
 {checksums}
 -->
 """
+
+OTHERS = " On macOS and Linux, download the new file from the newest release when one comes out; your settings and instances stay where they are."
 
 
 def main() -> int:
@@ -66,7 +83,21 @@ def main() -> int:
     if not lines:
         print("::error::No checksums to embed in the release body", file=sys.stderr)
         return 1
-    sys.stdout.write(TEMPLATE.format(version=version, base=base, checksums="\n".join(lines)))
+    files = " ".join(lines)
+    mac = ".dmg" in files
+    linux = ".AppImage" in files
+    out = HEAD + WINDOWS
+    if mac:
+        out += MACOS
+    if linux:
+        out += LINUX
+    missing = [name for name, there in (("macOS", mac), ("Linux", linux)) if not there]
+    if missing:
+        out += NOT_YET.replace("{names}", " and ".join(missing)).replace("{them}", "them" if len(missing) > 1 else "it")
+    out += UPDATES.replace("{others}", OTHERS if mac or linux else "")
+    out = out.replace("{releases}", f"https://github.com/{repo}/releases")
+    out = out.replace("{version}", version).replace("{base}", base).replace("{checksums}", "\n".join(lines))
+    sys.stdout.write(out)
     return 0
 
 
