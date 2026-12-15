@@ -110,6 +110,11 @@ struct ProcessState {
     bool throttlingOptedOut = false;
     /** The process controls throttling itself (either way) instead of leaving it to the system. */
     bool throttlingControlled = false;
+    /**
+     * Windows told us the two above. Only build 22000 and later (Windows 11, Server 2025) answer;
+     * Windows 10 and Server 2019 and 2022 take the setting but refuse to report it.
+     */
+    bool throttlingReadable = false;
     /** Empty means no preference, the whole machine. */
     QList<quint32> cpuSets;
 };

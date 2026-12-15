@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "RuntimeTestSupport.h"
 
+#include <QOperatingSystemVersion>
 #include <QProcess>
 
 #include <algorithm>
@@ -314,28 +315,53 @@ class ProcessTuningTest : public QObject {
         only.coreSets = false;
         TuningUndo undo;
         const TuningReport report = ProcessTuning::apply(child.pid(), only, &undo);
-        // every supported Windows (10 version 1709 and later) has the control; a skip here once hid a bug
+        // Every supported Windows (10 version 1709 and later, Server 2019 and later) takes the
+        // opt out. A skip here once hid a bug, and a refused read once skipped the write.
         QVERIFY2(report.steps.first().outcome != TuningOutcome::NotApplicable, qPrintable(report.summary()));
         QVERIFY2(report.ok(), qPrintable(report.summary()));
         QCOMPARE(report.steps.first().outcome, TuningOutcome::Applied);
-        const ProcessState tuned = ProcessTuning::read(child.pid());
-        QVERIFY(tuned.throttlingControlled);
-        QVERIFY(tuned.throttlingOptedOut);
         QVERIFY(undo.throttlingChanged);
+
+        // Reading it back is documented from build 22000 (Windows 11, Server 2025). Windows 10 and
+        // Server 2019 and 2022 refuse the read, and then the undo can only hand it back to Windows.
+        const int build = QOperatingSystemVersion::current().microVersion();
+        const ProcessState tuned = ProcessTuning::read(child.pid());
+        QVERIFY(tuned.valid);
+        if (build >= 22000)
+            QVERIFY2(tuned.throttlingReadable, qPrintable(QStringLiteral("build %1 should report the setting").arg(build)));
+        qInfo().noquote() << QStringLiteral("Windows build %1: the setting %2 be read back")
+                                 .arg(build)
+                                 .arg(tuned.throttlingReadable ? QStringLiteral("can") : QStringLiteral("cannot"));
+        if (tuned.throttlingReadable) {
+            QVERIFY(tuned.throttlingControlled);
+            QVERIFY(tuned.throttlingOptedOut);
+        } else {
+            QVERIFY(!tuned.throttlingControlled);
+            QVERIFY(!tuned.throttlingOptedOut);
+            QCOMPARE(undo.previousControlMask, 0u);
+            QCOMPARE(undo.previousStateMask, 0u);
+            QVERIFY(report.steps.first().detail.contains(QLatin1String("hands the choice back to Windows")));
+        }
 
         QVERIFY2(ProcessTuning::revert(undo).ok(), "revert failed");
         const ProcessState back = ProcessTuning::read(child.pid());
         QVERIFY(!back.throttlingOptedOut);
         QVERIFY(!back.throttlingControlled);
 
-        // already opted out is recognised
         TuningUndo again;
         QVERIFY(ProcessTuning::apply(child.pid(), only, &again).ok());
         TuningUndo third;
-        QCOMPARE(ProcessTuning::apply(child.pid(), only, &third).steps.first().outcome, TuningOutcome::AlreadySet);
-        QVERIFY(!third.throttlingChanged);
+        const TuningReport repeat = ProcessTuning::apply(child.pid(), only, &third);
+        QVERIFY2(repeat.ok(), qPrintable(repeat.summary()));
+        if (tuned.throttlingReadable) {
+            // already opted out is recognised
+            QCOMPARE(repeat.steps.first().outcome, TuningOutcome::AlreadySet);
+            QVERIFY(!third.throttlingChanged);
+        } else {
+            // nothing to recognise it by, and saying it again is harmless
+            QCOMPARE(repeat.steps.first().outcome, TuningOutcome::Applied);
+        }
     }
-
     void aSoftCorePreferenceIsSetAndRemoved()
     {
         SystemCpuTopology system;

@@ -320,6 +320,7 @@ ProcessState ProcessTuning::read(qint64 pid)
     state.priority = levelFromClass(GetPriorityClass(process.handle()));
     PROCESS_POWER_THROTTLING_STATE throttle;
     if (readThrottling(process.handle(), &throttle)) {
+        state.throttlingReadable = true;
         state.throttlingControlled = (throttle.ControlMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) != 0;
         state.throttlingOptedOut = state.throttlingControlled && (throttle.StateMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) == 0;
     }
@@ -398,12 +399,17 @@ TuningReport ProcessTuning::apply(qint64 pid, const TuningOptions& options, Tuni
     }
 
     if (options.powerThrottling) {
+        // Windows 10 1709 and later take the opt out, but only build 22000 and later will say what
+        // it is set to. A refused read is therefore no reason to skip the write: on Windows 10 and
+        // Server 2022 that would leave the game throttled every time.
         PROCESS_POWER_THROTTLING_STATE before;
-        if (!readThrottling(process.handle(), &before)) {
-            report.steps.append(step(QStringLiteral("power throttling"), TuningOutcome::NotApplicable,
-                                     QStringLiteral("This Windows has no power throttling control for processes.")));
-        } else if ((before.ControlMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) != 0 &&
-                   (before.StateMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) == 0) {
+        const bool readable = readThrottling(process.handle(), &before);
+        if (!readable)
+            before = {};  // a process nobody has told otherwise is left to the system
+        const QString optedOut =
+            QStringLiteral("The process opted out of power throttling, so Windows will not park it on slow cores to save power.");
+        if (readable && (before.ControlMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) != 0 &&
+            (before.StateMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED) == 0) {
             report.steps.append(step(QStringLiteral("power throttling"), TuningOutcome::AlreadySet,
                                      QStringLiteral("The process already opted out of power throttling.")));
         } else if (writeThrottling(process.handle(), PROCESS_POWER_THROTTLING_EXECUTION_SPEED, 0)) {
@@ -412,13 +418,21 @@ TuningReport ProcessTuning::apply(qint64 pid, const TuningOptions& options, Tuni
                 undo->previousControlMask = before.ControlMask;
                 undo->previousStateMask = before.StateMask;
             }
-            report.steps.append(step(
-                QStringLiteral("power throttling"), TuningOutcome::Applied,
-                QStringLiteral("The process opted out of power throttling, so Windows will not park it on slow cores to save power.")));
+            report.steps.append(step(QStringLiteral("power throttling"), TuningOutcome::Applied,
+                                     readable ? optedOut
+                                              : optedOut + QStringLiteral(" This Windows cannot report the setting it had before, so "
+                                                                          "undoing it hands the choice back to Windows.")));
         } else {
-            report.steps.append(step(
-                QStringLiteral("power throttling"), TuningOutcome::Failed,
-                QStringLiteral("Windows refused the power throttling change (error %1).").arg(static_cast<qlonglong>(GetLastError()))));
+            const DWORD error = GetLastError();
+            if (!readable && error == ERROR_INVALID_PARAMETER) {
+                report.steps.append(step(QStringLiteral("power throttling"), TuningOutcome::NotApplicable,
+                                         QStringLiteral("This Windows is older than Windows 10 version 1709 and has no power throttling "
+                                                        "control for processes.")));
+            } else {
+                report.steps.append(step(
+                    QStringLiteral("power throttling"), TuningOutcome::Failed,
+                    QStringLiteral("Windows refused the power throttling change (error %1).").arg(static_cast<qlonglong>(error))));
+            }
         }
     }
 
@@ -542,6 +556,12 @@ TuningReport ProcessTuning::apply(qint64 pid, const TuningOptions&, TuningUndo* 
     report.pid = pid;
     if (undo)
         *undo = TuningUndo();
+    // A caller that names a system process or us has a bug whatever the system; say so the same way.
+    QString why;
+    if (!isTunable(pid, &why)) {
+        report.steps.append(step(QStringLiteral("process"), TuningOutcome::Failed, why));
+        return report;
+    }
     report.steps.append(
         step(QStringLiteral("process"), TuningOutcome::NotApplicable, QStringLiteral("Process tuning only exists on Windows.")));
     return report;
