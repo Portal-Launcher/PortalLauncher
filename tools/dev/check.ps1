@@ -110,6 +110,9 @@ if (-not $NoTests) {
 # A fresh fixture every time, so a run never inherits what the last one did.
 $fixture = Join-Path $Out 'fixture'
 & (Join-Path $PSScriptRoot 'make-fixture.ps1') -Out $fixture -Count 20 -Content | Out-File (Join-Path $Out 'fixture.log') -Encoding utf8
+# Friends, packs and Minecraft players for the friend profile at the end of the walk. Replies
+# written down, read only when the walk asks for them; nothing goes to Modrinth or Mojang.
+& (Join-Path $PSScriptRoot 'friends-fixture.ps1') -Fixture $fixture | Out-File (Join-Path $Out 'friends-fixture.log') -Encoding utf8
 
 # The instance page is opened on the fullest instance the fixture has.
 $fullest = Get-ChildItem -LiteralPath (Join-Path $fixture 'instances') -Directory |
@@ -200,6 +203,26 @@ foreach ($page in $order) {
     $steps.Add(@{ do = 'idle'; name = "idle-$page"; ms = 2000 })
 }
 
+# A friend's profile, opened over the Friends page the way a click on their row opens it: the
+# replies stand in for Modrinth and Mojang, and the friend is the one with months of history.
+$profileWalk = $offered -contains 'friends'
+if ($profileWalk) {
+    $avatars = Join-Path $repo '..\ui-lab\art\avatars'
+    $steps.Add(@{ do = 'call'; cmd = 'go'; page = 'friends' })
+    $steps.Add(@{ do = 'wait'; ms = 600 })
+    $steps.Add(@{ do = 'call'; cmd = 'friends'; what = 'mojang'; dir = (Join-Path $fixture 'mojang-replies'); watch = $false })
+    $steps.Add(@{ do = 'call'; cmd = 'friends'; what = 'replay'; dir = (Join-Path $fixture 'friends-replies'); dataset = 'real'; avatars = $avatars })
+    $steps.Add(@{ do = 'wait'; ms = 3000 })
+    $steps.Add(@{ do = 'call'; cmd = 'invoke'; name = 'openProfile'; args = @('FxMoss10', $false) })
+    $steps.Add(@{ do = 'frames'; name = 'open-profile'; ms = 900 })
+    $steps.Add(@{ do = 'wait'; ms = 1500 })
+    $steps.Add(@{ do = 'call'; cmd = 'probe'; name = 'at-profile' })
+    $steps.Add(@{ do = 'shot'; name = 'profile' })
+    $steps.Add(@{ do = 'idle'; name = 'early-profile'; ms = 2000 })
+    $steps.Add(@{ do = 'wait'; ms = 4000 })
+    $steps.Add(@{ do = 'idle'; name = 'idle-profile'; ms = 2000 })
+}
+
 $walk = Invoke-Walk 'walk' $steps.ToArray()
 if (-not $walk) {
     Add-Row 'walk' $false 'the launcher wrote no results (see walk\stderr.txt)'
@@ -254,6 +277,28 @@ foreach ($page in $order) {
         elseif ($early -and $early.frames -gt $IdleFrames) { $notes[-1] += " ($($early.frames) in the first seconds)" }
     }
     Add-Row $page $ok ($notes -join ', ')
+}
+
+if ($profileWalk) {
+    $seen = Read-Where $walk 'at-profile'
+    $open = $walk.steps | Where-Object { $_.do -eq 'frames' -and $_.name -eq 'open-profile' } | Select-Object -First 1
+    $idle = $walk.steps | Where-Object { $_.do -eq 'idle' -and $_.name -eq 'idle-profile' } | Select-Object -First 1
+    if (-not $seen -or -not $seen.profile -or $seen.profile.userId -ne 'FxMoss10') {
+        Add-Row 'friend profile' $false 'did not open'
+    } else {
+        $ok = $true
+        $notes = @("{0}, {1} names, {2} skins, {3} capes" -f $seen.profile.title, @($seen.profile.names).Count, $seen.profile.skins, $seen.profile.capes)
+        if (@($seen.profile.names).Count -lt 2 -or $seen.profile.skins -lt 3) { $ok = $false; $notes[-1] += ' (the history did not load)' }
+        if ($open) {
+            $notes += 'worst frame {0:N1} ms' -f $open.maxMs
+            if ($open.maxMs -gt $OpenBudgetMs) { $ok = $false; $notes[-1] += " (budget $OpenBudgetMs)" }
+        }
+        if ($idle) {
+            $notes += "$($idle.frames) frames at rest"
+            if ($idle.frames -gt $IdleFrames) { $ok = $false; $notes[-1] += " (allowed $IdleFrames)" }
+        }
+        Add-Row 'friend profile' $ok ($notes -join ', ')
+    }
 }
 
 # The same walk on a big library, started fresh: the instances still come in while the
@@ -320,7 +365,7 @@ if ($Stress) {
 }
 
 # Every page on one sheet, for a quick look.
-$shots = @($order | ForEach-Object { Join-Path (Join-Path $Out 'walk') "$_.png" } | Where-Object { Test-Path $_ })
+$shots = @(@($order) + @('profile') | ForEach-Object { Join-Path (Join-Path $Out 'walk') "$_.png" } | Where-Object { Test-Path $_ })
 if ($shots.Count) {
     Add-Type -AssemblyName System.Drawing
     $cols = [Math]::Min(3, $shots.Count)

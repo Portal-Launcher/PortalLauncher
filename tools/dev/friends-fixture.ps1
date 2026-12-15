@@ -10,7 +10,8 @@
 # It makes one instance a pack the account owns (version 3, with changes that
 # were not pushed) and another a pack it joined (version 7, with version 8
 # waiting), and writes the replies to <fixture>\friends-replies:
-#   real       eleven friends, two requests, one sent, one pack invite, two packs
+#   real       twelve friends (one a deleted account), two requests, one sent, one pack invite,
+#              two packs, and Minecraft players for eight of them (see below)
 #   newcomer   no friends yet, requests waiting
 #   none       signed in, nobody there
 # (A list of any length comes from the launcher itself: dataset "many".)
@@ -128,6 +129,8 @@ foreach ($key in 'u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u8', 'u9', 'u10', 'u11', '
     if ($n % 2 -eq 0) { $friends += (Friendship $me (Id $key) $true (900 + $n * 40)) } else { $friends += (Friendship (Id $key) $me $true (900 + $n * 40)) }
     $n++
 }
+# A friend whose Modrinth account was deleted: still on the list, and nobody Modrinth will name.
+$friends += (Friendship $me 'FxGone15' $true 2200)
 $requests = @(
     (Friendship $me (Id 'u7') $false 5),
     (Friendship $me (Id 'u13') $false 49),
@@ -321,6 +324,178 @@ Write-Json (Join-Path $none 'me.json') $meObject
 Write-Json (Join-Path $none 'users.json') @($users)
 Write-Json (Join-Path $none 'packs.json') $packs
 Write-Json (Join-Path $none 'catalog.json') $catalog
+
+# --- Minecraft players ----------------------------------------------------------------------
+# Friends linked to Minecraft players, and what Mojang's profile service would say about each,
+# for the profile page. Pictures are the lab's drawn skins and capes; every name and UUID is made
+# up. Each friend shows one case:
+#   Novaa       slim skin and a cape, an older name in a game's usercache, an older skin in the bust cache
+#   KelpForest  changed name while Portal was closed (seen in game as kelp_forest_ weeks ago)
+#   brickmason_ never picked a skin: the default by UUID
+#   Wren        a 64 by 32 skin from before 1.8 and a cape drawn at twice the size with two frames
+#   long name   the longest names there are; an older skin in the bust cache (a run that tells the
+#               replies to ask Portal to slow down shows what is known before Mojang answers)
+#   Dusk        Mojang has no such player any more
+#   Juniper     slim skin, no cape, an older name in a usercache
+#   Mossback    months of history already in the record: three skins, two capes, two names, six games
+#   Wren and q and the rest without a link, and one friend whose Modrinth account was deleted.
+$art = Join-Path $PSScriptRoot '..\..\..\ui-lab\art'
+$mojang = Join-Path $Fixture 'mojang-replies'
+if (Test-Path -LiteralPath $mojang) { Remove-Item -LiteralPath $mojang -Recurse -Force }
+New-Item -ItemType Directory -Force (Join-Path $mojang 'profiles'), (Join-Path $mojang 'textures'), (Join-Path $mojang 'names') | Out-Null
+Add-Type -AssemblyName System.Drawing
+
+function Get-Sha256([string]$path) { (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLower() }
+
+# A picture under the name the texture host would give it. Returns that name.
+function Add-Texture([string]$path) {
+    $hash = Get-Sha256 $path
+    Copy-Item -LiteralPath $path -Destination (Join-Path $mojang "textures\$hash.png") -Force
+    return $hash
+}
+
+# A cape drawn at twice the size, with a second frame under the first: how an animated HD cape is stored.
+function New-BigCape([string]$first, [string]$second, [string]$out) {
+    $a = [Drawing.Image]::FromFile($first); $b = [Drawing.Image]::FromFile($second)
+    $sheet = New-Object Drawing.Bitmap 128, 128
+    $g = [Drawing.Graphics]::FromImage($sheet)
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+    $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+    $g.DrawImage($a, (New-Object Drawing.Rectangle 0, 0, 128, 64))
+    $g.DrawImage($b, (New-Object Drawing.Rectangle 0, 64, 128, 64))
+    $g.Dispose(); $a.Dispose(); $b.Dispose()
+    $sheet.Save($out, [Drawing.Imaging.ImageFormat]::Png); $sheet.Dispose()
+}
+
+$skins = Join-Path $art 'skins'
+$capes = Join-Path $art 'capes'
+$bigCape = Join-Path $mojang 'big-cape.png'
+New-BigCape (Join-Path $capes 'tide.png') (Join-Path $capes 'vortex.png') $bigCape
+$tex = @{
+    moss = Add-Texture (Join-Path $skins 'moss-ranger.png'); ember = Add-Texture (Join-Path $skins 'ember-knight.png')
+    night = Add-Texture (Join-Path $skins 'night-baker.png'); copper = Add-Texture (Join-Path $skins 'copper-diver.png')
+    fox = Add-Texture (Join-Path $skins 'pixel-fox.png'); old = Add-Texture (Join-Path $skins 'old-timer.png')
+    vortex = Add-Texture (Join-Path $capes 'vortex.png'); emberCape = Add-Texture (Join-Path $capes 'ember.png')
+    tide = Add-Texture (Join-Path $capes 'tide.png'); big = Add-Texture $bigCape
+}
+# The two default skins live under the names Mojang's own pictures have; the drawn account skin
+# stands in for both, since the fixture carries no picture of Mojang's.
+foreach ($name in '1a4af718455d4aab528e7a61f86fa25e6a369d1768dcb13f7df319a713eb810b', '83cee5ca6afcdb171285aa00e8049c297b2dbeba0efb8ff970a5677a1b644032') {
+    Copy-Item -LiteralPath (Join-Path $skins 'account.png') -Destination (Join-Path $mojang "textures\$name.png") -Force
+}
+
+function Write-Profile([string]$uuid, [string]$name, [string]$skin, [bool]$slim, [string]$cape) {
+    $plain = $uuid.Replace('-', '')
+    $textures = [ordered]@{}
+    if ($skin) {
+        $s = [ordered]@{ url = "http://textures.minecraft.net/texture/$skin" }
+        if ($slim) { $s['metadata'] = [ordered]@{ model = 'slim' } }
+        $textures['SKIN'] = $s
+    }
+    if ($cape) { $textures['CAPE'] = [ordered]@{ url = "http://textures.minecraft.net/texture/$cape" } }
+    $inner = ConvertTo-Json -Compress -Depth 6 -InputObject ([ordered]@{ timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); profileId = $plain; profileName = $name; textures = $textures })
+    $value = [Convert]::ToBase64String($utf8.GetBytes($inner))
+    Write-Json (Join-Path $mojang "profiles\$plain.json") ([ordered]@{ id = $plain; name = $name; properties = @([ordered]@{ name = 'textures'; value = $value }) })
+    Write-Json (Join-Path $mojang "names\$($name.ToLower()).json") ([ordered]@{ id = $plain; name = $name })
+}
+
+$mc = [ordered]@{
+    u1  = @('5f0c2b8e-1d74-4a9b-9c3e-7a21d6f48b10', 'Novaa_')
+    u2  = @('c41e9a77-08b2-4f5d-b6a0-3e9d2c7f1a54', 'KelpForest')
+    u3  = @('0a9f3d12-6b4e-4c81-8f27-d5e0b9a36c08', 'brickmason_')
+    u4  = @('e7b25c90-3a1f-4d6e-a8c4-91f0d2b7e365', 'WrenTheWanderer')
+    u5  = @('9d3c71e4-52a8-4b0f-b1e6-08c7f4a92d3b', 'xX_LongestNam3Xx')
+    u6  = @('3b8e0f6a-c92d-4e17-a5b3-6f1d8c20e947', 'duskwalker')
+    u8  = @('71a4d9c2-e83b-4f60-9d15-b2c7a0e48f36', 'juniper_berry')
+    u10 = @('a2f6e81d-4c97-4b3a-8e05-c9d1f73b6a28', 'Mossback')
+}
+Write-Profile $mc.u1[0] $mc.u1[1] $tex.moss $true $tex.vortex
+Write-Profile $mc.u2[0] $mc.u2[1] $tex.ember $false $null
+Write-Profile $mc.u3[0] $mc.u3[1] $null $false $null
+Write-Profile $mc.u4[0] $mc.u4[1] $tex.old $false $tex.big
+Write-Profile $mc.u5[0] $mc.u5[1] $tex.copper $false $tex.tide
+# Dusk: no profile at all, which is how the session server answers for a player that is gone.
+Write-Profile $mc.u8[0] $mc.u8[1] $tex.fox $true $null
+Write-Profile $mc.u10[0] $mc.u10[1] $tex.night $false $tex.emberCape
+# A stranger from a game, for linking by name.
+Write-Profile '6c1e0b93-27f4-4a58-9e3d-f08a2b71c5e4' 'Tobi_Builds' $tex.copper $false $null
+
+# What the friends page itself remembers: who is linked to whom, and players met in game.
+$links = [ordered]@{}
+foreach ($key in $mc.Keys) { $links[(Id $key)] = [ordered]@{ uuid = $mc[$key][0]; name = $mc[$key][1] } }
+# Kelp was linked by the name they had then.
+$links[(Id 'u2')].name = 'kelp_forest_'
+$recent = @(
+    [ordered]@{ uuid = $mc.u10[0]; name = 'Mossback'; instance = $memberName; lastSeen = (Ms 26) },
+    [ordered]@{ uuid = '6c1e0b93-27f4-4a58-9e3d-f08a2b71c5e4'; name = 'Tobi_Builds'; instance = $memberName; lastSeen = (Ms 27) },
+    [ordered]@{ uuid = $mc.u1[0]; name = 'Novaa_'; instance = $ownerName; lastSeen = (Ms 50) },
+    [ordered]@{ uuid = 'f2d8a641-9b0e-4c37-a1f5-3e6c90b24d78'; name = 'creeper_kid_2011'; instance = $ownerName; lastSeen = (Ms 50) },
+    [ordered]@{ uuid = $mc.u6[0]; name = 'duskwalker'; instance = $memberName; lastSeen = (Ms (12 * 24)) },
+    [ordered]@{ uuid = $mc.u2[0]; name = 'kelp_forest_'; instance = $memberName; lastSeen = (Ms (41 * 24)) }
+)
+$storePath = Join-Path $Fixture 'portal-library.json'
+$store = if (Test-Path -LiteralPath $storePath) { Get-Content -LiteralPath $storePath -Raw | ConvertFrom-Json } else { [pscustomobject]@{ version = 1 } }
+if (-not $store.PSObject.Properties['misc']) { $store | Add-Member -NotePropertyName misc -NotePropertyValue ([pscustomobject]@{}) }
+$store.misc | Add-Member -Force -NotePropertyName minecraftFriends -NotePropertyValue ([ordered]@{ $me = $links })
+$store.misc | Add-Member -Force -NotePropertyName recentMinecraftPlayers -NotePropertyValue @($recent)
+Write-Json $storePath $store
+
+# An older Portal kept these for the busts, so their dates are when it fetched them.
+$busts = Join-Path $Fixture 'cache\busts'
+New-Item -ItemType Directory -Force $busts | Out-Null
+foreach ($kept in @(@($mc.u1[0], 'ember-knight.png', 'wide', 20), @($mc.u5[0], 'copper-diver.png', 'wide', 6))) {
+    $file = Join-Path $busts ("player-{0}-{1}.png" -f $kept[0].Replace('-', ''), $kept[2])
+    Copy-Item -LiteralPath (Join-Path $skins $kept[1]) -Destination $file -Force
+    (Get-Item -LiteralPath $file).LastWriteTime = (Get-Date).AddDays(-$kept[3])
+}
+
+# The game keeps a name it met for a month; expiresOn is that month's end.
+function Expires([double]$daysAgo) { [DateTime]::UtcNow.AddDays(-$daysAgo).AddMonths(1).ToString('yyyy-MM-dd HH:mm:ss') + ' +0000' }
+Write-Json (Join-Path $ownerGame 'usercache.json') @(
+    [ordered]@{ name = 'NovaBuilds'; uuid = $mc.u1[0]; expiresOn = (Expires 74) },
+    [ordered]@{ name = 'JuniperBerry'; uuid = $mc.u8[0]; expiresOn = (Expires 150) },
+    [ordered]@{ name = 'SomeoneElse'; uuid = 'b9e4c2a0-5f1d-4e83-9a76-0c2d8f3e1b45'; expiresOn = (Expires 3) }
+)
+
+# Mossback has been watched for months: the record an earlier Portal would have written.
+$players = Join-Path $Fixture 'friends'
+if (Test-Path -LiteralPath $players) { Remove-Item -LiteralPath $players -Recurse -Force }
+New-Item -ItemType Directory -Force (Join-Path $players 'textures') | Out-Null
+function Keep([string]$path) {
+    $key = (Get-FileHash -LiteralPath $path -Algorithm SHA1).Hash.ToLower()
+    Copy-Item -LiteralPath $path -Destination (Join-Path $players "textures\$key.png") -Force
+    return $key
+}
+$k = @{
+    night = Keep (Join-Path $skins 'night-baker.png'); moss = Keep (Join-Path $skins 'moss-ranger.png'); ember = Keep (Join-Path $skins 'ember-knight.png')
+    emberCape = Keep (Join-Path $capes 'ember.png'); tide = Keep (Join-Path $capes 'tide.png')
+}
+function Day([double]$daysAgo) { [double](Ms ($daysAgo * 24)) }
+$moss = [ordered]@{
+    checked = (Day 1); wearing = $k.night; wornAt = (Day 1); capeKnown = $true; cape = $k.emberCape
+    names = @(
+        [ordered]@{ name = 'MossyBack'; first = (Day 160); last = (Day 95); how = 'mojang' },
+        [ordered]@{ name = 'Mossback'; first = (Day 88); last = (Day 1); how = 'mojang' }
+    )
+    skins = @(
+        [ordered]@{ key = $k.night; texture = $tex.night; slim = $false; first = (Day 60); last = (Day 1); spells = 2; cape = $k.emberCape; how = 'mojang' },
+        [ordered]@{ key = $k.ember; slim = $false; first = (Day 99); last = (Day 61); spells = 1; cape = $k.tide; how = 'mojang' },
+        [ordered]@{ key = $k.moss; slim = $true; first = (Day 160); last = (Day 100); spells = 1; cape = $k.tide; how = 'mojang' }
+    )
+    capes = @(
+        [ordered]@{ key = $k.emberCape; texture = $tex.emberCape; first = (Day 60); last = (Day 1); spells = 1 },
+        [ordered]@{ key = $k.tide; first = (Day 160); last = (Day 61); spells = 1 }
+    )
+    met = @(
+        [ordered]@{ instance = $memberName; first = (Day 2); last = (Day 1.9) },
+        [ordered]@{ instance = $memberName; first = (Day 9); last = (Day 8.8) },
+        [ordered]@{ instance = 'Skyblock but cursed'; first = (Day 23); last = (Day 22.9) },
+        [ordered]@{ instance = $ownerName; first = (Day 47); last = (Day 46.7) },
+        [ordered]@{ instance = $ownerName; first = (Day 80); last = (Day 79.8) },
+        [ordered]@{ instance = $memberName; first = (Day 131); last = (Day 130.9) }
+    )
+}
+Write-Json (Join-Path $players 'players.json') ([ordered]@{ format = 1; players = [ordered]@{ ($mc.u10[0].Replace('-', '')) = $moss } })
 
 "owner pack  : $($ownerDir.Name) ($ownerName), $($ownerMods.Count) mods, $($versions.Count) versions in the catalog"
 "member pack : $($memberDir.Name) ($memberName)"
