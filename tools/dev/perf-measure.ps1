@@ -18,6 +18,8 @@ param(
     [string[]]$Runs = @('rest', 'leak', 'pages'),
     # Another build to measure, such as a copy kept from before a change.
     [string]$Exe,
+    # Start the launcher once on the fixture before measuring, as for anyone who has used it before.
+    [switch]$Primed,
     [switch]$FromSource
 )
 
@@ -55,6 +57,13 @@ function Invoke-Run([string]$name, $steps, [int]$timeout) {
     $runner = Join-Path $PSScriptRoot 'run-ui-script.ps1'
     $more = @{}
     if ($Exe) { $more.Exe = $Exe }
+    # A start that is not the first: the launcher has been opened once on this folder already.
+    if ($Primed) {
+        $prime = Join-Path $dir 'prime'
+        $primeScript = Join-Path $dir 'prime.json'
+        [IO.File]::WriteAllText($primeScript, (ConvertTo-Json -InputObject @(@{ do = 'wait'; ms = 40000 }) -Depth 3), $utf8)
+        & $runner -Fixture $copy -Script $primeScript -Out $prime -TimeoutSec 90 -FromSource:$FromSource @more | Out-Null
+    }
     & $runner -Fixture $copy -Script $script -Out $dir -TimeoutSec $timeout -FromSource:$FromSource @more | Out-File (Join-Path $dir 'run.log') -Encoding utf8
     $file = Join-Path $dir 'results.json'
     if (-not (Test-Path $file)) { Write-Warning "$name wrote no results"; return $null }
