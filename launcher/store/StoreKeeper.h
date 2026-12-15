@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QMutex>
 #include <QObject>
@@ -24,6 +25,11 @@ class InstanceList;
 // whole instance), lets go of what nothing uses any more, and says who uses
 // what. All of the work runs on one thread a step below normal priority, and
 // it stops while a game runs.
+//
+// What every instance's folders held after the last pass is kept on disk, so a
+// start only takes in the instances that changed while the launcher was closed;
+// taking in all of them each time read every jar of the library to find nothing
+// to do. Who uses what is worked out when something first asks for it.
 class StoreKeeper : public QObject {
     Q_OBJECT
 
@@ -53,6 +59,8 @@ class StoreKeeper : public QObject {
     void shareNow();
     // One instance again, soon (files arrived in it).
     void queue(const QString& instanceId);
+    // Who uses what, worked out soon if it is not known yet (a page that shows it asks).
+    void wantUsage();
     // Let go of what nothing uses, soon.
     void sweepSoon();
     void checkFiles();
@@ -73,7 +81,11 @@ class StoreKeeper : public QObject {
 
     void followInstances();
     void libraryChanged();
-    void lookForChanges();
+    // Lists every instance's folders and takes in the ones that changed. `first` also takes in the
+    // ones never taken in, and sweeps when instances went while the launcher was closed.
+    void lookForChanges(bool first = false);
+    void loadPrints();
+    void savePrints() const;
     void runPass();
     void finishPass(const StoreTakeIn::Report& report, const StoreTakeIn::Usage& usage, const QHash<QString, quint64>& prints);
     QList<StoreTakeIn::Instance> instancesFor(const QSet<QString>& ids) const;
@@ -89,7 +101,11 @@ class StoreKeeper : public QObject {
     QTimer m_sweepTimer;
     QTimer m_hourly;
     QTimer m_libraryTimer;
-    QTimer m_lookTimer;
+    // When the folders were last listed; looks come with the window back in front, at most this often.
+    QElapsedTimer m_lookedAt;
+    QString m_printsFile;
+    // What every instance held was on disk from an earlier pass when the launcher started.
+    bool m_hadRecord = false;
     QSet<QString> m_seen;  // instance ids the library had at the last look
     // What each instance's game folders held at the last look or pass (see fingerprint).
     QHash<QString, quint64> m_prints;
@@ -97,6 +113,7 @@ class StoreKeeper : public QObject {
     QSet<QString> m_pending;
     bool m_pendingAll = false;
     bool m_sweepPending = false;
+    bool m_usagePending = false;
     bool m_busy = false;
     // The last pass stopped to leave the disk to a game; it carries on once no game runs.
     bool m_yielded = false;
