@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 
 // A small live view of the app: the real sidebar, top bar and Library page,
@@ -74,7 +73,7 @@ Item {
         visible: false
     }
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: parent
         offset.y: 18
         radius: Theme.radiusLg

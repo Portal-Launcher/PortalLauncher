@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 
 // Appears after a change that is easy to regret, and offers to take it back.
@@ -70,7 +69,7 @@ Item {
         }
     }
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: panel
         offset.y: 10
         radius: panel.radius

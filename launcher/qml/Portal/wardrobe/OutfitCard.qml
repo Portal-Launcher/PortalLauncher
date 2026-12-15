@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 
@@ -59,7 +58,7 @@ Item {
         onTapped: eventPoint => card.menuRequested(eventPoint.position.x, eventPoint.position.y)
     }
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: body
         offset.y: 10
         radius: body.radius

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Portal
 import Portal.Backend
 
@@ -50,7 +49,7 @@ Item {
         NumberAnimation { duration: Theme.fast }
     }
 
-    RectangularShadow {
+    SoftShadow {
         anchors.fill: plate
         offset.y: 12
         radius: plate.radius
