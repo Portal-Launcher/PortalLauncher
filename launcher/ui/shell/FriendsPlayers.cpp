@@ -506,7 +506,9 @@ void PlayerWatch::answered(const QString& plain, const MojangSource::Reply& repl
     if (reply.status == 204 || reply.status == 404) {
         // No such player any more: a deleted account, or a UUID that never was one.
         m_missing.insert(plain);
-        m_log.sawChecked(plain, at);
+        m_log.sawChecked(plain, at, true);
+        if (m_log.isDirty())
+            scheduleSave();
         setStatus(plain, QStringLiteral("missing"));
         next();
         return;

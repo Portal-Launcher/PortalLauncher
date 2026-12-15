@@ -116,7 +116,9 @@ void PlayerProfile::rebuild()
     m_checkedAt = 0;
     m_since = 0;
     m_capeKnown = false;
+    m_missing = false;
     if (r) {
+        m_missing = r->missing > 0;
         m_name = r->currentName();
         m_checkedAt = double(r->checked);
         m_since = double(r->since());

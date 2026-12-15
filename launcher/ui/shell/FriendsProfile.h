@@ -39,6 +39,8 @@ class PlayerProfile : public QObject {
     Q_PROPERTY(QVariantMap wearing READ wearing NOTIFY changed)
     // On their back now: { key, file, scale, frames, first }, empty for none or not known yet.
     Q_PROPERTY(QVariantMap cape READ cape NOTIFY changed)
+    // Mojang said it has no player with this UUID the last time it was asked.
+    Q_PROPERTY(bool missing READ missing NOTIFY changed)
     // Mojang has said at least once whether they wear a cape.
     Q_PROPERTY(bool capeKnown READ capeKnown NOTIFY changed)
     // The record on disk: "loading", "ready", "setAside", "newer" or "unwritable".
@@ -67,6 +69,7 @@ class PlayerProfile : public QObject {
     QVariantMap wearing() const { return m_wearing; }
     QVariantMap cape() const { return m_cape; }
     bool capeKnown() const { return m_capeKnown; }
+    bool missing() const { return m_missing; }
     QString logState() const;
     QString setAside() const;
 
@@ -98,6 +101,7 @@ class PlayerProfile : public QObject {
     QVariantMap m_wearing;
     QVariantMap m_cape;
     bool m_capeKnown = false;
+    bool m_missing = false;
     QString m_lastCopied;
 };
 

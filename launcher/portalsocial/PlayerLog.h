@@ -111,6 +111,7 @@ struct PlayerRecord {
     QString cape;            // the cape last seen on them; empty for none
     bool capeKnown = false;  // Mojang has said what is on their back at least once
     qint64 checked = 0;      // when Mojang last answered about them
+    qint64 missing = 0;      // when Mojang last said it has no such player; 0 once it knows them again
     QList<Meeting> met;      // newest first
 
     QString currentName() const;
@@ -195,8 +196,8 @@ class PlayerLog {
     bool sawName(const QString& uuid, const QString& name, qint64 at, const QString& how);
     // A skin with no word on the rest, from the bust cache an older Portal left.
     bool sawSkin(const QString& uuid, const Look& skin, qint64 at, const QString& how);
-    // Mojang answered and there was no such player, or the answer could not be used: only the time moves.
-    void sawChecked(const QString& uuid, qint64 at);
+    // Mojang answered and the answer could not be used, or (missing) it has no such player: only the time moves.
+    void sawChecked(const QString& uuid, qint64 at, bool missing = false);
     // You and they were in a game together.
     bool sawTogether(const QString& uuid, const QString& instance, qint64 at);
 

@@ -219,6 +219,20 @@ class PlayerLogTest : public QObject {
         QCOMPARE(log.find(Kelp)->currentName(), QStringLiteral("KelpForest"));
     }
 
+    void aLinkOutranksAGuessFromAUsercache()
+    {
+        PlayerLog log;
+        log.sawName(Kelp, "juniper_berry", 0, "linked");
+        log.sawName(Kelp, "JuniperBerry", T0, "usercache");
+        // The cache only guessed when; the link was made on purpose, so it is the name until Mojang says.
+        QCOMPARE(log.find(Kelp)->currentName(), QStringLiteral("juniper_berry"));
+        log.sawProfile(Kelp, "juniper_berry", look('a'), noCape(), T0 + 30 * Day);
+        QCOMPARE(log.find(Kelp)->currentName(), QStringLiteral("juniper_berry"));
+        QCOMPARE(names(log.find(Kelp)), (QStringList{ "JuniperBerry", "juniper_berry" }));
+        log.sawName(Kelp, "Juniper", T0 + 40 * Day, "game");
+        QCOMPARE(log.find(Kelp)->currentName(), QStringLiteral("Juniper"));
+    }
+
     void skinsAndCapes()
     {
         PlayerLog log;
@@ -242,6 +256,25 @@ class PlayerLogTest : public QObject {
         QCOMPARE(log.find(Kelp)->wearing, key('a'));
         QCOMPARE(log.find(Kelp)->skins.last().key, key('d'));
         QCOMPARE(log.find(Kelp)->since(), T0 - Day);
+    }
+
+    void aPlayerMojangNoLongerKnows()
+    {
+        PlayerLog log;
+        log.sawProfile(Kelp, "Kelp", look('a'), noCape(), T0);
+        log.markSaved();
+        log.sawChecked(Kelp, T0 + 60000, true);
+        QVERIFY(log.isDirty());
+        QCOMPARE(log.find(Kelp)->missing, T0 + 60000);
+        PlayerLog again;
+        QVERIFY(again.parse(log.serialize()));
+        QCOMPARE(again.find(Kelp)->missing, T0 + 60000);
+        // Seen again: known again.
+        again.sawProfile(Kelp, "Kelp", look('a'), noCape(), T0 + Day);
+        QCOMPARE(again.find(Kelp)->missing, qint64(0));
+        // A stranger Mojang never knew is not written down at all.
+        log.sawChecked(QStringLiteral("00000000000000000000000000000009"), T0, true);
+        QVERIFY(!log.find(QStringLiteral("00000000000000000000000000000009")));
     }
 
     void playedTogether()

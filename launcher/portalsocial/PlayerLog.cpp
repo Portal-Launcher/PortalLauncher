@@ -180,11 +180,18 @@ CapeShape capeShape(const QSize& size)
 
 QString PlayerRecord::currentName() const
 {
-    for (auto it = names.crbegin(); it != names.crend(); ++it) {
+    // What Mojang or the game said last is the name now. A usercache only guesses when, so a name
+    // the person linked them by (no date, but made on purpose) counts as newer than its guess.
+    const NameSpell* latest = nullptr;
+    for (auto it = names.crbegin(); it != names.crend() && !latest; ++it) {
         if (it->dated())
-            return it->name;
+            latest = &*it;
     }
-    return names.isEmpty() ? QString() : names.first().name;
+    if (latest && latest->how != QLatin1String("usercache"))
+        return latest->name;
+    if (!names.isEmpty() && !names.first().dated())
+        return names.first().name;
+    return latest ? latest->name : QString();
 }
 
 qint64 PlayerRecord::since() const
@@ -313,6 +320,7 @@ bool PlayerLog::parse(const QByteArray& data, int* format)
         PlayerRecord p;
         p.uuid = uuid;
         p.checked = number(o, "checked");
+        p.missing = number(o, "missing");
         p.capeKnown = o.value(QStringLiteral("capeKnown")).toBool();
         p.wornAt = number(o, "wornAt");
         for (const QJsonValue& v : o.value(QStringLiteral("names")).toArray()) {
@@ -414,6 +422,8 @@ QByteArray PlayerLog::serialize() const
         QJsonObject o{ { "names", names }, { "skins", skins }, { "capes", capes }, { "met", met } };
         if (p.checked > 0)
             o.insert("checked", double(p.checked));
+        if (p.missing > 0)
+            o.insert("missing", double(p.missing));
         if (!p.wearing.isEmpty()) {
             o.insert("wearing", p.wearing);
             o.insert("wornAt", double(p.wornAt));
@@ -650,8 +660,9 @@ bool PlayerLog::sawProfile(const QString& uuid, const QString& name, const Look&
     if (plain.isEmpty() || at <= 0)
         return false;
     PlayerRecord& player = record(plain);
-    bool worth = player.checked == 0 || at - player.checked >= QuietMs;
+    bool worth = player.checked == 0 || at - player.checked >= QuietMs || player.missing > 0;
     player.checked = at;
+    player.missing = 0;
     worth = addName(player, name, at, QStringLiteral("mojang")) || worth;
     worth = addSkin(player, skin, at, QStringLiteral("mojang")) || worth;
     worth = addCape(player, cape, at) || worth;
@@ -694,7 +705,7 @@ bool PlayerLog::sawSkin(const QString& uuid, const Look& skin, qint64 at, const 
     return worth;
 }
 
-void PlayerLog::sawChecked(const QString& uuid, qint64 at)
+void PlayerLog::sawChecked(const QString& uuid, qint64 at, bool missing)
 {
     const QString plain = plainUuid(uuid);
     if (plain.isEmpty())
@@ -703,9 +714,11 @@ void PlayerLog::sawChecked(const QString& uuid, qint64 at)
     auto it = m_players.find(plain);
     if (it == m_players.end())
         return;
-    if (at - it->checked >= QuietMs)
+    if (at - it->checked >= QuietMs || missing != (it->missing > 0))
         m_dirty = true;
     it->checked = at;
+    if (missing)
+        it->missing = at;
 }
 
 bool PlayerLog::sawTogether(const QString& uuid, const QString& instance, qint64 at)
