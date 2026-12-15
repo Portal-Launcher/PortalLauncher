@@ -1735,6 +1735,17 @@ set(LAUNCHER_SOURCES
     ui/shell/InstanceContentLookup.cpp
 )
 
+# A friend's profile: the names, skins and capes Portal has seen other players wear, and the queue that asks Mojang.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    portalsocial/PlayerLog.cpp
+    portalsocial/PlayerLog.h
+    ui/shell/FriendsPlayers.cpp
+    ui/shell/FriendsPlayers.h
+    ui/shell/FriendsProfile.cpp
+    ui/shell/FriendsProfile.h
+)
+
 if(WIN32)
     set(LAUNCHER_SOURCES
         console/WindowsConsole.h

@@ -10,13 +10,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QSaveFile>
 
 #include "Application.h"
+#include "FriendsPlayers.h"
 #include "minecraft/auth/AccountList.h"
 
 namespace Portal {
@@ -65,6 +63,17 @@ Busts::Busts(QObject* parent) : QObject(parent)
         connect(APPLICATION->accounts(), &AccountList::listChanged, this, &Busts::bump);
         connect(APPLICATION->accounts(), &QAbstractItemModel::dataChanged, this, &Busts::bump);
     }
+    // A player's skin came in, or changed since: their figures follow. Only for someone whose
+    // skin moved, not for every answer that said nothing new.
+    connect(PlayerWatch::instance(), &PlayerWatch::changed, this, [this](const QString& uuid) {
+        const PortalSocial::PlayerRecord* known = uuid.isEmpty() ? nullptr : PlayerWatch::instance()->record(uuid);
+        const QString wearing = known ? known->wearing : QString();
+        if (!uuid.isEmpty() && m_wearing.value(uuid) == wearing)
+            return;
+        if (!uuid.isEmpty())
+            m_wearing.insert(uuid, wearing);
+        bump();
+    });
 }
 
 void Busts::bump()
@@ -140,61 +149,27 @@ QVariantMap Busts::player(const QString& uuid)
     const QString plain = plainUuid(uuid);
     if (plain.isEmpty())
         return {};
-    if (const auto known = m_players.constFind(plain); known != m_players.constEnd())
-        return known.value();
+    PlayerWatch* watch = PlayerWatch::instance();
+    // Asks only when what is known is older than a few days, and through the one queue every
+    // figure and profile shares, so a page of fifty faces is fifty paced questions at most.
+    watch->want({ plain }, KeepSeconds * 1000);
 
-    QVariantMap found;
+    if (const PortalSocial::PlayerRecord* known = watch->record(plain)) {
+        if (const PortalSocial::SkinSeen* skin = known->skin(known->wearing))
+            return describe(watch->texturePath(skin->key), skin->slim);
+    }
+    // What an older Portal kept, until the record has a skin of its own for them.
+    if (const auto kept = m_players.constFind(plain); kept != m_players.constEnd())
+        return kept.value();
     for (const bool slim : { false, true }) {
         const QFileInfo kept(QDir(folder()).filePath(QStringLiteral("player-%1-%2.png").arg(plain, slim ? QStringLiteral("slim") : QStringLiteral("wide"))));
         if (!kept.exists())
             continue;
-        found = describe(kept.absoluteFilePath(), slim);
-        if (stale(kept.lastModified(), QDateTime::currentDateTime()))
-            fetch(plain);
-        break;
-    }
-    if (found.isEmpty())
-        fetch(plain);
-    else
+        const QVariantMap found = describe(kept.absoluteFilePath(), slim);
         m_players.insert(plain, found);
-    return found;
-}
-
-void Busts::fetch(const QString& plain)
-{
-    // Once a run for each player, whatever the answer.
-    if (m_asked.contains(plain) || !APPLICATION || !APPLICATION->network())
-        return;
-    m_asked.insert(plain);
-
-    QNetworkRequest request(QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/") + plain));
-    request.setTransferTimeout(15000);
-    QNetworkReply* reply = APPLICATION->network()->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, plain] {
-        reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError)
-            return;
-        const Textures textures = parseProfile(reply->readAll());
-        if (!textures.ok)
-            return;
-        QNetworkRequest skinRequest{ QUrl(textures.url) };
-        skinRequest.setTransferTimeout(15000);
-        QNetworkReply* skinReply = APPLICATION->network()->get(skinRequest);
-        connect(skinReply, &QNetworkReply::finished, this, [this, skinReply, plain, slim = textures.slim] {
-            skinReply->deleteLater();
-            const QByteArray data = skinReply->readAll();
-            if (skinReply->error() != QNetworkReply::NoError || !looksLikeSkin(data))
-                return;
-            const QDir dir(folder());
-            const QString path = dir.filePath(QStringLiteral("player-%1-%2.png").arg(plain, slim ? QStringLiteral("slim") : QStringLiteral("wide")));
-            // The arms may have changed width since last time; the other file would be found first.
-            QFile::remove(dir.filePath(QStringLiteral("player-%1-%2.png").arg(plain, slim ? QStringLiteral("wide") : QStringLiteral("slim"))));
-            if (!writeFile(path, data))
-                return;
-            m_players.insert(plain, describe(path, slim));
-            bump();
-        });
-    });
+        return found;
+    }
+    return {};
 }
 
 }  // namespace Portal

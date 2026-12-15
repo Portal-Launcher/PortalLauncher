@@ -17,8 +17,8 @@ namespace Portal {
 // picture, so all this hands out is a skin file and its arm width.
 //
 // Account skins are already on the account; they are written out once per skin. A player's
-// skin is asked of Mojang's profile service the first time it is wanted (two plain reads, no
-// account needed) and kept under cache\busts in the data folder, refreshed after a few days.
+// skin comes from PlayerWatch, which asks Mojang's profile service when what it has is a few
+// days old and keeps every skin it sees in the players record (friends\ in the data folder).
 class Busts : public QObject {
     Q_OBJECT
     // Goes up whenever a skin arrived or changed, so a binding that reads it asks again.
@@ -53,12 +53,13 @@ class Busts : public QObject {
     explicit Busts(QObject* parent = nullptr);
 
     QString folder() const;
-    void fetch(const QString& plain);
     void bump();
 
     int m_revision = 0;
-    QSet<QString> m_asked;
+    // Skins an older Portal left in cache\busts, read once each.
     QHash<QString, QVariantMap> m_players;
+    // What each player was last known to wear, so only a change redraws the figures.
+    QHash<QString, QString> m_wearing;
 };
 
 }  // namespace Portal

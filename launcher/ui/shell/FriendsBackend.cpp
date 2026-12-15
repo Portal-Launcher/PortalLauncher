@@ -28,6 +28,8 @@
 #include "FriendsLinks.h"
 #include "FriendsManifest.h"
 #include "FriendsPackInvite.h"
+#include "FriendsPlayers.h"
+#include "FriendsProfile.h"
 #include "FriendsSharing.h"
 #include "FriendsView.h"
 #include "ShellNull.h"
@@ -108,6 +110,7 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     if (m_app) {
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
             static const QString resend = QStringLiteral("friends.resend:");
+            static const QString keep = QStringLiteral("friends.undoRemove:");
             if (key == QLatin1String("friends.undoSignOut")) {
                 if (!m_held.token.isEmpty() && !signedIn())
                     ModrinthShared::storeSession(m_held.token, m_held.userId, m_held.username, m_held.isSession);
@@ -115,13 +118,47 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             } else if (key.startsWith(resend)) {
                 const QString userId = key.mid(resend.size());
                 m_api->addFriend(this, userId, [this](const Response&) { refresh(); });
+            } else if (key.startsWith(keep)) {
+                const QString userId = key.mid(keep.size());
+                const QString name = m_users.value(userId).username;
+                if (QTimer* waiting = m_removals.take(userId)) {
+                    // Modrinth was never told; the next list has them back as they were.
+                    waiting->deleteLater();
+                    toast(QStringLiteral("success"), tr("%1 stays on your list").arg(name.isEmpty() ? tr("Your friend") : name));
+                    refresh();
+                } else if (signedIn()) {
+                    // Too late to keep it quiet: asking again is the only way back, and they have to say yes.
+                    m_api->addFriend(this, userId, [this, name](const Response& res) {
+                        if (res.ok)
+                            toast(QStringLiteral("info"), tr("Sent %1 a new friend request").arg(name.isEmpty() ? tr("them") : name),
+                                  tr("Modrinth had already taken them off. They are back once they accept."));
+                        else
+                            toast(QStringLiteral("error"), tr("Could not ask %1 again").arg(name.isEmpty() ? tr("them") : name), tr("Add them by name to try again."));
+                        refresh();
+                    });
+                }
             }
         });
     }
 
+    // A friend's Minecraft name moved on: the list says the new one.
+    connect(PlayerWatch::instance(), &PlayerWatch::changed, this, [this](const QString& uuid) {
+        const QString plain = PortalSocial::plainUuid(uuid);
+        if (uuid.isEmpty() || (m_shownNames.contains(plain) && m_shownNames.value(plain) != PlayerWatch::instance()->nameOf(plain)))
+            m_rebuildTimer.start();
+    });
+
     if (m_library) {
         connect(m_library, &Library::changed, this, &Friends::watchGames);
         watchGames();
+        // The first look at what is on disk waits for every instance, for their usercache files.
+        if (m_library->loaded())
+            seedPlayers();
+        else
+            connect(m_library, &Library::loadedChanged, this, [this] {
+                if (m_library->loaded())
+                    seedPlayers();
+            });
     }
     connectLive();
     if (signedIn())
@@ -132,6 +169,9 @@ Friends::~Friends()
 {
     if (m_signInTask)
         m_signInTask->abort();
+    // A removal still waiting for its Undo to run out goes now: the person asked for it.
+    for (auto it = m_removals.cbegin(); it != m_removals.cend(); ++it)
+        m_api->removeFriend(QCoreApplication::instance(), it.key(), [](const Response&) {});
 }
 
 Friends* Friends::forWindow(Window* window)
@@ -151,6 +191,7 @@ void Friends::registerTypes(const char* uri)
     qmlRegisterType<FriendsView>(uri, 1, 0, "FriendsView");
     // One for the whole run: the skins it keeps are the same in every window.
     qmlRegisterSingletonType<Busts>(uri, 1, 0, "Busts", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Busts::instance()); });
+    qmlRegisterType<PlayerProfile>(uri, 1, 0, "PlayerProfile");
     qmlRegisterUncreatableType<PackInvite>(uri, 1, 0, "PackInvite", QStringLiteral("Invites come from Friends"));
     qmlRegisterUncreatableType<SharedPack>(uri, 1, 0, "SharedPack", QStringLiteral("Packs come from Sharing"));
     qmlRegisterUncreatableType<ShareJob>(uri, 1, 0, "ShareJob", QStringLiteral("The job comes from Sharing"));
@@ -229,6 +270,49 @@ QVariantMap Friends::capabilities() const
                         { QStringLiteral("inviteDetails"), false } };
 }
 
+void Friends::setPageShown(bool shown)
+{
+    if (shown == m_pageShown)
+        return;
+    m_pageShown = shown;
+    emit pageShownChanged();
+    if (shown)
+        watchLinked();
+}
+
+void Friends::watchLinked()
+{
+    if (!m_pageShown || !signedIn())
+        return;
+    QStringList uuids;
+    const QJsonObject links = minecraftLinks();
+    for (auto it = links.begin(); it != links.end(); ++it) {
+        // Only people still on the list; a link outlives a removal in the store.
+        if (!byId(it.key()).isNull())
+            uuids.append(it.value().toObject().value(QStringLiteral("uuid")).toString());
+    }
+    // A few hours is fresh enough for a list; an open profile asks sooner (PlayerProfile).
+    PlayerWatch::instance()->want(uuids, 6LL * 3600 * 1000);
+}
+
+void Friends::seedPlayers()
+{
+    PlayerWatch::Seeds seeds;
+    for (const QVariant& value : m_library->store()->value(QStringLiteral("recentMinecraftPlayers")).toArray().toVariantList())
+        seeds.recent.append(value.toMap());
+    const QJsonObject accounts = m_library->store()->value(QStringLiteral("minecraftFriends")).toObject();
+    for (auto account = accounts.begin(); account != accounts.end(); ++account) {
+        const QJsonObject links = account.value().toObject();
+        for (auto link = links.begin(); link != links.end(); ++link)
+            seeds.links.append(link.value().toObject().toVariantMap());
+    }
+    for (auto* item : m_library->instances()) {
+        if (auto* instance = item->instance())
+            seeds.gameRoots.append(instance->gameRoot());
+    }
+    PlayerWatch::instance()->seed(seeds);
+}
+
 QVariantList Friends::invites() const
 {
     QVariantList out;
@@ -293,6 +377,12 @@ void Friends::saveMinecraftLink(const QString& userId, const QJsonObject& profil
     else links.insert(userId, profile);
     accounts.insert(myId(), links);
     m_library->store()->setValue(QStringLiteral("minecraftFriends"), accounts);
+    if (!profile.isEmpty()) {
+        // The name they were linked by is one Portal has seen, if not when; their skin is wanted at once.
+        const QString uuid = profile.value(QStringLiteral("uuid")).toString();
+        PlayerWatch::instance()->sawLink(uuid, profile.value(QStringLiteral("name")).toString());
+        PlayerWatch::instance()->want({ uuid }, 15 * 60 * 1000, true);
+    }
     rebuildPeople();
 }
 
@@ -308,6 +398,7 @@ void Friends::linkMinecraft(const QString& userId, const QString& typed, const Q
     static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_]{1,16}$"));
     if (!signedIn() || !valid.match(name).hasMatch() || byId(userId).toMap().isEmpty()) {
         toast(QStringLiteral("warning"), tr("Enter a Minecraft Java username"));
+        emit linkFinished(userId, QStringLiteral("invalid"));
         return;
     }
     if (!observedUuid.isEmpty()) {
@@ -317,6 +408,7 @@ void Friends::linkMinecraft(const QString& userId, const QString& typed, const Q
                 ++m_linkRequests[userId];
                 saveMinecraftLink(userId, QJsonObject{ { "uuid", observedUuid }, { "name", name } });
                 toast(QStringLiteral("success"), tr("Minecraft profile linked"), name);
+                emit linkFinished(userId, QStringLiteral("linked"));
                 return;
             }
         }
@@ -324,26 +416,22 @@ void Friends::linkMinecraft(const QString& userId, const QString& typed, const Q
     }
     const int requestId = ++m_linkRequests[userId];
     const QString accountId = myId();
-    QNetworkRequest request(QUrl(QStringLiteral("https://api.minecraftservices.com/minecraft/profile/lookup/name/") + name));
-    request.setTransferTimeout(15000);
-    auto* reply = APPLICATION->network()->get(request);
-    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, userId, accountId, requestId] {
-        const auto profile = QJsonDocument::fromJson(reply->readAll()).object();
-        const bool ok = reply->error() == QNetworkReply::NoError;
-        reply->deleteLater();
-        if (!signedIn() || accountId != myId() || requestId != m_linkRequests.value(userId) || byId(userId).toMap().isEmpty()) return;
-        QString rawUuid = profile.value(QStringLiteral("id")).toString();
-        if (rawUuid.size() == 32)
-            rawUuid = rawUuid.left(8) + QLatin1Char('-') + rawUuid.mid(8, 4) + QLatin1Char('-') + rawUuid.mid(12, 4) + QLatin1Char('-') + rawUuid.mid(16, 4) + QLatin1Char('-') + rawUuid.mid(20);
-        const QUuid uuid(rawUuid);
-        const QString name = profile.value(QStringLiteral("name")).toString();
-        if (!ok || uuid.isNull() || name.isEmpty()) {
-            toast(QStringLiteral("warning"), tr("Minecraft profile could not be found"), tr("Check the username and your connection, then try again."));
+    // Through the same source as every other question to Mojang, so a scripted run never asks the real one.
+    PlayerWatch::instance()->lookupName(name, this, [this, userId, accountId, requestId](const QString& plain, const QString& proper, int status) {
+        if (!signedIn() || accountId != myId() || requestId != m_linkRequests.value(userId) || byId(userId).toMap().isEmpty())
+            return;
+        if (plain.isEmpty()) {
+            const bool nobody = status == 404 || status == 204 || status == 200;
+            if (nobody)
+                toast(QStringLiteral("warning"), tr("No Minecraft player has that name"), tr("Check the spelling. Names are 3 to 16 letters, digits and underscores."));
+            else
+                toast(QStringLiteral("warning"), tr("Minecraft could not be reached"), tr("Check your connection, then try again."));
+            emit linkFinished(userId, nobody ? QStringLiteral("notFound") : QStringLiteral("offline"));
             return;
         }
-        saveMinecraftLink(userId, QJsonObject{ { "uuid", uuid.toString(QUuid::WithoutBraces) }, { "name", name } });
-        toast(QStringLiteral("success"), tr("Minecraft profile linked"), name);
+        saveMinecraftLink(userId, QJsonObject{ { "uuid", PortalSocial::dashedUuid(plain) }, { "name", proper } });
+        toast(QStringLiteral("success"), tr("Minecraft profile linked"), proper);
+        emit linkFinished(userId, QStringLiteral("linked"));
     });
 }
 
@@ -355,7 +443,8 @@ QVariantList Friends::recentPlayers() const
     for (auto& value : result) {
         auto person = value.toMap();
         const QString uuid = person.value(QStringLiteral("uuid")).toString();
-        person.insert(QStringLiteral("avatar"), QStringLiteral("https://mc-heads.net/avatar/") + uuid + QStringLiteral("/96"));
+        // Their figure is drawn from their skin (FriendAvatar, bust); no picture comes from anywhere else.
+        person.insert(QStringLiteral("avatar"), QString());
         QString friendName;
         QString friendId;
         for (auto it = links.begin(); it != links.end(); ++it) {
@@ -408,6 +497,7 @@ void Friends::recordPlayer(const QString& uuid, const QString& name, const QStri
         account.value() = links;
     }
     if (updated) m_library->store()->setValue(QStringLiteral("minecraftFriends"), accounts);
+    PlayerWatch::instance()->sawInGame(key, name, instance);
     m_rebuildTimer.start();
 }
 
@@ -500,6 +590,11 @@ void Friends::clearSession()
     m_rebuildTimer.stop();
     m_entries.clear();
     m_users.clear();
+    m_gone.clear();
+    m_shownNames.clear();
+    for (QTimer* waiting : std::as_const(m_removals))
+        waiting->deleteLater();
+    m_removals.clear();
     m_all.clear();
     m_online.clear();
     m_requests.clear();
@@ -558,6 +653,9 @@ void Friends::signOut()
 {
     if (!signedIn())
         return;
+    // Removals still inside their Undo go while there is a session to send them with.
+    for (const QString& userId : m_removals.keys())
+        sendRemoval(userId);
     if (!m_live) {
         m_forcedSignedOut = true;
         clearSession();
@@ -651,6 +749,8 @@ bool Friends::entriesDiffer() const
 void Friends::applyFriendList(const QJsonDocument& doc)
 {
     m_entries = PortalSocial::parseFriendList(doc, m_api->userId());
+    // Someone removed a moment ago is still on Modrinth's list until the Undo runs out.
+    m_entries.removeIf([this](const PortalSocial::FriendEntry& e) { return e.accepted && m_removals.contains(e.userId); });
 
     QStringList missing;
     for (const auto& entry : std::as_const(m_entries)) {
@@ -667,6 +767,8 @@ void Friends::applyFriendList(const QJsonDocument& doc)
         m_manualRefresh = false;
         rebuildPeople();
         m_listLoaded = true;
+        // The refresh that was going to happen anyway is when friends' Minecraft profiles are looked at again.
+        watchLinked();
     });
 }
 
@@ -680,11 +782,19 @@ void Friends::fetchUsers(const QStringList& ids, std::function<void()> then)
     constexpr int piece = 100;
     auto remaining = std::make_shared<int>(static_cast<int>((ids.size() + piece - 1) / piece));
     for (qsizetype from = 0; from < ids.size(); from += piece) {
-        m_api->users(this, ids.mid(from, piece), [this, remaining, then](const Response& res) {
-            if (res.ok) {
+        const QStringList asked = ids.mid(from, piece);
+        m_api->users(this, asked, [this, remaining, then, asked](const Response& res) {
+            if (res.ok && res.json.isArray()) {
                 const auto found = PortalSocial::parseUsers(res.json);
                 for (auto it = found.constBegin(); it != found.constEnd(); ++it)
                     m_users.insert(it.key(), it.value());
+                // Modrinth answered and left them out: the account was deleted. A failed answer says nothing.
+                for (const QString& id : asked) {
+                    if (found.contains(id))
+                        m_gone.remove(id);
+                    else
+                        m_gone.insert(id);
+                }
             }
             if (--*remaining == 0)
                 then();
@@ -708,6 +818,8 @@ void Friends::rebuildPeople()
     QList<QVariantMap> started;
     QHash<QString, QString> presenceNow;
     int playing = 0;
+    const QJsonObject links = minecraftLinks();
+    m_shownNames.clear();
     for (const auto& entry : std::as_const(m_entries)) {
         const PortalSocial::UserInfo info = m_users.value(entry.userId);
         // A name that could not be looked up is shown as what it is, an id, until the next refresh finds it.
@@ -736,11 +848,19 @@ void Friends::rebuildPeople()
                             // The socket does not say how long, or when they were last seen.
                             { QStringLiteral("since"), 0 },
                             { QStringLiteral("lastSeen"), 0 } };
-        const auto minecraft = minecraftLinks().value(entry.userId).toObject();
-        person.insert(QStringLiteral("minecraftName"), minecraft.value("name").toString());
-        person.insert(QStringLiteral("minecraftUuid"), minecraft.value("uuid").toString());
-        if (!minecraft.value("uuid").toString().isEmpty())
-            person.insert(QStringLiteral("avatar"), QStringLiteral("https://mc-heads.net/avatar/") + minecraft.value("uuid").toString() + QStringLiteral("/96"));
+        const auto minecraft = links.value(entry.userId).toObject();
+        const QString uuid = minecraft.value("uuid").toString();
+        // The name Mojang last gave, which may be newer than the one they were linked by.
+        QString minecraftName = PlayerWatch::instance()->nameOf(uuid);
+        if (minecraftName.isEmpty())
+            minecraftName = minecraft.value("name").toString();
+        if (!uuid.isEmpty())
+            m_shownNames.insert(PortalSocial::plainUuid(uuid), minecraftName);
+        person.insert(QStringLiteral("minecraftName"), minecraftName);
+        person.insert(QStringLiteral("minecraftUuid"), uuid);
+        // When the request that made them friends was sent, as Modrinth keeps it; 0 when it does not say.
+        person.insert(QStringLiteral("friendSince"), entry.sentAt);
+        person.insert(QStringLiteral("gone"), m_gone.contains(entry.userId));
         if (presence == QLatin1String("playing"))
             playing++;
         presenceNow.insert(entry.userId, presence);
@@ -906,11 +1026,30 @@ void Friends::remove(const QString& userId)
 {
     const auto before = m_entries.size();
     m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.accepted; });
-    if (m_entries.size() == before)
+    if (m_entries.size() == before || m_removals.contains(userId))
         return;
     ++m_generation;
     rebuildPeople();
-    // Adding them again sends a new request that they have to accept, so there is no undo for this.
+    // Modrinth has no undo: asking again sends a request they would have to accept. So the removal
+    // waits a little longer than the toast that offers Undo before it is sent.
+    auto* waiting = new QTimer(this);
+    waiting->setSingleShot(true);
+    waiting->setInterval(9000);
+    connect(waiting, &QTimer::timeout, this, [this, userId] { sendRemoval(userId); });
+    m_removals.insert(userId, waiting);
+    waiting->start();
+    const QString name = m_users.value(userId).username;
+    if (m_app)
+        m_app->toastAction(QStringLiteral("info"), tr("Removed %1 from your friends").arg(name.isEmpty() ? tr("them") : name),
+                           tr("You stop seeing each other online."), tr("Undo"), QStringLiteral("friends.undoRemove:") + userId);
+}
+
+void Friends::sendRemoval(const QString& userId)
+{
+    QTimer* waiting = m_removals.take(userId);
+    if (!waiting)
+        return;
+    waiting->deleteLater();
     m_api->removeFriend(this, userId, [this](const Response& res) {
         if (!res.ok)
             toast(QStringLiteral("error"), tr("Could not remove the friend"), tr("They are back in your list. Try again."));
@@ -1280,6 +1419,17 @@ void Friends::lab(const QVariantMap& c)
         refreshInvites();
     } else if (what == QLatin1String("link")) {
         deliverLink(c.value(QStringLiteral("kind")).toString(), c.value(QStringLiteral("id")).toString());
+    } else if (what == QLatin1String("mojang")) {
+        // Mojang's answers from a folder: offline or asking Portal to slow down when told so.
+        auto* source = new RecordedMojang(c.value(QStringLiteral("dir")).toString());
+        source->setOffline(c.value(QStringLiteral("offline")).toBool());
+        source->setLimited(c.value(QStringLiteral("limited")).toBool());
+        PlayerWatch::instance()->setSource(source);
+        if (c.value(QStringLiteral("watch"), true).toBool())
+            watchLinked();
+    } else if (what == QLatin1String("removeNow")) {
+        // The removal is sent at once instead of after the Undo runs out.
+        sendRemoval(c.value(QStringLiteral("userId")).toString());
     }
 }
 #endif

@@ -54,6 +54,8 @@ class Friends : public QObject {
     // What the service can tell, so the page shows nothing it would have to make up:
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
     Q_PROPERTY(QVariantMap capabilities READ capabilities CONSTANT)
+    // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
+    Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
    public:
     Friends(Library* library, App* app, QObject* parent = nullptr);
@@ -88,6 +90,8 @@ class Friends : public QObject {
     bool presenceKnown() const;
     bool loading() const { return m_loading; }
     QVariantMap capabilities() const;
+    bool pageShown() const { return m_pageShown; }
+    void setPageShown(bool shown);
 
     // The person's entry, or null.
     Q_INVOKABLE QVariant byId(const QString& userId) const;
@@ -110,7 +114,11 @@ class Friends : public QObject {
     Q_INVOKABLE void accept(const QString& userId);
     Q_INVOKABLE void decline(const QString& userId);
     Q_INVOKABLE void cancelRequest(const QString& userId);
+    // Takes them off the list at once and tells Modrinth a few seconds later, so the Undo on
+    // the toast can still keep them as they were. Past that, Undo sends a new request.
     Q_INVOKABLE void remove(const QString& userId);
+    // Removed and not yet told to Modrinth.
+    Q_INVOKABLE bool removing(const QString& userId) const { return m_removals.contains(userId); }
 
     // Play together: start the pack a friend is in, on the same server when the pack shares one.
     // With only an invite the pack is installed first and the launch follows.
@@ -157,7 +165,10 @@ class Friends : public QObject {
     void sessionChanged();
     void changed();
     void addingChanged();
+    void pageShownChanged();
     void addFinished(const QString& username, const QString& outcome);
+    // A link by name came back: "linked", "notFound" or "offline".
+    void linkFinished(const QString& userId, const QString& outcome);
     // A friend started a pack you can join, or an invite arrived.
     void startedPlaying(const QVariantMap& person);
     void inviteReceived(QObject* invite);
@@ -197,6 +208,10 @@ class Friends : public QObject {
     // Asks Modrinth about an invite link. A pasted one answers through inviteLooked; one that came
     // as a link to the launcher answers with a toast, since nothing on screen asked.
     void lookUpInvite(const QString& linkId, bool pasted);
+    // Asks Mojang about the linked friends whose profiles are older than a few hours.
+    void watchLinked();
+    void seedPlayers();
+    void sendRemoval(const QString& userId);
 
     Library* m_library;
     App* m_app;
@@ -211,7 +226,14 @@ class Friends : public QObject {
     QSet<QObject*> m_watchedLogs;
     QHash<QString, int> m_linkRequests;
     QHash<QString, PortalSocial::UserInfo> m_users;
+    // Asked of Modrinth and not in its answer: the account is gone.
+    QSet<QString> m_gone;
     QList<PortalSocial::FriendEntry> m_entries;
+    // Friends taken off the list and not yet told to Modrinth, with the timer that will.
+    QHash<QString, QTimer*> m_removals;
+    // The Minecraft name each linked friend was shown with, to notice a new one.
+    QHash<QString, QString> m_shownNames;
+    bool m_pageShown = false;
     QVariantList m_all;
     QVariantList m_online;
     QVariantList m_requests;
