@@ -111,6 +111,7 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
             static const QString resend = QStringLiteral("friends.resend:");
             static const QString keep = QStringLiteral("friends.undoRemove:");
+            static const QString relink = QStringLiteral("friends.undoUnlink:");
             if (key == QLatin1String("friends.undoSignOut")) {
                 if (!m_held.token.isEmpty() && !signedIn())
                     ModrinthShared::storeSession(m_held.token, m_held.userId, m_held.username, m_held.isSession);
@@ -118,6 +119,14 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             } else if (key.startsWith(resend)) {
                 const QString userId = key.mid(resend.size());
                 m_api->addFriend(this, userId, [this](const Response&) { refresh(); });
+            } else if (key.startsWith(relink)) {
+                const QString userId = key.mid(relink.size());
+                const QJsonObject before = m_unlinked.take(userId);
+                // Only if nothing was linked since and they are still a friend.
+                if (!before.isEmpty() && signedIn() && !byId(userId).isNull() && minecraftLinks().value(userId).toObject().isEmpty()) {
+                    ++m_linkRequests[userId];
+                    saveMinecraftLink(userId, before);
+                }
             } else if (key.startsWith(keep)) {
                 const QString userId = key.mid(keep.size());
                 const QString name = m_users.value(userId).username;
@@ -388,8 +397,16 @@ void Friends::saveMinecraftLink(const QString& userId, const QJsonObject& profil
 
 void Friends::unlinkMinecraft(const QString& userId)
 {
+    const QJsonObject before = minecraftLinks().value(userId).toObject();
     ++m_linkRequests[userId];
     saveMinecraftLink(userId, {});
+    if (before.isEmpty() || !m_app)
+        return;
+    // Kept for the Undo: a link made by hand is a nuisance to make again.
+    m_unlinked.insert(userId, before);
+    const QString name = before.value(QStringLiteral("name")).toString();
+    m_app->toastAction(QStringLiteral("info"), tr("Unlinked %1").arg(name.isEmpty() ? tr("their Minecraft account") : name),
+                       tr("What Portal saw of them stays on this PC."), tr("Undo"), QStringLiteral("friends.undoUnlink:") + userId);
 }
 
 void Friends::linkMinecraft(const QString& userId, const QString& typed, const QString& observedUuid)
@@ -592,6 +609,7 @@ void Friends::clearSession()
     m_users.clear();
     m_gone.clear();
     m_shownNames.clear();
+    m_unlinked.clear();
     for (QTimer* waiting : std::as_const(m_removals))
         waiting->deleteLater();
     m_removals.clear();

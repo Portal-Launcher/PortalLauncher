@@ -357,7 +357,7 @@ FocusScope {
                     id: moreButton
                     objectName: "profileMore"
                     iconName: "ellipsis"
-                    tip: qsTr("More")
+                    tip: moreMenu.opened ? "" : qsTr("More")
                     onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 6)
                 }
             }
@@ -687,6 +687,7 @@ FocusScope {
             onTriggered: profile.linked ? profile.linkRequested(profile.who) : figure.focusLink()
         }
         MenuItem {
+            objectName: "profileUnlink"
             visible: profile.linked
             height: visible ? implicitHeight : 0
             enabled: profile.onList
