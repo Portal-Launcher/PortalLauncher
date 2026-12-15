@@ -21,6 +21,8 @@
 #include <QQmlContext>
 #include <QUrl>
 #include <private/qqmldata_p.h>
+#include <private/qquickitem_p.h>
+#include <private/qquickwindow_p.h>
 #include <QQmlEngine>
 #include <QQmlError>
 #include <QQuickItem>
@@ -145,9 +147,18 @@ void noteOrigin(QObject* object)
     }
 }
 
+// With PORTAL_UI_ALLOBJECTS, every live object, so a run can count them by kind and by owner.
+std::atomic<bool> g_trackAll{ false };
+QMutex g_allLock;
+QSet<QObject*> g_all;
+
 void objectMade(QObject* object)
 {
     g_made.fetch_add(1, std::memory_order_relaxed);
+    if (g_trackAll.load(std::memory_order_relaxed)) {
+        QMutexLocker lock(&g_allLock);
+        g_all.insert(object);
+    }
     if (g_tracing.load(std::memory_order_relaxed) && QThread::isMainThread())
         noteOrigin(object);
     if (g_nextMade)
@@ -157,6 +168,10 @@ void objectMade(QObject* object)
 void objectGone(QObject* object)
 {
     g_gone.fetch_add(1, std::memory_order_relaxed);
+    if (g_trackAll.load(std::memory_order_relaxed)) {
+        QMutexLocker lock(&g_allLock);
+        g_all.remove(object);
+    }
     // From any thread: an object made on the window's thread can be handed to another and end there.
     if (g_tracing.load(std::memory_order_relaxed)) {
         QMutexLocker lock(&g_originLock);
@@ -172,7 +187,8 @@ void countObjects()
     if (counting)
         return;
     counting = true;
-    g_nextMade = reinterpret_cast<QHooks::AddQObjectCallback>(qtHookData[QHooks::AddQObject]);
+    g_trackAll = !qEnvironmentVariableIsEmpty("PORTAL_UI_ALLOBJECTS");
+    g_nextMade =reinterpret_cast<QHooks::AddQObjectCallback>(qtHookData[QHooks::AddQObject]);
     g_nextGone = reinterpret_cast<QHooks::RemoveQObjectCallback>(qtHookData[QHooks::RemoveQObject]);
     qtHookData[QHooks::AddQObject] = reinterpret_cast<quintptr>(&objectMade);
     qtHookData[QHooks::RemoveQObject] = reinterpret_cast<quintptr>(&objectGone);
@@ -349,6 +365,45 @@ class WakeCounter : public QObject, public QAbstractNativeEventFilter {
         return false;
     }
 };
+
+// Processor time of every thread of the process by its id, with a name for it: its own, or where it began.
+QHash<quint32, QPair<double, QString>> threadTimes()
+{
+    QHash<quint32, QPair<double, QString>> out;
+#ifdef Q_OS_WIN
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snapshot == INVALID_HANDLE_VALUE)
+        return out;
+    THREADENTRY32 entry{};
+    entry.dwSize = sizeof(entry);
+    for (BOOL more = Thread32First(snapshot, &entry); more; more = Thread32Next(snapshot, &entry)) {
+        if (entry.th32OwnerProcessID != GetCurrentProcessId())
+            continue;
+        const HANDLE thread = OpenThread(THREAD_QUERY_INFORMATION | THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
+        if (!thread)
+            continue;
+        QString name;
+        PWSTR description = nullptr;
+        if (SUCCEEDED(GetThreadDescription(thread, &description)) && description) {
+            name = QString::fromWCharArray(description);
+            LocalFree(description);
+        }
+        if (entry.th32ThreadID == GetCurrentThreadId())
+            name = QStringLiteral("gui");
+        if (name.isEmpty()) {
+            using QueryThread = LONG(WINAPI*)(HANDLE, int, PVOID, ULONG, PULONG);
+            static const auto query = reinterpret_cast<QueryThread>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread"));
+            void* start = nullptr;
+            if (query && query(thread, 9, &start, sizeof(start), nullptr) == 0 && start)
+                name = QStringLiteral("@") + frameName(start);
+        }
+        out.insert(entry.th32ThreadID, { threadCpuMs(thread), name });
+        CloseHandle(thread);
+    }
+    CloseHandle(snapshot);
+#endif
+    return out;
+}
 
 // QML timers and animations that are running anywhere under `root`.
 void running(QObject* root, QSet<QObject*>& seen, QJsonArray& out)
@@ -740,7 +795,7 @@ QJsonObject UiDriver::stats(const QJsonObject& step) const
             count++;
             if (!step["threads"].toBool())
                 continue;
-            const HANDLE thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
+            const HANDLE thread = OpenThread(THREAD_QUERY_INFORMATION | THREAD_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ThreadID);
             if (!thread)
                 continue;
             QString name;
@@ -751,12 +806,29 @@ QJsonObject UiDriver::stats(const QJsonObject& step) const
             }
             if (entry.th32ThreadID == GetCurrentThreadId())
                 name = QStringLiteral("gui");
+            // A thread without a name is told by where it began.
+            if (name.isEmpty()) {
+                using QueryThread = LONG(WINAPI*)(HANDLE, int, PVOID, ULONG, PULONG);
+                static const auto query = reinterpret_cast<QueryThread>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread"));
+                void* start = nullptr;
+                // 9 is ThreadQuerySetWin32StartAddress.
+                if (query && query(thread, 9, &start, sizeof(start), nullptr) == 0 && start)
+                    name = QStringLiteral("@") + frameName(start);
+            }
             busy.append({ threadCpuMs(thread), name.isEmpty() ? QStringLiteral("?") : name });
             CloseHandle(thread);
         }
         CloseHandle(snapshot);
         out["threads"] = count;
         if (!busy.isEmpty()) {
+            // How many of each kind, which says who keeps them.
+            QHash<QString, int> kinds;
+            for (const auto& thread : std::as_const(busy))
+                kinds[thread.second]++;
+            QJsonObject byKind;
+            for (auto it = kinds.cbegin(); it != kinds.cend(); ++it)
+                byKind[it.key()] = it.value();
+            out["threadKinds"] = byKind;
             std::sort(busy.begin(), busy.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
             QJsonArray top;
             for (qsizetype i = 0; i < std::min<qsizetype>(busy.size(), 14); i++)
@@ -765,6 +837,33 @@ QJsonObject UiDriver::stats(const QJsonObject& step) const
         }
     }
 #endif
+    // Every live object of the window's thread by kind, and for `owners` (a class name) who holds each.
+    if (step["allKinds"].toBool() && g_trackAll) {
+        QHash<QString, int> kinds;
+        QHash<QString, int> owners;
+        const QString ownersOf = step["owners"].toString();
+        {
+            QMutexLocker lock(&g_allLock);
+            for (QObject* object : std::as_const(g_all)) {
+                if (object->thread() != QThread::currentThread())
+                    continue;
+                const QString kind = kindOf(object);
+                kinds[kind]++;
+                if (!ownersOf.isEmpty() && kind == ownersOf) {
+                    const QObject* parent = object->parent();
+                    owners[parent ? kindOf(parent) : QStringLiteral("none: ") + whoIs(object)]++;
+                }
+            }
+        }
+        QJsonObject top;
+        for (auto it = kinds.cbegin(); it != kinds.cend(); ++it)
+            top[it.key()] = it.value();
+        out["allKinds"] = top;
+        QJsonObject held;
+        for (auto it = owners.cbegin(); it != owners.cend(); ++it)
+            held[it.key()] = it.value();
+        out["owners"] = held;
+    }
     if (step["census"].toBool() && m_window) {
         // Under one object (a page's slot, by its object name), or the whole window.
         QObject* root = m_window->contentItem();
@@ -944,6 +1043,21 @@ void UiDriver::next()
             note(step, { { "spent", spentSince(before) }, { "origins", origins(step["top"].toInt(25)) } });
             proceed();
         });
+    } else if (what == "traceBegin" || what == "traceEnd") {
+        // A trace over the steps between the two, for what a whole round trip leaves behind.
+        if (what == "traceBegin") {
+            {
+                QMutexLocker lock(&g_originLock);
+                g_origins.clear();
+                g_traced.clear();
+            }
+            m_traceFrom = cost();
+            g_tracing = true;
+        } else {
+            g_tracing = false;
+            note(step, { { "spent", spentSince(m_traceFrom) }, { "origins", origins(step["top"].toInt(25)) } });
+        }
+        proceed();
     } else if (what == "shot") {
         shot(step["name"].toString("shot"));
         proceed();
@@ -1139,11 +1253,35 @@ void UiDriver::next()
         qApp->installNativeEventFilter(counter);
         m_frames.begin();
         const Cost before = cost();
-        QTimer::singleShot(ms, m_window, [this, step, ms, proceed, before, counter] {
+        const auto threadsBefore = threadTimes();
+        // The items that asked to be drawn again, read at each sync, while the window's thread waits.
+        auto dirty = std::make_shared<QHash<QString, int>>();
+        const QMetaObject::Connection syncing = connect(
+            m_window, &QQuickWindow::beforeSynchronizing, this,
+            [this, dirty] {
+                for (QQuickItem* item = QQuickWindowPrivate::get(m_window)->dirtyItemList; item; item = QQuickItemPrivate::get(item)->nextDirtyItem)
+                    (*dirty)[whoIs(item)]++;
+            },
+            Qt::DirectConnection);
+        QTimer::singleShot(ms, m_window, [this, step, ms, proceed, before, counter, threadsBefore, dirty, syncing] {
+            disconnect(syncing);
             qApp->removeNativeEventFilter(counter);
             qApp->removeEventFilter(counter);
             const int frames = m_frames.count();
             QJsonObject row{ { "frames", frames }, { "ms", ms }, { "spent", spentSince(before) } };
+            // Which threads spent it, those that came and went meanwhile counted whole.
+            QHash<QString, double> spentBy;
+            const auto threadsAfter = threadTimes();
+            for (auto it = threadsAfter.cbegin(); it != threadsAfter.cend(); ++it) {
+                const double was = threadsBefore.contains(it.key()) ? threadsBefore.value(it.key()).first : 0;
+                if (it.value().first - was > 0)
+                    spentBy[it.value().second.isEmpty() ? QStringLiteral("?") : it.value().second] += it.value().first - was;
+            }
+            QJsonObject threads;
+            for (auto it = spentBy.cbegin(); it != spentBy.cend(); ++it)
+                threads[it.key()] = std::round(it.value() * 10) / 10;
+            row["threadCpuMs"] = threads;
+            row["threadsNow"] = static_cast<int>(threadsAfter.size());
             auto top = [](auto hash, auto name) {
                 QList<QPair<int, QString>> sorted;
                 for (auto it = hash.cbegin(); it != hash.cend(); ++it)
@@ -1156,6 +1294,7 @@ void UiDriver::next()
             };
             row["timers"] = top(counter->timers, [](const QString& key) { return key; });
             row["events"] = top(counter->events, [](int key) { return QString::number(key); });
+            row["dirty"] = top(*dirty, [](const QString& key) { return key; });
             row["messages"] = top(counter->messages, [](unsigned key) { return QStringLiteral("0x%1").arg(key, 4, 16, QLatin1Char('0')); });
             QSet<QObject*> seen;
             QJsonArray live;

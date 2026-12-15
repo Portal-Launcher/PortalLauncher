@@ -102,6 +102,8 @@ class UiDriver : public QObject {
     int m_index = 0;
     // The last close step asked to leave the ending to the launcher.
     bool m_natural = false;
+    // What the process had spent when a traceBegin step ran.
+    Cost m_traceFrom;
 
     // Time since the process was created, measured when the driver started.
     QElapsedTimer m_clock;

@@ -1910,10 +1910,12 @@ if(WIN32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.
-    # It also reads where a QML object was declared, to say which code made the objects of a step.
-    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate QmlPrivate)
+    # It also reads where a QML object was declared, to say which code made the objects of a step,
+    # and which items asked to be drawn again, to say what keeps a window drawing.
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS GuiPrivate QmlPrivate QuickPrivate)
     target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_UI_DRIVER)
-    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::GuiPrivate Qt${QT_VERSION_MAJOR}::QmlPrivate)
+    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Test Qt${QT_VERSION_MAJOR}::GuiPrivate Qt${QT_VERSION_MAJOR}::QmlPrivate
+                          Qt${QT_VERSION_MAJOR}::QuickPrivate)
 endif()
 if (TARGET ${Launcher_QT_DBUS})
     target_compile_definitions(Launcher_logic PUBLIC WITH_QTDBUS)
