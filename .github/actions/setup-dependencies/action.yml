@@ -79,14 +79,14 @@ runs:
         $prefix = "ccache-${{ runner.os }}-${{ runner.arch }}-$name-${{ inputs.build-type }}-"
         @(
           "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache-store')"
-          "CCACHE_MAXSIZE=4G"
+          "CCACHE_MAXSIZE=2G"
           # Required for hits on precompiled headers; nothing in the code uses __DATE__ or __TIME__
           "CCACHE_SLOPPINESS=pch_defines,time_macros"
           # Takes the header list from the compiler's /showIncludes instead of
           # running the preprocessor first, so a cold build costs no extra
           "CCACHE_DEPEND=true"
           "COMPILE_CACHE_KEY_PREFIX=$prefix"
-          "COMPILE_CACHE_SAVE_KEY=$prefix${{ github.run_id }}-${{ github.run_attempt }}"
+          "COMPILE_CACHE_SAVE_KEY=${prefix}${{ github.run_id }}-${{ github.run_attempt }}"
           "CMAKE_C_COMPILER_LAUNCHER=ccache"
           "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
         ) | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
