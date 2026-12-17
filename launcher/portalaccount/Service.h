@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QElapsedTimer>
+#include <QHash>
+#include <QJsonObject>
+#include <QList>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QTimer>
+#include <QUrl>
+
+#include <functional>
+#include <utility>
+
+#include "People.h"
+#include "TokenBox.h"
+
+class QNetworkReply;
+class QWebSocket;
+
+namespace PortalAccount {
+
+struct Reply {
+    bool ok = false;
+    int status = 0;   // 0 when Portal could not be reached
+    QString error;    // a code such as "too_many"
+    QString message;  // a sentence to show
+    QJsonObject body;
+};
+
+// The launcher's connection to Portal's account service (portal-api). The account is the Minecraft
+// account chosen in the launcher: nothing to register, no password. It signs in by itself once, keeps
+// one live line open, and everything about friends, worlds and sync goes through here.
+//
+// A build without a service address, or a person who switched accounts off, has none of it: no
+// request is made and the launcher behaves as it did before.
+class Service : public QObject {
+    Q_OBJECT
+
+   public:
+    enum class State {
+        Off,         // no service in this build, or switched off
+        NoAccount,   // no Microsoft account is chosen
+        Connecting,  // proving who it is, or waiting for Minecraft's own sign-in to finish
+        SignedIn,
+        Failed,  // see problem()
+    };
+    using Callback = std::function<void(const Reply&)>;
+
+    static Service* get();
+    // Whether there is a service to talk to at all.
+    static bool available();
+
+    State state() const { return m_state; }
+    bool signedIn() const { return m_state == State::SignedIn; }
+    QString problem() const { return m_problem; }
+    QString id() const { return m_id; }
+    QString name() const { return m_name; }
+    // The live line is up. While it is down nobody is called online.
+    bool online() const { return m_lineReady; }
+
+    // What GET /me says: prefs, links, admin, session. Empty until it has answered.
+    const QJsonObject& me() const { return m_me; }
+    void refreshMe(const Callback& then = {});
+    void setPref(const QString& key, const QJsonValue& value, const Callback& then = {});
+
+    const People& people() const { return m_people; }
+    // Asks for the whole list again. The line keeps it current; this is for after a change made here.
+    void refreshPeople();
+    void inviteAnswered(const QString& inviteId);
+
+    // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
+    void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then);
+    void send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then);
+    // A message on the live line that wants an answer. Fails at once when the line is down.
+    void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
+
+    // Accounts on or off, as the person chose. Off signs this launcher out.
+    void setEnabled(bool enabled);
+    // Tries now instead of at the next turn.
+    void retry();
+    // Ends every other sign-in of this account: other PCs and browsers.
+    void signOutOthers(const Callback& then);
+
+    // What the person is doing, for friends. Playing beats everything else.
+    void startedPlaying(const QString& instanceId, const Game& game);
+    void stoppedPlaying(const QString& instanceId);
+    Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
+    QString playingInstance() const { return m_playing.isEmpty() ? QString() : m_playing.constLast().first; }
+    // The "show friends what I play" switch moved.
+    void sharingChanged() { sayState(); }
+
+    TokenBox& box() { return m_box; }
+
+   signals:
+    void stateChanged();
+    void meChanged();
+    // `list`: people came or went, not only what they do.
+    void peopleChanged(bool list);
+    void lineChanged();
+    // Every message of the line, after the people list took it in.
+    void heard(const QJsonObject& message);
+    // The first time this Minecraft account has been to Portal.
+    void welcomed();
+
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+   private:
+    explicit Service(QObject* parent);
+
+    struct Waiting {
+        QPointer<QObject> ctx;
+        bool hasCtx = false;
+        Callback then;
+        qint64 asked = 0;
+
+        void answer(const Reply& reply) const
+        {
+            if (then && (!hasCtx || !ctx.isNull()))
+                then(reply);
+        }
+    };
+
+    void follow();
+    void signIn();
+    void askForCertificate(const QString& minecraftToken, const QString& challenge);
+    void askForProfile(const QJsonObject& certificate, const QString& challenge);
+    void finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge);
+    void signedInNow();
+    void fail(const QString& problem, bool again = true);
+    void setState(State state, const QString& problem = {});
+    void forget();
+    void checkIn();
+
+    void openLine();
+    void dropLine();
+    void lineLost();
+    void lineMessage(const QString& text);
+    void sayState(bool always = false);
+
+    void answered(QNetworkReply* reply, const Waiting& asked, const QString& token);
+
+    TokenBox m_box;
+    State m_state = State::Off;
+    QString m_problem;
+    QString m_id;
+    QString m_name;
+    QString m_token;
+    QJsonObject m_me;
+    People m_people;
+    // Each sign-in and each account has a number; an answer for an older one is dropped.
+    int m_round = 0;
+    bool m_signingIn = false;
+    int m_failures = 0;
+    QTimer m_again;
+
+    QWebSocket* m_line = nullptr;
+    bool m_lineReady = false;
+    int m_lineFailures = 0;
+    QElapsedTimer m_lineHeard;
+    QTimer m_lineAgain;
+    QTimer m_beat;
+    QHash<QString, Waiting> m_waiting;
+    int m_ref = 0;
+
+    QList<std::pair<QString, Game>> m_playing;
+    QElapsedTimer m_touched;
+    bool m_idle = false;
+    QJsonObject m_said;
+};
+
+}  // namespace PortalAccount

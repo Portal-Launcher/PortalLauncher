@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QByteArray>
+#include <QHash>
+#include <QJsonArray>
+#include <QList>
+#include <QMutex>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QTimer>
+
+#include <memory>
+
+class QTcpServer;
+class QTcpSocket;
+
+namespace rtc {
+class DataChannel;
+class PeerConnection;
+}  // namespace rtc
+
+namespace PortalAccount {
+
+// A server that helps two launchers find each other (STUN), or carries their traffic when nothing
+// else works (TURN).
+struct MeetingPoint {
+    QString host;
+    quint16 port = 0;
+    bool relay = false;
+    QString username;
+    QString credential;
+
+    bool operator==(const MeetingPoint& other) const = default;
+};
+// The `iceServers` of the service's answer. Kinds the connection library cannot use are left out.
+QList<MeetingPoint> readMeetingPoints(const QJsonArray& servers);
+
+#ifdef PORTAL_PEER_LINK
+// One connection of the game, carried between a socket on this PC and the other launcher. Lives on
+// the link's thread; the library's own threads only ever add to the inbox.
+class Pipe : public QObject {
+    Q_OBJECT
+
+   public:
+    Pipe(std::shared_ptr<rtc::DataChannel> channel, QObject* parent);
+    ~Pipe() override;
+
+    // Takes over a socket that is connected or still connecting.
+    void attach(QTcpSocket* socket);
+    bool attached() const { return m_socket != nullptr; }
+    void close();
+
+   signals:
+    void finished();
+
+   private:
+    void toFriend();
+    void toGame();
+    void finish();
+
+    std::shared_ptr<rtc::DataChannel> m_channel;
+    QTcpSocket* m_socket = nullptr;
+    bool m_gameDone = false;
+    bool m_finished = false;
+
+    QMutex m_lock;
+    QByteArray m_inbox;          // guarded by m_lock
+    bool m_posted = false;       // guarded by m_lock
+    bool m_friendDone = false;   // guarded by m_lock
+};
+#else
+class Pipe;
+#endif
+
+// The encrypted connection between the launcher a world is on and the launcher of a friend who was
+// let in. It goes straight from one PC to the other; Portal's service only passes the notes back
+// and forth that the two need to find each other (say / hear).
+//
+// On the friend's side it opens a port on 127.0.0.1 that the game connects to as if it were a server.
+// On the host's side each of those connections goes to the world's port, also on 127.0.0.1. The other
+// side cannot name an address or a port: it reaches that one world or nothing.
+//
+// Make it with make(), which puts it on a thread of its own. Call it only through the slots below,
+// queued, and destroy it with deleteLater().
+class PeerLink : public QObject {
+    Q_OBJECT
+
+   public:
+    enum class Side { Host, Friend };
+    static PeerLink* make(Side side, const QList<MeetingPoint>& points);
+    // False in a build without the connection library.
+    static bool supported();
+    ~PeerLink() override;
+
+   public slots:
+    void start();
+    // A note from the other launcher.
+    void hear(const QString& note);
+    // Host: where the world listens now. Connections that came early were waiting for it.
+    void worldAt(quint16 port);
+    void hangUp();
+
+   signals:
+    // A note for the other launcher.
+    void say(const QString& note);
+    void connected();
+    // Friend: the game can connect to 127.0.0.1 at this port.
+    void ready(quint16 port);
+    // How many connections of the game go through right now.
+    void carrying(int connections);
+    // It is over, for good. `reason` is empty for an ordinary end; else "unreachable" or "lost".
+    void ended(const QString& reason);
+
+   private:
+    PeerLink(Side side, const QList<MeetingPoint>& points);
+    void flushNotes();
+    void opened(const std::shared_ptr<rtc::DataChannel>& channel);
+    void addPipe(Pipe* pipe);
+    void connectToWorld(Pipe* pipe);
+    void up();
+    void end(const QString& reason);
+
+    Side m_side;
+    QList<MeetingPoint> m_points;
+    std::shared_ptr<rtc::PeerConnection> m_peer;
+    std::shared_ptr<rtc::DataChannel> m_control;
+    QTcpServer* m_door = nullptr;
+    QList<Pipe*> m_pipes;
+    quint16 m_world = 0;
+    QJsonArray m_candidates;
+    QTimer m_noteTimer;
+    QTimer m_patience;
+    bool m_up = false;
+    bool m_ended = false;
+};
+
+}  // namespace PortalAccount

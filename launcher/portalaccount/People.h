@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+
+// Who the person knows on Portal and what they are doing, as the live line tells it. Plain data and
+// the rules for changing it; no network and no window, so it can be tested.
+namespace PortalAccount {
+
+// What somebody plays, with enough to find the same thing here.
+struct Game {
+    QString name;
+    QString minecraft;
+    QString loader;  // fabric, quilt, forge, neoforge, or empty for none
+    QString loaderVersion;
+    QString pack;  // "modrinth:<project>:<version>" and the like; empty when it came from nowhere
+
+    bool valid() const { return !minecraft.isEmpty(); }
+    bool operator==(const Game& other) const = default;
+    static Game read(const QJsonObject& from);
+    QJsonObject json() const;
+};
+
+struct Person {
+    QString id;  // the Minecraft id, no dashes
+    QString name;
+    qint64 friendsSince = 0;
+    enum class State { Offline, Open, Idle, Playing } state = State::Offline;
+    qint64 since = 0;
+    Game game;
+    enum class Join { No, Open, Ask } join = Join::No;
+
+    static Person read(const QJsonObject& from);
+    void readPresence(const QJsonObject& from);
+    bool operator==(const Person& other) const = default;
+};
+
+struct Request {
+    QString id;
+    QString name;
+    qint64 created = 0;
+    bool operator==(const Request& other) const = default;
+};
+
+struct Invite {
+    QString id;
+    QString from;
+    QString name;
+    QString kind;  // world, server or pack
+    Game game;
+    qint64 expires = 0;
+    bool operator==(const Invite& other) const = default;
+};
+
+// A Modrinth friend who is waiting: they become a friend here once they do the same.
+struct Imported {
+    QString provider;
+    QString remote;
+    QString name;
+    bool operator==(const Imported& other) const = default;
+};
+
+class People {
+   public:
+    enum class Change { None, List, Presence };
+
+    // Everything at once: the first message of the line, or the answer to GET /friends.
+    void reset(const QJsonObject& all);
+    void clear() { *this = People(); }
+    // One message of the line. None when it is about something else or changed nothing.
+    Change apply(const QJsonObject& message);
+    // Nobody can be called online once the line is down.
+    void lineLost();
+
+    const QList<Person>& friends() const { return m_friends; }
+    const QList<Request>& incoming() const { return m_incoming; }
+    const QList<Request>& outgoing() const { return m_outgoing; }
+    const QList<Request>& blocked() const { return m_blocked; }
+    const QList<Imported>& imported() const { return m_imported; }
+    QList<Invite> invites(qint64 now) const;
+    const Person* find(const QString& id) const;
+    // A name for any id that is known in whatever way.
+    QString nameOf(const QString& id) const;
+
+   private:
+    QList<Person> m_friends;
+    QList<Request> m_incoming;
+    QList<Request> m_outgoing;
+    QList<Request> m_blocked;
+    QList<Imported> m_imported;
+    QList<Invite> m_invites;
+};
+
+}  // namespace PortalAccount

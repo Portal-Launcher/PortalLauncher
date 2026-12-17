@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "People.h"
+
+#include <algorithm>
+
+namespace PortalAccount {
+
+namespace {
+
+QString text(const QJsonObject& from, const char* key)
+{
+    return from.value(QLatin1String(key)).toString();
+}
+qint64 number(const QJsonObject& from, const char* key)
+{
+    return static_cast<qint64>(from.value(QLatin1String(key)).toDouble());
+}
+
+Request readRequest(const QJsonObject& from)
+{
+    return { text(from, "id"), text(from, "name"), number(from, "created") };
+}
+
+Invite readInvite(const QJsonObject& from)
+{
+    return { text(from, "id"),   text(from, "from"), text(from, "name"), text(from, "kind"), Game::read(from.value(QStringLiteral("game")).toObject()),
+             number(from, "expires") };
+}
+
+template <typename T>
+bool dropById(QList<T>& list, const QString& id)
+{
+    return list.removeIf([&](const T& entry) { return entry.id == id; }) > 0;
+}
+
+}  // namespace
+
+Game Game::read(const QJsonObject& from)
+{
+    return { text(from, "name"), text(from, "minecraft"), text(from, "loader"), text(from, "loaderVersion"), text(from, "pack") };
+}
+
+QJsonObject Game::json() const
+{
+    return { { QStringLiteral("name"), name },
+             { QStringLiteral("minecraft"), minecraft },
+             { QStringLiteral("loader"), loader },
+             { QStringLiteral("loaderVersion"), loaderVersion },
+             { QStringLiteral("pack"), pack } };
+}
+
+void Person::readPresence(const QJsonObject& from)
+{
+    const QString now = text(from, "state");
+    state = now == QLatin1String("playing") ? State::Playing
+            : now == QLatin1String("idle")  ? State::Idle
+            : now == QLatin1String("open")  ? State::Open
+                                            : State::Offline;
+    since = number(from, "since");
+    game = state == State::Playing ? Game::read(from.value(QStringLiteral("game")).toObject()) : Game();
+    const QString may = text(from, "join");
+    join = state != State::Playing                ? Join::No
+           : may == QLatin1String("open")         ? Join::Open
+           : may == QLatin1String("ask")          ? Join::Ask
+                                                  : Join::No;
+}
+
+Person Person::read(const QJsonObject& from)
+{
+    Person out;
+    out.id = text(from, "id");
+    out.name = text(from, "name");
+    out.friendsSince = number(from, "friendsSince");
+    out.readPresence(from);
+    return out;
+}
+
+void People::reset(const QJsonObject& all)
+{
+    clear();
+    for (const auto& value : all.value(QStringLiteral("friends")).toArray())
+        m_friends.append(Person::read(value.toObject()));
+    const auto requests = [&](const char* key, QList<Request>& into) {
+        for (const auto& value : all.value(QLatin1String(key)).toArray())
+            into.append(readRequest(value.toObject()));
+    };
+    requests("incoming", m_incoming);
+    requests("outgoing", m_outgoing);
+    requests("blocked", m_blocked);
+    for (const auto& value : all.value(QStringLiteral("imported")).toArray()) {
+        const QJsonObject entry = value.toObject();
+        m_imported.append({ text(entry, "provider"), text(entry, "remote"), text(entry, "name") });
+    }
+    for (const auto& value : all.value(QStringLiteral("invites")).toArray())
+        m_invites.append(readInvite(value.toObject()));
+}
+
+People::Change People::apply(const QJsonObject& message)
+{
+    const QString kind = text(message, "t");
+    const QString id = text(message, "id");
+    if (kind == QLatin1String("hello")) {
+        reset(message);
+        return Change::List;
+    }
+    if (kind == QLatin1String("presence")) {
+        for (Person& person : m_friends) {
+            if (person.id != id)
+                continue;
+            const Person before = person;
+            person.readPresence(message);
+            return person == before ? Change::None : Change::Presence;
+        }
+        return Change::None;
+    }
+    if (kind == QLatin1String("friend")) {
+        dropById(m_incoming, id);
+        dropById(m_outgoing, id);
+        dropById(m_friends, id);
+        m_friends.append(Person::read(message));
+        return Change::List;
+    }
+    if (kind == QLatin1String("friend.gone")) {
+        m_invites.removeIf([&](const Invite& invite) { return invite.from == id; });
+        return dropById(m_friends, id) ? Change::List : Change::None;
+    }
+    if (kind == QLatin1String("request")) {
+        dropById(m_incoming, id);
+        m_incoming.prepend(readRequest(message));
+        return Change::List;
+    }
+    if (kind == QLatin1String("request.gone"))
+        return dropById(m_incoming, id) ? Change::List : Change::None;
+    if (kind == QLatin1String("invite")) {
+        const Invite invite = readInvite(message);
+        // a newer one from the same person takes the place of the old
+        m_invites.removeIf([&](const Invite& old) { return old.from == invite.from; });
+        m_invites.prepend(invite);
+        return Change::List;
+    }
+    if (kind == QLatin1String("invite.done"))  // said by this launcher to itself, once an invite was answered
+        return dropById(m_invites, id) ? Change::List : Change::None;
+    return Change::None;
+}
+
+void People::lineLost()
+{
+    for (Person& person : m_friends)
+        person.readPresence({});
+}
+
+QList<Invite> People::invites(qint64 now) const
+{
+    QList<Invite> out;
+    std::copy_if(m_invites.begin(), m_invites.end(), std::back_inserter(out), [&](const Invite& invite) { return invite.expires > now; });
+    return out;
+}
+
+const Person* People::find(const QString& id) const
+{
+    const auto at = std::find_if(m_friends.begin(), m_friends.end(), [&](const Person& person) { return person.id == id; });
+    return at == m_friends.end() ? nullptr : &*at;
+}
+
+QString People::nameOf(const QString& id) const
+{
+    if (const Person* person = find(id))
+        return person->name;
+    for (const auto* list : { &m_incoming, &m_outgoing, &m_blocked }) {
+        for (const Request& entry : *list) {
+            if (entry.id == id)
+                return entry.name;
+        }
+    }
+    return {};
+}
+
+}  // namespace PortalAccount
