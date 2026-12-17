@@ -129,13 +129,6 @@ Item {
                 color: Theme.textDim
             }
         }
-
-        // The shortcut is told on hover, not printed in the field
-        Tip {
-            text: qsTr("Search")
-            shortcut: "Ctrl K"
-            shown: command.hovered
-        }
     }
 
     // A launch, from the press on Play to the game window and back, told in the

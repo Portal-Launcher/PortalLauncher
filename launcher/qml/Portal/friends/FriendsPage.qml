@@ -289,7 +289,6 @@ Item {
             objectName: "friendViewProfile"
             text: qsTr("View profile")
             iconName: "user-round"
-            shortcut: "Enter"
             onTriggered: page.openProfile(rowMenu.friend.userId, false)
         }
         MenuItem {
@@ -332,7 +331,6 @@ Item {
             text: qsTr("Remove friend")
             iconName: "user-minus"
             destructive: true
-            shortcut: "Del"
             onTriggered: {
                 removeDialog.friend = rowMenu.friend
                 removeDialog.open()

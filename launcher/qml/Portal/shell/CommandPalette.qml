@@ -659,7 +659,7 @@ T.Popup {
             id: list
             y: 63
             width: parent.width
-            height: parent.height - 63 - 40
+            height: parent.height - 63
             clip: true
             model: commander.results
             topMargin: 6
@@ -768,9 +768,9 @@ T.Popup {
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        // The row with the keyboard says what Enter does; the others their shortcut, if they have one.
-                        text: row.current ? qsTr("Enter  %1").arg(row.modelData.verb) : row.modelData.keys
-                        role: "meta"
+                        // The row in hand says what choosing it does. No key names: shortcuts are not printed anywhere.
+                        text: row.current ? row.modelData.verb : ""
+                        role: "small"
                         color: row.current ? Theme.textMuted : Theme.textDim
                     }
                 }
@@ -781,55 +781,11 @@ T.Popup {
             visible: commander.results.length === 0
             y: 63
             width: parent.width
-            height: parent.height - 63 - 40
+            height: parent.height - 63
             iconName: "search-x"
             quiet: true
             title: qsTr("No matches")
             detail: qsTr("Nothing here goes by that name. Try fewer letters, or the start of a word.")
-        }
-
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 40
-            width: parent.width
-            height: 1
-            color: Theme.line
-        }
-        Row {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 13
-            x: 20
-            spacing: 18
-
-            Repeater {
-                // What the keys do for the row the keyboard is on. Ctrl Enter is only
-                // listed where it does something.
-                model: {
-                    const now = commander.results[list.currentIndex]
-                    const keys = [{ keys: "Up Down", what: qsTr("Move") }, { keys: "Tab", what: qsTr("Next group") }]
-                    if (now)
-                        keys.push({ keys: "Enter", what: now.verb })
-                    if (now && now.alt)
-                        keys.push({ keys: "Ctrl Enter", what: now.altVerb })
-                    keys.push({ keys: "Esc", what: qsTr("Close") })
-                    return keys
-                }
-
-                Row {
-                    required property var modelData
-                    spacing: 6
-                    Label {
-                        text: modelData.keys
-                        role: "meta"
-                        color: Theme.textMuted
-                    }
-                    Label {
-                        text: modelData.what
-                        role: "caption"
-                        color: Theme.textDim
-                    }
-                }
-            }
         }
     }
 }

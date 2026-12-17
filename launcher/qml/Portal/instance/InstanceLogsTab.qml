@@ -580,7 +580,6 @@ FocusScope {
                     objectName: "logSearch"
                     width: tab.width > 900 ? 260 : 190
                     placeholderText: qsTr("Search the log")
-                    hint: "Ctrl F"
                     onTextChanged: typed.restart()
                     Keys.onReturnPressed: event => tab.stepMatch((event.modifiers & Qt.ShiftModifier) ? -1 : 1)
                     Keys.onEnterPressed: event => tab.stepMatch((event.modifiers & Qt.ShiftModifier) ? -1 : 1)

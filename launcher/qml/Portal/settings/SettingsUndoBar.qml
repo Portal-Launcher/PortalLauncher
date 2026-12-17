@@ -107,7 +107,6 @@ Item {
             objectName: "settingsUndo"
             size: "sm"
             text: qsTr("Undo")
-            tip: "Ctrl Z"
             anchors.verticalCenter: parent.verticalCenter
             onClicked: SettingsUi.takeUndo()
         }
