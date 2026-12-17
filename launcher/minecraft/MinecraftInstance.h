@@ -40,6 +40,7 @@
 #include <QDir>
 #include <QProcess>
 
+#include <utility>
 #include "BaseInstance.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/update/GameFiles.h"

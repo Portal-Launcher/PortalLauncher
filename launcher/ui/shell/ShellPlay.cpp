@@ -17,6 +17,7 @@
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashJava.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
@@ -365,7 +366,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
-    connect(run, &PlayRun::gameStarting, this, [started] { *started = true; });
+    connect(run, &PlayRun::gameStarting, this, [started, guard] {
+        *started = true;
+        if (guard)
+            CrashJava::instance()->warnOnce(guard);
+    });
     connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
         m_runs.remove(instanceId);
         run->deleteLater();

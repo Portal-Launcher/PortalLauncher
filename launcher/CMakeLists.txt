@@ -141,6 +141,8 @@ set(NET_SOURCES
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
+    net/ResumableSink.cpp
+    net/ResumableSink.h
 )
 
 # Game launch logic
@@ -488,12 +490,15 @@ set(JAVA_SOURCES
     java/JavaVersion.h
     java/JavaVersion.cpp
 
+    java/JavaCare.h
+    java/JavaCare.cpp
     java/JavaMetadata.h
     java/JavaMetadata.cpp
     java/download/ArchiveDownloadTask.cpp
     java/download/ArchiveDownloadTask.h
     java/download/ManifestDownloadTask.cpp
     java/download/ManifestDownloadTask.h
+    java/download/PlaceJava.h
     java/download/SymlinkTask.cpp
     java/download/SymlinkTask.h
 

@@ -275,6 +275,10 @@ ecm_add_test(PlayerLog_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 # Looking after the game and its Java: whole files, resumed downloads, Java builds to avoid, synced folders.
 ecm_add_test(GameFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME GameFiles)
+ecm_add_test(ResumableSink_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ResumableSink)
+ecm_add_test(JavaCare_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME JavaCare)
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

@@ -37,6 +37,11 @@ class CrashJava : public QObject {
     void get(int major, InstanceItem* item, const QString& identity);
     // This instance no longer waits. The download stops when nobody does.
     void cancel(int major, const QString& instanceId);
+    // The version of the Java this instance starts with when that one has the memory bug of early Java 25 builds
+    // and the launcher will not replace it by itself, because the person picked it. "" otherwise.
+    static QString buggyVersion(BaseInstance* instance);
+    // Says so with a message, once for each Java and version.
+    void warnOnce(InstanceItem* item);
     // What the crash row shows for this instance and version:
     // { state, major, step, progress, build, error, waiting }. `state` is "" (nothing asked),
     // "listing", "downloading", "failed" or "done"; `waiting` counts the instances in on it.
@@ -45,7 +50,7 @@ class CrashJava : public QObject {
     // The folder a build may be unpacked into: one plain name under the Java folder, or "" for
     // anything that could reach outside it. Public for the test.
     static QString safeFolder(const QString& name);
-    // Which lists to ask, in order: the launcher's own source, then one that publishes every version.
+    // Which lists to ask, in order: the launcher's own source, then the ones that publish every version.
     static QStringList sources();
     // A folder already there that has no Java program in it: what a download cut off half way leaves.
     static bool leftover(const QString& folder);
@@ -100,12 +105,14 @@ class CrashJava : public QObject {
     void apply(Fetch& fetch, const QString& program);
     void showJob(Fetch& fetch);
     void undo(const QString& key);
+    void replace(const QString& key);
     void stopAll();
     // The runtime the game version itself names ("java-runtime-delta"), for the first instance that waits.
     QString wantedName(const Fetch& fetch) const;
 
     QHash<int, Fetch> m_fetches;
     QHash<QString, QStringList> m_undo;
+    QHash<QString, QPointer<InstanceItem>> m_offers;
     int m_serial = 0;
 };
 

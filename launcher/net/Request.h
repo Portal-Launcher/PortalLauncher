@@ -179,6 +179,12 @@ class Request : public Task {
 
     QNetworkAccessManager* m_network = nullptr;
 
+    /// Tells the sink about the answer before its first data. False when it cannot use it, with the reason in m_sinkProblem.
+    bool beginSink();
+    bool m_sinkBegun = false;
+    /// Why the sink would not take the data, which says more than the network's own words about it.
+    QString m_sinkProblem;
+
     /// the network reply
     std::unique_ptr<QNetworkReply> m_reply;
     QByteArray m_errorResponse;

@@ -36,38 +36,53 @@
 #include "AutoInstallJava.h"
 #include <QDir>
 #include <QFileInfo>
+#include <QSet>
 #include <memory>
+#include <utility>
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "MessageLevel.h"
 #include "QObjectPtr.h"
 #include "SysInfo.h"
+#include "java/JavaCare.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "java/JavaUtils.h"
-#include "java/JavaVersion.h"
 #include "java/download/ArchiveDownloadTask.h"
 #include "java/download/ManifestDownloadTask.h"
 #include "meta/Index.h"
+#include "meta/Version.h"
+#include "meta/VersionList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/VersionFile.h"
 #include "net/Mode.h"
 #if defined(Q_OS_MACOS)
 #include "java/download/SymlinkTask.h"
 #include "tasks/SequentialTask.h"
 #endif
-AutoInstallJava::AutoInstallJava(LaunchTask* parent)
-    : LaunchStep(parent), m_instance(m_parent->instance()), m_supported_arch(SysInfo::getSupportedJavaArchitecture()) {};
+AutoInstallJava::AutoInstallJava(LaunchTask* parent, bool online)
+    : LaunchStep(parent), m_instance(m_parent->instance()), m_supported_arch(SysInfo::getSupportedJavaArchitecture()), m_online(online) {};
 
 void AutoInstallJava::executeTask()
 {
     auto* settings = m_instance->settings();
+    const QString current = settings->get("JavaPath").toString();
     if (!APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() ||
-        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(settings->get("JavaPath").toString()))) {
-        emitSucceeded();
-        return;
+        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(current))) {
+        replaceIfBuggy(current, [this] { emitSucceeded(); });
+    } else {
+        chooseInstalled();
     }
+    // Last, because the older window does not come back from this until the step is over.
+    if (isRunning())
+        emit progressReportingRequest();
+}
+
+void AutoInstallJava::chooseInstalled()
+{
     auto* packProfile = m_instance->getPackProfile();
     // java installations the user pinned to a specific major in the global settings win over
     // both the detected installations and the Mojang downloads
@@ -81,7 +96,7 @@ void AutoInstallJava::executeTask()
             emit logLine(tr("The Java %1 path pinned in the settings does not exist: %2").arg(major).arg(pinned), MessageLevel::Warning);
             continue;
         }
-        setJavaPath(resolved);
+        replaceIfBuggy(resolved, [this, resolved] { setJavaPath(resolved); });
         return;
     }
     if (!APPLICATION->settings()->get("AutomaticJavaDownload").toBool()) {
@@ -101,11 +116,7 @@ void AutoInstallJava::executeTask()
             emit logLine(tr("No compatible Java version was found. Using the default one."), MessageLevel::Warning);
             emitSucceeded();
         });
-        connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
-        connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
-        connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
-        connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
-        emit progressReportingRequest();
+        follow(m_current_task.get());
         return;
     }
     if (m_supported_arch.isEmpty()) {
@@ -124,25 +135,12 @@ void AutoInstallJava::executeTask()
         emitSucceeded();
         return;
     }
-    QDir javaDir(APPLICATION->javaPath());
-    auto relativeBinary = FS::PathCombine(wantedJavaName, "bin", JavaUtils::javaExecutable);
-    auto wantedJavaPath = javaDir.absoluteFilePath(relativeBinary);
-    if (QFileInfo::exists(wantedJavaPath)) {
-        setJavaPathFromPartial();
+    if (const QString program = JavaCare::programIn(QDir(APPLICATION->javaPath()).absoluteFilePath(wantedJavaName)); !program.isEmpty()) {
+        replaceIfBuggy(program, [this, program] { setJavaPath(program); });
         return;
     }
-    auto versionList = APPLICATION->metadataIndex()->get("net.minecraft.java");
-    m_current_task = versionList->getLoadTask();
-    connect(m_current_task.get(), &Task::succeeded, this, &AutoInstallJava::tryNextMajorJava);
-    connect(m_current_task.get(), &Task::failed, this, &AutoInstallJava::emitFailed);
-    connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
-    connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
-    connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
-    connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
-    if (!m_current_task->isRunning()) {
-        m_current_task->start();
-    }
-    emit progressReportingRequest();
+    m_attempts = JavaCare::attempts(packProfile->getProfile()->getCompatibleJavaMajors());
+    tryNextJava();
 }
 
 void AutoInstallJava::setJavaPath(QString path)
@@ -155,79 +153,147 @@ void AutoInstallJava::setJavaPath(QString path)
     emitSucceeded();
 }
 
-void AutoInstallJava::setJavaPathFromPartial()
+void AutoInstallJava::follow(Task* task)
 {
-    auto* packProfile = m_instance->getPackProfile();
-    auto javaName = packProfile->getProfile()->getCompatibleJavaName();
-    QDir javaDir(APPLICATION->javaPath());
-    // just checking if the executable is there should suffice
-    // but if needed this can be achieved through refreshing the javalist
-    // and retrieving the path that contains the java name
-    auto relativeBinary = FS::PathCombine(javaName, "bin", JavaUtils::javaExecutable);
-    auto finalPath = javaDir.absoluteFilePath(relativeBinary);
-    if (QFileInfo::exists(finalPath)) {
-        setJavaPath(finalPath);
-    } else {
-        emit logLine(tr("No compatible Java version was found (the binary file does not exist). Using the default one."),
-                     MessageLevel::Warning);
-        emitSucceeded();
-    }
+    connect(task, &Task::progress, this, &AutoInstallJava::setProgress);
+    connect(task, &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
+    connect(task, &Task::status, this, &AutoInstallJava::setStatus);
+    connect(task, &Task::details, this, &AutoInstallJava::setDetails);
 }
 
-void AutoInstallJava::downloadJava(Meta::Version::Ptr version, QString javaName)
+void AutoInstallJava::findBuilds(const JavaCare::Attempt& attempt, const std::function<void(const QList<Java::MetadataPtr>& builds)>& found)
 {
-    auto runtimes = version->data()->runtimes;
-    for (const auto& java : runtimes) {
-        if (java->runtimeOS == m_supported_arch && java->name() == javaName) {
-            QDir javaDir(APPLICATION->javaPath());
-            auto finalPath = javaDir.absoluteFilePath(java->m_name);
-            auto deletePath = [finalPath] { FS::deletePath(finalPath); };
-            switch (java->downloadType) {
-                case Java::DownloadType::Manifest:
-                    m_current_task = makeShared<Java::ManifestDownloadTask>(java->url, finalPath, java->checksumType, java->checksumHash);
-                    break;
-                case Java::DownloadType::Archive:
-                    m_current_task = makeShared<Java::ArchiveDownloadTask>(java->url, finalPath, java->checksumType, java->checksumHash);
-                    break;
-                case Java::DownloadType::Unknown:
-                    deletePath();
-                    emitFailed(tr("Could not determine Java download type!"));
-                    return;
-            }
-#if defined(Q_OS_MACOS)
-            auto seq = makeShared<SequentialTask>(tr("Install Java"));
-            seq->addTask(m_current_task);
-            seq->addTask(makeShared<Java::SymlinkTask>(finalPath));
-            m_current_task = seq;
-#endif
-            connect(m_current_task.get(), &Task::failed, this, [this, deletePath](const QString& reason) {
-                deletePath();
-                emitFailed(reason);
-            });
-            connect(m_current_task.get(), &Task::aborted, this, deletePath);
-            connect(m_current_task.get(), &Task::succeeded, this, &AutoInstallJava::setJavaPathFromPartial);
-            connect(m_current_task.get(), &Task::failed, this, &AutoInstallJava::tryNextMajorJava);
-            connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
-            connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
-            connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
-            connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
+    const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(attempt.source);
+    const QString id = QString("java%1").arg(attempt.major);
+
+    auto read = [this, attempt, id, found] {
+        if (!isRunning())
+            return;
+        const Meta::Version::Ptr version = APPLICATION->metadataIndex()->get(attempt.source, id);
+        const bool loaded = version && version->data();
+        if (!loaded && m_current_task && m_current_task->isFinished() && !m_current_task->wasSuccessful())
+            m_problem = m_current_task->failReason();
+        found(loaded ? version->data()->runtimes : QList<Java::MetadataPtr>());
+    };
+    auto listed = [this, attempt, id, list, found, read] {
+        if (!isRunning())
+            return;
+        if (!list->hasVersion(id)) {
+            // Nothing from before either: the list could not be fetched, which is not the same as there being no such Java.
+            if (list->versions().isEmpty() && m_current_task && m_current_task->isFinished() && !m_current_task->wasSuccessful())
+                m_problem = m_current_task->failReason();
+            found({});
+            return;
+        }
+        // A replacement is only worth anything when the list is today's.
+        m_current_task = APPLICATION->metadataIndex()->loadVersion(attempt.source, id, Net::Mode::Online, !m_replacement.folder.isEmpty());
+        if (!m_current_task) {
+            read();
+            return;
+        }
+        follow(m_current_task.get());
+        connect(m_current_task.get(), &Task::finished, this, read);
+        if (!m_current_task->isRunning())
             m_current_task->start();
+    };
+
+    m_current_task = list->getLoadTask();
+    if (!m_current_task) {
+        listed();
+        return;
+    }
+    follow(m_current_task.get());
+    connect(m_current_task.get(), &Task::finished, this, listed);
+    if (!m_current_task->isRunning())
+        m_current_task->start();
+}
+
+void AutoInstallJava::download(const Java::MetadataPtr& build, const QString& finalPath, const std::function<void(const QString& problem)>& done)
+{
+    switch (build->downloadType) {
+        case Java::DownloadType::Manifest:
+            m_current_task = makeShared<Java::ManifestDownloadTask>(build->url, finalPath, build->checksumType, build->checksumHash);
+            break;
+        case Java::DownloadType::Archive:
+            m_current_task = makeShared<Java::ArchiveDownloadTask>(build->url, finalPath, build->checksumType, build->checksumHash);
+            break;
+        case Java::DownloadType::Unknown:
+            done(tr("Could not determine Java download type!"));
+            return;
+    }
+#if defined(Q_OS_MACOS)
+    auto seq = makeShared<SequentialTask>(tr("Install Java"));
+    seq->addTask(m_current_task);
+    seq->addTask(makeShared<Java::SymlinkTask>(finalPath));
+    m_current_task = seq;
+#endif
+    follow(m_current_task.get());
+    connect(m_current_task.get(), &Task::succeeded, this, [this, finalPath, done] {
+        if (!isRunning())
+            return;
+        done(JavaCare::programIn(finalPath).isEmpty() ? tr("There was no Java program in the download") : QString());
+    });
+    connect(m_current_task.get(), &Task::failed, this, [this, done](const QString& reason) {
+        if (isRunning())
+            done(reason.isEmpty() ? tr("The download stopped") : reason);
+    });
+    connect(m_current_task.get(), &Task::aborted, this, [this] {
+        if (isRunning())
+            emitAborted();
+    });
+    m_current_task->start();
+}
+
+void AutoInstallJava::tryNextJava()
+{
+    const auto profile = m_instance->getPackProfile()->getProfile();
+    if (m_next >= m_attempts.size()) {
+        giveUp();
+        return;
+    }
+    const JavaCare::Attempt attempt = m_attempts.at(m_next);
+    const bool own = attempt.source == JavaCare::sources().first();
+    if (!own && !m_lookedAround) {
+        m_lookedAround = true;
+        // One that came from somewhere else earlier does just as well as getting it again.
+        if (const QString program = JavaCare::findFitting(APPLICATION->javaPath(), profile->getCompatibleJavaMajors()); !program.isEmpty()) {
+            replaceIfBuggy(program, [this, program] { setJavaPath(program); });
             return;
         }
     }
-    tryNextMajorJava();
+    m_next++;
+
+    findBuilds(attempt, [this, attempt, own, wanted = profile->getCompatibleJavaName()](QList<Java::MetadataPtr> builds) {
+        // Of its publisher's runtimes the game names the one it wants.
+        if (own)
+            builds.removeIf([&wanted](const Java::MetadataPtr& one) { return !one || one->m_name != wanted; });
+        const Java::MetadataPtr build = JavaCare::newestFor(builds, m_supported_arch);
+        const QString folder = build ? JavaCare::safeFolder(build->m_name) : QString();
+        if (folder.isEmpty()) {
+            tryNextJava();
+            return;
+        }
+        const QString finalPath = QDir(APPLICATION->javaPath()).absoluteFilePath(folder);
+        if (const QString program = JavaCare::programIn(finalPath); !program.isEmpty()) {
+            setJavaPath(program);
+            return;
+        }
+        emit logLine(tr("Downloading Java %1 (%2).").arg(QString::number(attempt.major), folder), MessageLevel::Launcher);
+        download(build, finalPath, [this, finalPath, folder](const QString& problem) {
+            if (problem.isEmpty()) {
+                setJavaPath(JavaCare::programIn(finalPath));
+                return;
+            }
+            m_problem = problem;
+            emit logLine(tr("%1 could not be downloaded: %2").arg(folder, problem), MessageLevel::Warning);
+            tryNextJava();
+        });
+    });
 }
 
-void AutoInstallJava::tryNextMajorJava()
+void AutoInstallJava::giveUp()
 {
-    if (!isRunning()) {
-        return;
-    }
-    auto versionList = APPLICATION->metadataIndex()->get("net.minecraft.java");
-    auto* packProfile = m_instance->getPackProfile();
-    auto wantedJavaName = packProfile->getProfile()->getCompatibleJavaName();
-    auto majorJavaVersions = packProfile->getProfile()->getCompatibleJavaMajors();
-    if (m_majorJavaVersionIndex >= majorJavaVersions.length()) {
+    if (m_problem.isEmpty()) {
         emit logLine(
             tr("No versions of Java were found for your operating system: %1-%2").arg(SysInfo::currentSystem(), SysInfo::useQTForArch()),
             MessageLevel::Warning);
@@ -235,33 +301,95 @@ void AutoInstallJava::tryNextMajorJava()
         emitSucceeded();
         return;
     }
-    auto majorJavaVersion = majorJavaVersions[m_majorJavaVersionIndex];
-    m_majorJavaVersionIndex++;
+    const auto majors = m_instance->getPackProfile()->getProfile()->getCompatibleJavaMajors();
+    const QString reason = tr("This game needs Java %1, and it could not be downloaded: %2. Check your connection and press Play again.")
+                               .arg(majors.isEmpty() ? QString() : QString::number(majors.first()), m_problem.trimmed());
+    emit logLine(reason, MessageLevel::Fatal);
+    emitFailed(reason);
+}
 
-    auto javaMajor = versionList->getVersion(QString("java%1").arg(majorJavaVersion));
-
-    if (javaMajor->isLoaded()) {
-        downloadJava(javaMajor, wantedJavaName);
-    } else {
-        m_current_task = APPLICATION->metadataIndex()->loadVersion("net.minecraft.java", javaMajor->version(), Net::Mode::Online);
-        connect(m_current_task.get(), &Task::succeeded, this,
-                [this, javaMajor, wantedJavaName] { downloadJava(javaMajor, wantedJavaName); });
-        connect(m_current_task.get(), &Task::failed, this, &AutoInstallJava::tryNextMajorJava);
-        connect(m_current_task.get(), &Task::progress, this, &AutoInstallJava::setProgress);
-        connect(m_current_task.get(), &Task::stepProgress, this, &AutoInstallJava::propagateStepProgress);
-        connect(m_current_task.get(), &Task::status, this, &AutoInstallJava::setStatus);
-        connect(m_current_task.get(), &Task::details, this, &AutoInstallJava::setDetails);
-        if (!m_current_task->isRunning()) {
-            m_current_task->start();
+void AutoInstallJava::replaceIfBuggy(const QString& program, const std::function<void()>& then)
+{
+    // Once per run of the launcher is enough: a replacement that fails now fails again a minute later.
+    static QSet<QString> s_tried;
+    const QString folder = JavaCare::managedFolder(program, APPLICATION->javaPath());
+    if (folder.isEmpty() || !m_online || m_supported_arch.isEmpty() || s_tried.contains(folder) ||
+        !APPLICATION->settings()->get("AutomaticJavaDownload").toBool()) {
+        then();
+        return;
+    }
+    const JavaCare::Release release = JavaCare::releaseIn(folder);
+    if (!JavaCare::hasHeapBug(release.version, release.vendor)) {
+        then();
+        return;
+    }
+    // A game that runs on it keeps its files open; the next start after that one does it.
+    const auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        if (const MinecraftInstance* other = instances->at(i); other != m_instance && other->isRunning()) {
+            then();
+            return;
         }
     }
+    s_tried.insert(folder);
+    emit logLine(tr("Java %1 has a bug that can crash the game. Replacing it with a fixed build.").arg(release.version.toString()),
+                 MessageLevel::Launcher);
+    m_replacement = { folder, program, JavaCare::sourcesFor(release.vendor), release.version.major(), then };
+    tryNextReplacement();
 }
+
+void AutoInstallJava::tryNextReplacement()
+{
+    auto finish = [this] {
+        const Replacement done = std::exchange(m_replacement, {});
+        done.then();
+    };
+    if (m_replacement.sources.isEmpty()) {
+        emit logLine(tr("The fixed Java could not be put in place, so the game starts with the one that is here. Portal tries again next time."),
+                     MessageLevel::Warning);
+        finish();
+        return;
+    }
+    const QString source = m_replacement.sources.takeFirst();
+    findBuilds({ source, m_replacement.major }, [this, finish](const QList<Java::MetadataPtr>& builds) {
+        // The folder keeps its name, and with it everything that points at it. For the publisher's own builds
+        // the name also says which of them it is.
+        QList<Java::MetadataPtr> same;
+        for (const auto& one : builds) {
+            if (one && one->m_name == QFileInfo(m_replacement.folder).fileName())
+                same.append(one);
+        }
+        auto build = JavaCare::newestFor(same, m_supported_arch);
+        if (!build)
+            build = JavaCare::newestFor(builds, m_supported_arch);
+        if (!build || JavaCare::hasHeapBug(build->version, build->vendor)) {
+            tryNextReplacement();
+            return;
+        }
+        download(build, m_replacement.folder, [this, finish](const QString& problem) {
+            if (!problem.isEmpty()) {
+                emit logLine(tr("The replacement failed: %1").arg(problem), MessageLevel::Warning);
+                tryNextReplacement();
+                return;
+            }
+            // Another publisher may have the program somewhere else in the folder.
+            if (!QFileInfo::exists(m_replacement.program))
+                m_instance->settings()->set("JavaPath", JavaCare::programIn(m_replacement.folder));
+            finish();
+        });
+    });
+}
+
 bool AutoInstallJava::abort()
 {
-    if (m_current_task && m_current_task->canAbort()) {
-        auto status = m_current_task->abort();
-        emitAborted();
-        return status;
+    if (m_current_task && m_current_task->isRunning()) {
+        if (!m_current_task->canAbort())
+            return false;
+        // Its end is not a failure to find a way around.
+        m_current_task->disconnect(this);
+        m_current_task->abort();
     }
-    return Task::abort();
+    if (isRunning())
+        emitAborted();
+    return true;
 }

@@ -8,6 +8,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <utility>
 
 namespace GameFiles {
 
@@ -39,6 +40,16 @@ QByteArray sumOf(QFile& file, QCryptographicHash::Algorithm algorithm, const std
         if (!read(got))
             return {};
     }
+}
+
+// The sum to hold a file against, the strongest one there is.
+std::pair<QString, QCryptographicHash::Algorithm> sumFor(const Wanted& file)
+{
+    if (!file.sha256.isEmpty())
+        return { file.sha256, QCryptographicHash::Sha256 };
+    if (!file.sha1.isEmpty())
+        return { file.sha1, QCryptographicHash::Sha1 };
+    return { file.md5, QCryptographicHash::Md5 };
 }
 
 }  // namespace
@@ -86,7 +97,8 @@ QList<Finding> check(const QList<Wanted>& files, Depth depth, const Step& step)
         }
         const bool sizeKnown = wanted.size >= 0;
         const bool sizeFits = sizeKnown ? info.size() == wanted.size : info.size() > 0;
-        const bool summed = !wanted.sha1.isEmpty() || !wanted.md5.isEmpty();
+        const auto [expected, algorithm] = sumFor(wanted);
+        const bool summed = !expected.isEmpty();
         // A publisher's size can be wrong while its sum is right, so the sum has the last word.
         if (sizeFits && (!full || !summed))
             continue;
@@ -101,17 +113,16 @@ QList<Finding> check(const QList<Wanted>& files, Depth depth, const Step& step)
             qWarning() << "Could not read" << wanted.path << "to check it:" << file.errorString();
             continue;
         }
-        const bool sha1 = !wanted.sha1.isEmpty();
         qint64 read = 0;
         bool stopped = false;
-        const QByteArray sum = sumOf(file, sha1 ? QCryptographicHash::Sha1 : QCryptographicHash::Md5, [&](qint64 bytes) {
+        const QByteArray sum = sumOf(file, algorithm, [&](qint64 bytes) {
             read += bytes;
             stopped = full && step && !step(std::min(before + read, done), total);
             return !stopped;
         });
         if (stopped)
             return out;
-        if (QString::fromLatin1(sum).compare(sha1 ? wanted.sha1 : wanted.md5, Qt::CaseInsensitive) != 0)
+        if (QString::fromLatin1(sum).compare(expected, Qt::CaseInsensitive) != 0)
             out.append({ wanted, Trouble::Damaged });
     }
     if (step)

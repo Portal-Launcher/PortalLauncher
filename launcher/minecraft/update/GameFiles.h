@@ -27,6 +27,7 @@ struct Wanted {
     // -1 when nobody says how big it should be; an empty file is wrong either way.
     qint64 size = -1;
     QString sha1;
+    QString sha256;
     // The sum taken when it was downloaded, for files whose publisher gives none.
     QString md5;
     // Its place in the launcher's record of downloads, empty for files that came another way.

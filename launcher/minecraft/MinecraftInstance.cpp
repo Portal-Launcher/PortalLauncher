@@ -1301,7 +1301,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // check java
     {
-        process->appendStep(makeShared<AutoInstallJava>(pptr));
+        process->appendStep(makeShared<AutoInstallJava>(pptr, session->launchMode != LaunchMode::Offline));
         process->appendStep(makeShared<CheckJava>(pptr));
         // verify that minimum Java requirements are met
         process->appendStep(makeShared<VerifyJavaInstall>(pptr));

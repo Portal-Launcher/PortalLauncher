@@ -332,7 +332,6 @@ void InstallDialog::done(int result)
             if (meta) {
                 Task::Ptr task;
                 auto finalPath = FS::PathCombine(APPLICATION->javaPath(), meta->m_name);
-                auto deletePath = [finalPath] { FS::deletePath(finalPath); };
                 switch (meta->downloadType) {
                     case Java::DownloadType::Manifest:
                         task = makeShared<ManifestDownloadTask>(meta->url, finalPath, meta->checksumType, meta->checksumHash);
@@ -343,7 +342,6 @@ void InstallDialog::done(int result)
                     case Java::DownloadType::Unknown:
                         QString error = QString(tr("Could not determine Java download type!"));
                         CustomMessageBox::selectable(this, tr("Error"), error, QMessageBox::Warning)->show();
-                        deletePath();
                         return;
                 }
 #if defined(Q_OS_MACOS)
@@ -352,12 +350,10 @@ void InstallDialog::done(int result)
                 seq->addTask(makeShared<Java::SymlinkTask>(finalPath));
                 task = seq;
 #endif
-                connect(task.get(), &Task::failed, this, [this, &deletePath](const QString& reason) {
+                connect(task.get(), &Task::failed, this, [this](const QString& reason) {
                     QString error = QString("Java download failed: %1").arg(reason);
                     CustomMessageBox::selectable(this, tr("Error"), error, QMessageBox::Warning)->show();
-                    deletePath();
                 });
-                connect(task.get(), &Task::aborted, this, deletePath);
                 ProgressDialog pg(this);
                 pg.showSkipButton();
                 pg.execWithTask(task.get());
