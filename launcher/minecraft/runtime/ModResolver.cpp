@@ -5,12 +5,15 @@
 #include <QSet>
 
 #include <algorithm>
+#include <optional>
 
 namespace Runtime {
 
 namespace {
 
 constexpr int MaxDependencyDepth = 4;
+/** How many builds of one mod are looked into for one that accepts the loader. */
+constexpr qsizetype MaxBuildsTried = 32;
 
 QString norm(const QString& text)
 {
@@ -114,7 +117,7 @@ VersionPick pickModrinthVersion(const QList<ModrinthVersion>& list,
         return rank;
     };
     // releases first, then the loader that fits best (Quilt's own over a Fabric build), then the newest
-    pick.version = *std::min_element(allowed.cbegin(), allowed.cend(), [&](const ModrinthVersion* a, const ModrinthVersion* b) {
+    std::sort(allowed.begin(), allowed.end(), [&](const ModrinthVersion* a, const ModrinthVersion* b) {
         if (typeRank(a->versionType) != typeRank(b->versionType))
             return typeRank(a->versionType) > typeRank(b->versionType);
         if (loaderRank(a) != loaderRank(b))
@@ -123,6 +126,8 @@ VersionPick pickModrinthVersion(const QList<ModrinthVersion>& list,
             return millis(a->published) > millis(b->published);
         return a->id < b->id;
     });
+    pick.version = allowed.first();
+    pick.ranked = allowed;
     pick.kind = VersionPick::Kind::Found;
     return pick;
 }
@@ -283,24 +288,17 @@ class Run {
         return m_versions[slug];
     }
 
-    using Pick = VersionPick::Kind;
-
-    Pick pickVersion(const QList<ModrinthVersion>& list, bool allowAlpha, const ModrinthVersion** best, QString* unstableDetail) const
-    {
-        const VersionPick pick = pickModrinthVersion(list, m_compat, m_request.minecraftVersion, m_request.allowBeta, allowAlpha);
-        *best = pick.version;
-        *unstableDetail = pick.unstableDetail;
-        return pick.kind;
-    }
     /** Whether the project is on the PC already, under any of the ids it answers to. */
     bool satisfiedByInstalled(const QString& slug) const { return installedMatching(m_table.satisfiers(slug)) != nullptr; }
 
     bool choose(const QString& slug, const ModEntry* entry, const QString& neededBy, int depth, SkipReason* reason, QString* detail)
     {
         const QList<ChosenMod> snapshot = m_result.chosen;
+        const QStringList notesBefore = m_result.notes;
         const QString label = entry ? entry->name : slug;
         auto fail = [&](SkipReason why, const QString& text) {
             m_result.chosen = snapshot;
+            m_result.notes = notesBefore;
             *reason = why;
             *detail = text;
             return false;
@@ -322,17 +320,43 @@ class Run {
             m_result.warnings.append(QStringLiteral("Could not look up builds of %1 on Modrinth: %2").arg(label, builds.error));
             return fail(SkipReason::LookupFailed, QStringLiteral("Modrinth could not be reached for %1: %2").arg(label, builds.error));
         }
-        const ModrinthVersion* found = nullptr;
-        QString unstable;
-        const Pick pick = pickVersion(builds.value, entry && entry->allowAlpha, &found, &unstable);
-        if (pick == Pick::NoBuild) {
+        const VersionPick pick =
+            pickModrinthVersion(builds.value, m_compat, m_request.minecraftVersion, m_request.allowBeta, entry && entry->allowAlpha);
+        if (pick.kind == VersionPick::Kind::NoBuild) {
             return fail(
                 SkipReason::NoBuildForVersion,
                 QStringLiteral("%1 has no build for %2 on Minecraft %3.").arg(label, loaderName(m_loader), m_request.minecraftVersion));
         }
-        if (pick == Pick::OnlyUnstable) {
+        if (pick.kind == VersionPick::Kind::OnlyUnstable) {
             return fail(SkipReason::OnlyUnstableBuilds,
-                        QStringLiteral("%1 for Minecraft %2: %3.").arg(label, m_request.minecraftVersion, unstable));
+                        QStringLiteral("%1 for Minecraft %2: %3.").arg(label, m_request.minecraftVersion, pick.unstableDetail));
+        }
+
+        // the best build the instance's loader accepts, going by what each jar asks for
+        const LoaderFacts facts{ m_loader, m_request.loaderVersion, m_request.standsInForFabric, m_request.minecraftVersion };
+        const ModrinthVersion* found = nullptr;
+        std::optional<UnmetNeed> unmet;  // what the best one was missing
+        for (qsizetype i = 0; i < std::min(pick.ranked.size(), MaxBuildsTried) && !found; ++i) {
+            const ModrinthVersion* build = pick.ranked.at(i);
+            const Lookup<LoaderNeeds> needs = m_source.declaredNeeds(*build->primaryFile());
+            if (!needs.ok()) {
+                m_result.warnings.append(QStringLiteral("Could not look into %1 %2: %3").arg(label, build->versionNumber, needs.error));
+                return fail(SkipReason::LookupFailed, QStringLiteral("Modrinth could not be reached for %1: %2").arg(label, needs.error));
+            }
+            const std::optional<UnmetNeed> missing = unmetNeed(needs.value, facts);
+            if (!missing)
+                found = build;
+            else if (!unmet)
+                unmet = missing;
+        }
+        if (!found) {
+            return fail(SkipReason::NeedsOtherVersion,
+                        QStringLiteral("%1 needs %2 %3, and this instance has %4.").arg(label, unmet->what, unmet->wanted, unmet->have));
+        }
+        QString note;
+        if (unmet) {
+            note = QStringLiteral("%1 %2 instead of %3, which needs %4 %5 (this instance has %6).")
+                       .arg(label, found->versionNumber, pick.version->versionNumber, unmet->what, unmet->wanted, unmet->have);
         }
         // a copy: looking up the dependencies below grows the caches this points into
         const ModrinthVersion chosenVersion = *found;
@@ -434,6 +458,8 @@ class Run {
         chosen.neededBy = neededBy;
         chosen.why = entry ? entry->notes : QStringLiteral("Needed by %1.").arg(neededBy);
         m_result.chosen.append(chosen);
+        if (!note.isEmpty())
+            m_result.notes.append(note);
 
         if (best->versionType != QLatin1String("release")) {
             m_result.warnings.append(QStringLiteral("%1 %2 is %3 %4 build: no release exists for Minecraft %5.")
@@ -485,6 +511,8 @@ QString skipReasonId(SkipReason reason)
             return QStringLiteral("no-build-for-version");
         case SkipReason::OnlyUnstableBuilds:
             return QStringLiteral("only-unstable-builds");
+        case SkipReason::NeedsOtherVersion:
+            return QStringLiteral("needs-other-version");
         case SkipReason::DependencyUnavailable:
             return QStringLiteral("dependency-unavailable");
         case SkipReason::IncompatibleWithInstalled:

@@ -2,9 +2,11 @@
 /*
  *  Portal Launcher - runtime
  *
- *  The live Modrinth lookup. Two public GETs only, no account, no token. It is
+ *  The live Modrinth lookup. Public GETs only, no account, no token. It is
  *  gentle on purpose: a pause between requests, a disk cache, a bounded retry
- *  after 429 and 5xx, and a User-Agent that says who is asking.
+ *  after 429 and 5xx, and a User-Agent that says who is asking. To learn which
+ *  loader a jar needs it reads the jar's index and one small file out of it, and
+ *  keeps the answer for good, since a jar with that hash never changes.
  *
  *  Calls block (with a local event loop), so use it from a worker thread. The
  *  network manager is created on first use in the calling thread unless one is
@@ -19,6 +21,7 @@
 #include <QUrl>
 
 #include <memory>
+#include <optional>
 
 #include "minecraft/runtime/ModrinthSource.h"
 
@@ -56,6 +59,7 @@ class ModrinthClient : public ModrinthSource {
 
     Lookup<ModrinthProject> project(const QString& idOrSlug) override;
     Lookup<QList<ModrinthVersion>> versions(const QString& idOrSlug, const QStringList& loaders, const QString& gameVersion) override;
+    Lookup<LoaderNeeds> declaredNeeds(const ModrinthFile& file) override;
 
     /** One GET with the pacing, cache and retry rules above. */
     Response get(const QUrl& url);
@@ -68,6 +72,8 @@ class ModrinthClient : public ModrinthSource {
 
    private:
     QNetworkAccessManager* manager();
+    /** Part of a file. A server that answers with all of it fills `whole`, and is not asked again. */
+    std::optional<QByteArray> getRange(const QUrl& url, qint64 from, qint64 length, QByteArray& whole);
     void pace();
     QString cachePath(const QUrl& url) const;
     bool readCache(const QUrl& url, QByteArray& body) const;

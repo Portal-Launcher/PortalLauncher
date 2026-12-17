@@ -16,6 +16,8 @@
 #include <optional>
 #include <utility>
 
+#include "minecraft/runtime/LoaderNeeds.h"
+
 namespace Runtime {
 
 struct ModrinthFile {
@@ -110,7 +112,7 @@ struct Lookup {
 };
 
 /**
- * The two questions the resolver asks. Calls may block on the network, so the
+ * The questions the resolver asks. Calls may block on the network, so the
  * launcher runs the resolver on a worker thread. An implementation may be used
  * from one thread at a time.
  */
@@ -126,6 +128,15 @@ class ModrinthSource {
      * is as the API gives it, newest first is likely but not promised.
      */
     virtual Lookup<QList<ModrinthVersion>> versions(const QString& idOrSlug, const QStringList& loaders, const QString& gameVersion) = 0;
+    /**
+     * Which loader and game versions the jar itself asks for; Modrinth does not say. The answer is
+     * empty for a jar that asks for nothing, or that cannot be read. A source without jars keeps this.
+     */
+    virtual Lookup<LoaderNeeds> declaredNeeds(const ModrinthFile& file)
+    {
+        Q_UNUSED(file)
+        return Lookup<LoaderNeeds>::success({});
+    }
 };
 
 }  // namespace Runtime

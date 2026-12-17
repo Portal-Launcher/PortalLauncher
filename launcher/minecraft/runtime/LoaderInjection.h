@@ -4,8 +4,11 @@
  *
  *  How the launcher hands launcher-owned mod jars to each loader generation
  *  without touching the instance's mods folder. The facts come from reading
- *  the loaders' source (notes/loader-injection-research.md); nothing here was
- *  verified by launching a game, and a plan says so where that matters.
+ *  the loaders' source (notes/loader-injection-research.md); a plan
+ *  says so where that is all there is. Launched for real: Fabric 1.21.1 and
+ *  Forge 1.20.1 reached the title screen with the mods in; Quilt 1.20.1 and
+ *  NeoForge 1.21.1 found the jars and stopped, because some needed a newer
+ *  loader, which the resolver checks since (LoaderNeeds).
  *
  *  One folder, one layout, every loader. Jars live in a maven style layout
  *  inside the launcher-owned folder:

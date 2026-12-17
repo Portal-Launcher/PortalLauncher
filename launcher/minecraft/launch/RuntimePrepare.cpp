@@ -22,8 +22,11 @@
 #include "Commandline.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
+#include "archive/ArchiveReader.h"
 #include "launch/LaunchTask.h"
+#include "minecraft/Library.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/ShaderPackFolderModel.h"
@@ -125,6 +128,32 @@ void saveList(const QString& layerDir, const QString& key, const QList<Runtime::
     QFile file(savedListPath(layerDir));
     if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
         file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+}
+
+// Quilt loads Fabric mods as a certain version of Fabric Loader, which its own jar names
+QString fabricLoaderQuiltStandsInFor(MinecraftInstance* instance)
+{
+    const auto profile = instance->getPackProfile()->getProfile();
+    for (const auto& library : profile->getLibraries()) {
+        if (library->artifactId() != QLatin1String("quilt-loader"))
+            continue;
+        QStringList jars, natives, natives32, natives64;
+        library->getApplicableFiles(instance->runtimeContext(), jars, natives, natives32, natives64, instance->getLocalLibraryPath());
+        if (jars.isEmpty())
+            return {};
+        MMCZip::ArchiveReader jar(jars.first());
+        const auto contents = jar.readFile(QStringLiteral("quilt.mod.json"));
+        if (!contents)
+            return {};
+        const QJsonObject root = QJsonDocument::fromJson(*contents).object();
+        const QJsonArray provides = root["quilt_loader"].toObject()["provides"].toArray();
+        for (const QJsonValue& value : provides) {
+            const QJsonObject provided = value.toObject();
+            if (provided["id"].toString() == QLatin1String("fabricloader"))
+                return provided["version"].toString();
+        }
+    }
+    return {};
 }
 
 bool fileMatches(const Runtime::JarSlot& slot)
@@ -298,6 +327,8 @@ void RuntimePrepare::prepareMods()
     m_request = Runtime::ResolveRequest();
     m_request.loader = m_loader;
     m_request.loaderVersion = m_loaderVersion;
+    if (m_loader == Runtime::Loader::Quilt)
+        m_request.standsInForFabric = fabricLoaderQuiltStandsInFor(instance);
     m_request.minecraftVersion = m_minecraftVersion;
     m_request.tier = m_runtime->switches().tier;
     m_request.hasShaderPacks = instance->shaderPackList()->size() > 0;
@@ -313,7 +344,7 @@ void RuntimePrepare::prepareMods()
     ids.sort();
 
     m_layerDir = RuntimeLaunch::dataDir(QStringLiteral("mod-layer/") + instance->id());
-    const QString keyText = QStringLiteral("1|%1|%2|%3|%4|%5|%6|%7")
+    const QString keyText = QStringLiteral("2|%1|%2|%3|%4|%5|%6|%7")
                                 .arg(Runtime::loaderId(m_loader), m_loaderVersion, m_minecraftVersion, Runtime::modTierId(m_request.tier),
                                      QString::number(static_cast<int>(m_request.gpu)), QString::number(m_request.hasShaderPacks ? 1 : 0),
                                      ids.join(QLatin1Char(';')));
@@ -356,6 +387,8 @@ void RuntimePrepare::resolved()
     }
     for (const auto& warning : result.warnings)
         say(QStringLiteral("  warning: ") + warning, MessageLevel::Warning);
+    for (const auto& note : result.notes)
+        say(QStringLiteral("  ") + note);
     for (const auto& skipped : result.skipped)
         say(QStringLiteral("  skipped %1: %2").arg(skipped.name, skipped.detail));
 

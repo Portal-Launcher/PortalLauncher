@@ -205,4 +205,73 @@ Lookup<QList<ModrinthVersion>> ModrinthClient::versions(const QString& idOrSlug,
     return Lookup<QList<ModrinthVersion>>::success(*versions);
 }
 
+std::optional<QByteArray> ModrinthClient::getRange(const QUrl& url, qint64 from, qint64 length, QByteArray& whole)
+{
+    if (!whole.isEmpty())
+        return whole.mid(from, length);
+    for (int attempt = 0; attempt <= m_config.maxRetries; ++attempt) {
+        // files come from a content network, not from the API, so there is no rate limit to pace for
+        QNetworkRequest request(url);
+        request.setHeader(QNetworkRequest::UserAgentHeader, m_config.userAgent);
+        request.setRawHeader("Range", "bytes=" + QByteArray::number(from) + "-" + QByteArray::number(from + length - 1));
+        request.setRawHeader("Accept-Encoding", "identity");
+        request.setTransferTimeout(m_config.timeoutMs);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+
+        ++m_networkRequests;
+        QNetworkReply* reply = manager()->get(request);
+        QEventLoop loop;
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        loop.exec();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const bool complete = reply->error() == QNetworkReply::NoError;
+        const QByteArray body = reply->readAll();
+        reply->deleteLater();
+
+        if (complete && status == 206 && body.size() == length)
+            return body;
+        if (complete && status == 200) {
+            whole = body;
+            return whole.mid(from, length);
+        }
+        if (status >= 400 && status < 500 && status != 429)
+            break;
+        if (attempt < m_config.maxRetries)
+            waitFor(m_config.retryBackoffMs * (attempt + 1));
+    }
+    return std::nullopt;
+}
+
+Lookup<LoaderNeeds> ModrinthClient::declaredNeeds(const ModrinthFile& file)
+{
+    // named after the jar's hash, so this never goes out of date
+    const bool cacheable = !m_config.cacheDir.isEmpty() && !file.sha1.isEmpty();
+    const QString cached = QDir(m_config.cacheDir).filePath(QStringLiteral("needs-%1.json").arg(file.sha1));
+    if (cacheable) {
+        QFile saved(cached);
+        if (saved.open(QIODevice::ReadOnly)) {
+            if (const std::optional<LoaderNeeds> needs = LoaderNeeds::fromJson(saved.readAll()))
+                return Lookup<LoaderNeeds>::success(*needs);
+        }
+    }
+
+    QByteArray whole;
+    const QUrl url(file.url);
+    const RangeReader read = [&](qint64 from, qint64 length) { return getRange(url, from, length, whole); };
+    const std::optional<QMap<QString, QByteArray>> texts = readFromZip(read, file.size, LoaderNeeds::fileNames());
+    if (!texts)
+        return Lookup<LoaderNeeds>::failed(QStringLiteral("Modrinth did not send %1").arg(file.fileName));
+    LoaderNeeds needs;
+    for (auto text = texts->cbegin(); text != texts->cend(); ++text)
+        needs.add(text.key(), text.value());
+    if (cacheable) {
+        QDir().mkpath(m_config.cacheDir);
+        const QByteArray json = needs.toJson();
+        QSaveFile save(cached);
+        if (save.open(QIODevice::WriteOnly) && save.write(json) == json.size())
+            save.commit();
+    }
+    return Lookup<LoaderNeeds>::success(needs);
+}
+
 }  // namespace Runtime

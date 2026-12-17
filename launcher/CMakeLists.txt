@@ -416,6 +416,8 @@ set(RUNTIME_SOURCES
     minecraft/runtime/LaunchTimeline.h
     minecraft/runtime/LoaderInjection.cpp
     minecraft/runtime/LoaderInjection.h
+    minecraft/runtime/LoaderNeeds.cpp
+    minecraft/runtime/LoaderNeeds.h
     minecraft/runtime/McVersion.cpp
     minecraft/runtime/McVersion.h
     minecraft/runtime/ModResolver.cpp

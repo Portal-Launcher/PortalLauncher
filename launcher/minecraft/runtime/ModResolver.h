@@ -19,7 +19,9 @@
  *       or an already chosen one
  *    3. on Modrinth, not marked unsupported for clients, with a build for this
  *       loader and game version; releases beat betas beat alphas, newer beats older
- *    4. its required dependencies are installed, already chosen, or can be added
+ *    4. the best of those builds whose jar accepts this instance's loader version: one
+ *       for the right loader can still need a newer release of it than there is
+ *    5. its required dependencies are installed, already chosen, or can be added
  *       the same way; Modrinth's incompatible list is honoured too
  *  If any step fails the entry is skipped with a reason and nothing it pulled in
  *  stays in the list.
@@ -46,8 +48,10 @@ struct InstalledMod {
 
 struct ResolveRequest {
     Loader loader = Loader::Vanilla;
-    /** kept for the loader injection step; the resolution itself goes by game version */
+    /** Builds whose jar asks for another loader version than this are passed over. Empty: not checked. */
     QString loaderVersion;
+    /** On Quilt: the Fabric Loader version it stands in for. Empty: not checked. */
+    QString standsInForFabric;
     QString minecraftVersion;
     QList<InstalledMod> installed;
     ModTier tier = ModTier::Safe;
@@ -72,6 +76,7 @@ enum class SkipReason {
     ClientUnsupported,
     NoBuildForVersion,
     OnlyUnstableBuilds,
+    NeedsOtherVersion,
     DependencyUnavailable,
     IncompatibleWithInstalled,
     LookupFailed,
@@ -126,6 +131,8 @@ struct ResolveResult {
     QList<ChosenMod> chosen;
     QList<SkippedMod> skipped;
     QStringList warnings;
+    /** Worth a line in the log, and not a problem: why an older build was taken. */
+    QStringList notes;
 
     const ChosenMod* findChosen(const QString& slug) const;
     const SkippedMod* findSkipped(const QString& slug) const;
@@ -142,6 +149,8 @@ struct VersionPick {
     Kind kind = Kind::NoBuild;
     /** Points into the list that was passed in. */
     const ModrinthVersion* version = nullptr;
+    /** Every usable build, best first, so `version` is the first. Also pointers into that list. */
+    QList<const ModrinthVersion*> ranked;
     QString unstableDetail;
 };
 

@@ -407,6 +407,43 @@ class ModrinthClientTest : public QObject {
         QCOMPARE(network.seen.size(), qsizetype(2));
     }
 
+    void aJarIsLookedIntoOnceAndAskedForInPieces()
+    {
+        // an empty zip: the smallest jar there is, and it asks for nothing
+        const QByteArray jar = QByteArray("PK\x05\x06", 4) + QByteArray(18, '\0');
+        QTemporaryDir dir;
+        ModrinthClient::Config config = quick();
+        config.cacheDir = dir.path();
+        ModrinthFile file;
+        file.url = QStringLiteral("https://cdn.example.test/mod.jar");
+        file.fileName = QStringLiteral("mod.jar");
+        file.sha1 = QString(40, QLatin1Char('a'));
+        file.size = jar.size();
+
+        FakeNetwork network;
+        network.script = { { 206, jar, {}, false } };
+        QVERIFY(ModrinthClient(config, &network).declaredNeeds(file).ok());
+        QCOMPARE(network.seen.size(), qsizetype(1));
+        QCOMPARE(network.seen.first().rawHeader("Range"), QByteArray("bytes=0-21"));
+        // the answer belongs to the hash, so another launch does not ask again
+        QVERIFY(ModrinthClient(config, &network).declaredNeeds(file).ok());
+        QCOMPARE(network.seen.size(), qsizetype(1));
+
+        // a server that cannot send pieces sends it all
+        FakeNetwork whole;
+        whole.script = { { 200, jar, {}, false } };
+        QVERIFY(ModrinthClient(quick(), &whole).declaredNeeds(file).ok());
+
+        FakeNetwork gone;
+        gone.script = { { 404, {}, {}, false } };
+        QVERIFY(!ModrinthClient(quick(), &gone).declaredNeeds(file).ok());
+        QCOMPARE(gone.seen.size(), qsizetype(1));
+        FakeNetwork down;
+        down.script = { { 0, {}, {}, true } };
+        QVERIFY(!ModrinthClient(quick(), &down).declaredNeeds(file).ok());
+        QCOMPARE(down.seen.size(), qsizetype(3));
+    }
+
     void parsersRejectWhatTheyShouldNot()
     {
         QVERIFY(!parseModrinthProject("garbage").has_value());

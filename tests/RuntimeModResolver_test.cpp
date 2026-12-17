@@ -126,9 +126,24 @@ class ScriptedSource : public ModrinthSource {
         return Lookup<QList<ModrinthVersion>>::success(out);
     }
 
+    Lookup<LoaderNeeds> declaredNeeds(const ModrinthFile& file) override
+    {
+        lookedInto.append(file.fileName);
+        if (file.fileName == unreachable)
+            return Lookup<LoaderNeeds>::failed(QStringLiteral("the line went dead (test)"));
+        LoaderNeeds needs;
+        if (fabricLoader.contains(file.fileName))
+            needs.add(QStringLiteral("fabric.mod.json"), R"({"depends":{"fabricloader":")" + fabricLoader.value(file.fileName) + R"("}})");
+        return Lookup<LoaderNeeds>::success(needs);
+    }
+
     QMap<QString, ModrinthProject> projects;
     QMap<QString, QList<ModrinthVersion>> builds;
     int projectCalls = 0;
+    /** file name -> the range of Fabric Loader that jar asks for */
+    QMap<QString, QByteArray> fabricLoader;
+    QStringList lookedInto;
+    QString unreachable;
 };
 
 ModTable tableOf(const QByteArray& mods)
@@ -145,6 +160,24 @@ QByteArray entryJson(const char* slug, const char* tier = "safe", const char* ex
 ResolveRequest fabric121()
 {
     return request(Loader::Fabric, "1.21.1", ModTier::Optional);
+}
+
+/** Three releases of one mod: the newest two need Fabric Loader 0.16.10, the oldest 0.14. */
+ScriptedSource threeReleases()
+{
+    ScriptedSource source;
+    source.add(QStringLiteral("mod"));
+    const QStringList fabric = { QStringLiteral("fabric") };
+    const QStringList game = { QStringLiteral("1.21.1") };
+    source.builds[QStringLiteral("mod")] = {
+        version(QStringLiteral("v1"), QStringLiteral("release"), fabric, game, QStringLiteral("2026-01-01T00:00:00Z")),
+        version(QStringLiteral("v3"), QStringLiteral("release"), fabric, game, QStringLiteral("2026-03-01T00:00:00Z")),
+        version(QStringLiteral("v2"), QStringLiteral("release"), fabric, game, QStringLiteral("2026-02-01T00:00:00Z")),
+    };
+    source.fabricLoader = { { QStringLiteral("v3.jar"), ">=0.16.10" },
+                            { QStringLiteral("v2.jar"), ">=0.16.10" },
+                            { QStringLiteral("v1.jar"), ">=0.14" } };
+    return source;
 }
 
 }  // namespace
@@ -929,6 +962,68 @@ class ModResolverTest : public QObject {
         QCOMPARE(skippedFor(result, "engine-a")->reason, SkipReason::ConflictsWithInstalled);
         QCOMPARE(skippedFor(result, "addon")->reason, SkipReason::DependencyUnavailable);
         QVERIFY(skippedFor(result, "addon")->detail.contains(QLatin1String("engine-b.jar")));
+    }
+
+    // ---- the loader version a jar asks for
+
+    void theNewestBuildTheLoaderAcceptsIsTaken()
+    {
+        ScriptedSource source = threeReleases();
+        const ModTable table = tableOf(entryJson("mod"));
+        ResolveRequest r = fabric121();
+        r.loaderVersion = QStringLiteral("0.16.4");
+        const ResolveResult old = ModResolver(table, source).resolve(r);
+        QCOMPARE(old.findChosen(QStringLiteral("mod"))->versionId, QStringLiteral("v1"));
+        QCOMPARE(source.lookedInto, (QStringList{ "v3.jar", "v2.jar", "v1.jar" }));
+        // and the log says why it is not the newest
+        QCOMPARE(old.notes.size(), qsizetype(1));
+        QVERIFY(old.notes.first().contains(QLatin1String("0.16.10 or newer")));
+        QVERIFY(old.warnings.isEmpty());
+
+        source.lookedInto.clear();
+        r.loaderVersion = QStringLiteral("0.16.14");
+        const ResolveResult current = ModResolver(table, source).resolve(r);
+        QCOMPARE(current.findChosen(QStringLiteral("mod"))->versionId, QStringLiteral("v3"));
+        QCOMPARE(source.lookedInto, (QStringList{ "v3.jar" }));
+        QVERIFY(current.notes.isEmpty());
+    }
+
+    void onQuiltTheFabricVersionItStandsInForDecides()
+    {
+        ScriptedSource source = threeReleases();
+        ResolveRequest r = fabric121();
+        r.loader = Loader::Quilt;
+        r.loaderVersion = QStringLiteral("0.26.4");
+        r.standsInForFabric = QStringLiteral("0.16.4");
+        const ModTable table = tableOf(entryJson("mod").replace(R"(["fabric"])", R"(["fabric","quilt"])"));
+        QCOMPARE(ModResolver(table, source).resolve(r).findChosen(QStringLiteral("mod"))->versionId, QStringLiteral("v1"));
+    }
+
+    void aModWithNoFittingBuildIsSkippedAndSoIsWhatNeedsIt()
+    {
+        ScriptedSource source;
+        source.add(QStringLiteral("base"));
+        source.add(QStringLiteral("addon"), { needs(QStringLiteral("id-base")) });
+        source.fabricLoader = { { QStringLiteral("base-1.jar"), ">=0.17" } };
+        ResolveRequest r = fabric121();
+        r.loaderVersion = QStringLiteral("0.16.4");
+        const ResolveResult result = ModResolver(tableOf(entryJson("addon") + "," + entryJson("base")), source).resolve(r);
+        QVERIFY(result.chosen.isEmpty());
+        QCOMPARE(skippedFor(result, "base")->reason, SkipReason::NeedsOtherVersion);
+        QCOMPARE(skippedFor(result, "base")->detail,
+                 QStringLiteral("base needs Fabric Loader 0.17 or newer, and this instance has 0.16.4."));
+        QCOMPARE(skippedFor(result, "addon")->reason, SkipReason::DependencyUnavailable);
+    }
+
+    void aJarThatCannotBeFetchedIsAFailedLookupAndNotAGuess()
+    {
+        ScriptedSource source = threeReleases();
+        source.unreachable = QStringLiteral("v3.jar");
+        ResolveRequest r = fabric121();
+        r.loaderVersion = QStringLiteral("0.16.4");
+        const ResolveResult result = ModResolver(tableOf(entryJson("mod")), source).resolve(r);
+        QVERIFY(result.chosen.isEmpty());
+        QCOMPARE(skippedFor(result, "mod")->reason, SkipReason::LookupFailed);
     }
 
     // ---- choosing among builds
