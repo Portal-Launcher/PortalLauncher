@@ -21,6 +21,7 @@ class InstanceLog;
 class InstanceHealth;
 class InstanceSharing;
 class InstanceSettings;
+class InstanceOptions;
 class InstanceGame;
 class InstancePerformance;
 class InstanceTransfer;
@@ -56,6 +57,8 @@ class InstanceDetail : public QObject {
     Q_PROPERTY(QObject* sharing READ sharing CONSTANT)
     Q_PROPERTY(QObject* performance READ performance CONSTANT)
     Q_PROPERTY(QObject* settings READ settings CONSTANT)
+    // Minecraft's own settings file. Read only while its `active` is on.
+    Q_PROPERTY(QObject* options READ options CONSTANT)
     Q_PROPERTY(QObject* game READ game CONSTANT)
     Q_PROPERTY(QObject* transfer READ transfer CONSTANT)
 
@@ -80,6 +83,7 @@ class InstanceDetail : public QObject {
     QObject* sharing() const;
     QObject* performance() const;
     QObject* settings() const;
+    QObject* options() const;
     QObject* game() const;
     QObject* transfer() const;
 
@@ -121,6 +125,7 @@ class InstanceDetail : public QObject {
     InstanceSharing* m_sharing;
     InstancePerformance* m_performance;
     InstanceSettings* m_settings;
+    InstanceOptions* m_options;
     InstanceGame* m_game;
     InstanceTransfer* m_transfer;
 };

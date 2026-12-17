@@ -31,6 +31,14 @@ Item {
         host.offerUndo(message, undo)
     }
 
+    // Minecraft's own settings file, read while this tab is on screen.
+    readonly property var options: host.detail.options
+    Binding {
+        target: tab.options
+        property: "active"
+        value: tab.visible
+    }
+
     // The settings this instance keeps for itself, in the words of the head.
     readonly property int ownCount: Object.keys(prefs.own).filter(k => prefs.own[k] === true).length
 
@@ -841,6 +849,23 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    objectName: "gameOptionsRow"
+                    title: qsTr("Game options")
+                    detail: tab.options.state === "missing" ? qsTr("Video, sound and controls can be changed from here once the game has run.")
+                                                            : qsTr("Video, sound, controls and key bindings, changed here without starting the game.")
+
+                    Button {
+                        objectName: "openGameOptions"
+                        text: qsTr("Edit")
+                        enabled: tab.options.state === "ready"
+                        onClicked: {
+                            optionsDialog.active = true
+                            optionsDialog.item.show(tab.inst.name)
+                        }
+                        Accessible.name: qsTr("Edit the game options")
+                    }
+                }
+                InstanceSettingRow {
                     key: "closeWhenGameStarts"
                     kind: "toggle"
                     title: qsTr("Close Portal when this game starts")
@@ -1117,6 +1142,29 @@ Item {
 
             Group {
                 title: qsTr("Performance")
+
+                // Minecraft has this choice since 26.2 and keeps it in its own settings file.
+                InstanceSettingRow {
+                    id: graphicsRow
+                    objectName: "graphicsRow"
+                    present: tab.options.graphicsOffered
+                    title: qsTr("Graphics API")
+                    detail: tab.options.graphics.length === 0 ? qsTr("Start the game once, then you can choose between OpenGL and Vulkan here.")
+                          : tab.options.locked ? qsTr("Close the game to change this.")
+                          : qsTr("What Minecraft draws with. Vulkan is newer; OpenGL is the one to try when the picture is wrong or a mod asks for it.")
+                    dimmed: tab.options.graphics.length === 0 || tab.options.locked
+
+                    Segmented {
+                        objectName: "graphicsChoice"
+                        visible: tab.options.graphics.length > 0
+                        options: tab.options.graphicsChoices
+                        value: tab.options.graphics
+                        onPicked: v => {
+                            tab.options.setGraphics(v)
+                            value = Qt.binding(() => tab.options.graphics)
+                        }
+                    }
+                }
 
                 InstanceSettingRow {
                     present: tab.host.detail.has("boost")
@@ -1538,6 +1586,14 @@ Item {
                 }
             }
         ]
+    }
+
+    Loader {
+        id: optionsDialog
+        active: false
+        sourceComponent: InstanceOptionsDialog {
+            options: tab.options
+        }
     }
 
     // A component with nothing in it yet, to be filled in by hand.

@@ -1721,6 +1721,17 @@ set(LAUNCHER_SOURCES
     ui/shell/InstanceLogUpload.h
 )
 
+# Game options: Minecraft's own settings file as rows a person can edit, and the choice between OpenGL and Vulkan.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    minecraft/GameKeys.cpp
+    minecraft/GameKeys.h
+    minecraft/GameOptions.cpp
+    minecraft/GameOptions.h
+    ui/shell/InstanceOptions.cpp
+    ui/shell/InstanceOptions.h
+)
+
 # Favorites: projects starred for the whole launcher, their lists, and adding them to an instance in one go.
 set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}

@@ -183,6 +183,7 @@ class InstanceSettings : public QObject {
     static int ceilingFor(int systemMb);
     // What is wrong with a variable's name, in plain words; nothing when it is fine.
     static QString environmentNameProblem(const QString& name);
+    static QString environmentValueProblem(const QString& value);
     // The stored form (a JSON object in a string) with one variable set, or taken out when `value` is null.
     static QString environmentWith(const QString& stored, const QString& name, const QString& value);
     static QVariantList environmentList(const QString& stored);

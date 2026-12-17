@@ -395,7 +395,9 @@ QVariantList SettingsMore::environment() const
 QString SettingsMore::setEnvironment(const QString& name, const QString& value)
 {
     const QString clean = name.trimmed();
-    const QString problem = InstanceSettings::environmentNameProblem(clean);
+    QString problem = InstanceSettings::environmentNameProblem(clean);
+    if (problem.isEmpty())
+        problem = InstanceSettings::environmentValueProblem(value);
     if (!problem.isEmpty())
         return problem;
     SettingsObject* settings = APPLICATION->settings();
