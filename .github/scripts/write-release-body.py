@@ -31,7 +31,7 @@ Pick the one for your computer. You only ever need one file.
 WINDOWS = """
 ### Windows
 
-Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". Any Prism Launcher instances and accounts you already have are picked up automatically.
+Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
 
 The [PortalLauncher-Windows-MSVC-{version}.zip]({base}/PortalLauncher-Windows-MSVC-{version}.zip) is what the launcher's built-in updater downloads. You do not need it unless you want to unpack the launcher somewhere yourself.
 """
