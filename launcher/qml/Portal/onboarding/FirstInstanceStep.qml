@@ -132,8 +132,10 @@ SetupStep {
                 topRadius: Theme.radiusLg - 1
                 bottomRadius: 0
                 source: Setup.vanillaCover
-                pixelated: true
-                decodeSize: Qt.size(384, 216)
+                // Mojang's picture is a painting; only the stand-in is pixel art.
+                pixelated: !Setup.vanillaCover.toString().startsWith("image://discover/")
+                decodeSize: Qt.size(540, 540)
+                fade: true
                 zoom: vanilla.hovered ? Theme.artZoom : 1
                 scrim: 0.2
 

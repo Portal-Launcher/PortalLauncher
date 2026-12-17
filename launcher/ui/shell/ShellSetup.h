@@ -60,8 +60,8 @@ class Setup : public QObject {
     // packsState is "", loading, ready or error.
     Q_PROPERTY(QString packsState READ packsState NOTIFY packsChanged)
     Q_PROPERTY(QVariantList packs READ packs NOTIFY packsChanged)
-    Q_PROPERTY(QUrl vanillaCover READ vanillaCover CONSTANT)
-    Q_PROPERTY(QUrl ownCover READ ownCover CONSTANT)
+    // Mojang's picture for the newest release once it has arrived, a stand-in until then.
+    Q_PROPERTY(QUrl vanillaCover READ vanillaCover NOTIFY vanillaCoverChanged)
     // idle, downloading, ready, failed
     Q_PROPERTY(QString firstState READ firstState NOTIFY firstChanged)
     // { name, mcVersion, loader, cover, instanceId, pack }, or null
@@ -99,7 +99,6 @@ class Setup : public QObject {
     QString packsState() const { return m_packsState; }
     QVariantList packs() const { return m_packs; }
     QUrl vanillaCover() const;
-    QUrl ownCover() const;
     QString firstState() const { return m_firstState; }
     QVariant first() const;
     double firstProgress() const { return m_firstProgress; }
@@ -132,6 +131,7 @@ class Setup : public QObject {
     void signInChanged();
     void hardwareChanged();
     void latestChanged();
+    void vanillaCoverChanged();
     void packsChanged();
     void firstChanged();
     void firstProgressChanged();
@@ -143,6 +143,7 @@ class Setup : public QObject {
     void readHardware();
     void adjustMemory();
     void adoptPacks();
+    void fetchVersionArt();
     void watchJob();
     void setFirst(const QString& state, const QString& error = QString());
     void setFirstProgress(double progress, const QString& detail);
@@ -171,6 +172,11 @@ class Setup : public QObject {
     // Plain Minecraft is being made by Library, which reports back with `created`.
     bool m_makingVanilla = false;
     QPointer<DiscoverJob> m_job;
+
+    // The picture Mojang shows with the newest release's patch notes, and which version it is for.
+    QUrl m_versionArt;
+    QString m_versionArtFor;
+    bool m_versionArtBusy = false;
 };
 
 }  // namespace Portal

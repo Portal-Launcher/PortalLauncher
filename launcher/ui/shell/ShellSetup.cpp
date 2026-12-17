@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellSetup.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QThreadPool>
 #include <QtConcurrentRun>
 
@@ -17,6 +23,7 @@
 #include "ShellLibrary.h"
 #include "ShellNull.h"
 #include "ShellWindow.h"
+#include "discover/DiscoverParse.h"
 #include "minecraft/auth/AccountList.h"
 #include "onboarding/FirstRun.h"
 #include "onboarding/MemoryAdvice.h"
@@ -84,6 +91,11 @@ void Setup::wire()
     });
 
     connect(m_window->catalog(), &Catalog::versionsChanged, this, &Setup::latestChanged);
+    connect(this, &Setup::latestChanged, this, &Setup::vanillaCoverChanged);
+    connect(m_window->catalog(), &Catalog::versionsChanged, this, [this] {
+        if (m_needed && m_variant == kFresh)
+            fetchVersionArt();
+    });
 
     Library* library = m_window->library();
     connect(library, &Library::created, this, [this](QObject* instance) {
@@ -245,16 +257,71 @@ QString Setup::latestVersion() const
 
 QUrl Setup::vanillaCover() const
 {
+    if (!m_versionArt.isEmpty() && m_versionArtFor == latestVersion())
+        return m_versionArt;
     const Library* library = m_window->library();
     const QString art = QStringLiteral("snowy-taiga");
     return library->artNames().contains(art) ? library->artUrl(art) : library->defaultCoverFor(QStringLiteral("Minecraft"));
 }
 
-QUrl Setup::ownCover() const
+namespace {
+const QString kMojangContent = QStringLiteral("https://launchercontent.mojang.com");
+
+// The picture for a release in the Java patch notes Mojang's launcher shows. A
+// hotfix the notes have no entry for yet gets the picture of the release before
+// it, since both belong to the same drop.
+QString versionArtIn(const QByteArray& feed, const QString& version)
 {
-    const Library* library = m_window->library();
-    const QString art = QStringLiteral("redstone-lab");
-    return library->artNames().contains(art) ? library->artUrl(art) : library->defaultCoverFor(QStringLiteral("My instance"));
+    const QJsonArray entries = QJsonDocument::fromJson(feed).object().value(QStringLiteral("entries")).toArray();
+    QString fallback;
+    for (const QJsonValue& value : entries) {
+        const QJsonObject entry = value.toObject();
+        if (entry.value(QStringLiteral("type")).toString() != QLatin1String("release"))
+            continue;
+        const QString image = entry.value(QStringLiteral("image")).toObject().value(QStringLiteral("url")).toString();
+        if (image.isEmpty())
+            continue;
+        const QString address = image.startsWith(QLatin1String("https://")) ? image : image.startsWith(QLatin1Char('/')) ? kMojangContent + image : QString();
+        if (address.isEmpty())
+            continue;
+        const QString name = entry.value(QStringLiteral("version")).toString();
+        if (name == version)
+            return address;
+        if (fallback.isEmpty() && version.startsWith(name + QLatin1Char('.')))
+            fallback = address;
+    }
+    return fallback;
+}
+}  // namespace
+
+void Setup::fetchVersionArt()
+{
+    const QString version = latestVersion();
+    if (version.isEmpty() || version == m_versionArtFor || m_versionArtBusy || !APPLICATION || !APPLICATION->network())
+        return;
+    m_versionArtBusy = true;
+
+    QNetworkRequest request(QUrl(kMojangContent + QStringLiteral("/v2/javaPatchNotes.json")));
+    request.setTransferTimeout(15000);
+    QNetworkReply* reply = APPLICATION->network()->get(request);
+    // The list is a few hundred kilobytes; something far bigger is not it.
+    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
+        if (got > 8 * 1024 * 1024)
+            reply->abort();
+    });
+    connect(reply, &QNetworkReply::finished, this, [this, reply, version] {
+        reply->deleteLater();
+        m_versionArtBusy = false;
+        if (reply->error() != QNetworkReply::NoError)
+            return;  // the stand-in stays, and the next time setup shows it asks again
+        m_versionArtFor = version;
+        const QString address = versionArtIn(reply->readAll(), version);
+        m_versionArt = address.isEmpty() ? QUrl() : QUrl(Discovery::imageUrl(address));
+        emit vanillaCoverChanged();
+        // The list of versions moved on while this was out.
+        if (latestVersion() != version)
+            fetchVersionArt();
+    });
 }
 
 QVariant Setup::first() const
@@ -455,6 +522,7 @@ void Setup::startFresh(bool firstTime)
     // Only the very first run decides for the person; a later look leaves their settings alone.
     if (firstTime)
         adjustMemory();
+    fetchVersionArt();
     if (m_firstState != QLatin1String("downloading")) {
         m_first.clear();
         m_firstPlayed = false;
