@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
@@ -14,6 +15,7 @@ class BaseInstance;
 namespace Portal {
 
 class App;
+class InstanceExportFiles;
 class Library;
 
 // Exporting an instance from the new window: as a whole (a zip this launcher and
@@ -25,6 +27,8 @@ class LibraryJobs : public QObject {
     // 0 to 1, or -1 while there is nothing to measure yet.
     Q_PROPERTY(double exportProgress READ exportProgress NOTIFY exportProgressChanged)
     Q_PROPERTY(QString exportStage READ exportStage NOTIFY exportProgressChanged)
+    // The files an export would take, to tick one by one. Empty until lookAtFiles().
+    Q_PROPERTY(QObject* files READ files CONSTANT)
 
    public:
     LibraryJobs(Library* library, App* app, QObject* parent = nullptr);
@@ -32,15 +36,20 @@ class LibraryJobs : public QObject {
     bool exporting() const { return m_exporting; }
     double exportProgress() const { return m_progress; }
     QString exportStage() const { return m_stage; }
+    QObject* files() const;
 
     // What the export dialog starts from: { name, version, summary, author, optionalFiles,
     // formats: [{ key, label, available, why }] }
     Q_INVOKABLE QVariantMap exportDefaults(QObject* instance) const;
     // The system's "save as". Empty when the person backed out.
     Q_INVOKABLE QString chooseExportFile(QObject* instance, const QString& format, const QString& name);
-    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups }
+    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, playtime }
+    // What was unticked in `files` stays out too, when they were looked at for this instance and format.
     // Ends in `exported` or `exportFailed`.
     Q_INVOKABLE void exportInstance(QObject* instance, const QVariantMap& spec);
+    Q_INVOKABLE void lookAtFiles(QObject* instance, const QString& format);
+    // Forgets the files and what was ticked.
+    Q_INVOKABLE void forgetFiles();
     Q_INVOKABLE void cancelExport();
     // The system's "open file" for a pack to start a new instance from. Empty when the person backed out.
     Q_INVOKABLE QString choosePackFile();
@@ -55,9 +64,13 @@ class LibraryJobs : public QObject {
 
    private:
     void run(Task* task, const QString& name, const QString& output);
+    // What was unticked, relative to the instance folder.
+    QSet<QString> unticked(const BaseInstance* instance, const QString& format) const;
     void finish();
     void setStage(const QString& stage, double progress);
 
+    InstanceExportFiles* m_files;
+    QString m_filesFor;
     Library* m_library;
     App* m_app;
     bool m_exporting = false;

@@ -28,6 +28,8 @@ set(CORE_SOURCES
     archive/ArchiveReader.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/ExportTree.cpp
+    archive/ExportTree.h
     archive/ExportToZipTask.cpp
     archive/ExportToZipTask.h
     archive/ExtractZipTask.cpp
@@ -43,6 +45,8 @@ set(CORE_SOURCES
     InstanceCopyPrefs.cpp
     InstanceCopyTask.h
     InstanceCopyTask.cpp
+    PlayStats.h
+    PlayStats.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -1499,6 +1503,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/InstanceExportFiles.cpp
+    ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp
     ui/shell/InstanceTransfer.h
     ui/shell/InstancePerformance.cpp
