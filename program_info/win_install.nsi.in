@@ -1,6 +1,8 @@
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "MUI2.nsh"
+!include "TextFunc.nsh"
+!include "WordFunc.nsh"
 
 !include "x64.nsh"
 
@@ -16,6 +18,9 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 !define MUI_ICON "../@Launcher_Branding_ICO@"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
+; Portal 2.0.1 and earlier registered under upstream's name. Real Prism Launcher
+; uses this key too, so it is only ever read when its DisplayName says Portal.
+!define LEGACY_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncher"
 
 ;--------------------------------
 
@@ -320,10 +325,13 @@ Function RunUninstall
       StrCpy $2 $1 $3 ; Path to uninstaller ; (copy string up to ending quote - if it exists)
       StrCpy $1 161 ; ERROR_BAD_PATHNAME  ; set exit code (it get's overwritten with uninstaller exit code if ExecWait call doesn't error)
       GetFullPathName $3 "$2\.." ; $InstDir
-      IfFileExists "$2" 0 +4
+      IfFileExists "$2" 0 removedir
       ExecWait $4 $1 ; The file exists, call the saved command
-    IntCmp $1 0 "" +2 +2 ; Don't delete the installer if it was aborted ;
+      IntCmp $1 0 0 removedir removedir ; Don't delete the uninstaller if it was aborted
       Delete "$2" ; Delete the uninstaller
+      ; installers up to 2.0.1 left the downloaded VC++ redistributable behind
+      RMDir /r "$3\vc_redist"
+  removedir:
       RMDir "$3" ; Try to delete $InstDir
   Pop $4
   Pop $3
@@ -339,12 +347,36 @@ Section "" UninstallPrevious
     ReadRegStr $0 HKCU "${UNINST_KEY}" "UninstallString"
   ${EndIf}
 
+  ; An install from 2.0.1 or earlier sits in Programs\PrismLauncher under the
+  ; PrismLauncher key. Replace it, but never touch a real Prism Launcher.
+  StrCpy $5 ""
+  ${If} $0 == ""
+    ReadRegStr $1 HKCU "${LEGACY_UNINST_KEY}" "DisplayName"
+    ${If} $1 == "@Launcher_DisplayName@"
+      ReadRegStr $5 HKCU "${LEGACY_UNINST_KEY}" "InstallLocation"
+      ReadRegStr $0 HKCU "${LEGACY_UNINST_KEY}" "QuietUninstallString"
+      ${If} $0 == ""
+        ReadRegStr $0 HKCU "${LEGACY_UNINST_KEY}" "UninstallString"
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+
   ${If} $0 != ""
       !insertmacro RunUninstall $0 $0
       ${If} $0 <> 0
           MessageBox MB_YESNO|MB_ICONSTOP "Failed to uninstall, continue anyway?" /SD IDYES IDYES +2
               Abort
       ${EndIf}
+  ${EndIf}
+
+  ; That old install also claimed prismlauncher:// links, which belong to Prism
+  ; Launcher. Its uninstaller leaves the handler behind: remove it, but only
+  ; while it still points at the old Portal, never at a real Prism.
+  ${If} $5 != ""
+    ReadRegStr $1 HKCU "Software\Classes\prismlauncher\shell\open\command" ""
+    ${If} $1 == '"$5\prismlauncher.exe" "%1"'
+      DeleteRegKey HKCU "Software\Classes\prismlauncher"
+    ${EndIf}
   ${EndIf}
 
 SectionEnd
@@ -374,20 +406,18 @@ Section "@Launcher_DisplayName@"
 
   SetOutPath $INSTDIR
 
-  File "@Launcher_APP_BINARY_NAME@.exe"
-  File "@Launcher_APP_BINARY_NAME@_filelink.exe"
-  File "@Launcher_APP_BINARY_NAME@_updater.exe"
-  File "qt.conf"
-  File "qtlogging.ini"
-  File *.dll
-  ; resource pack optimizer, only present when it was fetched before packaging
-  File /nonfatal "packsquash.exe"
-  File /r "iconengines"
-  File /r "imageformats"
-  File /r "jars"
-  File /r "platforms"
-  File /r "styles"
-  File /nonfatal /r "tls"
+  ; Everything `cmake --install` staged, which is exactly what the update zip
+  ; carries. This used to be a hand-kept list of folders that predated the new
+  ; interface: it left out qml\ (and WebEngine's and SQL's files), so installs
+  ; from the Setup.exe could not load QtQuick and fell back to the classic
+  ; window. manifest.txt comes along too, so the updater and the uninstaller
+  ; know what this version shipped.
+  ; Fail loudly at build time if the tree is not one the new interface can run from.
+  !insertmacro CompileTimeIfFileExist "qml\QtQuick\Window\qmldir" haveQtQuickWindow
+  !ifndef haveQtQuickWindow
+    !error "The install tree has no qml\QtQuick\Window: run makensis from a folder cmake --install has filled"
+  !endif
+  File /r /x "portable.txt" "*.*"
 
   ; Write the installation path into the registry
   WriteRegStr HKCU Software\@Launcher_CommonName@ "InstallDir" "$INSTDIR"
@@ -400,13 +430,10 @@ Section "@Launcher_DisplayName@"
   WriteRegStr HKCU Software\Classes\modrinth "URL Protocol" ""
   WriteRegStr HKCU Software\Classes\modrinth\shell\open\command "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "%1"'
 
-  ; Write the URL Handler into registry for prismlauncher
+  ; Write the URL Handler into registry for portallauncher:// (installs and imports).
+  ; prismlauncher:// is Prism Launcher's and is left to it.
   WriteRegStr HKCU Software\Classes\@Launcher_APP_BINARY_NAME@ "URL Protocol" ""
   WriteRegStr HKCU Software\Classes\@Launcher_APP_BINARY_NAME@\shell\open\command "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "%1"'
-
-  ; Write the URL Handler into registry for prismlauncher import
-  WriteRegStr HKCU Software\Classes\prismlauncher "URL Protocol" ""
-  WriteRegStr HKCU Software\Classes\prismlauncher\shell\open\command "" '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "%1"'
 
   ; Write the URL Handler into registry for portal links (portal://pack/<id>, portal://friend/<name>, portal://instance/<id>)
   WriteRegStr HKCU Software\Classes\portal "" "URL:Portal Launcher link"
@@ -482,9 +509,47 @@ Section "Uninstall"
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
   DeleteRegKey HKCU SOFTWARE\@Launcher_CommonName@
-  ; The portal:// link handler written at install time
+  ; The portal:// and portallauncher:// link handlers written at install time
   DeleteRegKey HKCU Software\Classes\portal
+  DeleteRegKey HKCU Software\Classes\@Launcher_APP_BINARY_NAME@
 
+  ; Remove every file the installed version shipped, as manifest.txt lists
+  ; them (the updater keeps it current), then any folder that is left empty.
+  ; Nothing the manifest does not name is touched.
+  ClearErrors
+  FileOpen $0 "$INSTDIR\manifest.txt" r
+  ${IfNot} ${Errors}
+    ${Do}
+      ClearErrors
+      FileRead $0 $1
+      ${If} ${Errors}
+        ${ExitDo}
+      ${EndIf}
+      ${TrimNewLines} "$1" $1
+      ${WordReplace} "$1" "/" "\" "+" $1
+      ${WordReplace} "$1" ".." "" "+" $2
+      ; skip blank lines and anything that would reach outside $INSTDIR
+      ${If} $1 != ""
+      ${AndIf} $1 == $2
+        Delete "$INSTDIR\$1"
+        ${GetParent} "$INSTDIR\$1" $3
+        ${DoWhile} $3 != $INSTDIR
+          RMDir "$3"
+          StrCpy $4 $3
+          ${GetParent} "$4" $3
+          ${If} $3 == ""
+          ${OrIf} $3 == $4
+            ${ExitDo}
+          ${EndIf}
+        ${Loop}
+      ${EndIf}
+    ${Loop}
+    FileClose $0
+  ${EndIf}
+  Delete $INSTDIR\manifest.txt
+  RMDir /r $INSTDIR\vc_redist
+
+  ; Installs without a manifest: the files every version has shipped
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@.exe
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@_filelink.exe
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@_updater.exe

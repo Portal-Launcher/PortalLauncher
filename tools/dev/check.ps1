@@ -83,7 +83,7 @@ if (-not $NoBuild) {
     if (-not $ok) { Show-AndLeave }
 }
 
-$exe = Join-Path $repo 'build\Release\prismlauncher.exe'
+$exe = Join-Path $repo 'build\Release\portallauncher.exe'
 if (-not (Test-Path $exe)) {
     Add-Row 'launcher' $false "nothing built at $exe"
     Show-AndLeave
@@ -346,7 +346,7 @@ if ($Stress) {
         $proc = $null
         $deadline = (Get-Date).AddSeconds(60)
         while (-not $proc -and (Get-Date) -lt $deadline) {
-            $hit = Get-CimInstance Win32_Process -Filter "Name like 'prismlauncher%'" | Where-Object { $_.CommandLine -like "*$fx`"*" } | Select-Object -First 1
+            $hit = Get-CimInstance Win32_Process -Filter "Name like 'portallauncher%'" | Where-Object { $_.CommandLine -like "*$fx`"*" } | Select-Object -First 1
             if ($hit) { $proc = Get-Process -Id $hit.ProcessId -ErrorAction SilentlyContinue }
             if (-not $proc) { Start-Sleep -Milliseconds 50 }
         }

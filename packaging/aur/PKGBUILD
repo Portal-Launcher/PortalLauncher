@@ -5,8 +5,7 @@
 #
 # This packages the release AppImage rather than the portable tarball, and
 # installs everything under its own name, so it can never collide with the
-# prismlauncher package even though the binary inside is still called
-# prismlauncher for data folder compatibility.
+# prismlauncher package; the binary inside is portallauncher.
 
 pkgname=portal-launcher-bin
 pkgver=1.0.5
@@ -67,7 +66,7 @@ Exec=portal-launcher %u
 Icon=portal-launcher
 Categories=Game;
 Keywords=game;minecraft;modpack;modrinth;launcher;
-StartupWMClass=PrismLauncher
+StartupWMClass=PortalLauncher
 Terminal=false
 DESKTOP
 

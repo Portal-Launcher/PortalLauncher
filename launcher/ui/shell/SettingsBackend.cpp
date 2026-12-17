@@ -180,7 +180,7 @@ bool systemDark()
 // The updater program keeps a small file of its own next to the settings; when it last looked is in there.
 QString updaterFile()
 {
-    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("prismlauncher_update.cfg"));
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("portallauncher_update.cfg"));
 }
 
 const char* overrideFlag(const QString& key)

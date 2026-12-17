@@ -72,7 +72,7 @@ jobs:
             INST="$(echo -n ${d} | grep -o Setup || true)"
             PORT="$(echo -n ${d} | grep -o Portable || true)"
             if [ -n "${PORT}" ]; then cd ..; continue; fi
-            test -z "${INST}" || mv PrismLauncher-*.exe ../PortalLauncher-Setup-${{ env.VERSION }}.exe
+            test -z "${INST}" || mv PortalLauncher-Setup.exe ../PortalLauncher-Setup-${{ env.VERSION }}.exe
             test -n "${INST}" || zip -r -9 "../PortalLauncher-Windows-MSVC-${{ env.VERSION }}.zip" *
             cd ..
           done

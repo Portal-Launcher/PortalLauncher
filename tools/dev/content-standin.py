@@ -384,7 +384,7 @@ def make(fixture, big=0, long_names=False):
     pack_cfg = (f"ManagedPack=true\nManagedPackType=modrinth\nManagedPackID={pack_pid}\nManagedPackName=Fabulously Optimized\n"
                 f"ManagedPackVersionID={old_pack}\nManagedPackVersionName=6.2.0\nManagedPackUpdateOnLaunch=true\n")
     # Play asks about a waiting pack update only where the launcher is told to.
-    with open(os.path.join(fixture, "prismlauncher.cfg"), "a", encoding="utf-8") as f:
+    with open(os.path.join(fixture, "portallauncher.cfg"), "a", encoding="utf-8") as f:
         f.write("ManagedPackUpdateOnLaunch=true\n")
     pack_mods = os.path.join(instance("fabulously-optimized", "Fabulously Optimized 6.2.0", "1.21.1", "fabric", pack_cfg, icon="flame", played_hours=30), "mods")
     index_files = []

@@ -61,8 +61,8 @@ function Write-GameFiles([string]$game, [int]$seed, [int]$modKb) {
 if ($Fresh) {
     $Fresh = [IO.Path]::GetFullPath($Fresh)
     Reset-Folder $Fresh '.portal-fixture'
-    Write-Text (Join-Path $Fresh 'prismlauncher.cfg') "[General]`nDownloadGameFilesDuringInstanceCreation=false`n"
-    Write-Text (Join-Path $Fresh 'prismlauncher_update.cfg') "[General]`nauto_check=false`nupdate_interval=86400`n"
+    Write-Text (Join-Path $Fresh 'portallauncher.cfg') "[General]`nDownloadGameFilesDuringInstanceCreation=false`n"
+    Write-Text (Join-Path $Fresh 'portallauncher_update.cfg') "[General]`nauto_check=false`nupdate_interval=86400`n"
     "Fresh data folder in $Fresh"
 }
 

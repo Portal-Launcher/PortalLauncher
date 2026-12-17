@@ -72,7 +72,7 @@ Text (Join-Path $fixture 'portal-library.json') $damagedStore
 # writes over it, read as far as it goes, and named in a toast. Only the normal smoke run does this.
 $damaged = @{}
 if ($Fail -eq 'none') {
-    $cfgPath = Join-Path $fixture 'prismlauncher.cfg'
+    $cfgPath = Join-Path $fixture 'portallauncher.cfg'
     $cfgKeys = @([IO.File]::ReadAllLines($cfgPath) | Where-Object { $_ -match '^[^\[;#=][^=]*=' } | ForEach-Object { ($_ -split '=', 2)[0].Trim() })
     $damaged[$cfgPath] = [IO.File]::ReadAllText($cfgPath) + "[Broken`nkey without value`n"
     $damaged[(Join-Path $fixture 'accounts.json')] = '{"formatVersion":3,"accounts":[{"type":"MSA","active":true,"profile":{"id":'
@@ -219,8 +219,8 @@ if ($Fail -eq 'none') {
     # A bad line loses that line, not the file: every key the settings had is still there.
     $cfgNow = @([IO.File]::ReadAllLines($cfgPath) | Where-Object { $_ -match '^[^\[;#=][^=]*=' } | ForEach-Object { ($_ -split '=', 2)[0].Trim() })
     $lost = @($cfgKeys | Where-Object { $cfgNow -notcontains $_ })
-    if ($lost.Count) { $problems.Add("prismlauncher.cfg lost $($lost.Count) settings: $($lost -join ', ')") }
-    else { "damaged settings files: $($damaged.Count) kept aside and named, prismlauncher.cfg kept all $($cfgKeys.Count) settings" }
+    if ($lost.Count) { $problems.Add("portallauncher.cfg lost $($lost.Count) settings: $($lost -join ', ')") }
+    else { "damaged settings files: $($damaged.Count) kept aside and named, portallauncher.cfg kept all $($cfgKeys.Count) settings" }
 }
 
 # What the launcher left running would make the next test fail.

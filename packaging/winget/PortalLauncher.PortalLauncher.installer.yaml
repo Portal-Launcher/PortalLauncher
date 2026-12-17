@@ -15,10 +15,10 @@ ReleaseDate: 2026-08-18
 AppsAndFeaturesEntries:
   # The NSIS uninstall key is still the upstream common name, because the data
   # folder and binary keep that name for compatibility with existing installs.
-  - ProductCode: PrismLauncher
+  - ProductCode: PortalLauncher
     DisplayName: Portal Launcher
     Publisher: Portal Launcher Contributors
-    UpgradeCode: PrismLauncher
+    UpgradeCode: PortalLauncher
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/Portal-Launcher/PortalLauncher/releases/download/1.0.5/PortalLauncher-Setup-1.0.5.exe

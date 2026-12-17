@@ -21,7 +21,7 @@ cask "portal-launcher" do
   app "Portal Launcher.app"
 
   zap trash: [
-    "~/Library/Application Support/PrismLauncher",
+    "~/Library/Application Support/PortalLauncher",
     "~/Library/Preferences/io.github.portal_launcher.PortalLauncher.plist",
   ]
 

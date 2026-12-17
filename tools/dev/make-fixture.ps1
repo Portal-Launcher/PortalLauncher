@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Builds a throwaway data folder for running the launcher without touching the
 # real one: tools\dev\make-fixture.ps1 -Out C:\temp\fixture
-# Then start it with  prismlauncher.exe -d C:\temp\fixture
+# Then start it with  portallauncher.exe -d C:\temp\fixture
 #
 # From the real data folder it copies only what shows up in the library:
 # every instance's instance.cfg, mmc-pack.json and patches, the groups file,
 # and the icons. It never copies accounts, tokens, game files, worlds or mods
 # (-Content below is the one exception, and it is a small slice).
-# It writes a small prismlauncher.cfg that keeps the setup wizard away, and an
+# It writes a small portallauncher.cfg that keeps the setup wizard away, and an
 # accounts.json holding one made-up account with no tokens and a drawn skin
 # (without any account the launcher opens its sign-in wizard).
 #
@@ -44,7 +44,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Out,
     # The data folder to read from. Defaults to the one in %APPDATA%.
-    [string]$Source = (Join-Path $env:APPDATA 'PrismLauncher'),
+    [string]$Source = (Join-Path $env:APPDATA 'PortalLauncher'),
     [int]$Count = 0,
     [switch]$Content,
     [int]$Stress = 0,
@@ -737,7 +737,7 @@ New-Item -ItemType Directory -Force $instancesOut | Out-Null
 
 # Where the real instances live: InstanceDir from the real config, else instances\.
 $instancesSrc = Join-Path $Source 'instances'
-$realCfg = Join-Path $Source 'prismlauncher.cfg'
+$realCfg = Join-Path $Source 'portallauncher.cfg'
 $realSettings = @{}
 if (Test-Path $realCfg) {
     foreach ($line in Get-Content $realCfg) {
@@ -878,10 +878,10 @@ $cfg = @(
 if ($java) { $cfg += 'JavaPath=' + $java.FullName.Replace('\', '/') }
 # The first-run screen would cover every page; see launcher\onboarding\FirstRun.h.
 if (-not $FirstRun) { $cfg += 'ShellOnboarding=returning' }
-Write-Text (Join-Path $Out 'prismlauncher.cfg') (($cfg -join "`n") + "`n")
+Write-Text (Join-Path $Out 'portallauncher.cfg') (($cfg -join "`n") + "`n")
 
 # No update checks: the updater would open its own window.
-Write-Text (Join-Path $Out 'prismlauncher_update.cfg') "[General]`nauto_check=false`nupdate_interval=86400`n"
+Write-Text (Join-Path $Out 'portallauncher_update.cfg') "[General]`nauto_check=false`nupdate_interval=86400`n"
 
 # A made-up skin, so the head the page shows for the signed in account is a real picture:
 # hair, a face and two eyes on the 8x8 square the launcher cuts the head from.

@@ -14,10 +14,12 @@ import glob
 import sys
 import zipfile
 
-REQUIRED = ["manifest.txt", "prismlauncher.exe"]
+REQUIRED = ["manifest.txt", "portallauncher.exe"]
 # Only the MSVC archives are ever handed to the in-app updater, so that is where
 # the second stage updater has to be present.
-REQUIRED_MSVC = ["prismlauncher_updater.exe"]
+# qml/QtQuick/Window: without it the new interface cannot load and the launcher
+# quietly falls back to the classic window.
+REQUIRED_MSVC = ["portallauncher_updater.exe", "qml/QtQuick/Window/qmldir"]
 
 
 def main() -> int:

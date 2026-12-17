@@ -36,7 +36,7 @@ Remove-Item (Join-Path $Out 'results.json') -ErrorAction SilentlyContinue
 $qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
-if (-not $Exe) { $Exe = Join-Path $repo 'build\Release\prismlauncher.exe' }
+if (-not $Exe) { $Exe = Join-Path $repo 'build\Release\portallauncher.exe' }
 $errFile = Join-Path $Out 'stderr.txt'
 
 if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }

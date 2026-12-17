@@ -37,7 +37,7 @@ Everything else works like Prism Launcher, and it reads the same data folder, so
 ## Installation
 
 - **Installer (recommended):** download `PortalLauncher-Setup-*.exe` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest) and run it. It installs for the current user only (no admin prompt), adds Start Menu and desktop shortcuts, and can be removed from Add or Remove Programs.
-- **Portable zip:** download `PortalLauncher-Windows-MSVC-*.zip`, unzip it anywhere, and run `prismlauncher.exe`. This is also what the in-app updater installs.
+- **Portable zip:** download `PortalLauncher-Windows-MSVC-*.zip`, unzip it anywhere, and run `portallauncher.exe`. This is also what the in-app updater installs.
 - Windows SmartScreen may warn because the build is not code signed yet: click "More info", then "Run anyway". If you would rather check the download than trust it, see [Security and privacy](#security-and-privacy) below: every file is built in public and can be verified against this repository.
 - If you already use Prism Launcher, Portal picks up your existing instances and accounts automatically.
 - Sign in with Modrinth on the Friends page to start sharing.
@@ -57,7 +57,7 @@ The new window asks for a little more than Prism does: Qt 6.8 or newer, with Qt 
 Portal handles your Minecraft account and your Modrinth account, so here is exactly what it does with them.
 
 - **Portal never sees your Microsoft password.** Signing in to Minecraft uses Microsoft's official device code flow, the same one Prism Launcher uses: the launcher shows you a short code, you type it on Microsoft's own sign-in page in your browser, and Microsoft hands the launcher a token. Your password is never typed into Portal and never passes through it.
-- **Modrinth sign-in happens in your browser.** Portal opens Modrinth's own sign-in page and receives a session token back. The token is stored in `prismlauncher.cfg` in your launcher data folder, the same file and the same way the Modrinth App and Prism store theirs, and it is only ever sent to `*.modrinth.com`. Sign out any time from the Friends page or Settings > Accounts.
+- **Modrinth sign-in happens in your browser.** Portal opens Modrinth's own sign-in page and receives a session token back. The token is stored in `portallauncher.cfg` in your launcher data folder, the same file and the same way the Modrinth App and Prism store theirs, and it is only ever sent to `*.modrinth.com`. Sign out any time from the Friends page or Settings > Accounts.
 - **No telemetry, no analytics, no ads.** Portal does not phone home and there is nothing to opt out of. It talks to Microsoft and Mojang to sign you in and download the game, to Modrinth and CurseForge when you browse mods or sync a shared pack, to GitHub to check for launcher updates, and to Prism Launcher's metadata server for Minecraft version data. That is the entire list.
 - **The binaries here are built from this source, in public.** From 1.0.6 onwards every release is built by GitHub Actions from a specific commit and carries a signed build provenance attestation, so you do not have to take my word for what is in the download. With the [GitHub CLI](https://cli.github.com):
 

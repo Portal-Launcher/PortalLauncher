@@ -237,7 +237,7 @@ def make(fixture, paste_port):
     make_kitchen_sink(instances, rng)
 
     # The fixture's logs go to the stand-in on 127.0.0.1, never to the real service.
-    cfg = os.path.join(fixture, "prismlauncher.cfg")
+    cfg = os.path.join(fixture, "portallauncher.cfg")
     lines = [l for l in open(cfg, encoding="utf-8").read().splitlines() if not l.startswith(("PastebinType=", "PastebinCustomAPIBase="))]
     lines += ["PastebinType=3", f"PastebinCustomAPIBase=http://127.0.0.1:{paste_port}"]
     write(cfg, "\n".join(lines) + "\n")

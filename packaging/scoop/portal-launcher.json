@@ -4,8 +4,8 @@
     "homepage": "https://github.com/Portal-Launcher/PortalLauncher",
     "license": "GPL-3.0-only",
     "notes": [
-        "Portal keeps its data in %APPDATA%\\PrismLauncher, so an existing Prism Launcher",
-        "install's instances and accounts are picked up automatically."
+        "Portal keeps its data in %APPDATA%\\PortalLauncher. Instances from Prism Launcher",
+        "and other launchers can be brought over with Import from another launcher."
     ],
     "architecture": {
         "64bit": {
@@ -13,10 +13,10 @@
             "hash": "0000000000000000000000000000000000000000000000000000000000000000"
         }
     },
-    "bin": "prismlauncher.exe",
+    "bin": "portallauncher.exe",
     "shortcuts": [
         [
-            "prismlauncher.exe",
+            "portallauncher.exe",
             "Portal Launcher"
         ]
     ],

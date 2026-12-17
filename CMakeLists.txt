@@ -182,7 +182,9 @@ set(Launcher_NEWS_RSS_URL "" CACHE STRING "URL to fetch the launcher's news RSS 
 set(Launcher_NEWS_OPEN_URL "https://github.com/Portal-Launcher/PortalLauncher/releases" CACHE STRING "URL that gets opened when the user clicks 'More News'" FORCE)
 set(Launcher_WIKI_URL "https://github.com/Portal-Launcher/PortalLauncher#readme" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'" FORCE)
 set(Launcher_HELP_URL "https://prismlauncher.org/wiki/help-pages/%1" CACHE STRING "URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window")
-set(Launcher_LOGIN_CALLBACK_URL "https://prismlauncher.org/successful-login" CACHE STRING "URL that gets opened when the user successfully logins.")
+# Empty: after Microsoft sign-in the browser tab shows a page of our own instead
+# of upstream Prism's. Point this at a page on portallauncher.com once it has one.
+set(Launcher_LOGIN_CALLBACK_URL "" CACHE STRING "URL that gets opened when the user successfully logins." FORCE)
 set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" CACHE STRING "URL for legacy (<=1.5.2) FML Libraries.")
 
 ######## Set version numbers ########
@@ -409,7 +411,7 @@ include(ECMQtDeclareLoggingCategory)
 
 ####################################### Program Info #######################################
 
-set(Launcher_APP_BINARY_NAME "prismlauncher" CACHE STRING "Name of the Launcher binary")
+set(Launcher_APP_BINARY_NAME "portallauncher" CACHE STRING "Name of the Launcher binary" FORCE)
 add_subdirectory(program_info)
 
 ####################################### Install layout #######################################

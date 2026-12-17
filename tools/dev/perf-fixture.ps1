@@ -114,7 +114,7 @@ for ($p = 0; $p -lt $Packs; $p++) {
 }
 
 # Settings away from their defaults, the kinds a real folder has.
-$cfg = Join-Path $Out 'prismlauncher.cfg'
+$cfg = Join-Path $Out 'portallauncher.cfg'
 $more = @(
     'MaxMemAlloc=8192', 'MinMemAlloc=2048', 'JvmArgs=-XX:+UseG1GC -XX:MaxGCPauseMillis=50',
     'ShowGameTime=false', 'RecordGameTime=true', 'NumberOfConcurrentDownloads=12', 'RequestTimeout=90',

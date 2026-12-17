@@ -148,7 +148,7 @@ if(Launcher_UI_DRIVER AND WIN32)
             add_test(NAME ${test_name}
                 COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
                     -File ${CMAKE_CURRENT_SOURCE_DIR}/shell_smoke.ps1
-                    -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR} -Fail ${case})
+                    -Exe $<TARGET_FILE:${Launcher_Name}> -Repo ${CMAKE_SOURCE_DIR} -Fail ${case})
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 240 LABELS "shell")
         endforeach()
         # Closing while a job runs, close then reopen, remove and undo, a refusing recycle bin, pack
@@ -156,7 +156,7 @@ if(Launcher_UI_DRIVER AND WIN32)
         add_test(NAME ShellReliability
             COMMAND ${POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
                 -File ${CMAKE_CURRENT_SOURCE_DIR}/shell_reliability.ps1
-                -Exe $<TARGET_FILE:PrismLauncher> -Repo ${CMAKE_SOURCE_DIR})
+                -Exe $<TARGET_FILE:${Launcher_Name}> -Repo ${CMAKE_SOURCE_DIR})
         set_tests_properties(ShellReliability PROPERTIES TIMEOUT 420 LABELS "shell")
     endif()
 endif()

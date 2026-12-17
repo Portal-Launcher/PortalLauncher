@@ -38,10 +38,12 @@ Things reviewers will look at, and the answers:
 
 - The installer is per user (`RequestExecutionLevel user` in the NSIS script),
   so `Scope: user` and no administrator prompt. Say so, it makes review easier.
-- The uninstall registry key is still `PrismLauncher`, because the binary and
-  data folder keep that name so existing Prism installs keep working. That is
-  what `AppsAndFeaturesEntries.ProductCode` has to say, or `winget upgrade`
-  will not match the installed version.
+- The uninstall registry key is `PortalLauncher` (`Launcher_CommonName`), and
+  the default install folder is `%LOCALAPPDATA%\Programs\PortalLauncher`. That
+  key is what `AppsAndFeaturesEntries.ProductCode` has to say, or
+  `winget upgrade` will not match the installed version. Up to 2.0.1 it was
+  `PrismLauncher`, which is Prism's own key; the installer replaces such an
+  install only when its DisplayName is "Portal Launcher".
 - The publisher does not match the package name, and the binary is unsigned.
   Neither is disqualifying, but expect a question. "Fork of Prism Launcher,
   built in public by GitHub Actions with a provenance attestation" is a good
@@ -86,8 +88,8 @@ Needs an AUR account with an SSH key uploaded. Bumping a release is the same
 three steps: change `pkgver`, refresh the sums, regenerate `.SRCINFO`, push.
 
 The PKGBUILD packages the AppImage and installs everything under
-`portal-launcher` names, so it cannot collide with the `prismlauncher` package
-even though the executable inside is still called `prismlauncher`.
+`portal-launcher` names, so it cannot collide with the `prismlauncher` package,
+and the executable inside is `portallauncher`.
 
 **Blocked until** a release actually has Linux assets, which means the CI build
 has to have gone green on Linux at least once.
@@ -122,8 +124,10 @@ Things worth knowing about that id:
   `BuildConfig.LAUNCHER_APPID`, which is used for `setDesktopFileName` and for
   the flatpak shortcut command. Both are Linux and macOS only.
 - It does **not** touch the data folder. That is `Launcher_CommonName`
-  (`PrismLauncher`), which is what makes Portal read an existing Prism install,
-  and it stays exactly as it is.
+  (`PortalLauncher`). Up to 2.0.1 it was `PrismLauncher`, so Portal shared
+  Prism's data folder; on first start Portal now offers to copy that folder
+  into its own and leaves the old one alone. Prism instances can still be
+  brought over any time with "Import from another launcher".
 - Windows is completely unaffected. Nothing on Windows reads the app id.
 - The underscore is not a typo: Flathub derives the id from the GitHub account
   that owns the Pages site, and normalises the hyphen in `Portal-Launcher` to

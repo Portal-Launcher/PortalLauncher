@@ -132,7 +132,7 @@ if (-not $SkipInstaller) {
         }
 
         # the script writes <CommonName>-Setup.exe next to the install tree
-        $produced = Join-Path $repo "PrismLauncher-Setup.exe"
+        $produced = Join-Path $repo "PortalLauncher-Setup.exe"
         if (-not (Test-Path $produced)) { throw "Installer was not produced at $produced" }
         Move-Item $produced $setupPath -Force
     }

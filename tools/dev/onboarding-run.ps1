@@ -55,7 +55,7 @@ function Read-Answers($result) {
 }
 
 function Read-Setting([string]$fixture, [string]$key) {
-    $line = Get-Content (Join-Path $fixture 'prismlauncher.cfg') | Where-Object { $_ -like "$key=*" } | Select-Object -First 1
+    $line = Get-Content (Join-Path $fixture 'portallauncher.cfg') | Where-Object { $_ -like "$key=*" } | Select-Object -First 1
     if ($line) { return $line.Substring($key.Length + 1) }
     return $null
 }

@@ -1121,6 +1121,10 @@ void PrismUpdaterApp::backupAppDir()
         } else {  // windows by process of elimination
             file_list.append({
                 "jars",
+                "portallauncher.exe",
+                "portallauncher_filelink.exe",
+                "portallauncher_updater.exe",
+                // names up to 2.0.1
                 "prismlauncher.exe",
                 "prismlauncher_filelink.exe",
                 "prismlauncher_updater.exe",

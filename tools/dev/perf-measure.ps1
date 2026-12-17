@@ -51,7 +51,7 @@ function Invoke-Run([string]$name, $steps, [int]$timeout) {
     # A run writes into its data folder (what was opened, what was learned), so each starts from a fresh copy.
     $copy = Join-Path $dir 'fixture'
     $null = robocopy $Fixture $copy /E /NFL /NDL /NJH /NJS /NP /R:1 /W:1
-    $cfg = Join-Path $copy 'prismlauncher.cfg'
+    $cfg = Join-Path $copy 'portallauncher.cfg'
     $text = [IO.File]::ReadAllText($cfg) -replace '(?m)^InstanceDir=.*$', ('InstanceDir=' + (Join-Path $copy 'instances').Replace('\', '/'))
     [IO.File]::WriteAllText($cfg, $text, $utf8)
     $runner = Join-Path $PSScriptRoot 'run-ui-script.ps1'

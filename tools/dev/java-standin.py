@@ -5,7 +5,7 @@
 #   python tools\dev\java-standin.py serve --fixture C:\temp\fx --port 8781
 #
 # Point the fixture at it with MetaURLOverride=http://127.0.0.1:8781/ in its
-# prismlauncher.cfg. Everything the fixture's own meta\index.json lists is
+# portallauncher.cfg. Everything the fixture's own meta\index.json lists is
 # served from the fixture's meta folder, so instances keep their game versions;
 # the two Java lists (net.minecraft.java, net.adoptium.java) are made up here,
 # each build a small zip with a release file and an empty bin\javaw.exe, the

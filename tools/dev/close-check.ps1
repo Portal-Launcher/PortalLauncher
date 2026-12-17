@@ -44,7 +44,7 @@ if (-not ('PortalClose.Gui' -as [type])) {
 $qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
-$exe = Join-Path $repo 'build\Release\prismlauncher.exe'
+$exe = Join-Path $repo 'build\Release\portallauncher.exe'
 
 function Invoke-Close([string]$how) {
     $dir = Join-Path $Out "close-$how"

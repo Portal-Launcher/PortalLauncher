@@ -259,7 +259,15 @@ class Application : public QApplication {
                                       bool quiet);
 
    private:
-    static bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile);
+    // displayName is what the question calls the old launcher (name when empty).
+    // copyAll copies the whole old folder except logs and caches, for launchers
+    // that keep more than the usual MultiMC-family files there.
+    static bool handleDataMigration(const QString& currentData,
+                                    const QString& oldData,
+                                    const QString& name,
+                                    const QString& configFile,
+                                    const QString& displayName = {},
+                                    bool copyAll = false);
     bool createSetupWizard();
     void performMainStartupAction();
 

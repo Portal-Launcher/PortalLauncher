@@ -13,7 +13,9 @@ $ErrorActionPreference = "Stop"
 # Compress-Archive on PowerShell 5.1 stores backslash separators, so entry names
 # are normalised to the forward slashes that manifest.txt uses.
 $slash = [char]92
-$required = @("manifest.txt", "prismlauncher.exe", "prismlauncher_updater.exe", "Qt6Core.dll", "platforms/qwindows.dll")
+# qml/QtQuick/Window: without it the new interface cannot load and the launcher
+# quietly falls back to the classic window.
+$required = @("manifest.txt", "portallauncher.exe", "portallauncher_updater.exe", "Qt6Core.dll", "platforms/qwindows.dll", "qml/QtQuick/Window/qmldir")
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $ZipPath))

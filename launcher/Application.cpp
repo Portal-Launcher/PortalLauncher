@@ -667,9 +667,25 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     {
-        auto migrated = handleDataMigration(
-            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
-            "polymc.cfg");
+        bool migrated = false;
+        // Up to 2.0.1 Portal kept its data in Prism Launcher's folder. Offer to copy
+        // it into Portal's own folder; the old folder is left as it is, so a Prism
+        // Launcher that shares it keeps working. Only for the default data folder:
+        // a portable or -d data folder is one the user picked on purpose.
+        if (adjustedBy == "Persistent data path") {
+            const auto oldPortal =
+                FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PrismLauncher");
+            const bool wasPortal = QFileInfo::exists(FS::PathCombine(oldPortal, "portal-library.json")) ||
+                                   QFileInfo::exists(FS::PathCombine(oldPortal, "portal-sessions.json")) ||
+                                   QFileInfo::exists(FS::PathCombine(oldPortal, "portal"));
+            const auto oldName = wasPortal ? tr("an earlier version of %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME) : tr("Prism Launcher");
+            migrated = handleDataMigration(dataPath, oldPortal, "PrismLauncher", "prismlauncher.cfg", oldName, true);
+        }
+        if (!migrated) {
+            migrated = handleDataMigration(
+                dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
+                "polymc.cfg");
+        }
         if (!migrated) {
             handleDataMigration(dataPath,
                                 FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
@@ -724,8 +740,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // Initialize application settings
     {
-        // Provide a fallback for migration from PolyMC
-        m_settings.reset(new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "polymc.cfg", "multimc.cfg" }, this));
+        // Fallbacks are copied to the new name on first start: prismlauncher.cfg
+        // is what Portal 2.0.1 and earlier wrote, the others are for PolyMC/MultiMC.
+        m_settings.reset(
+            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+        // The updater's own settings were renamed along with the binary
+        if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
+            QFile::copy("prismlauncher_update.cfg", "portallauncher_update.cfg");
+        }
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
@@ -2415,8 +2437,14 @@ QString Application::getUserAgent()
     return BuildConfig.USER_AGENT;
 }
 
-bool Application::handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile)
+bool Application::handleDataMigration(const QString& currentData,
+                                      const QString& oldData,
+                                      const QString& name,
+                                      const QString& configFile,
+                                      const QString& displayName,
+                                      bool copyAll)
 {
+    const QString shownName = displayName.isEmpty() ? name : displayName;
     QString nomigratePath = FS::PathCombine(currentData, name + "_nomigrate.txt");
     QStringList configPaths = { FS::PathCombine(oldData, configFile), FS::PathCombine(oldData, BuildConfig.LAUNCHER_CONFIGFILE) };
 
@@ -2439,16 +2467,19 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
     if (currentExists) {
         message = tr("Old data from %1 was found, but you already have existing data for %2. Sadly you will need to migrate yourself. Do "
                      "you want to be reminded of the pending data migration next time you start %2?")
-                      .arg(name, BuildConfig.LAUNCHER_DISPLAYNAME);
+                      .arg(shownName, BuildConfig.LAUNCHER_DISPLAYNAME);
     } else {
         message = tr("It looks like you used %1 before. Do you want to migrate your data to the new location of %2?")
-                      .arg(name, BuildConfig.LAUNCHER_DISPLAYNAME);
+                      .arg(shownName, BuildConfig.LAUNCHER_DISPLAYNAME);
 
         QFileInfo logInfo(FS::PathCombine(oldData, name + "-0.log"));
         if (logInfo.exists()) {
             QString lastModified = logInfo.lastModified().toString(locale.dateFormat());
             message = tr("It looks like you used %1 on %2 before. Do you want to migrate your data to the new location of %3?")
-                          .arg(name, lastModified, BuildConfig.LAUNCHER_DISPLAYNAME);
+                          .arg(shownName, lastModified, BuildConfig.LAUNCHER_DISPLAYNAME);
+        }
+        if (copyAll) {
+            message += "\n\n" + tr("Your data is copied, and the old folder stays as it is.");
         }
     }
 
@@ -2486,8 +2517,11 @@ bool Application::handleDataMigration(const QString& currentData, const QString&
         filters.append(startsWith("mods/"));
         filters.append(startsWith("themes/"));
 
+        // Everything but logs and what gets downloaded again anyway
+        Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache") })) : any(std::move(filters));
+
         ProgressDialog diag;
-        DataMigrationTask task(oldData, currentData, any(std::move(filters)));
+        DataMigrationTask task(oldData, currentData, std::move(matcher));
         if (diag.execWithTask(&task) != 0) {
             qDebug() << "<> Migration succeeded";
             setDoNotMigrate();

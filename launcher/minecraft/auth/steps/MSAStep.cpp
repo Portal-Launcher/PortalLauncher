@@ -114,11 +114,24 @@ class LoggingOAuthHttpServerReplyHandler final : public QOAuthHttpServerReplyHan
 MSAStep::MSAStep(AccountData* data, bool silent) : AuthStep(data), m_silent(silent)
 {
     m_clientId = APPLICATION->getMSAClientID();
-    if (QCoreApplication::applicationFilePath().startsWith("/tmp/.mount_") || APPLICATION->isPortable() || !isSchemeHandlerRegistered())
-
+    // Always the localhost redirect. The Microsoft app Portal signs in with
+    // accepts that one for any build, but not a portallauncher:// redirect. To
+    // use the URL-scheme route again (CustomOAuthOobReplyHandler, when
+    // isSchemeHandlerRegistered()), the client ID needs
+    // <binary name>://oauth/microsoft registered as a redirect URI.
     {
         auto replyHandler = new LoggingOAuthHttpServerReplyHandler(this);
-        replyHandler->setCallbackText(QString(R"XXX(
+        if (BuildConfig.LOGIN_CALLBACK_URL.isEmpty()) {
+            replyHandler->setCallbackText(
+                QString(R"XXX(<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>%1</title>
+<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#101014;color:#ececf1;font-family:system-ui,"Segoe UI",sans-serif}
+main{text-align:center}h1{font-size:22px;font-weight:600;margin:0 0 8px}p{margin:0;color:#a0a0ab}</style></head>
+<body><main><h1>%2</h1><p>%3</p></main></body></html>)XXX")
+                    .arg(BuildConfig.LAUNCHER_DISPLAYNAME.toHtmlEscaped(), tr("You're signed in").toHtmlEscaped(),
+                         tr("You can close this tab and go back to %1.").arg(BuildConfig.LAUNCHER_DISPLAYNAME).toHtmlEscaped()));
+        } else {
+            replyHandler->setCallbackText(QString(R"XXX(
     <noscript>
       <meta http-equiv="Refresh" content="0; URL=%1" />
     </noscript>
@@ -127,10 +140,9 @@ MSAStep::MSAStep(AccountData* data, bool silent) : AuthStep(data), m_silent(sile
       window.location.replace("%1");
     </script>
     )XXX")
-                                          .arg(BuildConfig.LOGIN_CALLBACK_URL));
+                                              .arg(BuildConfig.LOGIN_CALLBACK_URL));
+        }
         m_oauth2.setReplyHandler(replyHandler);
-    } else {
-        m_oauth2.setReplyHandler(new CustomOAuthOobReplyHandler(this));
     }
     m_oauth2.setAuthorizationUrl(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize"));
     m_oauth2.setAccessTokenUrl(QUrl("https://login.microsoftonline.com/consumers/oauth2/v2.0/token"));

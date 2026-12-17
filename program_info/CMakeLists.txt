@@ -8,15 +8,25 @@ if(UNIX)
     endif()
 endif()
 
-set(Launcher_CommonName "PrismLauncher")
+# Portal's own name on disk: install folder, data folder, registry keys, logs,
+# the user agent and the in-game launcher brand. It used to be upstream's
+# "PrismLauncher", which installed Portal into Prism's folder, shared Prism's
+# data folder and replaced Prism's uninstall entry. Data left in that folder is
+# offered for copying on first start (see Application.cpp).
+#
+# The executable is "portallauncher" (Launcher_APP_BINARY_NAME, top-level
+# CMakeLists.txt) since 2.0.2; it was "prismlauncher" before. Updaters from
+# 2.0.1 and earlier require prismlauncher.exe and so cannot install 2.0.2: those
+# users update with the installer once.
+set(Launcher_CommonName "PortalLauncher")
 set(Launcher_DisplayName "Portal Launcher")
 set(Launcher_AppID "io.github.portal_launcher.PortalLauncher")
-set(Launcher_Domain "prismlauncher.org")
+set(Launcher_Domain "portallauncher.com")
 set(Launcher_Git "https://github.com/Portal-Launcher/PortalLauncher")
 
 set(Launcher_Name "${Launcher_CommonName}" PARENT_SCOPE)
 set(Launcher_DisplayName "${Launcher_DisplayName}" PARENT_SCOPE)
-set(Launcher_ENVName "PRISMLAUNCHER" PARENT_SCOPE)
+set(Launcher_ENVName "PORTALLAUNCHER" PARENT_SCOPE)
 set(Launcher_Domain "${Launcher_Domain}" PARENT_SCOPE)
 set(Launcher_Git "${Launcher_Git}" PARENT_SCOPE)
 
@@ -72,6 +82,8 @@ Section "Visual Studio Runtime"
     ${Else}
         DetailPrint "Download failed with error $0"
     ${EndIf}
+    ; the redistributable is only needed while it installs
+    RMDir /r "$INSTDIR\vc_redist"
 SectionEnd
 !endif
 ]=])

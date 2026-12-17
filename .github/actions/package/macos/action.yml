@@ -62,7 +62,7 @@ runs:
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
 
         cd ${{ env.INSTALL_DIR }}
-        chmod +x "PrismLauncher.app/Contents/MacOS/prismlauncher"
+        chmod +x "PortalLauncher.app/Contents/MacOS/portallauncher"
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -74,9 +74,9 @@ runs:
 
         # Sign the whole bundle, not just the main binary: Gatekeeper rejects a
         # bundle whose frameworks or helpers carry a different (or no) signature.
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PrismLauncher.app"
-        codesign --verify --deep --strict --verbose=2 "PrismLauncher.app"
-        mv "PrismLauncher.app" "Portal Launcher.app"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PortalLauncher.app"
+        codesign --verify --deep --strict --verbose=2 "PortalLauncher.app"
+        mv "PortalLauncher.app" "Portal Launcher.app"
 
     - name: Notarize
       shell: bash
