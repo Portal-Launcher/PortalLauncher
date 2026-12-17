@@ -9,6 +9,9 @@ inputs:
   artifact-name:
     description: Name of the uploaded artifact
     required: true
+  cache-name:
+    description: Name the compile cache is kept under. Jobs that build with different flags each need their own
+    required: false
   msystem:
     description: MSYS2 subsystem to use
     required: false
@@ -52,9 +55,63 @@ runs:
         msystem: ${{ inputs.msystem }}
         vcvars-arch: ${{ inputs.vcvars-arch }}
 
+    # Compile cache for MSVC, on every build type. ccache rather than sccache:
+    # since 4.10 ccache also caches compiles that use precompiled headers, which
+    # is most of the launcher, and sccache cannot. Pinned to 4.14.4 for its fix
+    # of stale hits when a macro inside a precompiled header changes.
+    # The cache is saved by the workflow once the build has succeeded.
+    - name: Setup ccache (MSVC)
+      if: ${{ runner.os == 'Windows' && inputs.msystem == '' }}
+      shell: pwsh
+      env:
+        CCACHE_VERSION: 4.14.4
+        CCACHE_ARCH: ${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}
+        CCACHE_SHA256: ${{ runner.arch == 'ARM64' && 'e69a95ddc9772eb14dda60fd1e0cbb7b4b16f8a92f130654139f7f3edebc2b15' || 'e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e' }}
+      run: |
+        $zip = Join-Path $env:RUNNER_TEMP "ccache.zip"
+        Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/ccache-$env:CCACHE_VERSION-windows-$env:CCACHE_ARCH.zip" -OutFile $zip
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:CCACHE_SHA256) { throw "The ccache download does not match its published checksum" }
+        Expand-Archive $zip (Join-Path $env:RUNNER_TEMP "ccache")
+        $exe = Get-ChildItem (Join-Path $env:RUNNER_TEMP "ccache") -Recurse -Filter ccache.exe | Select-Object -First 1
+        $exe.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+        $name = "${{ inputs.cache-name || inputs.artifact-name }}"
+        $prefix = "ccache-${{ runner.os }}-${{ runner.arch }}-$name-${{ inputs.build-type }}-"
+        @(
+          "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache-store')"
+          "CCACHE_MAXSIZE=4G"
+          # Required for hits on precompiled headers; nothing in the code uses __DATE__ or __TIME__
+          "CCACHE_SLOPPINESS=pch_defines,time_macros"
+          # Takes the header list from the compiler's /showIncludes instead of
+          # running the preprocessor first, so a cold build costs no extra
+          "CCACHE_DEPEND=true"
+          "COMPILE_CACHE_KEY_PREFIX=$prefix"
+          "COMPILE_CACHE_SAVE_KEY=$prefix${{ github.run_id }}-${{ github.run_attempt }}"
+          "CMAKE_C_COMPILER_LAUNCHER=ccache"
+          "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+        ) | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+    # Restores the newest cache saved under this name: on a tag, from main;
+    # on a branch, its own or main's.
+    - name: Restore compile cache (MSVC)
+      if: ${{ runner.os == 'Windows' && inputs.msystem == '' }}
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ env.CCACHE_DIR }}
+        key: ${{ env.COMPILE_CACHE_SAVE_KEY }}
+        restore-keys: |
+          ${{ env.COMPILE_CACHE_KEY_PREFIX }}
+
+    - name: Clear compile cache stats (MSVC)
+      if: ${{ runner.os == 'Windows' && inputs.msystem == '' }}
+      shell: pwsh
+      run: |
+        ccache --zero-stats
+        ccache --show-config | Select-String "cache_dir|max_size|sloppiness|depend_mode|direct_mode"
+
     # TODO(@getchoo): Get this working on MSYS2!
     - name: Setup ccache
-      if: ${{ (runner.os != 'Windows' || inputs.msystem == '') && inputs.build-type == 'Debug' }}
+      if: ${{ runner.os != 'Windows' && inputs.build-type == 'Debug' }}
       uses: hendrikmuhs/ccache-action@v1.2.23
       with:
         variant: sccache
@@ -63,7 +120,7 @@ runs:
         key: ${{ runner.os }}-${{ runner.arch }}-${{ inputs.artifact-name }}-sccache
 
     - name: Use ccache on debug builds
-      if: ${{ inputs.build-type == 'Debug' }}
+      if: ${{ inputs.build-type == 'Debug' && (runner.os != 'Windows' || inputs.msystem != '') }}
       shell: bash
       env:
         # Only use ccache on MSYS2

@@ -34,8 +34,9 @@ runs:
         distribution: zulu
         java-version: 17
 
+    # Every build type: without it a release rebuilt all 15 libraries from source, about 3.5 minutes
     - name: Setup vcpkg cache (MSVC)
-      if: ${{ inputs.msystem == '' && inputs.build-type == 'Debug' }}
+      if: ${{ inputs.msystem == '' }}
       shell: pwsh
       env:
         USERNAME: ${{ github.repository_owner }}

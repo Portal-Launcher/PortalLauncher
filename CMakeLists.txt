@@ -40,6 +40,11 @@ add_compile_definitions(QT_WARN_DEPRECATED_UP_TO=0x060800)
 add_compile_definitions(QT_DISABLE_DEPRECATED_UP_TO=0x060800)
 add_compile_definitions(QT_NO_CONTEXTLESS_CONNECT)
 
+# Whole-program optimization for the release downloads. CI's test job turns it
+# off: with it on, every one of the ~60 test programs re-optimizes the whole
+# launcher while linking, which took over 80 minutes of a release build.
+option(ENABLE_LTO "Enable Link Time Optimization" off)
+
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     add_compile_options(
         # /GS Adds buffer security checks, default on but included anyway to mirror gcc's fstack-protector flag
@@ -51,15 +56,17 @@ if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
         "$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:/Gw;/Gy;/guard:cf>"
     )
 
-    add_link_options(
-        # /LTCG allows for linking wholy optimizated programs
-        $<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:/LTCG>
-    )
+    if(ENABLE_LTO)
+        add_link_options(
+            # /LTCG allows for linking wholy optimizated programs
+            $<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:/LTCG>
+        )
 
-    # /GL enables whole program optimizations
-    # NOTE: With Clang, this is implemented as regular LTO and only used during linking
-    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:/GL>")
+        # /GL enables whole program optimizations
+        # NOTE: With Clang, this is implemented as regular LTO and only used during linking
+        if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:/GL>")
+        endif()
     endif()
 
     # See https://github.com/ccache/ccache/issues/1040
@@ -141,8 +148,6 @@ if (DEBUG_ADDRESS_SANITIZER)
     endif()
 endif()
 
-
-option(ENABLE_LTO "Enable Link Time Optimization" off)
 
 if(ENABLE_LTO)
     include(CheckIPOSupported)
