@@ -13,7 +13,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Discord")
             display: false
-            value: Settings.discordPresence ? qsTr("Shows what you play") : qsTr("Shows nothing")
+            value: !Settings.discordPresence ? qsTr("Shows nothing") : Settings.discordDetail === "minecraft" ? qsTr("Shows only Minecraft") : qsTr("Shows what you play")
         }
         SettingsFact {
             label: qsTr("Friends see")
@@ -22,7 +22,12 @@ SettingsSection {
         }
     }
 
-    readonly property string examplePack: Library.count > 0 ? Library.all[0].name : qsTr("your pack")
+    // The example of the Discord card, and how the connection stands.
+    readonly property var discord: Settings.discord
+    // The switches of the card: one plain value each.
+    readonly property var more: SettingsUi.more
+    // Nothing the switches below say is sent.
+    readonly property bool cardClosed: !Settings.discordPresence || Settings.discordDetail === "minecraft"
     readonly property string docsUrl: {
         const hit = Settings.links.find(l => l.key === "docs")
         return hit ? hit.url : ""
@@ -34,28 +39,81 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Show on Discord that I am playing")
             answers: qsTr("discord status; rich presence; show what i play on discord")
-            description: qsTr("While a game is running, your Discord status names the instance, such as %1, and shows how long you have been in.").arg(pane.examplePack)
+            description: qsTr("Friends on Discord see which instance you are playing and for how long. Portal tells the Discord app on this PC, and nothing ever appears over your game.")
             keywords: "discord rich presence status activity"
             store: Settings
             settingKey: "discordPresence"
             switchName: "discordSwitch"
 
             notes: SettingsNote {
-                visible: Settings.discordPresence && Settings.discordApplicationId.length === 0
-                tone: "warning"
-                text: qsTr("Nothing is shown until an application ID is filled in below.")
+                readonly property string status: Settings.discordPresence ? pane.discord.status : "off"
+
+                visible: text.length > 0
+                tone: status === "noId" ? "warning" : status === "refused" ? "danger" : status === "live" ? "good" : "plain"
+                text: status === "noId" ? qsTr("Nothing is shown until an application ID is filled in below. It is a number of 17 to 20 digits.")
+                    : status === "refused" ? qsTr("Discord does not know this application ID. Check the number below.")
+                    : status === "waiting" ? qsTr("Looking for the Discord app. Your status appears by itself once it is open.")
+                    : status === "live" ? qsTr("Connected to Discord.") : ""
             }
+        }
+
+        SettingRow {
+            id: previewRow
+            label: qsTr("How it looks")
+            description: qsTr("An example with the game you played last, drawn the way the real one is put together. A button on it is seen by your friends only: Discord leaves it out of your own view.")
+            keywords: "preview example card discord status idle away"
+            dim: !Settings.discordPresence
+
+            Segmented {
+                objectName: "discordScene"
+                options: [
+                    { value: "game", label: qsTr("Playing") },
+                    { value: "launcher", label: qsTr("In Portal") },
+                    { value: "away", label: qsTr("Away") }
+                ]
+                value: pane.discord.scene
+                onPicked: v => {
+                    value = Qt.binding(() => pane.discord.scene)
+                    pane.discord.scene = v
+                }
+            }
+
+            below: SettingsDiscordCard {
+                objectName: "discordCard"
+                width: parent.width
+                card: pane.discord.card
+                application: pane.discord.portalApplication ? "Portal Launcher" : qsTr("Your application's name")
+                opacity: Settings.discordPresence ? 1 : 0.5
+            }
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("How much to tell")
+            description: qsTr("Just Minecraft says that you are playing it and leaves out everything about which instance: no name, no picture, no link and none of your own words.")
+            keywords: "discord privacy private anonymous hide name streamer"
+            store: Settings
+            settingKey: "discordDetail"
+            choiceName: "discordDetail"
+            dim: !Settings.discordPresence
+            options: [
+                { value: "pack", label: qsTr("What is switched on below") },
+                { value: "minecraft", label: qsTr("Just Minecraft") }
+            ]
         }
 
         SettingRow {
             id: discordIdRow
             label: qsTr("Discord application ID")
-            description: qsTr("The number of the Discord application your status appears under. Make one on Discord's developer page and paste its ID here.")
+            description: pane.discord.builtInId
+                ? qsTr("Your status appears under Portal's own application. Fill in the ID of one you made to use its name instead; Portal's logo is left out then.")
+                : qsTr("The number of the Discord application your status appears under. Make one on Discord's developer page and paste its ID here.")
             keywords: "discord application client id rich presence developer"
             store: Settings
             settingKey: "discordApplicationId"
             defaultText: qsTr("empty")
             dim: !Settings.discordPresence
+            // Nobody needs it while Portal brings its own.
+            advanced: pane.discord.builtInId
 
             TextField {
                 id: discordIdField
@@ -78,6 +136,103 @@ SettingsSection {
                 tip: qsTr("Opens Discord's developer page in your browser")
                 onClicked: App.openExternal("https://discord.com/developers/applications")
             }
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("On the Discord card")
+        caption: Settings.discordDetail === "minecraft" ? qsTr("Waits while only Minecraft is told.") : qsTr("The example above changes along. One instance can be kept out of it in its own Settings tab.")
+
+        SettingsToggleRow {
+            label: qsTr("Name of the instance")
+            description: qsTr("The first line, and what a member list says you are playing. Off, both say Minecraft.")
+            keywords: "discord pack title name hide"
+            store: pane.more
+            settingKey: "discordName"
+            dim: pane.cardClosed
+
+            notes: SettingsNote {
+                visible: !pane.cardClosed && pane.more.discordName === false && (pane.more.discordIcon === true || pane.more.discordButton === true)
+                text: qsTr("The picture and the button still give away which modpack it is.")
+            }
+        }
+        SettingsToggleRow {
+            label: qsTr("Picture of the modpack")
+            description: pane.discord.portalApplication
+                ? qsTr("The square logo it has on Modrinth or CurseForge. Other instances show Portal's logo.")
+                : qsTr("The square logo it has on Modrinth or CurseForge. Other instances go without a picture.")
+            keywords: "discord icon image art logo"
+            store: pane.more
+            settingKey: "discordIcon"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
+            label: qsTr("Version of Minecraft")
+            description: qsTr("Left out where the name of the instance says it already.")
+            keywords: "discord game version number"
+            store: pane.more
+            settingKey: "discordVersion"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
+            label: qsTr("Mod loader")
+            description: qsTr("Fabric, Quilt, Forge or NeoForge. Minecraft without one says nothing here.")
+            keywords: "discord fabric quilt forge neoforge"
+            store: pane.more
+            settingKey: "discordLoader"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
+            label: qsTr("Time since the game started")
+            description: qsTr("Discord counts it up by itself.")
+            keywords: "discord elapsed timer session how long"
+            store: pane.more
+            settingKey: "discordElapsed"
+            dim: !Settings.discordPresence
+        }
+        SettingsToggleRow {
+            label: qsTr("Hours played so far")
+            description: qsTr("All the hours in this instance before today's game, once there is at least one.")
+            keywords: "discord total hours"
+            store: pane.more
+            settingKey: "discordPlayed"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
+            label: qsTr("Button to the modpack's page")
+            description: qsTr("Friends can open the pack on Modrinth or CurseForge. Only for instances made from a pack there.")
+            keywords: "discord link website view on modrinth"
+            store: pane.more
+            settingKey: "discordButton"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
+            label: qsTr("Also while no game runs")
+            description: qsTr("Says that you are choosing what to play, and Idle once another program has been in front for five minutes.")
+            keywords: "discord launcher open idle away browsing"
+            store: pane.more
+            settingKey: "discordLauncher"
+            dim: !Settings.discordPresence
+        }
+        SettingsTextRow {
+            label: qsTr("First line in your words")
+            description: qsTr("Empty, Portal writes it. These fill themselves in: {name}, {version}, {loader} and {playtime}.")
+            keywords: "discord custom text template details"
+            store: pane.more
+            settingKey: "discordLine1"
+            fieldName: "discordLine1"
+            placeholder: pane.discord.plainLine1
+            dim: pane.cardClosed
+        }
+        SettingsTextRow {
+            label: qsTr("Second line in your words")
+            description: qsTr("The same for the line under it. A part that is switched off above stays out here too.")
+            keywords: "discord custom text template state"
+            store: pane.more
+            settingKey: "discordLine2"
+            fieldName: "discordLine2"
+            placeholder: pane.discord.plainLine2
+            dim: pane.cardClosed
         }
     }
 

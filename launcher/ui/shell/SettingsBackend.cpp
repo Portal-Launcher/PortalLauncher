@@ -39,6 +39,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "Json.h"
+#include "SettingsDiscord.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -122,6 +123,7 @@ const QStringList kWatched = { "Language",
                                "ShowConsoleOnError",
                                "DiscordPresenceEnabled",
                                "DiscordClientId",
+                               "DiscordDetail",
                                "ModrinthPresenceEnabled",
                                "OptimizeSharedPacks",
                                "InstanceDir",
@@ -134,7 +136,7 @@ const QStringList kStored = { "language",         "updateChannel", "checkUpdates
                               "theme",            "accent",        "uiScale",             "reduceMotion",      "libraryView",
                               "sidebarCollapsed", "memoryMb",      "windowMode",          "windowWidth",       "windowHeight",
                               "javaAutomatic",    "javaOverride",  "consoleMode",         "discordPresence",   "discordApplicationId",
-                              "showPlaying",      "optimizeResourcePacks" };
+                              "discordDetail",    "showPlaying",   "optimizeResourcePacks" };
 
 QString cleanPath(const QString& path)
 {
@@ -226,6 +228,7 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     registerKeys();
     watchKeys();
     m_more = new SettingsMore(this);
+    m_discord = new SettingsDiscord(m_library, this);
     // A search for Java found something: the list of installations reads differently now.
     connect(m_more, &SettingsMore::javaFound, this, [this] {
         m_javaStamp = 0;
@@ -783,6 +786,17 @@ void Settings::setDiscordApplicationId(const QString& id)
     put("DiscordClientId", id.trimmed());
 }
 
+QString Settings::discordDetail() const
+{
+    return value("DiscordDetail").toString() == QLatin1String("minecraft") ? QStringLiteral("minecraft") : QStringLiteral("pack");
+}
+
+void Settings::setDiscordDetail(const QString& detail)
+{
+    if (detail == QLatin1String("pack") || detail == QLatin1String("minecraft"))
+        put("DiscordDetail", detail);
+}
+
 // What friends on Modrinth are told: the name of the instance being played, or nothing.
 bool Settings::showPlaying() const
 {
@@ -822,6 +836,11 @@ void Settings::setAdvanced(bool on)
 QObject* Settings::more() const
 {
     return m_more;
+}
+
+QObject* Settings::discord() const
+{
+    return m_discord;
 }
 
 // ---- Defaults
@@ -868,7 +887,7 @@ QVariantMap Settings::has() const
                         { "fullscreen", false },
                         { "libraryCovers", false },
                         { "cardSize", false },
-                        { "discordDetail", false },
+                        { "discordDetail", true },
                         { "showOnline", false },
                         { "showLibrary", false },
                         { "releaseNotes", false },

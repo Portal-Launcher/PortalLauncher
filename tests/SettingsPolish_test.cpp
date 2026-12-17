@@ -69,7 +69,9 @@ class SettingsPolishTest : public QObject {
         const QVariantMap map = levels(launcherCatalog());
         // What a player who never read a guide may still want.
         for (const char* key : { "quitWhenGameEnds", "recordPlayTime", "checkPackUpdates", "askPackUpdates", "modUpdateTypes", "modUpdatesOnStart", "modUpdatesEvery",
-                                 "gcTuning", "systemLocale", "systemTitleBar", "proxyType", "concurrentDownloads" })
+                                 "gcTuning", "systemLocale", "systemTitleBar", "proxyType", "concurrentDownloads", "discordLauncher", "discordName",
+                                 "discordVersion", "discordLoader", "discordElapsed", "discordPlayed", "discordIcon", "discordButton",
+                                 "discordLine1", "discordLine2" })
             QCOMPARE(map.value(key).toString(), QStringLiteral("basic"));
         // What a guide, a pack author or a support person asks for.
         for (const char* key : { "javaArguments", "minMemoryMb", "skipJavaCheck", "preLaunchCommand", "wrapperCommand", "postExitCommand",
@@ -81,7 +83,7 @@ class SettingsPolishTest : public QObject {
         int basic = 0;
         for (const QVariant& level : map)
             basic += level.toString() == QLatin1String("basic") ? 1 : 0;
-        QCOMPARE(basic, 12);
+        QCOMPARE(basic, 22);
         QCOMPARE(levels(launcherCatalog(), { "environment" }).value("environment").toString(), QStringLiteral("advanced"));
         QVERIFY(!advancedKeys(launcherCatalog()).contains("modUpdateTypes"));
         QVERIFY(advancedKeys(launcherCatalog()).contains("requestTimeout"));
@@ -91,7 +93,7 @@ class SettingsPolishTest : public QObject {
     {
         const QVariantMap map = levels(instanceCatalog());
         for (const char* key : { "memoryMb", "javaPath", "maximized", "windowWidth", "windowHeight", "gcTuning", "showConsole", "joinServer",
-                                 "joinWorld", "ownAccount", "accountId" })
+                                 "joinWorld", "ownAccount", "accountId", "discordHidden" })
             QCOMPARE(map.value(key).toString(), QStringLiteral("basic"));
         for (const char* key : { "javaArguments", "minMemoryMb", "skipJavaCheck", "preLaunchCommand", "wrapperCommand", "postExitCommand",
                                  "environment", "stayOnNewest", "closeWhenGameStarts", "consoleAutoClose", "dataPacksFolder" })

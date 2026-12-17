@@ -866,6 +866,12 @@ Item {
                     title: qsTr("Count toward your total play time")
                     detail: qsTr("The total under Settings, General adds up every instance that counts. Off for a test or a server instance you leave running.")
                 }
+                InstanceSettingRow {
+                    key: "discordHidden"
+                    kind: "toggle"
+                    title: qsTr("Hide from Discord")
+                    detail: qsTr("While you play this instance, friends on Discord see nothing from Portal, not even that the launcher is open.")
+                }
             }
 
             Group {

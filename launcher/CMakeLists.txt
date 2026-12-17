@@ -1015,6 +1015,12 @@ SET(LAUNCHER_SOURCES
     # Discord Rich Presence over the local IPC pipe
     DiscordPresence.h
     DiscordPresence.cpp
+    discord/DiscordFrames.h
+    discord/DiscordFrames.cpp
+    discord/DiscordLink.h
+    discord/DiscordLink.cpp
+    discord/PresenceCard.h
+    discord/PresenceCard.cpp
 
     # Bundled resource pack optimizer
     tools/PackSquash.h
@@ -1634,6 +1640,8 @@ set(LAUNCHER_SOURCES
     portalsettings/SettingsInherit.h
     ui/shell/SettingsMore.cpp
     ui/shell/SettingsMore.h
+    ui/shell/SettingsDiscord.cpp
+    ui/shell/SettingsDiscord.h
     ui/shell/InstanceComponents.cpp
     ui/shell/InstanceComponents.h
     ui/shell/SettingsJavaGet.cpp

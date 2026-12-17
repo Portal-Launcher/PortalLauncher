@@ -24,6 +24,8 @@ finish-args:
   - --device=all
   # Discord rich presence
   - --filesystem=xdg-run/discord-ipc-0
+  # The same, for Discord installed as a Flatpak
+  - --filesystem=xdg-run/app/com.discordapp.Discord:create
   - --filesystem=xdg-download:ro
 
 modules:

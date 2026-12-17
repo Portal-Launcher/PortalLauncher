@@ -1,23 +1,66 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "DiscordPresence.h"
 
-#include <QCoreApplication>
 #include <QDateTime>
-#include <QDebug>
-#include <QJsonDocument>
-#include <QtEndian>
+#include <QGuiApplication>
+#include <QWindow>
+
+#include <algorithm>
+#include <array>
+#include <utility>
 
 #include "Application.h"
+#include "BaseInstance.h"
+#include "BuildConfig.h"
+#include "discord/DiscordLink.h"
+#include "minecraft/Component.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "settings/Setting.h"
 #include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "ui/shell/UiDriver.h"
+#endif
 
 namespace {
-constexpr int MAX_PIPES = 10;  // Discord tries discord-ipc-0 through -9
 
-constexpr qint32 OP_HANDSHAKE = 0;
-constexpr qint32 OP_FRAME = 1;
-constexpr qint32 OP_CLOSE = 2;
-constexpr qint32 OP_PING = 3;
-constexpr qint32 OP_PONG = 4;
+constexpr int kSettleMs = 250;
+// Another program in front for this long, and the person is not choosing what to play any more.
+constexpr int kAwayMs = 5 * 60 * 1000;
+
+const QString kHideSetting = QStringLiteral("HideFromDiscord");
+
+// A scripted run must not change what anybody's friends see.
+bool scripted()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return Portal::UiDriver::requested();
+#else
+    return false;
+#endif
+}
+
+QString loaderOf(PackProfile* profile)
+{
+    static const std::array<std::pair<const char*, const char*>, 5> loaders = { { { "net.neoforged", "NeoForge" },
+                                                                                  { "net.minecraftforge", "Forge" },
+                                                                                  { "net.fabricmc.fabric-loader", "Fabric" },
+                                                                                  { "org.quiltmc.quilt-loader", "Quilt" },
+                                                                                  { "com.mumfrey.liteloader", "LiteLoader" } } };
+    for (const auto& [uid, name] : loaders) {
+        const ComponentPtr component = profile->getComponent(QString::fromLatin1(uid));
+        if (component && component->isEnabled())
+            return QString::fromLatin1(name);
+    }
+    return {};
+}
+
+bool windowShown()
+{
+    const auto windows = QGuiApplication::topLevelWindows();
+    return std::any_of(windows.begin(), windows.end(), [](const QWindow* window) { return window->isVisible(); });
+}
+
 }  // namespace
 
 DiscordPresence* DiscordPresence::get()
@@ -26,141 +69,263 @@ DiscordPresence* DiscordPresence::get()
     return s_instance;
 }
 
-DiscordPresence::DiscordPresence(QObject* parent) : QObject(parent) {}
-
-void DiscordPresence::setPlaying(const QString& instanceName)
+DiscordPresence::DiscordPresence(QObject* parent) : QObject(parent)
 {
-    if (!APPLICATION->settings()->get("DiscordPresenceEnabled").toBool() ||
-        APPLICATION->settings()->get("DiscordClientId").toString().trimmed().isEmpty()) {
-        teardown();
-        return;
-    }
-
-    if (instanceName.isEmpty()) {
-        // Closing the connection clears the presence on Discord's side.
-        m_playing.clear();
-        teardown();
-        return;
-    }
-
-    if (m_playing != instanceName) {
-        m_playing = instanceName;
-        m_startedAt = QDateTime::currentSecsSinceEpoch();
-    }
-
-    if (m_socket && m_ready)
-        sendActivity();
-    else if (!m_socket)
-        connectPipe();
-    // else: connection in progress, READY will push the activity
-}
-
-void DiscordPresence::connectPipe()
-{
-    m_pipeIndex = 0;
-    m_ready = false;
-    m_readBuffer.clear();
-    m_socket = new QLocalSocket(this);
-    connect(m_socket, &QLocalSocket::connected, this, [this]() {
-        QJsonObject handshake;
-        handshake["v"] = 1;
-        handshake["client_id"] = APPLICATION->settings()->get("DiscordClientId").toString().trimmed();
-        sendFrame(OP_HANDSHAKE, handshake);
+    m_settle.setSingleShot(true);
+    m_settle.setInterval(kSettleMs);
+    connect(&m_settle, &QTimer::timeout, this, &DiscordPresence::refresh);
+    m_awayTimer.setSingleShot(true);
+    m_awayTimer.setInterval(kAwayMs);
+    m_awayTimer.setTimerType(Qt::VeryCoarseTimer);
+    connect(&m_awayTimer, &QTimer::timeout, this, [this] {
+        m_away = true;
+        schedule();
     });
-    connect(m_socket, &QLocalSocket::readyRead, this, &DiscordPresence::onReadyRead);
-    connect(m_socket, &QLocalSocket::errorOccurred, this, [this](QLocalSocket::LocalSocketError) { tryNextPipe(); });
-    m_socket->connectToServer(QStringLiteral("discord-ipc-0"));
-}
 
-void DiscordPresence::tryNextPipe()
-{
-    if (!m_socket)
-        return;
-    m_pipeIndex++;
-    if (m_pipeIndex >= MAX_PIPES) {
-        qDebug() << "Discord presence: no Discord client pipe found";
-        teardown();
-        return;
-    }
-    m_socket->abort();
-    m_socket->connectToServer(QStringLiteral("discord-ipc-%1").arg(m_pipeIndex));
-}
-
-void DiscordPresence::sendFrame(qint32 opcode, const QJsonObject& payload)
-{
-    if (!m_socket || m_socket->state() != QLocalSocket::ConnectedState)
-        return;
-    const QByteArray body = QJsonDocument(payload).toJson(QJsonDocument::Compact);
-    QByteArray frame(8, '\0');
-    qToLittleEndian<qint32>(opcode, frame.data());
-    qToLittleEndian<qint32>(static_cast<qint32>(body.size()), frame.data() + 4);
-    frame.append(body);
-    m_socket->write(frame);
-}
-
-void DiscordPresence::sendActivity()
-{
-    QJsonObject args;
-    args["pid"] = static_cast<qint64>(QCoreApplication::applicationPid());
-    if (!m_playing.isEmpty()) {
-        QJsonObject timestamps;
-        timestamps["start"] = m_startedAt;
-        QJsonObject activity;
-        activity["details"] = tr("Playing %1").arg(m_playing);
-        activity["timestamps"] = timestamps;
-        args["activity"] = activity;
-    }
-    QJsonObject payload;
-    payload["cmd"] = "SET_ACTIVITY";
-    payload["args"] = args;
-    payload["nonce"] = QString::number(++m_nonce);
-    sendFrame(OP_FRAME, payload);
-}
-
-void DiscordPresence::onReadyRead()
-{
-    if (!m_socket)
-        return;
-    m_readBuffer.append(m_socket->readAll());
-    while (m_readBuffer.size() >= 8) {
-        const qint32 opcode = qFromLittleEndian<qint32>(m_readBuffer.constData());
-        const qint32 length = qFromLittleEndian<qint32>(m_readBuffer.constData() + 4);
-        if (length < 0 || length > 1024 * 1024) {
-            teardown();
-            return;
-        }
-        if (m_readBuffer.size() < 8 + length)
-            return;
-        const QByteArray body = m_readBuffer.mid(8, length);
-        m_readBuffer.remove(0, 8 + length);
-
-        if (opcode == OP_PING) {
-            sendFrame(OP_PONG, QJsonDocument::fromJson(body).object());
+    for (const QString& id : settingIds()) {
+        const Setting* setting = APPLICATION->settings()->getSetting(id).get();
+        if (!setting)
             continue;
-        }
-        if (opcode == OP_CLOSE) {
-            teardown();
-            return;
-        }
-        if (opcode == OP_FRAME && !m_ready) {
-            const auto obj = QJsonDocument::fromJson(body).object();
-            if (obj.value("evt").toString() == QLatin1String("READY")) {
-                m_ready = true;
-                if (!m_playing.isEmpty())
-                    sendActivity();
-            }
-        }
+        connect(setting, &Setting::SettingChanged, this, &DiscordPresence::schedule);
+        connect(setting, &Setting::settingReset, this, &DiscordPresence::schedule);
     }
 }
 
-void DiscordPresence::teardown()
+const QStringList& DiscordPresence::settingIds()
 {
-    if (m_socket) {
-        m_socket->disconnect(this);
-        m_socket->close();
-        m_socket->deleteLater();
-        m_socket = nullptr;
+    static const QStringList ids = {
+        QStringLiteral("DiscordPresenceEnabled"), QStringLiteral("DiscordClientId"),     QStringLiteral("DiscordDetail"),
+        QStringLiteral("DiscordShowLauncher"),    QStringLiteral("DiscordShowName"),     QStringLiteral("DiscordShowVersion"),
+        QStringLiteral("DiscordShowLoader"),      QStringLiteral("DiscordShowElapsed"),  QStringLiteral("DiscordShowPlaytime"),
+        QStringLiteral("DiscordShowIcon"),        QStringLiteral("DiscordShowButton"),   QStringLiteral("DiscordLine1"),
+        QStringLiteral("DiscordLine2"),
+    };
+    return ids;
+}
+
+PortalDiscord::Choices DiscordPresence::choices()
+{
+    SettingsObject* s = APPLICATION->settings();
+    PortalDiscord::Choices out;
+    out.justMinecraft = s->get("DiscordDetail").toString() == QLatin1String("minecraft");
+    out.launcher = s->get("DiscordShowLauncher").toBool();
+    out.name = s->get("DiscordShowName").toBool();
+    out.version = s->get("DiscordShowVersion").toBool();
+    out.loader = s->get("DiscordShowLoader").toBool();
+    out.elapsed = s->get("DiscordShowElapsed").toBool();
+    out.playtime = s->get("DiscordShowPlaytime").toBool();
+    out.icon = s->get("DiscordShowIcon").toBool();
+    out.button = s->get("DiscordShowButton").toBool();
+    out.line1 = s->get("DiscordLine1").toString();
+    out.line2 = s->get("DiscordLine2").toString();
+    // Pictures belong to an application. Somebody's own does not have Portal's, and Discord draws a hole for one it cannot find.
+    out.portalArt = hasBuiltInId() && applicationId() == BuildConfig.DISCORD_APPLICATION_ID;
+    return out;
+}
+
+QString DiscordPresence::applicationId()
+{
+    const QString own = APPLICATION->settings()->get("DiscordClientId").toString().trimmed();
+    return PortalDiscord::isApplicationId(own) || !hasBuiltInId() ? own : BuildConfig.DISCORD_APPLICATION_ID;
+}
+
+bool DiscordPresence::hasBuiltInId()
+{
+    return PortalDiscord::isApplicationId(BuildConfig.DISCORD_APPLICATION_ID);
+}
+
+void DiscordPresence::start()
+{
+    if (m_started || scripted())
+        return;
+    m_started = true;
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &DiscordPresence::focusChanged);
+    schedule();
+}
+
+void DiscordPresence::shutdown()
+{
+    m_started = false;
+    m_settle.stop();
+    m_awayTimer.stop();
+    if (m_link)
+        m_link->clear(true);
+}
+
+void DiscordPresence::watch(BaseInstance* instance)
+{
+    connect(instance, &BaseInstance::minecraftRunningChanged, this, &DiscordPresence::gameChanged, Qt::UniqueConnection);
+}
+
+void DiscordPresence::gameChanged(bool up)
+{
+    auto* instance = qobject_cast<BaseInstance*>(sender());
+    if (!instance)
+        return;
+    if (!up) {
+        gameOver(instance->id());
+        return;
     }
-    m_ready = false;
-    m_readBuffer.clear();
+    const QString id = instance->id();
+    m_running.removeIf([&id](const Running& running) { return running.id == id; });
+    Running running;
+    running.instance = instance;
+    running.id = id;
+    running.startedAt = QDateTime::currentSecsSinceEpoch();
+    running.playedSeconds = instance->settings()->get("totalTimePlayed").toLongLong();
+    m_running.append(running);
+
+    // Renamed, or hidden from Discord, while its game runs.
+    connect(instance, &BaseInstance::propertiesChanged, this, &DiscordPresence::schedule, Qt::UniqueConnection);
+    if (const Setting* hide = instance->settings()->getSetting(kHideSetting).get()) {
+        connect(hide, &Setting::SettingChanged, this, &DiscordPresence::schedule, Qt::UniqueConnection);
+        connect(hide, &Setting::settingReset, this, &DiscordPresence::schedule, Qt::UniqueConnection);
+    }
+    schedule();
+    if (m_link)
+        m_link->nudge();
+}
+
+void DiscordPresence::gameOver(const QString& instanceId)
+{
+    if (m_running.removeIf([&instanceId](const Running& running) { return running.id == instanceId; }) == 0)
+        return;
+    // Whoever just left a game is here, whatever was in front while it ran.
+    m_away = false;
+    if (m_awayTimer.isActive() || (m_started && QGuiApplication::applicationState() != Qt::ApplicationActive))
+        m_awayTimer.start();
+    schedule();
+}
+
+void DiscordPresence::focusChanged(Qt::ApplicationState state)
+{
+    if (!APPLICATION->settings()->get("DiscordPresenceEnabled").toBool())
+        return;
+    if (state != Qt::ApplicationActive) {
+        if (!m_away && !m_awayTimer.isActive())
+            m_awayTimer.start();
+    } else {
+        m_awayTimer.stop();
+        m_away = false;
+        if (m_link)
+            m_link->nudge();
+    }
+    // Also when nothing about being away changed: the last window may just have closed, or the first one opened.
+    schedule();
+}
+
+void DiscordPresence::setPackLookup(PackLookup lookup)
+{
+    m_lookup = std::move(lookup);
+    if (m_lookup)
+        schedule();
+}
+
+DiscordPresence::Pack DiscordPresence::pack(const QString& type, const QString& project) const
+{
+    return m_lookup && !type.isEmpty() && !project.isEmpty() ? m_lookup(type, project) : Pack();
+}
+
+void DiscordPresence::schedule()
+{
+    // Off, and nothing to take down: not even a timer.
+    if (!m_started || (m_status == Status::Off && !APPLICATION->settings()->get("DiscordPresenceEnabled").toBool()))
+        return;
+    if (!m_settle.isActive())
+        m_settle.start();
+}
+
+void DiscordPresence::refresh()
+{
+    const bool on = m_started && APPLICATION->settings()->get("DiscordPresenceEnabled").toBool();
+    const QString id = on ? applicationId() : QString();
+    if (!on || !PortalDiscord::isApplicationId(id)) {
+        if (!on) {
+            m_awayTimer.stop();
+            m_away = false;
+        }
+        if (m_link)
+            m_link->clear();
+        setStatus(on ? Status::NoId : Status::Off);
+        return;
+    }
+
+    const PortalDiscord::Card card = PortalDiscord::cardFor(choices(), situation());
+    if (!m_link) {
+        if (card.isEmpty()) {
+            setStatus(Status::Quiet);
+            return;
+        }
+        m_link = new PortalDiscord::Link(this);
+        connect(m_link, &PortalDiscord::Link::statusChanged, this, [this] {
+            using LinkStatus = PortalDiscord::Link::Status;
+            switch (m_link->status()) {
+                case LinkStatus::Idle:
+                    // refresh() knows why there is nothing to show.
+                    break;
+                case LinkStatus::Waiting:
+                    setStatus(Status::Waiting);
+                    break;
+                case LinkStatus::Live:
+                    setStatus(Status::Live);
+                    break;
+                case LinkStatus::Refused:
+                    setStatus(Status::Refused);
+                    break;
+            }
+        });
+    }
+    if (card.isEmpty()) {
+        m_link->clear();
+        setStatus(Status::Quiet);
+        return;
+    }
+    m_link->show(id, PortalDiscord::activityJson(card), PortalDiscord::activityJson(card, PortalDiscord::Dress::Plain));
+}
+
+PortalDiscord::Situation DiscordPresence::situation() const
+{
+    PortalDiscord::Situation now;
+    for (const Running& running : m_running) {
+        if (running.instance)
+            now.games.append(gameFor(running));
+    }
+    if (windowShown())
+        now.launcher = m_away ? PortalDiscord::Launcher::Away : PortalDiscord::Launcher::Open;
+    return now;
+}
+
+PortalDiscord::Game DiscordPresence::gameFor(const Running& running) const
+{
+    BaseInstance* instance = running.instance;
+    PortalDiscord::Game game;
+    game.startedAt = running.startedAt;
+    game.hidden = instance->settings()->get(kHideSetting).toBool();
+    // What is hidden is not even looked at.
+    if (game.hidden)
+        return game;
+    game.name = instance->name();
+    game.playedSeconds = running.playedSeconds;
+    if (auto* minecraft = qobject_cast<MinecraftInstance*>(instance)) {
+        PackProfile* profile = minecraft->getPackProfile();
+        if (profile && profile->isLoaded()) {
+            game.version = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+            game.loader = loaderOf(profile);
+        }
+    }
+    if (instance->isManagedPack()) {
+        const Pack known = pack(instance->getManagedPackType(), instance->getManagedPackID());
+        game.packTitle = known.title.isEmpty() ? instance->getManagedPackName() : known.title;
+        game.packIcon = known.icon;
+        game.packPage = known.page;
+    }
+    return game;
+}
+
+void DiscordPresence::setStatus(Status status)
+{
+    if (status == m_status)
+        return;
+    m_status = status;
+    emit statusChanged();
 }

@@ -22,6 +22,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
+#include "DiscordPresence.h"
 #include "FileSystem.h"
 #include "IconImageProvider.h"
 #include "InstanceCopyPrefs.h"
@@ -151,6 +152,19 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
             if (item->packProject() == project && item->packType() == type)
                 item->packAnswered();
         }
+        DiscordPresence::get()->packsChanged();
+    });
+    // The Discord status asks here for a pack's name, logo and page. What the site answered is all it
+    // gets: nothing is fetched for it.
+    DiscordPresence::get()->setPackLookup([art = QPointer<PackArt>(m_packArt)](const QString& type, const QString& project) {
+        DiscordPresence::Pack pack;
+        if (art) {
+            const PackArt::Answer known = art->answer(type, project);
+            pack.title = known.title;
+            pack.icon = known.icon;
+            pack.page = known.page;
+        }
+        return pack;
     });
     // Well after the window is up, and once for however many instances arrived together.
     m_packTimer.setSingleShot(true);

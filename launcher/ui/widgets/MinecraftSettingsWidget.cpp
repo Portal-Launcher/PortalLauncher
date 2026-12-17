@@ -41,6 +41,7 @@
 
 #include <QFileDialog>
 #include "Application.h"
+#include "DiscordPresence.h"
 #include "Json.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/WorldList.h"
@@ -62,6 +63,11 @@ MinecraftSettingsWidget::MinecraftSettingsWidget(MinecraftInstance* instance, QW
         m_ui->loaderGroup->hide();
         m_ui->countGameTime->hide();
         m_ui->latestMCVersionGroupBox->hide();
+        if (DiscordPresence::hasBuiltInId()) {
+            m_ui->discordPresenceCheckBox->setToolTip(tr("Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC."));
+            m_ui->discordClientIdEdit->setPlaceholderText(tr("Portal's own"));
+            m_ui->discordClientIdEdit->setToolTip(tr("Your status appears under Portal's own application. Paste the ID of one you made to use its name instead."));
+        }
     } else {
         m_ui->discordGroupBox->hide();
         m_javaSettings = new JavaSettingsWidget(m_instance, this);
