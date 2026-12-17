@@ -140,6 +140,11 @@ class JvmPolicy {
 
     /** The heap Portal would pick, with the reasoning in `why`. */
     static qint64 recommendedHeapMiB(const JvmFacts& facts, const JvmOptions& options = JvmOptions(), QString* why = nullptr);
+    /**
+     * The heap a launch with these facts ends up with: the user's own when their arguments set one,
+     * Portal's otherwise. For saying before a launch what it is going to take.
+     */
+    static qint64 expectedHeapMiB(const JvmFacts& facts, const JvmOptions& options = JvmOptions());
     /** True when the logical core count is more than SMT alone explains, so some cores are slower ones. */
     static bool hybridCpu(const JvmFacts& facts);
     static bool userChoseCollector(const QStringList& userArgs);

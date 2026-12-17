@@ -24,6 +24,7 @@
 #include "LaunchMode.h"
 #include "ShellApp.h"
 #include "discover/DiscoverMatch.h"
+#include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
@@ -228,7 +229,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
             facts.javaPath = path;
             facts.javaFound = !path.isEmpty() && !QStandardPaths::findExecutable(FS::ResolveExecutable(path)).isEmpty();
         }
-        facts.maxMemory = std::max(settings->get("MinMemAlloc").toULongLong(), settings->get("MaxMemAlloc").toULongLong());
+        // Portal Runtime often picks another size than the one in the settings.
+        facts.maxMemory = RuntimeLaunch::expectedHeapMiB(inst);
         facts.availableMemory = HardwareInfo::availableRamMiB();
         facts.totalMemory = HardwareInfo::totalRamMiB();
         facts.warnLowMemory = settings->get("LowMemWarning").toBool();

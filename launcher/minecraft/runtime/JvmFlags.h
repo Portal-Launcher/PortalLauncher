@@ -11,6 +11,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -56,6 +57,12 @@ JvmArg parseJvmArg(const QString& text);
 
 /** "4096m", "4G", "512k" or plain bytes, as the JVM reads them. Nullopt for anything else. */
 std::optional<qint64> parseMemoryMiB(const QString& text);
+
+/**
+ * The most heap these arguments let the JVM take, in MiB. The last one wins, as it does in the JVM,
+ * and -XX:MaxHeapSize is the same setting as -Xmx. 0 when none of them says.
+ */
+qint64 heapLimitMiB(const QStringList& args);
 
 /** True for -XX:+UseG1GC, -XX:+UseZGC, -XX:-UseSerialGC and the like, the way the launcher itself tests for it. */
 bool selectsGarbageCollector(const QString& arg);

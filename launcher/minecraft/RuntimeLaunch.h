@@ -105,6 +105,15 @@ class RuntimeLaunch : public QObject {
     /** The loader an instance runs on (vanilla when it has none), with its version and the game version. */
     static Runtime::Loader loaderOf(MinecraftInstance* instance, QString* loaderVersion = nullptr, QString* mcVersion = nullptr);
 
+    /**
+     * What Portal's Java arguments are worked out from, for this instance on this PC. `modsRead` says the
+     * launch has already read the mods folder; without it the files are counted, which is close enough for
+     * saying beforehand how much memory the game will ask for.
+     */
+    static Runtime::JvmFacts jvmFactsOf(MinecraftInstance* instance, bool modsRead);
+    /** The most memory, in MiB, the next launch lets the game take: Portal's choice while it tunes Java, the setting otherwise. */
+    static quint64 expectedHeapMiB(MinecraftInstance* instance);
+
    signals:
     /** Something for the instance console. */
     void log(QString line, MessageLevel level);

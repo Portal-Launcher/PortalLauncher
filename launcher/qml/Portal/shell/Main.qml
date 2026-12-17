@@ -137,6 +137,9 @@ Item {
         case "memory":
             go("instance", { id: instanceId, tab: "settings" })
             break
+        case "files":
+            Library.repairGameFiles(Library.byId(instanceId))
+            break
         case "instance":
             go("instance", { id: instanceId })
             break

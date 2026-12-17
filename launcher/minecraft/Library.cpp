@@ -93,6 +93,88 @@ void Library::getApplicableFiles(const RuntimeContext& runtimeContext,
 }
 
 /**
+ * @brief Every file the library consists of on this system, whether it is there or not.
+ *
+ * @param runtimeContext The current runtime context.
+ * @return QList<Library::RemoteFile> The files with their addresses, and their sums and sizes when the metadata has them.
+ */
+QList<Library::RemoteFile> Library::getFiles(const RuntimeContext& runtimeContext) const
+{
+    QList<RemoteFile> out;
+    auto add = [&out](const QString& storage, const QString& url, const QString& sha1 = QString(), qint64 size = 0) {
+        out.append({ storage, url, sha1, size });
+    };
+
+    QString raw_storage = storageSuffix(runtimeContext);
+    if (m_mojangDownloads) {
+        if (isNative()) {
+            auto nativeClassifier = getCompatibleNative(runtimeContext);
+            if (!nativeClassifier.isNull()) {
+                if (nativeClassifier.contains("${arch}")) {
+                    auto nat32Classifier = nativeClassifier;
+                    nat32Classifier.replace("${arch}", "32");
+                    auto nat64Classifier = nativeClassifier;
+                    nat64Classifier.replace("${arch}", "64");
+                    auto nat32info = m_mojangDownloads->getDownloadInfo(nat32Classifier);
+                    if (nat32info) {
+                        auto cooked_storage = raw_storage;
+                        cooked_storage.replace("${arch}", "32");
+                        add(cooked_storage, nat32info->url, nat32info->sha1, nat32info->size);
+                    }
+                    auto nat64info = m_mojangDownloads->getDownloadInfo(nat64Classifier);
+                    if (nat64info) {
+                        auto cooked_storage = raw_storage;
+                        cooked_storage.replace("${arch}", "64");
+                        add(cooked_storage, nat64info->url, nat64info->sha1, nat64info->size);
+                    }
+                } else {
+                    auto info = m_mojangDownloads->getDownloadInfo(nativeClassifier);
+                    if (info) {
+                        add(raw_storage, info->url, info->sha1, info->size);
+                    }
+                }
+            } else {
+                qDebug() << "Ignoring native library" << m_name.serialize() << "because it has no classifier for current OS";
+            }
+        } else {
+            if (m_mojangDownloads->artifact) {
+                auto artifact = m_mojangDownloads->artifact;
+                add(raw_storage, artifact->url, artifact->sha1, artifact->size);
+            } else {
+                qDebug() << "Ignoring java library" << m_name.serialize() << "because it has no artifact";
+            }
+        }
+    } else {
+        auto raw_dl = [this, raw_storage]() {
+            if (!m_absoluteURL.isEmpty()) {
+                return m_absoluteURL;
+            }
+
+            if (m_repositoryURL.isEmpty()) {
+                return BuildConfig.LIBRARY_BASE + raw_storage;
+            }
+
+            if (m_repositoryURL.endsWith('/')) {
+                return m_repositoryURL + raw_storage;
+            } else {
+                return m_repositoryURL + QChar('/') + raw_storage;
+            }
+        }();
+        if (raw_storage.contains("${arch}")) {
+            QString cooked_storage = raw_storage;
+            QString cooked_dl = raw_dl;
+            add(cooked_storage.replace("${arch}", "32"), cooked_dl.replace("${arch}", "32"));
+            cooked_storage = raw_storage;
+            cooked_dl = raw_dl;
+            add(cooked_storage.replace("${arch}", "64"), cooked_dl.replace("${arch}", "64"));
+        } else {
+            add(raw_storage, raw_dl);
+        }
+    }
+    return out;
+}
+
+/**
  * @brief Get download requests for the library files.
  *
  * Depending on whether the library is native or not, and the current runtime context,
@@ -158,72 +240,8 @@ QList<Net::Request::Ptr> Library::getDownloads(const RuntimeContext& runtimeCont
         return true;
     };
 
-    QString raw_storage = storageSuffix(runtimeContext);
-    if (m_mojangDownloads) {
-        if (isNative()) {
-            auto nativeClassifier = getCompatibleNative(runtimeContext);
-            if (!nativeClassifier.isNull()) {
-                if (nativeClassifier.contains("${arch}")) {
-                    auto nat32Classifier = nativeClassifier;
-                    nat32Classifier.replace("${arch}", "32");
-                    auto nat64Classifier = nativeClassifier;
-                    nat64Classifier.replace("${arch}", "64");
-                    auto nat32info = m_mojangDownloads->getDownloadInfo(nat32Classifier);
-                    if (nat32info) {
-                        auto cooked_storage = raw_storage;
-                        cooked_storage.replace("${arch}", "32");
-                        add_download(cooked_storage, nat32info->url, nat32info->sha1);
-                    }
-                    auto nat64info = m_mojangDownloads->getDownloadInfo(nat64Classifier);
-                    if (nat64info) {
-                        auto cooked_storage = raw_storage;
-                        cooked_storage.replace("${arch}", "64");
-                        add_download(cooked_storage, nat64info->url, nat64info->sha1);
-                    }
-                } else {
-                    auto info = m_mojangDownloads->getDownloadInfo(nativeClassifier);
-                    if (info) {
-                        add_download(raw_storage, info->url, info->sha1);
-                    }
-                }
-            } else {
-                qDebug() << "Ignoring native library" << m_name.serialize() << "because it has no classifier for current OS";
-            }
-        } else {
-            if (m_mojangDownloads->artifact) {
-                auto artifact = m_mojangDownloads->artifact;
-                add_download(raw_storage, artifact->url, artifact->sha1);
-            } else {
-                qDebug() << "Ignoring java library" << m_name.serialize() << "because it has no artifact";
-            }
-        }
-    } else {
-        auto raw_dl = [this, raw_storage]() {
-            if (!m_absoluteURL.isEmpty()) {
-                return m_absoluteURL;
-            }
-
-            if (m_repositoryURL.isEmpty()) {
-                return BuildConfig.LIBRARY_BASE + raw_storage;
-            }
-
-            if (m_repositoryURL.endsWith('/')) {
-                return m_repositoryURL + raw_storage;
-            } else {
-                return m_repositoryURL + QChar('/') + raw_storage;
-            }
-        }();
-        if (raw_storage.contains("${arch}")) {
-            QString cooked_storage = raw_storage;
-            QString cooked_dl = raw_dl;
-            add_download(cooked_storage.replace("${arch}", "32"), cooked_dl.replace("${arch}", "32"), QString());
-            cooked_storage = raw_storage;
-            cooked_dl = raw_dl;
-            add_download(cooked_storage.replace("${arch}", "64"), cooked_dl.replace("${arch}", "64"), QString());
-        } else {
-            add_download(raw_storage, raw_dl, QString());
-        }
-    }
+    for (const RemoteFile& file : getFiles(runtimeContext))
+        add_download(file.storage, file.url, file.sha1);
     return out;
 }
 

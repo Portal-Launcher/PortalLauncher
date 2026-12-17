@@ -27,12 +27,10 @@ struct AssetObject {
     Net::Request::Ptr getDownloadAction() const;
 
     QString hash;
-    qint64 size;
+    qint64 size = 0;
 };
 
 struct AssetsIndex {
-    NetJob::Ptr getDownloadJob() const;
-
     QString id;
     QMap<QString, AssetObject> objects;
     bool isVirtual = false;

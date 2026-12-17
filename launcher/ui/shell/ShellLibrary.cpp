@@ -37,6 +37,7 @@
 #include "settings/SettingsObject.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
+#include "minecraft/MinecraftLoadAndCheck.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -513,7 +514,16 @@ QObject* Library::lastPlayedItem() const
 
 void Library::downloadGameFiles(QObject* object)
 {
-    InstanceItem* item = cast(object);
+    fetchGameFiles(cast(object), false);
+}
+
+void Library::repairGameFiles(QObject* object)
+{
+    fetchGameFiles(cast(object), true);
+}
+
+void Library::fetchGameFiles(InstanceItem* item, bool repair)
+{
     if (!item || !item->instance() || item->fetching())
         return;
     if (item->running() || item->launching()) {
@@ -530,7 +540,13 @@ void Library::downloadGameFiles(QObject* object)
         say(QStringLiteral("success"), tr("Nothing to download"), tr("%1 has everything it needs.").arg(item->name()));
         return;
     }
-    auto* job = new SequentialTask(tr("Downloading the game files"));
+    MinecraftInstance* instance = item->instance();
+    if (repair)
+        instance->requestFullFileCheck();
+    instance->takeFilesReplaced();
+    auto* job = new SequentialTask(repair ? tr("Checking the game files") : tr("Downloading the game files"));
+    // Which files those are is only known once the versions have been read.
+    job->addTask(makeShared<MinecraftLoadAndCheck>(instance, Net::Mode::Online));
     for (const Task::Ptr& step : steps)
         job->addTask(step);
     QPointer<InstanceItem> guard(item);
@@ -544,25 +560,34 @@ void Library::downloadGameFiles(QObject* object)
         if (guard && guard->fetching())
             guard->setFetching(true, guard->progress(), status);
     });
-    connect(job, &Task::finished, this, [job, guard, name] {
+    connect(job, &Task::finished, this, [job, guard, name, repair] {
         const bool ok = job->wasSuccessful();
+        const bool stopped = job->getState() == Task::State::AbortedByUser;
+        const int replaced = guard && guard->instance() ? guard->instance()->takeFilesReplaced() : 0;
         const QString reason = job->failReason();
         job->deleteLater();
         if (guard)
             guard->setFetching(false);
-        if (ok)
+        if (stopped)
+            return;
+        if (ok && repair)
+            say(QStringLiteral("success"), replaced > 0 ? tr("%1 is repaired").arg(name) : tr("Nothing to repair"),
+                replaced == 0   ? tr("Every game file of %1 is in one piece.").arg(name)
+                : replaced == 1 ? tr("1 file was missing or damaged and has been downloaded again.")
+                                : tr("%1 files were missing or damaged and have been downloaded again.").arg(replaced));
+        else if (ok)
             say(QStringLiteral("success"), tr("%1 is ready to play").arg(name), tr("Every game file it needs is on this PC."));
         else
-            say(QStringLiteral("error"), tr("Could not download the files of %1").arg(name), reason.isEmpty() ? tr("Check the connection and try again.") : reason);
+            say(QStringLiteral("error"), (repair ? tr("Could not repair the files of %1") : tr("Could not download the files of %1")).arg(name), reason.isEmpty() ? tr("Check the connection and try again.") : reason);
     });
     if (Activity* activity = Activity::current()) {
         QPointer<Library> self(this);
         Activity::Hooks hooks;
-        hooks.retry = [self, guard] {
+        hooks.retry = [self, guard, repair] {
             if (self && guard)
-                self->downloadGameFiles(guard);
+                self->fetchGameFiles(guard, repair);
         };
-        activity->track(job, QStringLiteral("files"), tr("Downloading the files of %1").arg(name), item->instanceId(), std::move(hooks));
+        activity->track(job, QStringLiteral("files"), (repair ? tr("Checking the files of %1") : tr("Downloading the files of %1")).arg(name), item->instanceId(), std::move(hooks));
     }
     job->start();
 }

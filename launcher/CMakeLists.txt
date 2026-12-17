@@ -250,6 +250,10 @@ set(MINECRAFT_SOURCES
     minecraft/update/FoldersTask.h
     minecraft/update/LibrariesTask.cpp
     minecraft/update/LibrariesTask.h
+    minecraft/update/FileCheckTask.cpp
+    minecraft/update/FileCheckTask.h
+    minecraft/update/GameFiles.cpp
+    minecraft/update/GameFiles.h
 
     minecraft/launch/BackupWorlds.cpp
     minecraft/launch/BackupWorlds.h

@@ -20,6 +20,7 @@
 
 #include "launch/LaunchStep.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/update/FileCheckTask.h"
 
 class EnsureOfflineLibraries : public LaunchStep {
     Q_OBJECT
@@ -29,8 +30,14 @@ class EnsureOfflineLibraries : public LaunchStep {
     ~EnsureOfflineLibraries() override = default;
 
     void executeTask() override;
-    bool canAbort() const override { return false; }
+    bool canAbort() const override { return true; }
+    bool abort() override;
 
    private:
+    void checked();
+
     MinecraftInstance* m_instance;
+    shared_qobject_ptr<FileCheckTask> m_check;
+    // Written by the check on its worker thread, read once it is done.
+    std::shared_ptr<qsizetype> m_assets;
 };

@@ -16,6 +16,7 @@
 #pragma once
 
 #include <LoggedProcess.h>
+#include <QElapsedTimer>
 #include <launch/LaunchStep.h>
 #include <minecraft/auth/AuthSession.h>
 
@@ -50,4 +51,6 @@ class LauncherPartLaunch : public LaunchStep {
 
     bool mayProceed = false;
     bool m_portalFinished = false;
+    // Since the game's process came up.
+    QElapsedTimer m_sinceStart;
 };

@@ -172,6 +172,23 @@ class JvmFlagsTest : public QObject {
         QCOMPARE(selectsGarbageCollector(arg), selects);
     }
 
+    void theLastHeapLimitCounts_data()
+    {
+        QTest::addColumn<QStringList>("args");
+        QTest::addColumn<qint64>("mib");
+        QTest::newRow("none") << QStringList{ "-Xms512m", "-XX:+UseG1GC" } << qint64(0);
+        QTest::newRow("one") << QStringList{ "-Xms512m", "-Xmx4096m" } << qint64(4096);
+        QTest::newRow("last wins") << QStringList{ "-Xmx4096m", "-Dfoo=-Xmx1m", "-Xmx2G" } << qint64(2048);
+        QTest::newRow("long spelling") << QStringList{ "-Xmx4096m", "-XX:MaxHeapSize=6g" } << qint64(6144);
+        QTest::newRow("unreadable is skipped") << QStringList{ "-Xmx3072m", "-Xmxlots" } << qint64(3072);
+    }
+    void theLastHeapLimitCounts()
+    {
+        QFETCH(QStringList, args);
+        QFETCH(qint64, mib);
+        QCOMPARE(heapLimitMiB(args), mib);
+    }
+
     void collectorKeysAreRecognised()
     {
         for (const char* key : { "UseG1GC", "G1HeapRegionSize", "G1NewSizePercent", "MaxGCPauseMillis", "ParallelRefProcEnabled",

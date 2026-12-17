@@ -295,18 +295,3 @@ QString AssetObject::getRelPath() const
 {
     return hash.left(2) + "/" + hash;
 }
-
-NetJob::Ptr AssetsIndex::getDownloadJob() const
-{
-    auto job = makeShared<NetJob>(QObject::tr("Assets for %1").arg(id), APPLICATION->network());
-    for (auto& object : objects.values()) {
-        auto dl = object.getDownloadAction();
-        if (dl) {
-            job->addNetAction(dl);
-        }
-    }
-    if (job->size() != 0) {
-        return job;
-    }
-    return nullptr;
-}
