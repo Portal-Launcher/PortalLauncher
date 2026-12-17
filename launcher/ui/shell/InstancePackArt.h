@@ -29,8 +29,12 @@ class PackArt : public QObject {
     struct Answer {
         // Where the picture is; empty when the pack has none.
         QString picture;
-        // The pack's square logo rather than a wide picture from its gallery.
+        // The picture is the pack's square logo rather than a wide one from its gallery.
         bool logo = false;
+        // The square logo itself, whichever picture was picked; Discord shows it beside the pack's name.
+        QString icon;
+        // False for an answer an older build wrote down, which never looked at the logo.
+        bool iconKnown = true;
         // Known once the picture has been fetched and looked at.
         QSize size;
         QList<QColor> swatches;

@@ -239,6 +239,7 @@ class InstancePolishTest : public QObject {
         answer.title = QStringLiteral("Fabulously Optimized");
         answer.summary = QStringLiteral("Beautiful graphics, speedy performance and familiar features in a simple package.");
         answer.page = QStringLiteral("https://modrinth.com/modpack/fabulously-optimized");
+        answer.icon = QStringLiteral("https://cdn.modrinth.com/data/abc/icon.png");
         answer.at = 1800000000000LL;
         QCOMPARE(PackArt::fromJson(PackArt::toJson(answer)), answer);
 
@@ -258,6 +259,19 @@ class InstancePolishTest : public QObject {
         QVERIFY(PackArt::due(PackArt::fromJson(QJsonValue()), 1800000000000LL));
     }
 
+    // Builds before the Discord card wrote nothing about the square logo. Those packs are asked about once
+    // more; one that is known to have none is not.
+    void theLogoIsAskedForOnce()
+    {
+        const qint64 now = 1800000000000LL;
+        const PackArt::Answer old = PackArt::fromJson(QJsonObject{ { "url", "https://cdn/first.png" }, { "at", double(now - 1000) } });
+        QVERIFY(old.icon.isEmpty());
+        QVERIFY(PackArt::due(old, now));
+        PackArt::Answer none;
+        none.at = now - 1000;
+        QVERIFY(!PackArt::due(PackArt::fromJson(PackArt::toJson(none)), now));
+    }
+
     void modrinthPicksTheFeaturedPicture()
     {
         QJsonObject project{ { "id", "1KVo5zza" },
@@ -270,6 +284,11 @@ class InstancePolishTest : public QObject {
                                               QJsonObject{ { "url", "https://cdn/last.png" }, { "featured", false } } });
         const PackArt::Answer found = PackArt::pick(project, true);
         QCOMPARE(found.picture, QStringLiteral("https://cdn/featured.png"));
+        // The logo is kept beside whichever picture leads.
+        QCOMPARE(found.icon, QStringLiteral("https://cdn/icon.png"));
+        // In its full size where the site gives that.
+        project.insert("raw_icon_url", "https://cdn/icon-full.png");
+        QCOMPARE(PackArt::pick(project, true).icon, QStringLiteral("https://cdn/icon-full.png"));
         QVERIFY(!found.logo);
         QCOMPARE(found.title, QStringLiteral("Fabulously Optimized"));
         QCOMPARE(found.page, QStringLiteral("https://modrinth.com/modpack/fabulously-optimized"));
@@ -298,6 +317,7 @@ class InstancePolishTest : public QObject {
         const PackArt::Answer found = PackArt::pick(project, false);
         QCOMPARE(found.picture, QStringLiteral("https://media/logo.png"));
         QVERIFY(found.logo);
+        QCOMPARE(found.icon, QStringLiteral("https://media/logo.png"));
         QCOMPARE(found.author, QStringLiteral("ATMTeam, whatthedrunk"));
         QCOMPARE(found.page, QStringLiteral("https://www.curseforge.com/minecraft/modpacks/all-the-mods-10"));
     }
