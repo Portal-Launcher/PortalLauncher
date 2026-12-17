@@ -571,15 +571,6 @@ FocusScope {
                 spacing: 10
                 visible: flow.current !== null && flow.current.footer
 
-                SetupKeyHint {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: primaryButton.visible && primaryButton.enabled
-                    keys: [qsTr("Enter")]
-                }
-                Item {
-                    width: 2
-                    height: 1
-                }
                 Button {
                     objectName: "setupSecondary"
                     anchors.verticalCenter: parent.verticalCenter

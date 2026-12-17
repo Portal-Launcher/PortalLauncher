@@ -4,8 +4,8 @@ import Portal
 // A small live view of the app: the real sidebar, top bar and Library page,
 // laid out at full size and shown scaled down. Because it is the real thing,
 // appearance choices show up in it as they are made. The full-size copy is
-// hidden by the picture taken of it and is not enabled, so it takes no input,
-// never holds keyboard focus and is skipped by Tab. It may not simply be
+// hidden by the picture taken of it, sits out of the mouse's reach and is not
+// enabled, so it takes no input, never holds keyboard focus and is skipped by Tab. It may not simply be
 // invisible: what becomes visible inside an invisible item (the cards of
 // instances that have just come in) is never drawn into the picture.
 Item {
@@ -22,6 +22,12 @@ Item {
 
     Item {
         id: world
+        // Far outside the window. Disabled controls still take hover (that is
+        // how their tooltips work), so a full-size copy sitting here at the
+        // preview's corner lit up its sidebar rows under a cursor that was
+        // somewhere else entirely. The picture is taken from the item itself,
+        // so where it sits does not change what the preview shows.
+        x: -100000
         width: preview.designWidth
         height: preview.designHeight
         enabled: false

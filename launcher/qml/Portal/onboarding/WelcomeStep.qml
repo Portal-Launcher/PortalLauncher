@@ -58,13 +58,6 @@ SetupStep {
             trailingIconName: "arrow-right"
             focus: true
             onClicked: step.host.next()
-
-            SetupKeyHint {
-                anchors.left: parent.right
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                keys: [qsTr("Enter")]
-            }
         }
     }
 

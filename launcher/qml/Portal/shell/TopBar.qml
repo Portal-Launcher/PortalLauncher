@@ -124,30 +124,17 @@ Item {
                 visible: command.width > 150
                 x: 34
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 100
+                width: parent.width - 46
                 text: qsTr("Search or jump to anything")
                 color: Theme.textDim
             }
-            Rectangle {
-                visible: command.width > 150
-                anchors.right: parent.right
-                anchors.rightMargin: 7
-                anchors.verticalCenter: parent.verticalCenter
-                width: keys.implicitWidth + 12
-                height: 20
-                radius: 5
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+        }
 
-                Label {
-                    id: keys
-                    anchors.centerIn: parent
-                    text: "Ctrl K"
-                    role: "meta"
-                    color: Theme.textDim
-                }
-            }
+        // The shortcut is told on hover, not printed in the field
+        Tip {
+            text: qsTr("Search")
+            shortcut: "Ctrl K"
+            shown: command.hovered
         }
     }
 

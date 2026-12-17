@@ -3,8 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// The send-off: what setup did, the one shortcut worth knowing, and the way
-// through. Pressing the shortcut itself also works, and lands in the palette.
+// The send-off: what setup did, and the way through.
 SetupStep {
     id: step
 
@@ -72,44 +71,7 @@ SetupStep {
         }
         Item {
             width: 1
-            height: step.compact ? 14 : 24
-        }
-
-        // The one thing to learn before going in.
-        Panel {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(parent.width, lesson.width + 44)
-            height: Math.max(step.compact ? 76 : 88, lesson.height + 32)
-            radius: Theme.radiusXl
-
-            Row {
-                id: lesson
-                anchors.centerIn: parent
-                spacing: 20
-
-                SetupKeyHint {
-                    anchors.verticalCenter: parent.verticalCenter
-                    large: true
-                    keys: ["Ctrl", "K"]
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
-
-                    Label {
-                        text: qsTr("Search everything")
-                        role: "title"
-                    }
-                    Label {
-                        text: qsTr("Any instance, page, setting or action, from anywhere in Portal.")
-                        color: Theme.textMuted
-                    }
-                }
-            }
-        }
-        Item {
-            width: 1
-            height: step.compact ? 16 : 26
+            height: step.compact ? 18 : 30
         }
         Button {
             objectName: "doneGo"
@@ -120,13 +82,6 @@ SetupStep {
             trailingIconName: "arrow-right"
             focus: true
             onClicked: step.host.leave(false)
-
-            SetupKeyHint {
-                anchors.left: parent.right
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                keys: [qsTr("Enter")]
-            }
         }
     }
 }

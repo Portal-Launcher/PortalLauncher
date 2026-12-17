@@ -124,7 +124,7 @@ Item {
         id: nothing
         visible: !panel.found
         width: parent.width
-        spacing: 14
+        spacing: 0
 
         Row {
             visible: panel.looking
@@ -141,13 +141,50 @@ Item {
                 color: Theme.textMuted
             }
         }
+        // Where it looked, one tag per launcher, so the list reads at a glance
         Label {
             visible: !panel.looking
-            width: parent.width
-            text: qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
+            text: qsTr("Looked for")
+            role: "group"
             color: Theme.textDim
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
+        }
+        Item {
+            visible: !panel.looking
+            width: 1
+            height: 10
+        }
+        Flow {
+            visible: !panel.looking
+            width: Math.min(parent.width, 720)
+            spacing: 6
+
+            Repeater {
+                model: panel.backend.notFound
+
+                Rectangle {
+                    required property string modelData
+
+                    width: tag.implicitWidth + 20
+                    height: 28
+                    radius: Theme.radius
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Label {
+                        id: tag
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        role: "small"
+                        color: Theme.textMuted
+                    }
+                }
+            }
+        }
+        Item {
+            visible: !panel.looking
+            width: 1
+            height: 24
         }
         Button {
             visible: !panel.looking
