@@ -1210,7 +1210,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     auto process = LaunchTask::create(this);
     auto pptr = process.get();
 
-    // Player detection uses the agent even when runtime tuning is turned off.
+    // Player detection and friends' visits use the agent even when runtime tuning is turned off.
     m_runtimeLaunch.reset();
     const bool warm = std::exchange(m_warmLaunchRequested, false);
     auto runtimeSwitches = RuntimeSwitches::read(settings());

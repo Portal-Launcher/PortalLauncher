@@ -14,6 +14,7 @@
 #include <QTcpSocket>
 #include <QUuid>
 
+#include "AgentWorld.h"
 #include "Application.h"
 #include "FileSystem.h"
 #include "minecraft/MinecraftInstance.h"
@@ -146,8 +147,11 @@ void RuntimeLaunch::setAgent(const QString& jarPath, const QString& bridgeDir)
     const int port = m_gateServer ? m_gateServer->serverPort() : 0;
     m_agentSpec = buildAgentSpec(jarPath, m_switches.launchTiming, bridgeDir, m_switches.framesFile, m_gateServer ? m_gateToken : QString(), port,
                                  &problems);
-    if (!m_agentSpec.isEmpty())
+    if (!m_agentSpec.isEmpty()) {
         m_agentSpec += QStringLiteral(",players=on,covers=on");
+        if (m_world)
+            m_agentSpec += QLatin1Char(',') + m_world->agentOptions();
+    }
     for (const QString& problem : problems) {
         qWarning().noquote() << "Portal Runtime:" << problem;
         emit log(QStringLiteral("Portal Runtime: ") + problem, MessageLevel::Warning);
@@ -179,6 +183,16 @@ QStringList RuntimeLaunch::adjustJavaArguments(const QStringList& launcherArgs) 
     if (!m_agentSpec.isEmpty())
         args.append(QStringLiteral("-javaagent:") + m_agentSpec);
     return args;
+}
+
+AgentWorld* RuntimeLaunch::startWorld()
+{
+    auto* world = new AgentWorld(this);
+    if (world->listen())
+        m_world = world;
+    else
+        delete world;
+    return m_world;
 }
 
 bool RuntimeLaunch::startGate(QString* error)

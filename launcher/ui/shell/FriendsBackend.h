@@ -35,8 +35,13 @@ class Window;
 class Friends : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
-    Q_PROPERTY(bool signingIn READ signingIn NOTIFY sessionChanged)
+    Q_PROPERTY(bool signingIn READ signingIn NOTIFY packSessionChanged)
     Q_PROPERTY(QVariantMap me READ me NOTIFY sessionChanged)
+    // Where the people come from: "portal" for the Portal account, "modrinth" without one.
+    Q_PROPERTY(QString source READ source NOTIFY sessionChanged)
+    // Shared packs are kept on Modrinth, whoever the friends are, and need its sign-in.
+    Q_PROPERTY(bool packsSignedIn READ packsSignedIn NOTIFY packSessionChanged)
+    Q_PROPERTY(QVariantMap packsMe READ packsMe NOTIFY packSessionChanged)
     Q_PROPERTY(QVariantList all READ all NOTIFY changed)
     Q_PROPERTY(QVariantList recentPlayers READ recentPlayers NOTIFY changed)
     Q_PROPERTY(QVariantList online READ online NOTIFY changed)
@@ -53,7 +58,7 @@ class Friends : public QObject {
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     // What the service can tell, so the page shows nothing it would have to make up:
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
-    Q_PROPERTY(QVariantMap capabilities READ capabilities CONSTANT)
+    Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY sessionChanged)
     // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
     Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
@@ -70,8 +75,12 @@ class Friends : public QObject {
     // What is known about a Modrinth user; empty until someone looked them up.
     PortalSocial::UserInfo user(const QString& id) const { return m_users.value(id); }
     // Looks up whoever of `ids` is not known yet, then calls back.
-    void lookupUsers(const QStringList& ids, std::function<void()> then);
+    void lookupPackUsers(const QStringList& ids, std::function<void()> then);
 
+    QString source() const { return m_portal ? QStringLiteral("portal") : QStringLiteral("modrinth"); }
+    bool packsSignedIn() const { return !m_forcedSignedOut && m_packApi->signedIn(); }
+    QString packsId() const { return m_packApi->userId(); }
+    QVariantMap packsMe() const;
     bool signedIn() const;
     bool signingIn() const { return m_signingIn; }
     QVariantMap me() const;
@@ -154,7 +163,7 @@ class Friends : public QObject {
     // For tests and scripted runs: answers come from `api` and `presence` instead of Modrinth, and the
     // account is the one the api says it is. Neither is owned.
     void useStandIn(PortalSocial::SocialApi* api, PortalSocial::PresenceFeed* presence);
-    PortalSocial::SocialApi* api() const { return m_api; }
+    PortalSocial::SocialApi* packApi() const { return m_packApi; }
 
 #ifdef LAUNCHER_UI_DRIVER
     // Hooks for scripted runs; see ui-lab/GUIDE.md. The launcher itself never calls this.
@@ -163,6 +172,7 @@ class Friends : public QObject {
 
    signals:
     void sessionChanged();
+    void packSessionChanged();
     void changed();
     void addingChanged();
     void pageShownChanged();
@@ -186,6 +196,10 @@ class Friends : public QObject {
     };
 
     void connectLive();
+    // Takes the people from Portal once its account is there, and from Modrinth otherwise.
+    void chooseSource();
+    void startPacks();
+    void clearInvites();
     void watchGames();
     void recordPlayer(const QString& uuid, const QString& name, const QString& instance);
     QJsonObject minecraftLinks() const;
@@ -195,7 +209,7 @@ class Friends : public QObject {
     void clearSession();
     void rebuildPeople();
     void applyFriendList(const QJsonDocument& doc);
-    void fetchUsers(const QStringList& ids, std::function<void()> then);
+    void fetchUsers(PortalSocial::SocialApi* api, const QStringList& ids, std::function<void()> then);
     void refreshInvites();
     void applyInvites(const QJsonDocument& doc);
     void reportFailure(const QString& what, const QString& detail);
@@ -215,8 +229,11 @@ class Friends : public QObject {
 
     Library* m_library;
     App* m_app;
+    // The people, and the shared packs. The same one unless there is a Portal account.
     PortalSocial::SocialApi* m_api;
+    PortalSocial::SocialApi* m_packApi;
     PortalSocial::PresenceFeed* m_presence = nullptr;
+    bool m_portal = false;
     bool m_live = true;
     // A stand-in is in use and says it is signed in whatever the real session is.
     bool m_standIn = false;

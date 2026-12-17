@@ -68,6 +68,8 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "DiscordPresence.h"
+#include "portalaccount/Service.h"
+#include "portalaccount/Worlds.h"
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
@@ -884,6 +886,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Friends panel's options menu)
         m_settings->registerSetting("ModrinthPresenceEnabled", true);
 
+        // The Portal account: the chosen Minecraft account, on Portal's own service.
+        m_settings->registerSetting("PortalAccountEnabled", true);
+        // Who may come into a singleplayer world: off, ask (each time) or friends.
+        m_settings->registerSetting("WorldHosting", "ask");
+
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
 
@@ -1411,6 +1418,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
     DiscordPresence::get()->start();
+    if (PortalAccount::Service::available())
+        PortalAccount::Worlds::get();
     performMainStartupAction();
 }
 
@@ -1907,6 +1916,8 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         ModrinthFriends::get()->ensureConnected();
         ModrinthFriends::get()->setPlaying(instance->name());
     }
+    if (PortalAccount::Service::available())
+        PortalAccount::Service::get()->startedPlaying(instance->id(), PortalAccount::gameOf(instance));
     // Discord hears of it once the game itself is up.
     DiscordPresence::get()->watch(instance);
     QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
@@ -1979,6 +1990,10 @@ void Application::subRunningInstance(const QString& stoppedId)
     }
     m_runningInstances--;
     DiscordPresence::get()->gameOver(stoppedId);
+    if (PortalAccount::Service::available()) {
+        PortalAccount::Worlds::get()->gameStopped(stoppedId);
+        PortalAccount::Service::get()->stoppedPlaying(stoppedId);
+    }
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
         // This can run during shutdown; do not resurrect the friends

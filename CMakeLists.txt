@@ -293,6 +293,10 @@ endif()
 # https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use
 set(Launcher_MSA_CLIENT_ID "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" CACHE STRING "Client ID you can get from Microsoft Identity Platform when you register an application")
 
+# Portal's own account service (friends, joining worlds, sync). Empty leaves all of it out of the build.
+set(Launcher_PORTAL_API_URL "" CACHE STRING "Address of the Portal account service, with its version, like https://api.portallauncher.com/v1")
+set(Launcher_PORTAL_API_AUDIENCE "api.portallauncher.com" CACHE STRING "The name the account service goes by in sign-ins")
+
 # By using this key in your builds you accept the terms and conditions laid down in
 # https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions
 # NOTE: CurseForge requires you to change this if you make any kind of derivative work.
@@ -415,6 +419,11 @@ if(NOT tomlplusplus_FOUND)
 endif()
 
 find_package(ZLIB REQUIRED)
+
+# Friends in your world: sign-ins to the account service are signed with OpenSSL, and two launchers reach
+# each other through libdatachannel. Without them the launcher builds, and simply has no Portal accounts.
+find_package(OpenSSL)
+find_package(LibDataChannel CONFIG)
 
 
 include(ECMQtDeclareLoggingCategory)

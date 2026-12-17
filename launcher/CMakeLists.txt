@@ -396,6 +396,8 @@ set(MINECRAFT_SOURCES
 
 # Portal Runtime: the performance layer (JVM flags, mod layer, GPU, process tuning, launch timeline)
 set(RUNTIME_SOURCES
+    minecraft/AgentWorld.cpp
+    minecraft/AgentWorld.h
     minecraft/RuntimeLaunch.cpp
     minecraft/RuntimeLaunch.h
     minecraft/runtime/Benchmark.cpp
@@ -1013,6 +1015,24 @@ SET(LAUNCHER_SOURCES
     # Common java checking UI
     JavaCommon.h
     JavaCommon.cpp
+
+    # The Portal account: friends by Minecraft name, joining each other's worlds, sync
+    portalaccount/InstanceMatch.cpp
+    portalaccount/InstanceMatch.h
+    portalaccount/PeerLink.cpp
+    portalaccount/PeerLink.h
+    portalaccount/People.cpp
+    portalaccount/People.h
+    portalaccount/PeopleApi.cpp
+    portalaccount/PeopleApi.h
+    portalaccount/PlayerSignature.cpp
+    portalaccount/PlayerSignature.h
+    portalaccount/Service.cpp
+    portalaccount/Service.h
+    portalaccount/TokenBox.cpp
+    portalaccount/TokenBox.h
+    portalaccount/Worlds.cpp
+    portalaccount/Worlds.h
 
     # Discord Rich Presence over the local IPC pipe
     DiscordPresence.h
@@ -1922,12 +1942,21 @@ target_link_libraries(Launcher_logic
     LocalPeer
     Launcher_rainbow
 )
+if(OPENSSL_FOUND)
+    target_link_libraries(Launcher_logic OpenSSL::Crypto)
+    target_compile_definitions(Launcher_logic PRIVATE PORTAL_SIGN_IN)
+endif()
+if(TARGET LibDataChannel::LibDataChannel)
+    target_link_libraries(Launcher_logic LibDataChannel::LibDataChannel)
+    # Public: the class in PeerLink.h has more in it with the library.
+    target_compile_definitions(Launcher_logic PUBLIC PORTAL_PEER_LINK)
+endif()
 if(TARGET Qt6::WebEngineQuick)
     target_link_libraries(Launcher_logic Qt6::WebEngineQuick)
 endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
-    target_link_libraries(Launcher_logic dwmapi dxgi advapi32)
+    target_link_libraries(Launcher_logic dwmapi dxgi advapi32 crypt32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.

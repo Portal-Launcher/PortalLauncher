@@ -33,6 +33,9 @@ QByteArray pemBody(const QString& pem);
 // server is worth nothing at another.
 QByteArray signInText(const QString& audience, const QString& challenge, const QString& profileId);
 
+// False in a build without OpenSSL. Nobody can sign in with one.
+bool canSign();
+
 // RSA with SHA-256, PKCS#1 v1.5. Empty when the key cannot be read.
 QByteArray sign(const QByteArray& privateKey, const QByteArray& text);
 

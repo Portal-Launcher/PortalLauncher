@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PeopleApi.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QTimer>
+
+#include <algorithm>
+
+#include "Service.h"
+
+namespace PortalAccount {
+
+namespace {
+
+using PortalSocial::SocialApi;
+using ModrinthShared::Response;
+
+bool isId(const QString& text)
+{
+    static const QRegularExpression shape(QStringLiteral("^[0-9a-f]{32}$"));
+    return shape.match(text).hasMatch();
+}
+
+Response fromReply(const Reply& reply)
+{
+    Response out;
+    out.ok = reply.ok;
+    out.status = reply.status;
+    out.error = reply.message;
+    out.json = QJsonDocument(reply.body);
+    return out;
+}
+
+// Later, on the next turn of the loop, like every answer that came over the network.
+void answerSoon(QObject* ctx, const SocialApi::Callback& cb, const QJsonDocument& json, int status = 200)
+{
+    if (!cb)
+        return;
+    Response out;
+    out.ok = status == 200;
+    out.status = status;
+    out.json = json;
+    QTimer::singleShot(0, ctx ? ctx : qApp, [cb, out] { cb(out); });
+}
+
+Service::Callback then(const SocialApi::Callback& cb)
+{
+    return [cb](const Reply& reply) {
+        if (reply.ok)
+            Service::get()->refreshPeople();
+        if (cb)
+            cb(fromReply(reply));
+    };
+}
+
+class PeopleApi : public SocialApi {
+   public:
+    bool signedIn() const override { return Service::get()->signedIn(); }
+    QString userId() const override { return Service::get()->id(); }
+    QString username() const override { return Service::get()->name(); }
+
+    void friendList(QObject* ctx, Callback cb) override { answerSoon(ctx, cb, friendListJson(Service::get()->people(), userId())); }
+
+    void addFriend(QObject* ctx, const QString& userIdOrName, Callback cb) override
+    {
+        Service* service = Service::get();
+        const auto& waiting = service->people().incoming();
+        if (std::any_of(waiting.begin(), waiting.end(), [&](const Request& one) { return one.id == userIdOrName; })) {
+            service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, then(cb));
+            return;
+        }
+        const QString key = isId(userIdOrName) ? QStringLiteral("profile") : QStringLiteral("name");
+        service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { key, userIdOrName } }, then(cb));
+    }
+
+    void removeFriend(QObject* ctx, const QString& userId, Callback cb) override
+    {
+        Service* service = Service::get();
+        const QString path = service->people().find(userId) ? QStringLiteral("/friends/") : QStringLiteral("/friends/requests/");
+        service->call(ctx, "DELETE", path + userId, {}, then(cb));
+    }
+
+    void users(QObject* ctx, const QStringList& ids, Callback cb) override
+    {
+        const Service* service = Service::get();
+        QJsonArray out;
+        for (const QString& id : ids) {
+            const QString name = id == service->id() ? service->name() : service->people().nameOf(id);
+            if (!name.isEmpty())
+                out.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("username"), name } });
+        }
+        answerSoon(ctx, cb, QJsonDocument(out));
+    }
+
+    void userByName(QObject* ctx, const QString&, Callback cb) override { answerSoon(ctx, cb, {}, 404); }
+
+    // ---- Shared packs stay on Modrinth.
+    void notifications(QObject* ctx, Callback cb) override { packs()->notifications(ctx, std::move(cb)); }
+    void members(QObject* ctx, const QString& packId, Callback cb) override { packs()->members(ctx, packId, std::move(cb)); }
+    void addMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override
+    {
+        packs()->addMembers(ctx, packId, userIds, std::move(cb));
+    }
+    void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override
+    {
+        packs()->removeMembers(ctx, packId, userIds, std::move(cb));
+    }
+    void latestVersion(QObject* ctx, const QString& packId, Callback cb) override { packs()->latestVersion(ctx, packId, std::move(cb)); }
+    void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override { packs()->instanceInfo(ctx, packId, std::move(cb)); }
+    void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override
+    {
+        packs()->createInvite(ctx, packId, maxAgeSeconds, maxUses, std::move(cb));
+    }
+    void inviteInfo(QObject* ctx, const QString& inviteId, Callback cb) override { packs()->inviteInfo(ctx, inviteId, std::move(cb)); }
+    void acceptInvite(QObject* ctx, const QString& packId, const QString& inviteId, Callback cb) override
+    {
+        packs()->acceptInvite(ctx, packId, inviteId, std::move(cb));
+    }
+    void acceptPendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->acceptPendingInvite(ctx, packId, std::move(cb)); }
+    void declinePendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->declinePendingInvite(ctx, packId, std::move(cb)); }
+    void deletePack(QObject* ctx, const QString& packId, Callback cb) override { packs()->deletePack(ctx, packId, std::move(cb)); }
+    void versions(QObject* ctx, const QStringList& versionIds, Callback cb) override { packs()->versions(ctx, versionIds, std::move(cb)); }
+    void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
+    void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
+    Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
+    Task* updateTask(BaseInstance* instance, bool confirmed) override { return packs()->updateTask(instance, confirmed); }
+
+   private:
+    static SocialApi* packs() { return PortalSocial::liveApi(); }
+};
+
+class PeoplePresence : public PortalSocial::PresenceFeed {
+   public:
+    explicit PeoplePresence(QObject* parent) : PresenceFeed(parent)
+    {
+        Service* service = Service::get();
+        connect(service, &Service::peopleChanged, this, [this](bool) { emit changed(); });
+        connect(service, &Service::lineChanged, this, [this] { emit changed(); });
+    }
+
+    QHash<QString, QString> statuses() const override
+    {
+        QHash<QString, QString> out;
+        for (const Person& person : Service::get()->people().friends()) {
+            if (person.state == Person::State::Offline)
+                continue;
+            // a game without a name is still a game
+            const QString doing = person.game.name.isEmpty() ? QCoreApplication::translate("PortalAccount", "Minecraft") : person.game.name;
+            out.insert(person.id, person.state == Person::State::Playing ? doing : QString());
+        }
+        return out;
+    }
+    bool connected() const override { return Service::get()->online(); }
+    void start() override {}
+    QVariantMap details(const QString& userId) const override
+    {
+        const Person* person = Service::get()->people().find(userId);
+        if (!person || person->state == Person::State::Offline)
+            return {};
+        const char* world = person->join == Person::Join::Open ? "open" : person->join == Person::Join::Ask ? "ask" : "";
+        return { { QStringLiteral("idle"), person->state == Person::State::Idle },
+                 { QStringLiteral("since"), static_cast<double>(person->since) },
+                 { QStringLiteral("world"), QString::fromLatin1(world) },
+                 { QStringLiteral("game"), person->game.json().toVariantMap() } };
+    }
+};
+
+}  // namespace
+
+QJsonDocument friendListJson(const People& people, const QString& me)
+{
+    QJsonArray out;
+    const auto add = [&](const QString& to, const QString& from, bool accepted, qint64 when) {
+        out.append(QJsonObject{ { QStringLiteral("id"), to },
+                                { QStringLiteral("friend_id"), from },
+                                { QStringLiteral("accepted"), accepted },
+                                { QStringLiteral("created"), QDateTime::fromMSecsSinceEpoch(when).toUTC().toString(Qt::ISODateWithMs) } });
+    };
+    for (const Person& person : people.friends())
+        add(me, person.id, true, person.friendsSince);
+    for (const Request& one : people.incoming())
+        add(me, one.id, false, one.created);
+    for (const Request& one : people.outgoing())
+        add(one.id, me, false, one.created);
+    return QJsonDocument(out);
+}
+
+PortalSocial::SocialApi* peopleApi()
+{
+    static PeopleApi api;
+    return &api;
+}
+
+PortalSocial::PresenceFeed* peoplePresence(QObject* parent)
+{
+    return new PeoplePresence(parent);
+}
+
+}  // namespace PortalAccount

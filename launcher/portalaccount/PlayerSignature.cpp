@@ -5,8 +5,10 @@
 #include <QRegularExpression>
 #include <QTimeZone>
 
+#ifdef PORTAL_SIGN_IN
 #include <openssl/evp.h>
 #include <openssl/x509.h>
+#endif
 
 #include <memory>
 
@@ -51,6 +53,24 @@ QByteArray signInText(const QString& audience, const QString& challenge, const Q
     return QStringLiteral("Portal Launcher sign-in\n%1\n%2\n%3").arg(audience, challenge, profileId).toUtf8();
 }
 
+#ifndef PORTAL_SIGN_IN
+
+bool canSign()
+{
+    return false;
+}
+QByteArray sign(const QByteArray&, const QByteArray&)
+{
+    return {};
+}
+
+#else
+
+bool canSign()
+{
+    return true;
+}
+
 QByteArray sign(const QByteArray& privateKey, const QByteArray& text)
 {
     // Mojang labels the key "RSA PRIVATE KEY" and sends PKCS#8 inside; this reads either.
@@ -73,5 +93,7 @@ QByteArray sign(const QByteArray& privateKey, const QByteArray& text)
     out.truncate(static_cast<qsizetype>(length));
     return out;
 }
+
+#endif
 
 }  // namespace PortalAccount

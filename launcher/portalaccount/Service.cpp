@@ -88,7 +88,7 @@ Service* Service::get()
 
 bool Service::available()
 {
-    return !serviceAddress().isEmpty();
+    return canSign() && !serviceAddress().isEmpty();
 }
 
 Service::Service(QObject* parent) : QObject(parent), m_box(FS::PathCombine(APPLICATION->dataRoot(), "portal-account.json"))

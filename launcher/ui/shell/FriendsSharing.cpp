@@ -23,6 +23,8 @@
 #include "ShellNull.h"
 #include "ShellWindow.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "portalaccount/Service.h"
+#include "portalaccount/Worlds.h"
 #include "portalsocial/SocialLink.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -186,7 +188,7 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
     m_pollTimer.setInterval(5 * 60 * 1000);
     connect(&m_pollTimer, &QTimer::timeout, this, [this] { refresh(); });
 
-    connect(m_friends, &Friends::sessionChanged, this, [this] {
+    connect(m_friends, &Friends::packSessionChanged, this, [this] {
         // Another account, or none, sees other packs and may not be allowed to read these.
         qDeleteAll(m_manifests);
         m_manifests.clear();
@@ -194,7 +196,7 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
             pack->m_membersKnown = false;
             pack->m_remoteAsked = -1;
         }
-        if (m_friends->signedIn())
+        if (m_friends->packsSignedIn())
             m_pollTimer.start();
         else
             m_pollTimer.stop();
@@ -202,7 +204,7 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
     });
     connect(m_friends, &Friends::packInstalled, this, [this] { reload(true); });
 
-    if (m_friends->signedIn())
+    if (m_friends->packsSignedIn())
         m_pollTimer.start();
     reload(true);
 }
@@ -225,7 +227,7 @@ Sharing* Sharing::forWindow(Window* window)
 
 SocialApi* Sharing::api() const
 {
-    return m_friends->api();
+    return m_friends->packApi();
 }
 
 void Sharing::toast(const QString& kind, const QString& title, const QString& detail)
@@ -445,9 +447,9 @@ void Sharing::apply(const QList<Local>& locals, bool askModrinth)
         pack->m_notes = local.notes;
         pack->m_fingerprint = local.fingerprint;
         if (local.attachment.isOwner()) {
-            pack->m_ownerId = m_friends->myId();
-            pack->m_ownerName = m_friends->me().value(QStringLiteral("name")).toString();
-            pack->m_ownerAvatar = QUrl(m_friends->me().value(QStringLiteral("avatar")).toString());
+            pack->m_ownerId = m_friends->packsId();
+            pack->m_ownerName = m_friends->packsMe().value(QStringLiteral("name")).toString();
+            pack->m_ownerAvatar = QUrl(m_friends->packsMe().value(QStringLiteral("avatar")).toString());
             pack->m_unpushed = hasUnpushedChanges(local.attachment.quickFingerprint, local.fingerprint);
             if (!pack->m_unpushed) {
                 pack->m_changes = noChanges();
@@ -488,7 +490,7 @@ void Sharing::apply(const QList<Local>& locals, bool askModrinth)
     for (SharedPack* pack : std::as_const(m_packs)) {
         if (askModrinth || fresh.contains(pack))
             askAbout(pack);
-        else if (pack->m_attachment.isOwner() && m_friends->signedIn())
+        else if (pack->m_attachment.isOwner() && m_friends->packsSignedIn())
             scanChanges(pack);
     }
 }
@@ -499,7 +501,7 @@ void Sharing::apply(const QList<Local>& locals, bool askModrinth)
 void Sharing::askAbout(SharedPack* pack)
 {
     // Signed out, the page shows no packs, and nothing is asked on nobody's behalf.
-    if (!m_friends->signedIn())
+    if (!m_friends->packsSignedIn())
         return;
     if (pack->m_attachment.isOwner())
         scanChanges(pack);
@@ -527,7 +529,7 @@ void Sharing::askMembers(SharedPack* pack)
             return;
         const QStringList ids = parseMemberIds(res.json);
         const QString ownerId = parseOwnerId(res.json);
-        m_friends->lookupUsers(ids, [this, guard, ids, ownerId] {
+        m_friends->lookupPackUsers(ids, [this, guard, ids, ownerId] {
             if (guard && m_packs.contains(guard))
                 applyMembers(guard, ids, ownerId);
         });
@@ -536,7 +538,7 @@ void Sharing::askMembers(SharedPack* pack)
 
 void Sharing::applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId)
 {
-    const QString me = m_friends->myId();
+    const QString me = m_friends->packsId();
     const QString owner = pack->m_attachment.isOwner() ? me : ownerId;
     const QSet<QString> before(pack->m_memberIds.begin(), pack->m_memberIds.end());
     const bool knewBefore = pack->m_membersKnown;
@@ -728,7 +730,7 @@ void Sharing::scanChanges(SharedPack* pack)
 void Sharing::start(QObject* instance)
 {
     auto* item = qobject_cast<InstanceItem*>(instance);
-    if (!item || !item->instance() || m_job->active() || !m_friends->signedIn())
+    if (!item || !item->instance() || m_job->active() || !m_friends->packsSignedIn())
         return;
     auto* manifest = m_manifests.value(item->instanceId());
     if (!manifest || manifest->loading() || !manifest->error().isEmpty())
@@ -979,6 +981,11 @@ void Sharing::invite(QObject* object, const QStringList& userIds)
     }
     if (ids.isEmpty())
         return;
+    if (m_friends->source() == QLatin1String("portal")) {
+        for (const QString& id : std::as_const(ids))
+            inviteThroughPortal(pack, id);
+        return;
+    }
     QPointer<SharedPack> guard(pack);
     api()->addMembers(this, pack->m_packId, ids, [this, guard, ids](const Response& res) {
         if (!guard || !m_packs.contains(guard))
@@ -999,15 +1006,64 @@ void Sharing::invite(QObject* object, const QStringList& userIds)
     });
 }
 
+// A Portal friend need not be anybody on Modrinth yet. They get a link of their own, good for one
+// person and a week, and their launcher opens it.
+void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId)
+{
+    QPointer<SharedPack> guard(pack);
+    const QString name = m_friends->user(friendId).username;
+    const auto failed = [this, name](const QString& why) {
+        toast(QStringLiteral("error"), tr("The invite to %1 did not go out").arg(name), why.isEmpty() ? tr("Check your connection and try again.") : why);
+    };
+    api()->createInvite(this, pack->m_packId, 7 * 24 * 3600, 1, [this, guard, friendId, name, failed](const Response& res) {
+        if (!guard || !m_packs.contains(guard))
+            return;
+        const QString link = res.json.object().value(QStringLiteral("id")).toString();
+        if (!res.ok || link.isEmpty()) {
+            failed(res.error);
+            return;
+        }
+        PortalAccount::Game game = PortalAccount::gameOf(APPLICATION->instances()->getInstanceById(guard->m_instanceId));
+        game.name = guard->m_name;
+        game.pack = QStringLiteral("share:") + link;
+        const QJsonObject message{ { QStringLiteral("t"), QStringLiteral("invite.send") },
+                                   { QStringLiteral("to"), friendId },
+                                   { QStringLiteral("kind"), QStringLiteral("pack") },
+                                   { QStringLiteral("game"), game.json() } };
+        PortalAccount::Service::get()->ask(this, message, [this, guard, friendId, name, failed](const PortalAccount::Reply& reply) {
+            if (!reply.ok) {
+                failed(reply.message);
+                return;
+            }
+            if (!guard || !m_packs.contains(guard))
+                return;
+            guard->m_pending.append(QVariantMap{ { QStringLiteral("userId"), friendId },
+                                                 { QStringLiteral("name"), name },
+                                                 { QStringLiteral("avatar"), QString() },
+                                                 { QStringLiteral("sentAt"), nowMs() } });
+            emit guard->changed();
+        });
+    });
+}
+
 void Sharing::cancelInvite(QObject* object, const QString& userId)
 {
+    if (m_friends->source() == QLatin1String("portal")) {
+        SharedPack* pack = cast(object);
+        if (!pack || !pack->m_attachment.isOwner())
+            return;
+        pack->m_pending.removeIf([&](const QVariant& one) { return one.toMap().value(QStringLiteral("userId")).toString() == userId; });
+        emit pack->changed();
+        PortalAccount::Service::get()->ask(this, { { QStringLiteral("t"), QStringLiteral("invite.cancel") }, { QStringLiteral("to"), userId } });
+        return;
+    }
     removeMember(object, userId);
 }
 
 void Sharing::removeMember(QObject* object, const QString& userId)
 {
     SharedPack* pack = cast(object);
-    if (!pack || !pack->m_attachment.isOwner() || userId.isEmpty() || userId == m_friends->myId())
+    if (!pack || !pack->m_attachment.isOwner() || userId.isEmpty() || userId == m_friends->packsId())
         return;
     QPointer<SharedPack> guard(pack);
     api()->removeMembers(this, pack->m_packId, { userId }, [this, guard, userId](const Response& res) {
@@ -1046,7 +1102,7 @@ void Sharing::push(QObject* object, const QString&)
 {
     SharedPack* pack = cast(object);
     BaseInstance* instance = pack ? APPLICATION->instances()->getInstanceById(pack->m_instanceId) : nullptr;
-    if (!pack || !instance || !pack->m_attachment.isOwner() || !pack->m_busy.isEmpty() || !m_friends->signedIn())
+    if (!pack || !instance || !pack->m_attachment.isOwner() || !pack->m_busy.isEmpty() || !m_friends->packsSignedIn())
         return;
     setBusy(pack, QStringLiteral("pushing"), 0, tr("Comparing with the last update"));
 
@@ -1245,8 +1301,8 @@ void Sharing::leave(QObject* object)
         return;
     // Told to the service so the owner's list does not keep showing you, unless another instance
     // here is still a member through the same pack.
-    if (m_friends->signedIn() && twins(pack).isEmpty())
-        api()->removeMembers(this, pack->m_packId, { m_friends->myId() }, [](const Response&) {});
+    if (m_friends->packsSignedIn() && twins(pack).isEmpty())
+        api()->removeMembers(this, pack->m_packId, { m_friends->packsId() }, [](const Response&) {});
     detach(pack);
 }
 

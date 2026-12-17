@@ -329,6 +329,7 @@ class Sharing : public QObject {
     void apply(const QList<Local>& locals, bool askModrinth);
     void askAbout(SharedPack* pack);
     void askMembers(SharedPack* pack);
+    void inviteThroughPortal(SharedPack* pack, const QString& friendId);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);

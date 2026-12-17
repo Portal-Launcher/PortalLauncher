@@ -17,9 +17,14 @@
       ]
     },
     {
+      "name": "libdatachannel",
+      "default-features": false
+    },
+    {
       "name": "libqrencode",
       "default-features": false
     },
+    "openssl",
     "tomlplusplus",
     "zlib"
   ]

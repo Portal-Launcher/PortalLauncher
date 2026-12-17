@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantMap>
 
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 
@@ -92,6 +93,12 @@ class PresenceFeed : public QObject {
     virtual bool connected() const = 0;
     // Opens the socket when signed in; safe to call again.
     virtual void start() = 0;
+    // More about somebody than the name of their pack, for a service that knows more: { idle, since, world, game }.
+    virtual QVariantMap details(const QString& userId) const
+    {
+        Q_UNUSED(userId)
+        return {};
+    }
 
    signals:
     void changed();

@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "minecraft/AgentWorld.h"
+#include "portalaccount/InstanceMatch.h"
+#include "portalaccount/PeerLink.h"
+#include "portalaccount/People.h"
+#include "portalaccount/PeopleApi.h"
+#include "portalaccount/PlayerSignature.h"
+#include "portalaccount/TokenBox.h"
+#include "portalsocial/SocialJson.h"
+
+using namespace PortalAccount;
+
+namespace {
+
+// A key made for this test and used nowhere else, and a signature made with it by another program (Node).
+const char* const kKey =
+    "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7FQi8BQ5v0irPYfqFaWrmHjbn"
+    "MCwlBn2s1Js4InR+9i1ajAPlS8LBTc6vw1Qb7kfRDXm+QN98di7pT/r5rVSHUbxEEVBUrKcYboSe"
+    "YRfbBTJCX51C+fFQlU5eyPp4iwFi72TbdVg8s4Mt75/cofJLgadlJDQpHlhb1NKZrz5VreR0O0CR"
+    "F8yzF6r1CwTWs/7WlGq7WRy55AG34/dL0u6clTrtwaML6dT0Hhagw2aAqDkHOkaBXq0hpES/9tuT"
+    "YZINR97bHtCVDOyQwla5hybpqHe39CcDu2FSkiLNXl965yop60qbjDTfrkWLoUuUidpXQQigYitx"
+    "aLfSmnXX6HN1AgMBAAECggEAO4gFeAMp5WZc7hIRDJwPgruRn/6hxYRrwHAFFpdMN8xxgTM12CTE"
+    "DAwM3bxLyvmHi9v8ZhCxrSLUabTkOcgwskDNpmFWDSPFpk4g0F84Hp9oL1vKqLHtWsWwIxRUM8CU"
+    "B94C25zbH7HF5/utBKHZ/rH6yQH8wSrhVhOCkpoDvXJlbu2ynfjZA0bM3yoiLLG0PKYomXpvRTbe"
+    "Seqhds2UBga7OCiad71me1LvO414yN2m9kHjOY6khOCMr32KPXVYT9heW9Iv9yQ6ogmSAevyQwcs"
+    "J1T9jVCRyDp2yX/qUDWNdskyLvrIC+hCV7z9HcdOPObOGE8LwKeThNiFoFBrHwKBgQDkC9yn7W4M"
+    "an+3xho701hSbbgaN/YjOR8+osiiYzcnfqLm9naNEmya/m7DooUpaRtK12zw1il0cYZAKh+/RH3v"
+    "1yJG5nL+7Hf4gnqfTKR2KEqVirTPKMMTawHKQFwkpvGxs60hS6JnnfcQNQwiV2CujioViCvUaAIz"
+    "wqQABU9mrwKBgQDSA7VlXMKUG8pIrs78jEMtsoC2Im8f1N3Vs3AA65dH7D1m8G1k9p/b7SkYw6r9"
+    "Upcm43TPVQwu9AZOlOq2Nm3dc2yP4du9NzosJUHnSzoBCA5g+gzyiqsHV1XtLV4aJiOX/loWrP4v"
+    "WrFOkIAr9fa2V83tvCNP6hmW0gBipnkRGwKBgAr3xxUMhk5ykNH15S0bbRQJ0uDv8BahmK8ahSvK"
+    "OczcellBYVJHoJGTyx/9oQns1DM1STgMFNJU43ASlpRMZwIyBqQCUWWRWfPJ0rv2o7JLHcszcJ7G"
+    "BxvX+a4Qil346YbybVE8ogL5xfgxlPPR4ASFMeD3O6RrnC+BHQIjPz5hAoGBAI9DrmO2MppcltKc"
+    "RWEswcsToRAeT1YUnTvhy38lN679rilhzA562zRpBYb6O9PRmoER2yZwqv4Aw6ipl6+zU6Ek0yMX"
+    "/RGH8iwZQmro+2mmuEBZc6mlBOTeJCTGtRH7gH54KbacTk25fYjNtFHI2YMsRLNvi1tBpDEpks+5"
+    "Jo+PAoGAS4U7pc8EETLGerWPCktMmwxC6lxSuJzXlHM5tauf3OfXkh4o0l1FVyU2zpkG2ky2ETIa"
+    "nwDyiV8aTp4BkmxhgjZJoEjb+s+8gunE+1sunZ6igh/IStAInLm6bkTx961K0rEyw9tGCBgszBS1"
+    "WI0NqzyQZIgPoRdZBbxgNAQgoAM=";
+const char* const kSignature =
+    "LFgS/+HXKr7coFsxsoPCBaf/gUWk3CQDoJakhQt+83gdPo13J9YzDfbMlWkPySABtqD4NJ5cyGahEabksoj8II9K/TBEURKB41KFolznQoBZFx"
+    "Ue1Xwa5fwjbDyakFcwf8tvRTzabv+Gr4I8VKsATHxBYOoi2nZhbErr+06voVxU6tS+Qw91K4ZpPpTqx460bFDp2YKcqpE/670fmkmR94hJ4qN4"
+    "Cu4d9lATCDjqSp9rXtbPCa+5jrkyfTuQc8Jq5OMBlqfIE8HUOn9NUIWSc71kFe5NT9/NshZ9eDaHtUaWMcbLt2K2pqm6GCiJRGWiUJaXINUkDx"
+    "gzew2l63k+bA==";
+
+const QString kAlice = QStringLiteral("0123456789abcdef0123456789abcdef");
+const QString kBob = QStringLiteral("fedcba9876543210fedcba9876543210");
+const QString kCarol = QStringLiteral("11111111111111111111111111111111");
+
+QJsonObject read(const char* json)
+{
+    QJsonParseError error;
+    const QJsonObject out = QJsonDocument::fromJson(json, &error).object();
+    if (error.error != QJsonParseError::NoError)
+        qFatal("bad json in the test: %s", qPrintable(error.errorString()));
+    return out;
+}
+
+People everybody()
+{
+    People people;
+    people.reset(read("{\"friends\":[{\"id\":\"fedcba9876543210fedcba9876543210\",\"name\":\"Bob\",\"friendsSince\":1000,\"state\":\"offline\"}],\"incoming\":[{\""
+                          "id\":\"11111111111111111111111111111111\",\"name\":\"Carol\",\"created\":2000}],\"outgoing\":[{\"id\":\"222222222222222222222222222222"
+                          "22\",\"name\":\"Dave\",\"created\":3000}],\"blocked\":[],\"imported\":[{\"provider\":\"modrinth\",\"remote\":\"abc\",\"name\":\"erin\"}],\"invit"
+                          "es\":[{\"id\":\"i1\",\"from\":\"fedcba9876543210fedcba9876543210\",\"name\":\"Bob\",\"kind\":\"world\",\"expires\":5000,\"game\":{\"name\":\"Sky"
+                          "\",\"minecraft\":\"1.21.1\",\"loader\":\"fabric\"}}]}"));
+    return people;
+}
+
+Candidate here(const char* id, const char* name, const char* minecraft, const char* loader, const char* pack, qint64 played = 0, bool running = false)
+{
+    Game game;
+    game.name = QString::fromLatin1(name);
+    game.minecraft = QString::fromLatin1(minecraft);
+    game.loader = QString::fromLatin1(loader);
+    game.pack = QString::fromLatin1(pack);
+    return { QString::fromLatin1(id), game, played, running };
+}
+
+}  // namespace
+
+// Ordinary strings all through: Qt's moc does not know raw ones.
+class PortalAccountTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    // ---- proving who it is
+
+    void signsLikeAnybodyElse()
+    {
+        const QByteArray text = signInText(QStringLiteral("api.portallauncher.com"), QStringLiteral("challenge"), kAlice);
+        QCOMPARE(text, QByteArray("Portal Launcher sign-in\napi.portallauncher.com\nchallenge\n0123456789abcdef0123456789abcdef"));
+        if (!canSign())
+            QSKIP("built without OpenSSL");
+        QCOMPARE(sign(QByteArray::fromBase64(kKey), text).toBase64(), QByteArray(kSignature));
+        QVERIFY(sign("not a key", text).isEmpty());
+        QVERIFY(sign({}, text).isEmpty());
+    }
+
+    void readsMojangsTimesWithoutRounding()
+    {
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T00:00:01Z")), 1000);
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T00:00:01.5Z")), 1500);
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T00:00:01.999999999Z")), 1999);
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T00:00:01.068191700Z")), 1068);
+        QCOMPARE(exactMilliseconds(QStringLiteral("yesterday")), 0);
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-13-01T00:00:01Z")), 0);
+    }
+
+    void readsACertificate()
+    {
+        const QJsonObject keys{ { "privateKey", "-----BEGIN RSA PRIVATE KEY-----\nAAEC\nAwQF\n-----END RSA PRIVATE KEY-----\n" },
+                                { "publicKey", "-----BEGIN RSA PUBLIC KEY-----\nBgcI\n-----END RSA PUBLIC KEY-----\n" } };
+        QJsonObject answer{ { "keyPair", keys }, { "expiresAt", "2026-12-17T05:29:15.068191700Z" }, { "publicKeySignatureV2", "c2ln" } };
+        const auto certificate = readCertificate(answer);
+        QVERIFY(certificate.has_value());
+        QCOMPARE(certificate->privateKey, QByteArray("\0\1\2\3\4\5", 6));
+        QCOMPARE(certificate->publicKey, QStringLiteral("BgcI"));
+        QCOMPARE(certificate->expires % 1000, 68);
+        answer.remove("publicKeySignatureV2");
+        QVERIFY(!readCertificate(answer).has_value());
+    }
+
+    void keepsTokensApart()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        TokenBox box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        box.setToken(kBob, QStringLiteral("bob-token"));
+        TokenBox again(path);
+        QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
+        QCOMPARE(again.token(kBob), QStringLiteral("bob-token"));
+        again.setToken(kAlice, {});
+        TokenBox third(path);
+        QVERIFY(third.token(kAlice).isEmpty());
+        QCOMPARE(third.token(kBob), QStringLiteral("bob-token"));
+#ifdef Q_OS_WIN
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY2(!file.readAll().contains("bob-token"), "the token is readable in the file");
+#endif
+    }
+
+    // ---- people
+
+    void followsTheLine()
+    {
+        People people = everybody();
+        QCOMPARE(people.friends().size(), 1);
+        QCOMPARE(people.nameOf(kCarol), QStringLiteral("Carol"));
+
+        // Bob starts to play, in a world that can be asked for
+        QCOMPARE(people.apply(read("{\"t\":\"presence\",\"id\":\"fedcba9876543210fedcba9876543210\",\"state\":\"playing\",\"since\":7,\"join\":\"ask\",\"game\":{\"name\":\"Sky\",\"m"
+                          "inecraft\":\"1.21.1\",\"loader\":\"fabric\"}}")),
+                 People::Change::Presence);
+        const Person* bob = people.find(kBob);
+        QVERIFY(bob);
+        QCOMPARE(bob->state, Person::State::Playing);
+        QCOMPARE(bob->join, Person::Join::Ask);
+        QCOMPARE(bob->game.name, QStringLiteral("Sky"));
+        // the same again is no change
+        QCOMPARE(people.apply(read("{\"t\":\"presence\",\"id\":\"fedcba9876543210fedcba9876543210\",\"state\":\"playing\",\"since\":7,\"join\":\"ask\",\"game\":{\"name\":\"Sky\",\"m"
+                          "inecraft\":\"1.21.1\",\"loader\":\"fabric\"}}")),
+                 People::Change::None);
+        // somebody who is not a friend stays unknown
+        QCOMPARE(people.apply(read("{\"t\":\"presence\",\"id\":\"11111111111111111111111111111111\",\"state\":\"playing\"}")), People::Change::None);
+
+        // Carol's request is accepted
+        QCOMPARE(people.apply(read("{\"t\":\"friend\",\"id\":\"11111111111111111111111111111111\",\"name\":\"Carol\",\"friendsSince\":9,\"state\":\"open\"}")),
+                 People::Change::List);
+        QVERIFY(people.incoming().isEmpty());
+        QCOMPARE(people.friends().size(), 2);
+
+        // the line drops: nobody is called online
+        people.lineLost();
+        for (const Person& person : people.friends())
+            QCOMPARE(person.state, Person::State::Offline);
+
+        // Bob goes, and what he sent goes with him
+        QCOMPARE(people.invites(4000).size(), 1);
+        QCOMPARE(people.apply(read("{\"t\":\"friend.gone\",\"id\":\"fedcba9876543210fedcba9876543210\"}")), People::Change::List);
+        QVERIFY(people.invites(4000).isEmpty());
+        QCOMPARE(people.apply(read("{\"t\":\"friend.gone\",\"id\":\"fedcba9876543210fedcba9876543210\"}")), People::Change::None);
+    }
+
+    void invitesRunOutAndCanBeTakenBack()
+    {
+        People people = everybody();
+        QCOMPARE(people.invites(4999).size(), 1);
+        QVERIFY(people.invites(5000).isEmpty());
+        QCOMPARE(people.apply(read("{\"t\":\"invite.gone\",\"id\":\"i1\"}")), People::Change::List);
+        QVERIFY(people.invites(0).isEmpty());
+    }
+
+    void theFriendsPageReadsThem()
+    {
+        const auto entries = PortalSocial::parseFriendList(friendListJson(everybody(), kAlice), kAlice);
+        QCOMPARE(entries.size(), 3);
+        QCOMPARE(entries.at(0).userId, kBob);
+        QVERIFY(entries.at(0).accepted);
+        QCOMPARE(entries.at(1).userId, kCarol);
+        QVERIFY(!entries.at(1).accepted && entries.at(1).incoming);
+        QCOMPARE(entries.at(1).sentAt, 2000);
+        QVERIFY(!entries.at(2).accepted && !entries.at(2).incoming);
+    }
+
+    // ---- which instance joins
+
+    void findsTheSamePack()
+    {
+        Game wanted = here("", "Sky", "1.21.1", "fabric", "modrinth:aaa:v2").game;
+        const QList<Candidate> list{ here("other", "Other", "1.21.1", "fabric", "", 900), here("old", "Sky", "1.21.1", "fabric", "modrinth:aaa:v1", 800),
+                                     here("same", "Sky 2", "1.21.1", "fabric", "modrinth:aaa:v2", 1), here("wrong", "Sky", "1.20.1", "fabric", "modrinth:aaa:v2", 999) };
+        const Match match = matchInstance(wanted, list);
+        QCOMPARE(match.id, QStringLiteral("same"));
+        QCOMPARE(match.fit, Match::Fit::Pack);
+        QVERIFY(match.sure);
+    }
+
+    void asksBeforeItGuesses()
+    {
+        const Game modded = here("", "My mods", "1.21.1", "fabric", "").game;
+        const Match loader = matchInstance(modded, { here("a", "Something", "1.21.1", "quilt", ""), here("b", "Vanilla", "1.21.1", "", "", 50) });
+        QCOMPARE(loader.id, QStringLiteral("a"));
+        QCOMPARE(loader.fit, Match::Fit::Loader);
+        QVERIFY2(!loader.sure, "other mods than the friend's");
+        QVERIFY(matchInstance(modded, { here("a", " my MODS ", "1.21.1", "fabric", "") }).sure);
+
+        const Game vanilla = here("", "1.21.1", "1.21.1", "", "").game;
+        QVERIFY(matchInstance(vanilla, { here("a", "Anything", "1.21.1", "", "") }).sure);
+        QVERIFY(!matchInstance(vanilla, { here("a", "Modded", "1.21.1", "forge", "") }).sure);
+
+        QCOMPARE(matchInstance(vanilla, { here("a", "Old", "1.21", "", "") }).fit, Match::Fit::None);
+        QVERIFY(matchInstance(Game(), { here("a", "Old", "", "", "") }).id.isEmpty());
+    }
+
+    // ---- the world in the game
+
+    void opensTheWorldOnlyForItsOwnGame()
+    {
+        AgentWorld world;
+        QVERIFY(world.listen());
+        const QStringList options = world.agentOptions().split(QLatin1Char(','));
+        const QByteArray token = options.at(0).section(QLatin1Char('='), 1).toLatin1();
+        const quint16 port = options.at(1).section(QLatin1Char('='), 1).toUShort();
+        QSignalSpy playing(&world, &AgentWorld::playingChanged);
+        QSignalSpy opened(&world, &AgentWorld::opened);
+        QSignalSpy failed(&world, &AgentWorld::failed);
+
+        QTcpSocket stranger;
+        stranger.connectToHost(QHostAddress::LocalHost, port);
+        QVERIFY(stranger.waitForConnected());
+        stranger.write("hello wrong\nworld open\n");
+        QTRY_COMPARE(stranger.state(), QAbstractSocket::UnconnectedState);
+        QVERIFY(!world.playing());
+
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, port);
+        QVERIFY(game.waitForConnected());
+        game.write("hello " + token + "\nwor");
+        game.flush();
+        QTest::qWait(50);
+        world.open();
+        QCOMPARE(failed.size(), 1);  // no world to open yet
+        game.write("ld open\n");
+        QTRY_VERIFY(world.playing());
+
+        world.open();
+        QTRY_VERIFY(game.canReadLine());
+        QCOMPARE(game.readLine(), QByteArray("open\n"));
+        game.write("port 54321\n");
+        QTRY_COMPARE(opened.size(), 1);
+        QCOMPARE(world.port(), 54321);
+        // asked again, it just says where
+        world.open();
+        QCOMPARE(opened.size(), 2);
+
+        game.write("port 99999\n");
+        QTRY_COMPARE(failed.size(), 2);
+        game.disconnectFromHost();
+        QTRY_VERIFY(!world.playing());
+        QCOMPARE(world.port(), 0);
+        QCOMPARE(playing.size(), 2);
+    }
+
+    // ---- the link between two launchers
+
+    void readsMeetingPoints()
+    {
+        const auto points = readMeetingPoints(read("{\"iceServers\":[{\"urls\":[\"stun:stun.cloudflare.com:3478\",\"stun:stun.cloudflare.com:53\"]},{\"urls\":[\"turn:turn.cloudflare.c"
+                          "om:3478?transport=udp\",\"turn:turn.cloudflare.com:3478?transport=tcp\",\"turns:turn.cloudflare.com:5349?transport=tcp\"],\"us"
+                          "ername\":\"u\",\"credential\":\"c\"},{\"urls\":\"stun:plain.example\"},{\"urls\":[\"http://x\",\"stun:bad host:1\",\"stun:a:99999\"]}]}")
+                                                  .value("iceServers")
+                                                  .toArray());
+        QCOMPARE(points.size(), 3);
+        QCOMPARE(points.at(0), (MeetingPoint{ "stun.cloudflare.com", 3478, false, {}, {} }));
+        QCOMPARE(points.at(1), (MeetingPoint{ "turn.cloudflare.com", 3478, true, "u", "c" }));
+        QCOMPARE(points.at(2), (MeetingPoint{ "plain.example", 3478, false, {}, {} }));
+    }
+
+    void carriesAGame()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        // stands in for the world: sends everything back, then says goodbye
+        QTcpServer world;
+        QVERIFY(world.listen(QHostAddress::LocalHost, 0));
+        connect(&world, &QTcpServer::newConnection, this, [&world] {
+            QTcpSocket* socket = world.nextPendingConnection();
+            connect(socket, &QTcpSocket::readyRead, socket, [socket] {
+                const QByteArray data = socket->readAll();
+                socket->write(data);
+                if (data.endsWith("bye"))
+                    socket->disconnectFromHost();
+            });
+        });
+
+        PeerLink* host = PeerLink::make(PeerLink::Side::Host, {});
+        PeerLink* guest = PeerLink::make(PeerLink::Side::Friend, {});
+        connect(host, &PeerLink::say, guest, &PeerLink::hear);
+        connect(guest, &PeerLink::say, host, &PeerLink::hear);
+        QSignalSpy ready(guest, &PeerLink::ready);
+        QSignalSpy hostEnded(host, &PeerLink::ended);
+        QSignalSpy notes(guest, &PeerLink::say);
+        QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(guest, &PeerLink::start, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 20000);
+        for (const auto& note : std::as_const(notes))
+            QVERIFY2(note.at(0).toString().size() <= 8192, "the service does not pass longer notes on");
+
+        // the game connects before the world is open
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, static_cast<quint16>(ready.at(0).at(0).toUInt()));
+        QVERIFY(game.waitForConnected());
+        QByteArray sent;
+        for (int i = 0; sent.size() < 3 * 1024 * 1024; i++)
+            sent += QByteArray::number(i) + ' ';
+        sent += "bye";
+        game.write(sent);
+        const quint16 port = world.serverPort();
+        QMetaObject::invokeMethod(host, [host, port] { host->worldAt(port); }, Qt::QueuedConnection);
+
+        QByteArray back;
+        connect(&game, &QTcpSocket::readyRead, this, [&] { back += game.readAll(); });
+        QTRY_COMPARE_WITH_TIMEOUT(back.size(), sent.size(), 30000);
+        QVERIFY(back == sent);
+        QTRY_COMPARE_WITH_TIMEOUT(game.state(), QAbstractSocket::UnconnectedState, 10000);
+
+        // one side hangs up, the other one notices
+        QMetaObject::invokeMethod(guest, &PeerLink::hangUp, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(hostEnded.size(), 1, 20000);
+        host->deleteLater();
+        guest->deleteLater();
+    }
+};
+
+QTEST_GUILESS_MAIN(PortalAccountTest)
+
+#include "PortalAccount_test.moc"

@@ -46,6 +46,8 @@ struct RuntimeSwitches {
     static RuntimeSwitches read(SettingsObject* settings);
 };
 
+class AgentWorld;
+
 class RuntimeLaunch : public QObject {
     Q_OBJECT
    public:
@@ -62,6 +64,8 @@ class RuntimeLaunch : public QObject {
     void setAgent(const QString& jarPath, const QString& bridgeDir);
     /** Opens the loopback port the held game connects to. */
     bool startGate(QString* error);
+    /** Lets the launcher open this game's singleplayer world for friends. Before setAgent(). Null when no port could be opened. */
+    AgentWorld* startWorld();
 
     // ---- read when the command line is built
     /** True when Portal's Java arguments replace the launcher's own GC preset. */
@@ -129,6 +133,7 @@ class RuntimeLaunch : public QObject {
     QString m_agentJar;
     QString m_bridgeDir;
 
+    AgentWorld* m_world = nullptr;
     QTcpServer* m_gateServer = nullptr;
     QTcpSocket* m_gateSocket = nullptr;
     QByteArray m_gateBuffer;

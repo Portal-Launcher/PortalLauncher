@@ -24,6 +24,7 @@
 #include "HardwareInfo.h"
 #include "archive/ArchiveReader.h"
 #include "launch/LaunchTask.h"
+#include "minecraft/AgentWorld.h"
 #include "minecraft/Library.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -36,6 +37,7 @@
 #include "minecraft/runtime/ModrinthClient.h"
 #include "minecraft/runtime/ProcessTuning.h"
 #include "net/ChecksumValidator.h"
+#include "portalaccount/Worlds.h"
 #include "settings/SettingsObject.h"
 
 #include "BuildConfig.h"
@@ -306,6 +308,10 @@ void RuntimePrepare::prepareAgent()
         if (!m_runtime->startGate(&error))
             say(QStringLiteral("Portal Runtime: could not open the local port that holds the game (%1), it starts normally.").arg(error),
                 MessageLevel::Warning);
+    }
+    if (PortalAccount::Worlds::wanted()) {
+        if (AgentWorld* world = m_runtime->startWorld())
+            PortalAccount::Worlds::get()->attach(m_parent->instance()->id(), world);
     }
     m_runtime->setAgent(jar, bridgeDir);
     say(QStringLiteral("Portal Runtime agent attached%1%2.")

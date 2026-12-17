@@ -138,7 +138,8 @@ People::Change People::apply(const QJsonObject& message)
         m_invites.prepend(invite);
         return Change::List;
     }
-    if (kind == QLatin1String("invite.done"))  // said by this launcher to itself, once an invite was answered
+    // taken back by whoever sent it, or (said by this launcher to itself) answered
+    if (kind == QLatin1String("invite.gone") || kind == QLatin1String("invite.done"))
         return dropById(m_invites, id) ? Change::List : Change::None;
     return Change::None;
 }

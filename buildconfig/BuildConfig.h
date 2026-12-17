@@ -160,6 +160,13 @@ class Config {
     QString MSA_CLIENT_ID;
 
     /**
+     * Where Portal's account service answers, like https://api.portallauncher.com/v1. Empty: this build has no accounts.
+     */
+    QString PORTAL_API_URL;
+    /** The name that service goes by in sign-ins. A signature made for another name is worth nothing to it. */
+    QString PORTAL_API_AUDIENCE;
+
+    /**
      * Client API key for CurseForge
      */
     QString FLAME_API_KEY;
