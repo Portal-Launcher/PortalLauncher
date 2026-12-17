@@ -866,6 +866,19 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Discord Rich Presence
         m_settings->registerSetting("DiscordPresenceEnabled", false);
         m_settings->registerSetting("DiscordClientId", "");
+        // "pack": what the switches below say. "minecraft": only that Minecraft is being played.
+        m_settings->registerSetting("DiscordDetail", "pack");
+        m_settings->registerSetting("DiscordShowLauncher", true);
+        m_settings->registerSetting("DiscordShowName", true);
+        m_settings->registerSetting("DiscordShowVersion", true);
+        m_settings->registerSetting("DiscordShowLoader", true);
+        m_settings->registerSetting("DiscordShowElapsed", true);
+        m_settings->registerSetting("DiscordShowPlaytime", false);
+        m_settings->registerSetting("DiscordShowIcon", true);
+        m_settings->registerSetting("DiscordShowButton", true);
+        // The two lines in the person's own words. Empty: Portal's.
+        m_settings->registerSetting("DiscordLine1", "");
+        m_settings->registerSetting("DiscordLine2", "");
 
         // Tell Modrinth friends which pack we are playing (toggle lives in the
         // Friends panel's options menu)
@@ -1215,6 +1228,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, this, [this]() {
+        // First, while the pack pictures it may ask about are still there.
+        DiscordPresence::get()->shutdown();
         // The new interface has to be torn down while Qt can still deliver
         // events. Left for the destructor, its image loading thread never
         // stops and the process hangs after the window is gone.
@@ -1395,6 +1410,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     if (!createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
+    DiscordPresence::get()->start();
     performMainStartupAction();
 }
 
@@ -1891,7 +1907,8 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         ModrinthFriends::get()->ensureConnected();
         ModrinthFriends::get()->setPlaying(instance->name());
     }
-    DiscordPresence::get()->setPlaying(instance->name());
+    // Discord hears of it once the game itself is up.
+    DiscordPresence::get()->watch(instance);
     QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
     return controller;
 }
@@ -1961,13 +1978,13 @@ void Application::subRunningInstance(const QString& stoppedId)
         return;
     }
     m_runningInstances--;
+    DiscordPresence::get()->gameOver(stoppedId);
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
         // This can run during shutdown; do not resurrect the friends
         // singleton just to say we stopped playing.
         if (ModrinthShared::isSignedIn())
             ModrinthFriends::get()->setPlaying(QString());
-        DiscordPresence::get()->setPlaying(QString());
     } else {
         // Something is still running; presence should name a pack that is
         // actually up, not the one that just closed.
@@ -1982,7 +1999,6 @@ void Application::subRunningInstance(const QString& stoppedId)
         if (!stillPlaying.isEmpty()) {
             if (ModrinthShared::isSignedIn())
                 ModrinthFriends::get()->setPlaying(stillPlaying);
-            DiscordPresence::get()->setPlaying(stillPlaying);
         }
     }
 }

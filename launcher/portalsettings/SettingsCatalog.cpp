@@ -41,6 +41,18 @@ const QList<CatalogEntry>& launcherCatalog()
         { "blockedModsFallback", "FallbackMRBlockedMods", Kind::Toggle, A },
         { "fetchGameFilesOnCreate", "DownloadGameFilesDuringInstanceCreation", Kind::Toggle, A },
 
+        // The card friends see on Discord
+        { "discordLauncher", "DiscordShowLauncher", Kind::Toggle, B },
+        { "discordName", "DiscordShowName", Kind::Toggle, B },
+        { "discordVersion", "DiscordShowVersion", Kind::Toggle, B },
+        { "discordLoader", "DiscordShowLoader", Kind::Toggle, B },
+        { "discordElapsed", "DiscordShowElapsed", Kind::Toggle, B },
+        { "discordPlayed", "DiscordShowPlaytime", Kind::Toggle, B },
+        { "discordIcon", "DiscordShowIcon", Kind::Toggle, B },
+        { "discordButton", "DiscordShowButton", Kind::Toggle, B },
+        { "discordLine1", "DiscordLine1", Kind::Text, B },
+        { "discordLine2", "DiscordLine2", Kind::Text, B },
+
         // Other folders
         { "modsDir", "CentralModsDir", Kind::Text, A },
         { "iconsDir", "IconsDir", Kind::Text, A },
@@ -152,6 +164,7 @@ const QList<CatalogEntry>& instanceCatalog()
         { "showPlayTime", "ShowGameTime", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideGameTime" },
         { "recordPlayTime", "RecordGameTime", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideGameTime" },
         { "countPlayTime", "CountGameTime", Kind::Toggle, A },
+        { "discordHidden", "HideFromDiscord", Kind::Toggle, B },
 
         { "onlineFixes", "OnlineFixes", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideLegacySettings" },
 

@@ -402,7 +402,7 @@ FocusScope {
     function probeValues() {
         const keys = ["language", "updateChannel", "doubleClickAction", "closeWhenGameStarts", "theme", "accent", "uiScale", "appliedUiScale",
                       "reduceMotion", "libraryView", "sidebarCollapsed", "memoryMb", "windowMode", "windowWidth", "windowHeight", "javaAutomatic",
-                      "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "showPlaying", "optimizeResourcePacks",
+                      "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "discordDetail", "showPlaying", "optimizeResourcePacks",
                       "updateState", "updateVersion", "updateError", "systemMemoryMb", "recommendedMinMb", "recommendedMaxMb"]
         const values = {}
         for (const key of keys)

@@ -106,6 +106,8 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     m_settings->registerOverride(globalSettings->getSetting("ShowGameTime"), gameTimeOverride);
     m_settings->registerOverride(globalSettings->getSetting("RecordGameTime"), gameTimeOverride);
     m_settings->registerSetting("CountGameTime", true);
+    // Nobody on Discord is told when this one is played.
+    m_settings->registerSetting("HideFromDiscord", false);
 
     // NOTE: Sometimees InstanceType is already registered, as it was used to identify the type of
     // a locally stored instance

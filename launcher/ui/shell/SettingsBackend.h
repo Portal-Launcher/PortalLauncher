@@ -27,6 +27,7 @@ namespace Portal {
 
 class App;
 class Library;
+class SettingsDiscord;
 class SettingsMore;
 
 // The launcher's global settings as the settings page sees them. Each property
@@ -75,6 +76,7 @@ class Settings : public QObject {
     // Sharing and privacy
     Q_PROPERTY(bool discordPresence READ discordPresence WRITE setDiscordPresence NOTIFY changed)
     Q_PROPERTY(QString discordApplicationId READ discordApplicationId WRITE setDiscordApplicationId NOTIFY changed)
+    // "pack": what the switches of the Discord card say. "minecraft": only that Minecraft is being played.
     Q_PROPERTY(QString discordDetail READ discordDetail WRITE setDiscordDetail NOTIFY changed)
     Q_PROPERTY(bool showOnline READ showOnline WRITE setShowOnline NOTIFY changed)
     Q_PROPERTY(bool showPlaying READ showPlaying WRITE setShowPlaying NOTIFY changed)
@@ -110,6 +112,8 @@ class Settings : public QObject {
     Q_PROPERTY(bool advanced READ advanced WRITE setAdvanced NOTIFY advancedChanged)
     // Every setting that is one plain value, by key. See SettingsMore.
     Q_PROPERTY(QObject* more READ more CONSTANT)
+    // The example of the Discord card and the state of the connection. See SettingsDiscord.
+    Q_PROPERTY(QObject* discord READ discord CONSTANT)
 
     // Updates. state: idle, checking, current, available, failed
     Q_PROPERTY(QString updateState READ updateState NOTIFY updateChanged)
@@ -194,8 +198,8 @@ class Settings : public QObject {
     void setDiscordPresence(bool on);
     QString discordApplicationId() const;
     void setDiscordApplicationId(const QString& id);
-    QString discordDetail() const { return QStringLiteral("pack"); }
-    void setDiscordDetail(const QString&) {}
+    QString discordDetail() const;
+    void setDiscordDetail(const QString& detail);
     bool showOnline() const { return true; }
     void setShowOnline(bool) {}
     bool showPlaying() const;
@@ -229,6 +233,7 @@ class Settings : public QObject {
     bool advanced() const;
     void setAdvanced(bool on);
     QObject* more() const;
+    QObject* discord() const;
 
     QString updateState() const { return m_updateState; }
     QString updateVersion() const { return m_updateVersion; }
@@ -345,6 +350,7 @@ class Settings : public QObject {
     App* m_app;
     Library* m_library;
     SettingsMore* m_more = nullptr;
+    SettingsDiscord* m_discord = nullptr;
     QPointer<QQmlEngine> m_engine;
     QVariantMap m_defaults;
     int m_systemMemoryMb = 0;

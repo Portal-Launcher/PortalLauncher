@@ -55,11 +55,14 @@ PackArt::Answer PackArt::fromJson(const QJsonValue& value)
         if (address.startsWith(wrapper))
             address = Discovery::remoteImageUrl(address.mid(wrapper.size()));
         out.picture = address;
+        out.iconKnown = false;
         return out;
     }
     const QJsonObject object = value.toObject();
     out.picture = text(object, "url");
     out.logo = object.value(QLatin1String("logo")).toBool();
+    out.icon = text(object, "icon");
+    out.iconKnown = object.contains(QLatin1String("icon"));
     out.size = QSize(object.value(QLatin1String("w")).toInt(), object.value(QLatin1String("h")).toInt());
     if (out.size.isEmpty())
         out.size = QSize();
@@ -86,6 +89,9 @@ QJsonValue PackArt::toJson(const Answer& answer)
     put("summary", answer.summary);
     put("page", answer.page);
     put("sw", Poster::encode(answer.swatches));
+    // Written down when it is empty as well: that there is no logo is known then.
+    if (answer.iconKnown)
+        object.insert(QLatin1String("icon"), answer.icon);
     if (answer.logo)
         object.insert(QLatin1String("logo"), true);
     if (answer.size.isValid()) {
@@ -98,7 +104,7 @@ QJsonValue PackArt::toJson(const Answer& answer)
 bool PackArt::due(const Answer& answer, qint64 now)
 {
     // A clock that went backwards must not keep an answer alive for ever.
-    return answer.at <= 0 || now - answer.at >= kFreshMs || answer.at > now + kFreshMs;
+    return answer.at <= 0 || !answer.iconKnown || now - answer.at >= kFreshMs || answer.at > now + kFreshMs;
 }
 
 PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
@@ -110,6 +116,10 @@ PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
         const QString slug = text(project, "slug");
         if (!slug.isEmpty())
             out.page = QStringLiteral("https://modrinth.com/modpack/") + slug;
+        // "icon_url" is 96 pixels wide. The one it was made from stands beside it, and Discord shows it larger than that.
+        out.icon = text(project, "raw_icon_url");
+        if (out.icon.isEmpty())
+            out.icon = text(project, "icon_url");
         for (const QJsonValue& value : project.value(QLatin1String("gallery")).toArray()) {
             const QJsonObject image = value.toObject();
             const QString url = text(image, "url");
@@ -137,13 +147,14 @@ PackArt::Answer PackArt::pick(const QJsonObject& project, bool modrinth)
             names.append(name);
     }
     out.author = names.join(QLatin1String(", "));
+    out.icon = text(project.value(QLatin1String("logo")).toObject(), "url");
     for (const QJsonValue& value : project.value(QLatin1String("screenshots")).toArray()) {
         out.picture = text(value.toObject(), "url");
         if (!out.picture.isEmpty())
             break;
     }
     if (out.picture.isEmpty()) {
-        out.picture = text(project.value(QLatin1String("logo")).toObject(), "url");
+        out.picture = out.icon;
         out.logo = !out.picture.isEmpty();
     }
     return out;

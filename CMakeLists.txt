@@ -299,6 +299,11 @@ set(Launcher_MSA_CLIENT_ID "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" CACHE STRING "
 # This key was issued specifically for Prism Launcher
 set(Launcher_CURSEFORGE_API_KEY "$2a$10$wuAJuNZuted3NORVmpgUC.m8sI.pv1tOPKZyBgLFGjxFp/br0lZCC" CACHE STRING "API key for the CurseForge platform")
 
+# Your own application from https://discord.com/developers/applications, with the pictures "portal" and "idle"
+# uploaded under Rich Presence, Art Assets. It is public, not a secret. Its name is what friends see over the status.
+# Left empty, people who want a Discord status have to fill in the ID of an application of their own.
+set(Launcher_DISCORD_APPLICATION_ID "" CACHE STRING "ID of the Discord application the Discord status appears under")
+
 set(Launcher_COMPILER_NAME ${CMAKE_CXX_COMPILER_ID})
 set(Launcher_COMPILER_VERSION ${CMAKE_CXX_COMPILER_VERSION})
 set(Launcher_COMPILER_TARGET_SYSTEM ${CMAKE_SYSTEM_NAME})

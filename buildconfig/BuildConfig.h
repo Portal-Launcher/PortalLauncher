@@ -149,6 +149,12 @@ class Config {
     QString IMGUR_CLIENT_ID;
 
     /**
+     * The Discord application a person's status appears under, from Discord's developer portal.
+     * Empty: everybody who wants a status has to fill in an ID of their own.
+     */
+    QString DISCORD_APPLICATION_ID;
+
+    /**
      * Client ID you can get from Microsoft Identity Platform when you register an application
      */
     QString MSA_CLIENT_ID;
