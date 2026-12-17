@@ -36,6 +36,7 @@ set(PORTAL_AGENT_SRC
     ${PORTAL_AGENT_PKG}/SessionCover.java
     ${PORTAL_AGENT_PKG}/Timeline.java
     ${PORTAL_AGENT_PKG}/Transformer.java
+    ${PORTAL_AGENT_PKG}/World.java
     ${PORTAL_AGENT_PKG}/bridge/Bridge.java
 )
 
@@ -105,3 +106,22 @@ add_custom_command(
 add_custom_target(portal-agent ALL DEPENDS "${PORTAL_AGENT_JAR}")
 
 install(FILES "${PORTAL_AGENT_JAR}" DESTINATION "${JARS_DEST_DIR}")
+
+# The checks that need no launcher and no game: option parsing, the class changes run through the JVM's
+# verifier, and a whole visit to a world over a local socket. test.cmd runs more, on several Java versions.
+if(BUILD_TESTING)
+    enable_testing()
+    file(GLOB_RECURSE PORTAL_AGENT_GAME_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/game/*.java")
+    file(GLOB_RECURSE PORTAL_AGENT_UNIT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/unit/*.java")
+    set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:-options -encoding UTF-8)
+    add_jar(portal_agent_test_game ${PORTAL_AGENT_GAME_SRC} OUTPUT_NAME portal-agent-test-game)
+    add_jar(portal_agent_test_unit ${PORTAL_AGENT_UNIT_SRC}
+        INCLUDE_JARS "${PORTAL_AGENT_JAR}" "${PORTAL_AGENT_ASM}"
+        OUTPUT_NAME portal-agent-test-unit)
+    add_dependencies(portal_agent_test_unit portal-agent)
+    get_target_property(PORTAL_AGENT_GAME_CLASSES portal_agent_test_game CLASSDIR)
+    add_test(NAME PortalAgent COMMAND "${Java_JAVA_EXECUTABLE}"
+        "-Dunit.game.dir=${PORTAL_AGENT_GAME_CLASSES}"
+        -cp "${PORTAL_AGENT_WORK}/portal-agent-test-unit.jar${PORTAL_AGENT_PATH_SEP}${PORTAL_AGENT_JAR}${PORTAL_AGENT_PATH_SEP}${PORTAL_AGENT_ASM}"
+        io.github.portal_launcher.agent.unit.UnitMain)
+endif()

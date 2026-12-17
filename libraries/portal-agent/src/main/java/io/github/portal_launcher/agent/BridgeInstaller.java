@@ -51,6 +51,11 @@ final class BridgeInstaller {
         io.github.portal_launcher.agent.bridge.Bridge.install(windowCreate, frame, meter);
     }
 
+    static void setWorldHooks(java.util.function.Consumer<Object> world,
+                              java.util.function.BiFunction<java.net.InetAddress, Integer, java.net.InetAddress> bind) {
+        io.github.portal_launcher.agent.bridge.Bridge.installWorld(world, bind);
+    }
+
     private static byte[] readBridgeJar() throws Exception {
         try {
             // straight from the agent jar, the URL machinery behind getResourceAsStream is slower

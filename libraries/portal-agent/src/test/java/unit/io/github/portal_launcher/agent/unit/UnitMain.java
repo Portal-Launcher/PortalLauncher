@@ -5,6 +5,7 @@ import io.github.portal_launcher.agent.FrameMeter;
 import io.github.portal_launcher.agent.Options;
 import io.github.portal_launcher.agent.Timeline;
 import io.github.portal_launcher.agent.Transformer;
+import io.github.portal_launcher.agent.World;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -47,6 +48,9 @@ public final class UnitMain {
             instrumentation("org/lwjgl/opengl/Display", version, true);
         }
         instrumentation("org/lwjgl/glfw/GLFW", Opcodes.V1_8, false);
+        worldClasses();
+        worldShapes();
+        worldTalks();
         timelineEvents();
         frameMeterText();
         frameMeterCost();
@@ -233,6 +237,10 @@ public final class UnitMain {
     }
 
     private static void options() {
+        Options world = Options.parse("world=abc,worldPort=4712");
+        check("options: world", "abc".equals(world.worldToken) && world.worldPort == 4712 && world.problems.isEmpty());
+        check("options: world without a port is ignored", Options.parse("world=abc").worldToken == null
+                && Options.parse("world=abc").problems.size() == 1 && Options.parse(null).worldToken == null);
         check("options: covers are opt-in", !Options.parse(null).covers && Options.parse("covers=on").covers
                 && !Options.parse("covers=off").covers && Options.parse("covers=bad").problems.size() == 1);
         Options defaults = Options.parse(null);
@@ -322,6 +330,111 @@ public final class UnitMain {
         String[] lines = captured.toString().trim().split("\\r?\\n");
         check("transform: failure prints exactly one warning", lines.length == 1 && lines[0].startsWith("[portal] warning: "),
                 captured.toString());
+    }
+
+    // ---- the world that friends can join ----
+
+    private static void worldClasses() throws Exception {
+        Transformer transformer = new Transformer(new Timeline(false), false, true, true);
+        String listener = "net/minecraft/server/network/ServerConnectionListener";
+        String server = "net/minecraft/client/server/IntegratedServer";
+        check("world: ordinary classes stay as they are", transformer.transform(null, "net/minecraft/server/MinecraftServer", null, null,
+                classBytes("net/minecraft/server/MinecraftServer")) == null && transformer.transform(null, "com/example/Mine", null, null, classBytes(listener)) == null);
+        check("world: nothing is touched when it is off", new Transformer(new Timeline(false), false, true).transform(null, listener, null, null, classBytes(listener)) == null);
+        byte[] changedListener = transformer.transform(null, listener, null, null, classBytes(listener));
+        byte[] changedServer = transformer.transform(null, server, null, null, classBytes(server));
+        check("world: both classes are rewritten", changedListener != null && changedServer != null);
+        if (changedListener == null || changedServer == null) return;
+        check("world: a second pass changes nothing", transformer.transform(null, server, null, null, changedServer) == null
+                && transformer.transform(null, listener, null, null, changedListener) == null);
+        check("world: one hook each", Shape.of(changedServer).hookFlags.keySet().toString().equals("[portal$world]")
+                && Shape.of(changedListener).hookFlags.keySet().toString().equals("[portal$bind]"));
+        // without a bridge the hooks stay silent and the game does what it always did
+        Loader loader = new Loader();
+        loader.define("net.minecraft.server.MinecraftServer$Mode", classBytes("net/minecraft/server/MinecraftServer$Mode"));
+        loader.define("net.minecraft.server.MinecraftServer", classBytes("net/minecraft/server/MinecraftServer"));
+        Class<?> listens = loader.define(listener.replace('/', '.'), changedListener);
+        Class<?> type = loader.define(server.replace('/', '.'), changedServer);
+        for (boolean early : new boolean[] {true, false}) {
+            Object made = type.getConstructor(boolean.class).newInstance(early);
+            Method opener = World.opener(type);
+            check("world: the way to open it is found", opener != null && opener.getName().equals("publishServer"));
+            Object done = opener.invoke(made, null, false, 4711);
+            Object at = type.getField("listener").get(made);
+            check("world: behaviour is unchanged", Boolean.TRUE.equals(done) && listens.getField("port").getInt(at) == 4711
+                    && listens.getField("address").get(at) == null);
+        }
+    }
+
+    public enum Scope { OFF, LAN }
+    public enum Mode { SURVIVAL }
+    public static class Oldest { public String shareToLAN(Mode m, boolean c) { return ""; } public String other(String a, boolean b) { return a; } }
+    public static class Usual { public boolean a(Mode m, boolean c, int p) { return true; } public boolean b(int x, boolean c, int p) { return true; } public void c(Mode m, boolean c, int p) { } }
+    public static class Scoped extends Usual { public boolean open(Scope s, Mode m, boolean c, int p) { return true; } public boolean open(Scope s, int p) { return true; } }
+    public static class Newest { public boolean open(Scope s, boolean c, int p) { return true; } public boolean open(Scope s, int p) { return true; } }
+    private static void worldShapes() {
+        check("world: 1.7.10 to 1.12.2", World.opener(Oldest.class).getName().equals("shareToLAN"));
+        check("world: up to 26.1", World.opener(Usual.class).getName().equals("a"));
+        check("world: 26.2", World.opener(Scoped.class).getParameterTypes().length == 4);
+        check("world: from 26.3", World.opener(Newest.class).getParameterTypes().length == 3);
+        check("world: nothing that fits", World.opener(String.class) == null);
+    }
+
+    public static final class FakeWorld {
+        static World bridge;
+        static Object given;
+        static java.net.InetAddress at;
+        public Mode current() { return Mode.SURVIVAL; }
+        public boolean publish(Mode mode, boolean commands, int port) {
+            given = mode;
+            at = bridge.bind(null, port);
+            return !commands;
+        }
+    }
+    /** A whole visit: the launcher connects, hears about the world, opens it and hears that it ended. */
+    private static void worldTalks() throws Exception {
+        java.net.ServerSocket launcher = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
+        launcher.setSoTimeout(5000);
+        final World world = new World("tok", launcher.getLocalPort());
+        FakeWorld.bridge = world;
+        Thread link = new Thread(world, "link");
+        link.setDaemon(true);
+        link.start();
+        java.net.Socket socket = launcher.accept();
+        socket.setSoTimeout(5000);
+        java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), "ISO-8859-1"));
+        java.io.OutputStream out = socket.getOutputStream();
+        check("world: says who it is", "hello tok".equals(in.readLine()));
+        out.write("open\n".getBytes("ISO-8859-1"));
+        check("world: there is nothing to open in the menus", "failed no-world".equals(in.readLine()));
+
+        final java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        Thread server = new Thread("Server thread") {
+            @Override public void run() { try { end.await(); } catch (InterruptedException e) { /* done */ } }
+        };
+        server.setDaemon(true);
+        world.made(new FakeWorld());
+        server.start();
+        check("world: is announced to the launcher", "world open".equals(in.readLine()));
+        Method frame = World.class.getDeclaredMethod("frame");
+        frame.setAccessible(true);
+        frame.invoke(world);
+        check("world: stays closed until the launcher asks", FakeWorld.at == null);
+        out.write("open\n".getBytes("ISO-8859-1"));
+        for (int i = 0; i < 200 && FakeWorld.at == null; i++) {
+            frame.invoke(world);
+            Thread.sleep(10);
+        }
+        String answer = in.readLine();
+        check("world: opens on this PC only, with its own game mode", answer != null && answer.matches("port [1-9][0-9]*")
+                && FakeWorld.at.isLoopbackAddress() && FakeWorld.given == Mode.SURVIVAL, String.valueOf(answer));
+        out.write("open\n".getBytes("ISO-8859-1"));
+        check("world: is opened once", String.valueOf(answer).equals(in.readLine()));
+        check("world: what a player opens themselves is left alone", world.bind(null, 25565) == null);
+        end.countDown();
+        check("world: its end is told", "world closed".equals(in.readLine()));
+        socket.close();
+        launcher.close();
     }
 
     // ---- transformer, the two target classes ----

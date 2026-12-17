@@ -25,10 +25,13 @@ public final class Options {
     public final String bridgeDir;
     /** File the frame meter writes to, null when the meter is off. */
     public final String framesFile;
+    /** Token and port of the launcher's side of {@link World}, null and 0 when worlds cannot be opened for friends. */
+    public final String worldToken;
+    public final int worldPort;
     public final List<String> problems;
 
     private Options(boolean timeline, boolean players, boolean covers, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
-                    String bridgeDir, String framesFile, List<String> problems) {
+                    String bridgeDir, String framesFile, String worldToken, int worldPort, List<String> problems) {
         this.timeline = timeline;
         this.players = players;
         this.covers = covers;
@@ -38,6 +41,8 @@ public final class Options {
         this.expireExit = expireExit;
         this.bridgeDir = bridgeDir;
         this.framesFile = framesFile;
+        this.worldToken = worldToken;
+        this.worldPort = worldPort;
         this.problems = problems;
     }
 
@@ -56,6 +61,8 @@ public final class Options {
         boolean expireExit = false;
         String bridgeDir = null;
         String framesFile = null;
+        String worldToken = null;
+        int worldPort = 0;
 
         if (argument != null) {
             for (String part : argument.split(",")) {
@@ -90,7 +97,11 @@ public final class Options {
                 } else if (key.equals("gate")) {
                     token = value;
                 } else if (key.equals("gatePort")) {
-                    port = parsePort(value, problems);
+                    port = parsePort(key, value, problems);
+                } else if (key.equals("world")) {
+                    worldToken = value;
+                } else if (key.equals("worldPort")) {
+                    worldPort = parsePort(key, value, problems);
                 } else if (key.equals("gateTimeout")) {
                     timeoutMillis = parseTimeout(value, problems);
                 } else if (key.equals("gateExpire")) {
@@ -124,7 +135,11 @@ public final class Options {
                 token = null;
             }
         }
-        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, problems);
+        if (worldToken != null && (!validToken(worldToken) || worldPort <= 0)) {
+            problems.add("world ignored: it needs a token without spaces and worldPort");
+            worldToken = null;
+        }
+        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, worldToken, worldPort, problems);
     }
 
     private static boolean validToken(String token) {
@@ -140,7 +155,7 @@ public final class Options {
         return true;
     }
 
-    private static int parsePort(String value, List<String> problems) {
+    private static int parsePort(String key, String value, List<String> problems) {
         try {
             int port = Integer.parseInt(value);
             if (port >= 1 && port <= 65535) {
@@ -149,7 +164,7 @@ public final class Options {
         } catch (NumberFormatException e) {
             // reported below
         }
-        problems.add("gatePort must be 1 to 65535, got '" + value + "'");
+        problems.add(key + " must be 1 to 65535, got '" + value + "'");
         return 0;
     }
 

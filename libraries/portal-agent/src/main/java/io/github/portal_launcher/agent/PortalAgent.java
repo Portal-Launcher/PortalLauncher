@@ -28,7 +28,8 @@ public final class PortalAgent {
         }
         boolean gateOn = options.gateEnabled();
         boolean framesOn = options.framesFile != null;
-        if (!gateOn && !options.timeline && !framesOn && !options.players && !options.covers) return;
+        boolean worldOn = options.worldToken != null;
+        if (!gateOn && !options.timeline && !framesOn && !options.players && !options.covers && !worldOn) return;
         if (BridgeInstaller.alreadyInstalled()) {
             Console.warn("another Portal agent is already running in this JVM, this copy stays inactive");
             return;
@@ -48,6 +49,10 @@ public final class PortalAgent {
         final Gate gate = gateOn
                 ? new Gate(timeline, options.gateToken, options.gatePort, options.gateTimeoutMillis, options.expireExit)
                 : null;
+        final World world = worldOn ? new World(options.worldToken, options.worldPort) : null;
+        if (world != null) {
+            BridgeInstaller.setWorldHooks(world::made, world::bind);
+        }
         BridgeInstaller.setHooks(new Runnable() {
             @Override
             public void run() {
@@ -68,17 +73,22 @@ public final class PortalAgent {
                 if (meter != null) meter.run();
                 if (options.players) players.run();
                 if (cover != null) cover.run();
+                if (world != null) world.frame();
             }
         });
 
         // Not retransform-capable: the agent never asks for retransformation. The class name watching
         // is part of the timeline only; player detection and the meter use the frame hook.
-        instrumentation.addTransformer(new Transformer(timeline, options.timeline, options.timeline || meter != null || options.players || options.covers), false);
+        instrumentation.addTransformer(new Transformer(timeline, options.timeline,
+                options.timeline || meter != null || options.players || options.covers || worldOn, worldOn), false);
         if (gate != null) {
             gate.start();
         }
         if (meter != null) {
             meter.start();
+        }
+        if (world != null) {
+            world.start();
         }
     }
 }
