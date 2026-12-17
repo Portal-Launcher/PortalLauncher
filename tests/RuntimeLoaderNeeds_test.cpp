@@ -222,19 +222,19 @@ class LoaderNeedsTest : public QObject {
 
     void forgeAndNeoForgeReadTheirOwnFiles()
     {
-        const QByteArray neo = R"toml(
-loaderVersion = "[1,)"
-[[mods]]
-modId = "ferritecore"
-[[dependencies.ferritecore]]
-modId = "neoforge"
-type = "required"
-versionRange = "[21.1.218,)"
-[[dependencies.ferritecore]]
-modId = "minecraft"
-type = "incompatible"
-versionRange = "[1.21.1]"
-)toml";
+        // ordinary strings: Qt's moc does not know raw ones, and a range like [1,) unbalances its brackets
+        const QByteArray neo = 
+            "loaderVersion = \"[1,)\"\n"
+            "[[mods]]\n"
+            "modId = \"ferritecore\"\n"
+            "[[dependencies.ferritecore]]\n"
+            "modId = \"neoforge\"\n"
+            "type = \"required\"\n"
+            "versionRange = \"[21.1.218,)\"\n"
+            "[[dependencies.ferritecore]]\n"
+            "modId = \"minecraft\"\n"
+            "type = \"incompatible\"\n"
+            "versionRange = \"[1.21.1]\"\n";
         LoaderNeeds needs = needsFrom("META-INF/neoforge.mods.toml", neo);
         const auto unmet = unmetNeed(needs, facts(Loader::NeoForge, "21.1.172", "1.21.1"));
         QVERIFY(unmet.has_value());
@@ -242,16 +242,15 @@ versionRange = "[1.21.1]"
         QCOMPARE(unmet->wanted, QStringLiteral("21.1.218 or newer"));
         QVERIFY(!unmetNeed(needs, facts(Loader::NeoForge, "21.1.218", "1.21.1")));
 
-        needs.add(QStringLiteral("META-INF/mods.toml"), R"toml(
-[[dependencies.ferritecore]]
-modId = "forge"
-mandatory = true
-versionRange = "[47.4,)"
-[[dependencies.ferritecore]]
-modId = "minecraft"
-mandatory = false
-versionRange = "[1.16,1.17)"
-)toml");
+        needs.add(QStringLiteral("META-INF/mods.toml"), 
+            "[[dependencies.ferritecore]]\n"
+            "modId = \"forge\"\n"
+            "mandatory = true\n"
+            "versionRange = \"[47.4,)\"\n"
+            "[[dependencies.ferritecore]]\n"
+            "modId = \"minecraft\"\n"
+            "mandatory = false\n"
+            "versionRange = \"[1.16,1.17)\"\n");
         const auto forge = unmetNeed(needs, facts(Loader::Forge, "47.3.0", "1.20.1"));
         QVERIFY(forge.has_value());
         QCOMPARE(forge->what, QStringLiteral("Forge"));
