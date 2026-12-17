@@ -22,6 +22,10 @@ class LogModel : public QAbstractListModel {
 
     int getMaxLines();
     void setMaxLines(int maxLines);
+    /// Lines say little about memory, as one can be any length: this bounds all of them together.
+    void setMaxChars(qsizetype maxChars);
+    /// How many of the oldest lines have made room for newer ones since the log began.
+    qint64 droppedLines() const { return m_dropped; }
     void setStopOnOverflow(bool stop);
     void setOverflowMessage(const QString& overflowMessage);
     bool isOverFlow();
@@ -41,6 +45,8 @@ class LogModel : public QAbstractListModel {
         QString line;
     };
 
+    void dropFirst();
+
    private: /* data */
     QList<entry> m_content;
     int m_maxLines = 1000;
@@ -48,6 +54,10 @@ class LogModel : public QAbstractListModel {
     int m_firstLine = 0;
     // number of lines occupied in the circular buffer
     int m_numLines = 0;
+    qsizetype m_maxChars = 24 * 1024 * 1024;
+    qsizetype m_chars = 0;
+    qint64 m_dropped = 0;
+    bool m_full = false;
     bool m_stopOnOverflow = false;
     QString m_overflowMessage = "OVERFLOW";
     bool m_suspended = false;

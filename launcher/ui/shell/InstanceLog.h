@@ -13,6 +13,7 @@ class LogModel;
 namespace Portal {
 class LogUpload;
 }
+class ThreadDump;
 
 namespace Portal {
 
@@ -38,17 +39,17 @@ class LogLines : public QAbstractListModel {
     void trimFront(int n);
 
     QString textAt(int i) const { return m_text.at(i); }
-    const QString& lowerAt(int i) const { return m_lower.at(i); }
     int levelAt(int i) const { return m_level.at(i); }
-    QString joined() const { return m_text.join(QLatin1Char('\n')); }
+    const QStringList& all() const { return m_text; }
+    qsizetype chars() const { return m_chars; }
 
    signals:
     void countChanged();
 
    private:
     QStringList m_text;
-    QStringList m_lower;
     QList<int> m_level;
+    qsizetype m_chars = 0;
 };
 
 // The game's console: the run in progress, or the last one left on disk.
@@ -61,6 +62,10 @@ class InstanceLog : public QObject {
     Q_PROPERTY(bool live READ live NOTIFY liveChanged)
     Q_PROPERTY(int crashLine READ crashLine NOTIFY crashLineChanged)
     Q_PROPERTY(int maxLines READ maxLines CONSTANT)
+    // Older lines that made room, or were not read: how many, or -1 for more than were counted.
+    Q_PROPERTY(double droppedLines READ droppedLines NOTIFY droppedLinesChanged)
+    // True while the game is being asked what its threads are doing.
+    Q_PROPERTY(bool dumping READ dumping NOTIFY dumpingChanged)
     Q_PROPERTY(bool uploading READ uploading NOTIFY uploadChanged)
     // The link the last upload of this log made, the service uploads go to, and whether the person has
     // already said yes to sending logs there (the page asks once per service).
@@ -83,7 +88,9 @@ class InstanceLog : public QObject {
     int errorCount() const { return m_errors; }
     bool live() const;
     int crashLine() const { return m_crashLine; }
-    int maxLines() const { return 20000; }
+    int maxLines() const;
+    double droppedLines() const { return static_cast<double>(m_dropped); }
+    bool dumping() const { return m_dumping; }
     bool uploading() const;
     QString uploadLink() const { return m_uploadLink; }
     QString uploadHost() const;
@@ -99,10 +106,15 @@ class InstanceLog : public QObject {
     Q_INVOKABLE void clear();
     Q_INVOKABLE QVariantList find(const QString& query) const;
     Q_INVOKABLE QVariantList atLevel(int level) const;
+    // The first line at a level or above, or -1.
+    Q_INVOKABLE int firstAt(int level) const;
     Q_INVOKABLE void copyAll();
     Q_INVOKABLE void copyLine(int index);
+    Q_INVOKABLE void copyLines(int from, int to);
+    // Asks the running game for the state of its threads and writes it into the log.
+    Q_INVOKABLE void dumpThreads();
     Q_INVOKABLE void openFolder();
-    // Sends the log on screen, with what names the person taken out. gree records the yes to the question.
+    // Sends the log on screen, with what names the person taken out. agree records the yes to the question.
     Q_INVOKABLE void upload(bool agree = false);
     Q_INVOKABLE void copyLink();
 
@@ -118,6 +130,10 @@ class InstanceLog : public QObject {
     void liveChanged();
     void crashLineChanged();
     void trimmed(int removed);
+    void droppedLinesChanged();
+    void dumpingChanged();
+    // A thread dump is in the log, on these lines.
+    void dumped(int first, int last);
     void activeChanged();
     void logsChanged();
     void selectedLogChanged();
@@ -127,8 +143,13 @@ class InstanceLog : public QObject {
     void start();
     void loadFromDisk();
     void follow(LaunchTask* task);
+    void take(const QStringList& lines, const QList<int>& floors);
     void push(const QStringList& lines, const QList<int>& levels);
     void flushPending();
+    void setDropped(qint64 lines);
+    // What the console holds as one text, with a note in front when older lines are missing.
+    QString whole() const;
+    void writeDump(const QStringList& lines);
     void recompute();
 
     QPointer<InstanceItem> m_item;
@@ -143,9 +164,19 @@ class InstanceLog : public QObject {
     QString m_selectedLog;
     QPointer<LogModel> m_source;
     QList<QMetaObject::Connection> m_links;
+    // Lines that wait to be hidden, cut and given a level; that happens on a worker, one batch at a time.
     QStringList m_pendingText;
     QList<int> m_pendingLevel;
+    qsizetype m_pendingChars = 0;
+    bool m_preparing = false;
     QTimer m_flush;
+    qint64 m_dropped = 0;
+    ThreadDump* m_dump = nullptr;
+    QPointer<LaunchTask> m_dumpTask;
+    bool m_dumping = false;
+    // How the dump under way begins in the log and how many lines it has, until it arrives there.
+    QString m_dumpMark;
+    int m_dumpLines = 0;
     LogUpload* m_upload = nullptr;
     QString m_uploadLink;
     QString m_uploadError;

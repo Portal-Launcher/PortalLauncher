@@ -1,5 +1,10 @@
 #include "LogModel.h"
 
+namespace {
+// A single line longer than this is somebody's data written out, not something to read.
+constexpr qsizetype s_longestLine = 32 * 1024;
+}  // namespace
+
 LogModel::LogModel(QObject* parent) : QAbstractListModel(parent)
 {
     m_content.resize(m_maxLines);
@@ -32,29 +37,50 @@ QVariant LogModel::data(const QModelIndex& index, int role) const
 
 void LogModel::append(MessageLevel level, QString line)
 {
-    if (m_suspended) {
+    if (m_suspended || m_full) {
         return;
     }
-    int lineNum = (m_firstLine + m_numLines) % m_maxLines;
+    if (line.size() > s_longestLine) {
+        const auto more = line.size() - s_longestLine;
+        line = line.left(s_longestLine) + tr(" [%1 more characters]").arg(more);
+    }
     // overflow
-    if (m_numLines == m_maxLines) {
-        if (m_stopOnOverflow) {
+    if (m_stopOnOverflow) {
+        if (m_numLines == m_maxLines) {
             // nothing more to do, the buffer is full
             return;
         }
-        beginRemoveRows(QModelIndex(), 0, 0);
-        m_firstLine = (m_firstLine + 1) % m_maxLines;
-        m_numLines--;
-        endRemoveRows();
-    } else if (m_numLines == m_maxLines - 1 && m_stopOnOverflow) {
-        level = MessageLevel::Fatal;
-        line = m_overflowMessage;
+        if (m_numLines == m_maxLines - 1) {
+            level = MessageLevel::Fatal;
+            line = m_overflowMessage;
+        } else if (m_chars + line.size() > m_maxChars) {
+            level = MessageLevel::Fatal;
+            line = tr("Stopped watching the game log because it got too large to keep. The game is still writing to its log files.");
+            m_full = true;
+        }
+    } else {
+        while (m_numLines == m_maxLines || (m_numLines > 0 && m_chars + line.size() > m_maxChars)) {
+            dropFirst();
+        }
     }
+    const int lineNum = (m_firstLine + m_numLines) % m_maxLines;
     beginInsertRows(QModelIndex(), m_numLines, m_numLines);
     m_numLines++;
+    m_chars += line.size();
     m_content[lineNum].level = level;
     m_content[lineNum].line = line;
     endInsertRows();
+}
+
+void LogModel::dropFirst()
+{
+    beginRemoveRows(QModelIndex(), 0, 0);
+    m_chars -= m_content[m_firstLine].line.size();
+    m_content[m_firstLine].line = QString();
+    m_firstLine = (m_firstLine + 1) % m_maxLines;
+    m_numLines--;
+    m_dropped++;
+    endRemoveRows();
 }
 
 void LogModel::suspend(bool suspend)
@@ -72,6 +98,11 @@ void LogModel::clear()
     beginResetModel();
     m_firstLine = 0;
     m_numLines = 0;
+    m_chars = 0;
+    m_dropped = 0;
+    m_full = false;
+    // The lines themselves go too, not only their count.
+    m_content.fill({});
     endResetModel();
 }
 
@@ -123,6 +154,11 @@ void LogModel::setMaxLines(int maxLines)
     m_maxLines = maxLines;
 }
 
+void LogModel::setMaxChars(qsizetype maxChars)
+{
+    m_maxChars = maxChars;
+}
+
 int LogModel::getMaxLines()
 {
     return m_maxLines;
@@ -164,7 +200,7 @@ bool LogModel::colorLines() const
 
 bool LogModel::isOverFlow()
 {
-    return m_numLines >= m_maxLines && m_stopOnOverflow;
+    return (m_numLines >= m_maxLines || m_full) && m_stopOnOverflow;
 }
 
 MessageLevel LogModel::previousLevel()

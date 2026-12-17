@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "InstanceLogText.h"
+
+#include <QCoreApplication>
+#include <QFile>
+
+#include "GZip.h"
+#include "InstanceLog.h"
+
+namespace Portal::LogText {
+
+namespace {
+
+// Only the end of a very long log is worth reading.
+constexpr qint64 kWindow = 6 * 1024 * 1024;
+// Past this the lines in front are not counted: that alone would take seconds.
+constexpr qint64 kCountable = 512LL * 1024 * 1024;
+
+}  // namespace
+
+QStringList hidden(const QStringList& lines, const LogScrub::Known& known)
+{
+    if (lines.isEmpty())
+        return lines;
+    // All of them at once is many times quicker than one by one. A console line can itself hold line
+    // breaks, so they are kept apart by something a log does not contain.
+    static const QString between = QStringLiteral("\n\x1e");
+    const QStringList out = LogScrub::hide(lines.join(between), known).split(between);
+    if (out.size() == lines.size())
+        return out;
+    // Something hidden reached over the end of its line ("Authorization:" with the value on the next one).
+    QStringList single;
+    single.reserve(lines.size());
+    for (const QString& line : lines)
+        single.append(LogScrub::hide(line, known));
+    return single;
+}
+
+QString shortened(const QString& line)
+{
+    if (line.size() <= kMaxLine)
+        return line;
+    return line.left(kMaxLine) + QCoreApplication::translate("Portal::InstanceLog", " [%1 more characters]").arg(line.size() - kMaxLine);
+}
+
+Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, const LogScrub::Known& known)
+{
+    Chunk out;
+    out.text = hidden(lines, known);
+    out.levels.reserve(out.text.size());
+    out.last = previous;
+    for (int i = 0; i < out.text.size(); i++) {
+        QString& line = out.text[i];
+        line = shortened(line);
+        out.last = std::max(InstanceLog::levelOf(line, out.last), i < floors.size() ? floors.at(i) : 0);
+        out.levels.append(out.last);
+    }
+    return out;
+}
+
+Chunk readTail(const QString& path, const LogScrub::Known& known)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    bool cut = false;
+    qint64 skipped = 0;
+    QByteArray bytes;
+    if (path.endsWith(QLatin1String(".gz"))) {
+        const QString error = GZip::readGzFileByBlocks(&file, [&bytes, &cut, &skipped](const QByteArray& block) {
+            bytes.append(block);
+            // Let go in large steps, or every block would move the whole window.
+            if (bytes.size() > 2 * kWindow) {
+                const auto away = bytes.size() - kWindow;
+                skipped += QByteArrayView(bytes).first(away).count('\n');
+                bytes = bytes.right(kWindow);
+                cut = true;
+            }
+            return true;
+        });
+        if (!error.isEmpty())
+            return {};
+    } else {
+        cut = file.size() > kWindow;
+        if (cut) {
+            const qint64 away = file.size() - kWindow;
+            if (away <= kCountable) {
+                for (qint64 left = away; left > 0;) {
+                    const QByteArray block = file.read(std::min<qint64>(left, 1024 * 1024));
+                    if (block.isEmpty())
+                        break;
+                    skipped += block.count('\n');
+                    left -= block.size();
+                }
+            } else {
+                skipped = -1;
+            }
+            file.seek(away);
+        }
+        bytes = file.readAll();
+    }
+    QStringList lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
+    bytes.clear();
+    const auto away = [&skipped](qint64 n) {
+        if (skipped >= 0)
+            skipped += n;
+    };
+    // The window opened in the middle of a line.
+    if (cut && !lines.isEmpty()) {
+        lines.removeFirst();
+        away(1);
+    }
+    for (QString& line : lines) {
+        if (line.endsWith(QLatin1Char('\r')))
+            line.chop(1);
+    }
+    while (!lines.isEmpty() && lines.last().isEmpty())
+        lines.removeLast();
+    if (lines.size() > kMaxLines) {
+        const auto over = lines.size() - kMaxLines;
+        lines = lines.mid(over);
+        away(over);
+    }
+    Chunk out = prepare(lines, {}, 0, known);
+    out.skipped = skipped;
+    out.crash = InstanceLog::crashStart(out.levels, out.text);
+    return out;
+}
+
+int toDrop(const QStringList& lines, qsizetype chars, int maxLines, qsizetype maxChars)
+{
+    int drop = 0;
+    if (lines.size() > maxLines)
+        drop = static_cast<int>(lines.size()) - maxLines + maxLines / 10;
+    if (chars > maxChars) {
+        qsizetype left = chars;
+        for (int i = 0; i < drop; i++)
+            left -= lines.at(i).size();
+        while (drop < lines.size() - 1 && left > maxChars - maxChars / 10)
+            left -= lines.at(drop++).size();
+    }
+    return drop;
+}
+
+}  // namespace Portal::LogText

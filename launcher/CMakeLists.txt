@@ -481,6 +481,8 @@ set(JAVA_SOURCES
     java/JavaInstallList.cpp
     java/JavaUtils.h
     java/JavaUtils.cpp
+    java/ThreadDump.h
+    java/ThreadDump.cpp
     java/JavaVersion.h
     java/JavaVersion.cpp
 
@@ -1713,6 +1715,8 @@ set(LAUNCHER_SOURCES
     crashfix/RunStage.h
     ui/shell/InstanceHunt.cpp
     ui/shell/InstanceHunt.h
+    ui/shell/InstanceLogText.cpp
+    ui/shell/InstanceLogText.h
     ui/shell/InstanceLogUpload.cpp
     ui/shell/InstanceLogUpload.h
 )

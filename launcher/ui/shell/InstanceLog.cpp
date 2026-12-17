@@ -2,72 +2,33 @@
 #include "InstanceLog.h"
 
 #include <QClipboard>
-#include <QFile>
 #include <QDir>
-#include "GZip.h"
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QRegularExpression>
+#include <QTime>
 #include <QtConcurrentRun>
+#include <utility>
 
+#include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "InstanceLogText.h"
 #include "InstanceLogUpload.h"
 #include "ShellLibrary.h"
 #include "ShellStore.h"
 #include "ShellNotice.h"
 #include "launch/LaunchTask.h"
+#include "java/JavaInstall.h"
+#include "java/JavaInstallList.h"
+#include "java/JavaUtils.h"
+#include "java/ThreadDump.h"
 #include "launch/LogModel.h"
+#include "minecraft/MinecraftInstance.h"
 
 namespace Portal {
-
-namespace {
-
-constexpr int kMaxLines = 20000;
-
-// Only the end of a very long log is worth reading.
-QStringList readTail(const QString& path)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    constexpr qint64 window = 6 * 1024 * 1024;
-    bool cut = false;
-    QByteArray bytes;
-    if (path.endsWith(QLatin1String(".gz"))) {
-        const QString error = GZip::readGzFileByBlocks(&file, [&bytes, &cut](const QByteArray& block) {
-            bytes.append(block);
-            if (bytes.size() > window) {
-                bytes = bytes.right(window);
-                cut = true;
-            }
-            return true;
-        });
-        if (!error.isEmpty())
-            return {};
-    } else {
-        cut = file.size() > window;
-        if (cut)
-            file.seek(file.size() - window);
-        bytes = file.readAll();
-    }
-    QStringList lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
-    if (cut && !lines.isEmpty())
-        lines.removeFirst();
-    for (QString& line : lines) {
-        if (line.endsWith(QLatin1Char('\r')))
-            line.chop(1);
-    }
-    while (!lines.isEmpty() && lines.last().isEmpty())
-        lines.removeLast();
-    if (lines.size() > kMaxLines)
-        lines = lines.mid(lines.size() - kMaxLines);
-    return lines;
-}
-
-}  // namespace
 
 QVariant LogLines::data(const QModelIndex& index, int role) const
 {
@@ -94,7 +55,7 @@ void LogLines::append(const QStringList& lines, const QList<int>& levels)
     m_text.append(lines);
     m_level.append(levels);
     for (const QString& line : lines)
-        m_lower.append(line.toLower());
+        m_chars += line.size();
     endInsertRows();
     emit countChanged();
 }
@@ -103,8 +64,8 @@ void LogLines::clear()
 {
     beginResetModel();
     m_text.clear();
-    m_lower.clear();
     m_level.clear();
+    m_chars = 0;
     endResetModel();
     emit countChanged();
 }
@@ -115,9 +76,10 @@ void LogLines::trimFront(int n)
     if (n <= 0)
         return;
     beginRemoveRows({}, 0, n - 1);
-    m_text = m_text.mid(n);
-    m_lower = m_lower.mid(n);
-    m_level = m_level.mid(n);
+    for (int i = 0; i < n; i++)
+        m_chars -= m_text.at(i).size();
+    m_text.remove(0, n);
+    m_level.remove(0, n);
     endRemoveRows();
     emit countChanged();
 }
@@ -308,63 +270,77 @@ void InstanceLog::follow(LaunchTask* task)
     if (!model)
         return;
     m_source = model.get();
-    // Lines the task already wrote.
-    QStringList lines;
-    QList<int> levels;
-    auto read = [this, &lines, &levels](int first, int last) {
+    const auto read = [this](int first, int last) {
+        QStringList lines;
+        QList<int> floors;
+        lines.reserve(last - first + 1);
+        floors.reserve(last - first + 1);
         for (int i = first; i <= last; i++) {
             const QModelIndex index = m_source->index(i);
-            const QString text = m_source->data(index, Qt::DisplayRole).toString();
             const int level = m_source->data(index, LogModel::LevelRole).toInt();
-            int mine = levelOf(text, m_previous);
-            if (level >= 9)
-                mine = 2;
-            else if (level == 8)
-                mine = std::max(mine, 1);
-            m_previous = mine;
-            lines.append(text);
-            levels.append(mine);
+            lines.append(m_source->data(index, Qt::DisplayRole).toString());
+            floors.append(level >= 9 ? 2 : level == 8 ? 1 : 0);
         }
+        take(lines, floors);
     };
-    if (m_source->rowCount() > 0) {
-        read(0, m_source->rowCount() - 1);
-        push(lines, levels);
-        lines.clear();
-        levels.clear();
+    // Lines the task already wrote, as far back as the console goes.
+    const int rows = m_source->rowCount();
+    const int from = std::max(0, rows - LogText::kMaxLines);
+    setDropped(m_source->droppedLines() + from);
+    if (rows > 0) {
+        read(from, rows - 1);
+        flushPending();
     }
-    m_links << connect(m_source, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex&, int first, int last) {
-        QStringList more;
-        QList<int> moreLevels;
-        for (int i = first; i <= last; i++) {
-            const QModelIndex index = m_source->index(i);
-            const QString text = m_source->data(index, Qt::DisplayRole).toString();
-            const int level = m_source->data(index, LogModel::LevelRole).toInt();
-            int mine = levelOf(text, m_previous);
-            if (level >= 9)
-                mine = 2;
-            else if (level == 8)
-                mine = std::max(mine, 1);
-            m_previous = mine;
-            more.append(text);
-            moreLevels.append(mine);
-        }
-        m_pendingText.append(more);
-        m_pendingLevel.append(moreLevels);
-        if (!m_flush.isActive())
-            m_flush.start();
-    });
+    m_links << connect(m_source, &QAbstractItemModel::rowsInserted, this,
+                       [read](const QModelIndex&, int first, int last) { read(first, last); });
     m_links << connect(m_source, &QAbstractItemModel::modelReset, this, [this] { clear(); });
+}
+
+void InstanceLog::take(const QStringList& lines, const QList<int>& floors)
+{
+    m_pendingText.append(lines);
+    m_pendingLevel.append(floors);
+    for (const QString& line : lines)
+        m_pendingChars += line.size();
+    // What piles up while a batch is prepared would be trimmed again as soon as it is shown.
+    if (const int drop = LogText::toDrop(m_pendingText, m_pendingChars); drop > 0) {
+        for (int i = 0; i < drop; i++)
+            m_pendingChars -= m_pendingText.at(i).size();
+        m_pendingText.remove(0, drop);
+        m_pendingLevel.remove(0, drop);
+        setDropped(m_dropped < 0 ? -1 : m_dropped + drop);
+    }
+    if (!m_flush.isActive())
+        m_flush.start();
 }
 
 void InstanceLog::flushPending()
 {
-    if (m_pendingText.isEmpty())
+    if (m_pendingText.isEmpty() || m_preparing)
         return;
-    const QStringList text = m_pendingText;
-    const QList<int> levels = m_pendingLevel;
-    m_pendingText.clear();
-    m_pendingLevel.clear();
-    push(text, levels);
+    const QStringList text = std::exchange(m_pendingText, {});
+    const QList<int> floors = std::exchange(m_pendingLevel, {});
+    m_pendingChars = 0;
+    m_preparing = true;
+    const int generation = m_generation;
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, text, floors, generation, previous = m_previous, known = LogUpload::known()] {
+        const LogText::Chunk chunk = LogText::prepare(text, floors, previous, known);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, chunk, generation] {
+                if (!self)
+                    return;
+                self->m_preparing = false;
+                if (generation == self->m_generation) {
+                    self->m_previous = chunk.last;
+                    self->push(chunk.text, chunk.levels);
+                }
+                if (!self->m_pendingText.isEmpty() && !self->m_flush.isActive())
+                    self->m_flush.start();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
@@ -377,13 +353,38 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
             m_errors++;
     }
     emit countsChanged();
-    if (m_lines->count() > kMaxLines) {
-        const int cut = m_lines->count() - kMaxLines + 2000;
+    if (const int cut = LogText::toDrop(m_lines->all(), m_lines->chars()); cut > 0) {
+        // The numbers of the lines that stay must be right by the time the list draws them.
+        setDropped(m_dropped < 0 ? -1 : m_dropped + cut);
         m_lines->trimFront(cut);
-        m_crashLine = m_crashLine >= cut ? m_crashLine - cut : -1;
+        if (m_crashLine >= 0) {
+            m_crashLine = m_crashLine >= cut ? m_crashLine - cut : -1;
+            emit crashLineChanged();
+        }
         emit trimmed(cut);
         recompute();
     }
+    if (!m_dumpMark.isEmpty()) {
+        const int at = static_cast<int>(m_lines->all().lastIndexOf(m_dumpMark));
+        if (at >= 0) {
+            const int last = std::min(at + m_dumpLines, m_lines->count()) - 1;
+            m_dumpMark.clear();
+            emit dumped(at, last);
+        }
+    }
+}
+
+void InstanceLog::setDropped(qint64 lines)
+{
+    if (lines == m_dropped)
+        return;
+    m_dropped = lines;
+    emit droppedLinesChanged();
+}
+
+int InstanceLog::maxLines() const
+{
+    return LogText::kMaxLines;
 }
 
 void InstanceLog::recompute()
@@ -409,28 +410,18 @@ void InstanceLog::loadFromDisk()
     const QString relative = m_selectedLog.isEmpty() ? QStringLiteral("logs/latest.log") : m_selectedLog;
     const QString path = FS::PathCombine(m_item->instance()->gameRoot(), relative);
     QPointer<InstanceLog> self(this);
-    (void)QtConcurrent::run([self, path, generation] {
-        const QStringList lines = readTail(path);
-        QList<int> levels;
-        levels.reserve(lines.size());
-        int previous = 0;
-        for (const QString& line : lines) {
-            previous = levelOf(line, previous);
-            levels.append(previous);
-        }
-        const int crash = crashStart(levels, lines);
+    (void)QtConcurrent::run([self, path, generation, known = LogUpload::known()] {
+        const LogText::Chunk chunk = LogText::readTail(path, known);
         QMetaObject::invokeMethod(
             qApp,
-            [self, lines, levels, crash, generation] {
+            [self, chunk, generation] {
                 if (!self || generation != self->m_generation)
                     return;
-                self->m_lines->append(lines, levels);
-                self->recompute();
-                self->m_previous = levels.isEmpty() ? 0 : levels.last();
-                if (crash != self->m_crashLine) {
-                    self->m_crashLine = crash;
-                    emit self->crashLineChanged();
-                }
+                self->setDropped(chunk.skipped);
+                self->m_crashLine = chunk.crash;
+                self->m_previous = chunk.last;
+                self->push(chunk.text, chunk.levels);
+                emit self->crashLineChanged();
             },
             Qt::QueuedConnection);
     });
@@ -441,6 +432,8 @@ void InstanceLog::clear()
     m_lines->clear();
     m_pendingText.clear();
     m_pendingLevel.clear();
+    m_pendingChars = 0;
+    setDropped(0);
     m_previous = 0;
     m_warnings = 0;
     m_errors = 0;
@@ -454,11 +447,10 @@ void InstanceLog::clear()
 QVariantList InstanceLog::find(const QString& query) const
 {
     QVariantList out;
-    const QString q = query.toLower();
-    if (q.isEmpty())
+    if (query.isEmpty())
         return out;
     for (int i = 0; i < m_lines->count(); i++) {
-        if (m_lines->lowerAt(i).contains(q))
+        if (m_lines->textAt(i).contains(query, Qt::CaseInsensitive))
             out.append(i);
     }
     return out;
@@ -474,9 +466,28 @@ QVariantList InstanceLog::atLevel(int level) const
     return out;
 }
 
+int InstanceLog::firstAt(int level) const
+{
+    for (int i = 0; i < m_lines->count(); i++) {
+        if (m_lines->levelAt(i) >= level)
+            return i;
+    }
+    return -1;
+}
+
+QString InstanceLog::whole() const
+{
+    const QString text = m_lines->all().join(QLatin1Char('\n'));
+    if (m_dropped == 0)
+        return text;
+    const QString note = m_dropped < 0 ? tr("[Older lines are not included here]")
+                                       : tr("[%1 older lines are not included here]").arg(m_dropped);
+    return note + QLatin1Char('\n') + text;
+}
+
 void InstanceLog::copyAll()
 {
-    QGuiApplication::clipboard()->setText(m_lines->joined());
+    QGuiApplication::clipboard()->setText(whole());
     say(QStringLiteral("success"), tr("Log copied"), tr("%1 lines are on your clipboard.").arg(m_lines->count()));
 }
 
@@ -519,7 +530,7 @@ void InstanceLog::upload(bool agree)
         });
     }
     m_uploadError.clear();
-    m_upload->start(m_lines->joined(), m_item->instanceId());
+    m_upload->start(whole(), m_item->instanceId());
     emit uploadChanged();
 }
 
@@ -537,6 +548,83 @@ void InstanceLog::copyLine(int index)
         return;
     QGuiApplication::clipboard()->setText(m_lines->textAt(index));
     say(QStringLiteral("success"), tr("Line copied"));
+}
+
+void InstanceLog::copyLines(int from, int to)
+{
+    const int first = std::max(0, std::min(from, to));
+    const int last = std::min(m_lines->count() - 1, std::max(from, to));
+    if (first > last)
+        return;
+    QGuiApplication::clipboard()->setText(m_lines->all().mid(first, last - first + 1).join(QLatin1Char('\n')));
+    say(QStringLiteral("success"), first == last ? tr("Line copied") : tr("%1 lines copied").arg(last - first + 1));
+}
+
+void InstanceLog::dumpThreads()
+{
+    if (m_dumping || !live() || !m_item->instance())
+        return;
+    LaunchTask* task = m_item->instance()->getLaunchTask();
+    if (!task || task->pid() <= 0) {
+        say(QStringLiteral("error"), tr("No thread dump"), tr("The game has not started yet."));
+        return;
+    }
+    if (!m_dump) {
+        m_dump = new ThreadDump(this);
+        const auto over = [this] {
+            m_dumping = false;
+            emit dumpingChanged();
+        };
+        connect(m_dump, &ThreadDump::finished, this, [this, over](const QStringList& lines) {
+            over();
+            writeDump(lines);
+        });
+        connect(m_dump, &ThreadDump::askedGame, this, [over] {
+            over();
+            say(QStringLiteral("success"), tr("Thread dump requested"), tr("The game writes it into this log."));
+        });
+        connect(m_dump, &ThreadDump::failed, this, [over](bool found) {
+            over();
+            say(QStringLiteral("error"), tr("No thread dump"),
+                found ? tr("The game did not answer. It may have closed, or be too stuck to reply.")
+                      : tr("This needs a full Java (a JDK), and none was found on this PC. The smaller Java most games use has no tool for it."));
+        });
+    }
+    ThreadDump::Game game;
+    game.pid = task->pid();
+    game.java = FS::ResolveExecutable(m_item->instance()->settings()->get("JavaPath").toString());
+    game.direct = m_item->instance()->getWrapperCommand().trimmed().isEmpty() &&
+                  !m_item->instance()->settings()->get("JvmArgs").toString().contains(QLatin1String("-Xrs"));
+    if (JavaInstallList* known = APPLICATION->javalist(); known->isLoaded()) {
+        for (int i = 0; i < known->count(); i++) {
+            if (const auto java = std::dynamic_pointer_cast<JavaInstall>(known->at(i)))
+                game.otherJavas.append(java->path);
+        }
+    }
+    game.findOthers = [] { return QStringList(JavaUtils().FindJavaPaths()); };
+    m_dumpTask = task;
+    m_dumping = true;
+    emit dumpingChanged();
+    m_dump->start(game);
+}
+
+void InstanceLog::writeDump(const QStringList& lines)
+{
+    QStringList text;
+    text.reserve(lines.size() + 2);
+    text << tr("Thread dump at %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm:ss"))) << lines << tr("End of the thread dump");
+    LaunchTask* task = m_dumpTask;
+    const bool here = m_active && m_source && task && task->getLogModel().get() == m_source;
+    if (here) {
+        m_dumpMark = text.first();
+        m_dumpLines = static_cast<int>(text.size());
+    }
+    // Into the run's own log, so it is still there after a look at another page. A log that stopped
+    // because it was full takes nothing more; then the console shows it by itself.
+    if (task && !task->getLogModel()->isOverFlow())
+        task->onLogLines(text, MessageLevel::Launcher);
+    else if (here)
+        take(text, QList<int>(text.size(), 0));
 }
 
 void InstanceLog::openFolder()

@@ -93,6 +93,18 @@ FocusScope {
     property var levelHits: []
     property int levelCursor: -1
 
+    // Chosen lines, for copying: dragged over, or from a click to a click with Shift. Both -1 for none.
+    property int pickFrom: -1
+    property int pickTo: -1
+    readonly property int pickFirst: Math.min(pickFrom, pickTo)
+    readonly property int pickLast: Math.max(pickFrom, pickTo)
+    readonly property int pickCount: pickFrom < 0 ? 0 : pickLast - pickFirst + 1
+
+    // Lines keep their number from the start of the log, also when older ones are gone.
+    readonly property int firstNumber: Math.max(0, log.droppedLines) + 1
+    readonly property int lastNumber: firstNumber + log.lines.count - 1
+    readonly property real numberWidth: Math.ceil(Math.max(3, String(lastNumber).length) * 7.3) + 16
+
     readonly property int toolHeight: 108
     readonly property int barHeight: toolHeight + (crash ? banner.height + 14 : 0)
     readonly property int lineHeight: 18
@@ -110,6 +122,36 @@ FocusScope {
         list.positionViewAtIndex(index, ListView.Center)
         positioning = false
         lastY = list.contentY
+    }
+
+    function pick(from, to) {
+        pickFrom = from
+        pickTo = to
+    }
+
+    function copyPicked() {
+        if (pickCount > 0)
+            log.copyLines(pickFirst, pickLast)
+    }
+
+    function showFirstError() {
+        const first = log.firstAt(2)
+        if (first >= 0) {
+            levelCursor = first
+            reveal(first)
+        }
+    }
+
+    function goToLine(number) {
+        const index = Math.max(0, Math.min(log.lines.count - 1, number - firstNumber))
+        levelCursor = index
+        reveal(index)
+        list.forceActiveFocus()
+    }
+
+    function askLine() {
+        if (log.lines.count > 0)
+            lineAsk.open()
     }
 
     function runSearch(keepPlace) {
@@ -180,6 +222,10 @@ FocusScope {
 
     Connections {
         target: tab.log.lines
+        function onModelReset() {
+            tab.pick(-1, -1)
+            tab.levelCursor = -1
+        }
         function onCountChanged() {
             if (tab.follow)
                 tab.toEnd()
@@ -191,8 +237,18 @@ FocusScope {
         target: tab.log
         function onTrimmed(removed) {
             tab.levelCursor = -1
+            if (tab.pickLast >= removed)
+                tab.pick(Math.max(0, tab.pickFrom - removed), Math.max(0, tab.pickTo - removed))
+            else
+                tab.pick(-1, -1)
             if (search.text.length > 0)
                 tab.runSearch(true)
+        }
+        // The dump is chosen as a whole, ready to be copied.
+        function onDumped(first, last) {
+            tab.pick(first, last)
+            tab.reveal(first)
+            list.forceActiveFocus()
         }
     }
     Timer {
@@ -206,10 +262,23 @@ FocusScope {
         onTriggered: tab.runSearch(false)
     }
 
-    Keys.onShortcutOverride: event => event.accepted = (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier))
+    Keys.onShortcutOverride: event => event.accepted = ((event.key === Qt.Key_F || event.key === Qt.Key_G) && (event.modifiers & Qt.ControlModifier))
+                                                       || (event.key === Qt.Key_Escape && pickCount > 0)
     Keys.onPressed: event => {
         if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
             focusSearch()
+            event.accepted = true
+        } else if (event.key === Qt.Key_G && (event.modifiers & Qt.ControlModifier)) {
+            askLine()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Escape && pickCount > 0) {
+            pick(-1, -1)
+            event.accepted = true
+        } else if (event.matches(StandardKey.Copy) && pickCount > 0) {
+            copyPicked()
+            event.accepted = true
+        } else if (event.matches(StandardKey.SelectAll) && log.lines.count > 0) {
+            pick(0, log.lines.count - 1)
             event.accepted = true
         } else if (event.key === Qt.Key_End) {
             follow = true
@@ -236,6 +305,30 @@ FocusScope {
         activeFocusOnTab: true
         keyNavigationEnabled: false
         focus: true
+        // Says so when the log does not begin here.
+        header: Item {
+            width: 1
+            height: olderNote.visible ? 30 : 0
+
+            Text {
+                id: olderNote
+                objectName: "logOlderNote"
+                visible: tab.log.droppedLines !== 0
+                x: tab.host.gutter
+                y: 1
+                width: list.width - tab.host.gutter * 2
+                text: tab.log.droppedLines < 0 ? qsTr("This log is very long. Only its end is shown; the file has the rest.")
+                    : Format.count(tab.log.droppedLines, qsTr("1 older line is not shown here. The log file has the rest."), qsTr("%1 older lines are not shown here. The log file has the rest."))
+                textFormat: Text.PlainText
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                color: Theme.textDim
+                elide: Text.ElideRight
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+        }
         footer: Item {
             width: 1
             height: 14
@@ -290,11 +383,17 @@ FocusScope {
             required property int index
 
             readonly property bool matched: tab.matchSet[index] === true
+            readonly property bool picked: tab.pickFrom >= 0 && index >= tab.pickFirst && index <= tab.pickLast
             readonly property bool focusLine: (tab.matchCursor >= 0 && tab.matches[tab.matchCursor] === index) || tab.levelCursor === index
 
             width: list.width
             height: tab.wrap ? Math.max(tab.lineHeight, words.implicitHeight + 3) : tab.lineHeight
 
+            Rectangle {
+                visible: line.picked
+                anchors.fill: parent
+                color: Theme.alpha(Theme.accent, 0.18)
+            }
             Rectangle {
                 visible: line.matched || line.focusLine
                 anchors.fill: parent
@@ -310,10 +409,22 @@ FocusScope {
                 color: line.level === 2 ? Theme.danger : Theme.warning
             }
             Text {
-                id: words
                 x: tab.host.gutter
                 y: 1
-                width: line.width - tab.host.gutter * 2
+                width: tab.numberWidth - 16
+                text: tab.firstNumber + line.index
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignRight
+                font.family: Theme.fontMono
+                font.pixelSize: 12
+                color: Theme.textDim
+                opacity: 0.7
+            }
+            Text {
+                id: words
+                x: tab.host.gutter + tab.numberWidth
+                y: 1
+                width: line.width - x - tab.host.gutter
                 text: line.text
                 textFormat: Text.PlainText
                 font.family: Theme.fontMono
@@ -325,15 +436,79 @@ FocusScope {
         }
     }
 
+    // Dragging chooses whole lines, as a console does; past the edge the log moves along.
     MouseArea {
+        id: picker
         anchors.fill: list
+        // The scroll bar keeps its place.
+        anchors.rightMargin: 16
         visible: list.visible
-        acceptedButtons: Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        preventStealing: true
+
+        property bool dragging: false
+        property real pressY: 0
+        property int pressed0: -1
+
+        function rowAt(y) {
+            const inside = Math.max(list.topMargin - 8, Math.min(list.height - 1, y))
+            const index = list.indexAt(1, inside + list.contentY)
+            if (index >= 0)
+                return index
+            // Under the last line, or above the first one.
+            return inside + list.contentY > list.originY + 40 ? list.count - 1 : 0
+        }
+
+        onPressed: mouse => {
+            list.forceActiveFocus()
+            if (mouse.button !== Qt.LeftButton)
+                return
+            pressY = mouse.y
+            dragging = false
+            pressed0 = list.indexAt(1, mouse.y + list.contentY)
+            if ((mouse.modifiers & Qt.ShiftModifier) && tab.pickFrom >= 0 && pressed0 >= 0)
+                tab.pickTo = pressed0
+        }
+        onPositionChanged: mouse => {
+            if (!(pressedButtons & Qt.LeftButton) || pressed0 < 0)
+                return
+            if (!dragging && Math.abs(mouse.y - pressY) < 5)
+                return
+            if (!dragging) {
+                dragging = true
+                tab.follow = false
+                if (!(mouse.modifiers & Qt.ShiftModifier))
+                    tab.pickFrom = pressed0
+            }
+            tab.pickTo = rowAt(mouse.y)
+        }
+        onReleased: dragging = false
+        onCanceled: dragging = false
         onClicked: mouse => {
-            const index = list.indexAt(mouse.x, mouse.y + list.contentY)
-            if (index >= 0) {
-                lineMenu.index = index
-                lineMenu.popup(list, mouse.x, mouse.y)
+            const index = list.indexAt(1, mouse.y + list.contentY)
+            if (mouse.button === Qt.RightButton) {
+                if (index >= 0) {
+                    lineMenu.index = index
+                    lineMenu.popup(list, mouse.x, mouse.y)
+                }
+            } else if (Math.abs(mouse.y - pressY) < 5 && !(mouse.modifiers & Qt.ShiftModifier)) {
+                // A click chooses its line; on the only chosen one, or beside the lines, it lets go.
+                const only = tab.pickCount === 1 && tab.pickFrom === index
+                tab.pick(only ? -1 : index, only ? -1 : index)
+            }
+        }
+
+        Timer {
+            interval: 40
+            repeat: true
+            running: picker.dragging && (picker.mouseY < list.topMargin || picker.mouseY > list.height - 12)
+            onTriggered: {
+                const up = picker.mouseY < list.topMargin
+                const top = list.originY - list.topMargin
+                const bottom = Math.max(top, list.originY + list.contentHeight - list.height)
+                list.contentY = Math.max(top, Math.min(bottom, list.contentY + (up ? -3 : 3) * tab.lineHeight))
+                tab.follow = false
+                tab.pickTo = picker.rowAt(picker.mouseY)
             }
         }
     }
@@ -552,6 +727,7 @@ FocusScope {
                     tab.matchSet = ({})
                     tab.matchCursor = -1
                     tab.levelCursor = -1
+                    tab.pick(-1, -1)
                     tab.log.selectedLog = tab.log.logs[index].id
                 }
                 Accessible.name: qsTr("Choose log")
@@ -626,6 +802,13 @@ FocusScope {
                     tip: qsTr("Jump to the previous error")
                     onClicked: tab.stepLevel(2)
                 }
+                IconButton {
+                    objectName: "logFirstError"
+                    visible: tab.log.errorCount > 1
+                    iconName: "arrow-up-to-line"
+                    tip: qsTr("Jump to the first error")
+                    onClicked: tab.showFirstError()
+                }
                 Button {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: tab.log.warningCount > 0 && tab.width > 820
@@ -652,6 +835,17 @@ FocusScope {
                     role: "small"
                     tabular: true
                     color: Theme.textDim
+                }
+                // For a game that hangs: what every thread of it is doing right now.
+                Button {
+                    objectName: "logThreadDump"
+                    visible: tab.log.live && tab.inst !== null && tab.inst.running
+                    variant: "ghost"
+                    iconName: "activity"
+                    text: tab.width > 1100 ? qsTr("Thread dump") : ""
+                    tip: qsTr("Write what each thread of the game is doing into the log. Helps when the game hangs.")
+                    busy: tab.log.dumping
+                    onClicked: tab.log.dumpThreads()
                 }
                 IconButton {
                     objectName: "logFollow"
@@ -706,6 +900,14 @@ FocusScope {
 
                     Menu {
                         id: moreMenu
+                        MenuItem {
+                            objectName: "logGoToLine"
+                            text: qsTr("Go to line")
+                            iconName: "hash"
+                            shortcut: "Ctrl G"
+                            enabled: tab.log.lines.count > 0
+                            onTriggered: tab.askLine()
+                        }
                         MenuItem {
                             text: qsTr("Open the logs folder")
                             iconName: "folder-open"
@@ -790,9 +992,73 @@ FocusScope {
         ]
     }
 
+    Dialog {
+        id: lineAsk
+        objectName: "lineAsk"
+        width: Math.min(360, parent.width - 48)
+        title: qsTr("Go to line")
+
+        readonly property int number: lineField.text.length > 0 ? parseInt(lineField.text) : 0
+        readonly property bool here: number >= tab.firstNumber && number <= tab.lastNumber
+
+        function go() {
+            if (!here)
+                return
+            const target = number
+            close()
+            tab.goToLine(target)
+        }
+
+        onOpened: {
+            lineField.text = ""
+            lineField.forceActiveFocus()
+        }
+
+        TextField {
+            id: lineField
+            objectName: "lineField"
+            width: parent.width
+            placeholderText: qsTr("Line number")
+            invalid: text.length > 0 && !lineAsk.here
+            maximumLength: 9
+            inputMethodHints: Qt.ImhDigitsOnly
+            validator: RegularExpressionValidator { regularExpression: /[0-9]*/ }
+            Keys.onReturnPressed: lineAsk.go()
+            Keys.onEnterPressed: lineAsk.go()
+        }
+        Label {
+            width: parent.width
+            text: qsTr("Lines %1 to %2 are shown.").arg(InstanceWords.count(tab.firstNumber)).arg(InstanceWords.count(tab.lastNumber))
+            role: "small"
+            color: lineField.invalid ? Theme.danger : Theme.textDim
+            wrapMode: Text.WordWrap
+        }
+
+        actions: [
+            Button {
+                variant: "ghost"
+                text: qsTr("Cancel")
+                onClicked: lineAsk.close()
+            },
+            Button {
+                variant: "primary"
+                text: qsTr("Go")
+                enabled: lineAsk.here
+                onClicked: lineAsk.go()
+            }
+        ]
+    }
+
     Menu {
         id: lineMenu
         property int index: -1
+        MenuItem {
+            objectName: "logCopyPicked"
+            text: Format.count(tab.pickCount, qsTr("Copy the chosen line"), qsTr("Copy the %1 chosen lines"))
+            iconName: "copy"
+            visible: tab.pickCount > 1
+            onTriggered: tab.copyPicked()
+        }
         MenuItem {
             text: qsTr("Copy line")
             iconName: "copy"

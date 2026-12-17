@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
+#include <QFile>
+#include <QProcess>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include "java/ThreadDump.h"
+#include "launch/LogModel.h"
+#include "ui/shell/InstanceLogText.h"
+
+using namespace Portal;
+
+namespace {
+
+bool put(const QString& path, const QByteArray& bytes = "x")
+{
+    QDir().mkpath(QFileInfo(path).path());
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+}
+
+#ifdef Q_OS_WIN
+const QString kExe = QStringLiteral(".exe");
+#else
+const QString kExe;
+#endif
+
+}  // namespace
+
+// The limits of the console, what it reads from disk, and asking a game for its threads.
+class LogConsoleTest : public QObject {
+    Q_OBJECT
+
+    static QString line(const LogModel& model, int row) { return model.data(model.index(row), Qt::DisplayRole).toString(); }
+
+   private slots:
+    void linesMakeRoom()
+    {
+        LogModel model;
+        model.setMaxLines(10);
+        for (int i = 0; i < 25; i++)
+            model.append(MessageLevel::Info, QString::number(i));
+        QCOMPARE(model.rowCount(), 10);
+        QCOMPARE(model.droppedLines(), 15);
+        QCOMPARE(line(model, 0), QStringLiteral("15"));
+        QCOMPARE(line(model, 9), QStringLiteral("24"));
+        model.clear();
+        QCOMPARE(model.droppedLines(), 0);
+    }
+
+    void sizeIsLimitedToo()
+    {
+        LogModel model;
+        model.setMaxLines(100000);
+        model.setMaxChars(10000);
+        for (int i = 0; i < 1000; i++)
+            model.append(MessageLevel::Info, QString(100, QLatin1Char('a')));
+        QCOMPARE(model.rowCount(), 100);
+        QCOMPARE(model.droppedLines(), 900);
+        // One line larger than everything still shows, and is cut itself.
+        model.append(MessageLevel::Info, QString(5000000, QLatin1Char('b')));
+        QCOMPARE(model.rowCount(), 1);
+        QVERIFY(line(model, 0).size() < 40000);
+        model.append(MessageLevel::Info, QStringLiteral("next"));
+        QCOMPARE(line(model, model.rowCount() - 1), QStringLiteral("next"));
+    }
+
+    void stoppingSaysSo()
+    {
+        LogModel model;
+        model.setMaxLines(1000);
+        model.setMaxChars(1000);
+        model.setStopOnOverflow(true);
+        for (int i = 0; i < 50; i++)
+            model.append(MessageLevel::Info, QString(100, QLatin1Char('a')));
+        QCOMPARE(model.rowCount(), 11);
+        QVERIFY(model.isOverFlow());
+        QVERIFY(!line(model, 10).startsWith(QLatin1Char('a')));
+        QCOMPARE(model.data(model.index(10), LogModel::LevelRole).toInt(), static_cast<int>(MessageLevel::Fatal));
+    }
+
+    void dropLeavesRoom()
+    {
+        const QStringList few(50, QStringLiteral("ab"));
+        QCOMPARE(LogText::toDrop(few, 100, 50, 100), 0);
+        QCOMPARE(LogText::toDrop(QStringList(51, QStringLiteral("ab")), 102, 50, 1000), 6);
+        // 100 characters are too many for 60: down to 54 or less.
+        QCOMPARE(LogText::toDrop(few, 100, 1000, 60), 23);
+        // The newest line always stays.
+        QCOMPARE(LogText::toDrop({ QString(500, QLatin1Char('x')) }, 500, 10, 100), 0);
+    }
+
+    void preparedLinesKeepTheirPlace()
+    {
+        const QStringList raw = { "[12:00:00] [main/INFO]: ok", "Authorization:", "next line", "two\nlines --accessToken abc",
+                                  "[12:00:00] [main/ERROR]: bad C:\\Users\\ann\\x", "\tat a.b(C.java:1)", QString(10000, QLatin1Char('z')) };
+        const LogText::Chunk chunk = LogText::prepare(raw, { 0, 0, 1 }, 0, {});
+        QCOMPARE(chunk.text.size(), raw.size());
+        QCOMPARE(chunk.text.at(2), raw.at(2));
+        QCOMPARE(chunk.text.at(3), QStringLiteral("two\nlines --accessToken <token>"));
+        QCOMPARE(chunk.text.at(4), QStringLiteral("[12:00:00] [main/ERROR]: bad C:\\Users\\<user>\\x"));
+        QCOMPARE(chunk.levels, (QList<int>{ 0, 0, 1, 0, 2, 2, 0 }));
+        QVERIFY(chunk.text.last().size() < 4100);
+    }
+
+    void longFilesKeepTheirNumbers()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("latest.log");
+        QByteArray bytes;
+        for (int i = 1; i <= 30000; i++)
+            bytes += "line " + QByteArray::number(i) + "\r\n";
+        QVERIFY(put(path, bytes));
+        LogText::Chunk chunk = LogText::readTail(path, {});
+        QCOMPARE(chunk.text.size(), LogText::kMaxLines);
+        QCOMPARE(chunk.skipped, 10000);
+        QCOMPARE(chunk.text.first(), QStringLiteral("line 10001"));
+
+        // Past the window, where only the end is read.
+        bytes.clear();
+        for (int i = 1; i <= 100000; i++)
+            bytes += "line " + QByteArray::number(i) + QByteArray(100, '-') + '\n';
+        QVERIFY(put(path, bytes));
+        chunk = LogText::readTail(path, {});
+        QCOMPARE(chunk.skipped + chunk.text.size(), 100000);
+        QVERIFY(chunk.text.first().startsWith(QStringLiteral("line %1-").arg(chunk.skipped + 1)));
+
+        QCOMPARE(LogText::readTail(dir.filePath("missing.log"), {}).text.size(), 0);
+    }
+
+    void toolsAreFoundBestFirst()
+    {
+        QTemporaryDir dir;
+        const QString root = QFileInfo(dir.path()).canonicalFilePath();
+        const QString jre = root + "/jre17/bin/java" + kExe;
+        const QString modular = root + "/jre21/bin/java" + kExe;
+        const QString jdk = root + "/jdk/bin/java" + kExe;
+        const QString old = root + "/jdk8/jre/bin/java" + kExe;
+        QVERIFY(put(jre) && put(modular) && put(jdk) && put(old));
+        QVERIFY(put(root + "/jre21/lib/modules"));
+        QVERIFY(put(root + "/jdk/bin/jcmd" + kExe) && put(root + "/jdk/bin/jstack" + kExe));
+        QVERIFY(put(root + "/jdk8/bin/jcmd" + kExe));
+
+        QVERIFY(ThreadDump::ways(jre, {}).isEmpty());
+        QVERIFY(ThreadDump::ways(root + "/nothing", { QString() }).isEmpty());
+
+        auto ways = ThreadDump::ways(jre, { jdk, jdk });
+        QCOMPARE(ways.size(), 2);
+        QCOMPARE(ways.at(0).program, root + "/jdk/bin/jcmd" + kExe);
+        QCOMPARE(ways.at(0).after, (QStringList{ "Thread.print", "-l" }));
+        QCOMPARE(ways.at(1).program, root + "/jdk/bin/jstack" + kExe);
+
+        ways = ThreadDump::ways(modular, {});
+        QCOMPARE(ways.size(), 1);
+        QCOMPARE(ways.at(0).before.first(), QStringLiteral("-m"));
+
+        ways = ThreadDump::ways(old, {});
+        QCOMPARE(ways.size(), 1);
+        QCOMPARE(QFileInfo(ways.at(0).program).canonicalFilePath(), root + "/jdk8/bin/jcmd" + kExe);
+    }
+
+    void gamesAndDumpsAreRead()
+    {
+        QCOMPARE(ThreadDump::onlyGame("12 jdk.jcmd/sun.tools.jcmd.JCmd -l\n345 org.prismlauncher.EntryPoint\n"), 345);
+        QCOMPARE(ThreadDump::onlyGame("1 org.prismlauncher.EntryPoint\n2 org.prismlauncher.EntryPoint\n"), -1);
+        QCOMPARE(ThreadDump::onlyGame("12 something.Else\n"), -1);
+
+        const QStringList lines = ThreadDump::linesOf("345:\r\n2026-01-01\r\nFull thread dump OpenJDK\r\n\r\n\"main\" #1\r\n\r\n");
+        QCOMPARE(lines, (QStringList{ "Full thread dump OpenJDK", "", "\"main\" #1" }));
+        QVERIFY(ThreadDump::linesOf("com.sun.tools.attach.AttachNotSupportedException").isEmpty());
+    }
+
+    // Against a real Java, where there is a JDK to be had.
+    void aRunningProgramAnswers()
+    {
+        const QString home = qEnvironmentVariable("JAVA_HOME");
+        const QString java = home + "/bin/java" + kExe;
+        if (home.isEmpty() || ThreadDump::ways(java, {}).isEmpty())
+            QSKIP("no JDK in JAVA_HOME");
+        QTemporaryDir dir;
+        QVERIFY(put(dir.filePath("Wait.java"),
+                    "public class Wait { public static void main(String[] a) throws Exception {"
+                    " Thread.currentThread().setName(\"waiting here\"); System.out.println(\"ready\"); Thread.sleep(120000); } }"));
+        QProcess game;
+        game.start(java, { dir.filePath("Wait.java") });
+        if (!game.waitForStarted() || !game.waitForReadyRead(60000)) {
+            game.kill();
+            game.waitForFinished();
+            QSKIP("this Java does not run a source file");
+        }
+        ThreadDump dump;
+        QSignalSpy finished(&dump, &ThreadDump::finished);
+        QSignalSpy failed(&dump, &ThreadDump::failed);
+        ThreadDump::Game asked;
+        asked.pid = game.processId();
+        asked.java = java;
+        dump.start(asked);
+        QVERIFY(dump.busy());
+        QTRY_VERIFY_WITH_TIMEOUT(!finished.isEmpty() || !failed.isEmpty(), 90000);
+        game.kill();
+        game.waitForFinished();
+        QCOMPARE(failed.size(), 0);
+        const QStringList lines = finished.first().first().toStringList();
+        QVERIFY(lines.first().startsWith(QLatin1String("Full thread dump")));
+        QVERIFY(lines.join(QLatin1Char('\n')).contains(QLatin1String("\"waiting here\"")));
+        QVERIFY(!dump.busy());
+    }
+};
+
+QTEST_GUILESS_MAIN(LogConsoleTest)
+
+#include "LogConsole_test.moc"
