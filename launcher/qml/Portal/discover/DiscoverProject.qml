@@ -542,7 +542,7 @@ FocusScope {
         height: Math.min(390, room)
         visible: view.failed
         iconName: view.missing ? "search-x" : "wifi-off"
-        scene: Qt.resolvedUrl(view.missing ? "scene-noresults.png" : "scene-offline.png")
+        art: true
         title: view.missing ? qsTr("Project not found") : qsTr("Can't load this page")
         detail: view.missing ? qsTr("It may have been removed or renamed, or the link points to the wrong place.") : view.bare ? qsTr("Check your connection and try again.") : qsTr("Check your connection. The header above is what the search already knew.")
 

@@ -1294,7 +1294,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         visible: page.empty
-        scene: Qt.resolvedUrl("scene-empty.png")
+        art: true
         title: qsTr("Your library is empty")
         detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 

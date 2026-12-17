@@ -869,7 +869,7 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: parent.width
-            scene: height >= 430 ? Qt.resolvedUrl("scene-nofriends.png") : ""
+            art: height >= 430
             iconName: "user-plus"
             title: qsTr("No friends yet")
             detail: qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
@@ -1134,7 +1134,7 @@ Item {
         anchors.bottomMargin: 60
         width: parent.width
         iconName: "users"
-        scene: Qt.resolvedUrl("scene-signedout.png")
+        art: true
         title: qsTr("Not signed in to Modrinth")
         detail: Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
                                   : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.")

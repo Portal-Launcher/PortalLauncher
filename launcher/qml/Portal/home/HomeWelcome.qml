@@ -33,25 +33,32 @@ FocusScope {
             id: pointer
         }
 
-        HomeArt {
+        // Dark in both looks, like a cover, so the words over it stay white.
+        Rectangle {
             anchors.fill: parent
-            source: "welcome.png"
-            scrim: 0.72
-            side: 0.2
-            focusY: 0.6
+            radius: Theme.radiusLg
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.obsidian }
+                GradientStop { position: 1; color: Theme.mix(Theme.obsidian, Theme.accent, 0.14) }
+            }
+        }
 
+        // Inset by the corner radius, so nothing it draws reaches past the round corners.
+        PortalArt {
             readonly property bool follows: pointer.hovered && !Theme.reduceMotion
-            panX: follows ? (pointer.point.position.x / Math.max(1, hero.width) - 0.5) * 2 : 0
-            panY: follows ? (pointer.point.position.y / Math.max(1, hero.height) - 0.5) * 2 : 0
+            readonly property real inset: Theme.radiusLg
 
-            Behavior on panX {
-                enabled: !Theme.reduceMotion
-                SmoothedAnimation { velocity: -1; duration: Theme.follow }
-            }
-            Behavior on panY {
-                enabled: !Theme.reduceMotion
-                SmoothedAnimation { velocity: -1; duration: Theme.follow }
-            }
+            anchors.fill: parent
+            anchors.margins: inset
+            darkGround: true
+            hovered: pointer.hovered
+            fill: welcome.narrow ? 0.5 : 0.76
+            centerX: welcome.narrow ? width - frameWidth / 2 - 8 : Math.round(width * 0.75)
+            centerY: welcome.narrow ? frameHeight / 2 + 8 : Math.round(height / 2)
+            aimX: follows ? (pointer.point.position.x / Math.max(1, hero.width) - 0.5) * 2 : 0
+            aimY: follows ? (pointer.point.position.y / Math.max(1, hero.height) - 0.5) * 2 : 0
+            keepClear: [Qt.rect(words.x - inset, words.y - inset, words.width, words.height)]
         }
 
         Rectangle {
@@ -63,6 +70,7 @@ FocusScope {
         }
 
         Column {
+            id: words
             x: welcome.pad
             anchors.bottom: parent.bottom
             anchors.bottomMargin: welcome.pad
