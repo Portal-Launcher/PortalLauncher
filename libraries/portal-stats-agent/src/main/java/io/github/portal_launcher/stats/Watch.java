@@ -480,7 +480,9 @@ final class Watch implements Runnable {
 
     /**
      * The Forge and NeoForge versions played in the real-game check (.github/workflows/stats-agent.yml), as
-     * "forge 1.20.1": the agent goes into these and no other. A loader and version not here is stood down.
+     * "forge 1.20.1". The agent also goes into the others from {@link #PLAYED_FROM} on whose names the table has from
+     * the published mappings (Forge's SRG from MCPConfig, Mojang's): every member is still looked up exactly, and the
+     * first that is not found stands the agent down.
      */
     static final String[] PLAYED_MODDED = { "forge 1.20.1", "neoforge 1.21.1" };
 
@@ -499,8 +501,9 @@ final class Watch implements Runnable {
     }
 
     /**
-     * Whether a game under modlauncher is one the agent goes into: {@code brand} ("forge", "neoforge", or null when
-     * neither mark is loaded) and {@code version} one of {@link #PLAYED_MODDED}.
+     * Whether a game under modlauncher is one the agent goes into: {@code brand} "forge" or "neoforge" (null when
+     * neither mark is loaded: stood down), on a version from {@link #PLAYED_FROM} on (the table has its names, or the
+     * agent stands down before this).
      */
     static boolean moddedPlayed(String brand, String version) {
         if (brand == null || version == null)
@@ -509,7 +512,7 @@ final class Watch implements Runnable {
             if (p.equals(brand + " " + version))
                 return true;
         }
-        return false;
+        return playedFrom(version, PLAYED_FROM);
     }
 
     /** 069a79f444e94726a5befca90e38aaf5 and 069A79F4-44E9-... both become 069a79f4-44e9-4726-a5be-fca90e38aaf5. */

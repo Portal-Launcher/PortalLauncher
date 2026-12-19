@@ -294,9 +294,10 @@ public final class Checks {
             && !Watch.modLauncher("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
             && !Watch.modLauncher(null, Names.OBF, Names.OBF), "Forge and NeoForge are told from the others");
         check(Watch.moddedPlayed("forge", "1.20.1") && Watch.moddedPlayed("neoforge", "1.21.1")
-            && !Watch.moddedPlayed("forge", "1.21.1") && !Watch.moddedPlayed("neoforge", "1.20.1")
-            && !Watch.moddedPlayed("forge", "1.19.2") && !Watch.moddedPlayed(null, "1.20.1") && !Watch.moddedPlayed("forge", null),
-            "under Forge and NeoForge, only the versions played in the real game");
+            && Watch.moddedPlayed("forge", "1.21.1") && Watch.moddedPlayed("neoforge", "1.21.4") && Watch.moddedPlayed("forge", "1.19.2")
+            && !Watch.moddedPlayed("forge", "1.18.2") && !Watch.moddedPlayed("forge", "1.16.5")
+            && !Watch.moddedPlayed(null, "1.20.1") && !Watch.moddedPlayed("forge", null),
+            "Forge and NeoForge from 1.19 on, the loader told by its own class; nothing when neither is told");
         check(Watch.playedFrom("1.17", "1.17") && Watch.playedFrom("1.17.1", "1.17") && Watch.playedFrom("1.21.11", "1.17")
             && Watch.playedFrom("26.1", "1.17") && !Watch.playedFrom("1.16.5", "1.17") && !Watch.playedFrom("1.14.4", "1.17")
             && !Watch.playedFrom("24w14a", "1.17") && !Watch.playedFrom("1.21-pre1", "1.17"), "the versions played with the agent");

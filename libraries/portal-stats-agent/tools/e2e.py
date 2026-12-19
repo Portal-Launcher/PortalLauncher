@@ -246,9 +246,16 @@ def modlauncher(args, info, named, client, extra):
 
 
 def put_mods(args, folder):
-    """The newest release of each project for this game and loader, from Modrinth, checked against its SHA-1."""
+    """The newest release of each project for this game and loader, from Modrinth, checked against its SHA-1, with
+    the projects each one requires."""
     os.makedirs(folder, exist_ok=True)
-    for slug in [m.strip() for m in args.mods.split(",") if m.strip()]:
+    wanted = [m.strip() for m in args.mods.split(",") if m.strip()]
+    seen = set()
+    while wanted:
+        slug = wanted.pop(0)
+        if slug in seen:
+            continue
+        seen.add(slug)
         listed = json.loads(fetch(MODRINTH.format(slug=slug, loader=args.loader, version=args.version)))
         ready = [v for v in listed if v.get("version_type") == "release"] or listed
         if not ready:
@@ -256,6 +263,9 @@ def put_mods(args, folder):
         f = next((x for x in ready[0]["files"] if x.get("primary")), ready[0]["files"][0])
         fetch(f["url"], os.path.join(folder, f["filename"]), f["hashes"]["sha1"])
         say("mod", slug, ready[0]["version_number"], f["filename"])
+        seen.add(ready[0]["project_id"])
+        wanted += [d["project_id"] for d in ready[0].get("dependencies", [])
+                   if d.get("dependency_type") == "required" and d.get("project_id") and d["project_id"] not in seen]
 
 
 def vkey(v):

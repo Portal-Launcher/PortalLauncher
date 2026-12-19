@@ -6,9 +6,9 @@ time played, every number the game counts, the ones mods add too, so you can loo
 In a world on your own computer the game writes these numbers to a file, and Portal reads that file. On a server
 or a Realm the numbers are kept by the server, not on your computer. The stats agent is how Portal gets them there.
 It is a small piece of Java (about 40 KB) that Portal adds when it starts the game. It is not a mod, and it works
-the same with vanilla, Fabric and Quilt on Minecraft 1.19 and newer, with Forge on 1.20.1 and with NeoForge on
-1.21.1. With other Forge and NeoForge versions, and on Minecraft older than 1.19, it does nothing for now: it stays
-out until we have played those with it the way we play the others.
+the same with vanilla, Fabric, Quilt, Forge and NeoForge on Minecraft 1.19 and newer (we play it on Forge 1.20.1 and
+NeoForge 1.21.1 before every change). On Minecraft older than 1.19 it does nothing for now: it stays out until we
+have played those with it the way we play the others.
 
 ## What the agent sends
 
