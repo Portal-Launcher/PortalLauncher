@@ -38,7 +38,7 @@ Item {
     // exists, and that it is off until they say so. Never during first-run setup.
     Timer {
         interval: 8000
-        running: Together.unmentioned && !Setup.needed
+        running: Together.unmentioned && !Together.signedIn && !Setup.needed
         onTriggered: {
             Together.mentioned()
             App.toastAction("info", qsTr("Friends, without a second account"),
