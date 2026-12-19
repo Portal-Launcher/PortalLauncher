@@ -45,9 +45,16 @@ QString describedNote()
 {
     return QStringLiteral("stats:described");
 }
+// Feature use as each day's total so far, by day. The service keeps the larger total it is given, so a total sent
+// twice counts once.
 QString usesNote()
 {
     return QStringLiteral("stats:uses");
+}
+// The totals the service last took for each day: a day is sent again only when its total grew.
+QString usesTakenNote()
+{
+    return QStringLiteral("stats:usesTaken");
 }
 QString setupDayNote()
 {
@@ -61,6 +68,9 @@ constexpr qsizetype kInstancesWaitingAtMost = 200;
 constexpr qsizetype kModsAnInstance = 600;
 constexpr qsizetype kUseDaysAtOnce = 7;
 constexpr qsizetype kUseDaysKept = 60;
+// A day is kept this long after it was, even once the service has its total: counting on from a total that was dropped
+// would start again from nothing, and the service would keep the old, larger one.
+constexpr qint64 kUseDaysAfterTaken = 7;
 constexpr int kUsesADayAtMost = 100000;
 
 const QRegularExpression& projectId()
@@ -141,6 +151,30 @@ QString activeShader(const QString& root)
 QString today()
 {
     return QDate::currentDate().toString(Qt::ISODate);
+}
+
+// Lets go of the days that are done with: more than a week old and taken by the service as they stand. A day the
+// service never took stays until it is (or until the PC has kept too many days), and a PC that has not reached the
+// service in months keeps the last two of them.
+void tidyUses(QJsonObject& days, QJsonObject& taken, const QString& now)
+{
+    const QDate today = QDate::fromString(now, Qt::ISODate);
+    for (auto it = days.begin(); it != days.end();) {
+        const QDate day = QDate::fromString(it.key(), Qt::ISODate);
+        const bool old = !day.isValid() || (today.isValid() && day.daysTo(today) > kUseDaysAfterTaken);
+        if (old && taken.value(it.key()) == it.value())
+            it = days.erase(it);
+        else
+            ++it;
+    }
+    while (days.size() > kUseDaysKept)
+        days.erase(days.begin());
+    for (auto it = taken.begin(); it != taken.end();) {
+        if (days.contains(it.key()))
+            ++it;
+        else
+            it = taken.erase(it);
+    }
 }
 
 // The names the launcher counts (API.md, "What can wait").
@@ -299,10 +333,10 @@ void PlayLedger::used(const QString& name, int times)
     QJsonObject counts = days.value(day).toObject();
     counts.insert(name, std::min(counts.value(name).toInt() + times, kUsesADayAtMost));
     days.insert(day, counts);
-    // A PC that has not reached the service in months keeps the last two of them.
-    while (days.size() > kUseDaysKept)
-        days.erase(days.begin());
+    QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
+    tidyUses(days, taken, day);
     m_service->box().setNote(account, usesNote(), days);
+    m_service->box().setNote(account, usesTakenNote(), taken.isEmpty() ? QJsonValue() : QJsonValue(taken));
     m_later->nudge();
 }
 
@@ -331,6 +365,7 @@ void PlayLedger::clear(const QString& account)
 {
     m_service->box().setNote(account, pendingNote(), QJsonValue());
     m_service->box().setNote(account, usesNote(), QJsonValue());
+    m_service->box().setNote(account, usesTakenNote(), QJsonValue());
 }
 
 void PlayLedger::forget(const QString& account)
@@ -389,13 +424,15 @@ void PlayLedger::addSections()
 
     Later::Section uses;
     uses.name = QStringLiteral("uses");
+    // Each day goes as its total so far, oldest first, only while the total is more than the service last took.
     uses.take = [this](const QString& account) -> QJsonValue {
         if (!m_wanted(account))
             return {};
         const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
+        const QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
         QJsonArray now;
         for (auto it = days.constBegin(); it != days.constEnd() && now.size() < kUseDaysAtOnce; ++it) {
-            if (!it.value().toObject().isEmpty())
+            if (!it.value().toObject().isEmpty() && taken.value(it.key()) != it.value())
                 now.append(QJsonObject{ { QStringLiteral("day"), it.key() }, { QStringLiteral("counts"), it.value() } });
         }
         return now;
@@ -409,28 +446,22 @@ void PlayLedger::addSections()
             if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
                 later.insert(value.toObject().value(QStringLiteral("index")).toInt());
         }
-        // What was counted while the round was out stays: only what was sent comes off.
+        // Taken, or refused for good as it stands: the day is not sent again until its total grows. What was counted
+        // while the round was out makes the total differ from what was sent, so it goes in the next round.
         QJsonObject days = m_service->box().note(account, usesNote()).toObject();
+        QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
         const QJsonArray list = sent.toArray();
         for (int i = 0; i < list.size(); ++i) {
             if (later.contains(i))
                 continue;
-            const QString day = list.at(i).toObject().value(QStringLiteral("day")).toString();
-            const QJsonObject gone = list.at(i).toObject().value(QStringLiteral("counts")).toObject();
-            QJsonObject counts = days.value(day).toObject();
-            for (auto it = gone.constBegin(); it != gone.constEnd(); ++it) {
-                const int left = counts.value(it.key()).toInt() - it.value().toInt();
-                if (left > 0)
-                    counts.insert(it.key(), left);
-                else
-                    counts.remove(it.key());
-            }
-            if (counts.isEmpty())
-                days.remove(day);
-            else
-                days.insert(day, counts);
+            const QJsonObject one = list.at(i).toObject();
+            const QString day = one.value(QStringLiteral("day")).toString();
+            if (days.contains(day))
+                taken.insert(day, one.value(QStringLiteral("counts")));
         }
+        tidyUses(days, taken, m_today());
         m_service->box().setNote(account, usesNote(), days.isEmpty() ? QJsonValue() : QJsonValue(days));
+        m_service->box().setNote(account, usesTakenNote(), taken.isEmpty() ? QJsonValue() : QJsonValue(taken));
     };
     m_later->add(uses);
 
