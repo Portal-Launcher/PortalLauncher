@@ -317,6 +317,10 @@ def build_version(v, meta, cache, mcp_versions):
             return None
         i = tiny[obf]["name"] if tiny and obf in tiny else "-"
         s = srg[obf]["name"] if srg and obf in srg else "-"
+        # From 1.17 Forge runs with Mojang's class names and SRG names for members only; MCPConfig's own class
+        # names (net/minecraft/src/C_123_) are never seen at run time.
+        if s.startswith("net/minecraft/src/"):
+            s = "-"
         return (obf, i, s)
 
     members_out = []
@@ -399,28 +403,44 @@ def main():
             if prev is None or (prev != base and mv > prev):
                 mcp_versions[base] = mv
 
-    lines = ["# Portal stats agent: runtime names, written by tools/mappings.py from Mojang's official mappings,",
-             "# Fabric's intermediary and Forge's MCPConfig. Do not edit by hand.",
-             "# v <version>",
-             "# c <mojang class> <obf> <intermediary> <srg>",
-             "# <kind> <key> <mojang owner> <mojang name> <mojang descriptor> <obf> <intermediary> <srg>",
-             "#   kind: m method, s static method, f field, g static field, i constructor; - where a name is not known"]
-    report = []
+    head = ["# Portal stats agent: runtime names, written by tools/mappings.py from Mojang's official mappings,",
+            "# Fabric's intermediary and Forge's MCPConfig. Do not edit by hand.",
+            "# k <id> <kind> <key> <mojang owner> <mojang name> <mojang descriptor>   what a member is, once",
+            "#   kind: m method, s static method, f field, g static field, i constructor",
+            "# v <version>                                  the names below are this version's, until the next v",
+            "# c <mojang class> <obf> <intermediary> <srg>  a class there",
+            "# <id> <obf> <intermediary> <srg>              a member there",
+            "#   - not there in that naming, = the same as the last version that had it"]
+    defs, body, report = {}, [], []
+    last = {}
+
+    def same(slot, values):
+        out = []
+        for n, val in enumerate(values):
+            prev = last.get((slot, n))
+            out.append("=" if prev == val and val != "-" else val)
+            last[(slot, n)] = val
+        return out
+
     for m in releases:
         v = m["id"]
         classes, members, notes = build_version(v, m, args.cache, mcp_versions)
         keys = {x[0] for x in members}
-        lines.append("v " + v)
+        body.append("v " + v)
         for named in sorted(classes):
-            lines.append("c %s %s %s %s" % ((named,) + classes[named]))
-        for row in members:
-            lines.append(" ".join(row[1:2] + row[0:1] + row[2:]))
+            body.append("c %s %s" % (named, " ".join(same(named, classes[named]))))
+        for key, kind, owner, name, desc, *names in members:
+            ident = defs.get((key, kind, owner, name, desc))
+            if ident is None:
+                ident = defs[(key, kind, owner, name, desc)] = len(defs)
+                head.append("k %d %s %s %s %s %s" % (ident, kind, key, owner, name, desc))
+            body.append("%d %s" % (ident, " ".join(same(ident, names))))
         missing = [k for k, *_ in MEMBERS if k not in keys]
         report.append("%-8s %2d classes %2d names; not there: %s%s" % (
             v, len(classes), len(members), ", ".join(missing) or "-", ("; " + ", ".join(notes)) if notes else ""))
         print(report[-1], flush=True)
     with open(args.out, "w", newline="\n") as f:
-        f.write("\n".join(lines) + "\n")
+        f.write("\n".join(head + body) + "\n")
     print("wrote %s: %d versions, %d bytes" % (args.out, len(releases), os.path.getsize(args.out)))
 
 
