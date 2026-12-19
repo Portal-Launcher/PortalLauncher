@@ -1,0 +1,58 @@
+name: Stats agent
+
+# The Portal stats agent (libraries/portal-stats-agent): its jar and tests on every Java it is made for, the check
+# of its name table against the real game jars, and a real game on a real server. The launcher's own build packs the
+# jar too (CMake); this workflow is where the agent is proven.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    paths:
+      - libraries/portal-stats-agent/**
+      - .github/workflows/stats-agent.yml
+  pull_request:
+    paths:
+      - libraries/portal-stats-agent/**
+      - .github/workflows/stats-agent.yml
+  workflow_dispatch:
+    inputs:
+      names:
+        description: Write the name table again from the newest mappings (an artifact to commit)
+        type: boolean
+        default: false
+      only:
+        description: Versions for the name table, separated by spaces (empty is every release)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: Name table
+    if: ${{ inputs.names }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6.1.0
+        with:
+          path: .mappings-cache
+          key: stats-mappings-${{ github.run_id }}
+          restore-keys: stats-mappings-
+      - name: Write the table
+        run: |
+          python3 libraries/portal-stats-agent/tools/mappings.py --cache .mappings-cache \
+            --out names.txt ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          if cmp -s names.txt libraries/portal-stats-agent/src/main/resources/portal-stats/names.txt; then
+            echo "The committed table is up to date."
+          else
+            echo "::warning::The name table changed: commit the names artifact as src/main/resources/portal-stats/names.txt"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: names
+          path: names.txt
