@@ -377,7 +377,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Who can send you friend requests")
-            description: qsTr("Nobody hides you from being added. People who try are not told why nothing arrives.")
+            description: qsTr("With Nobody, requests stop showing up here. People who try are not told; what they sent waits unseen and shows up if you switch back.")
             keywords: "friend requests privacy who can add me strangers"
             choiceName: "portalRequests"
             dim: !pane.on

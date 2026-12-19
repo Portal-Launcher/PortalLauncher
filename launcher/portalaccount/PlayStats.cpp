@@ -52,6 +52,7 @@ constexpr int kMarkEvery = 5 * 60 * 1000;
 // What the service takes in one round.
 constexpr qsizetype kPlaysAtOnce = 500;
 constexpr qsizetype kWorldsAtOnce = 200;
+constexpr qsizetype kWorldBytesAtOnce = 2 * 1024 * 1024;
 
 
 QString dashed(const QString& id)
@@ -375,8 +376,15 @@ void PlayStats::addSections()
             return {};
         const QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
         QJsonArray now;
-        for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it)
+        // The service takes 4 MB in one round; a world's numbers can be large, so a round carries up to 2 MB of them.
+        qsizetype bytes = 0;
+        for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it) {
+            const qsizetype size = QJsonDocument(it.value().toObject()).toJson(QJsonDocument::Compact).size();
+            if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce)
+                break;
+            bytes += size;
             now.append(it.value());
+        }
         return now;
     };
     worlds.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {

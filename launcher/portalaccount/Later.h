@@ -61,6 +61,8 @@ class Later : public QObject {
     static constexpr qint64 kEverySlow = 24LL * 60 * 60 * 1000;
     // After a round that did not reach the service.
     static constexpr qint64 kAfterFailure = 15LL * 60 * 1000;
+    // A round stays under what the service takes at once (4 MB), with room to spare.
+    static constexpr qsizetype kBytesAtOnce = 3 * 1024 * 1024;
 
     // For tests: the wall clock, in milliseconds since 1970, and the spread before a round that is due now.
     void setNow(std::function<qint64()> now);
@@ -85,6 +87,8 @@ class Later : public QObject {
     Pace m_pace = Pace::Normal;
     qint64 m_until = 0;
     qint64 m_failedAt = 0;
+    // The last round was split because it was too big: the rest is due at once, not in a few hours.
+    bool m_rest = false;
     qint64 m_plannedAt = -1;
     std::function<qint64()> m_now;
     int m_spreadFrom = 15 * 1000;

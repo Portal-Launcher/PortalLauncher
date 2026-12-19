@@ -3,6 +3,7 @@
 
 #include <QDateTime>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QRandomGenerator>
 
 #include <algorithm>
@@ -117,7 +118,7 @@ qint64 Later::nextAt(const QString& account) const
     const bool soon = std::any_of(m_sections.cbegin(), m_sections.cend(), [&](const Section& section) { return section.soon && section.soon(account); });
     // Busy: once a day, a new day's check-in included. Otherwise a new day's check-in goes now and the rest every few hours.
     const bool busy = m_pace == Pace::Slow;
-    if (busy || !soon) {
+    if ((busy || !soon) && !m_rest) {
         const qint64 last = static_cast<qint64>(m_account->box().note(account, kSentNote).toDouble());
         if (last > 0 && last <= now)
             at = std::max(at, last + (busy ? kEverySlow : kEvery));
@@ -173,12 +174,21 @@ void Later::sendNow()
         plan(-1);
         return;
     }
+    // Over what the service takes in one round (4 MB): the first sections go now and the rest right after, as their
+    // own round. Nothing is left out; what was not sent stays where it waits.
+    bool more = false;
+    while (body.size() > 1 && QJsonDocument(body).toJson(QJsonDocument::Compact).size() > kBytesAtOnce) {
+        body.remove(body.keys().constLast());
+        more = true;
+    }
     m_sending = true;
     m_timer.stop();
-    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body](const Reply& reply) {
+    m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more](const Reply& reply) {
         m_sending = false;
-        // Not reached, or the service could not take it now: everything stays, and goes with a later round.
-        if (!reply.ok && (reply.status == 0 || reply.status == 401 || reply.status == 404 || reply.status == 429 || reply.status >= 500)) {
+        // Not reached, or the service could not take it now (too much at once included): everything stays, and goes
+        // with a later round.
+        if (!reply.ok && (reply.status == 0 || reply.status == 401 || reply.status == 404 || reply.status == 413 || reply.status == 429
+                          || reply.status >= 500)) {
             if (reply.status == 503 && reply.error == QLatin1String("later")) {
                 QJsonObject held{ { QStringLiteral("level"), QStringLiteral("hold") } };
                 const QJsonValue until = reply.body.value(QStringLiteral("until"));
@@ -205,6 +215,7 @@ void Later::sendNow()
                 section.done(account, body.value(section.name), reply.ok ? reply.body.value(section.name) : QJsonValue(refused));
         }
         emit sent();
+        m_rest = more && reply.ok;
         nudge();
     });
 }

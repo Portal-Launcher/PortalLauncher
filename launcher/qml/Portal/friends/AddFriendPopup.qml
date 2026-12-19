@@ -19,8 +19,8 @@ T.Popup {
     onClosed: form.reset()
 
     // Puts a name in the field, for a link that names someone.
-    function fill(name) {
-        form.fill(name)
+    function fill(name, id) {
+        form.fill(name, id)
     }
 
     enter: PopupEnter {}

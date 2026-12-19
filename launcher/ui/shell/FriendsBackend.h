@@ -119,7 +119,9 @@ class Friends : public QObject {
 
     // People. `add` answers through addFinished with one of: sent, already, pending, incoming,
     // notFound, self, invalid, offline.
-    Q_INVOKABLE void add(const QString& username);
+    // `playerId`, when given, is the Minecraft id of the player the name came with (a recent player): asked for by
+    // id, so a name that changed since does not find somebody else.
+    Q_INVOKABLE void add(const QString& username, const QString& playerId = QString());
     Q_INVOKABLE void accept(const QString& userId);
     Q_INVOKABLE void decline(const QString& userId);
     Q_INVOKABLE void cancelRequest(const QString& userId);
@@ -178,7 +180,8 @@ class Friends : public QObject {
     void changed();
     void addingChanged();
     void pageShownChanged();
-    void addFinished(const QString& username, const QString& outcome);
+    // `detail` is the service's own sentence when it said why, for an outcome of "said" or "limited".
+    void addFinished(const QString& username, const QString& outcome, const QString& detail);
     // A link by name came back: "linked", "notFound" or "offline".
     void linkFinished(const QString& userId, const QString& outcome);
     // A friend started a pack you can join, or an invite arrived.
@@ -217,7 +220,7 @@ class Friends : public QObject {
     void applyInvites(const QJsonDocument& doc);
     void reportFailure(const QString& what, const QString& detail);
     void handleUnauthorized();
-    void finishAdd(const QString& username, const QString& outcome);
+    void finishAdd(const QString& username, const QString& outcome, const QString& detail = QString());
     void toast(const QString& kind, const QString& title, const QString& detail = QString());
     bool entriesDiffer() const;
     PackInvite* inviteObject(const QString& inviteId) const;

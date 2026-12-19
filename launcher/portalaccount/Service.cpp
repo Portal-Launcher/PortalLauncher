@@ -769,8 +769,13 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         int wait = out.body.value(QStringLiteral("retryAfter")).toInt();
         if (wait <= 0)
             wait = reply->rawHeader("Retry-After").toInt();
-        out.retryAfter = std::clamp(wait, 1, 3600);
-        m_slowUntil = std::max(m_slowUntil, QDateTime::currentMSecsSinceEpoch() + out.retryAfter * 1000LL);
+        out.retryAfter = std::clamp(wait, 1, 24 * 3600);
+        // Only a sign-in that was turned away, or the service's own per-minute limit for this PC, holds back signing in
+        // and the live line. A limit on one kind of thing (friend requests a day, name look-ups) is for that thing:
+        // it never keeps somebody offline.
+        const bool signingIn = reply->url().path().contains(QLatin1String("/auth/"));
+        if (signingIn || out.retryAfter <= 60)
+            m_slowUntil = std::max(m_slowUntil, QDateTime::currentMSecsSinceEpoch() + std::min(out.retryAfter, 3600) * 1000LL);
     }
     const bool current = !token.isEmpty() && token == m_token;
     if (out.ok && current)

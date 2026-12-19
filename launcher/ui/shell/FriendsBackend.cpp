@@ -1110,12 +1110,12 @@ void Friends::rebuildPeople(bool quiet)
 // ---------------------------------------------------------------------------
 // People
 
-void Friends::finishAdd(const QString& username, const QString& outcome)
+void Friends::finishAdd(const QString& username, const QString& outcome, const QString& detail)
 {
-    emit addFinished(username, outcome);
+    emit addFinished(username, outcome, detail);
 }
 
-void Friends::add(const QString& typed)
+void Friends::add(const QString& typed, const QString& playerId)
 {
     if (m_adding)
         return;
@@ -1148,16 +1148,31 @@ void Friends::add(const QString& typed)
 
     m_adding = true;
     emit addingChanged();
-    // Modrinth takes a username here as well as an id, and answers 404 for nobody.
-    m_api->addFriend(this, name, [this, name](const Response& res) {
+    // Modrinth takes a username here as well as an id, and answers 404 for nobody. Portal takes a Minecraft id too.
+    QString asked = name;
+    if (m_portal && !playerId.isEmpty())
+        asked = QString(playerId).remove(QLatin1Char('-'));
+    m_api->addFriend(this, asked, [this, name](const Response& res) {
         m_adding = false;
         emit addingChanged();
-        const QString outcome = FriendsLinks::requestOutcome(res.ok, res.status);
+        QString outcome = FriendsLinks::requestOutcome(res.ok, res.status);
+        QString detail;
+        if (m_portal) {
+            // The two were friends already (each had asked the other, or it was taken back in): said so.
+            if (res.ok && res.json.object().value(QStringLiteral("status")).toString() == QLatin1String("friends"))
+                outcome = QStringLiteral("already");
+            // Blocked, a full list, Minecraft's services down: the service says which, in words. Only a reply that
+            // never came is "could not reach".
+            else if (!res.ok && res.status != 0 && res.status != 404)
+                outcome = res.status == 429 ? QStringLiteral("limited") : QStringLiteral("said");
+            if (!res.ok)
+                detail = res.error;
+        }
         if (res.status == 401 && !m_portal)
             handleUnauthorized();
         if (res.ok)
             refresh();
-        emit addFinished(name, outcome);
+        emit addFinished(name, outcome, detail);
     });
 }
 
@@ -1174,7 +1189,8 @@ void Friends::accept(const QString& userId)
     rebuildPeople();
     m_api->addFriend(this, userId, [this, name](const Response& res) {
         if (!res.ok)
-            toast(QStringLiteral("error"), tr("Could not accept %1").arg(name.isEmpty() ? tr("the request") : name), tr("Check your connection and try again."));
+            toast(QStringLiteral("error"), tr("Could not accept %1").arg(name.isEmpty() ? tr("the request") : name),
+                  m_portal && res.status != 0 ? res.error : tr("Check your connection and try again."));
         else
             toast(QStringLiteral("success"), name.isEmpty() ? tr("You have a new friend") : tr("You and %1 are friends").arg(name),
                   tr("You see each other online from now on."));
@@ -1193,7 +1209,8 @@ void Friends::decline(const QString& userId)
     rebuildPeople();
     m_api->removeFriend(this, userId, [this, name](const Response& res) {
         if (!res.ok)
-            toast(QStringLiteral("error"), tr("Could not decline the request"), tr("It is back in your list. Try again."));
+            toast(QStringLiteral("error"), tr("Could not decline the request"),
+                  m_portal && res.status != 0 ? res.error : tr("It is back in your list. Try again."));
         else
             toast(QStringLiteral("info"), name.isEmpty() ? tr("Declined the request") : tr("Declined %1").arg(name), tr("You can still add them later."));
         refresh();

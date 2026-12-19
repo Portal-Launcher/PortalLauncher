@@ -40,9 +40,15 @@ Item {
         field.selectAll()
     }
 
-    function fill(name) {
+    // The Minecraft id the filled-in name came with: asked for by id while the name is left as it was.
+    property string fillId: ""
+    property string fillName: ""
+
+    function fill(name, id) {
         reset()
         field.text = name
+        fillName = name
+        fillId = id || ""
         focusField()
     }
 
@@ -51,18 +57,20 @@ Item {
         tone = ""
         message = ""
         acceptId = ""
+        fillId = ""
+        fillName = ""
     }
 
     function submit() {
         if (typed.length === 0 || problem.length > 0 || Friends.adding)
             return
         waiting = true
-        Friends.add(typed)
+        Friends.add(typed, typed === fillName ? fillId : "")
     }
 
     Connections {
         target: Friends
-        function onAddFinished(username, outcome) {
+        function onAddFinished(username, outcome, detail) {
             if (!form.waiting)
                 return
             form.waiting = false
@@ -95,13 +103,17 @@ Item {
                 break
             case "limited":
                 form.tone = "bad"
-                form.message = Friends.source === "portal" ? qsTr("That was a lot of requests in a short time. Try %1 again in a minute.").arg(username)
+                form.message = Friends.source === "portal" ? (detail || qsTr("That was a lot of requests in a short time. Try %1 again later.").arg(username))
                                                             : qsTr("Modrinth is turning away requests for a moment. Try %1 again in a minute.").arg(username)
                 break
             case "notFound":
                 form.tone = "bad"
                 form.message = Friends.source === "portal" ? qsTr("Minecraft has no player called \"%1\". Check the spelling.").arg(username)
                                                             : qsTr("Nobody on Modrinth is called \"%1\". Check the spelling.").arg(username)
+                break
+            case "said":
+                form.tone = "bad"
+                form.message = detail
                 break
             default:
                 form.tone = "bad"

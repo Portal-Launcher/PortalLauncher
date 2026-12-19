@@ -358,6 +358,18 @@ void Worlds::show()
                 m_retryPause = m_retryPause == 0 ? 2000 : std::min(m_retryPause * 2, 60 * 1000);
                 m_retry.start(std::max(m_retryPause, reply.retryAfter * 1000));
             }
+            // The same account has a world open on another PC: friends go to that one. This one is offered again a
+            // little later, so it opens by itself once the other is closed. Said once for a game.
+            if (reply.error == QLatin1String("hosted_elsewhere")) {
+                m_retry.start(2 * 60 * 1000);
+                const QString key = QStringLiteral("elsewhere:") + game;
+                if (!m_toldSharing.contains(key)) {
+                    m_toldSharing.append(key);
+                    emit trouble(tr("Your world is open on your other PC"),
+                                 tr("Friends join the world you have open there. This one opens to them once that one closes."));
+                }
+                return;
+            }
             if (reply.error != QLatin1String("not_playing") || sharing) {
                 qCDebug(worldsLog) << "open:" << reply.error;
                 return;

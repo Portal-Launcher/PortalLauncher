@@ -1221,7 +1221,7 @@ Item {
                                         page.openProfile(known.userId, false)
                                     } else {
                                         addPopup.open()
-                                        addPopup.fill(modelData.name)
+                                        addPopup.fill(modelData.name, modelData.uuid || "")
                                     }
                                     return
                                 }

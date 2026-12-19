@@ -887,7 +887,7 @@ void InstanceItem::applyDetails(const Store::Details& details)
 
 }  // namespace Portal
 
-QString InstanceItem::leftOut() const
+QString Portal::InstanceItem::leftOut() const
 {
     if (!m_instance)
         return {};
