@@ -40,11 +40,20 @@ ListView {
     property int built: 0
     readonly property int total: railCount + 3 * 8
 
+    // The featured rail lives in the header, so it is reached through it.
     function focusFirst() {
-        if (rail.count > 0 && hasFeatured)
-            rail.itemAtIndex(0).forceActiveFocus()
-        else
-            nextItemInFocusChain(true).forceActiveFocus()
+        const rail = headerItem ? headerItem.rail : null
+        const first = rail && rail.count > 0 && hasFeatured ? rail.itemAtIndex(0) : null
+        if (first) {
+            positionViewAtBeginning()
+            first.forceActiveFocus(Qt.TabFocusReason)
+            return true
+        }
+        const next = nextItemInFocusChain(true)
+        if (!next || next === front)
+            return false
+        next.forceActiveFocus(Qt.TabFocusReason)
+        return true
     }
 
     // A resize makes a list view hold on to its first row and lets the header slide out above
@@ -113,6 +122,7 @@ ListView {
     // Featured modpacks. The heading says only Featured: the tab above already says Modpacks,
     // and sections on this page are named like Home's, not in the page title's face.
     header: Item {
+        readonly property alias rail: rail
         width: front.usable
         height: front.hasFeatured && Discover.frontState !== "error" ? 34 + 12 + front.featureHeight + 30 : 0
         visible: height > 0
@@ -201,8 +211,22 @@ ListView {
                 onInstallRequested: anchor => front.installRequested(item, anchor)
                 onInstanceRequested: id => front.instanceRequested(id)
                 onActiveFocusChanged: if (activeFocus) rail.positionViewAtIndex(index, ListView.Contain)
-                Keys.onRightPressed: if (index < rail.count - 1) rail.itemAtIndex(index + 1).forceActiveFocus()
-                Keys.onLeftPressed: if (index > 0) rail.itemAtIndex(index - 1).forceActiveFocus()
+                Keys.onRightPressed: event => featureCard.walk(event, 1)
+                Keys.onLeftPressed: event => featureCard.walk(event, -1)
+                // A controller's pad walks the rail too, the cards past its edge included; at
+                // the ends it lets go, so the pad goes on to what is beside it.
+                readonly property bool padArrows: true
+                function walk(event, by) {
+                    const to = index + by
+                    if (to < 0 || to >= rail.count) {
+                        event.accepted = false
+                        return
+                    }
+                    rail.positionViewAtIndex(to, ListView.Contain)
+                    const next = rail.itemAtIndex(to)
+                    if (next)
+                        next.forceActiveFocus(Qt.TabFocusReason)
+                }
             }
         }
     }

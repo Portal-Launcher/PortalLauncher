@@ -172,8 +172,14 @@ Item {
                     go(currentIndex - across)
                 }
             } else if (event.key === Qt.Key_Right && across > 1) {
+                // A controller stops at the end of a row rather than going on to the next one.
+                if (Pad.active && currentIndex >= 0 && (currentIndex % across === across - 1 || currentIndex === count - 1))
+                    return
                 go(currentIndex + 1)
             } else if (event.key === Qt.Key_Left && across > 1) {
+                // And at the start of one, so it can go on to the filters beside the results.
+                if (Pad.active && currentIndex >= 0 && currentIndex % across === 0)
+                    return
                 go(currentIndex - 1)
             } else if (event.key === Qt.Key_PageDown) {
                 go(currentIndex + perPage)
@@ -191,6 +197,8 @@ Item {
                     host.install(hit, currentItem)
                 else
                     host.showProject(hit, currentItem)
+            } else if (event.key === Qt.Key_Menu && currentIndex >= 0 && currentItem) {
+                area.offer(currentIndex, currentItem)
             } else {
                 return
             }
@@ -215,6 +223,8 @@ Item {
             readonly property Item card: asRow.item || asTile.item
             readonly property Item flightIcon: card ? card.flightIcon : null
             readonly property Item flightTitle: card ? card.flightTitle : null
+            // Where the result's menu opens: under its button.
+            readonly property Item offerAnchor: card ? card.offerAnchor : asCover.item ? asCover.item.offerAnchor : null
 
             width: list.cellWidth
             height: list.cellHeight
@@ -238,6 +248,7 @@ Item {
                 }
             }
             Loader {
+                id: asCover
                 active: cell.myShape === "covers"
                 width: cell.width - host.gap
                 height: area.coverHeight
@@ -297,6 +308,26 @@ Item {
 
     function hitAt(index) {
         return index >= 0 && index < shownModel.count ? shownModel.get(index).modelData : null
+    }
+
+    // The Menu key on a result, and a controller's X: what its button and its star do,
+    // under the button.
+    LazyMenu {
+        id: resultMenu
+        prebuild: false
+        menu: DiscoverResultMenu {}
+    }
+    function offer(index, cell) {
+        const hit = hitAt(index)
+        const m = resultMenu.build()
+        if (!hit || !m)
+            return
+        const anchor = cell.offerAnchor && cell.offerAnchor.visible ? cell.offerAnchor : cell
+        m.hit = hit
+        m.contextId = host.contextId
+        m.act = () => host.install(hit, anchor)
+        m.openInstance = id => host.openInstance(Library.byId(id))
+        m.popup(anchor, 0, anchor.height + 6)
     }
 
     // Search in flight: placeholders in the shape of what is coming.

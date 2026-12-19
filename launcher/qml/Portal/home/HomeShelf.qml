@@ -36,6 +36,18 @@ FocusScope {
         slide.restart()
     }
 
+    // LB and RB on a controller: a page of cards at a time, as the arrows in the header do.
+    // With the keyboard on a card it moves along with the row.
+    function padShoulder(step) {
+        if (!overflowing)
+            return false
+        if (list.Window.activeFocusItem === list && list.count > 0)
+            list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + step * columns))
+        else
+            pageBy(step)
+        return true
+    }
+
     function friendsIn(instance) {
         return instance ? friends.filter(f => f.presence === "playing" && f.instanceId === instance.instanceId) : []
     }
@@ -106,6 +118,9 @@ FocusScope {
         cacheBuffer: 600
         focus: true
         activeFocusOnTab: true
+        // Left and Right move along the row while the row itself has the keyboard, not while
+        // something inside a card does.
+        keyNavigationEnabled: Window.activeFocusItem === list
         highlightFollowsCurrentItem: true
         highlightMoveDuration: Theme.slow
         highlightRangeMode: ListView.ApplyRange
@@ -130,6 +145,8 @@ FocusScope {
         }
 
         Keys.onPressed: event => {
+            if (list.Window.activeFocusItem !== list)
+                return
             const inst = currentIndex >= 0 ? shelf.instances[currentIndex] : null
             if (event.key === Qt.Key_Home) {
                 currentIndex = 0

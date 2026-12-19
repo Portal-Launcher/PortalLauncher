@@ -6,17 +6,17 @@
 #include <algorithm>
 #include <utility>
 
+#include "StringUtils.h"
+
 namespace Portal {
 
 ItemSource* LibraryView::s_source = nullptr;
 
 LibraryView::LibraryView(QObject* parent) : LibraryView(s_source, parent) {}
 
-LibraryView::LibraryView(ItemSource* source, QObject* parent) : QAbstractListModel(parent), m_source(source)
+LibraryView::LibraryView(ItemSource* source, QObject* parent)
+    : QAbstractListModel(parent), m_source(source), m_collator(StringUtils::naturalCollator())
 {
-    m_collator.setNumericMode(true);
-    m_collator.setCaseSensitivity(Qt::CaseInsensitive);
-
     // Several inputs often change in the same turn of the event loop (typing
     // in the filter while the window resizes); apply them once for all.
     m_timer.setSingleShot(true);

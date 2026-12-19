@@ -18,6 +18,32 @@ Item {
     property bool onArt: false
     // The button's words, when the place it sits in has a better way to say them.
     property string buttonText: card ? card.buttonText : ""
+    // A stop of its own for the keyboard and a controller. Off where a list has the keyboard
+    // and opens the same things from its own keys (the results, Favorites).
+    property bool takesFocus: false
+
+    // Puts the keyboard on the button, or on Cancel while it is under way. False when neither shows.
+    function focusButton(reason) {
+        if (button.visible) {
+            button.forceActiveFocus(reason)
+            return true
+        }
+        if (cancel.item) {
+            cancel.item.forceActiveFocus(reason)
+            return true
+        }
+        return false
+    }
+
+    // The button turns into progress and back while it has the keyboard: the keyboard
+    // follows to what takes its place, or says it has nowhere to go.
+    signal keyboardLost()
+    function regain() {
+        if (!action.takesFocus || !action.visible || !action.enabled)
+            return
+        if (!focusButton(Qt.TabFocusReason))
+            action.keyboardLost()
+    }
     readonly property color ink: onArt ? Theme.onArt : Theme.text
     readonly property color inkDim: onArt ? Theme.alpha(Theme.onArt, 0.74) : Theme.textDim
 
@@ -38,7 +64,8 @@ Item {
         visible: action.hasButton
         x: action.alignRight ? parent.width - width : 0
         width: Math.min(action.width, Math.max(action.buttonWidth, implicitWidth))
-        focusPolicy: Qt.NoFocus
+        focusPolicy: action.takesFocus ? Qt.TabFocus : Qt.NoFocus
+        onActiveFocusChanged: if (!activeFocus && !visible && action.takesFocus) Qt.callLater(action.regain)
         variant: action.emphasized && action.kind !== "failed" ? "primary" : "secondary"
         iconName: action.kind === "update" ? "arrow-up" : action.kind === "failed" ? "rotate-ccw" : action.kind === "pick" ? "plus" : action.kind === "blocked" ? "external-link" : "download"
         trailingIconName: action.kind === "pick" ? "chevron-down" : ""
@@ -111,7 +138,8 @@ Item {
             extent: 26
             iconName: "x"
             iconSize: 14
-            focusPolicy: Qt.NoFocus
+            focusPolicy: action && action.takesFocus ? Qt.TabFocus : Qt.NoFocus
+            Component.onDestruction: if (activeFocus && action && action.takesFocus) Qt.callLater(action.regain)
             tip: action && action.kind === "queued" ? qsTr("Remove from queue") : qsTr("Cancel")
             onClicked: if (action && action.card) Discover.cancel(action.card.job)
         }

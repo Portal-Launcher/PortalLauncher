@@ -28,6 +28,8 @@ FocusScope {
     readonly property bool aimed: host.context !== null
     readonly property string placeName: listName !== "" ? listName : qsTr("Favorites")
     readonly property alias list: view
+    // While there are no lists: the two most people make first, one click each.
+    readonly property var offeredLists: [qsTr("Every instance"), qsTr("To try")]
 
     readonly property var kinds: [
         { key: "all", label: qsTr("Everything"), count: counts.all },
@@ -193,22 +195,93 @@ FocusScope {
         // One Tab stop for the whole column; Up and Down walk kinds then lists and pick as they go.
         activeFocusOnTab: true
         property int cursor: 0
-        readonly property var stops: place.kinds.map(k => "kind:" + k.key).concat(["list:"]).concat(place.lists.map(l => "list:" + l.id))
+        // The switch and New list are stops too, as are the lists offered while there are none:
+        // the arrows reach everything in the column, a controller's pad included.
+        readonly property var stops: (place.aimed ? ["hide:"] : []).concat(place.kinds.map(k => "kind:" + k.key)).concat(["new:", "list:"]).concat(place.lists.map(l => "list:" + l.id)).concat(place.lists.length === 0 ? place.offeredLists.map(n => "make:" + n) : [])
         readonly property string at: activeFocus ? (stops[cursor] || "") : ""
+        // A controller's Up and Down come here rather than going past the column.
+        readonly property bool padArrows: true
+
+        function walkTo(to) {
+            cursor = to
+            const stop = stops[cursor] || ""
+            if (stop.indexOf("kind:") === 0)
+                place.kind = stop.slice(5)
+            else if (stop.indexOf("list:") === 0)
+                place.listId = stop.slice(5)
+            Qt.callLater(revealStop)
+        }
+        // The pick or button the keyboard is on.
+        function stopItem() {
+            const stop = stops[cursor] || ""
+            if (stop === "hide:")
+                return hideRow
+            if (stop === "new:")
+                return newList
+            if (stop === "list:")
+                return allPick
+            const list = stop.indexOf("list:") === 0 ? place.lists.findIndex(l => "list:" + l.id === stop) : -1
+            if (list >= 0)
+                return listPicks.itemAt(list)
+            const kind = stop.indexOf("kind:") === 0 ? place.kinds.findIndex(k => "kind:" + k.key === stop) : -1
+            if (kind >= 0)
+                return kindPicks.itemAt(kind)
+            const make = stop.indexOf("make:") === 0 ? place.offeredLists.indexOf(stop.slice(5)) : -1
+            return make >= 0 ? makePicks.itemAt(make) : null
+        }
+        function revealStop() {
+            const item = stopItem()
+            if (!item || contentHeight <= height)
+                return
+            const y = item.mapToItem(sideInner, 0, 0).y
+            if (y < contentY)
+                contentY = Math.max(0, y - 8)
+            else if (y + item.height > contentY + height)
+                contentY = Math.min(contentHeight - height, y + item.height + 8 - height)
+        }
+        function make(name) {
+            const id = Favorites.addList(name)
+            place.listId = id
+            Qt.callLater(() => {
+                const at = stops.indexOf("list:" + id)
+                if (at >= 0)
+                    cursor = at
+            })
+        }
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Kinds and lists")
 
         onActiveFocusChanged: if (activeFocus) cursor = Math.max(0, stops.indexOf("kind:" + place.kind))
         Keys.onPressed: event => {
-            if (event.key !== Qt.Key_Down && event.key !== Qt.Key_Up)
+            // Only the column's own: the switch and New list, when they have the keyboard, keep theirs.
+            if (sideColumn.Window.activeFocusItem !== sideColumn)
                 return
-            cursor = Math.max(0, Math.min(stops.length - 1, cursor + (event.key === Qt.Key_Down ? 1 : -1)))
-            const stop = stops[cursor]
-            if (stop.indexOf("kind:") === 0)
-                place.kind = stop.slice(5)
-            else
-                place.listId = stop.slice(5)
+            const stop = stops[cursor] || ""
+            if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                const to = cursor + (event.key === Qt.Key_Down ? 1 : -1)
+                // A controller at either end goes on to what is past the column.
+                if (Pad.active && (to < 0 || to >= stops.length))
+                    return
+                sideColumn.walkTo(Math.max(0, Math.min(stops.length - 1, to)))
+            } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && !event.isAutoRepeat) {
+                if (stop === "hide:")
+                    place.host.setHideInstalled(!place.host.hideInstalled)
+                else if (stop === "new:")
+                    naming.ask("", "")
+                else if (stop.indexOf("make:") === 0)
+                    sideColumn.make(stop.slice(5))
+                else
+                    return
+            } else if (event.key === Qt.Key_Menu && stop.indexOf("list:") === 0 && stop.length > 5) {
+                // What the list's own ... button offers.
+                const pick = sideColumn.stopItem()
+                if (!pick)
+                    return
+                pick.openMenu()
+            } else {
+                return
+            }
             event.accepted = true
         }
 
@@ -223,6 +296,7 @@ FocusScope {
 
             // The same switch the search results have, and remembered with them.
             Item {
+                id: hideRow
                 visible: place.aimed
                 width: parent.width
                 height: visible ? 40 : 0
@@ -244,6 +318,12 @@ FocusScope {
                         place.host.setHideInstalled(!place.host.hideInstalled)
                         checked = Qt.binding(() => place.host.hideInstalled)
                     }
+
+                    FocusRing {
+                        parent: hideSwitch.indicator
+                        visible: sideColumn.at === "hide:"
+                        ringRadius: 11
+                    }
                 }
             }
             Label {
@@ -253,6 +333,7 @@ FocusScope {
                 color: Theme.textMuted
             }
             Repeater {
+                id: kindPicks
                 model: place.kinds
 
                 Pick {
@@ -280,6 +361,7 @@ FocusScope {
                     color: Theme.textMuted
                 }
                 IconButton {
+                    id: newList
                     objectName: "favoritesNewList"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -288,9 +370,15 @@ FocusScope {
                     iconSize: 14
                     tip: qsTr("New list")
                     onClicked: naming.ask("", "")
+
+                    FocusRing {
+                        parent: newList.background
+                        visible: sideColumn.at === "new:"
+                    }
                 }
             }
             Pick {
+                id: allPick
                 objectName: "favoritesListAll"
                 text: qsTr("All favorites")
                 count: place.counts.all
@@ -299,6 +387,7 @@ FocusScope {
                 onClicked: place.listId = ""
             }
             Repeater {
+                id: listPicks
                 model: place.lists
 
                 Pick {
@@ -306,14 +395,19 @@ FocusScope {
                     required property var modelData
                     objectName: "favoritesList-" + modelData.name
                     text: modelData.name
-                    count: hovered || listMenu.visible ? -1 : modelData.count
+                    count: hovered || listMenu.visible || keyed ? -1 : modelData.count
                     chosen: place.listId === modelData.id
                     keyed: sideColumn.at === "list:" + modelData.id
                     onClicked: place.listId = modelData.id
 
+                    function openMenu() {
+                        listMenu.popup(listMore, 0, listMore.height + 4)
+                    }
+
                     IconButton {
                         id: listMore
-                        visible: listPick.hovered || listMenu.visible || listPick.visualFocus
+                        // Shown while the keyboard is on the list too: the Menu key opens it.
+                        visible: listPick.hovered || listMenu.visible || listPick.visualFocus || listPick.keyed
                         anchors.right: parent.right
                         anchors.rightMargin: 3
                         anchors.verticalCenter: parent.verticalCenter
@@ -347,11 +441,13 @@ FocusScope {
             }
             // No lists yet: the two most people make first, one click each.
             Repeater {
-                model: place.lists.length === 0 ? [qsTr("Every instance"), qsTr("To try")] : []
+                id: makePicks
+                model: place.lists.length === 0 ? place.offeredLists : []
 
                 Pick {
                     required property var modelData
                     text: qsTr("Make %1").arg(modelData)
+                    keyed: sideColumn.at === "make:" + modelData
                     onClicked: place.listId = Favorites.addList(modelData)
 
                     Accessible.name: qsTr("Make a list called %1").arg(modelData)
@@ -598,10 +694,30 @@ FocusScope {
                 positionViewAtIndex(currentIndex, ListView.Contain)
             }
 
+            LazyMenu {
+                id: rowMenu
+                prebuild: false
+                menu: DiscoverResultMenu {}
+            }
+            function offer(hit, key, cell) {
+                const m = rowMenu.build()
+                if (!m)
+                    return
+                m.hit = hit
+                m.what = key
+                m.contextId = place.host.contextId
+                m.act = () => place.host.install(hit, cell)
+                m.openInstance = id => place.host.openInstance(Library.byId(id))
+                m.popup(cell, Math.max(12, cell.width - 260), Math.min(cell.height - 8, 56))
+            }
+
             Keys.onPressed: event => {
                 const page = Math.max(1, Math.floor(height / 84))
                 const key = place.model.keyAt(currentIndex)
                 if (event.key === Qt.Key_Down) {
+                    // A controller past the last row goes on to what is below, if anything.
+                    if (Pad.active && currentIndex >= count - 1)
+                        return
                     go(currentIndex + 1)
                 } else if (event.key === Qt.Key_Up) {
                     if (currentIndex <= 0) {
@@ -632,7 +748,13 @@ FocusScope {
                     Favorites.remove(key)
                     Qt.callLater(() => view.go(Math.min(at, view.count - 1)))
                 } else if (event.key === Qt.Key_Menu && currentItem) {
-                    currentItem.openLists()
+                    // What the row's button does as well, when the row is still listed: a
+                    // controller has no Ctrl+Enter. The lists are in it too.
+                    const hit = key !== "" ? Favorites.hitFor(key) : null
+                    if (hit)
+                        view.offer(hit, key, currentItem)
+                    else
+                        currentItem.openLists()
                 } else {
                     return
                 }

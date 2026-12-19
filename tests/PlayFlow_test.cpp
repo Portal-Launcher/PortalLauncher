@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
 #include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QTest>
@@ -307,12 +308,27 @@ class PlayFlowTest : public QObject {
 
     void readsFilesAndPackAddresses()
     {
+#ifdef Q_OS_WIN
         Pasted read = readPasted(QStringLiteral("C:/Users/me/Downloads/Fabulously Optimized.mrpack"));
         QCOMPARE(read.kind, Pasted::Kind::PackFile);
         QCOMPARE(read.id, QStringLiteral("C:\\Users\\me\\Downloads\\Fabulously Optimized.mrpack"));
         QCOMPARE(readPasted(QStringLiteral("C:\\notes\\todo.txt")).kind, Pasted::Kind::None);
         QCOMPARE(readUrl(QUrl::fromLocalFile(QStringLiteral("C:/packs/pack.zip"))).kind, Pasted::Kind::PackFile);
         QCOMPARE(readUrl(QUrl::fromLocalFile(QStringLiteral("C:/packs/picture.png"))).kind, Pasted::Kind::None);
+#else
+        Pasted read = readPasted(QStringLiteral("/home/me/Downloads/Fabulously Optimized.mrpack"));
+        QCOMPARE(read.kind, Pasted::Kind::PackFile);
+        QCOMPARE(read.id, QStringLiteral("/home/me/Downloads/Fabulously Optimized.mrpack"));
+        // The home folder the way a terminal writes it.
+        read = readPasted(QStringLiteral("~/Downloads/pack.zip"));
+        QCOMPARE(read.kind, Pasted::Kind::PackFile);
+        QCOMPARE(read.id, QDir::home().filePath(QStringLiteral("Downloads/pack.zip")));
+        QCOMPARE(readPasted(QStringLiteral("/home/me/notes/todo.txt")).kind, Pasted::Kind::None);
+        // A drive letter is no path here.
+        QCOMPARE(readPasted(QStringLiteral("C:/Users/me/Downloads/pack.mrpack")).kind, Pasted::Kind::None);
+        QCOMPARE(readUrl(QUrl::fromLocalFile(QStringLiteral("/packs/pack.zip"))).kind, Pasted::Kind::PackFile);
+        QCOMPARE(readUrl(QUrl::fromLocalFile(QStringLiteral("/packs/picture.png"))).kind, Pasted::Kind::None);
+#endif
         read = readPasted(QStringLiteral("https://example.com/files/pack.mrpack"));
         QCOMPARE(read.kind, Pasted::Kind::PackUrl);
         QCOMPARE(readPasted(QStringLiteral("https://example.com/")).kind, Pasted::Kind::None);

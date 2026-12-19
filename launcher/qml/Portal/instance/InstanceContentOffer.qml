@@ -9,8 +9,23 @@ import "InstanceWords.js" as InstanceWords
 // leave behind, what makes it risky, and the choices about it (take it, hold the
 // file where it is with a reason, skip just this version). Also what was chosen
 // before: a hold says why, a skip says which version, and both can be undone.
+//
+// Its buttons say padArrows: a controller's Up and Down are tried on them as keys first, so
+// under a row of the content list they walk that row's details (see walk in
+// InstanceContentDetail). Anywhere else nothing takes them and they move from control to
+// control as usual.
 Column {
     id: offerView
+
+    function walk(event) {
+        for (let p = offerView.parent; p; p = p.parent) {
+            if (p.rowDetails === true) {
+                p.walk(event)
+                return
+            }
+        }
+        event.accepted = false
+    }
 
     property var item: null
     property var content: null
@@ -111,6 +126,9 @@ Column {
                 Button {
                     id: take
                     objectName: "offerUpdate"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     visible: offerView.showActions && !offerView.offer.held
                     anchors.right: parent.right
                     y: 0
@@ -198,6 +216,9 @@ Column {
                 Button {
                     id: letGo
                     objectName: "offerRelease"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "pin-off"
@@ -221,6 +242,9 @@ Column {
                 Button {
                     id: offerAgain
                     objectName: "offerUnskip"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "rotate-ccw"
@@ -317,6 +341,9 @@ Column {
                 }
                 Button {
                     id: more
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     visible: !offerView.roomy && offerView.notes.state === "ready" && notesText.implicitHeight > 150
                     anchors.top: notesText.bottom
                     anchors.topMargin: 4
@@ -336,6 +363,9 @@ Column {
 
                 Button {
                     objectName: "offerHold"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     width: Math.min(implicitWidth, choices.width)
                     size: "sm"
                     variant: "ghost"
@@ -348,6 +378,9 @@ Column {
                 }
                 Button {
                     objectName: "offerSkip"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     width: Math.min(implicitWidth, choices.width)
                     size: "sm"
                     variant: "ghost"
@@ -372,6 +405,9 @@ Column {
                 Button {
                     id: holdNow
                     objectName: "holdConfirm"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     size: "sm"
                     variant: "primary"
                     iconName: "pin"
@@ -384,6 +420,9 @@ Column {
                 }
                 Button {
                     id: holdCancel
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => offerView.walk(event)
+                    Keys.onDownPressed: event => offerView.walk(event)
                     size: "sm"
                     variant: "ghost"
                     text: qsTr("Cancel")

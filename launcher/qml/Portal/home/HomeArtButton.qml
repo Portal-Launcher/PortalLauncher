@@ -126,7 +126,7 @@ T.Button {
 
     Tip {
         text: control.tip
-        shown: control.hovered && !control.down
+        shown: (control.hovered || control.visualFocus) && !control.down
         side: "top"
     }
 }

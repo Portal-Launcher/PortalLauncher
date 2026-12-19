@@ -48,6 +48,8 @@ Item {
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         scale: down ? Theme.pressScale : 1
+        // What a press would do shows under the pointer, and with the keyboard on the button.
+        readonly property bool hot: hovered || visualFocus
 
         Accessible.role: Accessible.Button
         Accessible.name: launcher.running ? qsTr("Stop") : launcher.launching ? qsTr("Cancel launch, %1").arg(launcher.launch.stage) : qsTr("Play")
@@ -75,8 +77,8 @@ Item {
             bottomRightRadius: launcher.idle ? 0 : Theme.radius
             color: {
                 if (launcher.running)
-                    return main.hovered ? Theme.danger : launcher.dark
-                if (launcher.launching || (launcher.failed && !main.hovered))
+                    return main.hot ? Theme.danger : launcher.dark
+                if (launcher.launching || (launcher.failed && !main.hot))
                     return launcher.dark
                 return main.down ? Theme.accentPressed : main.hovered ? Theme.accentHover : Theme.accent
             }
@@ -85,7 +87,7 @@ Item {
                 ColorAnimation { duration: Theme.fast }
             }
 
-            border.width: launcher.failed && !main.hovered ? 1 : 0
+            border.width: launcher.failed && !main.hot ? 1 : 0
             border.color: Theme.danger
 
             // Launch progress fills the button from the left.
@@ -115,16 +117,16 @@ Item {
                 anchors.centerIn: parent
                 spacing: 9
 
-                readonly property bool said: launcher.failed && !main.hovered
+                readonly property bool said: launcher.failed && !main.hot
 
                 Icon {
-                    name: launcher.failed ? (main.hovered ? "rotate-ccw" : "circle-alert") : launcher.launch.blocked ? "log-in" : "play"
+                    name: launcher.failed ? (main.hot ? "rotate-ccw" : "circle-alert") : launcher.launch.blocked ? "log-in" : "play"
                     size: launcher.failed ? 16 : 18
                     color: parent.said ? Theme.danger : Theme.accentInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: launcher.failed ? (main.hovered ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
+                    text: launcher.failed ? (main.hot ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
                     role: "title"
                     color: parent.said ? Theme.onArt : Theme.accentInk
                     anchors.verticalCenter: parent.verticalCenter
@@ -137,7 +139,7 @@ Item {
                 spacing: 9
 
                 Rectangle {
-                    visible: !main.hovered
+                    visible: !main.hot
                     width: 8
                     height: 8
                     radius: 4
@@ -145,16 +147,16 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Icon {
-                    visible: main.hovered
+                    visible: main.hot
                     name: "square"
                     size: 14
                     color: Theme.dangerInk
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: main.hovered ? qsTr("Stop") : qsTr("Playing")
+                    text: main.hot ? qsTr("Stop") : qsTr("Playing")
                     role: "title"
-                    color: main.hovered ? Theme.dangerInk : Theme.onArt
+                    color: main.hot ? Theme.dangerInk : Theme.onArt
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -167,12 +169,12 @@ Item {
                     id: cancelIcon
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    name: main.hovered ? "x" : "loader-circle"
+                    name: main.hot ? "x" : "loader-circle"
                     size: 16
                     color: Theme.onArt
 
                     RotationAnimator on rotation {
-                        running: launcher.launching && !main.hovered && launcher.visible && !Pace.asleep && !Theme.reduceMotion
+                        running: launcher.launching && !main.hot && launcher.visible && !Pace.asleep && !Theme.reduceMotion
                         from: 0
                         to: 360
                         duration: Theme.turn
@@ -186,7 +188,7 @@ Item {
                     anchors.right: percent.left
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    text: main.hovered ? qsTr("Cancel launch") : launcher.launch.stage
+                    text: main.hot ? qsTr("Cancel launch") : launcher.launch.stage
                     role: "strong"
                     color: Theme.onArt
                 }
@@ -204,7 +206,7 @@ Item {
 
         Tip {
             text: launcher.running ? qsTr("Stop the game") : launcher.failed ? launcher.launch.sentence : ""
-            shown: main.hovered && !main.down
+            shown: main.hot && !main.down
         }
     }
 
@@ -245,7 +247,7 @@ Item {
         }
         Tip {
             text: qsTr("More ways to play")
-            shown: caret.hovered && !caret.down && !launchMenu.visible
+            shown: (caret.hovered || caret.visualFocus) && !caret.down && !launchMenu.visible
         }
 
         Menu {

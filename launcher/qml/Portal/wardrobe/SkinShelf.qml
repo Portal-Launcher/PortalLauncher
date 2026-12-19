@@ -37,12 +37,47 @@ Item {
     }
     readonly property alias list: list
 
-    function indexOfSelected() {
+    // While cards are marked the keyboard walks the grid without picking: Enter marks or unmarks
+    // the card it is on, as a click does then. This is that card.
+    property string cursorId: ""
+    onMarkedCountChanged: if (markedCount === 0) cursorId = ""
+    // The card the keyboard is on.
+    readonly property string keyId: markedCount > 0 && cursorId !== "" && skins.some(s => s.skinId === cursorId) ? cursorId : selectedId
+
+    function indexOf(skinId) {
         for (let i = 0; i < skins.length; i++) {
-            if (skins[i].skinId === selectedId)
+            if (skins[i].skinId === skinId)
                 return i
         }
         return -1
+    }
+    function indexOfSelected() {
+        if (markedCount > 0) {
+            const at = indexOf(cursorId)
+            if (at >= 0)
+                return at
+        }
+        return indexOf(selectedId)
+    }
+
+    // At the edge of the grid a controller's arrow is not used here, so it moves on to what is
+    // beside the grid: the stage to the left, the shelf's bar above. The keyboard keeps reading order.
+    function leaves(key) {
+        if (!Pad.active)
+            return false
+        const at = indexOfSelected()
+        if (at < 0)
+            return false
+        const column = at % columns
+        if (key === Qt.Key_Left)
+            return column === 0
+        if (key === Qt.Key_Right)
+            return column === columns - 1 || at === skins.length - 1
+        if (key === Qt.Key_Up)
+            return at < columns
+        if (key === Qt.Key_Down)
+            return Math.floor(at / columns) === Math.floor((skins.length - 1) / columns)
+        return false
     }
 
     function reveal(skinId) {
@@ -68,7 +103,10 @@ Item {
             return
         const at = indexOfSelected()
         const next = at < 0 ? 0 : Math.max(0, Math.min(skins.length - 1, at + delta))
-        picked(skins[next], 0)
+        if (markedCount > 0)
+            cursorId = skins[next].skinId
+        else
+            picked(skins[next], 0)
         list.positionViewAtIndex(Math.floor(next / columns), ListView.Contain)
     }
 
@@ -87,6 +125,9 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         focus: true
+        // The arrows walk the cards in Keys.onPressed below; the list's own would move a current row
+        // nobody sees, and take the arrow a controller needs to leave the grid.
+        keyNavigationEnabled: false
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Saved skins")
@@ -99,15 +140,35 @@ Item {
 
         // The focus ring is for the keyboard. A click moves focus here too, quietly.
         onActiveFocusChanged: {
-            if (activeFocus && !shelf.pointerFocus)
+            if (activeFocus && !shelf.pointerFocus) {
                 shelf.keyNav = true
+                // A controller arriving on the grid lands on a card it can see: the picked one, else the first.
+                if (Pad.active) {
+                    if (shelf.indexOfSelected() < 0)
+                        shelf.moveSelection(0)
+                    else
+                        shelf.reveal(shelf.keyId)
+                }
+            }
         }
 
         Keys.onPressed: event => {
             shelf.keyNav = true
             const at = shelf.indexOfSelected()
             const here = at >= 0 ? shelf.skins[at] : null
-            if (event.key === Qt.Key_Right) {
+            if (shelf.leaves(event.key))
+                return
+            // On a card's star or menu button, the arrows take the keyboard back to the grid and on from there.
+            const arrow = event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down
+            if (list.Window.activeFocusItem !== list) {
+                if (!arrow && event.key !== Qt.Key_Menu)
+                    return
+                list.forceActiveFocus()
+            }
+            if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && here && shelf.markedCount > 0) {
+                if (!event.isAutoRepeat)
+                    shelf.picked(here, 0)
+            } else if (event.key === Qt.Key_Right) {
                 shelf.moveSelection(1)
             } else if (event.key === Qt.Key_Left) {
                 shelf.moveSelection(-1)
@@ -165,7 +226,7 @@ Item {
                         onFavoriteToggled: shelf.favoriteToggled(skin)
                         wearing: skin !== null && !Wardrobe.loading && Wardrobe.current.skinId === skin.skinId
                         menuOpen: skin !== null && shelf.menuSkinId === skin.skinId
-                        keyboardFocus: list.activeFocus && shelf.keyNav
+                        keyboardFocus: list.activeFocus && shelf.keyNav && skin !== null && skin.skinId === shelf.keyId
                         onPicked: modifiers => {
                             shelf.focusQuietly()
                             shelf.picked(skin, modifiers)

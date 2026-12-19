@@ -10,6 +10,8 @@ Item {
     id: page
 
     property var instance: null
+    // Where a controller starts on the page: Play.
+    readonly property string padStart: "instancePlay"
     property string tab: "overview"
     // Set by the shell: false while another page is open, or while a game is
     // running and the launcher is in the background. Nothing here ticks or reads then.
@@ -397,10 +399,13 @@ Item {
             open.forceActiveFocus()
     }
 
-    // The shell's Ctrl+F asks the open page first; only tabs with a search field take it.
+    // The shell's Ctrl+F asks the open page first; only tabs with a search field take it. False
+    // when the open one has none, so the shell can offer its own search instead.
     function focusSearch() {
-        if (currentTab && currentTab.focusSearch)
-            currentTab.focusSearch()
+        if (!currentTab || !currentTab.focusSearch)
+            return false
+        currentTab.focusSearch()
+        return true
     }
 
     onActiveFocusChanged: if (activeFocus) focusTab()

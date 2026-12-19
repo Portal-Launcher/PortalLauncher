@@ -31,6 +31,26 @@ FocusScope {
                      () => tab.servers.remove(server))
     }
 
+    // Moves the keyboard to another row and keeps that row in sight below the bar.
+    function moveTo(index) {
+        cursor = index
+        list.positionViewAtIndex(index, ListView.Contain)
+        const at = list.itemAtIndex(index)
+        if (at && at.y < list.contentY + host.inset + barHeight)
+            list.contentY = at.y - host.inset - barHeight
+    }
+
+    // The row's Edit and Remove show only under the pointer; the keyboard and a controller
+    // have them here, beside the row.
+    function showMenu(index) {
+        const at = list.itemAtIndex(index)
+        serverMenu.target = servers.all[index]
+        if (at)
+            serverMenu.popup(at, host.gutter + 58, at.height - 4)
+        else
+            serverMenu.popup(list, host.gutter + 58, host.inset + barHeight + 20)
+    }
+
     function lab(c) {
         if (c.what === "addServer")
             edit(null)
@@ -53,6 +73,14 @@ FocusScope {
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Servers")
 
+        // Coming to the list with the keyboard puts it on the first row in sight.
+        onActiveFocusChanged: {
+            if (!activeFocus || tab.cursor >= 0 || tab.servers.all.length === 0)
+                return
+            const at = indexAt(tab.host.gutter + 20, contentY + tab.host.inset + tab.barHeight + 20)
+            tab.cursor = at >= 0 ? at : 0
+        }
+
         SmoothWheel {
             flickable: list
         }
@@ -60,18 +88,48 @@ FocusScope {
             topPadding: tab.host.inset + tab.barHeight + 3
         }
 
+        // The row, or the box under the list, that holds an item.
+        function holderOf(item) {
+            for (let p = item; p; p = p.parent) {
+                if (p.parent === list.contentItem)
+                    return p
+            }
+            return null
+        }
+
         Keys.onPressed: event => {
+            const from = list.Window.activeFocusItem
+            if (from !== list) {
+                // From a row's own buttons the menu key opens that row's menu. Keys from the
+                // address box and its Join under the list are theirs.
+                const holder = holderOf(from)
+                const isMenu = event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))
+                if (isMenu && holder && holder !== list.footerItem && holder !== list.headerItem && holder.index !== undefined) {
+                    tab.cursor = holder.index
+                    tab.showMenu(holder.index)
+                    event.accepted = true
+                }
+                return
+            }
             const n = tab.servers.all.length
-            if (event.key === Qt.Key_Down)
-                tab.cursor = Math.min(n - 1, tab.cursor + 1)
-            else if (event.key === Qt.Key_Up)
-                tab.cursor = Math.max(0, tab.cursor - 1)
-            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && tab.cursor >= 0)
-                tab.servers.join(tab.servers.all[tab.cursor])
-            else if (event.key === Qt.Key_F2 && tab.cursor >= 0)
+            // Past the first or last row the keyboard moves on, out of the list: the last row
+            // hands it to the address box under the list, which the controller could not find
+            // from inside the list on its own.
+            if (event.key === Qt.Key_Down && tab.cursor >= n - 1 && list.footerItem)
+                list.footerItem.enter()
+            else if (event.key === Qt.Key_Down && tab.cursor < n - 1)
+                tab.moveTo(tab.cursor + 1)
+            else if (event.key === Qt.Key_Up && tab.cursor > 0)
+                tab.moveTo(tab.cursor - 1)
+            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && tab.cursor >= 0) {
+                if (!event.isAutoRepeat)
+                    tab.servers.join(tab.servers.all[tab.cursor])
+            } else if (event.key === Qt.Key_F2 && tab.cursor >= 0)
                 tab.edit(tab.servers.all[tab.cursor])
             else if (event.key === Qt.Key_Delete && tab.cursor >= 0)
                 tab.askRemove(tab.servers.all[tab.cursor])
+            else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && tab.cursor >= 0)
+                tab.showMenu(tab.cursor)
             else
                 return
             event.accepted = true
@@ -92,7 +150,9 @@ FocusScope {
                 width: tab.host.usable + 20
                 height: parent.height
                 server: slot.modelData
-                current: tab.cursor === slot.index && list.activeFocus
+                // Not while the keyboard is down in the address box under the list. With it on the
+                // row's own Join, the row's Edit and Remove come up beside it.
+                current: (tab.cursor === slot.index && list.Window.activeFocusItem === list) || Pad.within(slot)
                 onJoinRequested: tab.servers.join(slot.modelData)
                 onEditRequested: tab.edit(slot.modelData)
                 onRemoveRequested: tab.askRemove(slot.modelData)
@@ -120,6 +180,11 @@ FocusScope {
         footer: Item {
             width: list.width
             height: direct.height + 28
+
+            function enter() {
+                directAddress.forceActiveFocus(Qt.TabFocusReason)
+                list.positionViewAtEnd()
+            }
 
             Panel {
                 id: direct
@@ -232,6 +297,30 @@ FocusScope {
                 text: qsTr("Add server")
                 onClicked: tab.edit(null)
             }
+        }
+    }
+
+    Menu {
+        id: serverMenu
+
+        property var target: null
+
+        MenuItem {
+            text: qsTr("Join")
+            iconName: "play"
+            onTriggered: tab.servers.join(serverMenu.target)
+        }
+        MenuItem {
+            text: qsTr("Edit")
+            iconName: "pencil"
+            onTriggered: tab.edit(serverMenu.target)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Remove")
+            iconName: "trash-2"
+            destructive: true
+            onTriggered: tab.askRemove(serverMenu.target)
         }
     }
 

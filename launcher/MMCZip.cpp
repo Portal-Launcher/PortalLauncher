@@ -183,7 +183,31 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
     auto extPtr = ArchiveWriter::createDiskWriter();
     auto ext = extPtr.get();
 
-    if (const auto result = zip->parse([&subdir, &target, &target_top_dir, ext, &extracted](ArchiveReader::File* f) -> Result<> {
+    // libarchive will not write through a symbolic link anywhere along the way
+    // (ARCHIVE_EXTRACT_SECURE_SYMLINKS), and the target itself is often reached through one:
+    // /var on macOS (where every temporary folder lives), /home on Fedora's atomic desktops, an
+    // instances folder linked to another drive. So files go under the target's real path, and
+    // only links inside what is being unpacked are refused. The list keeps the caller's spelling.
+    // Windows' writer does not walk the path this way.
+#ifdef Q_OS_WIN
+    const QString realTarget;
+#else
+    const QString realTarget = QFileInfo(target).canonicalFilePath();
+#endif
+    auto onDisk = [&realTarget, &target](const QString& path) {
+        if (realTarget.isEmpty())
+            return path;
+        QString inside = QDir(target).relativeFilePath(path);
+        if (inside == QLatin1String("."))
+            inside.clear();
+        QString out = inside.isEmpty() ? realTarget : realTarget + '/' + inside;
+        if (path.endsWith('/') && !out.endsWith('/'))
+            out += '/';
+        return out;
+    };
+    const QString diskRoot = realTarget.isEmpty() ? target : realTarget;
+
+    if (const auto result = zip->parse([&subdir, &target, &target_top_dir, ext, &extracted, &onDisk, &diskRoot](ArchiveReader::File* f) -> Result<> {
             QString file_name = f->filename();
             file_name = FS::RemoveInvalidPathChars(file_name);
             if (!file_name.startsWith(subdir)) {
@@ -219,7 +243,7 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
                                             .arg(relative_file_name, target) };
             }
 
-            TRY(f->writeFile(ext, target_file_path, target))
+            TRY(f->writeFile(ext, onDisk(target_file_path), QDir(diskRoot)))
             extracted.append(target_file_path);
 
             qDebug() << "Extracted file" << relative_file_name << "to" << target_file_path;

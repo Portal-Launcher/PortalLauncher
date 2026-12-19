@@ -12,6 +12,8 @@ Menu {
     // A file in a Content tab, starred first when it is put in a list.
     property var seed: null
     property int dynamic: 0
+    // Whether it ends with Favorites itself; not when it is a menu inside one that already offers it.
+    property bool offersStar: true
 
     readonly property string key: Favorites.revision >= 0 && what !== null ? Favorites.keyOf(what) : ""
 
@@ -57,8 +59,12 @@ Menu {
         iconName: "plus"
         onTriggered: naming.ask("", "")
     }
-    MenuSeparator {}
+    MenuSeparator {
+        visible: menu.offersStar
+        height: visible ? implicitHeight : 0
+    }
     MenuItem {
+        visible: menu.offersStar
         text: menu.key !== "" ? qsTr("Remove from Favorites") : qsTr("Add to Favorites")
         iconName: menu.key !== "" ? "star-off" : "star"
         onTriggered: {

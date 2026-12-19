@@ -58,6 +58,7 @@ class Settings : public QObject {
     Q_PROPERTY(QColor accent READ accent WRITE setAccent NOTIFY changed)
     Q_PROPERTY(int uiScale READ uiScale WRITE setUiScale NOTIFY changed)
     Q_PROPERTY(bool reduceMotion READ reduceMotion WRITE setReduceMotion NOTIFY changed)
+    Q_PROPERTY(bool controller READ controller WRITE setController NOTIFY changed)
     Q_PROPERTY(QString libraryView READ libraryView WRITE setLibraryView NOTIFY changed)
     Q_PROPERTY(bool libraryCovers READ libraryCovers WRITE setLibraryCovers NOTIFY changed)
     Q_PROPERTY(QString cardSize READ cardSize WRITE setCardSize NOTIFY changed)
@@ -97,6 +98,8 @@ class Settings : public QObject {
     Q_PROPERTY(QVariantList languages READ languages NOTIFY languagesChanged)
     Q_PROPERTY(QString appliedLanguage READ appliedLanguage NOTIFY changed)
     Q_PROPERTY(int appliedUiScale READ appliedUiScale CONSTANT)
+    // The largest interface size that fits this screen.
+    Q_PROPERTY(int largestUiScale READ largestUiScale CONSTANT)
     Q_PROPERTY(bool restartNeeded READ restartNeeded NOTIFY changed)
     Q_PROPERTY(QVariantList accentChoices READ accentChoices NOTIFY retranslated)
     Q_PROPERTY(int systemMemoryMb READ systemMemoryMb CONSTANT)
@@ -170,6 +173,8 @@ class Settings : public QObject {
     void setUiScale(int percent);
     bool reduceMotion() const;
     void setReduceMotion(bool on);
+    bool controller() const;
+    void setController(bool on);
     QString libraryView() const;
     void setLibraryView(const QString& view);
     bool libraryCovers() const { return true; }
@@ -218,6 +223,7 @@ class Settings : public QObject {
     QVariantList languages() const;
     QString appliedLanguage() const;
     int appliedUiScale() const;
+    int largestUiScale() const;
     bool restartNeeded() const { return uiScale() != appliedUiScale(); }
     QVariantList accentChoices() const;
     int systemMemoryMb() const { return m_systemMemoryMb; }

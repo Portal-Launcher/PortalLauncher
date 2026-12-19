@@ -93,7 +93,8 @@ Column {
 
         Tip {
             text: swatch.tip
-            shown: swatch.hovered && !swatch.down
+            // The color's name: with a controller there is no pointer, so the swatch it is on says it.
+            shown: (swatch.hovered || (Pad.active && swatch.activeFocus)) && !swatch.down
         }
     }
 

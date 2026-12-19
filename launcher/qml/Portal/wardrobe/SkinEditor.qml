@@ -104,6 +104,12 @@ Item {
 
     Keys.onEscapePressed: editor.closeRequested()
 
+    // The right stick turns the model, the way dragging beside it does, wherever the keyboard is in the editor.
+    function padScroll(x, y) {
+        model.turnBy(x * 3, -y * 1.5)
+        return true
+    }
+
     Shortcut { enabled: editor.visible && !editor.blocked; sequences: [StandardKey.Undo]; onActivated: editor.undo() }
     Shortcut { enabled: editor.visible && !editor.blocked; sequences: ["Ctrl+Y", "Ctrl+Shift+Z"]; onActivated: editor.redo() }
     Shortcut { enabled: editor.visible && !editor.blocked; sequence: "Ctrl+S"; onActivated: editor.saveRequested() }
@@ -519,7 +525,9 @@ Item {
                 mirrorCursor: brush.mirrorRect
                 cursorShape: editor.tool === "pick" ? "pick" : "brush"
                 onTexelPressed: (x, y, modifiers) => {
-                    editor.forceActiveFocus()
+                    // Painting from the keyboard keeps it on the sheet; a click takes it off a field.
+                    if (!flat.activeFocus)
+                        editor.forceActiveFocus()
                     brush.press(x, y, -1, (modifiers & Qt.AltModifier) !== 0)
                 }
                 onTexelDragged: (x, y) => brush.drag(x, y)

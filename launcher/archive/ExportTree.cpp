@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "StringUtils.h"
+
 namespace {
 // Deeper than any instance goes; a folder that links back to one above it would never end.
 constexpr int kDeepest = 48;
@@ -31,9 +33,7 @@ int ExportTree::fill(int parent, const QString& folder, const QString& relative,
 {
     QFileInfoList entries = QDir(folder).entryInfoList(QDir::Files | QDir::AllDirs | QDir::NoDotAndDotDot | QDir::Hidden);
     // "2" before "10", as a person counts.
-    QCollator order;
-    order.setNumericMode(true);
-    order.setCaseSensitivity(Qt::CaseInsensitive);
+    const QCollator order = StringUtils::naturalCollator();
     std::sort(entries.begin(), entries.end(), [&order](const QFileInfo& a, const QFileInfo& b) {
         if (a.isDir() != b.isDir())
             return a.isDir();

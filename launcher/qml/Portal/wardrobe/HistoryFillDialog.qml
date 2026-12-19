@@ -74,6 +74,8 @@ Dialog {
         spacing: 4
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
+        // The rows take the keyboard themselves; the arrows go from row to row, not to the list.
+        keyNavigationEnabled: false
 
         SmoothWheel {
             flickable: list
@@ -94,11 +96,30 @@ Dialog {
             border.width: 1
             border.color: on ? Theme.accentLine : Theme.line
             opacity: modelData.inHistory ? 0.55 : 1
+            // A row is a tick box: Enter or Space ticks it, as a click does. One already in the history is not.
+            activeFocusOnTab: !modelData.inHistory
 
             Accessible.role: Accessible.CheckBox
             Accessible.name: modelData.name
             Accessible.description: modelData.where
             Accessible.checked: on
+            Accessible.onPressAction: row.toggle()
+            Accessible.onToggleAction: row.toggle()
+
+            Keys.onPressed: event => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                if (!event.isAutoRepeat)
+                    row.toggle()
+                event.accepted = true
+            }
+
+            // Inside the row: the list clips what would stand outside it.
+            FocusRing {
+                visible: row.activeFocus
+                anchors.margins: 1
+                ringRadius: Theme.radius - 4
+            }
 
             function toggle() {
                 if (modelData.inHistory)

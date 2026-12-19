@@ -13,6 +13,7 @@
 #include <algorithm>
 
 #include "InstanceList.h"
+#include "StringUtils.h"
 #include "settings/INIFile.h"
 #include "settings/InstanceDirList.h"
 
@@ -123,9 +124,7 @@ QList<Instance> instances(const Places& places, const QSet<QString>& running)
         readComponents(instance);
         out.append(instance);
     }
-    QCollator order;
-    order.setNumericMode(true);
-    order.setCaseSensitivity(Qt::CaseInsensitive);
+    const QCollator order = StringUtils::naturalCollator();
     std::sort(out.begin(), out.end(), [&order](const Instance& a, const Instance& b) {
         const int byName = order.compare(a.name, b.name);
         return byName != 0 ? byName < 0 : a.id < b.id;

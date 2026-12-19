@@ -86,7 +86,8 @@ T.Popup {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusSm
-                    color: entryHover.hovered ? Theme.hover : "transparent"
+                    // The row lights with its Undo under the keyboard, as under the pointer.
+                    color: entryHover.hovered || Pad.within(entry) ? Theme.hover : "transparent"
                 }
                 HoverHandler {
                     id: entryHover
@@ -161,7 +162,7 @@ T.Popup {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusSm
-                    color: savedHover.hovered ? Theme.hover : "transparent"
+                    color: savedHover.hovered || Pad.within(saved) ? Theme.hover : "transparent"
                 }
                 HoverHandler {
                     id: savedHover

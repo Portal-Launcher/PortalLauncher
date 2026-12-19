@@ -12,6 +12,25 @@ Item {
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
+    function currentTab() {
+        return repeater.count > 0 ? repeater.itemAt(currentIndex) : null
+    }
+
+    // The tab before (-1) or after (1) the current one, the way a click picks it: LB and RB.
+    function step(by) {
+        const to = Math.max(0, Math.min(bar.tabs.length - 1, currentIndex + by))
+        const tab = to !== currentIndex ? repeater.itemAt(to) : null
+        if (!tab)
+            return false
+        const was = repeater.itemAt(currentIndex)
+        const held = was !== null && was.activeFocus
+        tab.clicked()
+        // The keyboard was on the tabs: it goes along to the new one.
+        if (held)
+            tab.forceActiveFocus(Qt.TabFocusReason)
+        return true
+    }
+
     // The id of this item is also `tabs`, and an id wins over the property of the
     // same name, so the list has to be reached as bar.tabs.
     readonly property int currentIndex: {

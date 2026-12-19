@@ -24,6 +24,7 @@ function all() {
         { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1024 },
         { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 700 },
         { key: "shortcuts", title: qsTr("Shortcuts"), icon: "keyboard", source: "SettingsPaneShortcuts.qml", estimate: 1482 },
+        { key: "controller", title: qsTr("Controller"), icon: "gamepad-2", source: "SettingsPaneController.qml", estimate: 900 },
         { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1301 }
     ]
 }

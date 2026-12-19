@@ -222,10 +222,13 @@ FocusScope {
         holding = !now || owns(now)
         if (!now)
             return
-        if (owns(now))
+        if (owns(now)) {
             lastStop = now
-        else if (!inOverlay(now))
+            if (keyboardDriven && !leaving && (now === flow || now === current))
+                Qt.callLater(settle)
+        } else if (!inOverlay(now)) {
             reclaim()
+        }
     }
 
     // Scripted runs: go to a step, press what the footer would, set a property of the step.
@@ -257,15 +260,73 @@ FocusScope {
             // Enter presses the button that has focus; anywhere else it is the step's way forward.
             const w = flow.Window.window
             const f = w ? w.activeFocusItem : null
-            if (f && f.checkable === false && typeof f.clicked === "function" && flow.owns(f))
+            if (f && f.checkable === false && typeof f.clicked === "function" && flow.owns(f)) {
                 f.clicked()
-            else
+            } else if (Pad.active && f && f !== flow && f !== flow.current && f.activeFocusOnTab && flow.owns(f)) {
+                // A on a controller means the control it is on: a switch, a tick or a list is
+                // pressed the way the shell presses it, never the step's Continue behind it.
+                event.accepted = false
+                return
+            } else {
                 flow.primary()
+            }
             event.accepted = true
         } else if (event.key === Qt.Key_Escape) {
-            flow.askToSkip()
+            // B on a controller is Back, as everywhere else; on the first screen it asks to skip.
+            if (Pad.active && flow.index > 0)
+                flow.back()
+            else
+                flow.askToSkip()
             event.accepted = true
         }
+    }
+
+    // LB goes to the step before, like Back. RB does nothing: the way forward often starts
+    // something (a sign-in, an import, the game), and that is pressed where it can be read.
+    // Both are kept here, so nothing behind setup takes them.
+    function padShoulder(step) {
+        if (step < 0 && !leaving)
+            back()
+        return true
+    }
+
+    // A controller in hand means focus is shown on arrival, the way Enter and Tab show it.
+    Connections {
+        target: Pad
+        function onActiveChanged() {
+            if (!Pad.active)
+                return
+            flow.keyboardDriven = true
+            flow.showFocus()
+        }
+    }
+
+    // The control that has focus draws its ring: one that took focus quietly (a step's
+    // default button) is given it again the way Tab gives it.
+    function showFocus() {
+        const w = Window.window
+        const f = w ? w.activeFocusItem : null
+        if (!f || f === flow || f === current || f.visualFocus !== false || !owns(f))
+            return
+        f.focus = false
+        f.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    // Focus fell back onto the step or this layer itself: the control it was on went away
+    // (a phase ended, a card faded out) or a step arrived with nothing focused. The keyboard
+    // then goes to the step's way forward, or to the first control there is.
+    function settle() {
+        const w = Window.window
+        const now = w ? w.activeFocusItem : null
+        if (leaving || !keyboardDriven || (now !== flow && now !== current))
+            return
+        if (primaryButton.visible && primaryButton.enabled) {
+            primaryButton.forceActiveFocus(Qt.TabFocusReason)
+            return
+        }
+        const stops = tabStops()
+        if (stops.length > 0)
+            stops[0].forceActiveFocus(Qt.TabFocusReason)
     }
 
     Connections {
@@ -381,6 +442,8 @@ FocusScope {
                     item.forceActiveFocus()
                     if (typeof item.arrived === "function")
                         item.arrived()
+                    if (flow.keyboardDriven)
+                        flow.showFocus()
                 }
 
                 onLoaded: if (shown) arrive()

@@ -541,13 +541,16 @@ class SyncEngineTest : public QObject {
         QVERIFY(h.plan(vanilla).changes.isEmpty());
         QVERIFY(findSkip(h.plan(vanilla).skipped, QStringLiteral("key_key.jump"), SkipReason::ShapeMismatch));
         // this one already writes modifiers, so its loader understands them
-        const Change* change = findChange(h.plan(modded), QStringLiteral("key_key.jump"));
+        // (each plan is kept while the change found in it is read: the change lives inside it)
+        const Plan withModifier = h.plan(modded);
+        const Change* change = findChange(withModifier, QStringLiteral("key_key.jump"));
         QVERIFY(change);
         QCOMPARE(change->to, QStringLiteral("key.keyboard.k:CONTROL"));
 
         // and a plain bind may always go into a bind that has a modifier
         h.share(kOptions, "key_key.craftingtweaks.compress_one", "key.keyboard.j");
-        const Change* plain = findChange(h.plan(modded), QStringLiteral("key_key.craftingtweaks.compress_one"));
+        const Plan plainBind = h.plan(modded);
+        const Change* plain = findChange(plainBind, QStringLiteral("key_key.craftingtweaks.compress_one"));
         QVERIFY(plain);
         QCOMPARE(plain->from, QStringLiteral("key.keyboard.k:CONTROL"));
         QCOMPARE(plain->to, QStringLiteral("key.keyboard.j"));

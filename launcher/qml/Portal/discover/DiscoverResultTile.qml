@@ -71,6 +71,8 @@ Item {
     // What moves into the project's header when this result is opened.
     readonly property Item flightIcon: icon
     readonly property Item flightTitle: title
+    // Where the result's menu opens, for the Menu key and a controller: under the button.
+    readonly property Item offerAnchor: action
 
     DiscoverIcon {
         id: icon
@@ -177,6 +179,7 @@ Item {
     }
 
     DiscoverAction {
+        id: action
         x: 16
         y: 150
         width: parent.width - 32

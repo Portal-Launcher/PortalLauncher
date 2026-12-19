@@ -37,7 +37,9 @@ Item {
         bornAnimation.restart()
     }
 
-    readonly property bool hot: hover.hovered || menuOpen
+    // The keyboard, and so a controller, is on this row: it shows what hovering shows.
+    readonly property bool keyed: selected && focusRing
+    readonly property bool hot: hover.hovered || menuOpen || keyed
     readonly property bool active: instance !== null && (instance.running || instance.launching)
     readonly property LaunchState launch: LaunchState {
         instance: row.instance

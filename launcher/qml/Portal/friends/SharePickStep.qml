@@ -53,6 +53,8 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         currentIndex: -1
+        // Arriving with nothing picked yet, the first row shows where the keyboard is.
+        onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count > 0) currentIndex = 0
 
         SmoothWheel {
             id: wheel
