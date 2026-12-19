@@ -14,7 +14,8 @@ class InstanceCfgRulesTest : public QObject {
     static INIFile somebodys()
     {
         INIFile cfg;
-        cfg.insert("ConfigVersion", "1.2");
+        // Written the way this launcher writes it today (1.3): environment variables as JSON text.
+        cfg.insert("ConfigVersion", "1.3");
         cfg.insert("InstanceType", "OneSix");
         cfg.insert("name", "Ann's pack");
         cfg.insert("notes", "for the server");
