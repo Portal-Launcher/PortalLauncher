@@ -16,16 +16,17 @@ Rectangle {
     property bool lit: false
 
     readonly property bool current: board.row === r && board.col === c
+    readonly property bool down: press.pressed || (current && board.flashing)
 
     signal hit()
 
     width: board.keySize
     height: board.keySize
     radius: Theme.radius
-    color: current ? Theme.accent : press.pressed ? Theme.pressed : press.containsMouse ? Theme.hover : lit ? Theme.accentWash : Theme.raised
+    color: current ? (down ? Theme.accentPressed : Theme.accent) : press.pressed ? Theme.pressed : press.containsMouse ? Theme.hover : lit ? Theme.accentWash : Theme.raised
     border.width: 1
     border.color: current ? Theme.accent : lit ? Theme.accentLine : Theme.line
-    scale: press.pressed ? Theme.pressScaleSmall : 1
+    scale: down ? Theme.pressScaleSmall : 1
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant }

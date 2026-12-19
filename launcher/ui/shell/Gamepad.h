@@ -35,6 +35,8 @@ class Gamepad : public QObject {
     Q_PROPERTY(bool bigScreen READ bigScreen CONSTANT)
     // Whether controllers can be read on this system at all.
     Q_PROPERTY(bool supported READ supported CONSTANT)
+    // Off, Portal leaves controllers alone (Settings, Controller).
+    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
 
    public:
     explicit Gamepad(QObject* parent = nullptr);
@@ -48,6 +50,8 @@ class Gamepad : public QObject {
     bool steamDeck() const { return m_steamDeck; }
     bool bigScreen() const { return m_bigScreen; }
     bool supported() const;
+    bool enabled() const { return m_enabled; }
+    void setEnabled(bool on);
 
     // Portal was started on a Steam Deck, or from Steam's controller interface (Big Picture,
     // or the Deck's Game Mode). Read from what Steam tells the programs it starts.
@@ -70,6 +74,7 @@ class Gamepad : public QObject {
 
    signals:
     void connectedChanged();
+    void enabledChanged();
     void activeChanged();
     // a, b, x, y, lb, rb, lt, rt, start, back, ls, rs. lt and rt repeat while held.
     void button(const QString& name, bool repeat);
@@ -92,6 +97,8 @@ class Gamepad : public QObject {
     void scan();
     // How often to look: every frame while it is used, less at rest, hardly at all from behind a game.
     void pace();
+    // Portal's own window has the keyboard: no Windows dialog (a file picker) is over it.
+    bool steering() const;
     void apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qreal lt, qreal rt);
     void edge(const QString& name, bool down, Held& held, bool repeats, bool isMove);
     void hideCursor(bool hide);
@@ -106,9 +113,12 @@ class Gamepad : public QObject {
     QPoint m_cursor;
     // A key this sends is on its way: the keyboard is not being used.
     bool m_sending = false;
+    bool m_enabled = true;
     qint64 m_lastScan = -1;
     // When the controller was last held or leaned on.
     qint64 m_lastInput = -1;
+    // The right stick was pushed well past its middle and is scrolling until it comes back.
+    bool m_scrolling = false;
     quint32 m_pads = 0;  // which of the four slots have a controller
     QHash<QString, Held> m_held;
 

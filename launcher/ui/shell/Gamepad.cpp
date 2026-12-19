@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QMouseEvent>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScopedValueRollback>
@@ -47,6 +48,8 @@ constexpr qreal kStickOn = 0.55;
 constexpr qreal kStickOff = 0.4;
 // The right stick's dead zone, and the trigger's travel that counts as a press.
 constexpr qreal kScrollDead = 0.22;
+// A stick starts scrolling only when pushed this far: one that drifts a little at rest never does.
+constexpr qreal kScrollStart = 0.5;
 constexpr qreal kTrigger = 0.45;
 
 // XInput's buttons.
@@ -137,6 +140,8 @@ Gamepad::Gamepad(QObject* parent) : QObject(parent), m_api(new Api)
             apply(0, 0, 0, 0, 0, 0, 0);
         pace();
     });
+    // A Windows dialog opening over Portal, or closing again.
+    connect(qApp, &QGuiApplication::focusWindowChanged, this, [this] { pace(); });
     qApp->installEventFilter(this);
 }
 
@@ -217,7 +222,7 @@ void Gamepad::poll()
         scan();
     if (!m_connected)
         return;
-    if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
+    if (!steering()) {
         apply(0, 0, 0, 0, 0, 0, 0);
         pace();
         return;
@@ -252,13 +257,38 @@ void Gamepad::poll()
 #endif
 }
 
+void Gamepad::setEnabled(bool on)
+{
+    if (m_enabled == on)
+        return;
+    m_enabled = on;
+    if (!on) {
+        apply(0, 0, 0, 0, 0, 0, 0);
+        setActive(false);
+    }
+    pace();
+    emit enabledChanged();
+}
+
+bool Gamepad::steering() const
+{
+    if (!m_enabled || QGuiApplication::applicationState() != Qt::ApplicationActive || QGuiApplication::modalWindow())
+        return false;
+    // A Windows file picker or one of the older dialogs has the keyboard: they are not Portal's
+    // window and the controller leaves them to the mouse and keyboard.
+    return qobject_cast<QQuickWindow*>(QGuiApplication::focusWindow()) != nullptr;
+}
+
 void Gamepad::pace()
 {
     int every = kLook;
-    if (m_connected && QGuiApplication::applicationState() == Qt::ApplicationActive)
+    if (m_connected && steering())
         every = m_clock.elapsed() - m_lastInput < kAwake ? kFrame : kIdle;
-    if (m_timer->interval() != every)
-        m_timer->setInterval(every);
+    if (m_timer->interval() == every)
+        return;
+    // Fine timing only while it is used: a coarse timer lets Windows keep the processor asleep.
+    m_timer->setTimerType(every == kFrame ? Qt::PreciseTimer : Qt::CoarseTimer);
+    m_timer->setInterval(every);
 }
 
 void Gamepad::apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qreal lt, qreal rt)
@@ -295,7 +325,11 @@ void Gamepad::apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qre
 
     // The right stick scrolls, gently near the middle and quickly at the edge.
     const qreal lean = std::hypot(rx, ry);
-    if (lean > kScrollDead) {
+    if (lean > kScrollStart)
+        m_scrolling = true;
+    else if (lean <= kScrollDead)
+        m_scrolling = false;
+    if (m_scrolling) {
         const qreal amount = std::pow((std::min(1.0, lean) - kScrollDead) / (1 - kScrollDead), 2.0);
         setActive(true);
         emit scroll(rx / lean * amount, -ry / lean * amount);
@@ -399,12 +433,14 @@ void Gamepad::contextClick(QQuickItem* item)
     QQuickWindow* window = item ? item->window() : nullptr;
     if (!window)
         return;
+    // In the window's own units, straight to it: the window system's way in takes device
+    // pixels, and at any scale but 100% the click would land somewhere else.
     const QPointF local = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
     const QPointF global = window->mapToGlobal(local);
-    QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(window, local, global, Qt::RightButton, Qt::RightButton,
-                                                                                          QEvent::MouseButtonPress);
-    QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(window, local, global, Qt::NoButton, Qt::RightButton,
-                                                                                          QEvent::MouseButtonRelease);
+    QMouseEvent press(QEvent::MouseButtonPress, local, local, global, Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &press);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, local, global, Qt::RightButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(window, &release);
 }
 
 void Gamepad::hideCursor(bool hide)

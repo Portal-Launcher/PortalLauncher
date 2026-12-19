@@ -18,6 +18,12 @@ T.Popup {
     // Which key the controller is on.
     property int row: 1
     property int col: 0
+    // The key A just pressed, drawn pressed for a moment as a click would.
+    property bool flashing: false
+    property Timer unflash: Timer {
+        interval: Math.max(90, Theme.fast)
+        onTriggered: board.flashing = false
+    }
 
     readonly property bool showing: visible && target !== null
     readonly property var rows: symbols
@@ -87,7 +93,11 @@ T.Popup {
     // The controller's buttons while the keyboard is up. True when one was used.
     function button(name) {
         switch (name) {
-        case "a": hit(row < 4 ? rows[row][col] : actions[col].key); return true
+        case "a":
+            flashing = true
+            unflash.restart()
+            hit(row < 4 ? rows[row][col] : actions[col].key)
+            return true
         case "b": case "back": close(); return true
         case "x": hit("delete"); return true
         case "y": hit("space"); return true
@@ -134,6 +144,10 @@ T.Popup {
         case "done": {
             const field = target
             close()
+            // A field of one line hears Enter, so a search runs; in one of many lines (notes)
+            // Enter would start a new line, and Done only puts the keyboard away.
+            if (field.acceptableInput === undefined)
+                return
             if (pad)
                 pad.sendKey(field, Qt.Key_Return, 0, false)
             else if (field.accepted)
@@ -204,6 +218,7 @@ T.Popup {
         property alias row: board.row
         property alias col: board.col
         readonly property alias rows: board.rows
+        readonly property alias flashing: board.flashing
         readonly property alias shifted: board.shifted
         readonly property alias symbols: board.symbols
         function hit(what) {

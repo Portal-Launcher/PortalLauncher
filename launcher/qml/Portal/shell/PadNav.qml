@@ -238,7 +238,9 @@ QtObject {
             land(pool.start)
             return
         }
-        let a = rectOf(from)
+        // A list that let go of the arrow: from the row it is on, not from the whole list.
+        const row = from.currentItem !== undefined && from.currentItem && from.currentItem.visible ? from.currentItem : null
+        let a = rectOf(row || from)
         // Scrolled out of sight with the right stick: start from the edge of what shows.
         const flick = flickOf(from)
         if (flick) {
@@ -281,28 +283,44 @@ QtObject {
         reveal(item)
     }
 
-    // Brings the item into view in every scrolling view it sits in, across as well as down.
+    // Brings the item into view in every scrolling view it sits in, across as well as down. The
+    // outermost view of each way glides; one inside it is set at once, so the glide of the outer
+    // one cannot stop it half way.
     function reveal(item) {
+        const views = []
         for (let p = item.parent; p; p = p.parent) {
-            if (p.contentY === undefined || p.contentItem === undefined || p.originY === undefined || p.height <= 0)
-                continue
+            if (p.contentY !== undefined && p.contentItem !== undefined && p.originY !== undefined && p.height > 0)
+                views.push(p)
+        }
+        const downs = views.filter(v => v.contentHeight > v.height + 1)
+        const alongs = views.filter(v => v.contentWidth > v.width + 1)
+        // Innermost first, each measured after the one inside it has moved.
+        for (const p of views) {
             const at = item.mapToItem(p.contentItem, 0, 0)
-            if (p.contentHeight > p.height + 1) {
+            if (downs.indexOf(p) >= 0) {
                 const top = at.y
                 const bottom = top + item.height
                 if (top < p.contentY + p.height * 0.12 || bottom > p.contentY + p.height - 24) {
                     const lowest = p.originY - p.topMargin
                     const highest = Math.max(lowest, p.originY + p.contentHeight - p.height + p.bottomMargin)
-                    glide(p, "contentY", Math.max(lowest, Math.min(highest, top - p.height * 0.35)))
+                    const to = Math.max(lowest, Math.min(highest, top - p.height * 0.35))
+                    if (p === downs[downs.length - 1])
+                        glide(p, "contentY", to)
+                    else
+                        p.contentY = to
                 }
             }
-            if (p.contentWidth > p.width + 1) {
+            if (alongs.indexOf(p) >= 0) {
                 const left = at.x
                 const right = left + item.width
                 if (left < p.contentX + 16 || right > p.contentX + p.width - 16) {
                     const lowest = p.originX - (p.leftMargin || 0)
                     const highest = Math.max(lowest, p.originX + p.contentWidth - p.width + (p.rightMargin || 0))
-                    glide(p, "contentX", Math.max(lowest, Math.min(highest, left - (p.width - item.width) / 2)))
+                    const to = Math.max(lowest, Math.min(highest, left - (p.width - item.width) / 2))
+                    if (p === alongs[alongs.length - 1])
+                        glide(p, "contentX", to)
+                    else
+                        p.contentX = to
                 }
             }
         }
@@ -383,12 +401,18 @@ QtObject {
             arrive.watch(was, pageStart, 2500)
     }
 
-    // The keyboard is on something the controller can reach from here.
+    // The keyboard is on something the controller can reach from here: inside what it may move
+    // in (the open popup, setup, else the window), on or in something Tab stops at. Cheap: it
+    // is asked every few frames while a page arrives.
     function reachable(item) {
         if (!item || !shown(item))
             return false
-        const items = candidates().items
-        return items.some(i => i === item || within(item, i))
+        const root = topPopup() || shell.padCover() || shell
+        for (let p = item; p && p !== root; p = p.parent) {
+            if (p.activeFocusOnTab === true)
+                return true
+        }
+        return false
     }
 
     function activate(item) {
@@ -571,6 +595,20 @@ QtObject {
             if (to)
                 nav.land(to)
         }
+    }
+
+    // The page's own scrolling view, looked for once while the stick leans rather than every frame.
+    property var flickFound: null
+    property string flickPage: ""
+    property double flickAt: 0
+    function pageFlick() {
+        const now = Date.now()
+        if (flickPage !== shell.page || now - flickAt > 1000 || (flickFound && !flickFound.visible)) {
+            flickFound = shell.mainFlick()
+            flickPage = shell.page
+        }
+        flickAt = now
+        return flickFound
     }
 
     function page(item, step) {

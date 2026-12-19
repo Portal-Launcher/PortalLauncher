@@ -436,6 +436,12 @@ Item {
     // The cards a friend's invite or knock brings up over every page.
     readonly property Item socialItem: social.item
 
+    Binding {
+        target: shell.gamepad
+        when: shell.gamepad !== null
+        property: "enabled"
+        value: Settings.controller !== false
+    }
     Binding { target: Pad; property: "focusItem"; value: shell.Window.window ? shell.Window.window.activeFocusItem : null }
     Binding { target: Pad; property: "active"; value: shell.gamepad !== null && shell.gamepad.active }
     Binding { target: Pad; property: "bigScreen"; value: shell.gamepad !== null && (shell.gamepad.bigScreen || shell.gamepad.steamDeck) }

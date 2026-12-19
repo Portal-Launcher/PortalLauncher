@@ -126,6 +126,20 @@ constexpr bool kLibraryReadsSettings = true;
 // set once per run, and a change made later waits for the next start.
 int s_appliedScale = 0;
 
+// The largest interface size at which the window, 960 by 600 at the least, still fits the main
+// screen. A screen measures smaller by the size already applied, so that is taken back out.
+int largestScale()
+{
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    if (!screen)
+        return PortalSettings::kScaleMax;
+    const qreal applied = s_appliedScale > 0 ? s_appliedScale / 100.0 : 1.0;
+    const QSizeF room = QSizeF(screen->size()) * applied;
+    const int fit = int(std::min(room.width() * 100 / 960, room.height() * 100 / 600));
+    const int step = PortalSettings::kScaleStep;
+    return std::clamp(fit / step * step, 100, PortalSettings::kScaleMax);
+}
+
 // The ids of everything the page reads, so a change made elsewhere (the classic dialog) shows up here.
 const QStringList kWatched = { "Language",
                                "UpdaterBetaChannel",
@@ -135,6 +149,7 @@ const QStringList kWatched = { "Language",
                                "PortalAccent",
                                "PortalUiScale",
                                "PortalReduceMotion",
+                               "PortalController",
                                "PortalLibraryView",
                                "PortalSidebarCollapsed",
                                "MaxMemAlloc",
@@ -158,7 +173,7 @@ const QStringList kWatched = { "Language",
 
 // The properties with a stored value behind them: the ones that can differ from their default.
 const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "updateIntervalHours", "doubleClickAction", "closeWhenGameStarts",
-                              "theme",            "accent",        "uiScale",             "reduceMotion",      "libraryView",
+                              "theme",            "accent",        "uiScale",             "reduceMotion",      "controller",        "libraryView",
                               "sidebarCollapsed", "memoryMb",      "windowMode",          "windowWidth",       "windowHeight",
                               "javaAutomatic",    "javaOverride",  "consoleMode",         "discordPresence",   "discordApplicationId",
                               "discordDetail",    "showPlaying",   "optimizeResourcePacks" };
@@ -329,6 +344,7 @@ void Settings::registerKeys()
     s->getOrRegisterSetting("PortalAccent", PortalSettings::defaultAccent());
     s->getOrRegisterSetting("PortalUiScale", naturalScale());
     s->getOrRegisterSetting("PortalReduceMotion", false);
+    s->getOrRegisterSetting("PortalController", true);
     s->getOrRegisterSetting("PortalLibraryView", QStringLiteral("grid"));
     s->getOrRegisterSetting("PortalSidebarCollapsed", false);
     s->getOrRegisterSetting("PortalAdvancedSettings", false);
@@ -348,6 +364,7 @@ void Settings::registerKeys()
                               { "accent", PortalSettings::defaultAccent() },
                               { "uiScale", naturalScale() },
                               { "reduceMotion", false },
+                              { "controller", true },
                               { "libraryView", QStringLiteral("grid") },
                               { "libraryCovers", true },
                               { "cardSize", QStringLiteral("medium") },
@@ -553,7 +570,13 @@ void Settings::setAccent(const QColor& color)
 
 int Settings::uiScale() const
 {
-    return PortalSettings::cleanScale(value("PortalUiScale").toInt());
+    // A size saved on a bigger screen, or brought in with a theme, is held to what fits this one.
+    return std::min(PortalSettings::cleanScale(value("PortalUiScale").toInt()), largestScale());
+}
+
+int Settings::largestUiScale() const
+{
+    return largestScale();
 }
 
 void Settings::setUiScale(int percent)
@@ -574,6 +597,16 @@ bool Settings::reduceMotion() const
 void Settings::setReduceMotion(bool on)
 {
     put("PortalReduceMotion", on);
+}
+
+bool Settings::controller() const
+{
+    return value("PortalController").toBool();
+}
+
+void Settings::setController(bool on)
+{
+    put("PortalController", on);
 }
 
 QString Settings::libraryView() const
