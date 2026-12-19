@@ -49,6 +49,10 @@ class Later : public QObject {
     void hearPace(const QJsonObject& pace);
     Pace pace() const { return m_pace; }
 
+    // Whether a section's or an item's refusal means "not now" (it stays and goes with a later round) rather than
+    // "never" (it stops waiting): held, slowed, busy, over this round's share, or the account's room full for now.
+    static bool notNow(const QString& why);
+
     // Sends what waits now, whatever the plan said.
     void sendNow();
 

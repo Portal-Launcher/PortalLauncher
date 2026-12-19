@@ -595,7 +595,7 @@ void Service::addLaterSections(Later* later)
     checkIn.done = [this](const QString& account, const QJsonValue&, const QJsonValue& answer) {
         const QJsonObject said = answer.toObject();
         // The service could not count it now: it waits for the next round. Anything else is the day counted, or refused for good.
-        if (said.value(QStringLiteral("error")).toString() == QLatin1String("later"))
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
             return;
         m_box.setNote(account, QStringLiteral("later:checkIn"), QJsonValue());
         if (account != m_id)

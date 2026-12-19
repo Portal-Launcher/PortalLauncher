@@ -463,7 +463,7 @@ void Together::startKeeping()
         keep.name = str("keep");
         keep.take = [](const QString& account) { return Service::get()->box().note(account, str("later:keep")); };
         keep.done = [](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
-            if (answer.toObject().value(str("error")).toString() == QLatin1String("later"))
+            if (PortalAccount::Later::notNow(answer.toObject().value(str("error")).toString()))
                 return;
             // A newer list that was made while this one was out goes next time.
             if (Service::get()->box().note(account, str("later:keep")) == sent)

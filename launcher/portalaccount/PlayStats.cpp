@@ -53,11 +53,6 @@ constexpr int kMarkEvery = 5 * 60 * 1000;
 constexpr qsizetype kPlaysAtOnce = 500;
 constexpr qsizetype kWorldsAtOnce = 200;
 
-// The service took these, or refused them for good. "later" and "full" are the two that mean "not now".
-bool notNow(const QString& why)
-{
-    return why == QLatin1String("later") || why == QLatin1String("over") || why == QLatin1String("full");
-}
 
 QString dashed(const QString& id)
 {
@@ -346,14 +341,14 @@ void PlayStats::addSections()
     };
     plays.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
         const QJsonObject said = answer.toObject();
-        if (notNow(said.value(QStringLiteral("error")).toString()))
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
             return;
         // Each session the service did not take is named with a reason. Some mean "not now"; every other one is refused
         // for good and stops waiting like the taken ones.
         QSet<QString> later;
         for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
             const QString why = value.toObject().value(QStringLiteral("why")).toString();
-            if (notNow(why))
+            if (Later::notNow(why))
                 later.insert(value.toObject().value(QStringLiteral("id")).toString());
             m_full = m_full || why == QLatin1String("full");
         }
@@ -386,11 +381,11 @@ void PlayStats::addSections()
     };
     worlds.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
         const QJsonObject said = answer.toObject();
-        if (notNow(said.value(QStringLiteral("error")).toString()))
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
             return;
         QSet<QString> later;
         for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
-            if (notNow(value.toObject().value(QStringLiteral("why")).toString()))
+            if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
                 later.insert(value.toObject().value(QStringLiteral("key")).toString());
         }
         QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();

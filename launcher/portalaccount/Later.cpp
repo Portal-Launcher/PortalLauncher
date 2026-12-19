@@ -25,6 +25,12 @@ bool nothing(const QJsonValue& value)
 
 }  // namespace
 
+bool Later::notNow(const QString& why)
+{
+    return why == QLatin1String("later") || why == QLatin1String("slow_down") || why == QLatin1String("busy") || why == QLatin1String("over")
+           || why == QLatin1String("full");
+}
+
 Later* Later::get()
 {
     static Later* later = [] {
