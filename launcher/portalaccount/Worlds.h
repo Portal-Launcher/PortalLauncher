@@ -92,6 +92,8 @@ class Worlds : public QObject {
     void join(const QString& hostId, const QString& instanceId);
     void acceptInvite(const Invite& invite, const QString& instanceId);
     void leave();
+    // The game that startGame() asked for could not be started. `why` is a sentence for the person.
+    void startFailed(const QString& instanceId, const QString& why);
 
    signals:
     void hostingChanged();
@@ -110,7 +112,7 @@ class Worlds : public QObject {
     void heard(const QJsonObject& message);
     void worldChanged(const QString& instanceId);
     void show();
-    void letIn(const QString& pass, const QString& who, const QString& name);
+    void letIn(const QString& pass, const QString& who);
     void dropGuest(const QString& pass, bool tellThem);
     Guest* guest(const QString& pass);
     void startVisit(const QString& hostId, const QString& instanceId);
@@ -118,6 +120,8 @@ class Worlds : public QObject {
     void visitFailed(const QString& problem);
     void visitEnded();
     void setStep(Visit::Step step);
+    void friendsChanged();
+    void quitting();
     // Makes a connection for a pass, with the servers the service names for it.
     void makeLink(PeerLink::Side side, const QString& pass, const std::function<void(PeerLink*)>& then);
 
@@ -128,11 +132,16 @@ class Worlds : public QObject {
     QList<Knock> m_knocks;
     // Friends the person said yes to since this world was entered.
     QStringList m_welcome;
+    // Friends on whose way in somebody else was turned away, which is said once for each.
+    QStringList m_warned;
+    // The running games whose person was told that nobody hears of their world.
+    QStringList m_toldSharing;
 
     Visit m_visit;
     QPointer<PeerLink> m_link;
     QStringList m_early;
     QTimer m_waiting;
+    QTimer m_starting;
 };
 
 }  // namespace PortalAccount

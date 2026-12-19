@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QLoggingCategory>
 #include <QRegularExpression>
+#include <QSemaphore>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QThread>
@@ -19,6 +20,7 @@
 
 #include <chrono>
 #include <future>
+#include <memory>
 #endif
 
 Q_LOGGING_CATEGORY(linkLog, "portal.link")
@@ -52,18 +54,205 @@ QList<MeetingPoint> readMeetingPoints(const QJsonArray& servers)
     return out;
 }
 
+// ---------------------------------------------------------------------------
+// Who is logging in
+
+namespace {
+
+// No part of the start of a Minecraft connection is longer than this.
+constexpr int kMostPacket = 1024;
+
+// Minecraft's VarInt at `at`, which moves past it. 1: read. 0: not all of it is there yet. -1: it is not one.
+int readVarInt(const QByteArray& data, qsizetype& at, int& value)
+{
+    quint32 out = 0;
+    for (int i = 0; i < 5; i++) {
+        if (at + i >= data.size())
+            return 0;
+        const auto seven = static_cast<quint8>(data.at(at + i));
+        out |= static_cast<quint32>(seven & 0x7F) << (7 * i);
+        if ((seven & 0x80) == 0) {
+            at += i + 1;
+            value = static_cast<int>(out);
+            return 1;
+        }
+    }
+    return -1;
+}
+
+// A VarInt length and that many bytes of UTF-8, all of it inside one packet.
+bool readString(const QByteArray& packet, qsizetype& at, QByteArray& text)
+{
+    int length = 0;
+    if (readVarInt(packet, at, length) != 1 || length < 0 || length > packet.size() - at)
+        return false;
+    text = packet.mid(at, length);
+    at += length;
+    return true;
+}
+
+// The next packet: a VarInt length, then that many bytes. Yes when all of it is there.
+LoginCheck readPacket(const QByteArray& data, qsizetype& at, QByteArray& packet)
+{
+    int length = 0;
+    const int got = readVarInt(data, at, length);
+    if (got == 0)
+        return LoginCheck::More;
+    if (got < 0 || length < 1 || length > kMostPacket)
+        return LoginCheck::No;
+    if (data.size() - at < length)
+        return LoginCheck::More;
+    packet = data.mid(at, length);
+    at += length;
+    return LoginCheck::Yes;
+}
+
+// Minecraft names are plain letters, digits and '_', so only those letters are the same in either
+// case. Anything else has to be the same byte for byte: no letter of another alphabet passes for one.
+bool sameName(const QByteArray& said, const QString& name)
+{
+    const QByteArray wanted = name.toUtf8();
+    if (wanted.isEmpty() || said.size() != wanted.size())
+        return false;
+    const auto lower = [](char letter) { return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter; };
+    for (qsizetype i = 0; i < said.size(); i++) {
+        if (lower(said.at(i)) != lower(wanted.at(i)))
+            return false;
+    }
+    return true;
+}
+
+// 1.7 and later. Handshake: id 0, protocol version, the address the game was given (Forge adds to it),
+// port, what comes next. Then, for a login, Login Start: id 0 and the name; what follows it differs
+// between versions and does not matter here.
+LoginCheck modernLogin(const QByteArray& first, const QString& name)
+{
+    qsizetype at = 0;
+    QByteArray packet;
+    LoginCheck whole = readPacket(first, at, packet);
+    if (whole != LoginCheck::Yes)
+        return whole;
+    qsizetype inside = 0;
+    int id = 0;
+    int version = 0;
+    int next = 0;
+    QByteArray address;
+    if (readVarInt(packet, inside, id) != 1 || id != 0 || readVarInt(packet, inside, version) != 1 || !readString(packet, inside, address) || packet.size() - inside < 2)
+        return LoginCheck::No;
+    inside += 2;
+    if (readVarInt(packet, inside, next) != 1 || inside != packet.size())
+        return LoginCheck::No;
+    // A look at the server list. The world answers once and closes; a login cannot follow on the same connection.
+    if (next == 1)
+        return LoginCheck::Yes;
+    // 2 is a login, 3 the same after being sent on from another server (1.20.5).
+    if (next != 2 && next != 3)
+        return LoginCheck::No;
+
+    whole = readPacket(first, at, packet);
+    if (whole != LoginCheck::Yes)
+        return whole;
+    inside = 0;
+    QByteArray said;
+    if (readVarInt(packet, inside, id) != 1 || id != 0 || !readString(packet, inside, said))
+        return LoginCheck::No;
+    return sameName(said, name) ? LoginCheck::Yes : LoginCheck::No;
+}
+
+// Before 1.7 the handshake is 0x02 and the name follows as UTF-16: after one byte of protocol version
+// in 1.3 to 1.6, at once and as "name;host:port" before that. A version is never 0 and the high byte
+// of the length of a name always is, which tells the two apart.
+LoginCheck oldLogin(const QByteArray& first, const QString& name)
+{
+    if (first.size() < 2)
+        return LoginCheck::More;
+    const qsizetype at = first.at(1) == 0 ? 1 : 2;
+    if (first.size() < at + 2)
+        return LoginCheck::More;
+    const int units = (static_cast<quint8>(first.at(at)) << 8) | static_cast<quint8>(first.at(at + 1));
+    if (units < 1 || units > kMostPacket)
+        return LoginCheck::No;
+    if (first.size() < at + 2 + 2 * units)
+        return LoginCheck::More;
+    QString said;
+    said.reserve(units);
+    for (int i = 0; i < units; i++) {
+        const qsizetype pair = at + 2 + 2 * i;
+        said.append(QChar(static_cast<char16_t>((static_cast<quint8>(first.at(pair)) << 8) | static_cast<quint8>(first.at(pair + 1)))));
+    }
+    return sameName(said.section(QLatin1Char(';'), 0, 0).toUtf8(), name) ? LoginCheck::Yes : LoginCheck::No;
+}
+
+}  // namespace
+
+LoginCheck loginNamed(const QByteArray& first, const QString& name)
+{
+    if (name.isEmpty())
+        return LoginCheck::No;
+    if (first.isEmpty())
+        return LoginCheck::More;
+    const auto lead = static_cast<quint8>(first.at(0));
+    // No packet of 1.7 and later is two bytes long, so this one byte says it is the old handshake.
+    if (lead == 0x02)
+        return oldLogin(first, name);
+    if (lead == 0xFE) {
+        // Up to 1.6 the server list asks with 0xFE, from 1.6 on followed by 0x01 0xFA. A handshake of 254
+        // bytes starts with 0xFE 0x01 as well, and a world from 1.7 on reads it as one whenever what follows
+        // is not that question. So it takes the third byte: 0xFA there is a login in neither reading, and
+        // anything else is read as a handshake like any other. The lone 0xFE of 1.5 and older gets no answer.
+        if (first.size() < 3)
+            return LoginCheck::More;
+        if (static_cast<quint8>(first.at(1)) == 0x01 && static_cast<quint8>(first.at(2)) == 0xFA)
+            return LoginCheck::Yes;
+    }
+    return modernLogin(first, name);
+}
+
+QStringList candidateNotes(const QJsonArray& candidates)
+{
+    // A note travels as text inside another message, where each of its quotes takes two characters. With
+    // 3000 here it stays far below the 8192 the service allows.
+    constexpr qsizetype kMostNote = 3000;
+    QStringList notes;
+    QJsonArray part;
+    qsizetype size = 0;
+    const auto finishNote = [&] {
+        if (part.isEmpty())
+            return;
+        const QJsonObject note{ { QStringLiteral("candidates"), part } };
+        notes.append(QString::fromUtf8(QJsonDocument(note).toJson(QJsonDocument::Compact)));
+        part = QJsonArray();
+        size = 0;
+    };
+    for (const auto& value : candidates) {
+        const QJsonObject one = value.toObject();
+        const qsizetype length = QJsonDocument(one).toJson(QJsonDocument::Compact).size() + 1;
+        // no address is that long
+        if (length > kMostNote - 20)
+            continue;
+        if (size + length > kMostNote - 20)
+            finishNote();
+        part.append(one);
+        size += length;
+    }
+    finishNote();
+    return notes;
+}
+
 #ifndef PORTAL_PEER_LINK
 
 bool PeerLink::supported()
 {
     return false;
 }
+void PeerLink::endAll() {}
 PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
 {
     return new PeerLink(side, points);
 }
 PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side), m_points(points) {}
 PeerLink::~PeerLink() = default;
+void PeerLink::admit(const QString&) {}
 void PeerLink::start()
 {
     end(QStringLiteral("unreachable"));
@@ -85,15 +274,31 @@ void PeerLink::end(const QString& reason)
 namespace {
 
 constexpr size_t kChunk = 32 * 1024;
-// How much may wait to be sent before the game is made to wait, and when it may go on.
-constexpr size_t kHigh = 1024 * 1024;
-constexpr size_t kLow = 256 * 1024;
+// How much may wait to be sent before the game is made to wait, and when it may go on. Every step
+// somebody takes waits behind what is already there, so it is kept short.
+constexpr size_t kHigh = 256 * 1024;
+constexpr size_t kLow = 64 * 1024;
 constexpr qint64 kSocketBuffer = 256 * 1024;
 // A game that stopped reading altogether is not kept in memory for ever.
-constexpr qint64 kMostWaiting = 64 * 1024 * 1024;
+constexpr qint64 kMostWaiting = 16 * 1024 * 1024;
+// Nor is what the other side sends while there is no game to give it to.
+constexpr qsizetype kMostInbox = 8 * 1024 * 1024;
+// A login says who it is well within this.
+constexpr qsizetype kMostLogin = 4096;
 constexpr int kPatience = 30 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
+
+// Every link there is, so that none is left when their thread stops.
+struct Live {
+    QMutex lock;
+    QList<PeerLink*> links;
+};
+Live& live()
+{
+    static Live all;
+    return all;
+}
 
 // The thread the links live on. It goes with the application object, whether the program ends
 // through its event loop or, as a test does, without one: a thread still running when its
@@ -104,12 +309,35 @@ class LinkThread : public QObject {
     {
         thread.setObjectName(QStringLiteral("portal-link"));
         thread.start(QThread::HighPriority);
+        hand.moveToThread(&thread);
     }
     ~LinkThread() override { stop(); }
 
+    // In this order, whoever asks first: the links go on their thread, the thread stops, the library ends.
     void stop()
     {
+        if (std::exchange(stopped, true))
+            return;
         if (thread.isRunning()) {
+            // A link that is still up hangs up and is destroyed where it lives, so the other side hears it
+            // now and the library has nothing left to wait for. Not for ever: a thread that is stuck must
+            // not keep the program from ending.
+            const auto done = std::make_shared<QSemaphore>();
+            QMetaObject::invokeMethod(
+                &hand,
+                [done] {
+                    QList<PeerLink*> left;
+                    {
+                        const QMutexLocker locker(&live().lock);
+                        left = live().links;
+                    }
+                    for (PeerLink* link : std::as_const(left))
+                        delete link;
+                    done->release();
+                },
+                Qt::QueuedConnection);
+            if (!done->tryAcquire(1, 3000))
+                qCWarning(linkLog) << "the links did not end in time";
             thread.quit();
             thread.wait(3000);
         }
@@ -118,17 +346,27 @@ class LinkThread : public QObject {
     }
 
     QThread thread;
+    // Lives on the thread; what has to run there is sent to it.
+    QObject hand;
+    bool stopped = false;
 };
+
+QPointer<LinkThread>& holder()
+{
+    static QPointer<LinkThread> made;
+    return made;
+}
 
 QThread* linkThread()
 {
-    static LinkThread* holder = [] {
+    QPointer<LinkThread>& made = holder();
+    if (made.isNull()) {
         rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << QString::fromStdString(text); });
-        auto* made = new LinkThread(qApp);
-        QObject::connect(qApp, &QCoreApplication::aboutToQuit, made, [made] { made->stop(); });
-        return made;
-    }();
-    return &holder->thread;
+        made = new LinkThread(qApp);
+        // Worlds says goodbye first and then calls endAll() itself. This is for a program that ends without it.
+        QObject::connect(qApp, &QCoreApplication::aboutToQuit, made.data(), [] { PeerLink::endAll(); });
+    }
+    return &made->thread;
 }
 
 }  // namespace
@@ -153,9 +391,19 @@ Pipe::Pipe(std::shared_ptr<rtc::DataChannel> channel, QObject* parent) : QObject
             return;
         // Many small messages arrive together when chunks load; they become one write.
         const QMutexLocker locker(&m_lock);
-        m_inbox.append(reinterpret_cast<const char*>(bytes->data()), static_cast<qsizetype>(bytes->size()));
+        const auto size = static_cast<qsizetype>(bytes->size());
+        if (m_inbox.size() + size > kMostInbox)
+            m_flooded = true;  // nobody takes it; the pipe ends on the link's thread
+        else
+            m_inbox.append(reinterpret_cast<const char*>(bytes->data()), size);
         if (!std::exchange(m_posted, true))
             QMetaObject::invokeMethod(this, &Pipe::toGame, Qt::QueuedConnection);
+    });
+    // A connection the world never took does not wait for ever: the world was never opened, or nobody
+    // said who they are.
+    QTimer::singleShot(kPatience, this, [this] {
+        if (!m_socket)
+            finish();
     });
 }
 
@@ -164,6 +412,12 @@ Pipe::~Pipe()
     // Waits for a callback that is running, so none can touch this afterwards.
     m_channel->resetCallbacks();
     m_channel->close();
+}
+
+void Pipe::guard(const QString& name)
+{
+    m_guarded = true;
+    m_name = name;
 }
 
 void Pipe::attach(QTcpSocket* socket)
@@ -201,15 +455,18 @@ void Pipe::toFriend()
     }
     if (!m_channel->isOpen())
         return;
-    const auto chunk = static_cast<qint64>(std::min(kChunk, std::max<size_t>(m_channel->maxMessageSize(), 1024)));
+    const auto chunk = static_cast<qsizetype>(std::min(kChunk, std::max<size_t>(m_channel->maxMessageSize(), 1024)));
+    if (m_chunk.size() != chunk)
+        m_chunk.resize(chunk);
     try {
         while (m_socket->bytesAvailable() > 0) {
             if (m_channel->bufferedAmount() >= kHigh)
                 return;  // goes on when the library says there is room
-            const QByteArray part = m_socket->read(chunk);
-            if (part.isEmpty())
+            // the library copies what it is given, so the same bytes serve every read
+            const qint64 got = m_socket->read(m_chunk.data(), chunk);
+            if (got <= 0)
                 break;
-            m_channel->send(reinterpret_cast<const rtc::byte*>(part.constData()), static_cast<size_t>(part.size()));
+            m_channel->send(reinterpret_cast<const rtc::byte*>(m_chunk.constData()), static_cast<size_t>(got));
         }
     } catch (const std::exception& error) {
         qCDebug(linkLog) << "send:" << error.what();
@@ -221,12 +478,53 @@ void Pipe::toFriend()
         finish();
 }
 
+// Host: whether what came so far is the friend who was let in. Until it is, nothing goes to the world.
+bool Pipe::check()
+{
+    QByteArray first;
+    bool tooMuch = false;
+    bool done = false;
+    {
+        const QMutexLocker locker(&m_lock);
+        first = m_inbox.left(kMostLogin);
+        tooMuch = m_inbox.size() > kMostLogin || m_flooded;
+        done = m_friendDone;
+        m_posted = false;
+    }
+    LoginCheck answer = loginNamed(first, m_name);
+    if (answer == LoginCheck::More) {
+        if (!tooMuch) {
+            // asked again when more came; somebody who left before saying anything is just gone
+            if (done)
+                finish();
+            return false;
+        }
+        answer = LoginCheck::No;
+    }
+    if (answer == LoginCheck::No) {
+        emit refused();
+        finish();
+        return false;
+    }
+    m_guarded = false;
+    emit passed();
+    return !m_finished;
+}
+
 void Pipe::toGame()
 {
+    if (!m_finished && m_guarded && !check())
+        return;
     if (m_finished || !m_socket || m_socket->state() == QAbstractSocket::ConnectingState || m_socket->state() == QAbstractSocket::HostLookupState) {
-        // asked again once the socket is there
-        const QMutexLocker locker(&m_lock);
-        m_posted = false;
+        // asked again once the socket is there, unless there is nobody left to carry it for
+        bool over = false;
+        {
+            const QMutexLocker locker(&m_lock);
+            m_posted = false;
+            over = m_flooded || (m_friendDone && !m_socket);
+        }
+        if (over)
+            finish();
         return;
     }
     QByteArray data;
@@ -234,7 +532,7 @@ void Pipe::toGame()
     {
         const QMutexLocker locker(&m_lock);
         data.swap(m_inbox);
-        done = m_friendDone;
+        done = m_friendDone || m_flooded;
         m_posted = false;
     }
     if (!data.isEmpty() && m_socket->state() == QAbstractSocket::ConnectedState) {
@@ -286,6 +584,10 @@ PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
 
 PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side), m_points(points), m_noteTimer(this), m_patience(this)
 {
+    {
+        const QMutexLocker locker(&live().lock);
+        live().links.append(this);
+    }
     // The addresses a PC can be reached at come in quick succession and travel together.
     m_noteTimer.setSingleShot(true);
     m_noteTimer.setInterval(120);
@@ -297,6 +599,10 @@ PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side),
 
 PeerLink::~PeerLink()
 {
+    {
+        const QMutexLocker locker(&live().lock);
+        live().links.removeAll(this);
+    }
     if (m_control)
         m_control->resetCallbacks();
     if (m_peer)
@@ -305,6 +611,17 @@ PeerLink::~PeerLink()
     m_pipes.clear();
     if (m_peer)
         m_peer->close();
+}
+
+void PeerLink::endAll()
+{
+    if (LinkThread* made = holder().data())
+        made->stop();
+}
+
+void PeerLink::admit(const QString& minecraftName)
+{
+    m_admitted = minecraftName;
 }
 
 void PeerLink::start()
@@ -365,8 +682,9 @@ void PeerLink::flushNotes()
 {
     if (m_candidates.isEmpty() || m_ended)
         return;
-    const QJsonObject note{ { QStringLiteral("candidates"), std::exchange(m_candidates, {}) } };
-    emit say(QString::fromUtf8(QJsonDocument(note).toJson(QJsonDocument::Compact)));
+    const QStringList notes = candidateNotes(std::exchange(m_candidates, {}));
+    for (const QString& note : notes)
+        emit say(note);
 }
 
 void PeerLink::hear(const QString& text)
@@ -451,10 +769,20 @@ void PeerLink::opened(const std::shared_ptr<rtc::DataChannel>& channel)
         channel->close();
         return;
     }
+    // The port on the friend's PC takes any connection from that PC, so each one has to show that it is the
+    // friend's own game before the world hears of it.
     auto* pipe = new Pipe(channel, this);
+    pipe->guard(m_admitted);
+    connect(pipe, &Pipe::passed, this, [this, pipe] {
+        if (m_world > 0 && !pipe->attached())
+            connectToWorld(pipe);
+    });
+    connect(pipe, &Pipe::refused, this, [this] {
+        qCWarning(linkLog) << "closed a connection that did not log in as the friend who was let in";
+        if (!std::exchange(m_turnedAway, true))
+            emit turnedAway();
+    });
     addPipe(pipe);
-    if (m_world > 0)
-        connectToWorld(pipe);
 }
 
 void PeerLink::addPipe(Pipe* pipe)
@@ -481,7 +809,7 @@ void PeerLink::worldAt(quint16 port)
     if (port == 0)
         return;
     for (Pipe* pipe : std::as_const(m_pipes)) {
-        if (!pipe->attached())
+        if (!pipe->attached() && pipe->mayPass())
             connectToWorld(pipe);
     }
 }

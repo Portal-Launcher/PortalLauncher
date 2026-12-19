@@ -75,13 +75,15 @@ void AgentWorld::line(const QString& text)
     } else if (text.startsWith(QLatin1String("port "))) {
         const uint port = text.mid(5).toUInt();
         if (port == 0 || port > 65535) {
-            emit failed();
+            emit failed(QStringLiteral("bad-port"));
             return;
         }
         m_port = static_cast<quint16>(port);
         emit opened(m_port);
     } else if (text.startsWith(QLatin1String("failed "))) {
-        emit failed();
+        // whatever was open before is not to be used any more
+        m_port = 0;
+        emit failed(text.mid(7));
     }
 }
 
@@ -95,7 +97,7 @@ void AgentWorld::left()
 void AgentWorld::open()
 {
     if (!m_socket || !m_known || !m_playing) {
-        emit failed();
+        emit failed(QStringLiteral("no-game"));
         return;
     }
     if (m_port > 0) {

@@ -337,7 +337,7 @@ java -javaagent:build\portal-agent.jar=bridgeDir=build\work -cp build\test\game 
 
 ## Opening the world to a friend
 
-`World.java`. Switched on with the options `worldPort` and `worldToken`, which the launcher adds when the
+`World.java`. Switched on with the options `world` (a token) and `worldPort`, which the launcher adds when the
 Portal account is on. The agent connects to that port on 127.0.0.1, says `hello TOKEN`, and then does nothing
 until the launcher sends `open`, which it does only after a friend was let in. Lines back: `world open`,
 `port N`, `failed REASON`, `world closed`.
@@ -345,7 +345,46 @@ until the launcher sends `open`, which it does only after a friend was let in. L
 What "open" does is what the game's own Open to LAN does, with two differences: the listener binds to
 127.0.0.1, so nobody on the network can reach it, and the LAN announcer thread (`LanServerPinger`) is stopped.
 Online-mode stays as the game sets it, so Minecraft still checks with Mojang that whoever comes in owns the
-account they say they are. The friend's connection reaches the port through the launcher (`PeerLink`).
+account they say they are. The friend's connection reaches the port through the launcher (`PeerLink`), which
+lets a connection through only when it logs in under the Minecraft name of the friend who was let in.
+
+### Only on this PC, or not at all
+
+The launcher takes `port N` to mean "on 127.0.0.1 and nowhere else", so the agent says it only when that has
+been looked at. What is enforced:
+
+- The address is replaced for every listener on the port the agent chose (it passes the port to the game, from
+  1.14.4 on), however late the game gets to listening, and for whatever starts to listen from the agent's call
+  until the look described below is done. That second rule is all there is up to 1.12.2, where the game picks
+  the port itself. It used to be a flag that was only up during the call, so a game or mod that listens a
+  moment later would have listened on every address while the launcher was told a port.
+- `port N` is not sent from the call any more. A thread of the agent's (`portal-world-check`) waits up to three
+  seconds for the listener, and then all of this has to hold: the game took the address from the agent for
+  that port; the port answers on 127.0.0.1; it answers at no other address of this PC (every address of every
+  network card is tried at once, 300 ms each); and none of the listeners the game holds is bound to anything
+  but a loopback address.
+- That last look goes through netty's names, which are the same in every version: whatever the world hands
+  out that has the `(InetAddress, int)` method, its collections, and in them each `io.netty.channel.ChannelFuture`
+  with its `channel().localAddress()`. One that is bound wider is closed with `channel().close()`.
+- Otherwise the launcher hears `failed`: `not-opened` (nothing listens, or not through the agent), `not-checked`
+  (the look itself went wrong), `not-local` (it listened on the network and was closed again), `exposed` (it
+  listens on the network and could not be closed). The launcher lets nobody in after any of them, and after
+  `exposed` it tells the person that the world is open to their network until they leave it.
+- While the look runs, a second `open` waits for it instead of asking the game again.
+
+What a player opens themselves with Open to LAN is left as they made it, on every address, and the launcher
+is told that port when it asks. That is their choice and not the agent's opening.
+
+Limits of the look, so nobody reads more into `port N` than is there:
+
+- Reading the game's listeners needs its private fields. Where the game's classes are in a module that does
+  not open them (Forge and NeoForge from 1.17 on may be such a case, not tried), nothing is found that way and
+  nothing can be closed. The look from outside still decides whether the launcher hears `port N`.
+- The look from outside sees what this PC can reach at its own addresses at that moment. A PC with no network
+  at all has no such address; a listener on every address would pass there, and be reachable once a network
+  comes up. The other three conditions do not depend on that.
+- If the game ignores the address it was given and the agent cannot close the listener, the world stays open to
+  the network until it is left. The agent has no way to take that back; it says so (`exposed`).
 
 No class or method names are used. Checked on the client jars of 1.7.10, 1.8.9, 1.12.2, 1.14.4, 1.16.5, 1.18.2,
 1.20.1, 1.21.1, 26.1, 26.2 and 26.4:
@@ -364,6 +403,18 @@ published world, and the launcher says so before the first friend comes in.
 Verified: against stand-in classes with these shapes over a local socket, on every runtime in the matrix, and
 the launcher's side (`AgentWorld`) in the `PortalAccount` test. Not yet run in a real game with a second
 player; until that has been done on at least one old and one new version, treat it as unproven.
+
+The checks for the rules above are in `UnitMain` (`worldTalks`): a stand-in game that really listens, one
+that listens only after the call returned, one that listens on every address whatever it is told (closed
+again, `failed not-local`), and one that also keeps no list to close it by (`failed exposed`, tried only on a
+PC that can reach itself at a network address). They were written without a JDK at hand and have not been run
+yet; the counts under "What was verified" are from before them. The stand-in that listens on every address may
+make Windows ask about the firewall once; either answer is fine, the test only connects from this PC.
+
+Still unproven in a real game, on top of the above: that every version binds inside the call (so the three
+seconds are never needed), that `channel().localAddress()` of the real listener is what the game bound, that
+the game's own connection in the same list (a `LocalAddress`) is left alone as intended, and how a game
+behaves after its listener was closed under it (it still believes it is open; leaving the world ends that).
 
 ## What was verified, and where
 
