@@ -1259,6 +1259,7 @@ Item {
         title: !page.portal ? qsTr("Not signed in to Modrinth")
              : Together.state === "noAccount" ? qsTr("Add your Minecraft account")
              : Together.state === "connecting" ? qsTr("Signing in to Portal")
+             : Together.state === "failed" && Together.outdated ? qsTr("Update Portal")
              : Together.state === "failed" && Together.accountStale ? qsTr("Sign in to Minecraft again")
              : Together.state === "failed" ? qsTr("Portal could not sign you in")
              : qsTr("Your Portal account is switched off")
@@ -1277,12 +1278,15 @@ Item {
             size: "lg"
             busy: Together.state === "connecting"
             enabled: Together.state !== "connecting"
-            iconName: Together.state === "noAccount" ? "user-plus" : Together.accountStale ? "log-in" : Together.state === "failed" ? "rotate-cw"
+            iconName: Together.state === "noAccount" ? "user-plus" : Together.outdated ? "download" : Together.accountStale ? "log-in" : Together.state === "failed" ? "rotate-cw"
                     : Together.state === "connecting" ? "" : "power"
-            text: Together.state === "noAccount" ? qsTr("Add an account") : Together.accountStale ? qsTr("Sign in again") : Together.state === "failed" ? qsTr("Try again")
+            text: Together.state === "noAccount" ? qsTr("Add an account") : Together.outdated ? qsTr("Check for updates") : Together.accountStale ? qsTr("Sign in again")
+                : Together.state === "failed" ? qsTr("Try again")
                 : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Switch on")
             onClicked: {
-                if (Together.state === "noAccount" || Together.accountStale)
+                if (Together.outdated)
+                    Settings.checkForUpdates()
+                else if (Together.state === "noAccount" || Together.accountStale)
                     page.navigate("settings", { section: "accounts" })
                 else if (Together.state === "failed")
                     Together.retry()

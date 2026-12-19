@@ -247,6 +247,20 @@ class PortalAccountTest : public QObject {
         QCOMPARE(people.apply(read("{\"t\":\"friend.gone\",\"id\":\"fedcba9876543210fedcba9876543210\"}")), People::Change::None);
     }
 
+    // Past two hundred requests the service sends the rest a page at a time.
+    void readsFurtherRequests()
+    {
+        People people = everybody();
+        const qsizetype had = people.incoming().size();
+        const QJsonArray page = QJsonDocument::fromJson("[{\"id\":\"00000000000000000000000000000abc\",\"name\":\"Late\",\"created\":3},{\"id\":\"\",\"name\":\"Nobody\"}]").array();
+        QVERIFY(people.more(page));
+        QCOMPARE(people.incoming().size(), had + 1);
+        QCOMPARE(people.nameOf(QStringLiteral("00000000000000000000000000000abc")), QStringLiteral("Late"));
+        // the same page again changes nothing
+        QVERIFY(!people.more(page));
+        QCOMPARE(people.incoming().size(), had + 1);
+    }
+
     void invitesRunOutAndCanBeTakenBack()
     {
         People people = everybody();

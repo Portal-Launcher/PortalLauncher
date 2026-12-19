@@ -60,6 +60,31 @@ int pauseBefore(int attempt, int first, int most)
     return base / 2 + static_cast<int>(QRandomGenerator::global()->bounded(base));
 }
 
+// Whether launcher version `mine` is older than `min`, both like "2.1.0".
+bool olderThan(const QString& mine, const QString& min)
+{
+    const QStringList a = mine.split(QLatin1Char('.'));
+    const QStringList b = min.split(QLatin1Char('.'));
+    for (int i = 0; i < 3; ++i) {
+        const int x = a.value(i).toInt();
+        const int y = b.value(i).toInt();
+        if (x != y)
+            return x < y;
+    }
+    return false;
+}
+
+// The part of a profile Mojang signed: what Portal reads a player's name from.
+QJsonObject signedPart(const QJsonObject& profile)
+{
+    for (const auto& value : profile.value(QStringLiteral("properties")).toArray()) {
+        const QJsonObject one = value.toObject();
+        if (one.value(QStringLiteral("name")).toString() == QLatin1String("textures"))
+            return QJsonObject{ { QStringLiteral("value"), one.value(QStringLiteral("value")) }, { QStringLiteral("signature"), one.value(QStringLiteral("signature")) } };
+    }
+    return {};
+}
+
 QString systemName()
 {
 #if defined(Q_OS_WIN)
@@ -230,6 +255,7 @@ void Service::setEnabled(bool enabled)
 
 void Service::retry()
 {
+    m_outdated = false;
     m_failures = 0;
     m_lineFailures = 0;
     m_again.stop();
@@ -244,7 +270,7 @@ void Service::retry()
 
 void Service::signIn()
 {
-    if (m_signingIn || signedIn() || m_id.isEmpty())
+    if (m_signingIn || signedIn() || m_id.isEmpty() || m_outdated)
         return;
     const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (!account)
@@ -324,11 +350,7 @@ void Service::askForProfile(const QJsonObject& certificate, const QString& chall
 void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge)
 {
     const auto certificate = readCertificate(answer);
-    QJsonObject textures;
-    for (const auto& value : profile.value(QStringLiteral("properties")).toArray()) {
-        if (value.toObject().value(QStringLiteral("name")).toString() == QLatin1String("textures"))
-            textures = value.toObject();
-    }
+    const QJsonObject textures = signedPart(profile);
     QByteArray signature;
     if (certificate)
         signature = sign(certificate->privateKey, signInText(BuildConfig.PORTAL_API_AUDIENCE, challenge, m_id));
@@ -344,13 +366,12 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
         { QStringLiteral("certificate"), QJsonObject{ { QStringLiteral("publicKey"), certificate->publicKey },
                                                       { QStringLiteral("expires"), static_cast<double>(certificate->expires) },
                                                       { QStringLiteral("signature"), certificate->signature } } },
-        { QStringLiteral("profile"), QJsonObject{ { QStringLiteral("value"), textures.value(QStringLiteral("value")) },
-                                                  { QStringLiteral("signature"), textures.value(QStringLiteral("signature")) } } },
+        { QStringLiteral("profile"), textures },
     };
     // This PC has signed this account in before. If the account is gone now it was deleted, and is not made again unasked.
     if (m_box.note(m_id, QStringLiteral("known")).toBool())
         body.insert(QStringLiteral("returning"), true);
-    call(this, "POST", QStringLiteral("/auth/minecraft"), body, [this, round = m_round](const Reply& reply) {
+    call(this, "POST", QStringLiteral("/auth/minecraft"), body, [this, round = m_round, textures](const Reply& reply) {
         if (round != m_round)
             return;
         if (reply.status == 410) {
@@ -372,21 +393,23 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
         const QString name = reply.body.value(QStringLiteral("account")).toObject().value(QStringLiteral("name")).toString();
         if (!name.isEmpty())
             m_name = name;
-        signedInNow();
+        signedInNow(textures);
         if (reply.body.value(QStringLiteral("isNew")).toBool())
             emit welcomed();
     });
 }
 
-void Service::signedInNow()
+void Service::signedInNow(const QJsonObject& signedProfile)
 {
     m_signingIn = false;
+    if (m_outdated)
+        return;
     m_failures = 0;
     m_again.stop();
     setState(State::SignedIn);
     openLine();
     refreshMe();
-    checkIn();
+    checkIn(signedProfile);
 }
 
 void Service::fail(const QString& problem, bool again)
@@ -394,19 +417,87 @@ void Service::fail(const QString& problem, bool again)
     m_signingIn = false;
     setState(State::Failed, problem);
     if (again)
-        m_again.start(pauseBefore(m_failures++, 30 * 1000, 30 * 60 * 1000));
+        m_again.start(held(pauseBefore(m_failures++, 30 * 1000, 30 * 60 * 1000)));
+}
+
+// The service said "slower" a moment ago: nothing is tried again before the time it named.
+int Service::held(int pause) const
+{
+    const qint64 hold = m_slowUntil - QDateTime::currentMSecsSinceEpoch();
+    return hold > pause ? static_cast<int>(std::min<qint64>(hold, 60 * 60 * 1000)) : pause;
+}
+
+// The service works with newer launchers only. Asking it again and again helps nobody: say so, and stop.
+void Service::tooOld()
+{
+    if (m_outdated)
+        return;
+    m_outdated = true;
+    ++m_round;
+    m_signingIn = false;
+    m_again.stop();
+    m_lineAgain.stop();
+    dropLine();
+    setState(State::Failed, tr("This version of Portal is too old for Portal accounts. Update Portal, and your friends, worlds and sync are back."));
+}
+
+QString Service::nameFor(const QString& id) const
+{
+    const QString name = m_people.nameOf(id);
+    return name.isEmpty() ? m_box.note(m_id, QStringLiteral("names")).toObject().value(id).toString() : name;
+}
+
+void Service::rememberNames(const QJsonObject& byId)
+{
+    if (m_id.isEmpty() || byId.isEmpty())
+        return;
+    QJsonObject names = m_box.note(m_id, QStringLiteral("names")).toObject();
+    // Minecraft's own list holds a few hundred people at most; a list that grew past that starts over.
+    if (names.size() + byId.size() > 600)
+        names = {};
+    for (auto it = byId.constBegin(); it != byId.constEnd(); ++it)
+        names.insert(it.key(), it.value().toString().left(32));
+    m_box.setNote(m_id, QStringLiteral("names"), names);
 }
 
 // Once a day, so the daily totals know how many people use which version. No names are kept with it.
-void Service::checkIn()
+// The profile Mojang signed goes along: it is how a changed Minecraft name reaches Portal on a day nobody signs in anew.
+void Service::checkIn(const QJsonObject& signedProfile)
 {
     const QString today = QDateTime::currentDateTimeUtc().date().toString(Qt::ISODate);
     if (m_box.note(m_id, QStringLiteral("checkedIn")).toString() == today)
         return;
-    const QJsonObject body{ { QStringLiteral("os"), systemName() }, { QStringLiteral("version"), BuildConfig.versionString() } };
-    call(this, "POST", QStringLiteral("/me/check-in"), body, [this, round = m_round, today](const Reply& reply) {
-        if (round == m_round && reply.ok)
-            m_box.setNote(m_id, QStringLiteral("checkedIn"), today);
+    if (!signedProfile.isEmpty()) {
+        sendCheckIn(signedProfile, today);
+        return;
+    }
+    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
+    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, today] {
+        reply->deleteLater();
+        if (round != m_round || !signedIn())
+            return;
+        // Without it the day is still counted; the name waits for tomorrow.
+        sendCheckIn(reply->error() == QNetworkReply::NoError ? signedPart(QJsonDocument::fromJson(reply->readAll()).object()) : QJsonObject(), today);
+    });
+}
+
+void Service::sendCheckIn(const QJsonObject& signedProfile, const QString& today)
+{
+    QJsonObject body{ { QStringLiteral("os"), systemName() }, { QStringLiteral("version"), BuildConfig.versionString() } };
+    if (!signedProfile.isEmpty())
+        body.insert(QStringLiteral("profile"), signedProfile);
+    call(this, "POST", QStringLiteral("/me/check-in"), body, [this, round = m_round, today](const Reply& answer) {
+        if (round != m_round || !answer.ok)
+            return;
+        m_box.setNote(m_id, QStringLiteral("checkedIn"), today);
+        const QString name = answer.body.value(QStringLiteral("name")).toString();
+        if (!name.isEmpty() && name != m_name) {
+            m_name = name;
+            emit meChanged();
+        }
+        if (answer.body.value(QStringLiteral("old")).toBool())
+            tooOld();
     });
 }
 
@@ -477,7 +568,7 @@ void Service::call(QObject* ctx, const QByteArray& verb, const QString& path, co
 
 void Service::send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then)
 {
-    if (!available())
+    if (!available() || m_outdated)
         return;
     QNetworkRequest request = requestTo(QUrl(serviceAddress() + path));
     if (!type.isEmpty())
@@ -512,6 +603,14 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
             out.message = tr("Portal's account service could not be reached.");
         qCDebug(portalLog) << reply->url().path() << out.status << out.error;
     }
+    // "Slower": the service names how long. Whatever is tried again waits at least that long.
+    if (out.status == 429) {
+        int wait = out.body.value(QStringLiteral("retryAfter")).toInt();
+        if (wait <= 0)
+            wait = reply->rawHeader("Retry-After").toInt();
+        out.retryAfter = std::clamp(wait, 1, 3600);
+        m_slowUntil = std::max(m_slowUntil, QDateTime::currentMSecsSinceEpoch() + out.retryAfter * 1000LL);
+    }
     // Signed out from another device, or run out: prove it again, if the refused sign-in is still the one in use.
     if (out.status == 401 && !token.isEmpty() && token == m_token) {
         m_box.setToken(m_id, {});
@@ -520,7 +619,7 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         ++m_round;
         dropLine();
         setState(State::Connecting);
-        m_again.start(pauseBefore(m_failures++, 2 * 1000, 10 * 60 * 1000));
+        m_again.start(held(pauseBefore(m_failures++, 2 * 1000, 10 * 60 * 1000)));
     }
     asked.answer(out);
 }
@@ -552,7 +651,10 @@ void Service::lineLost()
     if (!m_line)
         return;
     // 4003: this sign-in was ended elsewhere. The next call finds out and proves who it is again.
-    const bool signedOut = static_cast<int>(m_line->closeCode()) == 4003;
+    const int code = static_cast<int>(m_line->closeCode());
+    const bool signedOut = code == 4003;
+    // 1007 to 1009: the service hung up over something this launcher sent. Coming straight back only repeats it.
+    const bool ownFault = code >= 1007 && code <= 1009;
     // A line that worked and was closed is most often the service being updated, for everybody at the
     // same moment: the way back is spread over a quarter of a minute so they do not all return at once.
     const bool wasUp = m_lineReady;
@@ -560,7 +662,10 @@ void Service::lineLost()
     if (!signedIn())
         return;
     const int pause = pauseBefore(m_lineFailures++, 2 * 1000, 5 * 60 * 1000);
-    m_lineAgain.start(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause);
+    if (ownFault)
+        m_lineAgain.start(held(std::max(pause, 5 * 60 * 1000)));
+    else
+        m_lineAgain.start(held(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause));
     // A line that never opens may mean the same; a plain call tells.
     if (signedOut || m_lineFailures == 3)
         refreshMe();
@@ -609,12 +714,19 @@ void Service::lineMessage(const QString& text)
     const QString kind = message.value(QStringLiteral("t")).toString();
     if (kind == QLatin1String("ok") || kind == QLatin1String("error")) {
         const bool ok = kind == QLatin1String("ok");
-        m_waiting.take(message.value(QStringLiteral("ref")).toString())
-            .answer({ ok, ok ? 200 : 400, message.value(QStringLiteral("code")).toString(), message.value(QStringLiteral("message")).toString(), message });
+        Reply answer{ ok, ok ? 200 : 400, message.value(QStringLiteral("code")).toString(), message.value(QStringLiteral("message")).toString(), message };
+        answer.retryAfter = std::clamp(message.value(QStringLiteral("retryAfter")).toInt(), 0, 3600);
+        m_waiting.take(message.value(QStringLiteral("ref")).toString()).answer(answer);
         return;
     }
     const People::Change change = m_people.apply(message);
     if (kind == QLatin1String("hello")) {
+        const QString min = message.value(QStringLiteral("min")).toString();
+        if (!min.isEmpty() && olderThan(BuildConfig.versionString(), min)) {
+            tooOld();
+            return;
+        }
+        moreRequests(message.value(QStringLiteral("incomingNext")));
         m_lineReady = true;
         m_lineFailures = 0;
         sayState(true);
@@ -650,6 +762,23 @@ void Service::refreshPeople()
         if (!m_lineReady)
             m_people.lineLost();
         emit peopleChanged(true);
+        moreRequests(reply.body.value(QStringLiteral("incomingNext")));
+    });
+}
+
+// Somebody with more than two hundred requests waiting: the rest comes a page at a time.
+void Service::moreRequests(const QJsonValue& before, int page)
+{
+    const QString from = before.isString() ? before.toString() : before.isDouble() ? QString::number(before.toDouble(), 'f', 0) : QString();
+    if (from.isEmpty() || page >= 10)
+        return;
+    const QString path = QStringLiteral("/friends/requests?before=") + QString::fromLatin1(QUrl::toPercentEncoding(from));
+    call(this, "GET", path, {}, [this, round = m_round, page](const Reply& reply) {
+        if (round != m_round || !reply.ok)
+            return;
+        if (m_people.more(reply.body.value(QStringLiteral("incoming")).toArray()))
+            emit peopleChanged(true);
+        moreRequests(reply.body.value(QStringLiteral("next")), page + 1);
     });
 }
 
@@ -695,7 +824,13 @@ void Service::sayState(bool always)
     if (!always && message == m_said)
         return;
     m_said = message;
-    ask(this, message);
+    ask(this, message, [this](const Reply& reply) {
+        // Too many changes in a minute: friends did not hear this one. Say where things stand once the service listens again.
+        if (reply.error != QLatin1String("slow_down"))
+            return;
+        m_said = {};
+        QTimer::singleShot(std::max(reply.retryAfter, 5) * 1000, this, [this] { sayState(); });
+    });
 }
 
 }  // namespace PortalAccount

@@ -74,6 +74,8 @@ class People {
     // Everything at once: the first message of the line, or the answer to GET /friends.
     void reset(const QJsonObject& all);
     void clear() { *this = People(); }
+    // Further requests, past the first page. True when any of them was new.
+    bool more(const QJsonArray& incoming);
     // One message of the line. None when it is about something else or changed nothing.
     Change apply(const QJsonObject& message);
     // Nobody can be called online once the line is down.

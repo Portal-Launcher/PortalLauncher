@@ -28,6 +28,7 @@ struct Reply {
     QString error;    // a code such as "too_many"
     QString message;  // a sentence to show
     QJsonObject body;
+    int retryAfter = 0;  // seconds to wait, when the service said "slower"
 };
 
 // The launcher's connection to Portal's account service (portal-api). The account is the Minecraft
@@ -60,6 +61,12 @@ class Service : public QObject {
     QString problem() const { return m_problem; }
     // The Minecraft sign-in itself has run out: trying Portal again cannot help until the person signs in to Minecraft.
     bool accountStale() const { return m_state == State::Failed && m_accountStale; }
+    // The service no longer works with a launcher this old. Nothing is asked of it until Portal is updated.
+    bool outdated() const { return m_outdated; }
+    // A name for anybody on the lists. Where the service has none yet (a request to somebody Mojang has not
+    // vouched for to it), the one this PC read from Minecraft's own friends list.
+    QString nameFor(const QString& id) const;
+    void rememberNames(const QJsonObject& byId);
     QString id() const { return m_id; }
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
@@ -143,11 +150,15 @@ class Service : public QObject {
     void askForCertificate(const QString& minecraftToken, const QString& challenge);
     void askForProfile(const QJsonObject& certificate, const QString& challenge);
     void finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge);
-    void signedInNow();
+    void signedInNow(const QJsonObject& signedProfile = {});
     void fail(const QString& problem, bool again = true);
+    void tooOld();
+    int held(int pause) const;
+    void moreRequests(const QJsonValue& before, int page = 0);
     void setState(State state, const QString& problem = {});
     void forget();
-    void checkIn();
+    void checkIn(const QJsonObject& signedProfile = {});
+    void sendCheckIn(const QJsonObject& signedProfile, const QString& today);
 
     void openLine();
     void dropLine();
@@ -161,6 +172,8 @@ class Service : public QObject {
     State m_state = State::Off;
     QString m_problem;
     bool m_accountStale = false;
+    bool m_outdated = false;
+    qint64 m_slowUntil = 0;
     QString m_id;
     QString m_name;
     QString m_token;

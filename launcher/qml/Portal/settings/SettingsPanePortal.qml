@@ -94,8 +94,8 @@ SettingsSection {
                     : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
                     : ""
                 // Trying Portal again cannot help while the Minecraft sign-in itself has run out.
-                actionText: pane.step === "failed" && !Together.accountStale ? qsTr("Try again") : ""
-                onTriggered: Together.retry()
+                actionText: pane.step !== "failed" || Together.accountStale ? "" : Together.outdated ? qsTr("Check for updates") : qsTr("Try again")
+                onTriggered: Together.outdated ? Settings.checkForUpdates() : Together.retry()
             }
         }
 

@@ -60,6 +60,8 @@ class PlayStats : public QObject {
     Service* m_service;
     QHash<QString, Running> m_running;
     bool m_sending = false;
+    // The account's statistics are full: nothing more is sent until they are deleted.
+    bool m_full = false;
 };
 
 }  // namespace PortalAccount
