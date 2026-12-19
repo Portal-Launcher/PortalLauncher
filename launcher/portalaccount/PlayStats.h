@@ -34,16 +34,27 @@ class PlayStats : public QObject {
 
     void started(const QString& instanceId, const Game& game, const QString& gameRoot);
     void stopped(const QString& instanceId, bool crashed);
+    // Sessions that waited to be sent are dropped: the person removed their statistics.
+    void forget();
+
+   public slots:
+    // From the instance: the game itself is up (or down again).
+    void gameChanged(bool up);
 
    private:
     explicit PlayStats(Service* service);
     bool wanted() const;
     void send();
 
+    struct Running;
+    void sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId);
+
     struct Running {
         Game game;
         QString root;
         qint64 start = 0;
+        // Whose session it is: the account that was signed in when it began.
+        QString account;
     };
 
     Service* m_service;

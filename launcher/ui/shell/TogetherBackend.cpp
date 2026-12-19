@@ -9,6 +9,9 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUuid>
+
+#include <functional>
+#include <utility>
 #include <QDateTime>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -20,6 +23,7 @@
 #include <QNetworkRequest>
 #include <QQmlEngine>
 #include <QSystemTrayIcon>
+#include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
@@ -40,6 +44,7 @@
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
+#include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/PlayerLog.h"
@@ -92,6 +97,32 @@ const char* stepWord(Worlds::Visit::Step step)
     return "";
 }
 
+// Every window has one of these; the account's sync and the door are one for the launcher.
+QList<Together*> g_all;
+QPointer<QObject> g_settings;
+QPointer<PortalAccount::AccountSync> g_sync;
+
+QJsonObject allPacks()
+{
+    Service* at = Service::get();
+    return at->signedIn() ? at->box().note(at->id(), str("packs:all")).toObject() : QJsonObject();
+}
+
+// The window whose settings the sync read was closed: another one's, if there is one.
+void settingsWindowGone()
+{
+    if (g_settings || !g_sync)
+        return;
+    for (Together* one : std::as_const(g_all)) {
+        auto* window = qobject_cast<Window*>(one->parent());
+        if (!window || !window->settings())
+            continue;
+        g_settings = window->settings();
+        g_sync->back(str("settings"));
+        return;
+    }
+}
+
 }  // namespace
 
 Together* Together::of(Window* window)
@@ -108,11 +139,17 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     if (!Service::available())
         return;
     Service* service = Service::get();
+    g_all.append(this);
+    connect(this, &QObject::destroyed, service, [gone = this] { g_all.removeAll(gone); });
+    if (window->settings())
+        connect(window->settings(), &QObject::destroyed, service, [] { settingsWindowGone(); }, Qt::QueuedConnection);
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
-    connect(service, &Service::meChanged, this, [this] {
-        emit accountChanged();
-        restoreModrinth();
+    connect(service, &Service::meChanged, this, &Together::accountChanged);
+    connect(service, &Service::accountGone, this, [this] {
+        if (mine())
+            toast(str("info"), tr("Your Portal account was deleted"),
+                  tr("From another PC or the website. It is switched off here; switching it on again in Settings makes a new one."));
     });
     connect(service, &Service::peopleChanged, this, [this](bool list) {
         if (list)
@@ -161,7 +198,10 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
 // With two windows open only one says things and starts the game.
 bool Together::mine() const
 {
-    return m_window && Window::active() == m_window;
+    if (!m_window)
+        return false;
+    // With the window that was opened last closed again, the oldest one still here speaks.
+    return Window::active() ? Window::active() == m_window : (!g_all.isEmpty() && g_all.first() == this);
 }
 
 void Together::toast(const QString& kind, const QString& title, const QString& detail)
@@ -266,67 +306,106 @@ const char* const kKept[] = { "language",    "updateChannel",   "checkUpdatesOnS
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
                               "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks" };
 
-QPointer<PortalAccount::AccountSync> g_sync;
-
 }  // namespace
 
 void Together::keepWithAccount()
 {
-    // One for the launcher, fed by the first window's settings: they are the same store in every window.
-    if (g_sync || !m_window || !m_window->settings())
+    if (!m_window || !m_window->settings())
         return;
     QObject* settings = m_window->settings();
-    g_sync = new PortalAccount::AccountSync(Service::get(), Service::get());
-    g_sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
+    // One for the launcher. It reads and applies through whichever window's settings are there:
+    // they are the same store in every window, and with no window open it waits.
+    const bool first = !g_sync;
+    if (first) {
+        g_sync = new PortalAccount::AccountSync(Service::get(), Service::get());
+        g_sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
 
-    PortalAccount::AccountSync::Source source;
-    source.key = str("settings");
-    const QPointer<QObject> held(settings);
-    source.read = [held] {
-        QJsonObject out;
-        if (!held)
+        PortalAccount::AccountSync::Source source;
+        source.key = str("settings");
+        source.ready = [] { return !g_settings.isNull(); };
+        source.read = [] {
+            QJsonObject out;
+            if (!g_settings)
+                return out;
+            for (const char* name : kKept) {
+                const QVariant value = g_settings->property(name);
+                if (!value.isValid())
+                    continue;
+                // A colour travels as its name.
+                out.insert(QString::fromLatin1(name), value.userType() == QMetaType::QColor ? QJsonValue(value.toString()) : QJsonValue::fromVariant(value));
+            }
             return out;
-        for (const char* name : kKept) {
-            const QVariant value = held->property(name);
-            if (!value.isValid())
-                continue;
-            // A colour travels as its name.
-            out.insert(QString::fromLatin1(name), value.userType() == QMetaType::QColor ? QJsonValue(value.toString()) : QJsonValue::fromVariant(value));
-        }
-        return out;
-    };
-    source.apply = [held](const QJsonObject& changed) {
-        if (!held)
-            return;
-        for (auto it = changed.begin(); it != changed.end(); ++it) {
-            const QByteArray name = it.key().toLatin1();
-            // Only what this build keeps: a newer one may keep more.
-            if (std::none_of(std::begin(kKept), std::end(kKept), [&](const char* known) { return name == known; }))
-                continue;
-            held->setProperty(name.constData(), it.value().toVariant());
-        }
-    };
-    g_sync->add(source);
+        };
+        source.apply = [](const QJsonObject& changed) {
+            if (!g_settings)
+                return;
+            for (auto it = changed.begin(); it != changed.end(); ++it) {
+                const QByteArray name = it.key().toLatin1();
+                // Only what this build keeps: a newer one may keep more.
+                if (std::none_of(std::begin(kKept), std::end(kKept), [&](const char* known) { return name == known; }))
+                    continue;
+                g_settings->setProperty(name.constData(), it.value().toVariant());
+            }
+        };
 
-    // Your own packs: the whole list is one small document, one field for each pack.
-    PortalAccount::AccountSync::Source packs;
-    packs.key = str("packs");
-    packs.read = [] { return Service::get()->signedIn() ? Service::get()->box().note(Service::get()->id(), str("packs:all")).toObject() : QJsonObject(); };
-    const QPointer<Together> self(this);
-    packs.apply = [self](const QJsonObject& changed) {
-        Service* at = Service::get();
-        if (!at->signedIn())
-            return;
-        QJsonObject all = at->box().note(at->id(), str("packs:all")).toObject();
-        for (auto it = changed.begin(); it != changed.end(); ++it)
-            all.insert(it.key(), it.value());
-        at->box().setNote(at->id(), str("packs:all"), all);
-        if (self)
-            emit self->packsChanged();
-    };
-    g_sync->add(packs);
+        // Your own packs: the whole list is one small document, one field for each pack. Saved on
+        // purpose, so they are kept whether or not the settings are.
+        PortalAccount::AccountSync::Source packs;
+        packs.key = str("packs");
+        packs.always = true;
+        packs.read = [] { return allPacks(); };
+        packs.apply = [](const QJsonObject& changed) {
+            Service* at = Service::get();
+            if (!at->signedIn())
+                return;
+            QJsonObject all = at->box().note(at->id(), str("packs:all")).toObject();
+            for (auto it = changed.begin(); it != changed.end(); ++it)
+                all.insert(it.key(), it.value());
+            at->box().setNote(at->id(), str("packs:all"), all);
+            for (Together* one : std::as_const(g_all))
+                emit one->packsChanged();
+        };
+        // Only once the account has the list this PC has, and this PC every other PC's: then the
+        // notes no pack points at any more can go, and none of another PC's is among them.
+        connect(g_sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key) {
+            Service* at = Service::get();
+            if (key != QLatin1String("packs") || !at->signedIn())
+                return;
+            const QJsonObject all = allPacks();
+            QJsonArray kept;
+            for (auto it = all.begin(); it != all.end(); ++it) {
+                const QString blob = it.value().toObject().value(str("blob")).toString();
+                if (!blob.isEmpty())
+                    kept.append(blob);
+            }
+            // With nothing kept there is nothing to tidy, and an empty list must never be read as "drop all".
+            if (!kept.isEmpty())
+                at->call(at, "POST", str("/files/keep"), { { str("hashes"), kept } }, [](const Reply&) {});
+        });
+        g_settings = settings;
+        g_sync->add(source);
+        g_sync->add(packs);
+
+        // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
+        connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
+            if (!g_all.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+                return;
+            static QSystemTrayIcon* bell = nullptr;
+            if (!bell) {
+                bell = new QSystemTrayIcon(QGuiApplication::windowIcon(), Service::get());
+                connect(bell, &QSystemTrayIcon::messageClicked, Service::get(), [] {
+                    bell->hide();
+                    APPLICATION->showMainWindow();
+                });
+            }
+            bell->show();
+            bell->showMessage(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), QGuiApplication::windowIcon(),
+                              20 * 1000);
+            QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
+        });
+    }
+
     connect(Service::get(), &Service::stateChanged, this, &Together::packsChanged);
-
     const QMetaObject* meta = settings->metaObject();
     const QMetaMethod touched = metaObject()->method(metaObject()->indexOfMethod("settingTouched()"));
     for (const char* name : kKept) {
@@ -336,9 +415,14 @@ void Together::keepWithAccount()
         connect(settings, meta->property(index).notifySignal(), this, touched, Qt::UniqueConnection);
     }
     connect(g_sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
-        if (key == QLatin1String("settings") && fields > 0)
+        if (mine() && key == QLatin1String("settings") && fields > 0)
             toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
     });
+    // The window whose settings were read is gone and this one is here: go on with these.
+    if (!first && !g_settings) {
+        g_settings = settings;
+        g_sync->back(str("settings"));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -354,11 +438,8 @@ bool partOfPack(const QString& relative)
     return folders.contains(top);
 }
 
-QJsonObject allPacks()
-{
-    Service* at = Service::get();
-    return at->signedIn() ? at->box().note(at->id(), str("packs:all")).toObject() : QJsonObject();
-}
+// Who the save that is running was started for.
+QString g_packAccount;
 
 void storePack(const QString& key, const QJsonObject& entry)
 {
@@ -366,16 +447,9 @@ void storePack(const QString& key, const QJsonObject& entry)
     QJsonObject all = allPacks();
     all.insert(key, entry);
     at->box().setNote(at->id(), str("packs:all"), all);
+    // The notes nothing points at any more are tidied once the account has this list and this PC has every other PC's.
     if (g_sync)
         g_sync->touched(str("packs"));
-    // The notes nothing points at any more are dropped from the account.
-    QJsonArray kept;
-    for (auto it = all.begin(); it != all.end(); ++it) {
-        const QString blob = it.value().toObject().value(str("blob")).toString();
-        if (!blob.isEmpty())
-            kept.append(blob);
-    }
-    at->call(at, "POST", str("/files/keep"), { { str("hashes"), kept } }, [](const Reply&) {});
 }
 
 }  // namespace
@@ -425,6 +499,7 @@ void Together::savePack(const QString& instanceId)
     // The export leaves out whatever this says yes to.
     const auto leaveOut = [root](const QFileInfo& info) { return !partOfPack(root.relativeFilePath(info.absoluteFilePath())); };
     auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, zip, leaveOut);
+    g_packAccount = Service::get()->id();
     setPackBusy(instanceId);
     connect(task, &Task::succeeded, this, [this, task, instanceId, zip] {
         task->deleteLater();
@@ -463,6 +538,11 @@ void Together::packNoted(const QString& instanceId, const QString& zip)
     QFile::remove(zip);
     MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
     const QJsonObject parsed = QJsonDocument::fromJson(index).object();
+    // Another account was switched to while the files were looked up: it is not theirs to keep.
+    if (signedIn() && Service::get()->id() != g_packAccount) {
+        setPackBusy({});
+        return;
+    }
     if (!signedIn() || !instance || parsed.isEmpty() || index.size() > 1000 * 1000) {
         setPackBusy({});
         toast(str("error"), tr("That instance was not saved to your account"),
@@ -654,6 +734,9 @@ void Together::forgetStats()
     if (!signedIn())
         return;
     Service::get()->call(this, "DELETE", str("/stats"), {}, [this](const Reply& reply) {
+        // What still waited to be sent goes too, or it would be back with the next session.
+        if (reply.ok)
+            PortalAccount::PlayStats::get()->forget();
         if (reply.ok)
             toast(str("success"), tr("Your play statistics are gone"), tr("Nothing about your worlds on this PC was changed."));
         else
@@ -741,25 +824,6 @@ void Together::disconnectModrinth()
     });
 }
 
-// On a PC that has never been signed in to Modrinth: the sign-in kept with the account.
-void Together::restoreModrinth()
-{
-    if (!mine() || !signedIn() || modrinth().isEmpty() || !ModrinthShared::token().isEmpty())
-        return;
-    // Once for each account on this PC. Who signs out of Modrinth here means it.
-    Service* service = Service::get();
-    const QString note = str("modrinthRestored");
-    if (service->box().note(service->id(), note).toBool())
-        return;
-    service->box().setNote(service->id(), note, true);
-    service->call(this, "GET", str("/links/modrinth/token"), {}, [](const Reply& reply) {
-        const QString token = reply.body.value(str("token")).toString();
-        if (!reply.ok || token.isEmpty() || !ModrinthShared::token().isEmpty())
-            return;
-        ModrinthShared::storeSession(token, reply.body.value(str("id")).toString(), reply.body.value(str("name")).toString(), token.startsWith(QLatin1String("mra_")));
-    });
-}
-
 void Together::forgetWaiting(const QString& provider, const QString& remote)
 {
     if (!signedIn())
@@ -776,12 +840,18 @@ void Together::bringMinecraftFriends()
     if (!account || account->accessToken().isEmpty())
         return;
     setBringing(str("minecraft"));
+    const QString asked = Service::get()->id();
     QNetworkRequest request(QUrl(str("https://api.minecraftservices.com/friends")));
     request.setRawHeader("Authorization", "Bearer " + account->accessToken().toUtf8());
     request.setTransferTimeout(20 * 1000);
     QNetworkReply* reply = APPLICATION->network()->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, asked] {
         reply->deleteLater();
+        // The list is this Minecraft account's. Another one was switched to meanwhile: its Portal account does not get it.
+        if (!signedIn() || Service::get()->id() != asked) {
+            setBringing({});
+            return;
+        }
         QJsonArray people;
         for (const auto& value : QJsonDocument::fromJson(reply->readAll()).object().value(str("friends")).toArray()) {
             const QJsonObject one = value.toObject();
@@ -881,10 +951,28 @@ QVariantList Together::knocks() const
     return out;
 }
 
+// Before the first direct line between two PCs it is said once what that means; then what was asked for goes on.
+bool Together::toldDirect(std::function<void()> then)
+{
+    if (APPLICATION->settings()->get("PortalDirectTold").toBool())
+        return true;
+    m_afterTold = std::move(then);
+    emit tellDirect();
+    return false;
+}
+
+void Together::directUnderstood()
+{
+    APPLICATION->settings()->set("PortalDirectTold", true);
+    if (const auto then = std::exchange(m_afterTold, {}))
+        then();
+}
+
 void Together::letIn(const QString& knockId)
 {
-    if (available())
-        Worlds::get()->answerKnock(knockId, true);
+    if (!available() || !toldDirect([this, knockId] { letIn(knockId); }))
+        return;
+    Worlds::get()->answerKnock(knockId, true);
 }
 
 void Together::turnAway(const QString& knockId)
@@ -976,6 +1064,8 @@ void Together::join(const QString& userId)
     const PortalAccount::Person* person = available() ? Service::get()->people().find(userId) : nullptr;
     if (!person || person->join == PortalAccount::Person::Join::No || Worlds::get()->onTheWayTo(userId))
         return;
+    if (!toldDirect([this, userId] { join(userId); }))
+        return;
     const PortalAccount::Match match = PortalAccount::matchInstance(person->game, Worlds::instances());
     if (match.sure)
         Worlds::get()->join(userId, match.id);
@@ -985,8 +1075,9 @@ void Together::join(const QString& userId)
 
 void Together::joinWith(const QString& userId, const QString& instanceId)
 {
-    if (available())
-        Worlds::get()->join(userId, instanceId);
+    if (!available() || !toldDirect([this, userId, instanceId] { joinWith(userId, instanceId); }))
+        return;
+    Worlds::get()->join(userId, instanceId);
 }
 
 void Together::joinAgain()
@@ -1020,6 +1111,8 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
         return;
     }
     const PortalAccount::Invite invite = *at;
+    if (invite.kind == QLatin1String("world") && !toldDirect([this, inviteId, instanceId] { acceptInvite(inviteId, instanceId); }))
+        return;
     if (invite.kind != QLatin1String("pack")) {
         QString chosen = instanceId;
         if (chosen.isEmpty()) {

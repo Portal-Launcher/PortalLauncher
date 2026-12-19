@@ -338,6 +338,42 @@ class PortalAccountTest : public QObject {
         QCOMPARE(Kept::read(here.json()), here);
     }
 
+    // What counts as a change on this PC, and when it is said to have happened.
+    void stampsChangesSoTheyWin()
+    {
+        using PortalAccount::Kept;
+        Kept here;
+        // The first look: everything is as it was found, so the account's values win over all of it.
+        QVERIFY(PortalAccount::noteChanges(here, QJsonObject{ { "theme", "dark" }, { "language", "de" } }, 1000.0));
+        QCOMPARE(here.at.value("theme").toDouble(), 0.0);
+        QCOMPARE(here.at.value("language").toDouble(), 0.0);
+        // Nothing different, nothing noted.
+        QVERIFY(!PortalAccount::noteChanges(here, QJsonObject{ { "theme", "dark" }, { "language", "de" } }, 2000.0));
+        // A change to a known value is a change, at the time it was seen.
+        QVERIFY(PortalAccount::noteChanges(here, QJsonObject{ { "theme", "light" }, { "language", "de" } }, 3000.0));
+        QCOMPARE(here.at.value("theme").toDouble(), 3000.0);
+        QCOMPARE(here.at.value("language").toDouble(), 0.0);
+
+        // Another PC, whose clock runs ahead, set the theme "at" 9000. This PC took that over.
+        here.values.insert("theme", "blue");
+        here.at.insert("theme", 9000.0);
+        // Changed here afterwards, by a clock that says 4000: it still has to be the later one.
+        QVERIFY(PortalAccount::noteChanges(here, QJsonObject{ { "theme", "green" } }, 4000.0));
+        QVERIFY(here.at.value("theme").toDouble() > 9000.0);
+        Kept there;
+        there.values = QJsonObject{ { "theme", "blue" } };
+        there.at = QJsonObject{ { "theme", 9000.0 } };
+        QCOMPARE(PortalAccount::mergeKept(here, there).result.values.value("theme").toString(), QString("green"));
+
+        // A field this build keeps and the last one did not: seen for the first time, so it does not
+        // overwrite what was chosen on a PC that got the build earlier.
+        QVERIFY(PortalAccount::noteChanges(here, QJsonObject{ { "cardSize", "large" } }, 5000.0));
+        QCOMPARE(here.at.value("cardSize").toDouble(), 0.0);
+        there.values.insert("cardSize", "small");
+        there.at.insert("cardSize", 100.0);
+        QCOMPARE(PortalAccount::mergeKept(here, there).result.values.value("cardSize").toString(), QString("small"));
+    }
+
     // A session as the statistics take it, and the worlds whose counts changed while it ran.
     void notesASession()
     {

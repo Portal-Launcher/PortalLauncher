@@ -891,6 +891,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalAccountEnabled", true);
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
+        // The person was told once that playing in each other's worlds connects the two PCs directly.
+        m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
         m_settings->registerSetting("WorldHosting", "ask");
 
@@ -1922,6 +1924,8 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     if (PortalAccount::Service::available()) {
         PortalAccount::Service::get()->startedPlaying(instance->id(), PortalAccount::gameOf(instance));
         PortalAccount::PlayStats::get()->started(instance->id(), PortalAccount::gameOf(instance), instance->gameRoot());
+        // The session counts from when the game itself is up, not from the downloads before it.
+        connect(instance, &BaseInstance::minecraftRunningChanged, PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::gameChanged, Qt::UniqueConnection);
     }
     // Discord hears of it once the game itself is up.
     DiscordPresence::get()->watch(instance);
