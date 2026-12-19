@@ -70,6 +70,8 @@ class RuntimeLaunch : public QObject {
     // ---- read when the command line is built
     /** True when Portal's Java arguments replace the launcher's own GC preset. */
     bool tunesJava() const { return m_tunedJava; }
+    // The secret the game's agent answers the launcher with: hidden in the game's log like the sign-in.
+    QString gateToken() const { return m_gateToken; }
     /** The launcher's arguments with Portal's merged in, then the agent and the loader hook after them. */
     QStringList adjustJavaArguments(const QStringList& launcherArgs) const;
     /** Extra parameters for the game's main class (the Forge and NeoForge mod folder arguments). */

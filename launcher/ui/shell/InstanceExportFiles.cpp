@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceExportFiles.h"
+#include "InstanceCfgRules.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -30,20 +31,28 @@ InstanceExportFiles::~InstanceExportFiles()
         m_cancel->store(true);
 }
 
-QHash<QString, QByteArray> InstanceExportFiles::statsFiles(BaseInstance* instance, bool keep)
+std::optional<QHash<QString, QByteArray>> InstanceExportFiles::statsFiles(BaseInstance* instance, bool keep)
 {
+    QHash<QString, QByteArray> out;
     if (keep) {
         PlayStats stats;
         stats.totalSeconds = instance->settings()->get("totalTimePlayed").toLongLong();
         stats.lastSeconds = instance->settings()->get("lastTimePlayed").toLongLong();
         stats.lastLaunch = instance->lastLaunch();
-        return stats.isEmpty() ? QHash<QString, QByteArray>() : QHash<QString, QByteArray>{ { PlayStats::FileName, stats.toJson() } };
+        if (!stats.isEmpty())
+            out.insert(PlayStats::FileName, stats.toJson());
     }
     const QString name = QStringLiteral("instance.cfg");
     QFile file(QDir(instance->instanceRoot()).filePath(name));
     if (!file.open(QIODevice::ReadOnly))
-        return {};
-    return { { name, PlayStats::without(file.readAll()) } };
+        return std::nullopt;
+    // Only the keys that describe the game travel; commands, Java paths and the like never leave this PC.
+    // The play time is in its own file or not sent at all, so it is never in this one.
+    const std::optional<QByteArray> safe = InstanceCfgRules::forExport(PlayStats::without(file.readAll()));
+    if (!safe)
+        return std::nullopt;
+    out.insert(name, *safe);
+    return out;
 }
 
 QVariant InstanceExportFiles::data(const QModelIndex& index, int role) const

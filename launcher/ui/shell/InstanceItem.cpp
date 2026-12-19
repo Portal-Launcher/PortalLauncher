@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceItem.h"
+#include "InstanceCfgRules.h"
 
 #include <QDir>
 #include <QFile>
@@ -885,3 +886,13 @@ void InstanceItem::applyDetails(const Store::Details& details)
 }
 
 }  // namespace Portal
+
+QString InstanceItem::leftOut() const
+{
+    if (!m_instance)
+        return {};
+    const auto settings = m_instance->settings();
+    if (!settings->contains(InstanceCfgRules::ImportRemoved))
+        return {};
+    return InstanceCfgRules::inWords(InstanceCfgRules::removedNames(settings->get(InstanceCfgRules::ImportRemoved).toString()));
+}

@@ -13,10 +13,11 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * Watches class names for the timeline and adds a call at the entry of the window creation and
- * buffer swap methods. Only the two LWJGL classes are ever rewritten, and with worldHooks the two
- * classes of the game that make a singleplayer world and listen for players. Every other class gets
- * a name check, or a short search for one text, and null back. Any failure hands the original bytes back.
+ * Watches class names for the timeline and adds a call at the entry of the window creation, buffer
+ * swap and event polling methods. Only the two LWJGL classes are ever rewritten, and with worldHooks
+ * the three classes of the game that make a singleplayer world, listen for players and announce an
+ * open world on the local network. Every other class gets a name check, or a short search for one or
+ * two texts, and null back. Any failure hands the original bytes back.
  */
 public final class Transformer implements ClassFileTransformer {
     static final String BRIDGE = "io/github/portal_launcher/agent/bridge/Bridge";
@@ -26,17 +27,31 @@ public final class Transformer implements ClassFileTransformer {
     private static final String HOOK_PREFIX = "portal$";
     private static final String HOOK_CREATE = "portal$windowCreate";
     private static final String HOOK_FRAME = "portal$frame";
+    private static final String HOOK_POLL = "portal$poll";
     private static final String HOOK_WORLD = "portal$world";
     private static final String HOOK_BIND = "portal$bind";
+    private static final String HOOK_BOUND = "portal$bound";
+    /** The name World looks for on an announcer's class to know that it was rewritten. */
+    static final String HOOK_ANNOUNCER = "portal$lan";
 
     static final String SERVER = "net/minecraft/server/MinecraftServer";
     /** The method that listens for players, and the only text both classes of interest hold in every version. */
     static final String LISTEN = "(Ljava/net/InetAddress;I)V";
     private static final byte[] LISTEN_BYTES = LISTEN.getBytes(java.nio.charset.Charset.forName("ISO-8859-1"));
     private static final int[] LISTEN_SKIP = skips(LISTEN_BYTES);
+    /**
+     * The thread that tells the local network about an open world names itself with this word in every version
+     * ("LanServerPinger #1"), obfuscated or not, so the text is in its class.
+     */
+    static final String ANNOUNCER = "LanServerPinger";
+    private static final byte[] ANNOUNCER_BYTES = ANNOUNCER.getBytes(java.nio.charset.Charset.forName("ISO-8859-1"));
+    private static final int[] ANNOUNCER_SKIP = skips(ANNOUNCER_BYTES);
+    private static final String THREAD = "java/lang/Thread";
 
+    // what a method of GLFW or Display gets, one bit each
     private static final int CREATE = 1;
     private static final int FRAME = 2;
+    private static final int POLL = 4;
 
     // main classes of the game and of the loaders, see NOTES.md
     private static final String MC_MAIN = "net/minecraft/client/main/Main";
@@ -102,7 +117,13 @@ public final class Transformer implements ClassFileTransformer {
             if (target != 0) {
                 return instrument(name, target, bytes);
             }
-            return worldHooks && maybeWorld(name) && mentionsListen(bytes) ? instrumentWorld(bytes) : null;
+            if (!worldHooks || !maybeWorld(name)) {
+                return null;
+            }
+            if (mentionsListen(bytes)) {
+                return instrumentWorld(bytes);
+            }
+            return mentions(bytes, ANNOUNCER_BYTES, ANNOUNCER_SKIP) ? instrumentAnnouncer(bytes) : null;
         } catch (Throwable t) {
             Console.warn("could not instrument " + name + ", it is loaded unchanged: " + t);
             return bytes;
@@ -125,10 +146,14 @@ public final class Transformer implements ClassFileTransformer {
 
     /** Skips ahead by up to the length of the text, so a class costs far less than reading it. */
     static boolean mentionsListen(byte[] bytes) {
-        int last = LISTEN_BYTES.length - 1;
-        for (int at = last; at < bytes.length; at += LISTEN_SKIP[bytes[at] & 0xFF]) {
+        return mentions(bytes, LISTEN_BYTES, LISTEN_SKIP);
+    }
+
+    private static boolean mentions(byte[] bytes, byte[] word, int[] skip) {
+        int last = word.length - 1;
+        for (int at = last; at < bytes.length; at += skip[bytes[at] & 0xFF]) {
             int i = last;
-            while (bytes[at - last + i] == LISTEN_BYTES[i]) {
+            while (bytes[at - last + i] == word[i]) {
                 if (--i < 0) {
                     return true;
                 }
@@ -142,9 +167,22 @@ public final class Transformer implements ClassFileTransformer {
         if ((reader.getAccess() & (Opcodes.ACC_INTERFACE | Opcodes.ACC_MODULE)) != 0 || alreadyInstrumented(reader)) {
             return null;
         }
-        boolean server = SERVER.equals(reader.getSuperName());
+        int kind = SERVER.equals(reader.getSuperName()) ? WorldInstrumenter.SERVER_KIND : WorldInstrumenter.LISTENER_KIND;
         ClassWriter writer = new ClassWriter(reader, 0);
-        WorldInstrumenter instrumenter = new WorldInstrumenter(writer, server);
+        WorldInstrumenter instrumenter = new WorldInstrumenter(writer, kind);
+        reader.accept(instrumenter, 0);
+        return instrumenter.changed ? writer.toByteArray() : null;
+    }
+
+    /** The LAN announcer: a Thread of the game's own that names itself after it. Its run() asks the agent first. */
+    private byte[] instrumentAnnouncer(byte[] bytes) {
+        ClassReader reader = new ClassReader(bytes);
+        if ((reader.getAccess() & (Opcodes.ACC_INTERFACE | Opcodes.ACC_MODULE)) != 0 || !THREAD.equals(reader.getSuperName())
+                || alreadyInstrumented(reader)) {
+            return null;
+        }
+        ClassWriter writer = new ClassWriter(reader, 0);
+        WorldInstrumenter instrumenter = new WorldInstrumenter(writer, WorldInstrumenter.ANNOUNCER_KIND);
         reader.accept(instrumenter, 0);
         return instrumenter.changed ? writer.toByteArray() : null;
     }
@@ -242,7 +280,7 @@ public final class Transformer implements ClassFileTransformer {
         return found[0];
     }
 
-    private int hookKind(int target, String methodName, String descriptor) {
+    private int hookKinds(int target, String methodName, String descriptor) {
         if (target == 1) {
             if (methodName.equals("glfwCreateWindow")) {
                 return CREATE;
@@ -250,13 +288,18 @@ public final class Transformer implements ClassFileTransformer {
             if (frameHooks && methodName.equals("glfwSwapBuffers")) {
                 return FRAME;
             }
+            // Mojang's Vulkan backend (26.2 on) swaps no GL buffers, but every backend reads the window's events
+            if (worldHooks && methodName.equals("glfwPollEvents")) {
+                return POLL;
+            }
         } else {
             if (methodName.equals("create")) {
                 return CREATE;
             }
-            // Display.update() calls update(true), so only the one that does the work counts a frame
-            if (frameHooks && methodName.equals("update") && descriptor.equals("(Z)V")) {
-                return FRAME;
+            // Display.update() calls update(true), so only the one that does the work counts a frame. It is
+            // also where LWJGL 2 reads the window's events.
+            if (methodName.equals("update") && descriptor.equals("(Z)V")) {
+                return (frameHooks ? FRAME : 0) | (worldHooks ? POLL : 0);
             }
         }
         return 0;
@@ -267,14 +310,21 @@ public final class Transformer implements ClassFileTransformer {
      * the address goes through the bridge first. The guarded calls sit in hook methods, as for the others.
      */
     private static final class WorldInstrumenter extends ClassVisitor {
-        private final boolean server;
+        // the world: a call at the end of its constructor
+        static final int SERVER_KIND = 1;
+        // what listens: the address through the bridge at the start, and a call when it listens
+        static final int LISTENER_KIND = 2;
+        // the LAN announcer: a call at the start of run()
+        static final int ANNOUNCER_KIND = 3;
+
+        private final int kind;
         private String owner;
         private int majorVersion;
         boolean changed;
 
-        WorldInstrumenter(ClassVisitor next, boolean server) {
+        WorldInstrumenter(ClassVisitor next, int kind) {
             super(Opcodes.ASM9, next);
-            this.server = server;
+            this.kind = kind;
         }
 
         @Override
@@ -290,8 +340,10 @@ public final class Transformer implements ClassFileTransformer {
             if (next == null || (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_STATIC)) != 0) {
                 return next;
             }
-            final boolean constructor = server && name.equals("<init>");
-            if (!constructor && (server || !descriptor.equals(LISTEN))) {
+            final boolean constructor = kind == SERVER_KIND && name.equals("<init>");
+            final boolean listen = kind == LISTENER_KIND && descriptor.equals(LISTEN);
+            final boolean announce = kind == ANNOUNCER_KIND && name.equals("run") && descriptor.equals("()V");
+            if (!constructor && !listen && !announce) {
                 return next;
             }
             changed = true;
@@ -299,19 +351,23 @@ public final class Transformer implements ClassFileTransformer {
                 @Override
                 public void visitCode() {
                     super.visitCode();
-                    if (!constructor) {
+                    if (listen) {
                         super.visitVarInsn(Opcodes.ALOAD, 1);
                         super.visitVarInsn(Opcodes.ILOAD, 2);
                         super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_BIND, "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", false);
                         super.visitVarInsn(Opcodes.ASTORE, 1);
+                    } else if (announce) {
+                        // changes neither locals nor stack, and comes before whatever frame the first instruction has
+                        super.visitVarInsn(Opcodes.ALOAD, 0);
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_ANNOUNCER, "(Ljava/lang/Object;)V", false);
                     }
                 }
 
                 @Override
                 public void visitInsn(int opcode) {
-                    if (constructor && opcode == Opcodes.RETURN) {
+                    if ((constructor || listen) && opcode == Opcodes.RETURN) {
                         super.visitVarInsn(Opcodes.ALOAD, 0);
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_WORLD, "(Ljava/lang/Object;)V", false);
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, constructor ? HOOK_WORLD : HOOK_BOUND, "(Ljava/lang/Object;)V", false);
                     }
                     super.visitInsn(opcode);
                 }
@@ -319,7 +375,7 @@ public final class Transformer implements ClassFileTransformer {
                 @Override
                 public void visitMaxs(int maxStack, int maxLocals) {
                     // a RETURN may leave values on the stack, so ours comes on top of the most there can be
-                    super.visitMaxs(constructor ? maxStack + 1 : Math.max(maxStack, 2), maxLocals);
+                    super.visitMaxs(constructor ? maxStack + 1 : listen ? Math.max(maxStack + 1, 2) : Math.max(maxStack, 1), maxLocals);
                 }
             };
         }
@@ -327,15 +383,22 @@ public final class Transformer implements ClassFileTransformer {
         @Override
         public void visitEnd() {
             if (changed) {
-                addHook();
+                if (kind == SERVER_KIND) {
+                    addObjectHook(HOOK_WORLD, "world");
+                } else if (kind == LISTENER_KIND) {
+                    addBindHook();
+                    addObjectHook(HOOK_BOUND, "bound");
+                } else {
+                    addObjectHook(HOOK_ANNOUNCER, "announcer");
+                }
             }
             super.visitEnd();
         }
 
-        private void addHook() {
-            MethodVisitor mv = super.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC,
-                    server ? HOOK_WORLD : HOOK_BIND,
-                    server ? "(Ljava/lang/Object;)V" : "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", null, null);
+        /** private static void hook(Object o) { try { Bridge.method(o); } catch (Throwable t) { } } */
+        private void addObjectHook(String hookName, String bridgeMethod) {
+            MethodVisitor mv = super.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, hookName,
+                    "(Ljava/lang/Object;)V", null, null);
             Label start = new Label();
             Label end = new Label();
             Label handler = new Label();
@@ -343,28 +406,42 @@ public final class Transformer implements ClassFileTransformer {
             mv.visitTryCatchBlock(start, end, handler, "java/lang/Throwable");
             mv.visitLabel(start);
             mv.visitVarInsn(Opcodes.ALOAD, 0);
-            if (server) {
-                mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, "world", "(Ljava/lang/Object;)V", false);
-            } else {
-                mv.visitVarInsn(Opcodes.ILOAD, 1);
-                mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, "bind", "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", false);
-            }
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, bridgeMethod, "(Ljava/lang/Object;)V", false);
             mv.visitLabel(end);
-            mv.visitInsn(server ? Opcodes.RETURN : Opcodes.ARETURN);
+            mv.visitInsn(Opcodes.RETURN);
             mv.visitLabel(handler);
             if (majorVersion >= 50) {
-                mv.visitFrame(Opcodes.F_NEW, server ? 1 : 2,
-                        server ? new Object[] {"java/lang/Object"} : new Object[] {"java/net/InetAddress", Opcodes.INTEGER},
-                        1, new Object[] {"java/lang/Throwable"});
+                mv.visitFrame(Opcodes.F_NEW, 1, new Object[] {"java/lang/Object"}, 1, new Object[] {"java/lang/Throwable"});
             }
             mv.visitInsn(Opcodes.POP);
-            if (server) {
-                mv.visitInsn(Opcodes.RETURN);
-            } else {
-                mv.visitVarInsn(Opcodes.ALOAD, 0);
-                mv.visitInsn(Opcodes.ARETURN);
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitMaxs(1, 1);
+            mv.visitEnd();
+        }
+
+        /** private static InetAddress portal$bind(InetAddress a, int p) { try { return Bridge.bind(a, p); } catch (Throwable t) { return a; } } */
+        private void addBindHook() {
+            MethodVisitor mv = super.visitMethod(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_SYNTHETIC, HOOK_BIND,
+                    "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", null, null);
+            Label start = new Label();
+            Label end = new Label();
+            Label handler = new Label();
+            mv.visitCode();
+            mv.visitTryCatchBlock(start, end, handler, "java/lang/Throwable");
+            mv.visitLabel(start);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitVarInsn(Opcodes.ILOAD, 1);
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, "bind", "(Ljava/net/InetAddress;I)Ljava/net/InetAddress;", false);
+            mv.visitLabel(end);
+            mv.visitInsn(Opcodes.ARETURN);
+            mv.visitLabel(handler);
+            if (majorVersion >= 50) {
+                mv.visitFrame(Opcodes.F_NEW, 2, new Object[] {"java/net/InetAddress", Opcodes.INTEGER}, 1, new Object[] {"java/lang/Throwable"});
             }
-            mv.visitMaxs(server ? 1 : 2, server ? 1 : 2);
+            mv.visitInsn(Opcodes.POP);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            mv.visitInsn(Opcodes.ARETURN);
+            mv.visitMaxs(2, 2);
             mv.visitEnd();
         }
     }
@@ -386,6 +463,7 @@ public final class Transformer implements ClassFileTransformer {
         private int majorVersion;
         private boolean needCreate;
         private boolean needFrame;
+        private boolean needPoll;
 
         Instrumenter(ClassVisitor next, int target) {
             super(Opcodes.ASM9, next);
@@ -393,7 +471,7 @@ public final class Transformer implements ClassFileTransformer {
         }
 
         boolean changed() {
-            return needCreate || needFrame;
+            return needCreate || needFrame || needPoll;
         }
 
         @Override
@@ -411,23 +489,26 @@ public final class Transformer implements ClassFileTransformer {
             if (next == null || (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) {
                 return next;
             }
-            int kind = hookKind(target, name, descriptor);
-            if (kind == 0) {
+            final int kinds = hookKinds(target, name, descriptor);
+            if (kinds == 0) {
                 return next;
             }
-            final String hook;
-            if (kind == CREATE) {
-                needCreate = true;
-                hook = HOOK_CREATE;
-            } else {
-                needFrame = true;
-                hook = HOOK_FRAME;
-            }
+            needCreate |= (kinds & CREATE) != 0;
+            needFrame |= (kinds & FRAME) != 0;
+            needPoll |= (kinds & POLL) != 0;
             return new MethodVisitor(Opcodes.ASM9, next) {
                 @Override
                 public void visitCode() {
                     super.visitCode();
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, hook, "()V", false);
+                    if ((kinds & CREATE) != 0) {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_CREATE, "()V", false);
+                    }
+                    if ((kinds & FRAME) != 0) {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_FRAME, "()V", false);
+                    }
+                    if ((kinds & POLL) != 0) {
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, HOOK_POLL, "()V", false);
+                    }
                 }
             };
         }
@@ -439,6 +520,9 @@ public final class Transformer implements ClassFileTransformer {
             }
             if (needFrame) {
                 addHook(HOOK_FRAME, "frame");
+            }
+            if (needPoll) {
+                addHook(HOOK_POLL, "poll");
             }
             super.visitEnd();
         }

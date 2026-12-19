@@ -52,8 +52,9 @@ final class BridgeInstaller {
     }
 
     static void setWorldHooks(java.util.function.Consumer<Object> world,
-                              java.util.function.BiFunction<java.net.InetAddress, Integer, java.net.InetAddress> bind) {
-        io.github.portal_launcher.agent.bridge.Bridge.installWorld(world, bind);
+                              java.util.function.BiFunction<java.net.InetAddress, Integer, java.net.InetAddress> bind,
+                              java.util.function.Consumer<Object> bound, java.util.function.Consumer<Object> announcer, Runnable poll) {
+        io.github.portal_launcher.agent.bridge.Bridge.installWorld(world, bind, bound, announcer, poll);
     }
 
     private static byte[] readBridgeJar() throws Exception {

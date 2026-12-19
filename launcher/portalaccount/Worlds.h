@@ -10,6 +10,8 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <optional>
+
 #include "InstanceMatch.h"
 #include "PeerLink.h"
 #include "People.h"
@@ -42,6 +44,9 @@ class Worlds : public QObject {
 
     // Whether a game that starts now should be able to let friends in.
     static bool wanted();
+    // Whether this build can go into a friend's world at all. False in a build without the connection
+    // library: then nothing should offer to join, and join() says why if it is asked anyway.
+    static bool canJoin() { return PeerLink::supported(); }
     void attach(const QString& instanceId, AgentWorld* world);
     void gameStopped(const QString& instanceId);
 
@@ -57,8 +62,11 @@ class Worlds : public QObject {
     struct Knock {
         QString id;
         QString who;
+        // the name this PC's friends list has for them, not the one the message came with
         QString name;
         qint64 at = 0;
+        // when the question is over, in ms since the epoch, on both PCs: the page counts down to this
+        qint64 expires = 0;
         bool operator==(const Knock& other) const = default;
     };
     // A world is being played and friends can come in, as the audience allows.
@@ -110,7 +118,13 @@ class Worlds : public QObject {
     explicit Worlds(QObject* parent);
 
     void heard(const QJsonObject& message);
+    void accountChanged();
     void worldChanged(const QString& instanceId);
+    // Whose world friends hear of: the one being played, else the one entered last.
+    QString pickHere() const;
+    // Nobody is let in any more: everybody goes, and the world closes what it opened for them.
+    void closeWorld(const QString& instanceId);
+    void worldFailed(const QString& instanceId, const QString& reason);
     void show();
     void letIn(const QString& pass, const QString& who);
     void dropGuest(const QString& pass, bool tellThem);
@@ -126,8 +140,20 @@ class Worlds : public QObject {
     void makeLink(PeerLink::Side side, const QString& pass, const std::function<void(PeerLink*)>& then);
 
     QHash<QString, QPointer<AgentWorld>> m_worlds;
+    // The instances whose world is being played, the one entered last at the end.
+    QStringList m_entered;
     QString m_here;  // the instance whose world is the one friends hear of
     bool m_shown = false;
+    // What the service was last told: the instance and who may come in. Nothing is said twice.
+    QString m_told;
+    // A world.open the service could not take yet is asked again, with a longer pause each time.
+    QTimer m_retry;
+    int m_retryPause = 0;
+    // The account guests came in through and visits go out on. A new sign-in of the same one keeps them.
+    QString m_account;
+    // The meeting points the host's side uses for every friend after the first one in this world: one relay
+    // credential a world, not one a friend (the friend's side has a relay of its own).
+    std::optional<QList<MeetingPoint>> m_hostPoints;
     QList<Guest> m_guests;
     QList<Knock> m_knocks;
     // Friends the person said yes to since this world was entered.

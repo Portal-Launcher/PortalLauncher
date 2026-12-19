@@ -25,13 +25,19 @@ public final class Options {
     public final String bridgeDir;
     /** File the frame meter writes to, null when the meter is off. */
     public final String framesFile;
-    /** Token and port of the launcher's side of {@link World}, null and 0 when worlds cannot be opened for friends. */
+    /**
+     * Token and port of the launcher's side of {@link World}, null and 0 when worlds cannot be opened for friends.
+     * The launcher passes the token in a file that only its user can read (worldKey), never on the command line,
+     * where any program could read it; the token itself is for the tests.
+     */
     public final String worldToken;
+    /** The file the token is in, read and deleted by {@link World}; null when the token was given or there is none. */
+    public final String worldKey;
     public final int worldPort;
     public final List<String> problems;
 
     private Options(boolean timeline, boolean players, boolean covers, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
-                    String bridgeDir, String framesFile, String worldToken, int worldPort, List<String> problems) {
+                    String bridgeDir, String framesFile, String worldToken, String worldKey, int worldPort, List<String> problems) {
         this.timeline = timeline;
         this.players = players;
         this.covers = covers;
@@ -42,6 +48,7 @@ public final class Options {
         this.bridgeDir = bridgeDir;
         this.framesFile = framesFile;
         this.worldToken = worldToken;
+        this.worldKey = worldKey;
         this.worldPort = worldPort;
         this.problems = problems;
     }
@@ -62,6 +69,7 @@ public final class Options {
         String bridgeDir = null;
         String framesFile = null;
         String worldToken = null;
+        String worldKey = null;
         int worldPort = 0;
 
         if (argument != null) {
@@ -100,6 +108,8 @@ public final class Options {
                     port = parsePort(key, value, problems);
                 } else if (key.equals("world")) {
                     worldToken = value;
+                } else if (key.equals("worldKey")) {
+                    worldKey = value.isEmpty() ? null : value;
                 } else if (key.equals("worldPort")) {
                     worldPort = parsePort(key, value, problems);
                 } else if (key.equals("gateTimeout")) {
@@ -139,7 +149,11 @@ public final class Options {
             problems.add("world ignored: it needs a token without spaces and worldPort");
             worldToken = null;
         }
-        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, worldToken, worldPort, problems);
+        if (worldKey != null && (worldToken != null || worldPort <= 0)) {
+            problems.add("worldKey ignored: it needs worldPort, and no world token beside it");
+            worldKey = null;
+        }
+        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, worldToken, worldKey, worldPort, problems);
     }
 
     private static boolean validToken(String token) {

@@ -259,6 +259,8 @@ void PeerLink::start()
 }
 void PeerLink::hear(const QString&) {}
 void PeerLink::worldAt(quint16) {}
+void PeerLink::doorOpen(quint16) {}
+void PeerLink::doorShut(quint16) {}
 void PeerLink::hangUp()
 {
     end({});
@@ -286,6 +288,8 @@ constexpr qsizetype kMostInbox = 8 * 1024 * 1024;
 // A login says who it is well within this.
 constexpr qsizetype kMostLogin = 4096;
 constexpr int kPatience = 30 * 1000;
+// How long a connection waits for the world's door. The world answers within five seconds or not at all.
+constexpr int kDoorPatience = 10 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
 
@@ -445,6 +449,12 @@ void Pipe::attach(QTcpSocket* socket)
     }
 }
 
+void Pipe::connectTo(quint16 port)
+{
+    if (!m_finished && m_socket && m_socket->state() == QAbstractSocket::BoundState)
+        m_socket->connectToHost(QHostAddress(QHostAddress::LocalHost), port);
+}
+
 void Pipe::toFriend()
 {
     if (m_finished || !m_socket)
@@ -515,7 +525,10 @@ void Pipe::toGame()
 {
     if (!m_finished && m_guarded && !check())
         return;
-    if (m_finished || !m_socket || m_socket->state() == QAbstractSocket::ConnectingState || m_socket->state() == QAbstractSocket::HostLookupState) {
+    // a socket that is bound waits for the world's door, and what came meanwhile waits with it
+    const QAbstractSocket::SocketState state = m_socket ? m_socket->state() : QAbstractSocket::UnconnectedState;
+    if (m_finished || !m_socket || state == QAbstractSocket::ConnectingState || state == QAbstractSocket::HostLookupState
+        || state == QAbstractSocket::BoundState) {
         // asked again once the socket is there, unless there is nobody left to carry it for
         bool over = false;
         {
@@ -790,6 +803,12 @@ void PeerLink::addPipe(Pipe* pipe)
     m_pipes.append(pipe);
     connect(pipe, &Pipe::finished, this, [this, pipe] {
         m_pipes.removeAll(pipe);
+        for (auto it = m_knocking.begin(); it != m_knocking.end();) {
+            if (it.value() == pipe)
+                it = m_knocking.erase(it);
+            else
+                ++it;
+        }
         pipe->deleteLater();
         emit carrying(static_cast<int>(m_pipes.size()));
     });
@@ -798,9 +817,43 @@ void PeerLink::addPipe(Pipe* pipe)
 
 void PeerLink::connectToWorld(Pipe* pipe)
 {
+    // The world lets in only a connection it was told of beforehand, by the port it comes from, so the
+    // port is taken first and the world told of it.
     auto* socket = new QTcpSocket;
+    if (!socket->bind(QHostAddress(QHostAddress::LocalHost), 0, QAbstractSocket::DontShareAddress) || socket->localPort() == 0) {
+        qCWarning(linkLog) << "port:" << socket->errorString();
+        delete socket;
+        pipe->close();
+        return;
+    }
+    const quint16 from = socket->localPort();
     pipe->attach(socket);
-    socket->connectToHost(QHostAddress(QHostAddress::LocalHost), m_world);
+    m_knocking.insert(from, pipe);
+    QTimer::singleShot(kDoorPatience, pipe, [this, from] {
+        if (m_knocking.contains(from)) {
+            qCWarning(linkLog) << "the world did not open its door in time";
+            doorShut(from);
+        }
+    });
+    emit wantsDoor(from);
+}
+
+void PeerLink::doorOpen(quint16 from)
+{
+    Pipe* pipe = m_knocking.take(from);
+    if (!pipe)
+        return;
+    if (m_ended || m_world == 0) {
+        pipe->close();
+        return;
+    }
+    pipe->connectTo(m_world);
+}
+
+void PeerLink::doorShut(quint16 from)
+{
+    if (Pipe* pipe = m_knocking.take(from))
+        pipe->close();
 }
 
 void PeerLink::worldAt(quint16 port)

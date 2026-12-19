@@ -5,5 +5,18 @@ package io.netty.channel;
 public interface Channel {
     java.net.SocketAddress localAddress();
 
+    java.net.SocketAddress remoteAddress();
+
     ChannelFuture close();
+
+    ChannelPipeline pipeline();
+
+    Unsafe unsafe();
+
+    boolean isOpen();
+
+    /** Stands in for netty's inner interface of this name. */
+    interface Unsafe {
+        void closeForcibly();
+    }
 }

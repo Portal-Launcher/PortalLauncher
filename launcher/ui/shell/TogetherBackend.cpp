@@ -1142,6 +1142,11 @@ QVariantList Together::guests() const
     return out;
 }
 
+bool Together::canJoinWorlds()
+{
+    return Worlds::canJoin();
+}
+
 QVariantList Together::knocks() const
 {
     QVariantList out;
@@ -1149,7 +1154,7 @@ QVariantList Together::knocks() const
         return out;
     for (const Worlds::Knock& one : Worlds::get()->knocks())
         out.append(QVariantMap{ { str("id"), one.id }, { str("who"), one.who }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.who) },
-                                { str("at"), static_cast<double>(one.at) } });
+                                { str("at"), static_cast<double>(one.at) }, { str("expires"), static_cast<double>(one.expires) } });
     return out;
 }
 

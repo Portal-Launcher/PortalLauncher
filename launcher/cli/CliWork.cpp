@@ -9,19 +9,26 @@
 #include <QPointer>
 #include <QUrl>
 #include <QtConcurrentRun>
+#include <filesystem>
 #include <memory>
+#include <optional>
+#include <system_error>
 
 #include "Application.h"
 #include "BuildConfig.h"
 #include "CliTalk.h"
+#include "InstanceCfgRules.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
 #include "MMCZip.h"
 #include "PlayStats.h"
+#include "StringUtils.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
 #include "icons/IconUtils.h"
 #include "minecraft/MinecraftInstance.h"
+#include "settings/Setting.h"
+#include "settings/SettingsObject.h"
 #include "tasks/Task.h"
 #include "ui/shell/InstanceTransfer.h"
 
@@ -44,6 +51,16 @@ QSet<QString> runningNow()
             out.insert(library->at(i)->id());
     }
     return out;
+}
+
+// Puts the finished zip where it belongs in one step. A file that is there already is replaced by it,
+// and stays whole and as it was when that cannot be done.
+bool putInPlace(const QString& part, const QString& output)
+{
+    std::error_code problem;
+    std::filesystem::rename(std::filesystem::path(StringUtils::toStdString(part)), std::filesystem::path(StringUtils::toStdString(output)),
+                            problem);
+    return !problem;
 }
 
 }  // namespace
@@ -130,6 +147,20 @@ ExportPlan planExport(const Places& places, const Command& command)
         return plan;
     }
 
+    // The zip never takes the instance.cfg that is on disk. It gets one with the keys that describe the game and
+    // nothing of this PC or its person: no commands, environment, Java path, account or play time. Which keys
+    // those are is said in InstanceCfgRules, for this and for the window. Without it there is no export.
+    std::optional<QByteArray> travelling;
+    QFile cfg(root.filePath(QStringLiteral("instance.cfg")));
+    if (cfg.open(QIODevice::ReadOnly))
+        travelling = InstanceCfgRules::forExport(cfg.readAll());
+    if (!travelling.has_value()) {
+        plan.answer = Answer::failed(
+            Failed, QStringLiteral("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(instance.name));
+        return plan;
+    }
+    plan.extra.insert(QStringLiteral("instance.cfg"), travelling.value());
+    // Play time travels only when asked for, in a file of its own.
     if (command.playtime) {
         PlayStats stats;
         stats.totalSeconds = instance.playedSeconds;
@@ -137,10 +168,6 @@ ExportPlan planExport(const Places& places, const Command& command)
         stats.lastLaunch = instance.lastLaunch;
         if (!stats.isEmpty())
             plan.extra.insert(PlayStats::FileName, stats.toJson());
-    } else {
-        QFile cfg(root.filePath(QStringLiteral("instance.cfg")));
-        if (cfg.open(QIODevice::ReadOnly))
-            plan.extra.insert(QStringLiteral("instance.cfg"), PlayStats::without(cfg.readAll()));
     }
     // An icon of the person's own lives with the launcher; the zip takes a copy, as the window's export does.
     const QString icon = instance.iconKey.contains(QLatin1Char('/')) || instance.iconKey.contains(QLatin1Char('\\'))
@@ -171,10 +198,13 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
     const QString output = plan.output;
     Answer answer = plan.answer;
     QObject::connect(task, &Task::succeeded, context, [part, output, answer, done]() mutable {
-        QFile::remove(output);
-        if (!QFile::rename(part, output)) {
+        // Never "remove the old one, then rename": a rename that fails after that leaves neither.
+        if (!putInPlace(part, output)) {
+            const bool hadOne = QFileInfo::exists(output);
             QFile::remove(part);
-            done(Answer::failed(Failed, QStringLiteral("%1 could not be written.").arg(QDir::toNativeSeparators(output))));
+            done(Answer::failed(Failed, hadOne ? QStringLiteral("%1 could not be replaced. The file that was there is untouched.")
+                                                     .arg(QDir::toNativeSeparators(output))
+                                               : QStringLiteral("%1 could not be written.").arg(QDir::toNativeSeparators(output))));
             return;
         }
         answer.data.insert(QStringLiteral("file"), output);
@@ -220,6 +250,18 @@ void runImport(const Command& command, QObject* context, const std::function<voi
         answer.data.insert(QStringLiteral("instance"), QJsonObject{ { QStringLiteral("id"), *id },
                                                                     { QStringLiteral("name"), made ? made->name() : name },
                                                                     { QStringLiteral("path"), made ? made->instanceRoot() : QString() } });
+        // What the settings in the zip asked for and did not get, by name, so nobody finds out later by surprise.
+        const QStringList leftOut =
+            made ? InstanceCfgRules::removedNames(
+                       made->settings()->getOrRegisterSetting(InstanceCfgRules::ImportRemoved, QString())->get().toString())
+                 : QStringList();
+        if (!leftOut.isEmpty()) {
+            answer.data.insert(QStringLiteral("leftOut"), QJsonArray::fromStringList(leftOut));
+            answer.data.insert(QStringLiteral("note"),
+                               QStringLiteral("Not taken over from the zip: %1. Set them yourself in the instance's settings if you trust "
+                                              "where the zip came from.")
+                                   .arg(InstanceCfgRules::inWords(leftOut)));
+        }
         done(answer);
     });
     QObject::connect(task, &Task::failed, context, [done](const QString& reason) {

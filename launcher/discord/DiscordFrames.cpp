@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "DiscordFrames.h"
 
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QtEndian>
 
 #include <algorithm>
 #include <utility>
+
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace PortalDiscord {
 
@@ -105,6 +111,25 @@ QStringList endpointFolders(const QMap<QString, QString>& env)
     return out;
 }
 
+#ifndef Q_OS_WIN
+namespace {
+// What the game is playing goes only to a Discord of this person. /tmp is shared by everybody on the PC, and a
+// socket another account put there under Discord's name would hear it. A link counts when both it and what it
+// leads to are this person's, as Flatpak and Snap builds of Discord leave links to their own sockets.
+bool ownSocket(const QString& path)
+{
+    const QByteArray name = QFile::encodeName(path);
+    struct stat entry {};
+    if (::lstat(name.constData(), &entry) != 0 || entry.st_uid != ::getuid())
+        return false;
+    struct stat found {};
+    if (::stat(name.constData(), &found) != 0)
+        return false;
+    return S_ISSOCK(found.st_mode) && found.st_uid == ::getuid();
+}
+}  // namespace
+#endif
+
 QStringList endpointsHere()
 {
     QStringList out;
@@ -120,7 +145,7 @@ QStringList endpointsHere()
             continue;
         for (int i = 0; i < kEndpoints; i++) {
             const QString socket = folder + QStringLiteral("/discord-ipc-%1").arg(i);
-            if (QFileInfo::exists(socket))
+            if (ownSocket(socket))
                 out.append(socket);
         }
     }

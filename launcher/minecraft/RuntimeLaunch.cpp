@@ -47,7 +47,10 @@ RuntimeSwitches RuntimeSwitches::read(SettingsObject* settings)
 
 RuntimeLaunch::RuntimeLaunch(MinecraftInstance* instance, const RuntimeSwitches& switches, bool warm)
     : QObject(nullptr), m_instance(instance), m_switches(switches), m_warm(warm)
-{}
+{
+    // Known from the start, so the launch log can take it out before anything is written that holds it.
+    m_gateToken = QUuid::createUuid().toString(QUuid::Id128);
+}
 
 QString RuntimeLaunch::dataDir(const QString& sub)
 {
@@ -240,10 +243,16 @@ QStringList RuntimeLaunch::adjustJavaArguments(const QStringList& launcherArgs) 
 AgentWorld* RuntimeLaunch::startWorld()
 {
     auto* world = new AgentWorld(this);
-    if (world->listen())
+    // the key goes next to the agent's other files, in the launcher's own folder
+    QString error;
+    if (world->listen(dataDir(QStringLiteral("agent")), &error)) {
         m_world = world;
-    else
+    } else {
         delete world;
+        const QString said = QStringLiteral("Portal Runtime: friends cannot be let into this game's world, because %1.").arg(error);
+        qWarning().noquote() << said;
+        emit log(said, MessageLevel::Warning);
+    }
     return m_world;
 }
 
@@ -257,7 +266,6 @@ bool RuntimeLaunch::startGate(QString* error)
         return false;
     }
     m_gateServer = server;
-    m_gateToken = QUuid::createUuid().toString(QUuid::Id128);
     connect(m_gateServer, &QTcpServer::newConnection, this, &RuntimeLaunch::onGateConnection);
     return true;
 }

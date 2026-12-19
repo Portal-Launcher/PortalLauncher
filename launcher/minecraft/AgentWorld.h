@@ -2,51 +2,95 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QString>
+
+#include <functional>
 
 class QTcpServer;
 class QTcpSocket;
+class QTimer;
 
 // The launcher's end of World.java: knows whether a singleplayer world is being played in one running
-// game, and can open it for friends. The game connects to a port on 127.0.0.1 with a token made for
-// this start, so no other program can pose as it.
+// game, and can open it for friends. The game connects to a port on 127.0.0.1 and says hello with a token
+// made for this start. The token is not on the command line, where any program could read it: it is in a
+// file only this user can open, which the game reads once and deletes.
+//
+// Every question to the game has a deadline, and every way it can end is a signal: nothing waits forever.
 class AgentWorld : public QObject {
     Q_OBJECT
 
    public:
     explicit AgentWorld(QObject* parent = nullptr);
+    ~AgentWorld() override;
 
-    bool listen();
-    // What the agent is told on the command line.
-    QString agentOptions() const;
+    // Listens for the game on 127.0.0.1 and writes the key to a new file in keyFolder that only this user can
+    // read. False, with what went wrong, when either cannot be done; then nothing is left behind.
+    bool listen(const QString& keyFolder, QString* error = nullptr);
+    // What the agent is told on the command line: where the key is, not the key.
+    QString agentOptions() const { return m_options; }
 
     bool playing() const { return m_playing; }
-    // Where the world listens on this PC, 0 while it is closed.
+    // Where the world listens on this PC, 0 while it is not open.
     quint16 port() const { return m_port; }
-    // Answers with opened() or failed(). At once when it is open already.
+    // Answers with opened() or failed(): at once when it is open already, "no-answer" when the game says
+    // nothing within ten seconds (the opening is then called off), "no-game" when the game goes away first.
     void open();
+    // The launcher connects to the world from this port of 127.0.0.1 next. done(true) once the game will let
+    // exactly that one connection in; done(false) when it refused, gave no answer within five seconds, or the
+    // world is not open. done is called later, never from inside this call, and not once context is gone.
+    void allow(quint16 from, QObject* context, std::function<void(bool)> done);
+    // Hosting is off: the game closes Portal's listener and everybody who came in through it. closed() when it
+    // says it did, failed("not-closed") when it does not say so within five seconds. Nothing when no game is
+    // connected or nothing of Portal's is open or opening, as then there is nothing to close.
+    void close();
+
+    // How long each answer may take. For the tests.
+    static constexpr int openMs = 10000;
+    static constexpr int answerMs = 5000;
 
    signals:
     // A world was entered or left.
     void playingChanged();
-    // The world listens at this port, on 127.0.0.1 and nowhere else: the game looked before it said so.
+    // The world listens at this port, on 127.0.0.1 and nowhere else, behind a door that lets in only what
+    // allow() announced: the game looked before it said so.
     void opened(quint16 port);
-    // The word the game gave for it, or "no-game" and "bad-port" from here. Two of them say that the world
-    // came to listen on the whole network: "not-local" when the game closed it again, "exposed" when it
-    // could not, and then it stays open to the network until the world is left.
+    void closed();
+    // The word the game gave for it, or one from here: "no-game", "bad-port", "no-answer", "not-closed".
+    // From the game: "not-local" (it came to listen on the network and was closed again), "exposed" (it could
+    // not be closed, and stays open to the network until the world is left), "no-door", "announced",
+    // "lan-open", "not-opened", "not-checked", "no-world". The first four of the game's hold for the rest of
+    // that world.
     void failed(const QString& reason);
 
    private:
+    struct Allowing {
+        QPointer<QObject> context;
+        std::function<void(bool)> done;
+        QTimer* timer = nullptr;
+    };
+
     void connection();
+    bool heard(QTcpSocket* socket, const QString& text);
     void line(const QString& text);
     void left();
+    void allowed(quint16 from, bool yes);
+    void refuseAll();
+    void removeKey();
 
     QTcpServer* m_server;
+    // the game, once it said hello with the key
     QTcpSocket* m_socket = nullptr;
-    QByteArray m_buffer;
+    // the key was used: it opens the door once, for the game that read it
+    bool m_spent = false;
     QString m_token;
-    bool m_known = false;
+    QString m_keyFile;
+    QString m_options;
     bool m_playing = false;
     quint16 m_port = 0;
+    QTimer* m_opening;
+    QTimer* m_closing;
+    QHash<quint16, Allowing> m_allowing;
 };

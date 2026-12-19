@@ -2,7 +2,10 @@
 #include "LogScrub.h"
 
 #include <QDir>
+#include <QHostAddress>
 #include <QRegularExpression>
+
+#include <functional>
 
 namespace LogScrub {
 
@@ -15,14 +18,31 @@ struct Rule {
     QString with;
 };
 
+// Names of accounts on a PC that name nobody, and are words of the log itself: "net.minecraft.client", "the
+// user", "admin rights". Taking them out would only make the log unreadable.
+bool namesNobody(const QString& word)
+{
+    static const QStringList generic = { QStringLiteral("user"),     QStringLiteral("users"),     QStringLiteral("admin"),
+                                         QStringLiteral("administrator"), QStringLiteral("owner"), QStringLiteral("guest"),
+                                         QStringLiteral("default"),  QStringLiteral("root"),      QStringLiteral("minecraft"),
+                                         QStringLiteral("player"),   QStringLiteral("test"),      QStringLiteral("home"),
+                                         QStringLiteral("java"),     QStringLiteral("game"),      QStringLiteral("server"),
+                                         QStringLiteral("client"),   QStringLiteral("local"),     QStringLiteral("system"),
+                                         QStringLiteral("public"),   QStringLiteral("desktop"),   QStringLiteral("windows") };
+    return generic.contains(word, Qt::CaseInsensitive);
+}
+
 void replaceWord(QString& text, const QString& word, const QString& with)
 {
     // Short words would eat into ordinary text ("Al" in "Already"), so only whole words of three letters or more.
     // A person called "user" must not change the marks put in before.
-    if (word.trimmed().size() < 3)
+    const QString plain = word.trimmed();
+    if (plain.size() < 3)
         return;
-    const QRegularExpression re(QStringLiteral("(?<![A-Za-z0-9_<])") + QRegularExpression::escape(word.trimmed()) +
-                                QStringLiteral("(?![A-Za-z0-9_])"),
+    // A whole word, and not a part of a name in the code: "ann" stays in "com.ann.mod" and in "ann.Mod", and goes
+    // from "D:\ann\saves" and from "ann." at the end of a sentence.
+    const QRegularExpression re(QStringLiteral("(?<![A-Za-z0-9_$<])(?<![A-Za-z0-9_$]\\.)") + QRegularExpression::escape(plain) +
+                                    QStringLiteral("(?![A-Za-z0-9_$])(?!\\.[A-Za-z0-9_$])"),
                                 kAnyCase);
     text.replace(re, with);
 }
@@ -65,8 +85,55 @@ const QList<Rule>& tokenRules()
         // A name and password in front of an address.
         { QRegularExpression(QStringLiteral("(://[^\\s/:@<]++:)[^\\s/@<]++@")), QStringLiteral("\\1<token>@") },
         { QRegularExpression(QStringLiteral("(--(?:xuid|clientId)[ ,=]++)(?!<)[^\\s,\\]]+"), kAnyCase), QStringLiteral("\\1<id>") },
+        // The keys the launcher gives Portal's agent in the game, in the launch line.
+        { QRegularExpression(QStringLiteral("(\\b(?:gate|world)=)[0-9A-Fa-f]{32}(?![0-9A-Fa-f])")), QStringLiteral("\\1<token>") },
+        // Any other token, ticket or secret given a value, also without a word in front ("token=", "Ticket: ").
+        // Last, so that the rules above keep the more exact marks.
+        // A word is only ever started at its first letter, so a long one is walked once.
+        { QRegularExpression(QStringLiteral("((?<![A-Za-z0-9])[A-Za-z0-9]*?[_-]?(?:token|ticket|secret)\\\\*\"?\\s*[:=]\\s*+\\\\*+\"?+)") + no + value,
+                             kAnyCase),
+          QStringLiteral("\\1<token>") },
     };
     return rules;
+}
+
+// An address on the internet or on the person's network, as an uploaded log is read by anybody who has its link.
+// What is this PC to itself (127.0.0.1, ::1, 0.0.0.0) says nothing and stays.
+void hideAddresses(QString& text)
+{
+    static const QString octet = QStringLiteral("(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])");
+    static const QRegularExpression v4(QStringLiteral("(?<![A-Za-z0-9_.-])(") + octet + QStringLiteral(")(?:\\.") + octet +
+                                       QStringLiteral("){3}(?![A-Za-z0-9_-])(?!\\.[0-9])"));
+    // a run of hex digits and colons with at least two colons, then asked whether it really is an address
+    static const QRegularExpression v6(QStringLiteral("(?<![A-Za-z0-9_:.])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![A-Za-z0-9_:.])"));
+    const auto replaceEach = [&text](const QRegularExpression& re, const std::function<bool(const QRegularExpressionMatch&)>& hidden) {
+        QString out;
+        qsizetype from = 0;
+        QRegularExpressionMatchIterator it = re.globalMatch(text);
+        while (it.hasNext()) {
+            const QRegularExpressionMatch match = it.next();
+            if (!hidden(match))
+                continue;
+            out += QStringView(text).mid(from, match.capturedStart() - from);
+            out += QStringLiteral("<ip>");
+            from = match.capturedEnd();
+        }
+        if (from == 0)
+            return;
+        out += QStringView(text).mid(from);
+        text = out;
+    };
+    replaceEach(v4, [](const QRegularExpressionMatch& match) {
+        const QStringView address = match.capturedView(0);
+        return match.capturedView(1) != QLatin1String("127") && address != QLatin1String("0.0.0.0");
+    });
+    replaceEach(v6, [](const QRegularExpressionMatch& match) {
+        const QString address = match.captured(0);
+        if (!address.contains(QLatin1String("::")) && address.count(QLatin1Char(':')) != 7)
+            return false;
+        const QHostAddress parsed(address);
+        return parsed.protocol() == QAbstractSocket::IPv6Protocol && !parsed.isLoopback() && parsed != QHostAddress::AnyIPv6;
+    });
 }
 
 const QList<Rule>& homeRules()
@@ -140,7 +207,10 @@ QString hide(const QString& input, const Known& known)
         hideHome(text, home);
     for (const Rule& rule : homeRules())
         text.replace(rule.find, rule.with);
-    static const QRegularExpression email(QStringLiteral("(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]++@(?:[A-Za-z0-9-]++\\.)+[A-Za-z]{2,}"));
+    // Not a module in a stack frame ("netty.transport@4.1.82.Final/io.netty..."): a version after the @, or a
+    // path going on behind it, is not an address.
+    static const QRegularExpression email(QStringLiteral(
+        "(?<![A-Za-z0-9._%+/-])[A-Za-z0-9._%+-]++@(?![0-9]++\\.[0-9])(?:[A-Za-z0-9-]++\\.)+[A-Za-z]{2,}(?![A-Za-z0-9/-])"));
     text.replace(email, QStringLiteral("<email>"));
     return text;
 }
@@ -173,8 +243,12 @@ QString scrub(const QString& input, const Known& known)
     }
     for (const QString& name : known.names)
         replaceWord(text, name, QStringLiteral("<player>"));
-    for (const QString& person : known.people)
-        replaceWord(text, person, QStringLiteral("<user>"));
+    for (const QString& person : known.people) {
+        // in a path such a name is gone already, with the home folder it names
+        if (!namesNobody(person.trimmed()))
+            replaceWord(text, person, QStringLiteral("<user>"));
+    }
+    hideAddresses(text);
     return text;
 }
 

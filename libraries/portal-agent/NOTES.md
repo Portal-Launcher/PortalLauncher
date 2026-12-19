@@ -125,6 +125,11 @@ Only two classes are ever rewritten, and only when they are defined: `org.lwjgl.
 | `GLFW` | `glfwSwapBuffers` (timeline only) | frame hook |
 | `Display` (LWJGL 2) | `create` | window hook |
 | `Display` | `update(boolean)` only (timeline and frame meter) | frame hook |
+| `GLFW` | `glfwPollEvents` (worlds on only) | poll hook, drives the world |
+| `Display` | `update(boolean)` (worlds on only), after the frame hook | poll hook |
+| the game's listener | the `(InetAddress, int)` method: start and every return (worlds on only) | address to 127.0.0.1, then the door |
+| the game's `LanServerPinger` | `run()` start (worlds on only) | the agent stops Portal's own announcer |
+| the world (`MinecraftServer` subclass) | end of every constructor (worlds on only) | the world is known |
 
 `Display.update()` calls `update(true)`, so only the overload that does the work is hooked. Hooking both would count
 every LWJGL 2 frame twice in the frame meter.
@@ -337,54 +342,114 @@ java -javaagent:build\portal-agent.jar=bridgeDir=build\work -cp build\test\game 
 
 ## Opening the world to a friend
 
-`World.java`. Switched on with the options `world` (a token) and `worldPort`, which the launcher adds when the
-Portal account is on. The agent connects to that port on 127.0.0.1, says `hello TOKEN`, and then does nothing
-until the launcher sends `open`, which it does only after a friend was let in. Lines back: `world open`,
-`port N`, `failed REASON`, `world closed`.
+`World.java`. Switched on with the options `worldKey` (a file with the token in it) and `worldPort`, which the
+launcher adds when the Portal account is on. The token is not on the command line, where every program of this
+PC can read it: the launcher writes it to a file in its agent folder that only its own user can open, and the
+agent reads that file once (at most 256 bytes, 16 to 128 letters and digits), deletes it whatever was in it,
+and only then connects. A key that cannot be read or is not one leaves the world off, with one warning. (`world`,
+the token itself, is still understood, for the tests.)
 
-What "open" does is what the game's own Open to LAN does, with two differences: the listener binds to
-127.0.0.1, so nobody on the network can reach it, and the LAN announcer thread (`LanServerPinger`) is stopped.
-Online-mode stays as the game sets it, so Minecraft still checks with Mojang that whoever comes in owns the
-account they say they are. The friend's connection reaches the port through the launcher (`PeerLink`), which
-lets a connection through only when it logs in under the Minecraft name of the friend who was let in.
+The agent connects to that port on 127.0.0.1, says `hello TOKEN`, and then does nothing until the launcher
+sends `open`, which it does only after a friend was let in.
+
+| From the launcher | Answer | Meaning |
+|---|---|---|
+| `open` | `port N` or `failed REASON` | open the world on 127.0.0.1, behind the door |
+| `allow N` | `allowed N` or `refused N` | the launcher connects from port N of 127.0.0.1 next; let that one in, once |
+| `close` | `closed` | hosting is off: close Portal's listener and everybody who came in through it |
+
+Unasked: `world open`, `world closed`. Lines the agent does not know are ignored. When the launcher's line
+closes, the agent closes everything of Portal's as `close` does: nobody can come in through a launcher that is
+gone.
+
+What `open` does is what the game's own Open to LAN does, with three differences: the listener binds to
+127.0.0.1, the LAN announcer says nothing, and a door stands in front of the listener. Online-mode stays as the
+game sets it, so Minecraft still checks with Mojang that whoever comes in owns the account they say they are.
+The friend's connection reaches the port through the launcher (`PeerLink`), which lets a connection through
+only when it logs in under the Minecraft name of the friend who was let in.
+
+### Driven from the window's events
+
+The opening runs on the game's own thread, between two frames, because that is where the game itself does it.
+The call comes from `glfwPollEvents` (and `Display.update(boolean)` on LWJGL 2), which the game calls once a
+frame with OpenGL and with Mojang's Vulkan backend (26.2 on) alike; `glfwSwapBuffers` is not called under
+Vulkan. That hook (`portal$poll`) is only there when worlds are on, and costs one read of a field per frame
+until the launcher asks.
+
+### The door
+
+Nobody but the launcher may come in, not another user of this PC, not a program that forwards to the port, not
+a mod that publishes it. The agent puts a handler first in the pipeline of Portal's listener (`portal-door`, a
+`java.lang.reflect.Proxy` of netty's public `ChannelInboundHandler`; netty's names are the same in every
+version). netty hands each new connection to that pipeline as a message before the game's acceptor takes it.
+The door lets one in only when its far end is 127.0.0.1 at a port the launcher announced with `allow`, and
+forgets the port when it is used. Anything else is closed at once (`Channel.Unsafe.closeForcibly()`, as netty's
+own acceptor does) and the game never sees it. At most 64 ports can be announced and not used yet.
+
+The door goes up in the hook at the end of the listening method (`portal$bound`), on the game's thread, before
+the call has returned and before anybody has been told the port; the look below puts it up if that did not
+happen. Right after it stands, the agent closes every connection from the network the game already holds
+(nobody may have one yet). Where the door cannot be put up, or the game's lists cannot be read, the listener is
+closed again and the launcher hears `failed no-door`.
+
+### The announcer
+
+The game's `LanServerPinger` sends the world's name and port to the whole local network every second and a
+half. With worlds on, the agent rewrites that class (a game class that extends `java.lang.Thread` and mentions
+the name): the start of its `run()` asks the agent first (`portal$lan`). Portal's call to the game marks its own
+thread with an inheritable thread-local, so the announcer that the game starts during the call carries the mark;
+that one is interrupted before its first packet (the game's loop is `while (!isInterrupted() && ...)`) and its
+socket is closed. The player's own Open to LAN announces as it always did. After the call the agent also looks
+for new threads named after the announcer: they are stopped too, and one whose class was not rewritten (a mod
+that renamed or replaced it) may have spoken already, so the opening fails with `announced` and is closed.
 
 ### Only on this PC, or not at all
 
-The launcher takes `port N` to mean "on 127.0.0.1 and nowhere else", so the agent says it only when that has
-been looked at. What is enforced:
+The launcher takes `port N` to mean "on 127.0.0.1, nowhere else, and behind the door", so the agent says it
+only when that has been looked at. What is enforced:
 
 - The address is replaced for every listener on the port the agent chose (it passes the port to the game, from
   1.14.4 on), however late the game gets to listening, and for whatever starts to listen from the agent's call
   until the look described below is done. That second rule is all there is up to 1.12.2, where the game picks
-  the port itself. It used to be a flag that was only up during the call, so a game or mod that listens a
-  moment later would have listened on every address while the launcher was told a port.
-- `port N` is not sent from the call any more. A thread of the agent's (`portal-world-check`) waits up to three
-  seconds for the listener, and then all of this has to hold: the game took the address from the agent for
-  that port; the port answers on 127.0.0.1; it answers at no other address of this PC (every address of every
-  network card is tried at once, 300 ms each); and none of the listeners the game holds is bound to anything
-  but a loopback address.
-- That last look goes through netty's names, which are the same in every version: whatever the world hands
-  out that has the `(InetAddress, int)` method, its collections, and in them each `io.netty.channel.ChannelFuture`
-  with its `channel().localAddress()`. One that is bound wider is closed with `channel().close()`.
-- Otherwise the launcher hears `failed`: `not-opened` (nothing listens, or not through the agent), `not-checked`
-  (the look itself went wrong), `not-local` (it listened on the network and was closed again), `exposed` (it
-  listens on the network and could not be closed). The launcher lets nobody in after any of them, and after
-  `exposed` it tells the person that the world is open to their network until they leave it.
-- While the look runs, a second `open` waits for it instead of asking the game again.
+  the port itself.
+- A thread of the agent's (`portal-world-check`) waits up to three seconds for the listener, and then all of
+  this has to hold: no announcer that the agent could not keep quiet started; the game took the address from the
+  agent for that port; it answers at no other address of this PC (every address of every network card is tried
+  at once, 300 ms each); none of the listeners the game holds is bound to anything but a loopback address; the
+  door stands; and the port answers on 127.0.0.1.
+- The look at the listeners goes through netty's names: whatever the world hands out that has the
+  `(InetAddress, int)` method, its collections, and in them each `io.netty.channel.ChannelFuture` with its
+  `channel().localAddress()`. One that is bound wider is closed with `channel().close()`.
+- Otherwise the launcher hears `failed`: `no-world`, `not-opened` (nothing listens, or not through the agent),
+  `not-checked` (the look itself went wrong), `not-local` (it listened on the network and was closed again),
+  `exposed` (it listens on the network and could not be closed), `no-door`, `announced`, `lan-open` (below).
+  `not-local`, `exposed`, `no-door` and `announced` hold for the rest of the world: a later `open` gets the
+  same answer at once and the game is not asked again until the world is left.
+- While the look runs, a second `open` waits for it instead of asking the game again. A `close` during the look
+  wins: what the look finds is closed and not reported.
 
-What a player opens themselves with Open to LAN is left as they made it, on every address, and the launcher
-is told that port when it asks. That is their choice and not the agent's opening.
+What a player opens themselves with Open to LAN is left as they made it, on every address. The agent notes its
+port when the game listens (before anything is bound, and without ever connecting to it) and answers `open`
+with `failed lan-open`: the launcher only uses a world that is on this PC alone.
 
-Limits of the look, so nobody reads more into `port N` than is there:
+Where the game's classes are in a named module that does not open their package (Forge and NeoForge from 1.17
+on may be such a case, not tried), the agent asks the JVM to open that one package to the agent
+(`Instrumentation.redefineModule`, through reflection, as the agent is built for Java 8). If that is refused,
+the door cannot be put up and the answer is `no-door`, so hosting is not available there rather than unsafe.
 
-- Reading the game's listeners needs its private fields. Where the game's classes are in a module that does
-  not open them (Forge and NeoForge from 1.17 on may be such a case, not tried), nothing is found that way and
-  nothing can be closed. The look from outside still decides whether the launcher hears `port N`.
+Limits, so nobody reads more into `port N` than is there:
+
+- A connection that reaches the port in the moment between the game's bind and the door is closed by the sweep
+  if the game already holds it. One whose setup is still under way in netty at that moment could be missed.
+  Nobody has been told the port by then, so it would have to be guessed within microseconds.
 - The look from outside sees what this PC can reach at its own addresses at that moment. A PC with no network
-  at all has no such address; a listener on every address would pass there, and be reachable once a network
-  comes up. The other three conditions do not depend on that.
+  at all has no such address; a listener on every address would pass that part there. The door and the look at
+  the game's own listeners do not depend on it.
 - If the game ignores the address it was given and the agent cannot close the listener, the world stays open to
   the network until it is left. The agent has no way to take that back; it says so (`exposed`).
+- After `close` the game still believes the world is published (it is the game's own flag). A later `open`
+  asks it to publish again, which the game's method does without looking at that flag in every version that was
+  read; not tried in a real game.
 
 No class or method names are used. Checked on the client jars of 1.7.10, 1.8.9, 1.12.2, 1.14.4, 1.16.5, 1.18.2,
 1.20.1, 1.21.1, 26.1, 26.2 and 26.4:
@@ -392,29 +457,32 @@ No class or method names are used. Checked on the client jars of 1.7.10, 1.8.9, 
 - The world is the subclass of `net/minecraft/server/MinecraftServer` running on the thread named
   `Server thread`. That one name is not obfuscated in any of them.
 - Exactly one class has a concrete public method `(Ljava/net/InetAddress;I)V`: the listener. That is where the
-  address is replaced with the loopback one.
+  address is replaced with the loopback one, and where the door goes up when it returns.
 - The method that opens the world is recognised by its shape: `(GameType, boolean) String` up to 1.12.2,
   `(GameType, boolean, int) boolean` from 1.14.4 to 26.1, `(MultiplayerScope, GameType, boolean, int)` in 26.2
   and `(MultiplayerScope, boolean, int)` in 26.4.
+- The announcer's thread name starts with `LanServerPinger` in every version (the game names it so); its class
+  name is that in Mojang's names and obfuscated before 26.1, which is why the rewrite looks for the text.
 
 A world that is open no longer pauses when its owner opens the menu. That is the game's own rule for a
 published world, and the launcher says so before the first friend comes in.
 
-Verified: against stand-in classes with these shapes over a local socket, on every runtime in the matrix, and
-the launcher's side (`AgentWorld`) in the `PortalAccount` test. Not yet run in a real game with a second
-player; until that has been done on at least one old and one new version, treat it as unproven.
+The checks for the rules above are in `UnitMain` (`worldTalks`, `door`, `keyFile`, `pollHooks`): a stand-in game
+that really listens and hands every connection through its pipeline, the door (a stranger closed, the
+announced connection let in, nonsense refused), `close` with the ones who came in and opening again, one that
+listens only after the call returned, one that listens on every address whatever it is told (closed again,
+`failed not-local`, and the same answer for the rest of the world), one that also keeps no list to close it by
+(`failed exposed`, tried only on a PC that can reach itself at a network address), Open to LAN by the player
+(`failed lan-open`, the game not asked), an announcer that asks the agent (silent) and one that does not
+(stopped, `failed announced`), the key file (read, deleted, a bad one not used and deleted too), and the poll
+hook on GLFW and Display. They were written without a JDK at hand and have not been run yet; the counts under
+"What was verified" are from before them. The stand-in that listens on every address may make Windows ask about
+the firewall once; either answer is fine, the test only connects from this PC.
 
-The checks for the rules above are in `UnitMain` (`worldTalks`): a stand-in game that really listens, one
-that listens only after the call returned, one that listens on every address whatever it is told (closed
-again, `failed not-local`), and one that also keeps no list to close it by (`failed exposed`, tried only on a
-PC that can reach itself at a network address). They were written without a JDK at hand and have not been run
-yet; the counts under "What was verified" are from before them. The stand-in that listens on every address may
-make Windows ask about the firewall once; either answer is fine, the test only connects from this PC.
-
-Still unproven in a real game, on top of the above: that every version binds inside the call (so the three
-seconds are never needed), that `channel().localAddress()` of the real listener is what the game bound, that
-the game's own connection in the same list (a `LocalAddress`) is left alone as intended, and how a game
-behaves after its listener was closed under it (it still believes it is open; leaving the world ends that).
+Not yet run in a real game with a second player; until that has been done on at least one old and one new
+version, treat all of it as unproven. In particular: that every version binds inside the call, that the real
+listener's pipeline takes the door where the stand-in's does, that the game's own connection in the same list
+(a `LocalAddress`) is left alone as intended, and how a game behaves after its listener was closed under it.
 
 ## What was verified, and where
 
@@ -472,6 +540,7 @@ Not verifiable without the real game, so not claimed:
   initialisers) is the premise of Instant Play from the research notes. The fake game cannot show it.
 - **Mojang's Vulkan backend (26.2 and later).** The window should still come from `glfwCreateWindow`, but a Vulkan
   swapchain does not call `glfwSwapBuffers`, so `first-frame` is probably never printed there. Not checked.
+  Opening the world does not depend on it: it is driven from `glfwPollEvents`, which every backend calls.
 - **`title-screen`** does not fire for vanilla before 26.1 (obfuscated names, see above), and for 26.1 and later it
   rests on the Mojang name being unchanged.
 - `main-class` only knows the five main classes it was given. A loader generation with another entry class

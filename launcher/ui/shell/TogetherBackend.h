@@ -28,6 +28,8 @@ class Together : public QObject {
     Q_OBJECT
     // False in a build without the service: nothing of this shows anywhere.
     Q_PROPERTY(bool available READ available CONSTANT)
+    // Whether this PC can open a direct line to a friend's world at all; Join on a world is hidden when not.
+    Q_PROPERTY(bool canJoinWorlds READ canJoinWorlds CONSTANT)
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY accountChanged)
     // "off", "noAccount", "connecting", "signedIn", "failed"
     Q_PROPERTY(QString state READ state NOTIFY accountChanged)
@@ -84,6 +86,7 @@ class Together : public QObject {
     static void startKeeping();
 
     bool available() const;
+    static bool canJoinWorlds();
     bool enabled() const;
     void setEnabled(bool enabled);
     bool keepSettings() const;

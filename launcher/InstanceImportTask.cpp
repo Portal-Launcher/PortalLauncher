@@ -38,6 +38,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceCfgRules.h"
 #include "NullInstance.h"
 #include "PlayStats.h"
 
@@ -236,6 +237,24 @@ void InstanceImportTask::extractFinished()
                 qDebug() << "Fixed" << file.absoluteFilePath();
             }
         }
+    }
+
+    // An instance.cfg out of somebody's zip can name a command to run, a Java to start and a server to join.
+    // So before anything reads it, it keeps what describes the game and loses the rest: InstanceCfgRules.
+    // The pack formats have no such file; one that is in the zip all the same is not used.
+    const QString unpackedCfg = FS::PathCombine(m_stagingPath, "instance.cfg");
+    if (m_modpackType == ModpackType::MultiMC) {
+        // a link would have the file written somewhere outside the instance
+        if (QFileInfo(unpackedCfg).isSymLink() || !InstanceCfgRules::clearImported(unpackedCfg).ok) {
+            emitFailed(tr("The settings in this zip (instance.cfg) could not be read, so nothing was imported."));
+            return;
+        }
+    } else if (const QFileInfo stray(unpackedCfg); stray.exists() || stray.isSymLink()) {
+        if (!QFile::remove(unpackedCfg)) {
+            emitFailed(tr("This pack carries launcher settings of its own (instance.cfg) that could not be taken out, so nothing was imported."));
+            return;
+        }
+        logWarning(tr("This pack carried launcher settings of its own (instance.cfg). They were left out."));
     }
 
     switch (m_modpackType) {

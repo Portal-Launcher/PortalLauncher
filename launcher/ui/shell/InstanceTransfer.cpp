@@ -376,7 +376,12 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
             const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
             return leftOutOfZip(relative, gamePrefix, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
         };
-        const QHash<QString, QByteArray> stats = InstanceExportFiles::statsFiles(inst, flag(options, "playtime", true));
+        const std::optional<QHash<QString, QByteArray>> made = InstanceExportFiles::statsFiles(inst, flag(options, "playtime", true));
+        if (!made) {
+            finish(false, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(inst->name()));
+            return;
+        }
+        const QHash<QString, QByteArray> stats = *made;
         // Walking the folder is slow for a big instance, so it happens off the GUI thread.
         setBusy(QStringLiteral("export"));
         m_stage = tr("Looking at the files");

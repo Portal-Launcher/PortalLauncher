@@ -90,6 +90,8 @@ class InstanceItem : public QObject, public Listed {
     InstanceItem(MinecraftInstance* instance, Library* library);
 
     MinecraftInstance* instance() const { return m_instance; }
+    // What a zip brought that was left out on import, in words ("a pre-launch command, environment variables"); empty if nothing.
+    Q_INVOKABLE QString leftOut() const;
     Library* library() const { return m_library; }
 
     QString instanceId() const { return m_id; }

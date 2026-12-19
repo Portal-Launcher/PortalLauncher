@@ -281,8 +281,12 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
     // The whole instance. Listing a big one takes a while, so that part is done off the main thread.
     SaveIcon(instance);
     const QString root = instance->instanceRoot();
-    const QHash<QString, QByteArray> stats = InstanceExportFiles::statsFiles(instance,
-                                                                             spec.value(QStringLiteral("playtime"), true).toBool());
+    const std::optional<QHash<QString, QByteArray>> made = InstanceExportFiles::statsFiles(instance, spec.value(QStringLiteral("playtime"), true).toBool());
+    if (!made) {
+        emit exportFailed(name, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(name));
+        return;
+    }
+    const QHash<QString, QByteArray> stats = *made;
     QPointer<LibraryJobs> self(this);
     (void)QtConcurrent::run([self, root, filter, stats, name, output] {
         QFileInfoList files;

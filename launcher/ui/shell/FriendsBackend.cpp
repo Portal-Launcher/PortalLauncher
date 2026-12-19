@@ -445,7 +445,7 @@ PackInvite* Friends::inviteObject(const QString& inviteId) const
 bool Friends::canJoin(const QVariant& person) const
 {
     const QVariantMap map = person.toMap();
-    if (!map.value(QStringLiteral("world")).toString().isEmpty())
+    if (!map.value(QStringLiteral("world")).toString().isEmpty() && PortalAccount::Worlds::canJoin())
         return true;
     return map.value(QStringLiteral("presence")).toString() == QLatin1String("playing") &&
            (!map.value(QStringLiteral("instanceId")).toString().isEmpty() || !map.value(QStringLiteral("inviteId")).toString().isEmpty());

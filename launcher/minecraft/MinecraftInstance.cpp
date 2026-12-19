@@ -1380,8 +1380,12 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         step->setWorkingDirectory(gameRoot());
         process->appendStep(step);
     }
-    if (session) {
-        process->setCensorFilter(createCensorFilterFromSession(session));
+    {
+        QMap<QString, QString> filter = session ? createCensorFilterFromSession(session) : QMap<QString, QString>();
+        if (m_runtimeLaunch && !m_runtimeLaunch->gateToken().isEmpty())
+            filter[m_runtimeLaunch->gateToken()] = QStringLiteral("<PORTAL GATE TOKEN>");
+        if (!filter.isEmpty())
+            process->setCensorFilter(filter);
     }
     if (m_settings->get("QuitAfterGameStop").toBool()) {
         process->appendStep(makeShared<QuitAfterGameStop>(pptr));

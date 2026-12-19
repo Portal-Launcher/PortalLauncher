@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <optional>
 #include <QAbstractListModel>
 #include <QHash>
 #include <QMap>
@@ -46,9 +47,10 @@ class InstanceExportFiles : public QAbstractListModel {
     int leftOutCount() const;
     QVariantMap groups() const;
 
-    // What a zip carries in place of the files of the same name: the play time in a file of its own,
-    // or an instance.cfg that does not tell it.
-    static QHash<QString, QByteArray> statsFiles(BaseInstance* instance, bool keep);
+    // What a zip carries in place of the files of the same name: always an instance.cfg with only the settings that
+    // travel (no commands, Java paths or accounts), and the play time in a file of its own when it is kept.
+    // Nothing when the instance.cfg cannot be made: the export has to stop then, never carry the file as it is.
+    static std::optional<QHash<QString, QByteArray>> statsFiles(BaseInstance* instance, bool keep);
 
     // gamePrefix: the game folder below root, empty when root is it.
     void look(const QString& root, const QString& gamePrefix, const std::function<bool(const QString&)>& excluded, const QSet<QString>& locked);

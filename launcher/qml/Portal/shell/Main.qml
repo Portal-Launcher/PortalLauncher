@@ -990,7 +990,10 @@ Item {
             const library = pages.itemFor("library")
             if (library)
                 library.selected = instance
-            App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
+            const leftOut = instance.leftOut ? instance.leftOut() : ""
+            App.toast("success", qsTr("%1 is ready").arg(instance.name),
+                      leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)
+                                         : qsTr("Press Play to download the game and start."))
         }
     }
     Loader {

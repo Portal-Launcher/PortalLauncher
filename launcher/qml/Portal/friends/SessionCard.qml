@@ -34,7 +34,7 @@ Item {
 
     readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
-    readonly property bool canJoin: world.length > 0 || instance !== null || invite !== null
+    readonly property bool canJoin: (world.length > 0 && Together.canJoinWorlds) || instance !== null || invite !== null
     // For the picture only: your own instance that is the same game.
     readonly property var pictured: instance !== null ? instance : artId.length > 0 && Library.revision >= 0 ? Library.byId(artId) : null
     readonly property bool hot: hover.hovered || current || menuUserId.length > 0

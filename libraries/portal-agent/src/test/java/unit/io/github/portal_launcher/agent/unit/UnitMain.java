@@ -48,6 +48,9 @@ public final class UnitMain {
             instrumentation("org/lwjgl/opengl/Display", version, true);
         }
         instrumentation("org/lwjgl/glfw/GLFW", Opcodes.V1_8, false);
+        for (int version : new int[] {Opcodes.V1_5, Opcodes.V1_8}) {
+            pollHooks(version);
+        }
         worldClasses();
         worldShapes();
         worldTalks();
@@ -241,6 +244,11 @@ public final class UnitMain {
         check("options: world", "abc".equals(world.worldToken) && world.worldPort == 4712 && world.problems.isEmpty());
         check("options: world without a port is ignored", Options.parse("world=abc").worldToken == null
                 && Options.parse("world=abc").problems.size() == 1 && Options.parse(null).worldToken == null);
+        Options keyed = Options.parse("worldKey=C:/x/world-1.key,worldPort=4712");
+        check("options: world key", "C:/x/world-1.key".equals(keyed.worldKey) && keyed.worldToken == null && keyed.problems.isEmpty());
+        check("options: world key without a port, or beside a token, is ignored", Options.parse("worldKey=k").worldKey == null
+                && Options.parse("world=abc,worldKey=k,worldPort=4712").worldKey == null
+                && Options.parse("world=abc,worldKey=k,worldPort=4712").problems.size() == 1);
         check("options: covers are opt-in", !Options.parse(null).covers && Options.parse("covers=on").covers
                 && !Options.parse("covers=off").covers && Options.parse("covers=bad").problems.size() == 1);
         Options defaults = Options.parse(null);
@@ -347,8 +355,32 @@ public final class UnitMain {
         if (changedListener == null || changedServer == null) return;
         check("world: a second pass changes nothing", transformer.transform(null, server, null, null, changedServer) == null
                 && transformer.transform(null, listener, null, null, changedListener) == null);
-        check("world: one hook each", Shape.of(changedServer).hookFlags.keySet().toString().equals("[portal$world]")
-                && Shape.of(changedListener).hookFlags.keySet().toString().equals("[portal$bind]"));
+        java.util.Map<String, Integer> listenerHooks = Shape.of(changedListener).hookFlags;
+        check("world: the hooks each one needs", Shape.of(changedServer).hookFlags.keySet().toString().equals("[portal$world]")
+                && listenerHooks.size() == 2 && listenerHooks.containsKey("portal$bind") && listenerHooks.containsKey("portal$bound"));
+        // the LAN announcer: asks the agent first thing, and does what it did when nobody answers
+        String announcer = "net/minecraft/client/server/LanServerPinger";
+        byte[] changedAnnouncer = transformer.transform(null, announcer, null, null, classBytes(announcer));
+        check("world: the announcer is rewritten", changedAnnouncer != null
+                && Shape.of(changedAnnouncer).hookFlags.keySet().toString().equals("[portal$lan]"));
+        check("world: the announcer stays as it is when worlds are off",
+                new Transformer(new Timeline(false), false, true).transform(null, announcer, null, null, classBytes(announcer)) == null);
+        if (changedAnnouncer != null) {
+            Class<?> pinger = new Loader().define(announcer.replace('/', '.'), changedAnnouncer);
+            Thread thread = (Thread) pinger.getConstructor().newInstance();
+            thread.setDaemon(true);
+            PrintStream oldOut = System.out;
+            System.setOut(new PrintStream(new ByteArrayOutputStream(), true));
+            try {
+                thread.start();
+                Thread.sleep(100);
+            } finally {
+                System.setOut(oldOut);
+            }
+            check("world: the announcer still works without the agent", pinger.getField("sent").getInt(thread) > 0 && thread.isAlive());
+            thread.interrupt();
+            thread.join(2000);
+        }
         // without a bridge the hooks stay silent and the game does what it always did
         Loader loader = new Loader();
         loader.define("net.minecraft.server.MinecraftServer$Mode", classBytes("net/minecraft/server/MinecraftServer$Mode"));
@@ -384,6 +416,7 @@ public final class UnitMain {
     public static final class FakeListener {
         private final List<Object> channels = java.util.Collections.synchronizedList(new ArrayList<Object>());
         volatile java.net.ServerSocket socket;
+        volatile FakeFuture future;
 
         public void listen(java.net.InetAddress address, int port) throws java.io.IOException {
             // as the rewritten method does: the address goes through the agent first
@@ -394,22 +427,59 @@ public final class UnitMain {
             FakeWorld.at = where;
             socket = new java.net.ServerSocket(port, 50, where);
             if (!FakeWorld.hidden) {
-                channels.add(new FakeFuture(socket));
+                future = new FakeFuture(socket);
+                channels.add(future);
             }
+            // and as it does when it returns
+            FakeWorld.bridge.bound(this);
         }
     }
 
-    /** A listener as netty hands it out, future and channel in one. */
-    public static final class FakeFuture implements io.netty.channel.ChannelFuture, io.netty.channel.Channel {
+    /**
+     * A listener as netty hands it out, future and channel in one. It really accepts: each connection goes
+     * through its pipeline as a message, the way netty's server channel hands new connections to the game, and
+     * what comes out at the end is what the game would have taken.
+     */
+    public static final class FakeFuture implements io.netty.channel.ChannelFuture, io.netty.channel.Channel, io.netty.channel.ChannelPipeline,
+            io.netty.channel.ChannelHandlerContext {
         private final java.net.ServerSocket socket;
+        private volatile io.netty.channel.ChannelHandler first;
+        final List<FakeChild> taken = java.util.Collections.synchronizedList(new ArrayList<FakeChild>());
 
         FakeFuture(java.net.ServerSocket socket) {
             this.socket = socket;
+            Thread accepting = new Thread("fake acceptor") {
+                @Override public void run() {
+                    accept();
+                }
+            };
+            accepting.setDaemon(true);
+            accepting.start();
+        }
+
+        private void accept() {
+            while (!socket.isClosed()) {
+                try {
+                    FakeChild child = new FakeChild(socket.accept());
+                    io.netty.channel.ChannelHandler handler = first;
+                    if (handler instanceof io.netty.channel.ChannelInboundHandler) {
+                        ((io.netty.channel.ChannelInboundHandler) handler).channelRead(this, child);
+                    } else {
+                        fireChannelRead(child);
+                    }
+                } catch (Exception e) {
+                    return;
+                }
+            }
         }
 
         @Override public io.netty.channel.Channel channel() { return this; }
         @Override public boolean awaitUninterruptibly(long timeoutMillis) { return true; }
         @Override public java.net.SocketAddress localAddress() { return socket.getLocalSocketAddress(); }
+        @Override public java.net.SocketAddress remoteAddress() { return null; }
+        @Override public io.netty.channel.ChannelPipeline pipeline() { return this; }
+        @Override public io.netty.channel.Channel.Unsafe unsafe() { return null; }
+        @Override public boolean isOpen() { return !socket.isClosed(); }
         @Override public io.netty.channel.ChannelFuture close() {
             try {
                 socket.close();
@@ -417,6 +487,60 @@ public final class UnitMain {
                 // closed is closed
             }
             return this;
+        }
+        @Override public io.netty.channel.ChannelHandler get(String name) { return "portal-door".equals(name) ? first : null; }
+        @Override public io.netty.channel.ChannelPipeline addFirst(String name, io.netty.channel.ChannelHandler handler) {
+            first = handler;
+            return this;
+        }
+        // the end of the pipeline: the game takes the connection
+        @Override public io.netty.channel.ChannelHandlerContext fireChannelRead(Object msg) {
+            taken.add((FakeChild) msg);
+            return this;
+        }
+        @Override public io.netty.channel.ChannelHandlerContext fireChannelActive() { return this; }
+        @Override public io.netty.channel.ChannelHandlerContext fireUserEventTriggered(Object evt) { return this; }
+        @Override public io.netty.channel.ChannelHandlerContext fireExceptionCaught(Throwable cause) { return this; }
+
+        /** Whether the game took a connection that comes from this port. */
+        boolean took(int from, int waitMs) throws InterruptedException {
+            for (int waited = 0; waited <= waitMs; waited += 20) {
+                synchronized (taken) {
+                    for (FakeChild child : taken) {
+                        if (child.socket.getPort() == from) {
+                            return true;
+                        }
+                    }
+                }
+                Thread.sleep(20);
+            }
+            return false;
+        }
+    }
+
+    /** One accepted connection, as netty's channel for it. */
+    public static final class FakeChild implements io.netty.channel.Channel, io.netty.channel.Channel.Unsafe {
+        final java.net.Socket socket;
+
+        FakeChild(java.net.Socket socket) {
+            this.socket = socket;
+        }
+
+        @Override public java.net.SocketAddress localAddress() { return socket.getLocalSocketAddress(); }
+        @Override public java.net.SocketAddress remoteAddress() { return socket.getRemoteSocketAddress(); }
+        @Override public io.netty.channel.ChannelPipeline pipeline() { return null; }
+        @Override public io.netty.channel.Channel.Unsafe unsafe() { return this; }
+        @Override public boolean isOpen() { return !socket.isClosed(); }
+        @Override public io.netty.channel.ChannelFuture close() {
+            closeForcibly();
+            return null;
+        }
+        @Override public void closeForcibly() {
+            try {
+                socket.close();
+            } catch (java.io.IOException e) {
+                // closed is closed
+            }
         }
     }
 
@@ -430,6 +554,11 @@ public final class UnitMain {
         static boolean late;
         static boolean deaf;
         static boolean hidden;
+        // the announcer the game starts after it listens: 0 none, 1 one the agent rewrote, 2 one it did not
+        static int pinger;
+        static volatile Thread pinging;
+        // the game's announcer as it is without the agent's change
+        static Class<?> loud;
         final FakeListener listener = new FakeListener();
         public Mode current() { return Mode.SURVIVAL; }
         public FakeListener connection() { return listener; }
@@ -437,7 +566,17 @@ public final class UnitMain {
             given = mode;
             asked = true;
             if (!late) {
-                return listen(port) && !commands;
+                boolean listened = listen(port);
+                if (pinger != 0) {
+                    try {
+                        pinging = pinger == 1 ? new QuietPinger() : (Thread) loud.getConstructor().newInstance();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                    pinging.setDaemon(true);
+                    pinging.start();
+                }
+                return listened && !commands;
             }
             Thread later = new Thread("late listener") {
                 @Override public void run() {
@@ -463,6 +602,33 @@ public final class UnitMain {
         }
     }
 
+    /** An announcer as the agent leaves it: it asks the agent first, and sends until it is stopped. */
+    public static final class QuietPinger extends Thread {
+        volatile int sent;
+
+        QuietPinger() {
+            super("LanServerPinger #2");
+        }
+
+        // what the rewrite adds, and what the agent tells a rewritten announcer by
+        static void portal$lan(Object thread) {
+            FakeWorld.bridge.announcer(thread);
+        }
+
+        @Override
+        public void run() {
+            portal$lan(this);
+            while (!isInterrupted()) {
+                sent++;
+                try {
+                    Thread.sleep(10);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+    }
+
     /** One game with the agent in it, and the launcher's end of the line. */
     private static final class Visit {
         final java.net.ServerSocket launcher;
@@ -480,6 +646,8 @@ public final class UnitMain {
             FakeWorld.late = late;
             FakeWorld.deaf = deaf;
             FakeWorld.hidden = hidden;
+            FakeWorld.pinger = 0;
+            FakeWorld.pinging = null;
             FakeWorld.at = null;
             FakeWorld.given = null;
             FakeWorld.asked = false;
@@ -528,7 +696,7 @@ public final class UnitMain {
         /** The launcher asks, frames go by until the game was asked, and the launcher's answer comes back. */
         String open() throws Exception {
             say("open");
-            for (int i = 0; i < 200 && !FakeWorld.asked; i++) {
+            for (int i = 0; i < 200 && !FakeWorld.asked && !in.ready(); i++) {
                 frame();
                 Thread.sleep(10);
             }
@@ -579,6 +747,111 @@ public final class UnitMain {
         }
     }
 
+    /** The door in front of an open world, and hosting switched off and on again. */
+    private static void door(Visit visit, int at) throws Exception {
+        java.net.InetAddress here = java.net.InetAddress.getByName("127.0.0.1");
+        FakeFuture listening = visit.game.listener.future;
+        check("world: the door is up before anybody hears the port", listening != null && listening.get("portal-door") != null);
+        if (listening == null) {
+            return;
+        }
+        // somebody else on this PC who found the port
+        java.net.Socket stranger = new java.net.Socket(here, at);
+        stranger.setSoTimeout(3000);
+        int got;
+        try {
+            got = stranger.getInputStream().read();
+        } catch (java.net.SocketTimeoutException e) {
+            got = -2;
+        } catch (java.io.IOException e) {
+            got = -1; // reset: closed as well
+        }
+        check("world: a connection the launcher did not announce is closed at the door",
+                got == -1 && !listening.took(stranger.getLocalPort(), 100), String.valueOf(got));
+        stranger.close();
+
+        // the launcher's own, announced beforehand
+        java.net.Socket mine = new java.net.Socket();
+        mine.bind(new java.net.InetSocketAddress(here, 0));
+        visit.say("allow " + mine.getLocalPort());
+        check("world: the launcher's own is announced", ("allowed " + mine.getLocalPort()).equals(visit.in.readLine()));
+        mine.connect(new java.net.InetSocketAddress(here, at), 3000);
+        check("world: and let in", listening.took(mine.getLocalPort(), 3000));
+        visit.say("allow nonsense");
+        check("world: an announcement that makes no sense is refused", "refused 0".equals(visit.in.readLine()));
+
+        // hosting switched off: the listener and everybody who came in through it
+        visit.say("close");
+        String closed = visit.in.readLine();
+        mine.setSoTimeout(3000);
+        int left;
+        try {
+            left = mine.getInputStream().read();
+        } catch (java.net.SocketTimeoutException e) {
+            left = -2;
+        } catch (java.io.IOException e) {
+            left = -1;
+        }
+        check("world: closes when asked, with the ones who came in", "closed".equals(closed) && !listening.isOpen() && left == -1,
+                closed + " " + left);
+        mine.close();
+        visit.say("allow 4000");
+        check("world: nobody is announced while it is closed", "refused 4000".equals(visit.in.readLine()));
+
+        // and on again
+        FakeWorld.asked = false;
+        String again = visit.open();
+        check("world: opens again after it was closed", again != null && again.matches("port [1-9][0-9]*")
+                && visit.game.listener.future != listening && visit.game.listener.future.get("portal-door") != null, String.valueOf(again));
+    }
+
+    /** The launcher's key comes in a file that only its user can read: read once, and gone. */
+    private static void keyFile() throws Exception {
+        java.net.InetAddress here = java.net.InetAddress.getByName("127.0.0.1");
+        java.io.File key = java.io.File.createTempFile("portal-world", ".key");
+        java.io.FileOutputStream write = new java.io.FileOutputStream(key);
+        write.write("0123456789abcdefXYZ\n".getBytes("ISO-8859-1"));
+        write.close();
+        java.net.ServerSocket launcher = new java.net.ServerSocket(0, 1, here);
+        launcher.setSoTimeout(5000);
+        Thread link = new Thread(new World(null, key.getPath(), launcher.getLocalPort()), "link");
+        link.setDaemon(true);
+        link.start();
+        java.net.Socket socket = launcher.accept();
+        socket.setSoTimeout(5000);
+        String hello = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), "ISO-8859-1")).readLine();
+        check("world: the key is read from its file, and the file is gone", "hello 0123456789abcdefXYZ".equals(hello) && !key.exists(),
+                String.valueOf(hello));
+        socket.close();
+        launcher.close();
+
+        java.io.File bad = java.io.File.createTempFile("portal-world", ".key");
+        write = new java.io.FileOutputStream(bad);
+        write.write("short".getBytes("ISO-8859-1"));
+        write.close();
+        launcher = new java.net.ServerSocket(0, 1, here);
+        launcher.setSoTimeout(1500);
+        PrintStream oldOut = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true));
+        boolean connected;
+        try {
+            link = new Thread(new World(null, bad.getPath(), launcher.getLocalPort()), "link");
+            link.setDaemon(true);
+            link.start();
+            link.join(3000);
+            try {
+                launcher.accept().close();
+                connected = true;
+            } catch (java.net.SocketTimeoutException e) {
+                connected = false;
+            }
+        } finally {
+            System.setOut(oldOut);
+            launcher.close();
+        }
+        check("world: a key that is not one is not used, and is gone as well", !connected && !bad.exists());
+    }
+
     /** A whole visit: the launcher connects, hears about the world, opens it and hears that it ended. */
     private static void worldTalks() throws Exception {
         Visit visit = new Visit(false, false, false);
@@ -593,8 +866,46 @@ public final class UnitMain {
                 && FakeWorld.at != null && FakeWorld.at.isLoopbackAddress() && FakeWorld.given == Mode.SURVIVAL, String.valueOf(answer));
         visit.say("open");
         check("world: is opened once", String.valueOf(answer).equals(visit.in.readLine()));
-        check("world: what a player opens themselves is left alone", visit.world.bind(null, 25565) == null);
+        if (answer != null && answer.matches("port [1-9][0-9]*")) {
+            door(visit, Integer.parseInt(answer.substring(5)));
+        }
         check("world: its end is told", "world closed".equals(visit.leave()));
+
+        // the player opened it to the network with Open to LAN: left alone, and not used
+        visit = new Visit(false, false, false);
+        visit.enter();
+        check("world: what a player opens themselves is left alone", visit.world.bind(null, 25565) == null);
+        visit.world.bound(visit.game.listener);
+        answer = visit.open();
+        check("world: one the player opened to the network is not used", "failed lan-open".equals(answer) && !FakeWorld.asked, String.valueOf(answer));
+        visit.leave();
+
+        // an announcer the agent rewrote stops before it says anything, one it did not makes the opening fail
+        FakeWorld.loud = new Loader().define("net.minecraft.client.server.LanServerPinger", classBytes("net/minecraft/client/server/LanServerPinger"));
+        visit = new Visit(false, false, false);
+        FakeWorld.pinger = 1;
+        visit.enter();
+        answer = visit.open();
+        Thread pinging = FakeWorld.pinging;
+        check("world: the rewritten announcer says nothing", answer != null && answer.startsWith("port ") && pinging != null
+                && ((QuietPinger) pinging).sent == 0, String.valueOf(answer));
+        visit.leave();
+        visit = new Visit(false, false, false);
+        FakeWorld.pinger = 2;
+        visit.enter();
+        answer = visit.open();
+        pinging = FakeWorld.pinging;
+        if (pinging != null) {
+            pinging.join(2000);
+        }
+        check("world: one that was not rewritten is stopped, and the world is not used", "failed announced".equals(answer)
+                && pinging != null && !pinging.isAlive() && visit.game.listener.socket.isClosed(), String.valueOf(answer));
+        FakeWorld.asked = false;
+        visit.say("open");
+        check("world: and that holds for the rest of the world", "failed announced".equals(visit.in.readLine()) && !FakeWorld.asked);
+        visit.leave();
+
+        keyFile();
 
         // this one starts to listen only after the call that asked for it has returned
         visit = new Visit(true, false, false);
@@ -609,6 +920,9 @@ public final class UnitMain {
         answer = visit.open();
         check("world: one that listens on the network is closed again and not used", "failed not-local".equals(answer)
                 && visit.game.listener.socket != null && visit.game.listener.socket.isClosed(), String.valueOf(answer));
+        FakeWorld.asked = false;
+        visit.say("open");
+        check("world: and is not opened again in this world", "failed not-local".equals(visit.in.readLine()) && !FakeWorld.asked);
         visit.leave();
 
         boolean seen = seesItself();
@@ -679,6 +993,43 @@ public final class UnitMain {
             }
         } catch (Throwable t) {
             check("transform " + label + ": behaviour is unchanged", false, t.toString());
+        } finally {
+            System.setOut(oldOut);
+        }
+    }
+
+    /**
+     * With worlds on, the reading of the window's events gets a hook of its own: glfwPollEvents, which Mojang's
+     * OpenGL and Vulkan backends both call every frame, and Display.update(boolean) on LWJGL 2, after the frame hook.
+     */
+    private static void pollHooks(int version) throws Exception {
+        Transformer transformer = new Transformer(new Timeline(false), false, true, true);
+        byte[] glfw = transformer.transform(null, "org/lwjgl/glfw/GLFW", null, null, retarget(classBytes("org/lwjgl/glfw/GLFW"), version));
+        byte[] display = transformer.transform(null, "org/lwjgl/opengl/Display", null, null,
+                retarget(classBytes("org/lwjgl/opengl/Display"), version));
+        String label = " v" + (version & 0xFFFF);
+        check("poll" + label + ": both classes are rewritten", glfw != null && display != null);
+        if (glfw == null || display == null) {
+            return;
+        }
+        Shape g = Shape.of(glfw);
+        Shape d = Shape.of(display);
+        check("poll" + label + ": glfwPollEvents starts with the hook", g.hookFlags.containsKey("portal$poll")
+                && g.firstCallOf("glfwPollEvents", "portal$poll") == 1 && g.firstCallOf("glfwSwapBuffers", "portal$frame") == 1);
+        check("poll" + label + ": Display.update(boolean) has the frame hook first, then this one",
+                d.hookFlags.containsKey("portal$poll") && d.hookFlags.containsKey("portal$frame") && d.firstCallOf("update", "portal$frame") == 1);
+        check("poll" + label + ": nothing without worlds", !Shape.of(new Transformer(new Timeline(false), false, true)
+                .transform(null, "org/lwjgl/glfw/GLFW", null, null, classBytes("org/lwjgl/glfw/GLFW"))).hookFlags.containsKey("portal$poll"));
+        PrintStream oldOut = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true));
+        try {
+            Class<?> g2 = new Loader().define("org.lwjgl.glfw.GLFW", glfw);
+            g2.getMethod("glfwPollEvents").invoke(null);
+            Class<?> d2 = new Loader().define("org.lwjgl.opengl.Display", display);
+            d2.getMethod("update", boolean.class).invoke(null, true);
+            check("poll" + label + ": both still run without a bridge", true);
+        } catch (Throwable t) {
+            check("poll" + label + ": both still run without a bridge", false, t.toString());
         } finally {
             System.setOut(oldOut);
         }

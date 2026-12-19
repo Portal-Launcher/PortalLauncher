@@ -10,8 +10,8 @@
 //
 // There are two depths. hide() is for the log on screen and for what is copied from it: tokens,
 // session ids, email addresses and the user folder are gone, the player's own name is still there.
-// scrub() is for what leaves the PC and takes out the player too. Both can be run over their own
-// output without changing it again.
+// scrub() is for what leaves the PC and takes out the player too, and network addresses. Both can be
+// run over their own output without changing it again.
 namespace LogScrub {
 
 struct Known {

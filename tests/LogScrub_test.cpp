@@ -51,6 +51,17 @@ class LogScrubTest : public QObject {
         row("proxy password", "http://me:secret@proxy.example:80/", "http://me:<token>@proxy.example:80/");
         row("token of an account", "value opaqueSecretValue123 seen", "value <token> seen");
         row("offline token is no secret", "took 0 ms, 100 left", "took 0 ms, 100 left");
+        row("bare token", "token=abc123 next", "token=<token> next");
+        row("token in an address", "GET /join?token=abc&x=1", "GET /join?token=<token>&x=1");
+        row("ticket", "Ticket: abc-123", "Ticket: <token>");
+        row("client secret", R"({"client_secret":"s3cr3t","x":1})", R"({"client_secret":"<token>","x":1})");
+        row("one word token", "apitoken=abc123", "apitoken=<token>");
+        row("secret as a word", "the secret is out", "the secret is out");
+        row("no ticket", "ticket: none", "ticket: none");
+        row("agent keys", "portal-agent.jar=timeline=on,gate=0123456789abcdef0123456789abcdef,gatePort=5000",
+            "portal-agent.jar=timeline=on,gate=<token>,gatePort=5000");
+        row("old world key", "covers=on,world=0123456789ABCDEF0123456789abcdef,worldPort=5001", "covers=on,world=<token>,worldPort=5001");
+        row("world key file", "worldKey=C:\\x\\world-1.key,worldPort=5001", "worldKey=C:\\x\\world-1.key,worldPort=5001");
 
         row("windows", R"(C:\Users\Ann Lee\AppData\x.jar)", R"(C:\Users\<user>\AppData\x.jar)");
         row("windows doubled", R"(C:\\Users\\Ann Lee\\AppData)", R"(C:\\Users\\<user>\\AppData)");
@@ -75,6 +86,10 @@ class LogScrubTest : public QObject {
         row("mail", "mail ann.lee+x@mail.example.co.uk now", "mail <email> now");
         row("java object", "net.minecraft.Foo@1a2b3c4d", "net.minecraft.Foo@1a2b3c4d");
         row("mod version", "fabric-api@0.100.8+1.21", "fabric-api@0.100.8+1.21");
+        row("module in a stack frame", "\tat netty.transport@4.1.82.Final/io.netty.channel.X.y(X.java:1)",
+            "\tat netty.transport@4.1.82.Final/io.netty.channel.X.y(X.java:1)");
+        row("module and its path", "at cpw.mods.securejarhandler@2.1.10/cpw.mods.niofs.X", "at cpw.mods.securejarhandler@2.1.10/cpw.mods.niofs.X");
+        row("mail at the end of a sentence", "write to ann@mail.example.com.", "write to <email>.");
         row("stack trace", "\tat net.minecraft.client.main.Main.main(Main.java:12)",
             "\tat net.minecraft.client.main.Main.main(Main.java:12)");
         // On one's own screen the player stays readable: chat and deaths make no sense without names.
@@ -111,6 +126,42 @@ class LogScrubTest : public QObject {
         QCOMPARE(out, QStringLiteral("C:\\Users\\<user>\\x --accessToken <token>"));
     }
 
+    // An account on a PC called like a word of the log names nobody; taking it out would break the log.
+    void aPersonCalledMinecraftBreaksNoName()
+    {
+        LogScrub::Known known;
+        known.people = { "minecraft", "admin", "user", "Administrator" };
+        const QString log = QStringLiteral("\tat net.minecraft.client.Main.run(Main.java:1)\nadmin rights for the user of minecraft");
+        QCOMPARE(LogScrub::scrub(log, known), log);
+        // and in a path they go with the home folder all the same
+        QCOMPARE(LogScrub::scrub(QStringLiteral("C:\\Users\\minecraft\\x"), known), QStringLiteral("C:\\Users\\<user>\\x"));
+    }
+
+    // A real name goes wherever it stands as a word, and stays where it is part of a name in the code.
+    void aNameInTheCodeStays()
+    {
+        LogScrub::Known known;
+        known.people = { "ann" };
+        QCOMPARE(LogScrub::scrub(QStringLiteral("com.ann.mod, ann.Mod and D:\\ann\\saves, by ann."), known),
+                 QStringLiteral("com.ann.mod, ann.Mod and D:\\<user>\\saves, by <user>."));
+    }
+
+    // Uploads carry no address of the internet or of the person's network; this PC to itself stays.
+    void uploadsHideAddresses()
+    {
+        const QString log = QStringLiteral(
+            "Connecting to 203.0.113.7:25565, local 192.168.1.20, loop 127.0.0.1, any 0.0.0.0\n"
+            "v6 2001:db8::1 and [fe80::1%3] and 2001:0db8:0000:0000:0000:ff00:0042:8329, self ::1\n"
+            "time 12:34:56, version 1.20.1, mac 00:1a:2b:3c:4d:5e, java Foo::add, mod-1.2.3.4");
+        const QString out = LogScrub::scrub(log, LogScrub::Known());
+        QCOMPARE(out, QStringLiteral("Connecting to <ip>:25565, local <ip>, loop 127.0.0.1, any 0.0.0.0\n"
+                                     "v6 <ip> and [<ip>%3] and <ip>, self ::1\n"
+                                     "time 12:34:56, version 1.20.1, mac 00:1a:2b:3c:4d:5e, java Foo::add, mod-1.2.3.4"));
+        QCOMPARE(LogScrub::scrub(out, LogScrub::Known()), out);
+        // on one's own screen they stay: they are what a connection problem is about
+        QCOMPARE(LogScrub::hide(log, LogScrub::Known()), log);
+    }
+
     void thisPcIsHidden()
     {
         const LogScrub::Known known = LogScrub::ofThisPc();
@@ -138,6 +189,22 @@ class LogScrubTest : public QObject {
             QElapsedTimer timer;
             timer.start();
             LogScrub::hide(line, ann());
+            QVERIFY2(timer.elapsed() < 4000, qPrintable(line.left(20) + QString::number(timer.elapsed())));
+        }
+        // and the rules that only uploads have
+        const QStringList forUploads = {
+            QStringLiteral("token").repeated(100000),
+            QStringLiteral("a:").repeated(200000),
+            QStringLiteral("1.").repeated(200000),
+            QStringLiteral("ann.").repeated(100000),
+            QString(400000, QLatin1Char('f')) + QStringLiteral("::1"),
+        };
+        LogScrub::Known known = ann();
+        known.people.append(QStringLiteral("ann"));
+        for (const QString& line : forUploads) {
+            QElapsedTimer timer;
+            timer.start();
+            LogScrub::scrub(line, known);
             QVERIFY2(timer.elapsed() < 4000, qPrintable(line.left(20) + QString::number(timer.elapsed())));
         }
     }

@@ -90,7 +90,9 @@ Column {
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
             detail: qsTr("They come into the world you are playing now. You can send them away at any time.")
-            timeLeft: 1 - (panel.now - modelData.at) / panel.knockLife
+            // Counted to when both PCs end the question, so the bar runs out when the answer stops counting.
+            timeLeft: modelData.expires > modelData.at ? (modelData.expires - panel.now) / (modelData.expires - modelData.at)
+                                                       : 1 - (panel.now - modelData.at) / panel.knockLife
 
             Button {
                 objectName: "knockLetIn"

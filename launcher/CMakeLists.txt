@@ -47,6 +47,8 @@ set(CORE_SOURCES
     InstanceCopyTask.cpp
     PlayStats.h
     PlayStats.cpp
+    InstanceCfgRules.h
+    InstanceCfgRules.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 

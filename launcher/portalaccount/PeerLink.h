@@ -65,9 +65,11 @@ class Pipe : public QObject {
     void guard(const QString& name);
     // False while a guarded connection has not shown who it is.
     bool mayPass() const { return !m_guarded; }
-    // Takes over a socket that is connected or still connecting.
+    // Takes over a socket that is connected, still connecting, or bound and waiting to connect.
     void attach(QTcpSocket* socket);
     bool attached() const { return m_socket != nullptr; }
+    // The bound socket connects to the world at this port on 127.0.0.1.
+    void connectTo(quint16 port);
     void close();
 
    signals:
@@ -111,6 +113,11 @@ class Pipe;
 // with a game that logs in as the friend who was let in (admit), because the port on the friend's PC
 // is open to anything that runs there.
 //
+// The world on the host's PC lets in only a connection it was told of beforehand, by the port on this PC
+// it comes from. So each connection to the world is bound first, the link asks for the door to open for
+// that port (wantsDoor), and connects once it has (doorOpen). doorShut, or no answer within ten seconds,
+// ends that connection.
+//
 // Make it with make(), which puts it on a thread of its own. Call it only through the slots below,
 // queued, and destroy it with deleteLater().
 class PeerLink : public QObject {
@@ -134,6 +141,9 @@ class PeerLink : public QObject {
     void hear(const QString& note);
     // Host: where the world listens now. Connections that came early were waiting for it.
     void worldAt(quint16 port);
+    // Host: the world will let in the connection from this port, or will not.
+    void doorOpen(quint16 from);
+    void doorShut(quint16 from);
     void hangUp();
 
    signals:
@@ -146,6 +156,8 @@ class PeerLink : public QObject {
     void carrying(int connections);
     // Host: a connection that did not log in as the admitted friend was closed. Once for a link.
     void turnedAway();
+    // Host: a connection to the world will come from this port of 127.0.0.1. Answer with doorOpen or doorShut.
+    void wantsDoor(quint16 from);
     // It is over, for good. `reason` is empty for an ordinary end; else "unreachable" or "lost".
     void ended(const QString& reason);
 
@@ -164,6 +176,8 @@ class PeerLink : public QObject {
     std::shared_ptr<rtc::DataChannel> m_control;
     QTcpServer* m_door = nullptr;
     QList<Pipe*> m_pipes;
+    // Host: connections bound and waiting for the world's door, by the port they will come from
+    QHash<quint16, Pipe*> m_knocking;
     quint16 m_world = 0;
     QString m_admitted;
     QJsonArray m_candidates;
