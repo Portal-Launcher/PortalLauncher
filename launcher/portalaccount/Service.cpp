@@ -564,6 +564,12 @@ void Service::lineLost()
         refreshMe();
 }
 
+void Service::flushLine()
+{
+    if (m_line)
+        m_line->flush();
+}
+
 void Service::dropLine()
 {
     m_beat.stop();

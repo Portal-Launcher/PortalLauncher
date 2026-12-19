@@ -151,6 +151,8 @@ void Worlds::quitting()
     leave();
     for (const Guest& one : QList<Guest>(m_guests))
         dropGuest(one.pass, true);
+    // The goodbyes above are only queued until this.
+    Service::get()->flushLine();
     PeerLink::endAll();
 }
 

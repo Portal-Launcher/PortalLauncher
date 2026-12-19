@@ -97,6 +97,8 @@ class Service : public QObject {
     }
 
     TokenBox& box() { return m_box; }
+    // What was said on the line is handed to the system now: the program is about to end.
+    void flushLine();
 
    signals:
     void stateChanged();
