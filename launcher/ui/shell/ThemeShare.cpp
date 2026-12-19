@@ -6,6 +6,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QPointer>
+// The settings keep a pointer to the engine, which needs the whole type.
+#include <QQmlEngine>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QtConcurrentRun>
