@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +17,7 @@
 #include "portalaccount/PeerLink.h"
 #include "portalaccount/People.h"
 #include "portalaccount/PeopleApi.h"
+#include "portalaccount/PlayStats.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/TokenBox.h"
 #include "portalsocial/SocialJson.h"
@@ -332,6 +336,51 @@ class PortalAccountTest : public QObject {
         QVERIFY(empty.takeHere.isEmpty());
         // It reads back what it writes.
         QCOMPARE(Kept::read(here.json()), here);
+    }
+
+    // A session as the statistics take it, and the worlds whose counts changed while it ran.
+    void notesASession()
+    {
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        game.loader = "fabric";
+        const QJsonObject play = PortalAccount::playRecord("abc", 1765000000000, 1765000090500, -360, game, true);
+        QCOMPARE(play.value("seconds").toInt(), 90);
+        QCOMPARE(play.value("offset").toInt(), -360);
+        QCOMPARE(play.value("start").toDouble(), 1765000000000.0);
+        QCOMPARE(play.value("pack").toString(), QString("Cobblestone Nights"));
+        QVERIFY(play.value("crashed").toBool());
+        // A clock that went backwards never gives a negative length.
+        QCOMPARE(PortalAccount::playRecord("abc", 2000, 1000, 0, game, false).value("seconds").toInt(), 0);
+
+        const QString key = PortalAccount::worldKey("account", "instance", "New World");
+        QCOMPARE(key.size(), 40);
+        QCOMPARE(key, PortalAccount::worldKey("account", "instance", "New World"));
+        QVERIFY(key != PortalAccount::worldKey("account", "instance", "New World (2)"));
+        QVERIFY(key != PortalAccount::worldKey("other", "instance", "New World"));
+        QVERIFY(!key.contains("New"));
+
+        QTemporaryDir dir;
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        const auto write = [&](const QString& world, const QString& who, const QByteArray& text) {
+            const QString folder = dir.filePath("saves/" + world + "/stats");
+            QVERIFY(QDir().mkpath(folder));
+            QFile file(folder + "/" + who + ".json");
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        write("Mine", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}},\"DataVersion\":3955}");
+        write("Somebody else", "11111111-2222-3333-4444-555555555555", "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":1}}}");
+        write("Broken", uuid, "not json");
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const QJsonArray played = PortalAccount::worldsPlayed(dir.path(), uuid, now - 30000);
+        QCOMPARE(played.size(), 1);
+        QCOMPARE(played.at(0).toObject().value("folder").toString(), QString("Mine"));
+        QCOMPARE(played.at(0).toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        // Nothing that was last written long before the session.
+        QVERIFY(PortalAccount::worldsPlayed(dir.path(), uuid, now + 3600000).isEmpty());
+        QVERIFY(PortalAccount::worldsPlayed(dir.path(), QString(), now - 30000).isEmpty());
     }
 
     void readsMeetingPoints()

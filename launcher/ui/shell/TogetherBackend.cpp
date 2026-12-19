@@ -411,6 +411,18 @@ void Together::deleteAccount(const QString& typed)
     });
 }
 
+void Together::forgetStats()
+{
+    if (!signedIn())
+        return;
+    Service::get()->call(this, "DELETE", str("/stats"), {}, [this](const Reply& reply) {
+        if (reply.ok)
+            toast(str("success"), tr("Your play statistics are gone"), tr("Nothing about your worlds on this PC was changed."));
+        else
+            toast(str("error"), tr("Your statistics were not removed"), reply.message);
+    });
+}
+
 void Together::openWebsite()
 {
     if (!signedIn())

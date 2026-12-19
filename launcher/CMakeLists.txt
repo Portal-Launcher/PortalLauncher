@@ -1034,6 +1034,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/Worlds.cpp
     portalaccount/AccountSync.h
     portalaccount/AccountSync.cpp
+    portalaccount/PlayStats.h
+    portalaccount/PlayStats.cpp
     portalaccount/Worlds.h
 
     # Discord Rich Presence over the local IPC pipe

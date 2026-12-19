@@ -69,6 +69,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "DiscordPresence.h"
 #include "portalaccount/Service.h"
+#include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
@@ -1918,8 +1919,10 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         ModrinthFriends::get()->ensureConnected();
         ModrinthFriends::get()->setPlaying(instance->name());
     }
-    if (PortalAccount::Service::available())
+    if (PortalAccount::Service::available()) {
         PortalAccount::Service::get()->startedPlaying(instance->id(), PortalAccount::gameOf(instance));
+        PortalAccount::PlayStats::get()->started(instance->id(), PortalAccount::gameOf(instance), instance->gameRoot());
+    }
     // Discord hears of it once the game itself is up.
     DiscordPresence::get()->watch(instance);
     QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
@@ -1995,6 +1998,8 @@ void Application::subRunningInstance(const QString& stoppedId)
     if (PortalAccount::Service::available()) {
         PortalAccount::Worlds::get()->gameStopped(stoppedId);
         PortalAccount::Service::get()->stoppedPlaying(stoppedId);
+        const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
+        PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed());
     }
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);

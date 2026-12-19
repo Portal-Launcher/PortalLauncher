@@ -317,6 +317,67 @@ SettingsSection {
     }
 
     SettingsGroup {
+        title: qsTr("Your year in Minecraft")
+
+        SettingsToggleRow {
+            label: qsTr("Keep my play statistics")
+            answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
+            description: qsTr("Off unless you switch it on. On, Portal keeps each session with your account: when, how long, which pack, version and loader, and whether it crashed. After a session it also takes the numbers Minecraft itself counts in the worlds you played, such as blocks mined, distance walked and mobs defeated. World names, seeds, coordinates and chat are never sent. Only you can see them, on the website.")
+            keywords: "statistics stats wrapped year review playtime tracking hours sessions analytics opt in"
+            switchName: "portalStats"
+            dim: !pane.on
+            checked: Together.prefs.stats === true
+            onFlipped: on => Together.setPref("stats", on)
+
+            notes: SettingsNote {
+                visible: pane.on && Together.prefs.stats === true
+                text: qsTr("Sessions played without a connection wait on this PC and are sent with the next one.")
+                actionText: qsTr("See my year")
+                actionIcon: "external-link"
+                onTriggered: Together.openWebsite()
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Remove my statistics")
+            description: qsTr("Deletes every session and every world count kept with your account. The switch above decides whether new ones are kept.")
+            keywords: "delete statistics remove stats erase history"
+            dim: !pane.on
+
+            Button {
+                objectName: "portalForgetStats"
+                enabled: pane.on
+                iconName: "trash-2"
+                text: qsTr("Remove")
+                onClicked: forgetDialog.open()
+            }
+        }
+    }
+
+    Dialog {
+        id: forgetDialog
+
+        title: qsTr("Remove your play statistics?")
+        subtitle: qsTr("Every session and world count kept with your account is deleted for good. Your worlds and the play time Portal shows on this PC stay.")
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                onClicked: forgetDialog.close()
+            },
+            Button {
+                objectName: "portalForgetStatsConfirm"
+                variant: "danger"
+                iconName: "trash-2"
+                text: qsTr("Remove")
+                onClicked: {
+                    Together.forgetStats()
+                    forgetDialog.close()
+                }
+            }
+        ]
+    }
+
+    SettingsGroup {
         title: qsTr("Leaving")
 
         SettingRow {

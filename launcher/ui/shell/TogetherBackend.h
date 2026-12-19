@@ -93,6 +93,8 @@ class Together : public QObject {
     Q_INVOKABLE void deleteAccount(const QString& typed);
     // Opens portallauncher.com signed in as this account.
     Q_INVOKABLE void openWebsite();
+    // Removes the play statistics kept with the account. The switch stays as it is.
+    Q_INVOKABLE void forgetStats();
 
     // Keeps the Modrinth sign-in with the account, so another PC has it too, and brings the friends over once.
     Q_INVOKABLE void connectModrinth();

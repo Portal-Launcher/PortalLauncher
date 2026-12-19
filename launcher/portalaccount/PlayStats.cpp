@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PlayStats.h"
+
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QUuid>
+
+#include <algorithm>
+
+#include "Service.h"
+#include "TokenBox.h"
+
+namespace PortalAccount {
+
+namespace {
+
+const int kWaitingAtMost = 400;
+const qint64 kStatsFileAtMost = 2 * 1024 * 1024;
+
+QString waitingNote()
+{
+    return QStringLiteral("stats:waiting");
+}
+
+QString dashed(const QString& id)
+{
+    const QUuid uuid = QUuid::fromString(id.contains(QLatin1Char('-')) ? id : QString(id).insert(8, QLatin1Char('-')).insert(13, QLatin1Char('-')).insert(18, QLatin1Char('-')).insert(23, QLatin1Char('-')));
+    return uuid.isNull() ? QString() : uuid.toString(QUuid::WithoutBraces);
+}
+
+}  // namespace
+
+QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed)
+{
+    return QJsonObject{ { QStringLiteral("id"), id },
+                        { QStringLiteral("start"), static_cast<double>(startMs) },
+                        { QStringLiteral("seconds"), static_cast<double>(std::max<qint64>(0, (endMs - startMs) / 1000)) },
+                        { QStringLiteral("offset"), minutesEastOfUtc },
+                        { QStringLiteral("pack"), game.name.left(80) },
+                        { QStringLiteral("minecraft"), game.minecraft },
+                        { QStringLiteral("loader"), game.loader },
+                        { QStringLiteral("crashed"), crashed } };
+}
+
+QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder)
+{
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(accountId.toUtf8());
+    hash.addData(QByteArrayView("\n"));
+    hash.addData(instanceId.toUtf8());
+    hash.addData(QByteArrayView("\n"));
+    hash.addData(folder.toUtf8());
+    return QString::fromLatin1(hash.result().toHex().left(40));
+}
+
+QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs)
+{
+    QJsonArray out;
+    if (dashedUuid.isEmpty())
+        return out;
+    const QDir saves(QDir(gameRoot).filePath(QStringLiteral("saves")));
+    const QDateTime since = QDateTime::fromMSecsSinceEpoch(sinceMs);
+    for (const QFileInfo& world : saves.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QFileInfo file(QDir(world.filePath()).filePath(QStringLiteral("stats/%1.json").arg(dashedUuid)));
+        // A minute of slack: the game writes while it runs, and clocks of file systems are coarse.
+        if (!file.isFile() || file.lastModified() < since.addSecs(-60) || file.size() > kStatsFileAtMost)
+            continue;
+        QFile opened(file.filePath());
+        if (!opened.open(QIODevice::ReadOnly))
+            continue;
+        const QJsonObject stats = QJsonDocument::fromJson(opened.readAll()).object().value(QStringLiteral("stats")).toObject();
+        if (stats.isEmpty())
+            continue;
+        const QDateTime made = world.birthTime();
+        out.append(QJsonObject{ { QStringLiteral("folder"), world.fileName() }, { QStringLiteral("stats"), stats }, { QStringLiteral("fresh"), made.isValid() && made >= since } });
+    }
+    return out;
+}
+
+PlayStats* PlayStats::get()
+{
+    static PlayStats* stats = new PlayStats(Service::get());
+    return stats;
+}
+
+PlayStats::PlayStats(Service* service) : QObject(service), m_service(service)
+{
+    // What waited for a connection goes once the account is signed in again.
+    connect(m_service, &Service::meChanged, this, &PlayStats::send);
+}
+
+bool PlayStats::wanted() const
+{
+    return m_service->signedIn() && m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
+}
+
+void PlayStats::started(const QString& instanceId, const Game& game, const QString& gameRoot)
+{
+    // Noted even while statistics are off, so nothing has to be guessed if they are switched on
+    // mid-game; whether anything is kept is decided when the game stops.
+    m_running.insert(instanceId, Running{ game, gameRoot, QDateTime::currentMSecsSinceEpoch() });
+}
+
+void PlayStats::stopped(const QString& instanceId, bool crashed)
+{
+    const auto found = m_running.constFind(instanceId);
+    if (found == m_running.constEnd())
+        return;
+    const Running run = found.value();
+    m_running.erase(found);
+    if (!wanted())
+        return;
+
+    const QString account = m_service->id();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Under five seconds is a start that did not happen, not a session.
+    if (now - run.start >= 5000) {
+        const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
+        QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
+        waiting.append(playRecord(QUuid::createUuid().toString(QUuid::WithoutBraces), run.start, now, offset, run.game, crashed));
+        while (waiting.size() > kWaitingAtMost)
+            waiting.removeFirst();
+        m_service->box().setNote(account, waitingNote(), waiting);
+    }
+    send();
+
+    // What the game itself counted in the worlds that were played, as it stands now.
+    const int year = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
+    const QJsonArray worlds = worldsPlayed(run.root, dashed(account), run.start);
+    for (const auto& value : worlds) {
+        const QJsonObject world = value.toObject();
+        const QJsonObject body{ { QStringLiteral("year"), year },
+                                { QStringLiteral("pack"), run.game.name.left(80) },
+                                { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() },
+                                { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
+        m_service->call(this, "PUT", QStringLiteral("/stats/worlds/") + worldKey(account, instanceId, world.value(QStringLiteral("folder")).toString()), body,
+                        [](const Reply&) {});
+    }
+}
+
+void PlayStats::send()
+{
+    if (m_sending || !wanted())
+        return;
+    const QString account = m_service->id();
+    const QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
+    if (waiting.isEmpty())
+        return;
+    m_sending = true;
+    m_service->call(this, "POST", QStringLiteral("/stats/plays"), { { QStringLiteral("plays"), waiting } }, [this, account, waiting](const Reply& reply) {
+        m_sending = false;
+        // Taken, or refused for good (statistics were switched off elsewhere): either way they stop waiting.
+        // Not reached at all: they stay, and go with the next session or the next sign-in.
+        if (!reply.ok && (reply.status == 0 || reply.status >= 500 || reply.status == 401 || reply.status == 429))
+            return;
+        QJsonArray left = m_service->box().note(account, waitingNote()).toArray();
+        for (const auto& sent : waiting) {
+            const QString id = sent.toObject().value(QStringLiteral("id")).toString();
+            for (qsizetype i = 0; i < left.size(); ++i) {
+                if (left.at(i).toObject().value(QStringLiteral("id")).toString() == id) {
+                    left.removeAt(i);
+                    break;
+                }
+            }
+        }
+        m_service->box().setNote(account, waitingNote(), left);
+    });
+}
+
+}  // namespace PortalAccount
