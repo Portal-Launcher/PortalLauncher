@@ -27,10 +27,14 @@ qint64 exactMilliseconds(const QString& time)
     const auto match = shape.match(time.trimmed());
     if (!match.hasMatch())
         return 0;
-    QDateTime whole = QDateTime::fromString(match.captured(1), QStringLiteral("yyyy-MM-ddTHH:mm:ss"));
-    if (!whole.isValid())
+    // Read as UTC from the start. Read as this PC's time first, an hour that the clocks skip here in
+    // spring does not exist, though it does in UTC.
+    const QString stamp = match.captured(1);
+    const QDate day = QDate::fromString(stamp.left(10), QStringLiteral("yyyy-MM-dd"));
+    const QTime timeOfDay = QTime::fromString(stamp.mid(11), QStringLiteral("HH:mm:ss"));
+    if (!day.isValid() || !timeOfDay.isValid())
         return 0;
-    whole.setTimeZone(QTimeZone::UTC);
+    const QDateTime whole(day, timeOfDay, QTimeZone::UTC);
     const QString fraction = match.captured(2).leftJustified(3, QLatin1Char('0')).left(3);
     return whole.toMSecsSinceEpoch() + fraction.toLongLong();
 }
