@@ -112,7 +112,6 @@ Item {
         y: 56
         width: parent.width - x - 14
         spacing: 12
-        clip: true
         Accessible.role: Accessible.StaticText
         Accessible.name: [played.text,
                           ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
@@ -153,6 +152,8 @@ Item {
                 required property var modelData
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
+                // A figure that does not fit whole is left out, not cut.
+                opacity: x + width <= figures.width ? 1 : 0
                 Icon {
                     name: modelData.icon
                     size: 12
