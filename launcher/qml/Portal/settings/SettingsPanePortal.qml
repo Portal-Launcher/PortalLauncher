@@ -128,6 +128,21 @@ SettingsSection {
     }
 
     SettingsGroup {
+        title: qsTr("On your other PCs")
+
+        SettingsToggleRow {
+            label: qsTr("Keep my launcher settings with my account")
+            answers: qsTr("sync settings between computers; new pc; restore my settings; cloud settings")
+            description: qsTr("The settings that are about you travel with the account: language, theme and accent, how the library looks, what friends and Discord see. Sign in on another PC and they are there. Folders, memory, Java and window size stay with each PC. When two PCs change different settings, both changes are kept.")
+            keywords: "sync cloud settings another pc computer new restore backup account follow"
+            switchName: "portalKeepSettings"
+            dim: !pane.on
+            checked: Together.keepSettings
+            onFlipped: on => Together.keepSettings = on
+        }
+    }
+
+    SettingsGroup {
         title: qsTr("Friends")
 
         SettingsChoiceRow {

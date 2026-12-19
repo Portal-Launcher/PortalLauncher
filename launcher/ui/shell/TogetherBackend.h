@@ -33,6 +33,8 @@ class Together : public QObject {
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
     // { requests: "everyone"|"nobody", presence, stats }, as the service keeps it.
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY accountChanged)
+    // Launcher settings that are about you, not this PC, are kept with the account.
+    Q_PROPERTY(bool keepSettings READ keepSettings WRITE setKeepSettings NOTIFY accountChanged)
     // { name, imported } of the Modrinth account that is kept with this one, or empty.
     Q_PROPERTY(QVariantMap modrinth READ modrinth NOTIFY accountChanged)
     // Modrinth friends who have not brought theirs over yet: { provider, remote, name }
@@ -61,6 +63,8 @@ class Together : public QObject {
     bool available() const;
     bool enabled() const;
     void setEnabled(bool enabled);
+    bool keepSettings() const;
+    void setKeepSettings(bool keep);
     QString state() const;
     bool signedIn() const;
     QString problem() const;
@@ -139,6 +143,8 @@ class Together : public QObject {
     void notice(const QString& title, const QString& detail);
     void startGame(const QString& instanceId, const QString& address);
     void restoreModrinth();
+    void keepWithAccount();
+    Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
 
     QPointer<Window> m_window;

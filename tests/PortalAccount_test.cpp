@@ -9,6 +9,7 @@
 #include <QTest>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
 #include "portalaccount/PeerLink.h"
 #include "portalaccount/People.h"
@@ -293,6 +294,45 @@ class PortalAccountTest : public QObject {
     }
 
     // ---- the link between two launchers
+
+    // Two PCs that changed different settings both keep theirs; the same setting goes to the later change.
+    void keepsWhatEachPcChanged()
+    {
+        using PortalAccount::Kept;
+        Kept here;
+        here.values = QJsonObject{ { "theme", "dark" }, { "language", "de" }, { "cardSize", "large" } };
+        here.at = QJsonObject{ { "theme", 500.0 }, { "language", 100.0 }, { "cardSize", 0.0 } };
+        Kept there;
+        there.values = QJsonObject{ { "theme", "light" }, { "language", "fr" }, { "cardSize", "small" }, { "accent", "#ff0000" } };
+        there.at = QJsonObject{ { "theme", 300.0 }, { "language", 400.0 }, { "cardSize", 0.0 }, { "accent", 50.0 } };
+
+        const auto merged = PortalAccount::mergeKept(here, there);
+        QCOMPARE(merged.result.values.value("theme").toString(), QString("dark"));
+        QCOMPARE(merged.result.values.value("language").toString(), QString("fr"));
+        // Changed at the same time, or never on either: what the account has stays.
+        QCOMPARE(merged.result.values.value("cardSize").toString(), QString("small"));
+        QCOMPARE(merged.result.values.value("accent").toString(), QString("#ff0000"));
+        QVERIFY(merged.sendThere);
+        QStringList take = merged.takeHere;
+        take.sort();
+        QCOMPARE(take, QStringList({ "accent", "cardSize", "language" }));
+        QCOMPARE(merged.result.at.value("theme").toDouble(), 500.0);
+
+        // A PC that has never been looked at changes nothing in the account, and takes all of it.
+        Kept fresh;
+        fresh.values = QJsonObject{ { "theme", "dark" } };
+        fresh.at = QJsonObject{ { "theme", 0.0 } };
+        const auto first = PortalAccount::mergeKept(fresh, there);
+        QVERIFY(!first.sendThere);
+        QCOMPARE(first.result, there);
+        // And an account with nothing yet gets what this PC has.
+        const auto empty = PortalAccount::mergeKept(here, Kept{});
+        QVERIFY(empty.sendThere);
+        QCOMPARE(empty.result, here);
+        QVERIFY(empty.takeHere.isEmpty());
+        // It reads back what it writes.
+        QCOMPARE(Kept::read(here.json()), here);
+    }
 
     void readsMeetingPoints()
     {

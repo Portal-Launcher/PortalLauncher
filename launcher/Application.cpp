@@ -888,6 +888,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // The Portal account: the chosen Minecraft account, on Portal's own service.
         m_settings->registerSetting("PortalAccountEnabled", true);
+        // Launcher settings that are about you rather than about this PC follow the account.
+        m_settings->registerSetting("PortalKeepSettings", true);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
         m_settings->registerSetting("WorldHosting", "ask");
 

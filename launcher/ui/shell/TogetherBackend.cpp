@@ -7,6 +7,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMetaMethod>
+#include <QMetaProperty>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSystemTrayIcon>
@@ -24,6 +26,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "portalaccount/AccountSync.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/PlayerLog.h"
@@ -103,6 +106,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             emit peopleChanged();
     });
     connect(service, &Service::welcomed, this, &Together::welcomed);
+    keepWithAccount();
     connect(service, &Service::heard, this, [this](const QJsonObject& message) {
         if (!mine())
             return;
@@ -237,6 +241,93 @@ QString Together::uuid() const
 bool Together::online() const
 {
     return available() && Service::get()->online();
+}
+
+// ---------------------------------------------------------------------------
+// What follows the account to another PC
+
+namespace {
+
+// About the person, not the PC: no folders, no memory, no Java, no window size, no scale.
+const char* const kKept[] = { "language",    "updateChannel",   "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts", "theme",
+                              "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
+                              "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks" };
+
+QPointer<PortalAccount::AccountSync> g_sync;
+
+}  // namespace
+
+void Together::keepWithAccount()
+{
+    // One for the launcher, fed by the first window's settings: they are the same store in every window.
+    if (g_sync || !m_window || !m_window->settings())
+        return;
+    QObject* settings = m_window->settings();
+    g_sync = new PortalAccount::AccountSync(Service::get(), Service::get());
+    g_sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
+
+    PortalAccount::AccountSync::Source source;
+    source.key = str("settings");
+    const QPointer<QObject> held(settings);
+    source.read = [held] {
+        QJsonObject out;
+        if (!held)
+            return out;
+        for (const char* name : kKept) {
+            const QVariant value = held->property(name);
+            if (!value.isValid())
+                continue;
+            // A colour travels as its name.
+            out.insert(QString::fromLatin1(name), value.userType() == QMetaType::QColor ? QJsonValue(value.toString()) : QJsonValue::fromVariant(value));
+        }
+        return out;
+    };
+    source.apply = [held](const QJsonObject& changed) {
+        if (!held)
+            return;
+        for (auto it = changed.begin(); it != changed.end(); ++it) {
+            const QByteArray name = it.key().toLatin1();
+            // Only what this build keeps: a newer one may keep more.
+            if (std::none_of(std::begin(kKept), std::end(kKept), [&](const char* known) { return name == known; }))
+                continue;
+            held->setProperty(name.constData(), it.value().toVariant());
+        }
+    };
+    g_sync->add(source);
+
+    const QMetaObject* meta = settings->metaObject();
+    const QMetaMethod touched = metaObject()->method(metaObject()->indexOfMethod("settingTouched()"));
+    for (const char* name : kKept) {
+        const int index = meta->indexOfProperty(name);
+        if (index < 0 || !meta->property(index).hasNotifySignal())
+            continue;
+        connect(settings, meta->property(index).notifySignal(), this, touched, Qt::UniqueConnection);
+    }
+    connect(g_sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
+        if (key == QLatin1String("settings") && fields > 0)
+            toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
+    });
+}
+
+void Together::settingTouched()
+{
+    if (g_sync)
+        g_sync->touched(str("settings"));
+}
+
+bool Together::keepSettings() const
+{
+    return available() && APPLICATION->settings()->get("PortalKeepSettings").toBool();
+}
+
+void Together::setKeepSettings(bool keep)
+{
+    if (!available() || keep == keepSettings())
+        return;
+    APPLICATION->settings()->set("PortalKeepSettings", keep);
+    if (g_sync)
+        g_sync->setEnabled(keep);
+    emit accountChanged();
 }
 
 QVariantMap Together::prefs() const
