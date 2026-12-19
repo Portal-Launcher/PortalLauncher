@@ -107,7 +107,7 @@ Item {
     TogetherPanel {
         id: together
         objectName: "togetherNotices"
-        visible: Together.signedIn && any && !ShareFlow.friendsVisible
+        visible: Together.signedIn && together.any && !ShareFlow.friendsVisible
         anchors.right: parent.right
         anchors.rightMargin: 20
         y: notices.y + notices.height + (notices.height > 0 ? 8 : 0)

@@ -10,7 +10,8 @@ SettingsSection {
     title: qsTr("Portal account")
     intro: qsTr("Friends by Minecraft name, playing in each other's worlds, and what follows you to another PC. You are signed in with the Minecraft account you play on; there is no second account and no password.")
 
-    readonly property string state: Together.state
+    // Not called state: every item already has one of those.
+    readonly property string step: Together.state
     readonly property bool on: Together.signedIn
     readonly property var modrinth: Together.modrinth
     readonly property bool modrinthLinked: String(modrinth.name || "").length > 0
@@ -19,7 +20,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Signed in as")
             display: false
-            value: pane.on ? Together.name : pane.state === "connecting" ? qsTr("Signing in") : qsTr("Nobody")
+            value: pane.on ? Together.name : pane.step === "connecting" ? qsTr("Signing in") : qsTr("Nobody")
         }
         SettingsFact {
             label: qsTr("Friends see")
@@ -83,15 +84,15 @@ SettingsSection {
 
             notes: SettingsNote {
                 visible: text.length > 0
-                busy: pane.state === "connecting"
-                tone: pane.state === "failed" ? "warning" : pane.state === "signedIn" ? "good" : "plain"
+                busy: pane.step === "connecting"
+                tone: pane.step === "failed" ? "warning" : pane.step === "signedIn" ? "good" : "plain"
                 text: !Together.available ? qsTr("This build of Portal has no account service built in.")
-                    : pane.state === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
-                    : pane.state === "connecting" ? qsTr("Signing in.")
-                    : pane.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
-                    : pane.state === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
+                    : pane.step === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
+                    : pane.step === "connecting" ? qsTr("Signing in.")
+                    : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
+                    : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
                     : ""
-                actionText: pane.state === "failed" ? qsTr("Try again") : ""
+                actionText: pane.step === "failed" ? qsTr("Try again") : ""
                 onTriggered: Together.retry()
             }
         }
