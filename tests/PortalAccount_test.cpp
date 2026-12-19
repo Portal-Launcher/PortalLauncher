@@ -314,6 +314,10 @@ QByteArray levelDat(int gameType, bool hardcore)
     nbt.append(char(1));
     name("hardcore");
     nbt.append(static_cast<char>(hardcore ? 1 : 0));
+    nbt.append(char(4));
+    name("LastPlayed");
+    for (int shift = 56; shift >= 0; shift -= 8)
+        nbt.append(static_cast<char>((1709312651000LL >> shift) & 0xff));
     nbt.append(char(8));
     name("LevelName");
     name("Secret Base");
@@ -858,7 +862,7 @@ class PortalAccountTest : public QObject {
         QCOMPARE(count("minecraft:dropped", "minecraft:dirt"), 4);
         // Junk fished and the old achievements have nothing to be in now.
         QCOMPARE(modern.value("minecraft:custom").toObject().size(), 4);
-        QCOMPARE(modern.size(), 7);
+        QCOMPARE(modern.size(), 8);
     }
 
     // The advancements that are done, at the time of their last criterion, recipes left out; and a world whose files
