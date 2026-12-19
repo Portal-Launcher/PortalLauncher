@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Portal account")
-    intro: qsTr("Friends by Minecraft name, playing in each other's worlds, and what follows you to another PC. You are signed in with the Minecraft account you play on; there is no second account and no password.")
+    intro: qsTr("Friends by Minecraft name, playing in each other's worlds, and what follows you to another PC. It uses the Minecraft account you play on; there is no second account and no password.")
 
     // Not called state: every item already has one of those.
     readonly property string step: Together.state
@@ -28,9 +28,9 @@ SettingsSection {
             value: !pane.on ? qsTr("Nothing") : Together.prefs.presence === "nobody" ? qsTr("Nothing") : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
         }
         SettingsFact {
-            label: qsTr("Your world")
+            label: qsTr("Who can join your world")
             display: false
-            value: !pane.on || Together.audience === "off" ? qsTr("Closed") : Together.audience === "friends" ? qsTr("Open to friends") : qsTr("Friends can ask")
+            value: !pane.on || Together.audience === "off" ? qsTr("Nobody") : Together.audience === "friends" ? qsTr("Friends") : qsTr("Ask me")
         }
     }
 
@@ -198,9 +198,10 @@ SettingsSection {
                         readonly property int leftOut: modelData.left ? modelData.left.length : 0
 
                         width: parent.width
-                        height: 52
+                        height: Math.max(52, keptWords.height + 16)
 
                         Column {
+                            id: keptWords
                             width: parent.width - keptActions.width - 12
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
@@ -211,9 +212,12 @@ SettingsSection {
                                 role: "strong"
                             }
                             Label {
+                                id: keptFacts
                                 width: parent.width
                                 role: "small"
                                 color: Theme.textMuted
+                                maximumLineCount: 2
+                                wrapMode: Text.WordWrap
                                 text: {
                                     const parts = [qsTr("Minecraft %1").arg(kept.modelData.minecraft)]
                                     if (kept.modelData.loaderName)
@@ -261,7 +265,8 @@ SettingsSection {
                                 size: "sm"
                                 variant: "ghost"
                                 text: qsTr("Remove")
-                                tip: qsTr("Takes it off your account. Instances already on a PC stay.")
+                                tip: kept.here ? qsTr("Takes it off your account. The instance on this PC stays, and you can save it again.")
+                                               : qsTr("Takes it off your account. It can only be saved again from the PC it came from.")
                                 Accessible.name: qsTr("Remove %1 from your account").arg(kept.modelData.name)
                                 onClicked: Together.forgetPack(kept.modelData.key)
                             }

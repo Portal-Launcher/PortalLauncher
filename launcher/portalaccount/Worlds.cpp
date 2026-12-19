@@ -423,6 +423,9 @@ void Worlds::startVisit(const QString& hostId, const QString& instanceId)
 
 void Worlds::join(const QString& hostId, const QString& instanceId)
 {
+    // A second click on the way in, or once in, must not drop the line and start over.
+    if (onTheWayTo(hostId))
+        return;
     startVisit(hostId, instanceId);
     setStep(Visit::Step::Asking);
     Service::get()->ask(this, message("join", { { QStringLiteral("host"), hostId } }), [this, hostId](const Reply& reply) {
@@ -473,7 +476,8 @@ void Worlds::enter(const QString& pass)
             m_visit.address = QStringLiteral("127.0.0.1:%1").arg(port);
             BaseInstance* instance = APPLICATION->instances()->getInstanceById(m_visit.instanceId);
             m_visit.byHand = instance && instance->isRunning();
-            setStep(m_visit.byHand ? Visit::Step::There : Visit::Step::Starting);
+            // "There" only once the game talks through the link, also when the person pastes the address in themselves.
+            setStep(Visit::Step::Starting);
             if (!m_visit.byHand)
                 emit startGame(m_visit.instanceId, m_visit.address);
         });

@@ -974,7 +974,7 @@ QVariantList Together::choices(const QVariantMap& game) const
 void Together::join(const QString& userId)
 {
     const PortalAccount::Person* person = available() ? Service::get()->people().find(userId) : nullptr;
-    if (!person || person->join == PortalAccount::Person::Join::No)
+    if (!person || person->join == PortalAccount::Person::Join::No || Worlds::get()->onTheWayTo(userId))
         return;
     const PortalAccount::Match match = PortalAccount::matchInstance(person->game, Worlds::instances());
     if (match.sure)
@@ -987,6 +987,25 @@ void Together::joinWith(const QString& userId, const QString& instanceId)
 {
     if (available())
         Worlds::get()->join(userId, instanceId);
+}
+
+void Together::joinAgain()
+{
+    if (!available())
+        return;
+    const QString host = Worlds::get()->visit().host;
+    const QString name = Worlds::get()->visit().name;
+    const QString instanceId = Worlds::get()->visit().instanceId;
+    const PortalAccount::Person* person = Service::get()->people().find(host);
+    if (!person || person->join == PortalAccount::Person::Join::No) {
+        Worlds::get()->leave();
+        toast(str("info"), tr("%1's world cannot be joined right now").arg(name), tr("They closed it or stopped playing. Join shows on their name when it is open again."));
+        return;
+    }
+    if (m_library->byId(instanceId))
+        Worlds::get()->join(host, instanceId);
+    else
+        join(host);
 }
 
 void Together::acceptInvite(const QString& inviteId, const QString& instanceId)

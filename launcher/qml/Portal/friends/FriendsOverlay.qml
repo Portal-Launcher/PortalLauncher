@@ -113,11 +113,35 @@ Item {
         y: notices.y + notices.height + (notices.height > 0 ? 8 : 0)
         width: 372
         showWorld: false
+        floating: true
     }
 
     ChooseInstanceDialog {
         id: chooser
-        onCreateRequested: overlay.createRequested({})
+        onCreateRequested: preset => {
+            // Once the instance is there, the question of which one joins comes back by itself.
+            overlay.pendingJoin = preset
+            pendingFor.restart()
+            overlay.createRequested(preset)
+        }
+    }
+
+    property var pendingJoin: null
+    Timer {
+        id: pendingFor
+        interval: 15 * 60 * 1000
+        onTriggered: overlay.pendingJoin = null
+    }
+    Connections {
+        target: Library
+        enabled: overlay.pendingJoin !== null
+        function onChanged() {
+            const wait = overlay.pendingJoin
+            if (!wait || Together.choices(wait.game).length === 0)
+                return
+            overlay.pendingJoin = null
+            chooser.ask(wait.userId, wait.friendName, wait.game, wait.inviteId)
+        }
     }
 
     Connections {

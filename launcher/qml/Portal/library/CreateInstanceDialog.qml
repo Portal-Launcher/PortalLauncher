@@ -33,9 +33,15 @@ Dialog {
 
     // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance,
     // or { from: "file", file } to start from a pack file, an address or a CurseForge share code
-    // (what was dropped, pasted or picked; empty to choose one here).
+    // (what was dropped, pasted or picked; empty to choose one here),
+    // or { from: "game", minecraft, loader } to start from nothing with that version and loader chosen.
     function start(preset) {
         open()
+        if (preset && preset.from === "game") {
+            wanted = { minecraft: preset.minecraft || "", loader: String(preset.loader || "") }
+            applyWanted()
+            return
+        }
         if (preset && preset.from === "instance") {
             const inst = Library.byId(preset.sourceId)
             if (inst) {
@@ -52,6 +58,28 @@ Dialog {
                 Qt.callLater(linkField.forceActiveFocus)
         }
     }
+
+    // The version and loader asked for from outside; they are put in once the lists that hold them have loaded.
+    property var wanted: null
+    function applyWanted() {
+        if (!wanted || !haveVersions)
+            return
+        let at = shownVersions.findIndex(v => v.id === wanted.minecraft)
+        if (at < 0 && Catalog.versions.some(v => v.id === wanted.minecraft)) {
+            snapshots.checked = true
+            at = shownVersions.findIndex(v => v.id === wanted.minecraft)
+        }
+        if (at >= 0)
+            versionSelect.currentIndex = at
+        if (Catalog.loading)
+            return
+        const name = wanted.loader.toLowerCase()
+        const fit = loaderChoices.find(l => l.loader.toLowerCase() === name && l.available)
+        if (fit)
+            loader = fit.loader
+        wanted = null
+    }
+    onShownVersionsChanged: applyWanted()
 
     // What the file source holds, read the way the rest of the window reads it.
     readonly property var fileRead: from === "file" && file.length > 0 ? WayIn.read(file) : ({})
@@ -127,6 +155,7 @@ Dialog {
         nameEdited = false
         waiting = false
         error = ""
+        wanted = null
         loader = "Vanilla"
         versionSelect.currentIndex = 0
         nameField.text = ""
@@ -145,6 +174,7 @@ Dialog {
 
     // A loader that does not exist for the chosen version falls back to Vanilla.
     onLoaderChoicesChanged: {
+        applyWanted()
         if (!chosenLoader.available)
             loader = "Vanilla"
     }

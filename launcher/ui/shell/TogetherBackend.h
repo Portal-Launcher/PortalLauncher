@@ -127,6 +127,8 @@ class Together : public QObject {
     // Goes to a friend's world. When it is not clear which instance to use, chooseInstance comes instead.
     Q_INVOKABLE void join(const QString& userId);
     Q_INVOKABLE void joinWith(const QString& userId, const QString& instanceId);
+    // After a way in failed: the same friend with the same instance, or a word on why not.
+    Q_INVOKABLE void joinAgain();
     Q_INVOKABLE void acceptInvite(const QString& inviteId, const QString& instanceId = QString());
     Q_INVOKABLE void declineInvite(const QString& inviteId);
     // The instances that run the version of that game: { instanceId, name, icon, loader, fit, sure }, best first.

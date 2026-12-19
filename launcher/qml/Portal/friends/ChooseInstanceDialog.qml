@@ -14,7 +14,8 @@ Dialog {
     property string inviteId: ""
     property var options: []
 
-    signal createRequested()
+    // The New instance window, with the friend's game version and loader already chosen.
+    signal createRequested(var preset)
 
     readonly property string wanted: {
         const parts = []
@@ -54,7 +55,7 @@ Dialog {
     objectName: "chooseInstanceDialog"
     title: options.length > 0 ? qsTr("Which instance joins %1?").arg(friendName) : qsTr("Nothing here can join %1 yet").arg(friendName)
     subtitle: options.length > 0
-        ? qsTr("%1 is playing %2. The game has to be the same on both sides, mods included.").arg(friendName).arg(game.name && game.name.length > 0 ? qsTr("%1 (%2)").arg(game.name).arg(wanted) : wanted)
+        ? qsTr("%1 is playing %2. The game has to be the same on both sides, mods included.").arg(friendName).arg(game.name && game.name.length > 0 ? (wanted.length > 0 ? qsTr("%1 (%2)").arg(game.name).arg(wanted) : game.name) : wanted.length > 0 ? wanted : qsTr("Minecraft"))
         : hasPack ? qsTr("%1 is playing %2 on %3. Get the same pack and Join works from then on.").arg(friendName).arg(game.name || qsTr("a pack")).arg(wanted)
                   : qsTr("%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.").arg(friendName).arg(wanted)
 
@@ -71,12 +72,17 @@ Dialog {
                 required property int index
 
                 width: parent.width
-                height: 56
+                height: Math.max(56, optionWords.height + 20)
                 radius: Theme.radius
                 color: hover.hovered ? Theme.raised : "transparent"
 
                 HoverHandler {
                     id: hover
+                    cursorShape: Qt.PointingHandCursor
+                }
+                // The whole row chooses, not only its button.
+                TapHandler {
+                    onTapped: dialog.choose(option.modelData.instanceId)
                 }
 
                 Rectangle {
@@ -97,6 +103,7 @@ Dialog {
                     }
                 }
                 Column {
+                    id: optionWords
                     x: 58
                     width: parent.width - 58 - pick.width - 22
                     anchors.verticalCenter: parent.verticalCenter
@@ -111,6 +118,8 @@ Dialog {
                         width: parent.width
                         text: dialog.fitWords(option.modelData)
                         role: "small"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                         color: option.modelData.fit === "version" ? Theme.warning : Theme.textMuted
                     }
                 }
@@ -123,7 +132,8 @@ Dialog {
                     size: "sm"
                     variant: option.index === 0 && option.modelData.fit !== "version" ? "primary" : "secondary"
                     iconName: "play"
-                    text: qsTr("Join with this")
+                    text: qsTr("Join")
+                    focus: option.index === 0
                     Accessible.name: qsTr("Join with %1").arg(option.modelData.name)
                     onClicked: dialog.choose(option.modelData.instanceId)
                 }
@@ -155,7 +165,8 @@ Dialog {
             text: qsTr("Make an instance")
             onClicked: {
                 dialog.close()
-                dialog.createRequested()
+                dialog.createRequested({ from: "game", minecraft: dialog.game.minecraft || "", loader: dialog.game.loaderName || dialog.game.loader || "",
+                                         userId: dialog.userId, friendName: dialog.friendName, game: dialog.game, inviteId: dialog.inviteId })
             }
         }
     ]
