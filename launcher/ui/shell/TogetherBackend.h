@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -109,6 +110,10 @@ class Together : public QObject {
     Q_INVOKABLE void deleteAccount(const QString& typed);
     // Opens portallauncher.com signed in as this account.
     Q_INVOKABLE void openWebsite();
+    // The website shows a code when it was opened by itself, on this PC or another device; typing it in
+    // here signs that browser in. True when the text has the shape of a code.
+    Q_INVOKABLE bool looksLikeWebCode(const QString& typed) const;
+    Q_INVOKABLE void approveWebCode(const QString& typed);
     // Notes what an instance is made of with the account: game version, loader, and each mod, resource
     // pack and shader by where it downloads from. No files are stored.
     Q_INVOKABLE void savePack(const QString& instanceId);
@@ -161,6 +166,7 @@ class Together : public QObject {
     // A pack invite was accepted; `link` is the share link to open.
     void packInviteAccepted(const QString& link);
     void accountDeleted();
+    void webCodeAnswered(bool ok);
     // Asked for once, before the first join or the first friend let in.
     void tellDirect();
     void packsChanged();
@@ -178,8 +184,12 @@ class Together : public QObject {
     std::function<void()> m_afterTold;
     void keepWithAccount();
     void packNoted(const QString& instanceId, const QString& zip);
+    void packRead(const QString& instanceId, const QByteArray& index, QStringList left);
     void setPackBusy(const QString& what);
     QString m_packBusy;
+    // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.
+    QHash<QString, QString> m_forgetting;
+    void finishForget(const QString& key);
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
 

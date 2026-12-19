@@ -70,6 +70,41 @@ SettingsSection {
         ]
     }
 
+    // A code from the website signs a browser in to this account. Whoever holds that browser is in, so the
+    // launcher asks once more and says what it means before it does it.
+    Dialog {
+        id: webCodeDialog
+
+        property string code: ""
+
+        title: qsTr("Sign in the browser showing %1?").arg(code)
+        subtitle: qsTr("That browser can then see and download what Portal keeps about you, and delete your account. Only go on if the code is on portallauncher.com, on a screen in front of you. Nobody from Portal will ever ask you to type a code.")
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                onClicked: webCodeDialog.close()
+            },
+            Button {
+                objectName: "portalWebCodeConfirm"
+                variant: "primary"
+                iconName: "log-in"
+                text: qsTr("Sign that browser in")
+                onClicked: {
+                    Together.approveWebCode(webCodeDialog.code)
+                    webCodeDialog.close()
+                }
+            }
+        ]
+    }
+
+    Connections {
+        target: Together
+        function onWebCodeAnswered(ok) {
+            if (ok)
+                webCode.text = ""
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Account")
 
@@ -111,6 +146,41 @@ SettingsSection {
                 iconName: "external-link"
                 text: qsTr("Open")
                 onClicked: Together.openWebsite()
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Sign in on the website with a code")
+            description: qsTr("Opened portallauncher.com by itself, on this PC or on your phone? It shows a code. Type it here and that browser is signed in as you.")
+            keywords: "website code sign in phone browser device pair link"
+            dim: !pane.on
+
+            Row {
+                spacing: 8
+
+                TextField {
+                    id: webCode
+                    objectName: "portalWebCode"
+                    width: 132
+                    enabled: pane.on
+                    placeholderText: qsTr("ABCD-EFGH")
+                    maximumLength: 12
+                    Accessible.name: qsTr("Code from the website")
+                    onAccepted: webCodeGo.clicked()
+                }
+                Button {
+                    id: webCodeGo
+                    objectName: "portalWebCodeGo"
+                    enabled: pane.on && Together.looksLikeWebCode(webCode.text)
+                    text: qsTr("Sign in")
+                    onClicked: {
+                        if (!enabled)
+                            return
+                        const plain = webCode.text.toUpperCase().replace(/[^A-Z0-9]/g, "")
+                        webCodeDialog.code = plain.slice(0, 4) + "-" + plain.slice(4)
+                        webCodeDialog.open()
+                    }
+                }
             }
         }
 
