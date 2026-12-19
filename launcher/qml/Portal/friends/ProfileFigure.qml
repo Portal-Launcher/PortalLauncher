@@ -138,7 +138,7 @@ Item {
                 variant: "ghost"
                 iconName: "undo-2"
                 text: qsTr("Now")
-                tip: qsTr("Back to what they wear now (Esc)")
+                tip: qsTr("Back to what they wear now")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: figure.backToNow()
             }

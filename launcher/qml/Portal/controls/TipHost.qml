@@ -111,13 +111,6 @@ QtObject {
                 role: "small"
                 color: Theme.text
             }
-            Label {
-                visible: host.shortcut.length > 0
-                text: host.shortcut
-                role: "meta"
-                color: Theme.textDim
-                anchors.verticalCenter: parent.verticalCenter
-            }
         }
 
         background: Rectangle {

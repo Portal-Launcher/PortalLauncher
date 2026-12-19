@@ -182,7 +182,7 @@ FocusScope {
         }
     }
 
-    // An empty frame where the first one lands, with the key that takes it.
+    // An empty frame where the first one lands.
     EmptyList {
         objectName: "noScreenshots"
         visible: tab.shots.all.length === 0
@@ -192,8 +192,7 @@ FocusScope {
         height: tab.tileHeight
         radius: Theme.radius
         stacked: true
-        keyCap: "F2"
-        text: qsTr("Press it in game")
+        text: qsTr("Take a screenshot in game and it shows up here")
 
         Button {
             size: "sm"

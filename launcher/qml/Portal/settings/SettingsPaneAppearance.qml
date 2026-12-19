@@ -177,7 +177,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Start with the sidebar collapsed")
-            description: qsTr("The sidebar shows only icons until you open it. Ctrl+B toggles it at any time.")
+            description: qsTr("The sidebar shows only icons until you open it.")
             keywords: "sidebar navigation compact narrow"
             store: Settings
             settingKey: "sidebarCollapsed"

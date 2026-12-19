@@ -5,12 +5,10 @@ import Portal
 T.TextField {
     id: field
 
-    property string hint: ""
-
     implicitHeight: Theme.controlHeight
     implicitWidth: 260
     leftPadding: 34
-    rightPadding: clearButton.visible ? 30 : hintLabel.visible ? hintLabel.width + 16 : 12
+    rightPadding: clearButton.visible ? 30 : 12
     verticalAlignment: TextInput.AlignVCenter
     color: enabled ? Theme.text : Theme.textDisabled
     selectionColor: Theme.alpha(Theme.accent, 0.4)
@@ -52,17 +50,6 @@ T.TextField {
         width: field.width - field.leftPadding - field.rightPadding
         anchors.verticalCenter: parent.verticalCenter
         text: field.placeholderText
-        color: Theme.textDim
-    }
-
-    Label {
-        id: hintLabel
-        visible: field.hint.length > 0 && field.text.length === 0
-        anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        text: field.hint
-        role: "meta"
         color: Theme.textDim
     }
 

@@ -595,7 +595,6 @@ Item {
                     MenuItem {
                         text: qsTr("Create from scratch")
                         iconName: "box"
-                        shortcut: "Ctrl+N"
                         onTriggered: page.create("create")
                     }
                     MenuItem {
@@ -635,7 +634,6 @@ Item {
                 objectName: "librarySearch"
                 width: 250
                 placeholderText: qsTr("Filter instances")
-                hint: "Ctrl F"
                 // With nothing to move to the arrow stays here, so Esc still clears the text.
                 Keys.onDownPressed: event => {
                     if (lib.matchCount === 0) {
@@ -1296,7 +1294,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         visible: page.empty
-        scene: Qt.resolvedUrl("scene-empty.png")
+        art: true
         title: qsTr("Your library is empty")
         detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
 

@@ -132,8 +132,10 @@ SetupStep {
                 topRadius: Theme.radiusLg - 1
                 bottomRadius: 0
                 source: Setup.vanillaCover
-                pixelated: true
-                decodeSize: Qt.size(384, 216)
+                // Mojang's picture is a painting; only the stand-in is pixel art.
+                pixelated: !Setup.vanillaCover.toString().startsWith("image://discover/")
+                decodeSize: Qt.size(540, 540)
+                fade: true
                 zoom: vanilla.hovered ? Theme.artZoom : 1
                 scrim: 0.2
 
@@ -372,24 +374,26 @@ SetupStep {
             // words below, so nothing in it floats in empty space.
             readonly property real textHeight: ownText.height + 32
 
-            Cover {
+            // Dark in both looks, like the cover on the first card, with the
+            // portal on it. It turns while the card is hovered.
+            Rectangle {
                 x: 1
                 y: 1
                 width: parent.width - 2
                 height: parent.height - own.textHeight - 1
-                topRadius: Theme.radiusLg - 1
-                bottomRadius: 0
-                source: Setup.ownCover
-                pixelated: true
-                decodeSize: Qt.size(384, 216)
-                zoom: own.hovered ? Theme.artZoom : 1
-                scrim: own.hovered ? 0.3 : 0.5
-
-                Behavior on zoom {
-                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                topLeftRadius: Theme.radiusLg - 1
+                topRightRadius: Theme.radiusLg - 1
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Theme.obsidian }
+                    GradientStop { position: 1; color: Theme.mix(Theme.obsidian, Theme.accent, 0.12) }
                 }
-                Behavior on scrim {
-                    NumberAnimation { duration: Theme.normal }
+
+                PortalArt {
+                    anchors.fill: parent
+                    anchors.margins: Theme.radiusLg
+                    darkGround: true
+                    hovered: own.hovered
+                    fill: 0.82
                 }
             }
             Rectangle {

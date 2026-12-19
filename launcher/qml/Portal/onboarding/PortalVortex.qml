@@ -3,8 +3,8 @@ import Portal
 
 // The living portal: the logo's hexagon and vortex, drawn by shaders/vortex.frag.
 // Size the item to the area sparks may drift over and place the portal itself
-// with centerX and centerY. This is the one showpiece effect in the app; it is
-// used by first-run setup and nowhere else.
+// with centerX and centerY. This is the one showpiece effect in the app: first-run
+// setup runs it live, and PortalArt shows it as the app's artwork elsewhere.
 Item {
     id: portal
 

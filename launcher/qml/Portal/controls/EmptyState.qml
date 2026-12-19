@@ -3,9 +3,9 @@ import Portal
 
 // What a page shows when it has nothing to list. Says why, and what to do next.
 // There are two kinds, and they should not look alike. A place nobody has used
-// yet gets a picture: a scene drawn for it, or else a small land with the
-// place's icon over it. A filter or a search that found nothing sets `quiet`
-// and gets words only, because nothing is wrong and nothing needs selling.
+// yet gets a picture: the portal, or else a small land with the place's icon
+// over it. A filter or a search that found nothing sets `quiet` and gets words
+// only, because nothing is wrong and nothing needs selling.
 Item {
     id: empty
 
@@ -13,12 +13,9 @@ Item {
     property string title
     property string detail
     property bool quiet: false
-    // Optional scene shown instead of the icon tile: one of the small cut-out lands
-    // (four wide to three tall, no ground behind it), which sits on the page itself
-    // in either look. Drawn twice the size it is shown at, so it stays sharp on a
-    // dense screen.
-    property url scene
-    property int sceneWidth: 300
+    // Show the portal instead of the icon tile. It sits on the page itself in
+    // either look, with room around it for its glow to fade out.
+    property bool art: false
     default property alias actions: actionRow.data
 
     implicitHeight: column.implicitHeight
@@ -30,21 +27,19 @@ Item {
         width: Math.min(parent.width - 48, 420)
         spacing: 0
 
-        Image {
-            visible: empty.scene.toString().length > 0
+        Loader {
+            active: empty.art
+            visible: active
             anchors.horizontalCenter: parent.horizontalCenter
-            width: visible ? Math.min(column.width, empty.sceneWidth) : 0
-            height: Math.round(width * 0.75)
-            source: empty.scene
-            sourceSize: Qt.size(640, 480)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            smooth: true
-            mipmap: true
+            width: active ? Math.min(column.width, 300) : 0
+            height: active ? 236 : 0
+            sourceComponent: PortalArt {
+                fill: 0.62
+            }
         }
         // The land: dark in both looks, like a cover, in the accent's own ink.
         Loader {
-            active: !empty.quiet && empty.scene.toString().length === 0
+            active: !empty.quiet && !empty.art
             visible: active
             anchors.horizontalCenter: parent.horizontalCenter
             width: active ? 208 : 0

@@ -428,7 +428,7 @@ Dialog {
             text: {
                 const p = review.plan
                 if (review.chosenKeys.length === 0)
-                    return qsTr("Nothing chosen. Space chooses the one in hand, Ctrl A all of them.")
+                    return qsTr("Nothing chosen yet. Pick the ones to update.")
                 const bits = [Format.count(review.chosenKeys.length, qsTr("1 chosen"), qsTr("%1 chosen")), review.sizeText(p.size)]
                 if (p.adds.length > 2)
                     bits.push(qsTr("brings in %1, %2 and %3 more").arg(p.adds[0].title).arg(p.adds[1].title).arg(p.adds.length - 2))

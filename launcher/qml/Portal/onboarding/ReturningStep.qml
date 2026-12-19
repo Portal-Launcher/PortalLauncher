@@ -46,8 +46,7 @@ SetupStep {
                 { icon: "check", text: qsTr("Everything you had is here: %1 and %2, untouched.")
                     .arg(Format.count(Setup.existing.instances, qsTr("1 instance"), qsTr("%1 instances")))
                     .arg(Format.count(Setup.existing.accounts, qsTr("1 account"), qsTr("%1 accounts"))) },
-                { icon: "layout-grid", text: qsTr("The library, instance pages and settings are rebuilt. The game starts the way it always did.") },
-                { icon: "search", text: qsTr("Ctrl K finds anything: an instance, a page, a setting.") }
+                { icon: "layout-grid", text: qsTr("The library, instance pages and settings are rebuilt. The game starts the way it always did.") }
             ]
 
             Row {

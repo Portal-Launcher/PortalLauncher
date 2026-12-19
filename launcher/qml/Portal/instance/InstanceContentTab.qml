@@ -960,7 +960,6 @@ FocusScope {
                 objectName: "contentSearch"
                 width: tab.width > 940 ? 240 : 190
                 placeholderText: tab.kindWords[view.kind].search
-                hint: "Ctrl F"
                 Keys.onDownPressed: {
                     list.forceActiveFocus()
                     tab.moveCursor(1, false)
@@ -1604,7 +1603,6 @@ FocusScope {
         MenuItem {
             text: rowMenu.target && rowMenu.target.enabled ? qsTr("Disable") : qsTr("Enable")
             iconName: rowMenu.target && rowMenu.target.enabled ? "toggle-left" : "toggle-right"
-            shortcut: "Space"
             onTriggered: tab.switchMany(tab.actionItems(), !rowMenu.target.enabled)
         }
         MenuItem {
@@ -1612,7 +1610,6 @@ FocusScope {
             enabled: !rowMenu.many
             text: rowMenu.target !== null && tab.openId === rowMenu.target.fileId ? qsTr("Hide details") : qsTr("Show details")
             iconName: "chevron-down"
-            shortcut: "Enter"
             onTriggered: tab.openId = tab.openId === rowMenu.target.fileId ? "" : rowMenu.target.fileId
         }
         MenuItem {
@@ -1622,7 +1619,6 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: starred ? qsTr("Remove from Favorites") : qsTr("Add to Favorites")
             iconName: starred ? "star-off" : "star"
-            shortcut: "Ctrl D"
             onTriggered: Favorites.toggleContent(rowMenu.target)
         }
         MenuItem {
@@ -1722,7 +1718,6 @@ FocusScope {
             objectName: "rowRemove"
             iconName: "trash-2"
             destructive: true
-            shortcut: "Del"
             onTriggered: tab.removeSelected()
         }
     }

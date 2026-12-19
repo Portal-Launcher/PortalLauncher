@@ -76,7 +76,6 @@ Item {
                 iconName: "trash-2"
                 destructive: true
                 enabled: !actions.anyBusy
-                shortcut: "Del"
                 onTriggered: actions.removeManyRequested(actions.many)
             }
         }
@@ -100,7 +99,6 @@ Item {
             MenuItem {
                 text: actions.busy ? qsTr("Stop") : qsTr("Play")
                 iconName: actions.busy ? "square" : "play"
-                shortcut: "Enter"
                 onTriggered: actions.busy ? Library.stop(actions.instance) : Library.launch(actions.instance)
             }
             MenuItem {
@@ -154,7 +152,6 @@ Item {
             MenuItem {
                 text: qsTr("Rename")
                 iconName: "pencil"
-                shortcut: "F2"
                 onTriggered: actions.personalizeRequested(actions.instance)
             }
             MenuSeparator {}
@@ -191,7 +188,6 @@ Item {
                 text: qsTr("Delete")
                 iconName: "trash-2"
                 destructive: true
-                shortcut: "Del"
                 onTriggered: actions.remove(actions.instance)
             }
         }

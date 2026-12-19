@@ -1122,7 +1122,7 @@ Item {
                     readonly property var ways: [
                         { key: "file", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
                         { key: "player", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
-                        { key: "paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "Ctrl V" },
+                        { key: "paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "" },
                         { key: "launchers", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
                     ]
 

@@ -293,7 +293,6 @@ Item {
             objectName: "friendViewProfile"
             text: qsTr("View profile")
             iconName: "user-round"
-            shortcut: "Enter"
             onTriggered: page.openProfile(rowMenu.friend.userId, false)
         }
         MenuItem {
@@ -364,7 +363,6 @@ Item {
             text: qsTr("Remove friend")
             iconName: "user-minus"
             destructive: true
-            shortcut: "Del"
             onTriggered: {
                 removeDialog.friend = rowMenu.friend
                 removeDialog.open()
@@ -970,7 +968,7 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: parent.width
-            scene: height >= 430 ? Qt.resolvedUrl("scene-nofriends.png") : ""
+            art: height >= 430
             iconName: "user-plus"
             title: qsTr("No friends yet")
             detail: page.portal ? qsTr("Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.")
@@ -1253,7 +1251,7 @@ Item {
         anchors.bottomMargin: 60
         width: parent.width
         iconName: "users"
-        scene: Qt.resolvedUrl("scene-signedout.png")
+        art: true
         title: !page.portal ? qsTr("Not signed in to Modrinth")
              : Together.state === "noAccount" ? qsTr("Add your Minecraft account")
              : Together.state === "connecting" ? qsTr("Signing in to Portal")

@@ -832,7 +832,7 @@ FocusScope {
                 objectName: "discoverError"
                 iconName: Discover.searchError === "rateLimited" ? "hourglass" : Discover.searchError === "server" ? "server-crash" : "wifi-off"
                 // Only a lost connection gets the picture; the other two say something about the service.
-                scene: Discover.searchError === "offline" || Discover.searchError === "" ? Qt.resolvedUrl("scene-offline.png") : ""
+                art: Discover.searchError === "offline" || Discover.searchError === ""
                 title: page.errorTitle
                 detail: page.errorDetail
 

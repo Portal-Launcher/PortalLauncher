@@ -8,12 +8,11 @@ T.TextField {
     id: field
 
     property bool busy: false
-    property string hint: "/"
 
     implicitHeight: 44
     implicitWidth: 420
     leftPadding: 44
-    rightPadding: clearButton.visible ? 40 : keycap.visible ? keycap.width + 22 : 14
+    rightPadding: clearButton.visible ? 40 : 14
     verticalAlignment: TextInput.AlignVCenter
     color: Theme.text
     selectionColor: Theme.alpha(Theme.accent, 0.4)
@@ -65,28 +64,6 @@ T.TextField {
         text: field.placeholderText
         font.pixelSize: 15
         color: Theme.textDim
-    }
-
-    Rectangle {
-        id: keycap
-        visible: field.hint.length > 0 && field.text.length === 0 && !field.activeFocus
-        anchors.right: parent.right
-        anchors.rightMargin: 11
-        anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(22, keyLabel.implicitWidth + 12)
-        height: 22
-        radius: 5
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.line
-
-        Label {
-            id: keyLabel
-            anchors.centerIn: parent
-            text: field.hint
-            role: "meta"
-            color: Theme.textDim
-        }
     }
 
     IconButton {

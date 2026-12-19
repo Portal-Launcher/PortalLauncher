@@ -370,7 +370,7 @@ Item {
         height: Math.min(390, parent.height)
         visible: host.empty
         iconName: "search-x"
-        scene: Qt.resolvedUrl("scene-noresults.png")
+        art: true
         title: host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
         detail: {
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)

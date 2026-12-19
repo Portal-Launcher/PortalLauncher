@@ -156,7 +156,7 @@ FocusScope {
             variant: "ghost"
             iconName: "arrow-left"
             text: qsTr("Friends")
-            tip: qsTr("Back to the list (Esc)")
+            tip: qsTr("Back to the list")
             onClicked: profile.closeRequested()
         }
 
