@@ -24,6 +24,9 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "ui/shell/UiDriver.h"
+#endif
 
 Q_LOGGING_CATEGORY(portalLog, "portal.account")
 
@@ -51,6 +54,22 @@ QString serviceAddress()
         return QString();
     }();
     return address;
+}
+
+// A scripted run's Minecraft account is made up and can prove nothing to a service. The local test service signs
+// a made-up player in and hands the result over (tools/dev/LAB.md): PORTAL_LAB_ACCOUNT is "<id> <name> <token>".
+// Lab builds only, scripted runs only, and only for a service on this PC.
+QStringList labAccount()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    if (Portal::UiDriver::requested()) {
+        const QString host = QUrl(serviceAddress()).host();
+        const QStringList parts = qEnvironmentVariable("PORTAL_LAB_ACCOUNT").split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (parts.size() == 3 && (host == QLatin1String("127.0.0.1") || host == QLatin1String("localhost")))
+            return parts;
+    }
+#endif
+    return {};
 }
 
 // Doubles each time up to `most`, with some chance in it, so a service that comes back is not met by everybody at once.
@@ -202,12 +221,13 @@ void Service::follow()
     }
     const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     const bool usable = account && account->accountType() == AccountType::MSA && account->hasProfile();
-    const QString id = usable ? account->profileId().remove(QLatin1Char('-')).toLower() : QString();
+    const QStringList lab = labAccount();
+    const QString id = !lab.isEmpty() ? lab.at(0) : usable ? account->profileId().remove(QLatin1Char('-')).toLower() : QString();
     if (id != m_id) {
         forget();
         m_id = id;
-        m_name = usable ? account->profileName() : QString();
-        m_token = id.isEmpty() ? QString() : m_box.token(id);
+        m_name = !lab.isEmpty() ? lab.at(1) : usable ? account->profileName() : QString();
+        m_token = id.isEmpty() ? QString() : !lab.isEmpty() ? lab.at(2) : m_box.token(id);
         setState(id.isEmpty() ? State::NoAccount : State::Connecting);
         emit peopleChanged(true);
     }
@@ -467,7 +487,8 @@ void Service::checkIn(const QJsonObject& signedProfile)
     const QString today = QDateTime::currentDateTimeUtc().date().toString(Qt::ISODate);
     if (m_box.note(m_id, QStringLiteral("checkedIn")).toString() == today)
         return;
-    if (!signedProfile.isEmpty()) {
+    // (a made-up player has no profile at Mojang to ask for)
+    if (!signedProfile.isEmpty() || !labAccount().isEmpty()) {
         sendCheckIn(signedProfile, today);
         return;
     }
