@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QRegularExpression>
 
 #include "GZip.h"
 #include "InstanceLog.h"
@@ -43,17 +44,38 @@ QString shortened(const QString& line)
     return line.left(kMaxLine) + QCoreApplication::translate("Portal::InstanceLog", " [%1 more characters]").arg(line.size() - kMaxLine);
 }
 
-Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, const LogScrub::Known& known)
+bool isFrame(const QString& line)
+{
+    static const QRegularExpression frame(QStringLiteral("^\\s+at |^\\s*\\.\\.\\. \\d+ more|^\\s*Caused by: |^\\s*Suppressed: "));
+    return frame.match(line).hasMatch();
+}
+
+bool isThrown(const QString& line)
+{
+    static const QRegularExpression thrown(QStringLiteral("^[\\w$.]+(?:Exception|Error)\\b|^Exception in thread "));
+    return thrown.match(line).hasMatch();
+}
+
+Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, const LogScrub::Known& known, bool afterFrame)
 {
     Chunk out;
     out.text = hidden(lines, known);
     out.levels.reserve(out.text.size());
+    out.heads.reserve(out.text.size());
     out.last = previous;
+    out.lastFrame = afterFrame;
     for (int i = 0; i < out.text.size(); i++) {
         QString& line = out.text[i];
         line = shortened(line);
-        out.last = std::max(InstanceLog::levelOf(line, out.last), i < floors.size() ? floors.at(i) : 0);
+        // A frame goes on with what is above it. So does the exception under its message, but one that
+        // comes after a trace is the next exception.
+        const bool frame = isFrame(line);
+        const bool goesOn = out.last >= 1 && (frame || (!out.lastFrame && isThrown(line)));
+        if (!goesOn)
+            out.last = std::max(InstanceLog::levelOf(line, out.last), i < floors.size() ? floors.at(i) : 0);
+        out.lastFrame = goesOn && frame;
         out.levels.append(out.last);
+        out.heads.append(!goesOn && out.last > 0);
     }
     return out;
 }

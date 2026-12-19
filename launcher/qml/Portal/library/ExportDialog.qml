@@ -33,6 +33,13 @@ Dialog {
     width: Math.min(560, parent.width - 48)
     dismissable: !busy
 
+    // It grows downward from where it opened, so the link that opens the list of files stays under
+    // the pointer. The top leaves room for that list, and holds once the dialog is in; it moves up
+    // only when the window runs out below.
+    property real openTop: -1
+    y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((parent.height - height - picker.room) / 2), parent.height - 24 - height))
+    onOpened: openTop = y
+
     onAboutToShow: {
         error = ""
         format = "zip"
@@ -45,6 +52,7 @@ Dialog {
         versionField.text = defaults.version || ""
         summaryField.text = defaults.summary || ""
         authorField.text = defaults.author || ""
+        openTop = -1
     }
     onFormatChanged: {
         LibraryJobs.forgetFiles()
@@ -266,12 +274,29 @@ Dialog {
             nextCheckState: () => backups.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["backups"], checkState === Qt.Checked)
         }
-        CheckBox {
-            id: playtime
+        Column {
             visible: !dialog.pack
-            text: qsTr("Play time")
-            enabled: !dialog.busy
-            checked: true
+            width: parent.width
+
+            CheckBox {
+                id: playtime
+                objectName: "exportPlaytime"
+                text: qsTr("Play time")
+                enabled: !dialog.busy
+                checked: true
+                Accessible.description: playtimeNote.text
+            }
+            Label {
+                id: playtimeNote
+                x: playtime.indicator.width + playtime.spacing
+                width: parent.width - x
+                text: qsTr("The hours Portal counted for this instance.")
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                Accessible.ignored: true
+            }
         }
         CheckBox {
             visible: dialog.pack

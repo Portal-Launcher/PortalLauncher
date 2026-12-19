@@ -20,8 +20,12 @@ constexpr qsizetype kMaxLine = 4000;
 struct Chunk {
     QStringList text;
     QList<int> levels;
-    // The level the next line continues from.
+    // True on the line where a warning or an error begins. The lines that go on with it (its stack
+    // trace, "Caused by", "... 12 more") are false: an exception and its trace are one error.
+    QList<bool> heads;
+    // The level the next line continues from, and whether the last line was a frame of a stack trace.
     int last = 0;
+    bool lastFrame = false;
     // Where the last block of errors begins, or -1. Only known for a log read from disk.
     int crash = -1;
     // Lines of the log in front of these that were not read; -1 when nobody counted them.
@@ -32,8 +36,16 @@ struct Chunk {
 QStringList hidden(const QStringList& lines, const LogScrub::Known& known);
 QString shortened(const QString& line);
 
+// A line inside a stack trace: "\tat ...", "Caused by: ...", "Suppressed: ...", "... 12 more".
+bool isFrame(const QString& line);
+// The exception itself on a line of its own ("java.lang.IllegalStateException: ...").
+bool isThrown(const QString& line);
+
 // `floors` holds the level the launcher gave each line itself (0 to 2), which the text can only raise.
-Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, const LogScrub::Known& known);
+// A line that goes on with the warning or error before it takes that one's level, whatever its floor:
+// the launcher marks every frame of a trace as an error, also under a warning. `previous` and
+// `afterFrame` are the `last` and `lastFrame` of the chunk before.
+Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, const LogScrub::Known& known, bool afterFrame = false);
 
 // The end of a log on disk, as it is or gzipped.
 Chunk readTail(const QString& path, const LogScrub::Known& known);

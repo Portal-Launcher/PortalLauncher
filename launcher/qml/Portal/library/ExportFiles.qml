@@ -12,6 +12,13 @@ Column {
     property bool started: false
     readonly property bool ready: files !== null && files.ready
 
+    // The box is as tall as its rows: two at the least, which is also the room the wait and the
+    // empty note take, and seven and a half at the most, so a longer list shows that it scrolls.
+    readonly property int rowHeight: 30
+    readonly property real boxHeight: Math.round(Math.min(Math.max(ready ? list.count : 0, 2), 7.5) * rowHeight) + 10
+    // What opening the list can add to the height of what holds it, at the most.
+    readonly property real room: Math.round(7.5 * rowHeight) + 10 + spacing
+
     // The files are wanted now: the dialog has the backend look at them and says what is ticked to begin with.
     signal wanted()
 
@@ -72,11 +79,17 @@ Column {
     Rectangle {
         visible: picker.open
         width: parent.width
-        height: 236
+        height: picker.boxHeight
         radius: Theme.radius
         color: Theme.raised
         border.width: 1
         border.color: Theme.line
+
+        // A folder that opens makes room below it in a moment rather than at once.
+        Behavior on height {
+            enabled: !Theme.reduceMotion && picker.ready
+            NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+        }
 
         Row {
             anchors.centerIn: parent
@@ -144,7 +157,7 @@ Column {
                 readonly property real indent: Math.min(depth, 8) * 18
 
                 width: list.width
-                height: 30
+                height: picker.rowHeight
 
                 Accessible.role: Accessible.TreeItem
                 Accessible.name: entry.locked ? qsTr("%1, %2, always included").arg(name).arg(size) : qsTr("%1, %2").arg(name).arg(size)
@@ -217,10 +230,21 @@ Column {
                 Label {
                     x: kind.x + 23
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(0, amount.x - x - 10)
+                    width: Math.max(0, (entry.locked ? alwaysNote.x : amount.x) - x - 10)
                     text: entry.name
                     elide: Text.ElideMiddle
                     color: entry.ticked === Qt.Unchecked ? Theme.textDim : Theme.text
+                }
+                // Said, not only shown as a tick that cannot be changed: the export needs these.
+                Label {
+                    id: alwaysNote
+                    visible: entry.locked
+                    anchors.right: amount.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("always included")
+                    role: "small"
+                    color: Theme.textMuted
                 }
                 Label {
                     id: amount

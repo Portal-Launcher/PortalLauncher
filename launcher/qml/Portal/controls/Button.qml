@@ -5,7 +5,9 @@ import Portal
 T.Button {
     id: control
 
-    // primary, secondary, ghost, danger
+    // primary, secondary, ghost, danger, dangerQuiet. dangerQuiet is a destructive action at
+    // rest: a secondary button with its words in the danger colour. The solid danger belongs
+    // to the last step, inside the confirmation.
     property string variant: "secondary"
     // sm, md, lg
     property string size: "md"
@@ -13,8 +15,48 @@ T.Button {
     property string trailingIconName: ""
     property bool busy: false
     property string tip: ""
+    // A press puts the tip away: what it opened (a menu, an editor) belongs where the tip
+    // would come back. It is back once the pointer has left the button and come back to it,
+    // unless a menu or popover that came up after the press is still open.
+    property bool tipSpent: false
+    property bool tipLeft: false
+    property var tipBefore: []
+
+    // What is up over the page (menus, popovers, dialogs), leaving out the tip itself.
+    function overlayShown() {
+        const overlay = T.Overlay.overlay
+        const tipItem = TipHost.popup.contentItem ? TipHost.popup.contentItem.parent : null
+        const out = []
+        if (!overlay)
+            return out
+        for (let i = 0; i < overlay.children.length; i++) {
+            const c = overlay.children[i]
+            if (c.visible && c !== tipItem)
+                out.push(c)
+        }
+        return out
+    }
+    function tipPress() {
+        if (!hovered)
+            return
+        tipSpent = true
+        tipLeft = false
+        tipBefore = overlayShown()
+    }
+    onPressed: tipPress()
+    // Enter and Space press through click(); a press seen already is not taken again.
+    onClicked: if (!tipSpent) tipPress()
+    onHoveredChanged: {
+        if (!hovered) {
+            tipLeft = true
+        } else if (tipSpent && tipLeft && !overlayShown().some(c => tipBefore.indexOf(c) < 0)) {
+            tipSpent = false
+            tipBefore = []
+        }
+    }
 
     readonly property bool solid: variant === "primary" || variant === "danger"
+    readonly property bool bordered: variant === "secondary" || variant === "dangerQuiet"
     readonly property color fill: {
         if (!enabled)
             return variant === "ghost" ? "transparent" : Theme.raised
@@ -26,7 +68,7 @@ T.Button {
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : Theme.text
+    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.accentInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : Theme.text
 
     implicitHeight: size === "lg" ? Theme.controlHeightLg : size === "sm" ? Theme.controlHeightSm : Theme.controlHeight
     // What sits beside the words: the icons and the gaps to them.
@@ -113,7 +155,7 @@ T.Button {
     background: Rectangle {
         radius: Theme.radius
         color: control.fill
-        border.width: control.variant === "secondary" && control.enabled ? 1 : 0
+        border.width: control.bordered && control.enabled ? 1 : 0
         border.color: Theme.line
 
         Behavior on color {
@@ -134,6 +176,6 @@ T.Button {
 
     Tip {
         text: control.tip.length > 0 ? control.tip : words.truncated ? control.text : ""
-        shown: control.hovered && !control.down
+        shown: control.hovered && !control.down && !control.tipSpent
     }
 }

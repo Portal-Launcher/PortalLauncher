@@ -94,9 +94,46 @@ Item {
                 visible: hb.visualFocus
             }
         }
+        // As on Button and IconButton: a press puts the tip away until the pointer has left and come
+        // back, and the menu the press opened has closed.
+        property bool tipSpent: false
+        property bool tipLeft: false
+        property var tipBefore: []
+
+        function overlayShown() {
+            const overlay = T.Overlay.overlay
+            const tipItem = TipHost.popup.contentItem ? TipHost.popup.contentItem.parent : null
+            const out = []
+            if (!overlay)
+                return out
+            for (let i = 0; i < overlay.children.length; i++) {
+                const c = overlay.children[i]
+                if (c.visible && c !== tipItem)
+                    out.push(c)
+            }
+            return out
+        }
+        function tipPress() {
+            if (!hovered)
+                return
+            tipSpent = true
+            tipLeft = false
+            tipBefore = overlayShown()
+        }
+        onPressed: tipPress()
+        onClicked: if (!tipSpent) tipPress()
+        onHoveredChanged: {
+            if (!hovered) {
+                tipLeft = true
+            } else if (tipSpent && tipLeft && !overlayShown().some(c => tipBefore.indexOf(c) < 0)) {
+                tipSpent = false
+                tipBefore = []
+            }
+        }
+
         Tip {
             text: hb.tip
-            shown: hb.hovered && !hb.down
+            shown: hb.hovered && !hb.down && !hb.tipSpent
         }
     }
 

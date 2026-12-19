@@ -19,6 +19,45 @@ T.Button {
     property bool showTip: true
     property color iconColor: onImage ? Theme.onArt : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
     property bool onImage: false
+    // A press puts the tip away: what it opened (a menu, an editor) belongs where the tip
+    // would come back. It is back once the pointer has left the button and come back to it,
+    // unless a menu or popover that came up after the press is still open.
+    property bool tipSpent: false
+    property bool tipLeft: false
+    property var tipBefore: []
+
+    // What is up over the page (menus, popovers, dialogs), leaving out the tip itself.
+    function overlayShown() {
+        const overlay = T.Overlay.overlay
+        const tipItem = TipHost.popup.contentItem ? TipHost.popup.contentItem.parent : null
+        const out = []
+        if (!overlay)
+            return out
+        for (let i = 0; i < overlay.children.length; i++) {
+            const c = overlay.children[i]
+            if (c.visible && c !== tipItem)
+                out.push(c)
+        }
+        return out
+    }
+    function tipPress() {
+        if (!hovered)
+            return
+        tipSpent = true
+        tipLeft = false
+        tipBefore = overlayShown()
+    }
+    onPressed: tipPress()
+    // Enter and Space press through click(); a press seen already is not taken again.
+    onClicked: if (!tipSpent) tipPress()
+    onHoveredChanged: {
+        if (!hovered) {
+            tipLeft = true
+        } else if (tipSpent && tipLeft && !overlayShown().some(c => tipBefore.indexOf(c) < 0)) {
+            tipSpent = false
+            tipBefore = []
+        }
+    }
 
     implicitWidth: extent
     implicitHeight: extent
@@ -80,6 +119,6 @@ T.Button {
     Tip {
         text: control.tip
         shortcut: control.shortcut
-        shown: control.hovered && !control.down && control.showTip
+        shown: control.hovered && !control.down && !control.tipSpent && control.showTip
     }
 }

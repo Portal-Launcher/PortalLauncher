@@ -109,6 +109,13 @@ Dialog {
 
     objectName: "exportDialog"
     width: Math.min(520, (parent ? parent.width : 520) - 48)
+    // It grows downward from where it opened, so the link that opens the list of files stays under
+    // the pointer. The top leaves room for that list, and holds once the dialog is in; it moves up
+    // only when the window runs out below.
+    property real openTop: -1
+    y: parent ? Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((parent.height - height - picker.room) / 2), parent.height - 24 - height)) : 0
+    onAboutToShow: openTop = -1
+    onOpened: openTop = y
     title: instance ? qsTr("Export %1").arg(instance.name) : ""
     subtitle: done.length > 0 ? "" : qsTr("Logs, crash reports and caches are always left out.")
     dismissable: !working
@@ -258,13 +265,29 @@ Dialog {
                 nextCheckState: () => settings.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
                 onClicked: picker.setGroups(["settings"], checkState === Qt.Checked)
             }
-            CheckBox {
-                id: playtime
-                objectName: "exportPlaytime"
+            Column {
                 visible: !dialog.pack
-                enabled: !dialog.working
-                checked: true
-                text: qsTr("Play time")
+                width: parent.width
+
+                CheckBox {
+                    id: playtime
+                    objectName: "exportPlaytime"
+                    enabled: !dialog.working
+                    checked: true
+                    text: qsTr("Play time")
+                    Accessible.description: playtimeNote.text
+                }
+                Label {
+                    id: playtimeNote
+                    x: playtime.indicator.width + playtime.spacing
+                    width: parent.width - x
+                    text: qsTr("The hours Portal counted for this instance.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    Accessible.ignored: true
+                }
             }
         }
 

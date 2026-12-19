@@ -257,10 +257,12 @@ Dialog {
                             onPicked: name => dialog.save(line.key, name)
                         }
                         IconButton {
+                            objectName: "optionKeyClear-" + line.key
                             enabled: line.value !== dialog.options.unbound(line.key)
                             iconName: "x"
                             iconSize: 14
-                            tip: qsTr("Leave it without a key")
+                            // Named for its row: a screen reader going down the list hears which key it clears.
+                            tip: qsTr("Leave %1 without a key").arg(line.title)
                             onClicked: dialog.save(line.key, dialog.options.unbound(line.key))
                         }
                     }

@@ -48,7 +48,14 @@ QHash<int, QByteArray> LogLines::roleNames() const
     return { { TextRole, "text" }, { LevelRole, "level" } };
 }
 
-void LogLines::append(const QStringList& lines, const QList<int>& levels)
+void LogLines::counted(int i, int delta)
+{
+    const int level = m_level.at(i);
+    if (m_head.at(i) && (level == 1 || level == 2))
+        m_heads[static_cast<size_t>(level)] += delta;
+}
+
+void LogLines::append(const QStringList& lines, const QList<int>& levels, const QList<bool>& heads)
 {
     if (lines.isEmpty())
         return;
@@ -56,8 +63,14 @@ void LogLines::append(const QStringList& lines, const QList<int>& levels)
     beginInsertRows({}, first, first + static_cast<int>(lines.size()) - 1);
     m_text.append(lines);
     m_level.append(levels);
+    m_head.append(heads);
+    // Every line has a level and a head, also if a caller gave fewer.
+    m_level.resize(m_text.size());
+    m_head.resize(m_text.size());
     for (const QString& line : lines)
         m_chars += line.size();
+    for (int i = first; i < m_text.size(); i++)
+        counted(i, 1);
     endInsertRows();
     emit countChanged();
 }
@@ -67,6 +80,8 @@ void LogLines::clear()
     beginResetModel();
     m_text.clear();
     m_level.clear();
+    m_head.clear();
+    m_heads = {};
     m_chars = 0;
     endResetModel();
     emit countChanged();
@@ -78,10 +93,17 @@ void LogLines::trimFront(int n)
     if (n <= 0)
         return;
     beginRemoveRows({}, 0, n - 1);
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n; i++) {
         m_chars -= m_text.at(i).size();
+        counted(i, -1);
+    }
     m_text.remove(0, n);
     m_level.remove(0, n);
+    m_head.remove(0, n);
+    if (!m_head.isEmpty() && !m_head.first() && m_level.first() > 0) {
+        m_head.first() = true;
+        counted(0, 1);
+    }
     endRemoveRows();
     emit countChanged();
 }
@@ -326,8 +348,8 @@ void InstanceLog::flushPending()
     m_preparing = true;
     const int generation = m_generation;
     QPointer<InstanceLog> self(this);
-    (void)QtConcurrent::run([self, text, floors, generation, previous = m_previous, known = LogUpload::known()] {
-        const LogText::Chunk chunk = LogText::prepare(text, floors, previous, known);
+    (void)QtConcurrent::run([self, text, floors, generation, previous = m_previous, afterFrame = m_previousFrame, known = LogUpload::known()] {
+        const LogText::Chunk chunk = LogText::prepare(text, floors, previous, known, afterFrame);
         QMetaObject::invokeMethod(
             qApp,
             [self, chunk, generation] {
@@ -336,7 +358,8 @@ void InstanceLog::flushPending()
                 self->m_preparing = false;
                 if (generation == self->m_generation) {
                     self->m_previous = chunk.last;
-                    self->push(chunk.text, chunk.levels);
+                    self->m_previousFrame = chunk.lastFrame;
+                    self->push(chunk.text, chunk.levels, chunk.heads);
                 }
                 if (!self->m_pendingText.isEmpty() && !self->m_flush.isActive())
                     self->m_flush.start();
@@ -345,19 +368,13 @@ void InstanceLog::flushPending()
     });
 }
 
-void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
+void InstanceLog::push(const QStringList& lines, const QList<int>& levels, const QList<bool>& heads)
 {
     const int before = m_lines->count();
-    m_lines->append(lines, levels);
+    m_lines->append(lines, levels, heads);
     if (!m_query.isEmpty() && !m_searching)
         lookFrom(before);
-    for (int level : levels) {
-        if (level == 1)
-            m_warnings++;
-        else if (level == 2)
-            m_errors++;
-    }
-    emit countsChanged();
+    recompute();
     if (const int cut = LogText::toDrop(m_lines->all(), m_lines->chars()); cut > 0) {
         // The numbers of the lines that stay must be right by the time the list draws them.
         setDropped(m_dropped < 0 ? -1 : m_dropped + cut);
@@ -402,16 +419,13 @@ int InstanceLog::maxLines() const
     return LogText::kMaxLines;
 }
 
+// The lines keep the count as they come and go; this only passes it on when it moved.
 void InstanceLog::recompute()
 {
-    int warnings = 0;
-    int errors = 0;
-    for (int i = 0; i < m_lines->count(); i++) {
-        if (m_lines->levelAt(i) == 1)
-            warnings++;
-        else if (m_lines->levelAt(i) == 2)
-            errors++;
-    }
+    const int warnings = m_lines->heads(1);
+    const int errors = m_lines->heads(2);
+    if (warnings == m_warnings && errors == m_errors)
+        return;
     m_warnings = warnings;
     m_errors = errors;
     emit countsChanged();
@@ -437,7 +451,8 @@ void InstanceLog::loadFromDisk()
                 self->setDropped(chunk.skipped);
                 self->m_crashLine = chunk.crash;
                 self->m_previous = chunk.last;
-                self->push(chunk.text, chunk.levels);
+                self->m_previousFrame = chunk.lastFrame;
+                self->push(chunk.text, chunk.levels, chunk.heads);
                 emit self->crashLineChanged();
             },
             Qt::QueuedConnection);
@@ -460,6 +475,7 @@ void InstanceLog::clear()
     m_pendingChars = 0;
     setDropped(0);
     m_previous = 0;
+    m_previousFrame = false;
     m_warnings = 0;
     m_errors = 0;
     emit countsChanged();
@@ -548,8 +564,9 @@ bool InstanceLog::isHit(int line) const
 QVariantList InstanceLog::atLevel(int level) const
 {
     QVariantList out;
+    out.reserve(m_lines->heads(level));
     for (int i = 0; i < m_lines->count(); i++) {
-        if (m_lines->levelAt(i) >= level)
+        if (m_lines->headAt(i) && m_lines->levelAt(i) == level)
             out.append(i);
     }
     return out;
@@ -557,8 +574,10 @@ QVariantList InstanceLog::atLevel(int level) const
 
 int InstanceLog::firstAt(int level) const
 {
+    if (m_lines->heads(level) == 0)
+        return -1;
     for (int i = 0; i < m_lines->count(); i++) {
-        if (m_lines->levelAt(i) >= level)
+        if (m_lines->headAt(i) && m_lines->levelAt(i) == level)
             return i;
     }
     return -1;
@@ -672,11 +691,12 @@ void InstanceLog::dumpThreads()
             over();
             say(QStringLiteral("success"), tr("Thread dump requested"), tr("The game writes it into this log."));
         });
-        connect(m_dump, &ThreadDump::failed, this, [over](bool found) {
+        connect(m_dump, &ThreadDump::failed, this, [this, over](bool found) {
             over();
             say(QStringLiteral("error"), tr("No thread dump"),
-                found ? tr("The game did not answer. It may have closed, or be too stuck to reply.")
-                      : tr("This needs a full Java (a JDK), and none was found on this PC. The smaller Java most games use has no tool for it."));
+                !found              ? tr("This needs a full Java (a JDK), and none was found on this PC. The smaller Java most games use has no tool for it.")
+                : m_dump->timedOut() ? tr("The game did not answer within 20 seconds. It may be too stuck to reply. Try again, or close it.")
+                                     : tr("The game did not answer. It may have closed, or be too stuck to reply."));
         });
     }
     ThreadDump::Game game;

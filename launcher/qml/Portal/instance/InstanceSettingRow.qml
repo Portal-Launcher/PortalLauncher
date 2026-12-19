@@ -45,6 +45,9 @@ FocusScope {
     property Item toggle: null
     // The values as words, for "was 6 GB", where the usual reading is not enough.
     property var describe: null
+    // Where a value that is not one of Portal's settings is kept, said in the place of "From
+    // Settings": "In game options" for one written into the game's own options file.
+    property string keptIn: ""
 
     // The tab this row is on: it holds the settings.
     readonly property var page: {
@@ -274,7 +277,8 @@ FocusScope {
                 width: Math.max(0, parent.width - x)
                 anchors.verticalCenter: parent.verticalCenter
                 strong: row.own
-                text: !row.inherits ? ""
+                text: row.keptIn.length > 0 ? row.keptIn
+                    : !row.inherits ? ""
                     : row.own ? (row.defaultText.length > 0 ? qsTr("Own value / Settings %1").arg(row.defaultText) : qsTr("Own value"))
                     : row.defaultText.length > 0 ? qsTr("From Settings / %1").arg(row.defaultText) : qsTr("From Settings")
             }

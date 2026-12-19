@@ -1155,6 +1155,8 @@ Item {
                     objectName: "graphicsRow"
                     present: tab.options.graphicsOffered
                     title: qsTr("Graphics API")
+                    // Written into the game's own options, the same file the Game options editor changes.
+                    keptIn: qsTr("In game options")
                     detail: tab.options.graphics.length === 0 ? qsTr("Start the game once, then you can choose between OpenGL and Vulkan here.")
                           : tab.options.locked ? qsTr("Close the game to change this.")
                           : qsTr("What Minecraft draws with. Vulkan is newer; OpenGL is the one to try when the picture is wrong or a mod asks for it.")

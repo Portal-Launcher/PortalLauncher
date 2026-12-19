@@ -8,6 +8,7 @@
 
 #include "java/ThreadDump.h"
 #include "launch/LogModel.h"
+#include "ui/shell/InstanceLog.h"
 #include "ui/shell/InstanceLogText.h"
 
 using namespace Portal;
@@ -102,7 +103,61 @@ class LogConsoleTest : public QObject {
         QCOMPARE(chunk.text.at(3), QStringLiteral("two\nlines --accessToken <token>"));
         QCOMPARE(chunk.text.at(4), QStringLiteral("[12:00:00] [main/ERROR]: bad C:\\Users\\<user>\\x"));
         QCOMPARE(chunk.levels, (QList<int>{ 0, 0, 1, 0, 2, 2, 0 }));
+        QCOMPARE(chunk.heads, (QList<bool>{ false, false, true, false, true, false, false }));
         QVERIFY(chunk.text.last().size() < 4100);
+    }
+
+    // An exception and the lines that go on with it are one error, however the lines arrive.
+    void anErrorIsCountedOnce()
+    {
+        const QStringList raw = { "[12:00:00] [main/ERROR]: Failed to load a",
+                                  "java.lang.IllegalStateException: a",
+                                  "\tat a.b(C.java:1)",
+                                  "Caused by: java.io.IOException: b",
+                                  "\t... 12 more",
+                                  "[12:00:01] [main/ERROR]: Failed to load b",
+                                  "\tat a.b(C.java:2)",
+                                  // A second exception right under the first one's trace is a new one.
+                                  "java.lang.RuntimeException: c",
+                                  "\tat a.b(C.java:3)",
+                                  "[12:00:02] [main/WARN]: Slow",
+                                  "\tat a.b(C.java:4)",
+                                  "[12:00:03] [main/INFO]: fine" };
+        const QList<int> levels = { 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 0 };
+        const QList<bool> heads = { true, false, false, false, false, true, false, true, false, true, false, false };
+
+        // Read from disk, with no levels from the launcher.
+        LogText::Chunk chunk = LogText::prepare(raw, {}, 0, {});
+        QCOMPARE(chunk.levels, levels);
+        QCOMPARE(chunk.heads, heads);
+
+        // From a running game the launcher marks every frame as an error, also the one under the warning.
+        chunk = LogText::prepare(raw, { 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 0 }, 0, {});
+        QCOMPARE(chunk.levels, levels);
+        QCOMPARE(chunk.heads, heads);
+
+        // In two batches, broken between a trace and the next exception.
+        const LogText::Chunk first = LogText::prepare(raw.mid(0, 7), {}, 0, {});
+        QVERIFY(first.lastFrame);
+        const LogText::Chunk second = LogText::prepare(raw.mid(7), {}, first.last, {}, first.lastFrame);
+        QCOMPARE(first.heads + second.heads, heads);
+        QCOMPARE(first.levels + second.levels, levels);
+
+        LogLines lines;
+        lines.append(chunk.text, chunk.levels, chunk.heads);
+        QCOMPARE(lines.heads(2), 3);
+        QCOMPARE(lines.heads(1), 1);
+        // The first line of an error leaves: what is left of it still counts, from its first line.
+        lines.trimFront(1);
+        QCOMPARE(lines.heads(2), 3);
+        QVERIFY(lines.headAt(0));
+        // The whole of it leaves.
+        lines.trimFront(4);
+        QCOMPARE(lines.heads(2), 2);
+        QCOMPARE(lines.textAt(0), raw.at(5));
+        lines.clear();
+        QCOMPARE(lines.heads(2), 0);
+        QCOMPARE(lines.heads(1), 0);
     }
 
     void longFilesKeepTheirNumbers()

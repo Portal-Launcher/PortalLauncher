@@ -1010,6 +1010,21 @@ FocusScope {
         readonly property int number: lineField.text.length > 0 ? parseInt(lineField.text) : 0
         readonly property bool here: number >= tab.firstNumber && number <= tab.lastNumber
 
+        // What the log holds and, for a number that is not in it, why. `typed` is empty for none yet.
+        function note(typed, number) {
+            const first = InstanceWords.count(tab.firstNumber)
+            const last = InstanceWords.count(tab.lastNumber)
+            const whole = tab.log.droppedLines === 0
+            if (typed.length === 0 || (number >= tab.firstNumber && number <= tab.lastNumber))
+                return whole ? qsTr("This log has lines %1 to %2.").arg(first).arg(last)
+                             : qsTr("Lines %1 to %2 are shown here. The log file has the older ones.").arg(first).arg(last)
+            if (whole)
+                return qsTr("There is no line %1. This log has lines %2 to %3.").arg(typed).arg(first).arg(last)
+            if (number > 0 && number < tab.firstNumber)
+                return qsTr("Line %1 is not shown here, only lines %2 to %3. The log file has it.").arg(typed).arg(first).arg(last)
+            return qsTr("There is no line %1. Lines %2 to %3 are shown here.").arg(typed).arg(first).arg(last)
+        }
+
         function go() {
             if (!here)
                 return
@@ -1032,15 +1047,37 @@ FocusScope {
             maximumLength: 9
             inputMethodHints: Qt.ImhDigitsOnly
             validator: RegularExpressionValidator { regularExpression: /[0-9]*/ }
+            Accessible.description: lineNote.text
             Keys.onReturnPressed: lineAsk.go()
             Keys.onEnterPressed: lineAsk.go()
         }
-        Label {
+        // Holds the room of the longest thing it can say from the start, so the dialog does not grow
+        // under the pointer when a number turns out not to be in the log.
+        Item {
             width: parent.width
-            text: qsTr("Lines %1 to %2 are shown.").arg(InstanceWords.count(tab.firstNumber)).arg(InstanceWords.count(tab.lastNumber))
-            role: "small"
-            color: lineField.invalid ? Theme.danger : Theme.textDim
-            wrapMode: Text.WordWrap
+            height: Math.max(lineNote.implicitHeight, lineNoteRoom.implicitHeight)
+
+            Label {
+                id: lineNoteRoom
+                width: parent.width
+                opacity: 0
+                text: [lineAsk.note("", 0), lineAsk.note("999999999", tab.lastNumber + 1), tab.log.droppedLines > 0 ? lineAsk.note("999999999", 1) : ""]
+                      .reduce((a, b) => b.length > a.length ? b : a)
+                role: "small"
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                Accessible.ignored: true
+            }
+            Label {
+                id: lineNote
+                objectName: "lineNote"
+                width: parent.width
+                text: lineAsk.note(lineField.text.length > 0 ? String(lineAsk.number) : "", lineAsk.number)
+                role: "small"
+                color: lineField.invalid ? Theme.danger : Theme.textDim
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
         }
 
         actions: [

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <array>
+
 #include <QAbstractListModel>
 #include <QObject>
 #include <QPointer>
@@ -34,12 +36,18 @@ class LogLines : public QAbstractListModel {
     QHash<int, QByteArray> roleNames() const override;
     int count() const { return static_cast<int>(m_text.size()); }
 
-    void append(const QStringList& lines, const QList<int>& levels);
+    // `heads` is true where a warning or an error begins (see LogText::Chunk).
+    void append(const QStringList& lines, const QList<int>& levels, const QList<bool>& heads);
     void clear();
+    // A warning or error whose first lines leave begins at the first line that stays, so what is
+    // left of it still counts.
     void trimFront(int n);
 
     QString textAt(int i) const { return m_text.at(i); }
     int levelAt(int i) const { return m_level.at(i); }
+    bool headAt(int i) const { return m_head.at(i); }
+    // How many warnings (1) or errors (2) begin in the lines held.
+    int heads(int level) const { return level == 1 || level == 2 ? m_heads[static_cast<size_t>(level)] : 0; }
     const QStringList& all() const { return m_text; }
     qsizetype chars() const { return m_chars; }
 
@@ -47,8 +55,12 @@ class LogLines : public QAbstractListModel {
     void countChanged();
 
    private:
+    void counted(int i, int delta);
+
     QStringList m_text;
     QList<int> m_level;
+    QList<bool> m_head;
+    std::array<int, 3> m_heads{};
     qsizetype m_chars = 0;
 };
 
@@ -114,8 +126,10 @@ class InstanceLog : public QObject {
     int hitCount() const { return static_cast<int>(m_hits.size()); }
     // A log on disk is being read; until it is, having no lines says nothing.
     bool reading() const { return m_reading; }
+    // The lines where a warning (1) or an error (2) begins, in order: what warningCount and errorCount count,
+    // so stepping through them meets each one once and not every line of its stack trace.
     Q_INVOKABLE QVariantList atLevel(int level) const;
-    // The first line at a level or above, or -1.
+    // The first line where a warning (1) or an error (2) begins, or -1.
     Q_INVOKABLE int firstAt(int level) const;
     Q_INVOKABLE void copyAll();
     Q_INVOKABLE void copyLine(int index);
@@ -158,7 +172,7 @@ class InstanceLog : public QObject {
     void loadFromDisk();
     void follow(LaunchTask* task);
     void take(const QStringList& lines, const QList<int>& floors);
-    void push(const QStringList& lines, const QList<int>& levels);
+    void push(const QStringList& lines, const QList<int>& levels, const QList<bool>& heads);
     void flushPending();
     void setDropped(qint64 lines);
     void setReading(bool on);
@@ -182,6 +196,7 @@ class InstanceLog : public QObject {
     bool m_searching = false;
     bool m_reading = false;
     int m_previous = 0;
+    bool m_previousFrame = false;
     bool m_active = false;
     QVariantList m_logs;
     QString m_selectedLog;
