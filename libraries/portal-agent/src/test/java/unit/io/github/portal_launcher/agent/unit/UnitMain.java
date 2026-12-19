@@ -380,61 +380,244 @@ public final class UnitMain {
         check("world: nothing that fits", World.opener(String.class) == null);
     }
 
+    /** Stands in for the class of the game that listens: the method the agent knows it by, and netty's list. */
+    public static final class FakeListener {
+        private final List<Object> channels = java.util.Collections.synchronizedList(new ArrayList<Object>());
+        volatile java.net.ServerSocket socket;
+
+        public void listen(java.net.InetAddress address, int port) throws java.io.IOException {
+            // as the rewritten method does: the address goes through the agent first
+            java.net.InetAddress where = FakeWorld.bridge.bind(address, port);
+            if (FakeWorld.deaf) {
+                where = address;
+            }
+            FakeWorld.at = where;
+            socket = new java.net.ServerSocket(port, 50, where);
+            if (!FakeWorld.hidden) {
+                channels.add(new FakeFuture(socket));
+            }
+        }
+    }
+
+    /** A listener as netty hands it out, future and channel in one. */
+    public static final class FakeFuture implements io.netty.channel.ChannelFuture, io.netty.channel.Channel {
+        private final java.net.ServerSocket socket;
+
+        FakeFuture(java.net.ServerSocket socket) {
+            this.socket = socket;
+        }
+
+        @Override public io.netty.channel.Channel channel() { return this; }
+        @Override public boolean awaitUninterruptibly(long timeoutMillis) { return true; }
+        @Override public java.net.SocketAddress localAddress() { return socket.getLocalSocketAddress(); }
+        @Override public io.netty.channel.ChannelFuture close() {
+            try {
+                socket.close();
+            } catch (java.io.IOException e) {
+                // closed is closed
+            }
+            return this;
+        }
+    }
+
     public static final class FakeWorld {
         static World bridge;
         static Object given;
         static java.net.InetAddress at;
+        static volatile boolean asked;
+        // The ways a game could get it wrong. late: it listens only after it said it would. deaf: it listens on
+        // every address, whatever the agent told it. hidden: and keeps no list the agent could close it by.
+        static boolean late;
+        static boolean deaf;
+        static boolean hidden;
+        final FakeListener listener = new FakeListener();
         public Mode current() { return Mode.SURVIVAL; }
-        public boolean publish(Mode mode, boolean commands, int port) {
+        public FakeListener connection() { return listener; }
+        public boolean publish(Mode mode, boolean commands, final int port) {
             given = mode;
-            at = bridge.bind(null, port);
+            asked = true;
+            if (!late) {
+                return listen(port) && !commands;
+            }
+            Thread later = new Thread("late listener") {
+                @Override public void run() {
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    listen(port);
+                }
+            };
+            later.setDaemon(true);
+            later.start();
             return !commands;
         }
+        boolean listen(int port) {
+            try {
+                listener.listen(null, port);
+                return true;
+            } catch (java.io.IOException e) {
+                return false;
+            }
+        }
     }
+
+    /** One game with the agent in it, and the launcher's end of the line. */
+    private static final class Visit {
+        final java.net.ServerSocket launcher;
+        final java.net.Socket socket;
+        final java.io.BufferedReader in;
+        final java.io.OutputStream out;
+        final World world;
+        final FakeWorld game = new FakeWorld();
+        final String hello;
+        private final java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        private final Method frame;
+        private Thread server;
+
+        Visit(boolean late, boolean deaf, boolean hidden) throws Exception {
+            FakeWorld.late = late;
+            FakeWorld.deaf = deaf;
+            FakeWorld.hidden = hidden;
+            FakeWorld.at = null;
+            FakeWorld.given = null;
+            FakeWorld.asked = false;
+            launcher = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
+            launcher.setSoTimeout(5000);
+            world = new World("tok", launcher.getLocalPort());
+            FakeWorld.bridge = world;
+            Thread link = new Thread(world, "link");
+            link.setDaemon(true);
+            link.start();
+            socket = launcher.accept();
+            socket.setSoTimeout(8000);
+            in = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), "ISO-8859-1"));
+            out = socket.getOutputStream();
+            frame = World.class.getDeclaredMethod("frame");
+            frame.setAccessible(true);
+            hello = in.readLine();
+        }
+
+        void say(String line) throws Exception {
+            out.write((line + "\n").getBytes("ISO-8859-1"));
+            out.flush();
+        }
+
+        /** The world is made and its thread runs; the line that tells the launcher is the answer. */
+        String enter() throws Exception {
+            server = new Thread("Server thread") {
+                @Override public void run() {
+                    try {
+                        end.await();
+                    } catch (InterruptedException e) {
+                        // done
+                    }
+                }
+            };
+            server.setDaemon(true);
+            world.made(game);
+            server.start();
+            return in.readLine();
+        }
+
+        void frame() throws Exception {
+            frame.invoke(world);
+        }
+
+        /** The launcher asks, frames go by until the game was asked, and the launcher's answer comes back. */
+        String open() throws Exception {
+            say("open");
+            for (int i = 0; i < 200 && !FakeWorld.asked; i++) {
+                frame();
+                Thread.sleep(10);
+            }
+            return in.readLine();
+        }
+
+        /** The world ends, and with it everything of this visit. The line that tells the launcher is the answer. */
+        String leave() throws Exception {
+            end.countDown();
+            server.join(5000);
+            String told = in.readLine();
+            java.net.ServerSocket listening = game.listener.socket;
+            if (listening != null) {
+                listening.close();
+            }
+            socket.close();
+            launcher.close();
+            return told;
+        }
+    }
+
+    /** Whether this PC reaches itself at an address other PCs could use; without one, nothing can be seen from outside. */
+    private static boolean seesItself() throws Exception {
+        java.net.ServerSocket everywhere = new java.net.ServerSocket(0);
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> cards = java.net.NetworkInterface.getNetworkInterfaces();
+            while (cards != null && cards.hasMoreElements()) {
+                java.util.Enumeration<java.net.InetAddress> list = cards.nextElement().getInetAddresses();
+                while (list.hasMoreElements()) {
+                    java.net.InetAddress address = list.nextElement();
+                    if (address.isLoopbackAddress() || address.isAnyLocalAddress() || address.isMulticastAddress()) {
+                        continue;
+                    }
+                    java.net.Socket probe = new java.net.Socket();
+                    try {
+                        probe.connect(new java.net.InetSocketAddress(address, everywhere.getLocalPort()), 300);
+                        return true;
+                    } catch (java.io.IOException e) {
+                        // the next one
+                    } finally {
+                        probe.close();
+                    }
+                }
+            }
+            return false;
+        } finally {
+            everywhere.close();
+        }
+    }
+
     /** A whole visit: the launcher connects, hears about the world, opens it and hears that it ended. */
     private static void worldTalks() throws Exception {
-        java.net.ServerSocket launcher = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
-        launcher.setSoTimeout(5000);
-        final World world = new World("tok", launcher.getLocalPort());
-        FakeWorld.bridge = world;
-        Thread link = new Thread(world, "link");
-        link.setDaemon(true);
-        link.start();
-        java.net.Socket socket = launcher.accept();
-        socket.setSoTimeout(5000);
-        java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), "ISO-8859-1"));
-        java.io.OutputStream out = socket.getOutputStream();
-        check("world: says who it is", "hello tok".equals(in.readLine()));
-        out.write("open\n".getBytes("ISO-8859-1"));
-        check("world: there is nothing to open in the menus", "failed no-world".equals(in.readLine()));
-
-        final java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
-        Thread server = new Thread("Server thread") {
-            @Override public void run() { try { end.await(); } catch (InterruptedException e) { /* done */ } }
-        };
-        server.setDaemon(true);
-        world.made(new FakeWorld());
-        server.start();
-        check("world: is announced to the launcher", "world open".equals(in.readLine()));
-        Method frame = World.class.getDeclaredMethod("frame");
-        frame.setAccessible(true);
-        frame.invoke(world);
-        check("world: stays closed until the launcher asks", FakeWorld.at == null);
-        out.write("open\n".getBytes("ISO-8859-1"));
-        for (int i = 0; i < 200 && FakeWorld.at == null; i++) {
-            frame.invoke(world);
-            Thread.sleep(10);
-        }
-        String answer = in.readLine();
+        Visit visit = new Visit(false, false, false);
+        check("world: says who it is", "hello tok".equals(visit.hello));
+        visit.say("open");
+        check("world: there is nothing to open in the menus", "failed no-world".equals(visit.in.readLine()));
+        check("world: is announced to the launcher", "world open".equals(visit.enter()));
+        visit.frame();
+        check("world: stays closed until the launcher asks", !FakeWorld.asked);
+        String answer = visit.open();
         check("world: opens on this PC only, with its own game mode", answer != null && answer.matches("port [1-9][0-9]*")
-                && FakeWorld.at.isLoopbackAddress() && FakeWorld.given == Mode.SURVIVAL, String.valueOf(answer));
-        out.write("open\n".getBytes("ISO-8859-1"));
-        check("world: is opened once", String.valueOf(answer).equals(in.readLine()));
-        check("world: what a player opens themselves is left alone", world.bind(null, 25565) == null);
-        end.countDown();
-        check("world: its end is told", "world closed".equals(in.readLine()));
-        socket.close();
-        launcher.close();
+                && FakeWorld.at != null && FakeWorld.at.isLoopbackAddress() && FakeWorld.given == Mode.SURVIVAL, String.valueOf(answer));
+        visit.say("open");
+        check("world: is opened once", String.valueOf(answer).equals(visit.in.readLine()));
+        check("world: what a player opens themselves is left alone", visit.world.bind(null, 25565) == null);
+        check("world: its end is told", "world closed".equals(visit.leave()));
+
+        // this one starts to listen only after the call that asked for it has returned
+        visit = new Visit(true, false, false);
+        visit.enter();
+        answer = visit.open();
+        check("world: a game that listens late stays on this PC too", answer != null && answer.matches("port [1-9][0-9]*")
+                && FakeWorld.at != null && FakeWorld.at.isLoopbackAddress(), String.valueOf(answer));
+        visit.leave();
+
+        visit = new Visit(false, true, false);
+        visit.enter();
+        answer = visit.open();
+        check("world: one that listens on the network is closed again and not used", "failed not-local".equals(answer)
+                && visit.game.listener.socket != null && visit.game.listener.socket.isClosed(), String.valueOf(answer));
+        visit.leave();
+
+        boolean seen = seesItself();
+        visit = new Visit(false, true, true);
+        visit.enter();
+        answer = visit.open();
+        check("world: one that cannot be closed is not used either" + (seen ? "" : " (not tried: this PC has no network to be seen from)"),
+                !seen || "failed exposed".equals(answer), String.valueOf(answer));
+        visit.leave();
     }
 
     // ---- transformer, the two target classes ----
