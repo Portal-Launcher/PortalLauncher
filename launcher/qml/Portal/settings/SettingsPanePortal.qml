@@ -89,11 +89,13 @@ SettingsSection {
                 text: !Together.available ? qsTr("This build of Portal has no account service built in.")
                     : pane.step === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
                     : pane.step === "connecting" ? qsTr("Signing in.")
+                    : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again from your account at the bottom left, and Portal follows by itself.")
                     : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
                     : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
                     : ""
-                actionText: pane.step === "failed" ? qsTr("Try again") : ""
-                onTriggered: Together.retry()
+                // Trying Portal again cannot help while the Minecraft sign-in itself has run out.
+                actionText: pane.step !== "failed" || Together.accountStale ? "" : Together.outdated ? qsTr("Check for updates") : qsTr("Try again")
+                onTriggered: Together.outdated ? Settings.checkForUpdates() : Together.retry()
             }
         }
 

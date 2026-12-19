@@ -45,7 +45,7 @@ install
 # Output of tools/dev/check.ps1 and the other scripted runs
 /_gate/
 
-# Copied in by hand to run the QML from source (see tools/dev/run-ui-script.ps1)
+# Written by tools/dev/write-qmldir.ps1 to run the QML from source (see tools/dev/LAB.md)
 /launcher/qml/Portal/qmldir
 
 # Ctags File

@@ -1257,12 +1257,15 @@ Item {
         title: !page.portal ? qsTr("Not signed in to Modrinth")
              : Together.state === "noAccount" ? qsTr("Add your Minecraft account")
              : Together.state === "connecting" ? qsTr("Signing in to Portal")
+             : Together.state === "failed" && Together.outdated ? qsTr("Update Portal")
+             : Together.state === "failed" && Together.accountStale ? qsTr("Sign in to Minecraft again")
              : Together.state === "failed" ? qsTr("Portal could not sign you in")
              : qsTr("Your Portal account is switched off")
         detail: !page.portal ? (Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
                                                   : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too."))
               : Together.state === "noAccount" ? qsTr("Friends on Portal go by their Minecraft names. Sign in with Microsoft and yours is set up by itself: no second account, no password.")
               : Together.state === "connecting" ? qsTr("Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
+              : Together.state === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Portal uses it to know who you are, so friends come back as soon as you are signed in.")
               : Together.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Check your connection, then try again."))
               : qsTr("Friends, playing in each other's worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.")
 
@@ -1273,11 +1276,15 @@ Item {
             size: "lg"
             busy: Together.state === "connecting"
             enabled: Together.state !== "connecting"
-            iconName: Together.state === "noAccount" ? "user-plus" : Together.state === "failed" ? "rotate-cw" : Together.state === "connecting" ? "" : "power"
-            text: Together.state === "noAccount" ? qsTr("Add an account") : Together.state === "failed" ? qsTr("Try again")
+            iconName: Together.state === "noAccount" ? "user-plus" : Together.outdated ? "download" : Together.accountStale ? "log-in" : Together.state === "failed" ? "rotate-cw"
+                    : Together.state === "connecting" ? "" : "power"
+            text: Together.state === "noAccount" ? qsTr("Add an account") : Together.outdated ? qsTr("Check for updates") : Together.accountStale ? qsTr("Sign in again")
+                : Together.state === "failed" ? qsTr("Try again")
                 : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Switch on")
             onClicked: {
-                if (Together.state === "noAccount")
+                if (Together.outdated)
+                    Settings.checkForUpdates()
+                else if (Together.state === "noAccount" || Together.accountStale)
                     page.navigate("settings", { section: "accounts" })
                 else if (Together.state === "failed")
                     Together.retry()

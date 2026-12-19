@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QJsonDocument>
+#include <QSet>
 #include <QUuid>
 #include <QtConcurrentRun>
 
@@ -122,6 +123,7 @@ void PlayStats::gameChanged(bool up)
 
 void PlayStats::forget()
 {
+    m_full = false;
     if (m_service->signedIn())
         m_service->box().setNote(m_service->id(), waitingNote(), QJsonValue());
 }
@@ -178,22 +180,39 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
 
 void PlayStats::send()
 {
-    if (m_sending || !wanted())
+    if (m_sending || m_full || !wanted())
         return;
     const QString account = m_service->id();
-    const QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
-    if (waiting.isEmpty())
+    const QJsonArray all = m_service->box().note(account, waitingNote()).toArray();
+    if (all.isEmpty())
         return;
+    // The service takes five hundred at a time.
+    constexpr qsizetype kAtOnce = 500;
+    QJsonArray waiting;
+    for (qsizetype i = 0; i < all.size() && i < kAtOnce; ++i)
+        waiting.append(all.at(i));
+    const bool moreWaits = all.size() > kAtOnce;
     m_sending = true;
-    m_service->call(this, "POST", QStringLiteral("/stats/plays"), { { QStringLiteral("plays"), waiting } }, [this, account, waiting](const Reply& reply) {
+    m_service->call(this, "POST", QStringLiteral("/stats/plays"), { { QStringLiteral("plays"), waiting } }, [this, account, waiting, moreWaits](const Reply& reply) {
         m_sending = false;
         // Taken, or refused for good (statistics were switched off elsewhere): either way they stop waiting.
         // Not reached at all: they stay, and go with the next session or the next sign-in.
         if (!reply.ok && (reply.status == 0 || reply.status >= 500 || reply.status == 401 || reply.status == 429))
             return;
+        // Each session the service did not take is named with a reason. Two of them mean "later": one too many for
+        // this request, and no room left. Every other one is refused for good and stops waiting like the taken ones.
+        QSet<QString> later;
+        for (const auto& value : reply.body.value(QStringLiteral("rejected")).toArray()) {
+            const QString why = value.toObject().value(QStringLiteral("why")).toString();
+            if (why == QLatin1String("over") || why == QLatin1String("full"))
+                later.insert(value.toObject().value(QStringLiteral("id")).toString());
+            m_full = m_full || why == QLatin1String("full");
+        }
         QJsonArray left = m_service->box().note(account, waitingNote()).toArray();
         for (const auto& sent : waiting) {
             const QString id = sent.toObject().value(QStringLiteral("id")).toString();
+            if (later.contains(id))
+                continue;
             for (qsizetype i = 0; i < left.size(); ++i) {
                 if (left.at(i).toObject().value(QStringLiteral("id")).toString() == id) {
                     left.removeAt(i);
@@ -202,6 +221,8 @@ void PlayStats::send()
             }
         }
         m_service->box().setNote(account, waitingNote(), left);
+        if (reply.ok && moreWaits && later.isEmpty())
+            send();
     });
 }
 

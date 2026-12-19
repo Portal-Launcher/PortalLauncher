@@ -108,6 +108,20 @@ void People::reset(const QJsonObject& all)
         m_invites.append(readInvite(value.toObject()));
 }
 
+bool People::more(const QJsonArray& incoming)
+{
+    bool any = false;
+    for (const auto& value : incoming) {
+        const Request one = readRequest(value.toObject());
+        const bool known = std::any_of(m_incoming.cbegin(), m_incoming.cend(), [&one](const Request& have) { return have.id == one.id; });
+        if (one.id.isEmpty() || known)
+            continue;
+        m_incoming.append(one);
+        any = true;
+    }
+    return any;
+}
+
 People::Change People::apply(const QJsonObject& message)
 {
     const QString kind = text(message, "t");

@@ -281,6 +281,16 @@ QString Together::problem() const
     return available() ? Service::get()->problem() : QString();
 }
 
+bool Together::accountStale() const
+{
+    return available() && Service::get()->accountStale();
+}
+
+bool Together::outdated() const
+{
+    return available() && Service::get()->outdated();
+}
+
 QString Together::name() const
 {
     return available() ? Service::get()->name() : QString();
@@ -681,7 +691,11 @@ QVariantList Together::blocked() const
     if (!available())
         return out;
     for (const PortalAccount::Request& one : Service::get()->people().blocked())
-        out.append(QVariantMap{ { str("userId"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) } });
+    {
+        // A deleted account leaves only its ID behind in a block.
+        const QString known = Service::get()->nameFor(one.id);
+        out.append(QVariantMap{ { str("userId"), one.id }, { str("name"), known.isEmpty() ? tr("Minecraft player") : known }, { str("uuid"), PortalSocial::dashedUuid(one.id) } });
+    }
     return out;
 }
 
@@ -794,13 +808,14 @@ void Together::connectModrinth()
     }
     m_connectAfterSignIn = false;
     setBringing(str("modrinth"));
-    Service::get()->call(this, "PUT", str("/links/modrinth"), { { str("token"), token } }, [this](const Reply& linked) {
+    Service::get()->call(this, "PUT", str("/links/modrinth"), { { str("token"), token } }, [this, token](const Reply& linked) {
         if (!linked.ok) {
             setBringing({});
             toast(str("error"), tr("Modrinth was not connected"), linked.message);
             return;
         }
-        Service::get()->call(this, "POST", str("/links/modrinth/import"), {}, [this](const Reply& reply) {
+        // Portal keeps no Modrinth sign-in: it is sent once more for the friends list, used and thrown away.
+        Service::get()->call(this, "POST", str("/links/modrinth/import"), { { str("token"), token } }, [this](const Reply& reply) {
             setBringing({});
             Service::get()->refreshMe();
             Service::get()->refreshPeople();
@@ -853,13 +868,22 @@ void Together::bringMinecraftFriends()
             return;
         }
         QJsonArray people;
+        QJsonObject names;
         for (const auto& value : QJsonDocument::fromJson(reply->readAll()).object().value(str("friends")).toArray()) {
+            // as many as the service takes in one go
+            if (people.size() >= 200)
+                break;
             const QJsonObject one = value.toObject();
             const QString id = PortalSocial::plainUuid(one.value(str("profileId")).toString());
             const QString name = one.value(str("name")).toString();
-            if (!id.isEmpty() && !name.isEmpty())
-                people.append(QJsonObject{ { str("id"), id }, { str("name"), name } });
+            if (!id.isEmpty() && !name.isEmpty()) {
+                people.append(QJsonObject{ { str("id"), id } });
+                names.insert(id, name);
+            }
         }
+        // Portal takes no name on this PC's word. Until Mojang has vouched for one to it, the request shows the
+        // name Minecraft's own list gave here.
+        Service::get()->rememberNames(names);
         if (reply->error() != QNetworkReply::NoError || people.isEmpty()) {
             setBringing({});
             if (reply->error() != QNetworkReply::NoError)
