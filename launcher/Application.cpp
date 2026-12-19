@@ -1771,13 +1771,13 @@ void Application::messageReceived(const QByteArray& message)
 
     // A launcher asked from a terminal waits for an answer under this name.
     const QString replyName = received.args.value("reply");
-    auto tell = [this, replyName](int exit, const QString& problem, const MinecraftInstance* instance = nullptr) {
+    auto tell = [this, replyName](int code, const QString& problem, const MinecraftInstance* about = nullptr) {
         if (replyName.isEmpty())
             return;
-        Cli::Answer answer = Cli::Answer::failed(exit, problem);
-        if (instance)
+        Cli::Answer answer = Cli::Answer::failed(code, problem);
+        if (about)
             answer.data.insert(QStringLiteral("instance"),
-                               QJsonObject{ { QStringLiteral("id"), instance->id() }, { QStringLiteral("name"), instance->name() } });
+                               QJsonObject{ { QStringLiteral("id"), about->id() }, { QStringLiteral("name"), about->name() } });
         Cli::Reply::send(replyName, answer, this);
     };
     auto tellBusy = [this, replyName] {

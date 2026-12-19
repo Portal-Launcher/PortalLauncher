@@ -188,9 +188,9 @@ QJsonObject Instance::toJson(bool details) const
     int off = 0;
     for (const QString& file : QDir(QDir(gameRoot).filePath(QStringLiteral("mods"))).entryList(QDir::Files)) {
         const bool disabled = file.endsWith(QLatin1String(".disabled"), Qt::CaseInsensitive);
-        const QString name = disabled ? file.chopped(9) : file;
-        if (!name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) && !name.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive) &&
-            !name.endsWith(QLatin1String(".litemod"), Qt::CaseInsensitive))
+        const QString plain = disabled ? file.chopped(9) : file;
+        if (!plain.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) && !plain.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive) &&
+            !plain.endsWith(QLatin1String(".litemod"), Qt::CaseInsensitive))
             continue;
         mods++;
         off += disabled ? 1 : 0;
