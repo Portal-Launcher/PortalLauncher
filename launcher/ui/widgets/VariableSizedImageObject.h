@@ -20,6 +20,7 @@
 
 #include <QHash>
 #include <QObject>
+#include <QRectF>
 #include <QString>
 #include <QTextObjectInterface>
 #include <QUrl>
@@ -32,6 +33,8 @@ class QMovie;
  *
  *  Why? Because we want to re-scale images dynamically based on the document's size, in order to
  *  not have images being weirdly cropped out in different resolutions.
+ *
+ *  Animated images (e.g. GIFs) are played back as well.
  */
 class VariableSizedImageObject final : public QObject, public QTextObjectInterface {
     Q_OBJECT
@@ -47,6 +50,8 @@ class VariableSizedImageObject final : public QObject, public QTextObjectInterfa
     };
 
    public:
+    ~VariableSizedImageObject() override;
+
     QSizeF intrinsicSize(QTextDocument* doc, int posInDocument, const QTextFormat& format) override;
     void drawObject(QPainter* painter, const QRectF& rect, QTextDocument* doc, int posInDocument, const QTextFormat& format) override;
 
@@ -71,12 +76,17 @@ class VariableSizedImageObject final : public QObject, public QTextObjectInterfa
      */
     void loadImage(QTextDocument* doc, std::shared_ptr<ImageMetadata> meta);
 
-    /** Starts playing the image as an animation if it has more than one frame. */
-    void setupAnimation(const QUrl& url, const QString& path);
+    /** Plays the image as an animation if it has more than one frame. It only runs while it is drawn. */
+    void loadAnimation(QTextDocument* doc, const QUrl& url, const QString& path);
 
    private:
+    struct AnimatedImage {
+        QMovie* movie;
+        QRectF dirtyRect;
+    };
+
     QString m_meta_entry;
 
     QSet<QUrl> m_fetching_images;
-    QHash<QString, QMovie*> m_movies;
+    QHash<QString, AnimatedImage> m_animatedImages;
 };

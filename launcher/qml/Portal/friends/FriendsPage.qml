@@ -1071,6 +1071,104 @@ Item {
                 primaryId: page.requestPrimary
             }
 
+            // Modrinth friends brought over who are not on Portal yet: here, so they are not simply gone. They
+            // move into the list by themselves once they sign in to Portal with their Modrinth connected.
+            Column {
+                id: waitingRail
+                objectName: "friendsFromModrinth"
+                property bool all: false
+                readonly property int shown: all ? Together.waitingFor.length : Math.min(5, Together.waitingFor.length)
+                visible: page.portal && Together.waitingFor.length > 0
+                width: railColumn.width
+                spacing: 2
+
+                Item {
+                    width: parent.width
+                    height: 34
+
+                    Row {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 5
+                        spacing: 8
+
+                        Label {
+                            text: qsTr("From Modrinth")
+                            role: "title"
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            text: Together.waitingFor.length
+                            role: "small"
+                            tabular: true
+                            color: Theme.textDim
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+                Label {
+                    width: parent.width
+                    text: qsTr("Not on Portal yet. They join your friends here by themselves when they sign in to Portal.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    bottomPadding: 4
+                }
+                Repeater {
+                    model: Together.waitingFor.slice(0, waitingRail.shown)
+
+                    Item {
+                        id: waitingRow
+                        required property var modelData
+
+                        width: waitingRail.width
+                        height: 36
+
+                        Rectangle {
+                            id: waitingMark
+                            width: 28
+                            height: 28
+                            radius: Theme.radiusSm
+                            color: Theme.raised
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Label {
+                                anchors.centerIn: parent
+                                text: String(waitingRow.modelData.name || "?").charAt(0).toUpperCase()
+                                role: "small"
+                                color: Theme.textDim
+                            }
+                        }
+                        Label {
+                            anchors.left: waitingMark.right
+                            anchors.leftMargin: 12
+                            anchors.right: waitingForget.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: waitingRow.modelData.name
+                            color: Theme.textMuted
+                        }
+                        Button {
+                            id: waitingForget
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Remove")
+                            Accessible.name: qsTr("Remove %1. Nothing changes on Modrinth.").arg(waitingRow.modelData.name)
+                            onClicked: Together.forgetWaiting(waitingRow.modelData.provider, waitingRow.modelData.remote)
+                        }
+                    }
+                }
+                Button {
+                    visible: Together.waitingFor.length > 5
+                    size: "sm"
+                    variant: "ghost"
+                    text: waitingRail.all ? qsTr("Show fewer") : qsTr("Show all %1").arg(Together.waitingFor.length)
+                    onClicked: waitingRail.all = !waitingRail.all
+                }
+            }
+
             Item {
                 width: parent.width
                 height: 34

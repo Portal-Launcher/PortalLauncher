@@ -43,6 +43,7 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
+#include "Json.h"
 #include "MessageLevel.h"
 #include "QObjectPtr.h"
 #include "SysInfo.h"
@@ -86,10 +87,26 @@ AutoInstallJava::AutoInstallJava(LaunchTask* parent, bool online)
 void AutoInstallJava::executeTask()
 {
     auto* settings = m_instance->settings();
+    auto* global = APPLICATION->settings();
     const QString current = settings->get("JavaPath").toString();
-    if (!APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() ||
-        (settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(current))) {
-        replaceIfBuggy(current, [this] { emitSucceeded(); });
+    const bool autoSwitch = global->get("AutomaticJavaSwitch").toBool();
+    const bool alreadyHasJava = settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(current);
+    // Updates only when they are on, Java may be downloaded at all, and this step chose the instance's Java before.
+    m_shouldCheckForUpdate = autoSwitch && global->get("AutomaticJavaUpdate").toBool() && global->get("AutomaticJavaDownload").toBool() &&
+                             settings->get("AutomaticJava").toBool() && m_online && !m_supported_arch.isEmpty();
+    if (!autoSwitch || alreadyHasJava) {
+        const QString folder = m_shouldCheckForUpdate ? JavaCare::managedFolder(current, APPLICATION->javaPath()) : QString();
+        if (folder.isEmpty()) {
+            replaceIfBuggy(current, [this] { emitSucceeded(); });
+        } else {
+            updateIfOutdated(folder, [this, folder, current] {
+                // Another publisher's build may keep its program elsewhere in the folder.
+                const QString program = QFileInfo::exists(current) ? current : JavaCare::programIn(folder);
+                if (program != current)
+                    m_instance->settings()->set("JavaPath", program);
+                replaceIfBuggy(program, [this] { emitSucceeded(); });
+            });
+        }
     } else {
         chooseInstalled();
     }
@@ -103,8 +120,9 @@ void AutoInstallJava::chooseInstalled()
     auto* packProfile = m_instance->getPackProfile();
     // java installations the user pinned to a specific major in the global settings win over
     // both the detected installations and the Mojang downloads
+    const auto pinnedJavas = Json::toMap(APPLICATION->settings()->get("PinnedJavaPaths").toString());
     for (int major : packProfile->getProfile()->getCompatibleJavaMajors()) {
-        auto pinned = JavaUtils::getPinnedPath(major);
+        auto pinned = pinnedJavas.value(QString::number(major)).toString();
         if (pinned.isEmpty()) {
             continue;
         }
@@ -152,8 +170,17 @@ void AutoInstallJava::chooseInstalled()
         emitSucceeded();
         return;
     }
-    if (const QString program = JavaCare::programIn(QDir(APPLICATION->javaPath()).absoluteFilePath(wantedJavaName)); !program.isEmpty()) {
-        replaceIfBuggy(program, [this, program] { setJavaPath(program); });
+    const QString wantedFolder = QDir(APPLICATION->javaPath()).absoluteFilePath(wantedJavaName);
+    if (const QString program = JavaCare::programIn(wantedFolder); !program.isEmpty()) {
+        if (!m_shouldCheckForUpdate) {
+            replaceIfBuggy(program, [this, program] { setJavaPath(program); });
+            return;
+        }
+        updateIfOutdated(wantedFolder, [this, wantedFolder, program] {
+            const QString updated = JavaCare::programIn(wantedFolder);
+            const QString use = updated.isEmpty() ? program : updated;
+            replaceIfBuggy(use, [this, use] { setJavaPath(use); });
+        });
         return;
     }
     m_attempts = JavaCare::attempts(packProfile->getProfile()->getCompatibleJavaMajors());
@@ -250,10 +277,13 @@ void AutoInstallJava::download(const Java::MetadataPtr& build, const QString& fi
     m_current_task = seq;
 #endif
     follow(m_current_task.get());
-    connect(m_current_task.get(), &Task::succeeded, this, [this, finalPath, done] {
+    connect(m_current_task.get(), &Task::succeeded, this, [this, finalPath, done, checksum = build->checksumHash] {
         if (!isRunning())
             return;
-        done(JavaCare::programIn(finalPath).isEmpty() ? tr("There was no Java program in the download") : QString());
+        const bool hasProgram = !JavaCare::programIn(finalPath).isEmpty();
+        if (hasProgram)
+            rememberBuild(QFileInfo(finalPath).fileName(), checksum);
+        done(hasProgram ? QString() : tr("There was no Java program in the download"));
     });
     connect(m_current_task.get(), &Task::failed, this, [this, done](const QString& reason) {
         if (isRunning())
@@ -440,13 +470,9 @@ void AutoInstallJava::replaceIfBuggy(const QString& program, const std::function
         then();
         return;
     }
-    // A game that runs on it keeps its files open; the next start after that one does it.
-    const auto* instances = APPLICATION->instances();
-    for (int i = 0; i < instances->count(); i++) {
-        if (const MinecraftInstance* other = instances->at(i); other != m_instance && other->isRunning()) {
-            then();
-            return;
-        }
+    if (otherGameRunning()) {
+        then();
+        return;
     }
     s_tried.insert(folder);
     emit logLine(tr("Java %1 has a bug that can crash the game. Replacing it with a fixed build.").arg(release.version.toString()),
@@ -495,6 +521,106 @@ void AutoInstallJava::tryNextReplacement()
             if (!QFileInfo::exists(m_replacement.program))
                 m_instance->settings()->set("JavaPath", JavaCare::programIn(m_replacement.folder));
             finish();
+        });
+    });
+}
+
+bool AutoInstallJava::otherGameRunning() const
+{
+    const auto* instances = APPLICATION->instances();
+    for (int i = 0; i < instances->count(); i++) {
+        if (const MinecraftInstance* other = instances->at(i); other != m_instance && other->isRunning())
+            return true;
+    }
+    return false;
+}
+
+void AutoInstallJava::rememberBuild(const QString& folderName, const QString& checksum)
+{
+    if (folderName.isEmpty() || checksum.isEmpty())
+        return;
+    auto* settings = APPLICATION->settings();
+    auto hashes = Json::toMap(settings->get("AutomaticJavaHashes").toString());
+    if (hashes.value(folderName).toString() == checksum)
+        return;
+    hashes[folderName] = checksum;
+    settings->set("AutomaticJavaHashes", Json::fromMap(hashes));
+}
+
+void AutoInstallJava::updateIfOutdated(const QString& folder, const std::function<void()>& then)
+{
+    // Once per run of the launcher is enough: the lists do not change from one start to the next.
+    static QSet<QString> s_checked;
+    if (s_checked.contains(folder)) {
+        then();
+        return;
+    }
+    if (otherGameRunning()) {
+        emit logLine(tr("Another game is running, so Java is checked for updates at the next start."), MessageLevel::Launcher);
+        then();
+        return;
+    }
+    s_checked.insert(folder);
+    emit logLine(tr("Automatic Java updates are enabled"), MessageLevel::Launcher);
+    m_problem.clear();
+    tryNextUpdateSource(folder, m_instance->getPackProfile()->getProfile()->getCompatibleJavaMajors(), then);
+}
+
+void AutoInstallJava::tryNextUpdateSource(const QString& folder, QList<int> majors, const std::function<void()>& then)
+{
+    if (majors.isEmpty()) {
+        // Not one of the game's own Java builds, or the lists could not be read: the one that is here does.
+        if (!m_problem.isEmpty())
+            emit logLine(tr("Unable to check for Java updates: %1").arg(m_problem), MessageLevel::Warning);
+        m_problem.clear();
+        then();
+        return;
+    }
+    const int major = majors.takeFirst();
+    findBuilds({ JavaCare::sources().first(), major }, [this, folder, majors, then](const QList<Java::MetadataPtr>& builds) {
+        const QString name = QFileInfo(folder).fileName();
+        QList<Java::MetadataPtr> same;
+        for (const auto& one : builds) {
+            if (one && one->m_name == name)
+                same.append(one);
+        }
+        if (same.isEmpty()) {
+            tryNextUpdateSource(folder, majors, then);
+            return;
+        }
+        m_problem.clear();
+        // A build with the heap bug is never downloaded; replaceIfBuggy() looks after one that is here.
+        const Java::MetadataPtr build = JavaCare::newestGoodFor(same, m_supported_arch);
+        if (!build) {
+            then();
+            return;
+        }
+        const QString recorded = Json::toMap(APPLICATION->settings()->get("AutomaticJavaHashes").toString()).value(name).toString();
+        if (recorded == build->checksumHash) {
+            then();
+            return;
+        }
+        if (recorded.isEmpty()) {
+            // Downloaded before builds were remembered: its release file tells whether it is the latest one already,
+            // so a Java that is up to date is not downloaded again only to learn that.
+            if (const JavaCare::Release here = JavaCare::releaseIn(folder); here.valid() && here.version == build->version) {
+                rememberBuild(name, build->checksumHash);
+                then();
+                return;
+            }
+            emit logLine(tr("Unable to determine which build of Java %1 is installed. Updating to the latest one.").arg(build->version.toString()),
+                         MessageLevel::Launcher);
+        } else {
+            emit logLine(tr("Updating to the latest build of Java version %1").arg(build->version.toString()), MessageLevel::Launcher);
+        }
+        // The new build is put together aside and only then takes the old one's place, so a failed update leaves
+        // the Java that is here as it was.
+        download(build, folder, [this, then](const QString& problem) {
+            if (!problem.isEmpty()) {
+                emit logLine(tr("Java could not be updated: %1. The game starts with the Java that is here.").arg(problem),
+                             MessageLevel::Warning);
+            }
+            then();
         });
     });
 }

@@ -36,7 +36,7 @@ struct Pair {
 Pair memoryPair()
 {
     Pair pair;
-    pair.launcher = { { "MaxMemAlloc", 6144 }, { "MinMemAlloc", 512 }, { "PermGen", 128 }, { "LowMemWarning", true } };
+    pair.launcher = { { "MaxMemAlloc", 6144 }, { "MinMemAlloc", 512 }, { "LowMemWarning", true } };
     for (const QString& id : gateIds(instanceCatalog(), "OverrideMemory"))
         pair.gateOf.insert(id, "OverrideMemory");
     return pair;
@@ -102,7 +102,7 @@ class SettingsPolishTest : public QObject {
 
     void gatesHoldWhatTheLauncherPutsBehindThem()
     {
-        QCOMPARE(gateIds(instanceCatalog(), "OverrideMemory"), QStringList({ "MaxMemAlloc", "MinMemAlloc", "PermGen", "LowMemWarning" }));
+        QCOMPARE(gateIds(instanceCatalog(), "OverrideMemory"), QStringList({ "MaxMemAlloc", "MinMemAlloc", "LowMemWarning" }));
         QCOMPARE(gateIds(instanceCatalog(), "OverrideWindow"), QStringList({ "LaunchMaximized", "MinecraftWinWidth", "MinecraftWinHeight" }));
         QCOMPARE(gateIds(instanceCatalog(), "OverrideJavaArgs"), QStringList({ "JvmArgs", "OptimizedGcArgs", "OptimizedGcPreset" }));
         QCOMPARE(gateIds(instanceCatalog(), "OverrideCommands"),
@@ -223,7 +223,7 @@ class SettingsPolishTest : public QObject {
         QCOMPARE(store.own("MinMemAlloc").toInt(), 512);
         QCOMPARE(store.own("LowMemWarning").toBool(), true);
         QVERIFY(!isOwn(store, "OverrideMemory", { "MinMemAlloc" }));
-        QVERIFY(!isOwn(store, "OverrideMemory", { "PermGen" }));
+        QVERIFY(!isOwn(store, "OverrideMemory", { "LowMemWarning" }));
         // The default moving later no longer moves the instance's own row.
         pair.launcher["MaxMemAlloc"] = 4096;
         QCOMPARE(store.own("MaxMemAlloc").toInt(), 10240);
