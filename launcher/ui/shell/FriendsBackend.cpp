@@ -118,7 +118,8 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     connect(&m_pollTimer, &QTimer::timeout, this, [this] {
         if (signedIn() && !m_portal)
             refresh();  // Portal's own line says when something changed
-        if (packsSignedIn())
+        // Only while somebody is looking: a launcher left open behind a game asks nobody anything.
+        if (packsSignedIn() && QGuiApplication::applicationState() == Qt::ApplicationActive)
             refreshInvites();
     });
 
@@ -1292,7 +1293,7 @@ void Friends::applyInvites(const QJsonDocument& doc)
             invite->pack = note.name;
             invite->sentAt = note.sentAt;
             fresh.append(invite);
-        } else {
+        } else if (invite->pack != note.name) {
             invite->pack = note.name;
             emit invite->changed();
         }
@@ -1309,11 +1310,15 @@ void Friends::applyInvites(const QJsonDocument& doc)
         else
             next.append(old);
     }
+    // The same invites as last time: nothing on screen has to be made again.
+    const bool same = m_invitesLoaded && fresh.isEmpty() && gone.isEmpty() && next == m_invites;
     m_invites = next;
-    emit changed();
+    if (!same)
+        emit changed();
     for (PackInvite* invite : std::as_const(gone))
         invite->deleteLater();
-    rebuildPeople();
+    if (!same)
+        rebuildPeople();
     if (m_invitesLoaded) {
         for (PackInvite* invite : std::as_const(fresh))
             emit inviteReceived(invite);
