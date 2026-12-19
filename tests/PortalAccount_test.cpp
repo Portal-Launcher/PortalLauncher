@@ -1105,33 +1105,29 @@ class PortalAccountTest : public QObject {
         QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
     }
 
-    // The statistics agent is added only for the account's own player, while its statistics are on, when the jar is
-    // there and the service has not switched it off.
-    void addsTheAgentOnlyWhenItShould()
+    // The statistics agent does not ship yet: no jar is added to the game, even one with its name next to the
+    // launcher, for the account's own player with statistics on and the service allowing it.
+    void neverAddsAnUncheckedAgent()
     {
         QTemporaryDir dir;
         const QString who("069a79f444e94726a5befca90e38aaf5");
         FakeAccount account(dir.filePath("box.json"));
         PortalAccount::Later later(&account);
         PortalAccount::PlayStats stats(&account, &later);
+        stats.setAgentAllowed([] { return true; });
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
         const QString jar = PortalAccount::PlayStats::agentPath();
         const bool hadJar = QFileInfo::exists(jar);
-        if (!hadJar)
-            QVERIFY(stats.agentArgument(who).isEmpty());
         QFile file(jar);
         if (!hadJar) {
             QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("PK");
             file.close();
         }
-        QCOMPARE(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5"), QString("-javaagent:") + QDir::toNativeSeparators(jar));
-        QVERIFY(stats.agentArgument("11111111222233334444555555555555").isEmpty());
-        QVERIFY(stats.agentArgument(QString()).isEmpty());
-        stats.setAgentAllowed([] { return false; });
+        QVERIFY(QFileInfo(jar).isFile());
         QVERIFY(stats.agentArgument(who).isEmpty());
-        stats.setAgentAllowed([] { return true; });
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
-        QVERIFY(stats.agentArgument(who).isEmpty());
+        QVERIFY(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5").isEmpty());
+        QVERIFY(!stats.agentArgument(who).contains("-javaagent"));
         if (!hadJar)
             QFile::remove(jar);
     }
