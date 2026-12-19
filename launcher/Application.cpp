@@ -781,7 +781,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                                    QFileInfo::exists(FS::PathCombine(oldPortal, "portal-sessions.json")) ||
                                    QFileInfo::exists(FS::PathCombine(oldPortal, "portal"));
             const auto oldName = wasPortal ? tr("an earlier version of %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME) : tr("Prism Launcher");
-            migrated = handleDataMigration(dataPath, oldPortal, "PrismLauncher", "prismlauncher.cfg", oldName, true);
+            // Everything only for an old Portal's folder. A real Prism Launcher's folder is Prism's: copy what a launcher
+            // of the family keeps (instances, accounts, icons and the like), not its Java, caches and the rest.
+            migrated = handleDataMigration(dataPath, oldPortal, "PrismLauncher", "prismlauncher.cfg", oldName, wasPortal);
         }
         if (!migrated) {
             migrated = handleDataMigration(
@@ -1803,6 +1805,11 @@ Application::~Application()
     qInstallMessageHandler(nullptr);
 }
 
+namespace {
+// The window of a copy from an older launcher while it runs (Application::handleDataMigration), else null.
+ProgressDialog* s_migrationDialog = nullptr;
+}  // namespace
+
 void Application::messageReceived(const QByteArray& message)
 {
     ApplicationMessage received;
@@ -1813,6 +1820,15 @@ void Application::messageReceived(const QByteArray& message)
     }
 
     auto& command = received.command;
+
+    // Portal is still copying data from an older launcher, before any window of its own: bring that copy to the front
+    if (s_migrationDialog) {
+        s_migrationDialog->showNormal();
+        s_migrationDialog->raise();
+        s_migrationDialog->activateWindow();
+        if (command == "activate")
+            return;
+    }
 
     // A launcher asked from a terminal waits for an answer under this name.
     const QString replyName = received.args.value("reply");
@@ -2682,6 +2698,10 @@ bool Application::handleDataMigration(const QString& currentData,
 {
     const QString shownName = displayName.isEmpty() ? name : displayName;
     QString nomigratePath = FS::PathCombine(currentData, name + "_nomigrate.txt");
+    // There while a copy is under way: a copy that was stopped (Portal closed, the PC turned off, an installer that ended it)
+    // is picked up the next time, instead of leaving half a folder that looks like data of Portal's own.
+    const QString underwayPath = FS::PathCombine(currentData, name + "_migrating.txt");
+    const bool underway = QFileInfo::exists(underwayPath);
     QStringList configPaths = { FS::PathCombine(oldData, configFile), FS::PathCombine(oldData, BuildConfig.LAUNCHER_CONFIGFILE) };
 
     QLocale locale;
@@ -2698,9 +2718,12 @@ bool Application::handleDataMigration(const QString& currentData,
     }
 
     QString message;
-    bool currentExists = QFileInfo::exists(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
+    bool currentExists = !underway && QFileInfo::exists(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
 
-    if (currentExists) {
+    if (underway) {
+        message = tr("%1 was copying your data from %2 when it stopped. Pick up where it left off? What was already copied is kept.")
+                      .arg(BuildConfig.LAUNCHER_DISPLAYNAME, shownName);
+    } else if (currentExists) {
         message = tr("Old data from %1 was found, but you already have existing data for %2. Sadly you will need to migrate yourself. Do "
                      "you want to be reminded of the pending data migration next time you start %2?")
                       .arg(shownName, BuildConfig.LAUNCHER_DISPLAYNAME);
@@ -2732,6 +2755,7 @@ bool Application::handleDataMigration(const QString& currentData,
     // create no-migrate file if user doesn't want to migrate
     if (askMoveDialogue != QMessageBox::Yes) {
         qDebug() << "<> Migration declined for" << name;
+        QFile::remove(underwayPath);
         setDoNotMigrate();
         return currentExists;  // cancel further migrations, if we already have a data directory
     }
@@ -2756,10 +2780,27 @@ bool Application::handleDataMigration(const QString& currentData,
         // Everything but logs and what gets downloaded again anyway
         Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache") })) : any(std::move(filters));
 
+        {
+            QDir().mkpath(currentData);
+            QFile underwayFile(underwayPath);
+            if (underwayFile.open(QIODevice::WriteOnly))
+                underwayFile.write(oldData.toUtf8());
+        }
         ProgressDialog diag;
+        diag.setWindowTitle(tr("Copying your data into %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
         DataMigrationTask task(oldData, currentData, std::move(matcher));
-        if (diag.execWithTask(&task) != 0) {
+        // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
+        // (that second start only hands over to this one).
+        s_migrationDialog = &diag;
+        QTimer::singleShot(0, &diag, [&diag] {
+            diag.raise();
+            diag.activateWindow();
+        });
+        const int copied = diag.execWithTask(&task);
+        s_migrationDialog = nullptr;
+        if (copied != 0) {
             qDebug() << "<> Migration succeeded";
+            QFile::remove(underwayPath);
             setDoNotMigrate();
         } else {
             QString reason = task.failReason();

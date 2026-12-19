@@ -363,8 +363,16 @@ Section "" UninstallPrevious
 
   ${If} $0 != ""
       !insertmacro RunUninstall $0 $0
-      ${If} $0 <> 0
-          MessageBox MB_YESNO|MB_ICONSTOP "Failed to uninstall, continue anyway?" /SD IDYES IDYES +2
+      ${If} $0 = 161
+          ; The old uninstaller is gone (its folder was deleted by hand): there is nothing left to uninstall,
+          ; only the entry Windows still lists. Clear that and carry on, without asking.
+          ${If} $5 != ""
+              DeleteRegKey HKCU "${LEGACY_UNINST_KEY}"
+          ${Else}
+              DeleteRegKey HKCU "${UNINST_KEY}"
+          ${EndIf}
+      ${ElseIf} $0 <> 0
+          MessageBox MB_YESNO|MB_ICONSTOP "The earlier Portal Launcher could not be removed completely. Install over it anyway?" /SD IDYES IDYES +2
               Abort
       ${EndIf}
   ${EndIf}

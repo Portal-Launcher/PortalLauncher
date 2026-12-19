@@ -139,10 +139,21 @@ class copy : public QObject {
         m_overwrite = overwrite;
         return *this;
     }
+    /**
+     * Leaves a file alone when the destination already has one of the same size, and counts it as copied:
+     * a copy that was stopped part way picks up where it was instead of failing on what it already did.
+     */
+    copy& skipSame(const bool skipSame)
+    {
+        m_skipSame = skipSame;
+        return *this;
+    }
 
     bool operator()(bool dryRun = false) { return operator()(QString(), dryRun); }
 
     qsizetype totalCopied() const { return m_copied; }
+    // what a dry run found to copy, in bytes
+    qint64 totalBytes() const { return m_bytes; }
     qsizetype totalFailed() const { return m_failedPaths.length(); }
     QStringList failed() const { return m_failedPaths; }
 
@@ -161,6 +172,8 @@ class copy : public QObject {
     Filter m_matcher = nullptr;
     bool m_whitelist = false;
     bool m_overwrite = false;
+    bool m_skipSame = false;
+    qint64 m_bytes = 0;
     QDir m_src;
     QDir m_dst;
     qsizetype m_copied{};
