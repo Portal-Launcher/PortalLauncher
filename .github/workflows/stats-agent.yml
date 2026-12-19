@@ -110,8 +110,10 @@ jobs:
           path: ${{ runner.temp }}/agent
       - uses: actions/cache@v6.1.0
         with:
-          path: ${{ runner.temp }}/e2e/libraries
-          key: e2e-libraries-${{ matrix.version }}-${{ matrix.loader }}
+          path: |
+            ${{ runner.temp }}/e2e/libraries
+            ${{ runner.temp }}/e2e/assets
+          key: e2e-files-${{ matrix.version }}-${{ matrix.loader }}
       - name: A screen with no screen
         run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0
       - name: Play

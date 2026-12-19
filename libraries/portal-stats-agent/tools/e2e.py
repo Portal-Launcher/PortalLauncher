@@ -141,9 +141,16 @@ def prepare(args):
         names = {":".join(lib["name"].split(":")[:2]) for lib in profile["libraries"]}
         cp = fabric_cp + [p for ga, p in named if ga not in names]
     index = info.get("assetIndex")
-    if index:  # the index alone: the game runs on what is in its jar, and says which sounds it lacks
-        jobs.append((index["url"], os.path.join(work, "assets", "indexes", index["id"] + ".json"), index["sha1"]))
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    if index:
+        # every asset but the sounds, which are most of the download and which a game with no sound card never opens
+        listed = json.loads(fetch(index["url"], os.path.join(work, "assets", "indexes", index["id"] + ".json"), index["sha1"]))
+        for name, obj in listed["objects"].items():
+            if name.endswith(".ogg"):
+                continue
+            h = obj["hash"]
+            jobs.append(("https://resources.download.minecraft.net/%s/%s" % (h[:2], h),
+                         os.path.join(work, "assets", "objects", h[:2], h), h))
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
         list(pool.map(lambda j: fetch(j[0], j[1], j[2]), jobs))
     for jar in native_jars:
         with zipfile.ZipFile(jar) as z:
@@ -247,6 +254,12 @@ def main():
     client = subprocess.Popen(cmd, cwd=game, stdout=client_log, stderr=subprocess.STDOUT, env=env)
     try:
         if not server_said(args, NAME + " joined the game", 420):
+            jstack = jdk_tool(java, "jstack")
+            if jstack and client.poll() is None:
+                dump = subprocess.run([jstack, str(client.pid)], capture_output=True, text=True).stdout
+                for block in dump.split("\n\n"):
+                    if "Render thread" in block or "Portal" in block or "portal_launcher" in block:
+                        say(block)
             fail("the player never joined (client.log has why)")
         joined = time.time()
         say("in the world after %.0f s" % (joined - started))
@@ -319,7 +332,7 @@ def main():
         fail("the advancement handed out: %s" % adv)
     if any("recipes/" in a for a in adv):
         fail("a recipe among the advancements")
-    state = open(os.path.join(stats_dir, "agent-state.txt")).read().split()
+    state = [w for line in open(os.path.join(stats_dir, "agent-state.txt")) if not line.startswith("#") for w in line.split()]
     if len(state) != 2 or state[0] != want[len("server-"):-len(".json")]:
         fail("the agent's state: %s" % state)
     if os.path.isfile(os.path.join(stats_dir, "agent.log")):
