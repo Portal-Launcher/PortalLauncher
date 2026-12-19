@@ -161,6 +161,7 @@ jobs:
       - name: Zip as release.yml does, check as it does, and check the pin
         working-directory: release
         run: |
+          sudo apt-get install -y -q p7zip-full >/dev/null
           ls
           # release.yml, "Package artifacts properly": the plain build folder becomes the update zip
           for d in PortalLauncher-Windows-MSVC*; do
@@ -169,12 +170,37 @@ jobs:
           done
           # release.yml, "Check the update archives are safe to ship"
           python3 ../.github/scripts/check-update-archives.py
-          # the jar in the zip is the one the launcher in the zip is pinned to
-          unzip -q -o PortalLauncher-Windows-MSVC-check.zip jars/portal-stats-agent.jar portallauncher.exe -d unpacked
-          hash=$(sha256sum unpacked/jars/portal-stats-agent.jar | cut -d" " -f1)
-          echo "portal-stats-agent.jar $hash, $(stat -c %s unpacked/jars/portal-stats-agent.jar) bytes"
-          grep -c -a "$hash" unpacked/portallauncher.exe
-          grep -q -a "$hash" unpacked/portallauncher.exe || { echo "::error::portallauncher.exe is not pinned to the jar beside it"; exit 1; }
-          echo "pinned: portallauncher.exe holds the jar's SHA-256"
-          # and the installer is made from the same folder (win_install.nsi: File /r *.*), so it carries the same pair
-          ls PortalLauncher-Windows-MSVC-Setup*/ 2>/dev/null || true
+          unzip -q -o PortalLauncher-Windows-MSVC-check.zip -d update
+          jar=update/jars/portal-stats-agent.jar
+          hash=$(sha256sum "$jar" | cut -d" " -f1)
+          echo "update zip: jars/portal-stats-agent.jar sha256 $hash, $(stat -c %s "$jar") bytes"
+          # the pinned SHA-256 is built into the launcher's program files: find which holds this one
+          holders=$(grep -l -a "$hash" update/*.exe update/*.dll 2>/dev/null || true)
+          if [ -z "$holders" ]; then
+            echo "64-hex strings in the program files:"
+            cat update/*.exe update/*.dll | grep -a -o -E "[0-9a-f]{64}" | sort -u | head -20
+            echo "::error::no program file in the update zip is pinned to the jar beside it"; exit 1
+          fi
+          echo "pinned in: $holders"
+          # the portable build carries the same jar and pin
+          for d in PortalLauncher-Windows-MSVC-Portable*; do
+            p=$(find "$d" -path "*jars/portal-stats-agent.jar" | head -1)
+            [ -n "$p" ] || { echo "::error::no jars/portal-stats-agent.jar in $d"; exit 1; }
+            h=$(sha256sum "$p" | cut -d" " -f1)
+            echo "portable: $p sha256 $h"
+            [ "$h" = "$hash" ] || { echo "::error::the portable build has another jar"; exit 1; }
+            grep -l -a "$hash" "$(dirname "$(dirname "$p")")"/*.exe "$(dirname "$(dirname "$p")")"/*.dll 2>/dev/null | grep -q . \
+              || { echo "::error::the portable launcher is not pinned to its jar"; exit 1; }
+          done
+          # and the full installer (NSIS, which 7z unpacks)
+          for setup in $(find PortalLauncher-Windows-MSVC-Setup* -iname "*.exe"); do
+            rm -rf setup && 7z x -y -osetup "$setup" >/dev/null
+            p=$(find setup -path "*jars/portal-stats-agent.jar" | head -1)
+            [ -n "$p" ] || { echo "::error::no jars/portal-stats-agent.jar in the installer $setup"; find setup -maxdepth 2 | head -30; exit 1; }
+            h=$(sha256sum "$p" | cut -d" " -f1)
+            echo "installer: $(basename "$setup") -> $p sha256 $h"
+            [ "$h" = "$hash" ] || { echo "::error::the installer has another jar"; exit 1; }
+            grep -l -a "$hash" "$(dirname "$(dirname "$p")")"/*.exe "$(dirname "$(dirname "$p")")"/*.dll 2>/dev/null | grep -q . \
+              || { echo "::error::the installed launcher is not pinned to its jar"; exit 1; }
+          done
+          echo "pinned: the update zip, the portable build and the installer carry jars/portal-stats-agent.jar $hash, and the launcher in each holds that SHA-256"
