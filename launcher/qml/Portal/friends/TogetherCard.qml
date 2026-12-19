@@ -5,7 +5,7 @@ import Portal.Backend
 // One thing about playing together that wants an answer or shows how far it
 // is: a friend at the door, the way into a friend's world, an invite, your own
 // world. A face or an icon, a line, a second line, and what can be done.
-Rectangle {
+Item {
     id: card
 
     property string who: ""           // whose face; empty shows the icon
@@ -15,21 +15,71 @@ Rectangle {
     property string detail: ""
     property string tone: "plain"     // "plain", "accent" or "danger"
     property bool busy: false
+    // Over another page instead of in the Friends rail: it lifts off the page and nothing behind it shows or is clicked.
+    property bool floating: false
+    // Somebody is waiting on this one, so a screen reader says it when it shows up.
+    property bool urgent: false
+    // 1 down to 0 while the time to answer runs; below 0 shows no line.
+    property real timeLeft: -1
     default property alias actions: actionRow.data
     property alias extra: extraSlot.data
 
     readonly property color ink: tone === "danger" ? Theme.danger : Theme.accent
+    // What the face's ring blends into.
+    readonly property color base: floating ? Theme.raised : Theme.surface
 
     width: parent ? parent.width : 320
     height: body.height + 28
-    radius: Theme.radiusLg
-    color: tone === "plain" ? Theme.surface : Theme.alpha(ink, Theme.dark ? 0.09 : 0.06)
-    border.width: 1
-    border.color: tone === "plain" ? Theme.line : Theme.alpha(ink, 0.32)
 
-    Accessible.role: Accessible.Grouping
+    Accessible.role: urgent ? Accessible.AlertMessage : Accessible.Grouping
     Accessible.name: title
     Accessible.description: detail
+
+    SoftShadow {
+        visible: card.floating
+        anchors.fill: panel
+        offset.y: 10
+        radius: panel.radius
+        blur: 28
+        color: Theme.alpha(Theme.obsidian, Theme.dark ? 0.5 : 0.2)
+    }
+    Rectangle {
+        id: panel
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: card.base
+        border.width: 1
+        border.color: card.tone === "plain" ? (card.floating ? Theme.lineStrong : Theme.line) : Theme.alpha(card.ink, 0.32)
+
+        // The tone is a wash over a solid card, never the card itself.
+        Rectangle {
+            visible: card.tone !== "plain"
+            anchors.fill: parent
+            radius: parent.radius
+            color: Theme.alpha(card.ink, Theme.dark ? 0.09 : 0.06)
+        }
+        Rectangle {
+            visible: card.timeLeft >= 0
+            x: parent.radius
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 1
+            width: (parent.width - 2 * parent.radius) * Math.max(0, Math.min(1, card.timeLeft))
+            height: 2
+            radius: 1
+            color: Theme.alpha(card.ink, 0.55)
+
+            Behavior on width {
+                NumberAnimation { duration: 1000 }
+            }
+        }
+    }
+    // A click or a scroll on the card stays with the card.
+    MouseArea {
+        anchors.fill: parent
+        enabled: card.floating
+        acceptedButtons: Qt.AllButtons
+        onWheel: wheel => wheel.accepted = true
+    }
 
     Column {
         id: body
@@ -48,7 +98,7 @@ Rectangle {
                 name: card.who
                 minecraftUuid: card.uuid
                 bust: card.uuid.length > 0
-                ringColor: card.color
+                ringColor: card.base
             }
             Rectangle {
                 visible: card.who.length === 0
@@ -100,11 +150,13 @@ Rectangle {
             }
         }
 
+        // Everything lines up under the words, not under the face.
         Column {
             id: extraSlot
             // Padding instead of hiding: a slot hidden for being empty would never see its children show up.
             topPadding: visibleChildren.length > 0 ? 12 : 0
-            width: parent.width
+            x: 48
+            width: parent.width - 48
             spacing: 8
         }
 

@@ -85,6 +85,8 @@ class Worlds : public QObject {
         QString problem;
     };
     const Visit& visit() const { return m_visit; }
+    // Asking, waiting, connecting, starting or in: anything but not started and failed.
+    bool onTheWayTo(const QString& hostId) const { return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed; }
     // The instances here that run the friend's version, best first is matchInstance()'s answer.
     static QList<Candidate> instances();
     void join(const QString& hostId, const QString& instanceId);

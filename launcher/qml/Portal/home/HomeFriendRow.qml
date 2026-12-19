@@ -33,7 +33,10 @@ HomeRow {
     inner: join
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: !friend ? "" : playing ? qsTr("%1, playing %2").arg(friend.name).arg(friend.playing) : qsTr("%1, online").arg(friend.name)
+    Accessible.name: !friend ? "" : playing ? (world === "open" ? qsTr("%1, playing %2, world open to friends").arg(friend.name).arg(friend.playing)
+                                              : world === "ask" ? qsTr("%1, playing %2, you can ask to join").arg(friend.name).arg(friend.playing)
+                                              : qsTr("%1, playing %2").arg(friend.name).arg(friend.playing))
+                   : friend.idle === true ? qsTr("%1, away").arg(friend.name) : qsTr("%1, online").arg(friend.name)
 
     HomeFace {
         x: 10
@@ -89,10 +92,17 @@ HomeRow {
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
-        text: row.world === "ask" && row.step.length === 0 ? qsTr("Ask to join") : row.step === "waiting" ? qsTr("Waiting") : qsTr("Join")
-        busy: row.world.length > 0 ? (row.step.length > 0 && row.step !== "failed") : (row.instance !== null && row.instance.launching)
+        // The words stay readable on the way in; only starting the game itself shows the spinner alone.
+        text: row.step === "asking" ? qsTr("Asking") : row.step === "waiting" ? qsTr("Waiting") : row.step === "connecting" ? qsTr("Connecting")
+            : row.step === "starting" ? qsTr("Starting") : row.step === "failed" ? qsTr("Try again") : row.world === "ask" ? qsTr("Ask to join") : qsTr("Join")
+        iconName: row.step === "failed" ? "rotate-cw" : ""
+        busy: row.world.length === 0 && row.instance !== null && row.instance.launching
+        // As wide as its longest word here, so the row does not shift while the words change.
+        width: Math.max(implicitWidth, row.world === "ask" ? 96 : 84)
         focusPolicy: Qt.NoFocus
-        tip: !row.friend ? "" : row.world === "open" ? qsTr("%1's world is open to friends").arg(row.friend.name)
+        tip: !row.friend ? "" : row.step === "failed" ? (Together.visit.problem || qsTr("That did not work. Try again."))
+           : row.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(row.friend.name)
+           : row.world === "open" ? qsTr("%1's world is open to friends").arg(row.friend.name)
            : row.world === "ask" ? qsTr("Asks %1 to let you into their world").arg(row.friend.name)
            : row.instance ? qsTr("Starts %1 and joins the server %2 is on").arg(row.instance.name).arg(row.friend.name) : ""
         onClicked: row.joinRequested()

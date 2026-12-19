@@ -10,11 +10,21 @@ Column {
 
     // The card about your own world belongs on the Friends page; the notices over other pages leave it out.
     property bool showWorld: true
+    // Over another page: the cards lift off it, and a visit that needs nothing from you makes no card.
+    property bool floating: false
 
     readonly property var visit: Together.visit
     readonly property string step: visit.step || ""
     readonly property string host: visit.name || ""
-    readonly property bool any: step.length > 0 || Together.knocks.length > 0 || Together.invites.length > 0 || (showWorld && Together.hosting)
+    readonly property bool byHand: visit.byHand === true
+    readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
+    readonly property bool any: showVisit || Together.knocks.length > 0 || Together.invites.length > 0 || (showWorld && Together.hosting)
+    // One violet button at a time: whoever is waiting on you first, then a way in that failed, then the newest invite.
+    readonly property string lead: Together.knocks.length > 0 ? "knock" : step === "failed" ? "visit" : Together.invites.length > 0 ? "invite" : ""
+
+    // How long somebody stays at the door, as the service keeps it.
+    readonly property int knockLife: 60000
+    property real now: Date.now()
 
     function gameLine(game) {
         if (!game)
@@ -30,24 +40,43 @@ Column {
     visible: Together.signedIn && any
     spacing: 10
 
+    add: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
+    }
+    move: Transition {
+        NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: panel.visible && Together.knocks.length > 0
+        triggeredOnStart: true
+        onTriggered: panel.now = Date.now()
+    }
+
     // Somebody at the door comes first: they are waiting on you.
     Repeater {
         model: Together.knocks
 
         TogetherCard {
             required property var modelData
+            required property int index
 
             objectName: "knock-" + modelData.who
             width: panel.width
+            floating: panel.floating
+            urgent: true
             tone: "accent"
             who: modelData.name
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
             detail: qsTr("They come into the world you are playing now. You can send them away at any time.")
+            timeLeft: 1 - (panel.now - modelData.at) / panel.knockLife
 
             Button {
                 objectName: "knockLetIn"
-                variant: "primary"
+                variant: index === 0 ? "primary" : "secondary"
                 size: "sm"
                 iconName: "door-open"
                 text: qsTr("Let in")
@@ -67,8 +96,9 @@ Column {
     TogetherCard {
         id: way
         objectName: "visitCard"
-        visible: panel.step.length > 0
+        visible: panel.showVisit
         width: panel.width
+        floating: panel.floating
         tone: panel.step === "failed" ? "danger" : panel.step === "there" ? "plain" : "accent"
         who: panel.host
         uuid: panel.visit.uuid || ""
@@ -85,10 +115,10 @@ Column {
              : panel.step === "failed" ? qsTr("Could not join %1").arg(panel.host) : ""
         detail: panel.step === "asking" ? qsTr("Looking for their world.")
               : panel.step === "waiting" ? qsTr("They were asked to let you in. The answer comes from their Portal.")
-              : panel.step === "connecting" ? qsTr("Setting up a direct line between your two PCs.")
-              : panel.step === "starting" ? (panel.byHand ? qsTr("Minecraft is already running. In Multiplayer, choose Direct Connection and paste this address.")
+              : panel.step === "connecting" ? qsTr("Setting up a direct line between your two PCs. On it, each of you can see the other's internet address.")
+              : panel.step === "starting" ? (panel.byHand ? qsTr("%1 is already running. In Multiplayer, choose Direct Connection and paste this address.").arg(way.instanceName)
                                                           : qsTr("The game opens and joins by itself. Nothing to type."))
-              : panel.step === "there" ? (panel.byHand ? qsTr("If the game lost the world, the address below still leads there.")
+              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.")
                                                        : qsTr("The line runs straight between your two PCs."))
               : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong on the way.")) : ""
 
@@ -120,6 +150,7 @@ Column {
                 variant: "ghost"
                 iconName: "copy"
                 text: qsTr("Copy")
+                Accessible.name: qsTr("Copy the address")
                 onClicked: Together.copyAddress()
             }
         }
@@ -127,11 +158,11 @@ Column {
         Button {
             objectName: "visitRetry"
             visible: panel.step === "failed"
-            variant: "primary"
+            variant: panel.lead === "visit" ? "primary" : "secondary"
             size: "sm"
             iconName: "rotate-cw"
             text: qsTr("Try again")
-            onClicked: Together.join(panel.visit.host)
+            onClicked: Together.joinAgain()
         }
         Button {
             objectName: "visitLeave"
@@ -142,30 +173,33 @@ Column {
         }
     }
 
-    readonly property bool byHand: visit.byHand === true
-
     Repeater {
         model: Together.invites
 
         TogetherCard {
             required property var modelData
+            required property int index
 
             readonly property bool pack: modelData.kind === "pack"
 
             objectName: "togetherInvite-" + modelData.id
             width: panel.width
+            floating: panel.floating
+            urgent: true
             who: modelData.name
             uuid: modelData.uuid || ""
             title: pack ? qsTr("%1 invites you to a pack").arg(modelData.name) : qsTr("%1 invites you to their world").arg(modelData.name)
-            detail: pack ? (modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
+            // A pack travels through Modrinth, so this card only leads to it; installing is the next step, and it says so.
+            detail: pack ? (Friends.packsSignedIn ? qsTr("%1. Look at it first, then install it.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
+                                                 : qsTr("%1. Shared packs come through Modrinth, so getting it asks you to sign in there.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share")))
                          : (panel.gameLine(modelData.game) || qsTr("They are playing now"))
 
             Button {
                 objectName: "togetherInviteAccept"
-                variant: "primary"
+                variant: panel.lead === "invite" && index === 0 ? "primary" : "secondary"
                 size: "sm"
-                iconName: pack ? "download" : "play"
-                text: pack ? qsTr("Get the pack") : qsTr("Join")
+                iconName: pack ? "package" : "play"
+                text: pack ? qsTr("See the pack") : qsTr("Join")
                 onClicked: Together.acceptInvite(modelData.id)
             }
             Button {
@@ -186,17 +220,24 @@ Column {
 
         readonly property var instance: Together.hostingInstance.length > 0 ? Library.byId(Together.hostingInstance) : null
         readonly property int here: Together.guests.filter(g => g.here).length
+        readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
-        title: here === 0 ? qsTr("Your world") : here === 1 ? qsTr("Your world, with 1 friend in it") : qsTr("Your world, with %1 friends in it").arg(here)
-        detail: Together.audience === "off" ? qsTr("Closed. Nobody sees that it can be joined, and nobody can ask.")
+        title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
+        detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
               : Together.audience === "friends" ? qsTr("Friends come in without asking. It opens for the first one who does.")
               : qsTr("Friends can ask to come in, and you answer each time.")
 
         extra: [
+            Label {
+                text: qsTr("Who can join")
+                role: "small"
+                color: Theme.textMuted
+            },
             Segmented {
                 objectName: "worldAudience"
+                Accessible.name: qsTr("Who can join your world")
                 options: [
-                    { value: "off", label: qsTr("Closed") },
+                    { value: "off", label: qsTr("Nobody") },
                     { value: "ask", label: qsTr("Ask me") },
                     { value: "friends", label: qsTr("Friends") }
                 ]
@@ -207,6 +248,7 @@ Column {
                 }
             },
             Column {
+                visible: Together.guests.length > 0
                 width: parent ? parent.width : 0
                 spacing: 2
 
@@ -246,6 +288,7 @@ Column {
                             variant: "ghost"
                             text: qsTr("Send away")
                             tip: qsTr("Closes the line to %1. They can ask again.").arg(guest.modelData.name)
+                            Accessible.name: qsTr("Send %1 away").arg(guest.modelData.name)
                             onClicked: Together.sendAway(guest.modelData.id)
                         }
                     }
