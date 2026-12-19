@@ -25,6 +25,10 @@
  *       the same way; Modrinth's incompatible list is honoured too
  *  If any step fails the entry is skipped with a reason and nothing it pulled in
  *  stays in the list.
+ *
+ *  Step 4 reads jars. With a source that LooksAhead, the best build of every entry
+ *  that passes step 1 and 2 is handed over first, so those jars are read side by
+ *  side on the first launch of a mod set instead of one after another.
  */
 #pragma once
 
@@ -164,6 +168,19 @@ VersionPick pickModrinthVersion(const QList<ModrinthVersion>& versions,
                                 const QString& gameVersion,
                                 bool allowBeta,
                                 bool allowAlpha);
+
+/**
+ * A source that can look into several jars at once. Before the resolver walks the table it hands such a source
+ * the best build of every entry it may come to, in table order, and the source reads those jars side by side;
+ * declaredNeeds answers from what it learnt. The walk itself, and with it every choice, every skip and the
+ * order of the result, stays exactly as it is without this. A source without it is asked one jar at a time.
+ */
+class LooksAhead {
+   public:
+    virtual ~LooksAhead() = default;
+    /** Best effort: a jar that could not be read is left to declaredNeeds, which asks again and reports the failure. */
+    virtual void lookAhead(const QList<ModrinthFile>& files) = 0;
+};
 
 class ModResolver {
    public:

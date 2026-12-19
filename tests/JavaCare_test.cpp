@@ -141,6 +141,59 @@ class JavaCareTest : public QObject {
         QVERIFY(!JavaCare::newestFor(all, "linux-x64"));
     }
 
+    // Each build is "name|version|vendor|system|package".
+    void aBuildWithTheHeapBugIsNeverChosen_data()
+    {
+        QTest::addColumn<QStringList>("builds");
+        QTest::addColumn<QString>("chosen");
+        QTest::addColumn<bool>("passedOver");
+        QTest::newRow("the newest is fixed") << QStringList{ "old|25.0.1|mojang|windows-x64|jre", "new|25.0.3|mojang|windows-x64|jre" } << "new"
+                                             << true;
+        QTest::newRow("every one has it") << QStringList{ "first|25|mojang|windows-x64|jre", "second|25.0.2|mojang|windows-x64|jre" } << ""
+                                          << true;
+        QTest::newRow("a fixed JDK before a JRE with it")
+            << QStringList{ "jre|25.0.2|eclipse|windows-x64|jre", "jdk|25.0.3|eclipse|windows-x64|jdk" } << "jdk" << true;
+        QTest::newRow("a fixed older one before a newer one with it")
+            << QStringList{ "oracle|25.0.4|Oracle Corporation|windows-x64|jre", "azul|25.0.3|azul|windows-x64|jre" } << "azul" << true;
+        QTest::newRow("Oracle fixed it later") << QStringList{ "oracle|25.0.4|Oracle Corporation|windows-x64|jre" } << "" << true;
+        QTest::newRow("Oracle's fixed one") << QStringList{ "oracle|25.0.5|Oracle Corporation|windows-x64|jre" } << "oracle" << false;
+        QTest::newRow("one for another kind of PC is not this PC's")
+            << QStringList{ "mac|25.0.1|mojang|mac-os-arm64|jre", "fixed|25.0.4|mojang|mac-os-arm64|jre" } << "" << false;
+        QTest::newRow("Java 21 never had it") << QStringList{ "delta|21.0.1|mojang|windows-x64|jre" } << "delta" << false;
+        QTest::newRow("Java 26 came without it") << QStringList{ "next|26|mojang|windows-x64|jre" } << "next" << false;
+        QTest::newRow("nothing published") << QStringList{} << "" << false;
+    }
+    void aBuildWithTheHeapBugIsNeverChosen()
+    {
+        QFETCH(QStringList, builds);
+        QFETCH(QString, chosen);
+        QFETCH(bool, passedOver);
+        QList<Java::MetadataPtr> all;
+        for (const QString& one : builds) {
+            const QStringList parts = one.split(QLatin1Char('|'));
+            QCOMPARE(parts.size(), 5);
+            auto made = build(parts.at(0), JavaVersion(parts.at(1)), parts.at(3), parts.at(4));
+            made->vendor = parts.at(2);
+            all.append(made);
+        }
+        bool told = false;
+        const Java::MetadataPtr best = JavaCare::newestGoodFor(all, "windows-x64", &told);
+        QCOMPARE(best ? best->m_name : QString(), chosen);
+        QCOMPARE(told, passedOver);
+        // Asking without the flag gives the same build.
+        const Java::MetadataPtr again = JavaCare::newestGoodFor(all, "windows-x64");
+        QCOMPARE(again ? again->m_name : QString(), chosen);
+    }
+
+    void theFlagIsOnlyEverSet()
+    {
+        // One flag goes through several lists, and what an earlier one found is kept.
+        bool told = true;
+        const QList<Java::MetadataPtr> all = { build("fixed", JavaVersion(25, 0, 5), "windows-x64", "jre") };
+        QVERIFY(JavaCare::newestGoodFor(all, "windows-x64", &told) != nullptr);
+        QVERIFY(told);
+    }
+
     void aNewJavaTakesThePlaceOfTheOld()
     {
         QTemporaryDir dir;
@@ -155,6 +208,34 @@ class JavaCareTest : public QObject {
         QCOMPARE(JavaCare::releaseIn(place).version.security(), 5);
         QVERIFY(!QFileInfo::exists(place + "/only-in-the-old-one"));
         QVERIFY(QDir(dir.filePath("java/.unfinished")).isEmpty());
+    }
+
+    void aDownloadWithoutAProgramLeavesTheOldOne()
+    {
+        QTemporaryDir dir;
+        const QString place = dir.filePath("java/epsilon");
+        makeJava(place, "25.0.1");
+        const QString staged = JavaCare::stagingFor(place);
+        // Everything arrived but the program.
+        write(staged + "/release", "JAVA_VERSION=\"25.0.5\"\n");
+        write(staged + "/lib/modules", "x");
+        QVERIFY(!JavaCare::putInPlace(staged, place).isEmpty());
+        QCOMPARE(JavaCare::releaseIn(place).version.security(), 1);
+        QVERIFY(!JavaCare::programIn(place).isEmpty());
+
+        // A program with nothing in it starts no game either.
+        write(staged + QLatin1Char('/') + program(), QByteArray());
+        QVERIFY(!JavaCare::putInPlace(staged, place).isEmpty());
+        QCOMPARE(JavaCare::releaseIn(place).version.security(), 1);
+        QVERIFY(!JavaCare::programIn(place).isEmpty());
+        // The old one never left its place, and the download waits where it was.
+        QCOMPARE(QDir(dir.filePath("java/.unfinished")).entryList(QDir::Dirs | QDir::NoDotAndDotDot), QStringList("epsilon"));
+
+        // The same where no Java was before: half of one is not put where it would be found and started.
+        const QString fresh = dir.filePath("java/delta");
+        write(JavaCare::stagingFor(fresh) + "/release", "JAVA_VERSION=\"21.0.9\"\n");
+        QVERIFY(!JavaCare::putInPlace(JavaCare::stagingFor(fresh), fresh).isEmpty());
+        QVERIFY(!QFileInfo::exists(fresh));
     }
 
     void nothingStagedLeavesTheOldOne()

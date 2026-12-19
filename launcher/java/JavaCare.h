@@ -63,6 +63,10 @@ QList<Attempt> attempts(const QList<int>& majors);
 
 // The newest build for this kind of PC. A JRE is all the game needs; a JDK is only taken when there is no JRE.
 Java::MetadataPtr newestFor(const QList<Java::MetadataPtr>& all, const QString& system);
+// The same among the builds without the bug above: the one to download. Nothing when every build for this kind
+// of PC has it. `passedOver`, when given, is set once a build for this kind of PC was left out for the bug, and
+// is not touched otherwise, so one flag can be handed to several calls.
+Java::MetadataPtr newestGoodFor(const QList<Java::MetadataPtr>& all, const QString& system, bool* passedOver = nullptr);
 
 // One plain folder name, or "" for anything that could reach outside the Java folder.
 QString safeFolder(const QString& name);
@@ -72,9 +76,10 @@ QString safeFolder(const QString& name);
 // Where a Java is put together before it gets its place. Apart from the finished ones, so half of one is
 // never found and started, and kept when a download is cut off, so the next try goes on from there.
 QString stagingFor(const QString& finalPath);
-// Moves a finished folder to its place. One that was there goes aside first and comes back when the new one
-// will not go in (a game may be running on it). Returns what went wrong, "" when it worked. Can take a moment:
-// not for the interface thread.
+// Moves a finished folder to its place. A folder with no Java program in it is not moved at all, so what is in
+// place is never given up for one that cannot start a game. One that was there goes aside first and comes back
+// when the new one will not go in (a game may be running on it). Returns what went wrong, "" when it worked.
+// Can take a moment: not for the interface thread.
 QString putInPlace(const QString& staged, const QString& finalPath);
 // Takes away what was set aside, and halves nobody came back for within two weeks.
 void tidyStaging(const QString& root);

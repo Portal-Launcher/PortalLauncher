@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 #include <functional>
 
 class QProcess;
@@ -12,6 +13,10 @@ class QProcess;
 // Asks a running game what each of its threads is doing, for a game that hangs. A JDK has the tools
 // for it (jcmd, jstack); the smaller runtimes most games start with do not, so any JDK on this PC
 // will do, and on Linux and macOS the game can be asked directly.
+//
+// Nothing here waits on the interface thread: the tools are looked for on a worker and run as processes
+// of their own. One attempt has about 20 seconds in all, however many tools there are; when they run out
+// it ends with askedGame() or failed(), the same as when the last tool got no answer.
 class ThreadDump : public QObject {
     Q_OBJECT
    public:
@@ -34,7 +39,7 @@ class ThreadDump : public QObject {
         bool direct = false;
     };
 
-    explicit ThreadDump(QObject* parent = nullptr) : QObject(parent) {}
+    explicit ThreadDump(QObject* parent = nullptr);
     ~ThreadDump() override;
 
     // The programs on disk that could do it, best first: those of the game's own Java, then the others.
@@ -47,18 +52,25 @@ class ThreadDump : public QObject {
 
     bool busy() const { return m_busy; }
     void start(const Game& game);
+    // The last attempt ended because its time was up, not because every tool had been tried.
+    bool timedOut() const { return m_timedOut; }
 
    signals:
     void finished(const QStringList& lines);
     // The game was asked directly and writes the answer into its own log.
     void askedGame();
-    // No tool was there at all, or the ones there got no answer (`found`).
+    // No tool was there at all (`found` false), or the ones there got no answer in the time there is (`found`
+    // true, and timedOut() says whether the time ran out).
     void failed(bool found);
 
    private:
     void next();
     void run(const QStringList& arguments, bool listing);
     void ended(const QString& output, bool listing);
+    // The end of an attempt no tool answered: the game is asked directly where that can be done.
+    void askGameItself();
+    // The time for the whole attempt is up.
+    void outOfTime();
     bool signalGame() const;
 
     Game m_game;
@@ -69,4 +81,7 @@ class ThreadDump : public QObject {
     int m_run = 0;
     bool m_found = false;
     bool m_busy = false;
+    bool m_timedOut = false;
+    // Runs from start() to the end of the attempt, over the search and every tool together.
+    QTimer m_deadline;
 };

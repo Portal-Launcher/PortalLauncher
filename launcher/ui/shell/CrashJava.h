@@ -23,6 +23,8 @@ class InstanceItem;
 // (Mojang's own builds first, then Eclipse Temurin for a version Mojang does
 // not publish for this PC), lands in the launcher's Java folder, and every
 // instance that asked for it is set to use it, with one message and Undo.
+// A build with the heap bug of early Java 25 is never fetched: the next list
+// is asked, and when none has a fixed one the person is told which is needed.
 //
 // One fetch per Java version for the whole launcher: a second instance that
 // needs the same Java joins the one under way instead of starting another,
@@ -90,6 +92,8 @@ class CrashJava : public QObject {
         QString error;
         QString build;
         int source = 0;
+        // A list had builds for this PC, and the ones with the heap bug of early Java 25 were left out.
+        bool passedOverBuggy = false;
         int run = 0;
         QList<Waiter> waiting;
         Java::MetadataPtr meta;
@@ -111,6 +115,8 @@ class CrashJava : public QObject {
     void stopAll();
     // The runtime the game version itself names ("java-runtime-delta"), for the first instance that waits.
     QString wantedName(const Fetch& fetch) const;
+    // Why the lists had nothing to download, in words for the person.
+    QString nonePublished(const Fetch& fetch) const;
 
     QHash<int, Fetch> m_fetches;
     QHash<QString, QStringList> m_undo;

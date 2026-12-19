@@ -46,13 +46,15 @@
 #include "tasks/Task.h"
 
 // Finds the Java an instance starts with, and downloads one when there is none: the game's own publisher
-// first, then the others when that does not work out. A Java the launcher downloaded earlier and that
-// turned out to have a serious bug is replaced on the way.
+// first, then the others when that does not work out. A build with the heap bug of early Java 25 is never
+// downloaded, and one the launcher downloaded before the bug was known is replaced on the way. When nothing
+// can be downloaded, a fitting Java that is on the PC already is used before the start is given up.
 class AutoInstallJava : public LaunchStep {
     Q_OBJECT
 
    public:
-    // Without a connection the Java that is here is used as it is.
+    // Without a connection the Java that is here is used as it is, and one that is on the PC already comes
+    // before a download.
     explicit AutoInstallJava(LaunchTask* parent, bool online = true);
     ~AutoInstallJava() override = default;
 
@@ -66,6 +68,9 @@ class AutoInstallJava : public LaunchStep {
    private:
     void chooseInstalled();
     void tryNextJava();
+    // Takes a fitting Java that is on this PC already: the launcher's own, then the ones found on the system.
+    // Goes on with tryNextJava() when there is none.
+    void lookOnThisPc();
     void giveUp();
     // Goes on with `then` once this Java is one to start a game with. A replacement that does not work out
     // never keeps the game from starting: the old one has run it so far.
@@ -85,8 +90,11 @@ class AutoInstallJava : public LaunchStep {
     QList<JavaCare::Attempt> m_attempts;
     qsizetype m_next = 0;
     bool m_lookedAround = false;
+    bool m_lookedOnPc = false;
     // Why the last attempt failed.
     QString m_problem;
+    // The Java version of which a publisher only had builds with the heap bug, 0 when that did not happen.
+    int m_buggyMajor = 0;
 
     struct Replacement {
         QString folder;

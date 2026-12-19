@@ -63,6 +63,23 @@
 #include "java/download/SymlinkTask.h"
 #include "tasks/SequentialTask.h"
 #endif
+
+namespace {
+
+// Who publishes a list, for the log.
+QString publisherOf(const QString& source)
+{
+    if (source == QLatin1String("net.minecraft.java"))
+        return QStringLiteral("Mojang");
+    if (source == QLatin1String("net.adoptium.java"))
+        return QStringLiteral("Eclipse Temurin");
+    if (source == QLatin1String("com.azul.java"))
+        return QStringLiteral("Azul Zulu");
+    return source;
+}
+
+}  // namespace
+
 AutoInstallJava::AutoInstallJava(LaunchTask* parent, bool online)
     : LaunchStep(parent), m_instance(m_parent->instance()), m_supported_arch(SysInfo::getSupportedJavaArchitecture()), m_online(online) {};
 
@@ -140,6 +157,11 @@ void AutoInstallJava::chooseInstalled()
         return;
     }
     m_attempts = JavaCare::attempts(packProfile->getProfile()->getCompatibleJavaMajors());
+    // Started offline, the lists may be out of reach: a Java that is on this PC already comes before a download.
+    if (!m_online) {
+        lookOnThisPc();
+        return;
+    }
     tryNextJava();
 }
 
@@ -267,14 +289,26 @@ void AutoInstallJava::tryNextJava()
         // Of its publisher's runtimes the game names the one it wants.
         if (own)
             builds.removeIf([&wanted](const Java::MetadataPtr& one) { return !one || one->m_name != wanted; });
-        const Java::MetadataPtr build = JavaCare::newestFor(builds, m_supported_arch);
+        // A build with the heap bug is never downloaded: another publisher may have a fixed one.
+        bool passedOver = false;
+        const Java::MetadataPtr build = JavaCare::newestGoodFor(builds, m_supported_arch, &passedOver);
+        if (!build && passedOver) {
+            m_buggyMajor = attempt.major;
+            emit logLine(tr("Every Java %1 build from %2 for this PC is older than %3 and has a bug that can crash the game, so none "
+                            "of them is downloaded.")
+                             .arg(QString::number(attempt.major), publisherOf(attempt.source), JavaCare::heapBugFixedIn(QString())),
+                         MessageLevel::Warning);
+        }
         const QString folder = build ? JavaCare::safeFolder(build->m_name) : QString();
         if (folder.isEmpty()) {
             tryNextJava();
             return;
         }
         const QString finalPath = QDir(APPLICATION->javaPath()).absoluteFilePath(folder);
-        if (const QString program = JavaCare::programIn(finalPath); !program.isEmpty()) {
+        // The same build is here already, unless what lies under its name is an older one with the bug.
+        const JavaCare::Release there = JavaCare::releaseIn(finalPath);
+        if (const QString program = JavaCare::programIn(finalPath);
+            !program.isEmpty() && !JavaCare::hasHeapBug(there.version, there.vendor)) {
             setJavaPath(program);
             return;
         }
@@ -291,9 +325,73 @@ void AutoInstallJava::tryNextJava()
     });
 }
 
+void AutoInstallJava::lookOnThisPc()
+{
+    m_lookedOnPc = true;
+    const QList<int> majors = m_instance->getPackProfile()->getProfile()->getCompatibleJavaMajors();
+    // The launcher's own first: what they are is written in their folders, so none has to be started to know.
+    if (!m_lookedAround) {
+        m_lookedAround = true;
+        if (const QString program = JavaCare::findFitting(APPLICATION->javaPath(), majors); !program.isEmpty()) {
+            replaceIfBuggy(program, [this, program] { setJavaPath(program); });
+            return;
+        }
+    }
+    auto* javas = APPLICATION->javalist();
+    auto choose = [this, javas, majors] {
+        if (!isRunning())
+            return;
+        // One without the heap bug before one with it, 64-bit before 32-bit, the version the game names first
+        // before the others it accepts, and of equals the newest.
+        JavaInstallPtr best;
+        int bestScore = -1;
+        bool bestBuggy = false;
+        for (int i = 0; i < javas->count(); i++) {
+            const auto java = std::dynamic_pointer_cast<JavaInstall>(javas->at(i));
+            if (!java || !majors.contains(java->id.major()))
+                continue;
+            // Where it really is: /usr/bin/java is a link into the Java it belongs to, whose folder says who built it.
+            const QString real = QFileInfo(java->path).canonicalFilePath();
+            const QString vendor = JavaCare::releaseIn(JavaCare::homeOf(real.isEmpty() ? java->path : real)).vendor;
+            const bool buggy = JavaCare::hasHeapBug(java->id, vendor);
+            const int score = (buggy ? 0 : 4) + (java->is_64bit ? 2 : 0) + (java->id.major() == majors.first() ? 1 : 0);
+            if (score > bestScore || (score == bestScore && best->id < java->id)) {
+                best = java;
+                bestScore = score;
+                bestBuggy = buggy;
+            }
+        }
+        if (!best) {
+            tryNextJava();
+            return;
+        }
+        if (!best->is_64bit)
+            emit logLine(tr("The automatic Java mechanism detected a 32-bit installation of Java."), MessageLevel::Launcher);
+        if (bestBuggy) {
+            emit logLine(tr("Java %1 has a bug that can crash the game. It is the only fitting Java on this PC, so the game starts with it.")
+                             .arg(best->id.toString()),
+                         MessageLevel::Warning);
+        }
+        setJavaPath(best->path);
+    };
+    // Finding them starts each one once, which takes a moment.
+    m_current_task = javas->getLoadTask();
+    if (!m_current_task) {
+        choose();
+        return;
+    }
+    follow(m_current_task.get());
+    connect(m_current_task.get(), &Task::finished, this, choose);
+}
+
 void AutoInstallJava::giveUp()
 {
-    if (m_problem.isEmpty()) {
+    // Nothing was downloaded. A Java that is on this PC already starts the game just as well.
+    if (!m_lookedOnPc) {
+        lookOnThisPc();
+        return;
+    }
+    if (m_problem.isEmpty() && m_buggyMajor == 0) {
         emit logLine(
             tr("No versions of Java were found for your operating system: %1-%2").arg(SysInfo::currentSystem(), SysInfo::useQTForArch()),
             MessageLevel::Warning);
@@ -301,9 +399,28 @@ void AutoInstallJava::giveUp()
         emitSucceeded();
         return;
     }
+    // Here no Java that fits is on this PC: lookOnThisPc() would have taken one, even one with the bug.
     const auto majors = m_instance->getPackProfile()->getProfile()->getCompatibleJavaMajors();
-    const QString reason = tr("This game needs Java %1, and it could not be downloaded: %2. Check your connection and press Play again.")
-                               .arg(majors.isEmpty() ? QString() : QString::number(majors.first()), m_problem.trimmed());
+    const QString wanted = majors.isEmpty() ? QString() : QString::number(majors.first());
+    // The sentence it goes into ends by itself.
+    QString problem = m_problem.trimmed();
+    while (problem.endsWith(QLatin1Char('.')))
+        problem.chop(1);
+    const QString fixed = JavaCare::heapBugFixedIn(QString());
+    QString reason;
+    if (m_buggyMajor == 0) {
+        reason = tr("This game needs Java %1. There is none on this PC, and downloading it failed: %2. Press Play to try again.")
+                     .arg(wanted, problem);
+    } else if (problem.isEmpty()) {
+        reason = tr("This game needs Java %1. There is none on this PC, and every Java %2 build on offer is older than %3 and has a bug "
+                    "that can crash the game, so Portal did not download one. Install Java %3 or newer, then press Play again.")
+                     .arg(wanted, QString::number(m_buggyMajor), fixed);
+    } else {
+        reason = tr("This game needs Java %1. There is none on this PC. Some Java %2 builds on offer are older than %3 and have a bug "
+                    "that can crash the game, so Portal did not download them, and downloading another one failed: %4. Press Play to "
+                    "try again.")
+                     .arg(wanted, QString::number(m_buggyMajor), fixed, problem);
+    }
     emit logLine(reason, MessageLevel::Fatal);
     emitFailed(reason);
 }
@@ -359,10 +476,12 @@ void AutoInstallJava::tryNextReplacement()
             if (one && one->m_name == QFileInfo(m_replacement.folder).fileName())
                 same.append(one);
         }
-        auto build = JavaCare::newestFor(same, m_supported_arch);
+        // Only a build without the bug is worth the exchange. When the one of the same name still has it (it may
+        // be the very build that is here), a newer one of the same publisher will do.
+        auto build = JavaCare::newestGoodFor(same, m_supported_arch);
         if (!build)
-            build = JavaCare::newestFor(builds, m_supported_arch);
-        if (!build || JavaCare::hasHeapBug(build->version, build->vendor)) {
+            build = JavaCare::newestGoodFor(builds, m_supported_arch);
+        if (!build) {
             tryNextReplacement();
             return;
         }

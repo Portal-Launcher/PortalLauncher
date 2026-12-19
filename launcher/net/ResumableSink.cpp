@@ -78,8 +78,14 @@ auto ResumableSink::begin(QNetworkReply& reply) -> Result<>
     m_answer = answerFor(status, reply.rawHeader("Content-Range"), m_had);
     switch (m_answer) {
         case Answer::Append:
+            // The rest only fits right behind what is here. When the file will not go there, writing on would put
+            // it in the wrong place: this try ends, what is here goes with it (see abort), and the next one asks
+            // for the whole file.
+            if (!m_file.seek(m_had)) {
+                m_answer = Answer::Discard;
+                return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), m_file.errorString()));
+            }
             m_from = m_had;
-            m_file.seek(m_had);
             break;
         case Answer::Restart:
             if (!m_file.resize(0) || !m_file.seek(0))

@@ -1,5 +1,6 @@
 #include "LibrariesTask.h"
 
+#include <QDir>
 #include <QFileInfo>
 
 #include "FileSystem.h"
@@ -76,6 +77,27 @@ QList<GameFiles::Wanted> LibrariesTask::wantedFiles(MinecraftInstance* inst)
     return out;
 }
 
+QString LibrariesTask::stuckReason(const QStringList& paths)
+{
+    if (paths.isEmpty())
+        return {};
+    // Where it is, in full: that is what finds the program that holds it.
+    QStringList shown;
+    for (const QString& path : paths.mid(0, 3))
+        shown.append(QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()));
+    if (paths.size() == 1) {
+        return tr("A damaged game file could not be replaced: %1. Most often another program has it open. Close any other game or "
+                  "program that may be using it, then try again.")
+            .arg(shown.first());
+    }
+    QString list = shown.join(QStringLiteral(", "));
+    if (paths.size() > shown.size())
+        list = tr("%1 and %2 more").arg(list, QString::number(paths.size() - shown.size()));
+    return tr("%1 damaged game files could not be replaced: %2. Most often another program has them open. Close any other game or "
+              "program that may be using them, then try again.")
+        .arg(QString::number(paths.size()), list);
+}
+
 void LibrariesTask::executeTask()
 {
     const GameFiles::Depth depth = m_inst->fileCheckDepth();
@@ -98,8 +120,15 @@ void LibrariesTask::filesChecked()
         qInfo() << m_inst->name() << (finding.trouble == GameFiles::Trouble::Missing ? "is missing" : "has a damaged") << finding.file.path;
         bad.append(finding);
     }
-    for (const QString& path : GameFiles::removeDamaged(bad))
-        qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+    // One that will not go is still there and still damaged. Nothing downloads over it, so going on would call
+    // the game repaired and start it on the very file that is broken.
+    const QStringList stuck = GameFiles::removeDamaged(bad);
+    if (!stuck.isEmpty()) {
+        for (const QString& path : stuck)
+            qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+        emitFailed(stuckReason(stuck));
+        return;
+    }
     m_inst->filesReplaced(static_cast<int>(bad.size()));
 
     setStatus(tr("Downloading required library files..."));

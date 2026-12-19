@@ -33,6 +33,10 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "settings/SettingsObject.h"
+#if defined(Q_OS_MACOS)
+#include "java/download/SymlinkTask.h"
+#include "tasks/SequentialTask.h"
+#endif
 
 namespace Portal {
 
@@ -73,12 +77,13 @@ CrashJava::~CrashJava() = default;
 
 void CrashJava::stopAll()
 {
-    // A download cut off by the launcher closing leaves half a folder; it goes with it.
+    // A download cut off by the launcher closing waits beside the Java folder for the next try. Its place is only
+    // tidied when half a folder lies there: a Java that works may be in it, the one this download is to replace.
     for (Fetch& fetch : m_fetches) {
         if (fetch.state == QLatin1String("downloading") && fetch.task && fetch.task->isRunning()) {
             fetch.task->disconnect(this);
             fetch.task->abort();
-            if (!fetch.target.isEmpty())
+            if (!fetch.target.isEmpty() && leftover(fetch.target))
                 FS::deletePath(fetch.target);
         }
         fetch.task.reset();
@@ -184,6 +189,7 @@ void CrashJava::get(int major, InstanceItem* item, const QString& identity)
     fetch.build.clear();
     fetch.meta.reset();
     fetch.source = 0;
+    fetch.passedOverBuggy = false;
     fetch.progress = -1;
     fetch.state = QStringLiteral("listing");
     fetch.step = tr("Finding %1").arg(labelOf(major));
@@ -259,7 +265,7 @@ void CrashJava::ask(int major)
     Fetch& fetch = m_fetches[major];
     const QStringList uids = sources();
     if (fetch.source >= uids.size()) {
-        fail(major, tr("No one publishes %1 for this kind of PC.").arg(labelOf(major)));
+        fail(major, nonePublished(fetch));
         return;
     }
     const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(uids.at(fetch.source));
@@ -293,7 +299,7 @@ void CrashJava::listArrived(int major, int run)
         fetch.source++;
         if (fetch.source >= sources().size()) {
             fail(major, list->versions().isEmpty() ? tr("Portal could not reach the list of Java builds. Check the connection and try again.")
-                                                   : tr("No one publishes %1 for this kind of PC.").arg(labelOf(major)));
+                                                   : nonePublished(fetch));
             return;
         }
         ask(major);
@@ -321,6 +327,17 @@ QString CrashJava::wantedName(const Fetch& fetch) const
     return {};
 }
 
+QString CrashJava::nonePublished(const Fetch& fetch) const
+{
+    if (!fetch.passedOverBuggy)
+        return tr("No one publishes %1 for this kind of PC.").arg(labelOf(fetch.major));
+    // Only early Java 25 builds have it, and none of the lists carries Oracle's own, so the OpenJDK version that is
+    // free of it is the one to name.
+    return tr("Every %1 build on offer for this kind of PC is older than %2 and has a bug that can crash the game, so Portal did not "
+              "download one. Install Java %2 or newer and choose it in this instance's Java settings.")
+        .arg(labelOf(fetch.major), JavaCare::heapBugFixedIn(QString()));
+}
+
 void CrashJava::buildArrived(int major, int run)
 {
     auto it = m_fetches.find(major);
@@ -333,7 +350,8 @@ void CrashJava::buildArrived(int major, int run)
         const QString system = SysInfo::getSupportedJavaArchitecture();
         QList<Java::MetadataPtr> runtimes = version->data()->runtimes;
         // Mojang publishes more than one runtime of a version (a snapshot one beside the release); the one the
-        // game version names is the one its own launcher would use.
+        // game version names is the one its own launcher would use. A build with the heap bug of early Java 25 is
+        // never the answer: it may be the very one this fetch is to replace, and the next list may have a fixed one.
         const QString named = wantedName(fetch);
         if (!named.isEmpty()) {
             QList<Java::MetadataPtr> same;
@@ -341,10 +359,10 @@ void CrashJava::buildArrived(int major, int run)
                 if (one && one->m_name == named)
                     same.append(one);
             }
-            best = JavaGet::newestFor(same, system);
+            best = JavaCare::newestGoodFor(same, system, &fetch.passedOverBuggy);
         }
         if (!best)
-            best = JavaGet::newestFor(runtimes, system);
+            best = JavaCare::newestGoodFor(runtimes, system, &fetch.passedOverBuggy);
     }
     if (!best) {
         const bool read = version && version->data();
@@ -353,7 +371,7 @@ void CrashJava::buildArrived(int major, int run)
             ask(major);
             return;
         }
-        fail(major, read ? tr("No one publishes %1 for this kind of PC.").arg(labelOf(major))
+        fail(major, read ? nonePublished(fetch)
                          : tr("Portal could not read the builds of %1. Check the connection and try again.").arg(labelOf(major)));
         return;
     }
@@ -391,6 +409,13 @@ void CrashJava::download(int major)
             fail(major, tr("This build is packed in a way Portal does not know how to unpack."));
             return;
     }
+#if defined(Q_OS_MACOS)
+    // There the program lies inside a bundle, and is only found through the links made next to it (as AutoInstallJava does).
+    auto install = makeShared<SequentialTask>(tr("Install Java"));
+    install->addTask(fetch.task);
+    install->addTask(makeShared<Java::SymlinkTask>(fetch.target));
+    fetch.task = install;
+#endif
     fetch.state = QStringLiteral("downloading");
     fetch.step = tr("Downloading");
     fetch.unpacking = false;

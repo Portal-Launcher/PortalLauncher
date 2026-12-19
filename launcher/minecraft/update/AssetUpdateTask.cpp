@@ -10,6 +10,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/update/FileCheckTask.h"
+#include "minecraft/update/LibrariesTask.h"
 #include "net/ChecksumValidator.h"
 #include "store/StoreFiles.h"
 
@@ -136,8 +137,15 @@ void AssetUpdateTask::assetsChecked()
         return;
     }
 
-    for (const QString& path : GameFiles::removeDamaged(findings))
-        qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+    // One that will not go is still there and still damaged. Nothing downloads over it, so going on would call
+    // the game repaired with the broken file still in it.
+    const QStringList stuck = GameFiles::removeDamaged(findings);
+    if (!stuck.isEmpty()) {
+        for (const QString& path : stuck)
+            qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+        emitFailed(LibrariesTask::stuckReason(stuck));
+        return;
+    }
     m_inst->filesReplaced(static_cast<int>(findings.size()));
 
     QHash<QString, const AssetObject*> byHash;

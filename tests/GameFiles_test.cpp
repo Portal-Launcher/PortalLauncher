@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -8,6 +9,7 @@
 
 #include <minecraft/update/FileCheckTask.h>
 #include <minecraft/update/GameFiles.h>
+#include <minecraft/update/LibrariesTask.h>
 
 using namespace GameFiles;
 
@@ -127,6 +129,52 @@ class GameFilesTest : public QObject {
         QVERIFY(!QFile::exists(bad.path));
         QVERIFY(QFile::exists(good.path));
         QVERIFY(removeDamaged({ missing("never.jar") }).isEmpty());
+    }
+
+#ifdef Q_OS_WIN
+    // What another program has open cannot be taken away on Windows.
+    void aDamagedFileInUseIsNotCalledReplaced()
+    {
+        const Wanted bad = file("held.jar", "x", "abcdef");
+        const Wanted loose = file("loose.jar", "x", "abcdef");
+        QFile held(bad.path);
+        QVERIFY(held.open(QIODevice::ReadOnly));
+        const QStringList stuck = removeDamaged(check({ bad, loose }, Depth::Quick));
+        held.close();
+        QCOMPARE(stuck, QStringList(bad.path));
+        QVERIFY(QFile::exists(bad.path));
+        QVERIFY(!QFile::exists(loose.path));
+        QVERIFY(LibrariesTask::stuckReason(stuck).contains(QDir::toNativeSeparators(bad.path)));
+    }
+#endif
+
+    void whatWouldNotGoIsNamedWithWhatToDo()
+    {
+        QCOMPARE(LibrariesTask::stuckReason({}), QString());
+
+        const QString jar = m_dir.filePath("libraries/org/lwjgl/lwjgl.jar");
+        const QString one = LibrariesTask::stuckReason({ jar });
+        QVERIFY(one.startsWith(QStringLiteral("A damaged game file could not be replaced: ") + QDir::toNativeSeparators(jar)));
+        QVERIFY(one.contains(QStringLiteral("another program has it open")));
+        QVERIFY(one.endsWith(QStringLiteral("then try again.")));
+
+        // Where it is, in full, also when the launcher knows it from its own folder.
+        const QString sound = QStringLiteral("assets/objects/ab/abcdef");
+        QVERIFY(LibrariesTask::stuckReason({ sound }).contains(QDir::toNativeSeparators(QDir::current().absoluteFilePath(sound))));
+
+        // Three are named and the rest counted. A percent sign in a name is not taken for a place to fill in.
+        const QStringList five = { m_dir.filePath("100%1.jar"), m_dir.filePath("b%2.jar"), m_dir.filePath("c.jar"), m_dir.filePath("d.jar"),
+                                   m_dir.filePath("e.jar") };
+        const QString many = LibrariesTask::stuckReason(five);
+        QVERIFY(many.startsWith(QStringLiteral("5 damaged game files could not be replaced: ")));
+        QVERIFY(many.contains(QDir::toNativeSeparators(five.at(0)) + QStringLiteral(", ") + QDir::toNativeSeparators(five.at(1)) +
+                              QStringLiteral(", ") + QDir::toNativeSeparators(five.at(2)) + QStringLiteral(" and 2 more.")));
+        QVERIFY(!many.contains(QDir::toNativeSeparators(five.at(3))));
+        QVERIFY(many.contains(QStringLiteral("another program has them open")));
+
+        const QString two = LibrariesTask::stuckReason(five.mid(0, 2));
+        QVERIFY(two.startsWith(QStringLiteral("2 damaged game files could not be replaced: ")));
+        QVERIFY(!two.contains(QStringLiteral(" more.")));
     }
 
     void readingEverythingNeedsAReason_data()

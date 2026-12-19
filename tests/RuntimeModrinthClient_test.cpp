@@ -2,9 +2,14 @@
 #include "RuntimeTestSupport.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QRegularExpression>
 #include <QTimer>
+
+#include <algorithm>
+#include <utility>
 
 #include "minecraft/runtime/ModrinthClient.h"
 
@@ -20,7 +25,8 @@ class CannedReply : public QNetworkReply {
                 const QByteArray& body,
                 const QByteArray& resetHeader,
                 bool connectionFails,
-                QObject* parent)
+                QObject* parent,
+                int delayMs = 0)
         : QNetworkReply(parent), m_body(body)
     {
         setRequest(request);
@@ -35,7 +41,7 @@ class CannedReply : public QNetworkReply {
             setError(QNetworkReply::ConnectionRefusedError, QStringLiteral("connection refused (test)"));
         else if (status >= 400)
             setError(QNetworkReply::UnknownContentError, QStringLiteral("HTTP %1 (test)").arg(status));
-        QTimer::singleShot(0, this, [this] {
+        QTimer::singleShot(delayMs, this, [this] {
             setFinished(true);
             emit readyRead();
             emit finished();
@@ -82,6 +88,95 @@ class FakeNetwork : public QNetworkAccessManager {
         return new CannedReply(request, canned.status, canned.body, canned.resetHeader, canned.connectionFails, this);
     }
 };
+
+/** A content network that has some files and answers pieces of them, each file after its own pause. */
+class FakeCdn : public QNetworkAccessManager {
+   public:
+    QHash<QString, QByteArray> files;
+    QHash<QString, int> pauseMs;
+    QList<QNetworkRequest> seen;
+    int open = 0;
+    int mostOpen = 0;
+
+   protected:
+    QNetworkReply* createRequest(Operation, const QNetworkRequest& request, QIODevice*) override
+    {
+        seen.append(request);
+        const QString url = request.url().toString();
+        static const QRegularExpression s_range(QStringLiteral("^bytes=(\\d+)-(\\d+)$"));
+        const QRegularExpressionMatch range = s_range.match(QString::fromLatin1(request.rawHeader("Range")));
+        CannedReply* reply = nullptr;
+        if (!files.contains(url)) {
+            reply = new CannedReply(request, 404, {}, {}, false, this, pauseMs.value(url));
+        } else if (!range.hasMatch()) {
+            reply = new CannedReply(request, 200, files.value(url), {}, false, this, pauseMs.value(url));
+        } else {
+            const qint64 from = range.captured(1).toLongLong();
+            const qint64 to = range.captured(2).toLongLong();
+            reply = new CannedReply(request, 206, files.value(url).mid(from, to - from + 1), {}, false, this, pauseMs.value(url));
+        }
+        mostOpen = std::max(mostOpen, ++open);
+        connect(reply, &QNetworkReply::finished, this, [this] { --open; });
+        return reply;
+    }
+};
+
+void put16(QByteArray& out, quint16 value)
+{
+    out.append(static_cast<char>(value & 0xff)).append(static_cast<char>(value >> 8));
+}
+void put32(QByteArray& out, quint32 value)
+{
+    put16(out, static_cast<quint16>(value & 0xffff));
+    put16(out, static_cast<quint16>(value >> 16));
+}
+
+/** A jar with its files stored as they are, in this order. */
+QByteArray storedZip(const QList<std::pair<QByteArray, QByteArray>>& files)
+{
+    QByteArray body;
+    QByteArray index;
+    for (const auto& [name, data] : files) {
+        const auto at = static_cast<quint32>(body.size());
+        put32(body, 0x04034b50);
+        for (const quint16 value : { quint16(20), quint16(0), quint16(0), quint16(0), quint16(0) })
+            put16(body, value);
+        put32(body, 0);
+        put32(body, static_cast<quint32>(data.size()));
+        put32(body, static_cast<quint32>(data.size()));
+        put16(body, static_cast<quint16>(name.size()));
+        put16(body, 0);
+        body += name + data;
+
+        put32(index, 0x02014b50);
+        for (const quint16 value : { quint16(20), quint16(20), quint16(0), quint16(0), quint16(0), quint16(0) })
+            put16(index, value);
+        put32(index, 0);
+        put32(index, static_cast<quint32>(data.size()));
+        put32(index, static_cast<quint32>(data.size()));
+        put16(index, static_cast<quint16>(name.size()));
+        for (int i = 0; i < 4; ++i)
+            put16(index, 0);
+        put32(index, 0);
+        put32(index, at);
+        index += name;
+    }
+    QByteArray out = body + index;
+    put32(out, 0x06054b50);
+    put16(out, 0);
+    put16(out, 0);
+    put16(out, static_cast<quint16>(files.size()));
+    put16(out, static_cast<quint16>(files.size()));
+    put32(out, static_cast<quint32>(index.size()));
+    put32(out, static_cast<quint32>(body.size()));
+    put16(out, 0);
+    return out;
+}
+
+QByteArray fabricNeeding(const QByteArray& range)
+{
+    return R"({"depends":{"fabricloader":")" + range + R"("}})";
+}
 
 ModrinthClient::Config quick()
 {
@@ -442,6 +537,72 @@ class ModrinthClientTest : public QObject {
         down.script = { { 0, {}, {}, true } };
         QVERIFY(!ModrinthClient(quick(), &down).declaredNeeds(file).ok());
         QCOMPARE(down.seen.size(), qsizetype(3));
+    }
+
+    void jarsAreLookedIntoSideBySideAndTheOrderOfAnswersChangesNothing()
+    {
+        const QByteArray big(400 * 1024, 'c');
+        // the small file after the classes, as a build lays a jar down; one that fits whole; the small file first
+        const QList<QList<std::pair<QByteArray, QByteArray>>> jars = {
+            { { "a/Big.class", big }, { "fabric.mod.json", fabricNeeding(">=0.16.0") } },
+            { { "fabric.mod.json", fabricNeeding(">=0.16.1") }, { "b/Small.class", QByteArray(2048, 'b') } },
+            { { "fabric.mod.json", fabricNeeding(">=0.16.2") }, { "c/Big.class", big } },
+        };
+        FakeCdn cdn;
+        FakeCdn calm;
+        QList<ModrinthFile> files;
+        for (qsizetype i = 0; i < jars.size(); ++i) {
+            const QByteArray jar = storedZip(jars.at(i));
+            ModrinthFile file;
+            file.url = QStringLiteral("https://cdn.example.test/%1.jar").arg(i);
+            file.fileName = QStringLiteral("%1.jar").arg(i);
+            file.size = jar.size();
+            files.append(file);
+            cdn.files.insert(file.url, jar);
+            calm.files.insert(file.url, jar);
+            // the first one asked for is the last to answer
+            cdn.pauseMs.insert(file.url, static_cast<int>(jars.size() - i) * 30);
+        }
+        ModrinthFile gone;
+        gone.url = QStringLiteral("https://cdn.example.test/gone.jar");
+        gone.fileName = QStringLiteral("gone.jar");
+        gone.size = 5000;
+        files.append(gone);
+
+        ModrinthClient client(quick(), &cdn);
+        client.lookAhead(files);
+        // every first request was out before any answer came
+        QCOMPARE(cdn.mostOpen, 4);
+        QCOMPARE(cdn.seen.first().rawHeader("Range"),
+                 "bytes=" + QByteArray::number(files.first().size - 256 * 1024) + "-" + QByteArray::number(files.first().size - 1));
+        // one request for a jar whose small file lies in its end, and for one that fits; a second for the one where it does not
+        const auto asked = [&cdn](const ModrinthFile& file) {
+            return static_cast<qsizetype>(
+                std::count_if(cdn.seen.cbegin(), cdn.seen.cend(), [&](const QNetworkRequest& r) { return r.url().toString() == file.url; }));
+        };
+        QCOMPARE(asked(files.at(0)), qsizetype(1));
+        QCOMPARE(asked(files.at(1)), qsizetype(1));
+        QCOMPARE(asked(files.at(2)), qsizetype(2));
+        QCOMPARE(asked(gone), qsizetype(1));
+        const qsizetype afterLook = cdn.seen.size();
+
+        // the same answers as one jar at a time, and nothing is asked again for them
+        ModrinthClient oneByOne(quick(), &calm);
+        for (qsizetype i = 0; i < jars.size(); ++i) {
+            const Lookup<LoaderNeeds> ahead = client.declaredNeeds(files.at(i));
+            const Lookup<LoaderNeeds> alone = oneByOne.declaredNeeds(files.at(i));
+            QVERIFY(ahead.ok());
+            QVERIFY(alone.ok());
+            QCOMPARE(ahead.value.toJson(), alone.value.toJson());
+            const QList<LoaderNeeds::Need> needs = ahead.value.byFile.value(QStringLiteral("fabric.mod.json"));
+            QCOMPARE(needs.size(), qsizetype(1));
+            QCOMPARE(needs.first().anyOf, QStringList(QStringLiteral(">=0.16.%1").arg(i)));
+        }
+        QCOMPARE(cdn.seen.size(), afterLook);
+
+        // a jar that did not come is asked for again when it is needed, and fails the way it always did
+        QVERIFY(!client.declaredNeeds(gone).ok());
+        QCOMPARE(cdn.seen.size(), afterLook + 1);
     }
 
     void parsersRejectWhatTheyShouldNot()

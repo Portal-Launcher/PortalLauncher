@@ -19,6 +19,7 @@
 #include "EnsureOfflineLibraries.h"
 
 #include <QCoreApplication>
+#include <QDebug>
 #include <QFileInfo>
 
 #include "minecraft/AssetsUtils.h"
@@ -82,6 +83,19 @@ void EnsureOfflineLibraries::checked()
         emit logLine(QStringLiteral("  %1 (%2)").arg(file, finding.trouble == GameFiles::Trouble::Missing ? tr("missing") : tr("damaged")), level);
     }
     if (!stop) {
+        // Only sounds and languages get here. A damaged one is taken away, so from now on it is simply missing: the
+        // quick look of every start sees that without reading anything, and the first start with a connection
+        // downloads it. Nothing of the player's is in these files.
+        const QStringList stuck = GameFiles::removeDamaged(findings);
+        for (const QString& path : stuck)
+            qWarning() << "Could not take away the damaged file" << path << "because something is using it";
+        // What is wrong is known now. Without this every start without a connection would read every file again;
+        // the next full check comes when GameFiles::depthFor says, as after any check. A damaged file that would
+        // not go cannot be seen without reading, so the reason for the next full check is kept for it.
+        const bool suspected = m_instance->settings()->get("CheckGameFiles").toBool();
+        m_instance->filesChecked();
+        if (suspected && !stuck.isEmpty())
+            m_instance->suspectFiles();
         emit logLine(tr("The game starts without them. Play once with a connection and they are downloaded."), MessageLevel::Warning);
         emitSucceeded();
         return;

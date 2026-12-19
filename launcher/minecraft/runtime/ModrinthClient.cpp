@@ -12,13 +12,32 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSaveFile>
+#include <QSet>
 #include <QTimer>
 
 #include <algorithm>
+#include <functional>
+#include <utility>
 
 namespace Runtime {
 
 namespace {
+
+/** Smaller than this is no zip: it has no room for the end record. */
+constexpr qint64 SmallestZip = 22;
+/**
+ * How much of a jar's end the first request asks for. Far more than the end record and its comment that
+ * readFromZip looks for first (64 KiB), so the index of a mod with a couple of thousand files is in it, and
+ * as a build lays a jar's own files down after its classes, most often the small file that is wanted too.
+ */
+constexpr qint64 FirstLook = 256 * 1024;
+/** First requests for jars that are out at the same time: the files come from a content network. */
+constexpr int LooksAtOnce = 6;
+
+qint64 firstLookFrom(qint64 size)
+{
+    return std::max<qint64>(0, size - FirstLook);
+}
 
 void waitFor(int milliseconds)
 {
@@ -205,21 +224,25 @@ Lookup<QList<ModrinthVersion>> ModrinthClient::versions(const QString& idOrSlug,
     return Lookup<QList<ModrinthVersion>>::success(*versions);
 }
 
+QNetworkRequest ModrinthClient::rangeRequest(const QUrl& url, qint64 from, qint64 length) const
+{
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::UserAgentHeader, m_config.userAgent);
+    request.setRawHeader("Range", "bytes=" + QByteArray::number(from) + "-" + QByteArray::number(from + length - 1));
+    request.setRawHeader("Accept-Encoding", "identity");
+    request.setTransferTimeout(m_config.timeoutMs);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    return request;
+}
+
 std::optional<QByteArray> ModrinthClient::getRange(const QUrl& url, qint64 from, qint64 length, QByteArray& whole)
 {
     if (!whole.isEmpty())
         return whole.mid(from, length);
     for (int attempt = 0; attempt <= m_config.maxRetries; ++attempt) {
         // files come from a content network, not from the API, so there is no rate limit to pace for
-        QNetworkRequest request(url);
-        request.setHeader(QNetworkRequest::UserAgentHeader, m_config.userAgent);
-        request.setRawHeader("Range", "bytes=" + QByteArray::number(from) + "-" + QByteArray::number(from + length - 1));
-        request.setRawHeader("Accept-Encoding", "identity");
-        request.setTransferTimeout(m_config.timeoutMs);
-        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-
         ++m_networkRequests;
-        QNetworkReply* reply = manager()->get(request);
+        QNetworkReply* reply = manager()->get(rangeRequest(url, from, length));
         QEventLoop loop;
         QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
         loop.exec();
@@ -242,36 +265,149 @@ std::optional<QByteArray> ModrinthClient::getRange(const QUrl& url, qint64 from,
     return std::nullopt;
 }
 
-Lookup<LoaderNeeds> ModrinthClient::declaredNeeds(const ModrinthFile& file)
+std::optional<LoaderNeeds> ModrinthClient::knownNeeds(const ModrinthFile& file) const
 {
+    if (const auto here = m_lookedInto.constFind(file.url); here != m_lookedInto.constEnd())
+        return *here;
     // named after the jar's hash, so this never goes out of date
-    const bool cacheable = !m_config.cacheDir.isEmpty() && !file.sha1.isEmpty();
-    const QString cached = QDir(m_config.cacheDir).filePath(QStringLiteral("needs-%1.json").arg(file.sha1));
-    if (cacheable) {
-        QFile saved(cached);
-        if (saved.open(QIODevice::ReadOnly)) {
-            if (const std::optional<LoaderNeeds> needs = LoaderNeeds::fromJson(saved.readAll()))
-                return Lookup<LoaderNeeds>::success(*needs);
-        }
-    }
+    if (m_config.cacheDir.isEmpty() || file.sha1.isEmpty())
+        return std::nullopt;
+    QFile saved(QDir(m_config.cacheDir).filePath(QStringLiteral("needs-%1.json").arg(file.sha1)));
+    if (!saved.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    return LoaderNeeds::fromJson(saved.readAll());
+}
 
-    QByteArray whole;
+void ModrinthClient::keepNeeds(const ModrinthFile& file, const LoaderNeeds& needs)
+{
+    m_lookedInto.insert(file.url, needs);
+    if (m_config.cacheDir.isEmpty() || file.sha1.isEmpty())
+        return;
+    QDir().mkpath(m_config.cacheDir);
+    const QByteArray json = needs.toJson();
+    QSaveFile save(QDir(m_config.cacheDir).filePath(QStringLiteral("needs-%1.json").arg(file.sha1)));
+    if (save.open(QIODevice::WriteOnly) && save.write(json) == json.size())
+        save.commit();
+}
+
+std::optional<LoaderNeeds> ModrinthClient::lookInto(const ModrinthFile& file, const Piece& first)
+{
+    QByteArray whole = first.whole ? first.bytes : QByteArray();
     const QUrl url(file.url);
-    const RangeReader read = [&](qint64 from, qint64 length) { return getRange(url, from, length, whole); };
+    // what lies in the piece that came is taken from it; only the rest is asked for
+    const RangeReader read = [&](qint64 from, qint64 length) -> std::optional<QByteArray> {
+        if (from >= first.from && length >= 0 && from + length <= first.from + first.bytes.size())
+            return first.bytes.mid(from - first.from, length);
+        return getRange(url, from, length, whole);
+    };
     const std::optional<QMap<QString, QByteArray>> texts = readFromZip(read, file.size, LoaderNeeds::fileNames());
     if (!texts)
-        return Lookup<LoaderNeeds>::failed(QStringLiteral("Modrinth did not send %1").arg(file.fileName));
+        return std::nullopt;
     LoaderNeeds needs;
     for (auto text = texts->cbegin(); text != texts->cend(); ++text)
         needs.add(text.key(), text.value());
-    if (cacheable) {
-        QDir().mkpath(m_config.cacheDir);
-        const QByteArray json = needs.toJson();
-        QSaveFile save(cached);
-        if (save.open(QIODevice::WriteOnly) && save.write(json) == json.size())
-            save.commit();
+    return needs;
+}
+
+Lookup<LoaderNeeds> ModrinthClient::declaredNeeds(const ModrinthFile& file)
+{
+    if (const std::optional<LoaderNeeds> known = knownNeeds(file))
+        return Lookup<LoaderNeeds>::success(*known);
+
+    // one request for the end of the jar, which holds its index and most often the file that is wanted
+    Piece first;
+    if (file.size >= SmallestZip) {
+        first.from = firstLookFrom(file.size);
+        QByteArray whole;
+        const std::optional<QByteArray> end = getRange(QUrl(file.url), first.from, file.size - first.from, whole);
+        if (!end)
+            return Lookup<LoaderNeeds>::failed(QStringLiteral("Modrinth did not send %1").arg(file.fileName));
+        if (whole.isEmpty()) {
+            first.bytes = *end;
+        } else {
+            first.from = 0;
+            first.bytes = whole;
+            first.whole = true;
+        }
     }
-    return Lookup<LoaderNeeds>::success(needs);
+    const std::optional<LoaderNeeds> needs = lookInto(file, first);
+    if (!needs)
+        return Lookup<LoaderNeeds>::failed(QStringLiteral("Modrinth did not send %1").arg(file.fileName));
+    keepNeeds(file, *needs);
+    return Lookup<LoaderNeeds>::success(*needs);
+}
+
+void ModrinthClient::lookAhead(const QList<ModrinthFile>& files)
+{
+    struct Look {
+        ModrinthFile file;
+        qint64 from = 0;
+        qint64 length = 0;
+        Piece first;
+        bool arrived = false;
+    };
+    QList<Look> looks;
+    QSet<QString> asked;
+    for (const ModrinthFile& file : files) {
+        // a jar too small to be one is answered by declaredNeeds without asking anyone
+        if (file.url.isEmpty() || file.size < SmallestZip || asked.contains(file.url) || knownNeeds(file))
+            continue;
+        asked.insert(file.url);
+        Look look;
+        look.file = file;
+        look.from = firstLookFrom(file.size);
+        look.length = file.size - look.from;
+        looks.append(look);
+    }
+    if (looks.isEmpty())
+        return;
+
+    // Each answer is kept with its own jar, so the order they come back in changes nothing.
+    QEventLoop loop;
+    qsizetype next = 0;
+    int out = 0;
+    std::function<void()> sendMore;
+    sendMore = [&] {
+        while (out < LooksAtOnce && next < looks.size()) {
+            const qsizetype at = next++;
+            const Look& look = looks.at(at);
+            ++out;
+            ++m_networkRequests;
+            QNetworkReply* reply = manager()->get(rangeRequest(QUrl(look.file.url), look.from, look.length));
+            QObject::connect(reply, &QNetworkReply::finished, &loop, [&, reply, at] {
+                Look& done = looks[at];
+                const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                const bool complete = reply->error() == QNetworkReply::NoError;
+                const QByteArray body = reply->readAll();
+                reply->deleteLater();
+                if (complete && status == 206 && body.size() == done.length) {
+                    done.first.from = done.from;
+                    done.first.bytes = body;
+                    done.arrived = true;
+                } else if (complete && status == 200) {
+                    done.first.from = 0;
+                    done.first.bytes = body;
+                    done.first.whole = true;
+                    done.arrived = true;
+                }
+                --out;
+                sendMore();
+                if (out == 0)
+                    loop.quit();
+            });
+        }
+    };
+    sendMore();
+    loop.exec();
+
+    // Read in the order given. What lies outside the first piece of a big jar is asked for one after another,
+    // as declaredNeeds would; a jar where that fails is left to declaredNeeds too.
+    for (const Look& look : std::as_const(looks)) {
+        if (!look.arrived)
+            continue;
+        if (const std::optional<LoaderNeeds> needs = lookInto(look.file, look.first))
+            keepNeeds(look.file, *needs);
+    }
 }
 
 }  // namespace Runtime

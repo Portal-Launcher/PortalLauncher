@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "RuntimeTestSupport.h"
 
+#include <QHash>
+
 #include "minecraft/runtime/ModResolver.h"
 
 using namespace Runtime;
@@ -145,6 +147,57 @@ class ScriptedSource : public ModrinthSource {
     QStringList lookedInto;
     QString unreachable;
 };
+
+/**
+ * Another source that also looks ahead. What it is handed it asks the other source about at once, last first,
+ * the way answers from a network may come back, and keeps; declaredNeeds then answers from that.
+ */
+class LookingAhead : public ModrinthSource, public LooksAhead {
+   public:
+    explicit LookingAhead(ModrinthSource& inner) : m_inner(inner) {}
+
+    Lookup<ModrinthProject> project(const QString& idOrSlug) override { return m_inner.project(idOrSlug); }
+    Lookup<QList<ModrinthVersion>> versions(const QString& idOrSlug, const QStringList& loaders, const QString& gameVersion) override
+    {
+        return m_inner.versions(idOrSlug, loaders, gameVersion);
+    }
+    Lookup<LoaderNeeds> declaredNeeds(const ModrinthFile& file) override
+    {
+        const auto kept = m_kept.constFind(file.url);
+        if (kept != m_kept.constEnd()) {
+            ++answeredAhead;
+            return *kept;
+        }
+        return m_inner.declaredNeeds(file);
+    }
+    void lookAhead(const QList<ModrinthFile>& files) override
+    {
+        for (const ModrinthFile& file : files)
+            handed.append(file.fileName);
+        for (auto file = files.crbegin(); file != files.crend(); ++file)
+            m_kept.insert(file->url, m_inner.declaredNeeds(*file));
+    }
+
+    QStringList handed;
+    int answeredAhead = 0;
+
+   private:
+    ModrinthSource& m_inner;
+    QHash<QString, Lookup<LoaderNeeds>> m_kept;
+};
+
+/** Everything a result says, in its order, to compare two of them. */
+QString everything(const ResolveResult& result)
+{
+    QStringList out;
+    for (const ChosenMod& mod : result.chosen)
+        out.append(QStringLiteral("chosen %1 %2 %3 %4 %5").arg(mod.slug, mod.versionId, mod.fileName, mod.neededBy, mod.buildLoader));
+    for (const SkippedMod& mod : result.skipped)
+        out.append(QStringLiteral("skipped %1 %2 %3").arg(mod.slug, skipReasonId(mod.reason), mod.detail));
+    out.append(result.warnings);
+    out.append(result.notes);
+    return out.join(QLatin1Char('\n'));
+}
 
 ModTable tableOf(const QByteArray& mods)
 {
@@ -986,6 +1039,80 @@ class ModResolverTest : public QObject {
         QCOMPARE(current.findChosen(QStringLiteral("mod"))->versionId, QStringLiteral("v3"));
         QCOMPARE(source.lookedInto, (QStringList{ "v3.jar" }));
         QVERIFY(current.notes.isEmpty());
+    }
+
+    // ---- looking into jars ahead of the walk
+
+    void lookingAheadChangesNothingInTheAnswer()
+    {
+        const ModTable table = ModTable::builtIn();
+        Testing::FixtureModrinth plain;
+        Testing::FixtureModrinth inner;
+        LookingAhead ahead(inner);
+        int compared = 0;
+        for (Loader loader : { Loader::Vanilla, Loader::Fabric, Loader::Quilt, Loader::NeoForge, Loader::Forge }) {
+            const QStringList versions = loader == Loader::Forge ? QStringList{ "1.16.5", "1.18.2", "1.19.2", "1.20.1" }
+                                                                 : QStringList{ "1.20.1", "1.21.1", "1.21.11", "26.3" };
+            for (const QString& mc : versions) {
+                for (ModTier tier : { ModTier::Safe, ModTier::Optional }) {
+                    for (bool shaders : { false, true }) {
+                        ResolveRequest r = request(loader, "", tier, shaders);
+                        r.minecraftVersion = mc;
+                        const QString one = everything(ModResolver(table, plain).resolve(r));
+                        const QString other = everything(ModResolver(table, ahead).resolve(r));
+                        QCOMPARE(other, one);
+                        ++compared;
+                    }
+                }
+            }
+        }
+        QCOMPARE(compared, 80);
+        QVERIFY(!ahead.handed.isEmpty());
+    }
+
+    void lookingAheadKeepsWhichBuildIsTakenAndWhy()
+    {
+        for (const char* loaderVersion : { "0.16.4", "0.16.14", "" }) {
+            for (bool deadLine : { false, true }) {
+                ScriptedSource plain = threeReleases();
+                ScriptedSource inner = threeReleases();
+                if (deadLine) {
+                    plain.unreachable = QStringLiteral("v3.jar");
+                    inner.unreachable = QStringLiteral("v3.jar");
+                }
+                LookingAhead ahead(inner);
+                ResolveRequest r = fabric121();
+                r.loaderVersion = QString::fromLatin1(loaderVersion);
+                const ModTable table = tableOf(entryJson("mod"));
+                const QString one = everything(ModResolver(table, plain).resolve(r));
+                const QString other = everything(ModResolver(table, ahead).resolve(r));
+                QCOMPARE(other, one);
+                // only the best build is looked into ahead; the walk goes on to older ones itself, as before
+                QCOMPARE(ahead.handed, QStringList{ "v3.jar" });
+                QCOMPARE(ahead.answeredAhead, 1);
+            }
+        }
+    }
+
+    void onlyWhatTheWalkWouldLookIntoIsHandedAheadInTableOrder()
+    {
+        ScriptedSource source;
+        for (const char* slug : { "first", "later", "group", "here", "lib" })
+            source.add(QString::fromLatin1(slug));
+        source.add(QStringLiteral("needy"), { needs(QStringLiteral("id-lib")) });
+        source.add(QStringLiteral("nobuild"));
+        source.builds[QStringLiteral("nobuild")].clear();
+        const ModTable table = tableOf(entryJson("first") + "," + entryJson("group", "optional") + "," + entryJson("ghost") + "," +
+                                       entryJson("here") + "," + entryJson("nobuild") + "," + entryJson("needy") + "," + entryJson("later"));
+        ResolveRequest r = request(Loader::Fabric, "1.21.1", ModTier::Safe);
+        r.installed = { installed("here") };
+        LookingAhead ahead(source);
+        const ResolveResult result = ModResolver(table, ahead).resolve(r);
+        // not the tier asked for, not on Modrinth, installed already, no build: none of them is looked into
+        QCOMPARE(ahead.handed, (QStringList{ "first-1.jar", "needy-1.jar", "later-1.jar" }));
+        QCOMPARE(slugsOf(result), (QStringList{ "first", "lib", "needy", "later" }));
+        // a dependency is looked into by the walk, when it gets there
+        QCOMPARE(ahead.answeredAhead, 3);
     }
 
     void onQuiltTheFabricVersionItStandsInForDecides()

@@ -165,6 +165,7 @@ class Run {
             // the shader loader decides which renderer fits, so it picks first
             std::stable_partition(order.begin(), order.end(), [](const ModEntry* entry) { return entry->needsShaderPacks; });
         }
+        lookAheadAtBestBuilds(order);
 
         for (const ModEntry* entry : order) {
             if (isChosen(entry->slug))
@@ -181,6 +182,38 @@ class Run {
     }
 
    private:
+    /**
+     * Hands a source that LooksAhead the jar the walk below looks into first for each entry: the best build of
+     * every entry that passes the gate as things are before anything is chosen. The lookups this takes are the
+     * ones the walk makes anyway, kept in the same caches, and nothing here adds to the result: an entry the walk
+     * later skips (for a clash with what it chose) only cost its lookups.
+     */
+    void lookAheadAtBestBuilds(const QList<const ModEntry*>& order)
+    {
+        auto* ahead = dynamic_cast<LooksAhead*>(&m_source);
+        if (!ahead)
+            return;
+        QList<ModrinthFile> files;
+        for (const ModEntry* entry : order) {
+            SkipReason reason = SkipReason::NoBuildForVersion;
+            if (!gate(*entry, &reason, nullptr))
+                continue;
+            const Lookup<ModrinthProject>& looked = project(entry->slug);
+            if (!looked.ok() || looked.value.clientSide == QLatin1String("unsupported"))
+                continue;
+            const Lookup<QList<ModrinthVersion>>& builds = versionsOf(entry->slug);
+            if (!builds.ok())
+                continue;
+            // the same pick as choose() makes, so the jar is the one it looks into first
+            const VersionPick pick =
+                pickModrinthVersion(builds.value, m_compat, m_request.minecraftVersion, m_request.allowBeta, entry->allowAlpha);
+            if (pick.kind == VersionPick::Kind::Found)
+                files.append(*pick.version->primaryFile());
+        }
+        if (!files.isEmpty())
+            ahead->lookAhead(files);
+    }
+
     void skip(const ModEntry& entry, SkipReason reason, const QString& detail)
     {
         m_result.skipped.append({ entry.slug, entry.name, reason, detail });

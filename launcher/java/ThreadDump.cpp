@@ -11,6 +11,8 @@
 #include <QTimer>
 #include <QtConcurrentRun>
 
+#include <utility>
+
 #include "java/JavaUtils.h"
 
 #ifdef Q_OS_UNIX
@@ -20,7 +22,9 @@
 
 namespace {
 
-// A game that hangs answers late; one that does not answer in this time will not.
+// A game that hangs answers late; one that does not answer in this time will not. For the whole attempt, however
+// many tools there are to ask with: a tool that cannot ask says so at once, and one that gets no answer has
+// shown what the next one would get.
 constexpr int kPatienceMs = 20000;
 
 #ifdef Q_OS_WIN
@@ -30,6 +34,13 @@ const QString kExe;
 #endif
 
 }  // namespace
+
+ThreadDump::ThreadDump(QObject* parent) : QObject(parent)
+{
+    m_deadline.setSingleShot(true);
+    m_deadline.setInterval(kPatienceMs);
+    connect(&m_deadline, &QTimer::timeout, this, &ThreadDump::outOfTime);
+}
 
 ThreadDump::~ThreadDump()
 {
@@ -110,8 +121,10 @@ void ThreadDump::start(const Game& game)
         return;
     m_busy = true;
     m_found = false;
+    m_timedOut = false;
     m_game = game;
     m_pid = game.pid;
+    m_deadline.start();
     const int number = ++m_run;
     QPointer<ThreadDump> self(this);
     (void)QtConcurrent::run([self, game, number] {
@@ -133,17 +146,47 @@ void ThreadDump::start(const Game& game)
 void ThreadDump::next()
 {
     if (m_ways.isEmpty()) {
-        m_busy = false;
-        // Last, as its answer comes through the game's own output and nothing says when it is complete.
-        if (signalGame())
-            emit askedGame();
-        else
-            emit failed(m_found);
+        askGameItself();
         return;
     }
     m_way = m_ways.takeFirst();
     m_found = true;
     run(m_way.before + QStringList{ QString::number(m_pid) } + m_way.after, false);
+}
+
+void ThreadDump::askGameItself()
+{
+    m_deadline.stop();
+    m_busy = false;
+    // Last, as its answer comes through the game's own output and nothing says when it is complete.
+    // When the time ran out the search for tools may not have finished, so "none was found" would not be true.
+    if (signalGame())
+        emit askedGame();
+    else
+        emit failed(m_found || m_timedOut);
+}
+
+void ThreadDump::outOfTime()
+{
+    if (!m_busy)
+        return;
+    m_timedOut = true;
+    // Whoever is still at it reports to nobody: the search for tools, and the tool that waits for the game.
+    ++m_run;
+    m_ways.clear();
+    if (QProcess* process = std::exchange(m_process, nullptr)) {
+        process->disconnect(this);
+        if (process->state() == QProcess::NotRunning) {
+            process->deleteLater();
+        } else {
+            // It is taken away once it has ended, so nothing here waits for that.
+            connect(process, &QProcess::finished, process, &QObject::deleteLater);
+            connect(process, &QProcess::errorOccurred, process, &QObject::deleteLater);
+            process->kill();
+        }
+    }
+    // Sending the signal takes no time, and Java may answer it where it left a tool waiting.
+    askGameItself();
 }
 
 void ThreadDump::run(const QStringList& arguments, bool listing)
@@ -169,8 +212,7 @@ void ThreadDump::run(const QStringList& arguments, bool listing)
         if (error == QProcess::FailedToStart)
             over(false);
     });
-    // Killing it ends in finished(), which moves on to the next way.
-    QTimer::singleShot(kPatienceMs, process, [process] { process->kill(); });
+    // How long it may take is watched over all of them together, see outOfTime().
     process->start(m_way.program, arguments);
 }
 
@@ -188,6 +230,7 @@ void ThreadDump::ended(const QString& output, bool listing)
     }
     const QStringList lines = linesOf(output);
     if (!lines.isEmpty()) {
+        m_deadline.stop();
         m_busy = false;
         m_ways.clear();
         emit finished(lines);

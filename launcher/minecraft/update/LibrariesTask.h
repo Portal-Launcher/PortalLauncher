@@ -17,6 +17,9 @@ class LibrariesTask : public Task {
 
     /// The client jar and every library this instance starts with, for GameFiles::check.
     static QList<GameFiles::Wanted> wantedFiles(MinecraftInstance* inst);
+    /// Why the start stops when damaged files would not be taken away (GameFiles::removeDamaged gives their paths):
+    /// which files, and what to do about it. "" when there are none.
+    static QString stuckReason(const QStringList& paths);
 
    private slots:
     void filesChecked();

@@ -52,6 +52,31 @@ bool isOracle(const QString& vendor)
     return vendor.startsWith(QLatin1String("Oracle"), Qt::CaseInsensitive);
 }
 
+bool isProgram(const QString& path)
+{
+    const QFileInfo info(path);
+    return !path.isEmpty() && info.isFile() && info.size() > 0;
+}
+
+// Whether a folder that has just been put together holds a Java that can be started.
+bool holdsProgram(const QString& folder)
+{
+    if (isProgram(programIn(folder)))
+        return true;
+#ifdef Q_OS_MACOS
+    // There the Java lies inside a bundle, and the links to it are only made once the folder has its place.
+    const QString inBundle = QStringLiteral("Contents/Home/bin/java");
+    if (isProgram(QDir(folder).filePath(inBundle)))
+        return true;
+    const QFileInfoList inside = QDir(folder).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QFileInfo& entry : inside) {
+        if (isProgram(QDir(entry.absoluteFilePath()).filePath(inBundle)))
+            return true;
+    }
+#endif
+    return false;
+}
+
 }  // namespace
 
 Release parseRelease(const QByteArray& contents)
@@ -211,6 +236,22 @@ Java::MetadataPtr newestFor(const QList<Java::MetadataPtr>& all, const QString& 
     return best;
 }
 
+Java::MetadataPtr newestGoodFor(const QList<Java::MetadataPtr>& all, const QString& system, bool* passedOver)
+{
+    QList<Java::MetadataPtr> good;
+    for (const Java::MetadataPtr& one : all) {
+        if (!one || one->runtimeOS != system)
+            continue;
+        if (hasHeapBug(one->version, one->vendor)) {
+            if (passedOver)
+                *passedOver = true;
+            continue;
+        }
+        good.append(one);
+    }
+    return newestFor(good, system);
+}
+
 QString safeFolder(const QString& name)
 {
     const QString trimmed = name.trimmed();
@@ -230,6 +271,9 @@ QString putInPlace(const QString& staged, const QString& finalPath)
 {
     if (!QFileInfo(staged).isDir())
         return tr("The downloaded Java is gone");
+    // Before anything that is in place is touched: a folder without a program would take the place of a Java that works.
+    if (!holdsProgram(staged))
+        return tr("There was no Java program in the download");
     QString aside;
     if (QFileInfo::exists(finalPath)) {
         aside = QDir(stagingRoot(QFileInfo(finalPath).path()))
