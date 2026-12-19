@@ -102,9 +102,14 @@ jobs:
           - { version: 1.19.2, loader: vanilla, java: 17 }
           - { version: 1.20.1, loader: fabric, java: 17 }
           - { version: "26.1", loader: vanilla, java: 25 }
+          # Forge with its SRG names at run time, NeoForge with Mojang's: both on modlauncher's module layers
+          - { version: 1.20.1, loader: forge, java: 17 }
+          - { version: 1.21.1, loader: neoforge, java: 21 }
           # the agent fails on purpose: the game must play on
           - { version: 1.20.1, loader: fabric, java: 17, fail: game }
           - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
+          - { version: 1.20.1, loader: forge, java: 17, fail: game }
+          - { version: 1.21.1, loader: neoforge, java: 21, fail: watch }
           # 1.16.5 and 1.17.1 are not played: on these runners they stop at the first block they draw on a server, 1.16.5
           # with no agent as well (runs 50477506347, 50479516912). The agent stays out of anything older than 1.19
           # (Watch.PLAYED_FROM) until a version of that era is played here.
