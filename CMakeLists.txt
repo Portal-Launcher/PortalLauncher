@@ -247,6 +247,11 @@ option(Launcher_USE_PCH "Use precompiled headers where possible" ON)
 
 # Lets scripts drive the new main window without showing it (PORTAL_UI_SCRIPT, PORTAL_UI_OUT). For testing only.
 option(Launcher_UI_DRIVER "Build the scripted, invisible driver for the new interface" OFF)
+# The driver lets a script steer the window and take any service address: a build with it is for a lab and nothing
+# else. On GitHub only a run somebody starts by hand may have it; a push, a pull request or a release never does.
+if(Launcher_UI_DRIVER AND DEFINED ENV{GITHUB_EVENT_NAME} AND NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "workflow_dispatch")
+    message(FATAL_ERROR "Launcher_UI_DRIVER is for lab builds started by hand, never for $ENV{GITHUB_EVENT_NAME} builds")
+endif()
 # On by default here: every build of the fork treats warnings as errors, not only CI.
 option(Launcher_WARNING_AS_ERROR "Treat compiler/linker warnings as errors (-Werror)" ON)
 
