@@ -255,7 +255,7 @@ Item {
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: figure.gone ? qsTr("The Modrinth account behind this friend was deleted, so there is no one to link a Minecraft player to.")
+                text: figure.gone ? qsTr("The account behind this friend was deleted, so there is no one to link a Minecraft player to.")
                     : !figure.canLink ? qsTr("Only a friend can be linked to a Minecraft player.")
                     : qsTr("Link the account %1 plays Minecraft on. Their figure stands here then, and Portal keeps the names and skins it sees on them from that day.")
                       .arg(figure.person.name || qsTr("they"))

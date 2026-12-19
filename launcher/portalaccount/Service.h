@@ -55,6 +55,8 @@ class Service : public QObject {
 
     State state() const { return m_state; }
     bool signedIn() const { return m_state == State::SignedIn; }
+    // This PC has signed this Minecraft account in to Portal before, and the account is switched on.
+    bool expected() const { return m_state != State::Off && !m_id.isEmpty() && m_box.note(m_id, QStringLiteral("known")).toBool(); }
     QString problem() const { return m_problem; }
     QString id() const { return m_id; }
     QString name() const { return m_name; }
