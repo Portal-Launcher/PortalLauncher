@@ -241,7 +241,10 @@ def main():
     player = offline_uuid(NAME)
     newer = "quickPlay" in json.dumps(info.get("arguments", {}))
     join = ["--quickPlayMultiplayer", address + ":25565"] if newer else ["--server", address, "--port", "25565"]
-    cmd = [java, "-Xmx2G", "-javaagent:" + os.path.abspath(args.agent), "-Djava.library.path=" + natives,
+    # Before 1.20 a token the services refuse (401) turns multiplayer off, and the game then passes over --server;
+    # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
+    offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
+    cmd = [java, "-Xmx2G", "-javaagent:" + os.path.abspath(args.agent), "-Djava.library.path=" + natives] + offline + [
            "-cp", os.pathsep.join(cp), main_class,
            "--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
            "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy",
