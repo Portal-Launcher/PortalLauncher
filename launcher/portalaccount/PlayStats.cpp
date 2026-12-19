@@ -29,6 +29,7 @@
 #include "Later.h"
 #include "PlayLedger.h"
 #include "Service.h"
+#include "StatsAgent.h"
 #include "crashfix/CrashLadder.h"
 #include "launch/LaunchTask.h"
 #include "launch/LogModel.h"
@@ -640,28 +641,20 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
     return out;
 }
 
-QString PlayStats::agentPath()
+QString PlayStats::agentArgument(const QString& playerId, bool instanceOff, int javaMajor, QString* why) const
 {
-    return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("portal-stats-agent.jar"));
-}
-
-// The statistics agent does not ship yet. A jar is only loaded into the game once it is checked against a pinned
-// SHA-256 (the stats-agent branch's StatsAgent::jarFor), because the folder the launcher is installed in can be written
-// to by anyone on the PC. Until that check replaces this, no jar is added, whatever lies next to the launcher.
-constexpr bool kStatsAgentShipped = false;
-
-QString PlayStats::agentArgument(const QString& playerId) const
-{
-    if (!kStatsAgentShipped)
-        return {};
     const QString account = m_service->id();
-    // Only for the account's own player, while its statistics are on and the service has not switched the agent off.
-    if (playerId.isEmpty() || plain(playerId) != plain(account) || !wanted(account) || !m_agentAllowed())
+    // Only for the account's own player, while its statistics are on.
+    if (playerId.isEmpty() || plain(playerId) != plain(account) || !wanted(account)) {
+        if (why)
+            *why = QStringLiteral("statistics are off for this player");
         return {};
-    const QString jar = agentPath();
-    if (!QFileInfo(jar).isFile())
-        return {};
-    return QStringLiteral("-javaagent:") + QDir::toNativeSeparators(jar);
+    }
+    // Then only the jar this launcher shipped, checked against the SHA-256 it was built with (anyone on the PC can
+    // write to the folder the launcher is installed in), and only while the service lets it in, the instance does not
+    // say no and its Java is one the agent is checked on.
+    const QString jar = StatsAgent::jarFor(instanceOff, javaMajor, m_agentAllowed(), why);
+    return jar.isEmpty() ? QString() : StatsAgent::argument(QDir::toNativeSeparators(jar));
 }
 
 PlayStats* PlayStats::get()
@@ -669,7 +662,6 @@ PlayStats* PlayStats::get()
     static PlayStats* stats = [] {
         auto* made = new PlayStats(Service::get(), Later::get());
         made->setFriends([](const QString& id) { return Service::get()->people().find(id) != nullptr; });
-        made->setAgentAllowed([] { return Service::get()->statsAgentAllowed(); });
         return made;
     }();
     return stats;
@@ -686,6 +678,8 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         return since.elapsed();
     };
     m_isFriend = [](const QString&) { return false; };
+    // What the service's last hello said about the agent, kept for this account (StatsAgent::hear)
+    m_agentAllowed = [this] { return StatsAgent::allowed(*m_service); };
     // A server's name is kept only when every address it has is one anybody can reach. The system answers from
     // what it looked up for the game a moment before; Qt asks it off the window's thread.
     m_resolve = [](const QString& host, QObject* context, std::function<void(bool)> then) {

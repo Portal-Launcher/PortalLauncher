@@ -952,11 +952,6 @@ void Service::lineMessage(const QString& text)
     emit heard(message);
 }
 
-bool Service::statsAgentAllowed()
-{
-    return StatsAgent::allowed(*this);
-}
-
 void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)
 {
     if (!m_lineReady) {

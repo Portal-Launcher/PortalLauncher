@@ -5,8 +5,6 @@
 #include <QJsonObject>
 #include <QString>
 
-class MinecraftInstance;
-
 namespace PortalAccount {
 class Account;
 }
@@ -40,18 +38,15 @@ void hear(Account& account, const QJsonObject& hello);
 // for the next launch even when that launch has no connection.
 bool allowed(Account& account);
 
-// The jar to add to a launch of this instance, or empty when the agent stays out of it, with why in `why`, in a
-// few words for the launch log. `allowed` is what the service last said (allowedBy).
-QString jarFor(MinecraftInstance* instance, bool allowed, QString* why);
+// The jar to add to a launch, or empty when the agent stays out of it, with why in `why`, in a few words for the
+// launch log. From what it is decided on: the instance's "No Portal agent" (kOffSetting), its Java's major version,
+// and what the service last said (allowed). PlayStats::agentArgument calls it once it knows statistics are on for
+// the player; nothing else adds the agent.
+QString jarFor(bool instanceOff, int javaMajor, bool allowed, QString* why);
 // Why the agent stays out, from what it is decided on; empty when it goes in.
 QString heldBack(bool instanceOff, int javaMajor, bool allowed, bool jarThere);
 
 // The argument that adds the agent to the game's Java.
 QString argument(const QString& jar);
-
-// What PlayStats adds to a launch of this instance for this account, once it knows statistics are on for it:
-// "-javaagent:<jar>", or empty with why in `why` (the service holds it back, the instance says no, the Java is
-// not one it is checked on, the jar is missing or not the one shipped).
-QString argumentFor(MinecraftInstance* instance, Account& account, QString* why);
 
 }  // namespace PortalAccount::StatsAgent

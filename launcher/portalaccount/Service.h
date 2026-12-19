@@ -67,11 +67,6 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
-    // Whether the service lets the launcher add its statistics agent to a game: its hello says `statsAgent: false` to
-    // switch it off. On until it says so; what it last said is kept for this account (StatsAgent::hear), so it holds
-    // offline and after a restart.
-    bool statsAgentAllowed();
-
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
     const QJsonObject& me() const override { return m_me; }
     // `then` belongs to the service itself; nothing outside hands one in.

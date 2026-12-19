@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "StatsAgent.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 #include "Account.h"
 #include "AccountStore.h"
 #include "Application.h"
-#include "minecraft/MinecraftInstance.h"
 
 #include "PortalStatsAgentHash.h"
 
@@ -49,7 +51,16 @@ bool isShipped(const QByteArray& jar)
 
 QString jar()
 {
-    const QString path = APPLICATION->getJarPath(QStringLiteral("portal-stats-agent.jar"));
+    // the launcher's jars folder; with no launcher around it (a test), the jars folder next to the program
+    const QString name = QStringLiteral("portal-stats-agent.jar");
+    QString path;
+    if (Application* launcher = APPLICATION_DYN) {
+        path = launcher->getJarPath(name);
+    } else {
+        const QString beside = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("jars/") + name);
+        if (QFileInfo(beside).isFile())
+            path = beside;
+    }
     if (path.isEmpty())
         return {};
     QFile file(path);
@@ -90,15 +101,13 @@ QString heldBack(bool instanceOff, int javaMajor, bool allowed, bool jarThere)
     return {};
 }
 
-QString jarFor(MinecraftInstance* instance, bool allowed, QString* why)
+QString jarFor(bool instanceOff, int javaMajor, bool allowed, QString* why)
 {
-    const bool off = instance->settings()->get(QString::fromLatin1(kOffSetting)).toBool();
-    const int major = instance->getJavaVersion().major();
     // the jar is read and checked last, and only when nothing else keeps the agent out
-    QString reason = heldBack(off, major, allowed, true);
+    QString reason = heldBack(instanceOff, javaMajor, allowed, true);
     const QString path = reason.isEmpty() ? jar() : QString();
     if (reason.isEmpty() && path.isEmpty())
-        reason = heldBack(off, major, allowed, false);
+        reason = heldBack(instanceOff, javaMajor, allowed, false);
     if (why)
         *why = reason;
     return path;
@@ -107,12 +116,6 @@ QString jarFor(MinecraftInstance* instance, bool allowed, QString* why)
 QString argument(const QString& jar)
 {
     return QStringLiteral("-javaagent:") + jar;
-}
-
-QString argumentFor(MinecraftInstance* instance, Account& account, QString* why)
-{
-    const QString path = jarFor(instance, allowed(account), why);
-    return path.isEmpty() ? QString() : argument(path);
 }
 
 }  // namespace PortalAccount::StatsAgent
