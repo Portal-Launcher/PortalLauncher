@@ -104,7 +104,7 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     // Presence arrives in bursts, one message per friend; one pass over the list is enough.
     m_rebuildTimer.setSingleShot(true);
     m_rebuildTimer.setInterval(150);
-    connect(&m_rebuildTimer, &QTimer::timeout, this, &Friends::rebuildPeople);
+    connect(&m_rebuildTimer, &QTimer::timeout, this, [this] { rebuildPeople(true); });
 
     m_minuteTimer.setInterval(60 * 1000);
     connect(&m_minuteTimer, &QTimer::timeout, this, [this] {
@@ -928,7 +928,7 @@ void Friends::fetchUsers(SocialApi* api, const QStringList& ids, std::function<v
     }
 }
 
-void Friends::rebuildPeople()
+void Friends::rebuildPeople(bool quiet)
 {
     const QHash<QString, QString> statuses = m_presence ? m_presence->statuses() : QHash<QString, QString>();
     const QList<PortalSocial::PackRef> packs = m_packs ? m_packs() : QList<PortalSocial::PackRef>();
@@ -1047,7 +1047,7 @@ void Friends::rebuildPeople()
             out.append(map);
         return out;
     };
-    m_all = toList(all);
+    const QVariantList allNow = toList(all);
     QList<QVariantMap> online;
     for (const QVariantMap& person : all) {
         if (person.value(QStringLiteral("presence")).toString() != QLatin1String("offline"))
@@ -1059,11 +1059,22 @@ void Friends::rebuildPeople()
         const bool pb = b.value(QStringLiteral("presence")).toString() == QLatin1String("playing");
         return pa != pb ? pa : false;
     });
-    m_online = toList(online);
-    m_requests = toList(requests);
-    m_outgoing = toList(outgoing);
-    m_playingCount = playing;
+    const QVariantList onlineNow = toList(online);
+    const QVariantList requestsNow = toList(requests);
+    const QVariantList outgoingNow = toList(outgoing);
+    // Every list on screen is made again when this says so. A message of the line that changes
+    // nothing anybody sees (most of them, with many friends) does not have to cost that.
+    const bool same = quiet && presenceKnown() == m_presenceWasKnown && playing == m_playingCount && allNow == m_all && onlineNow == m_online &&
+                      requestsNow == m_requests && outgoingNow == m_outgoing;
+    m_presenceWasKnown = presenceKnown();
     m_lastPresence = presenceNow;
+    if (same)
+        return;
+    m_all = allNow;
+    m_online = onlineNow;
+    m_requests = requestsNow;
+    m_outgoing = outgoingNow;
+    m_playingCount = playing;
     emit changed();
     for (const QVariantMap& person : std::as_const(started))
         emit startedPlaying(person);

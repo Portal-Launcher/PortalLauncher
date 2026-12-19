@@ -207,7 +207,8 @@ class Friends : public QObject {
     void onSessionChanged();
     void startSession();
     void clearSession();
-    void rebuildPeople();
+    // `quiet`: from the line or the clock, where most of the time nothing that is shown has changed.
+    void rebuildPeople(bool quiet = false);
     void applyFriendList(const QJsonDocument& doc);
     void fetchUsers(PortalSocial::SocialApi* api, const QStringList& ids, std::function<void()> then);
     void refreshInvites();
@@ -258,6 +259,7 @@ class Friends : public QObject {
     QVariantList m_requests;
     QVariantList m_outgoing;
     int m_playingCount = 0;
+    bool m_presenceWasKnown = false;
     // What each friend was doing at the last rebuild, to notice who just started a pack.
     QHash<QString, QString> m_lastPresence;
     bool m_listLoaded = false;
