@@ -18,7 +18,8 @@ class Friends;
 // changing status instead of being rebuilt.
 //
 // Roles of a row: key, kind ("header", "session" or "friend"), section, count, folded, userId,
-// name, avatar, presence, playing, instanceId, inviteId, server, since, lastSeen, flashAt, members.
+// name, avatar, presence, playing, instanceId, inviteId, server, since, lastSeen, flashAt, members,
+// world, detail, artId, idle.
 //
 // Who is in game is not listed person by person: everyone playing the same thing is one
 // "session" row, named for what they play, with the people in members ({ userId, name, avatar,
@@ -54,7 +55,11 @@ class FriendsView : public QAbstractListModel {
         SinceRole,
         LastSeenRole,
         FlashAtRole,
-        MembersRole
+        MembersRole,
+        WorldRole,
+        DetailRole,
+        ArtIdRole,
+        IdleRole
     };
 
     // The one a QML-made view reads from.
@@ -110,6 +115,10 @@ class FriendsView : public QAbstractListModel {
         double lastSeen = 0;
         double flashAt = 0;
         QVariantList members;
+        QString world;   // "open" or "ask": you can come into the world they are in
+        QString detail;  // "1.21.1 · Fabric", when the service says it
+        QString artId;   // your own instance that looks like what they play, for its picture only
+        bool idle = false;
         QString packId;  // only read while sessions are made
     };
 

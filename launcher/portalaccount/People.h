@@ -25,6 +25,9 @@ struct Game {
     QJsonObject json() const;
 };
 
+// "NeoForge" for neoforge; empty for none.
+QString loaderTitle(const QString& loader);
+
 struct Person {
     QString id;  // the Minecraft id, no dashes
     QString name;

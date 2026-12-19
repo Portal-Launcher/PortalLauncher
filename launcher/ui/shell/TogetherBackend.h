@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QVariantList>
+#include <QVariantMap>
+
+class QSystemTrayIcon;
+
+namespace Portal {
+
+class App;
+class InstanceItem;
+class Library;
+class Window;
+
+// The Portal account and playing together, for the pages: who is signed in, the world friends can
+// come into, and the friend's world the person is going into. The work is done in portalaccount/;
+// this says it in words and lists.
+class Together : public QObject {
+    Q_OBJECT
+    // False in a build without the service: nothing of this shows anywhere.
+    Q_PROPERTY(bool available READ available CONSTANT)
+    Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY accountChanged)
+    // "off", "noAccount", "connecting", "signedIn", "failed"
+    Q_PROPERTY(QString state READ state NOTIFY accountChanged)
+    Q_PROPERTY(bool signedIn READ signedIn NOTIFY accountChanged)
+    Q_PROPERTY(QString problem READ problem NOTIFY accountChanged)
+    Q_PROPERTY(QString name READ name NOTIFY accountChanged)
+    Q_PROPERTY(QString uuid READ uuid NOTIFY accountChanged)
+    Q_PROPERTY(bool online READ online NOTIFY accountChanged)
+    // { requests: "everyone"|"nobody", presence, stats }, as the service keeps it.
+    Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY accountChanged)
+    // { name, imported } of the Modrinth account that is kept with this one, or empty.
+    Q_PROPERTY(QVariantMap modrinth READ modrinth NOTIFY accountChanged)
+    // Modrinth friends who have not brought theirs over yet: { provider, remote, name }
+    Q_PROPERTY(QVariantList waitingFor READ waitingFor NOTIFY peopleChanged)
+    Q_PROPERTY(QVariantList blocked READ blocked NOTIFY peopleChanged)
+    // "modrinth" or "minecraft" while friends are being brought over.
+    Q_PROPERTY(QString bringing READ bringing NOTIFY bringingChanged)
+
+    // "off", "ask" or "friends"
+    Q_PROPERTY(QString audience READ audience WRITE setAudience NOTIFY worldChanged)
+    Q_PROPERTY(bool hosting READ hosting NOTIFY worldChanged)
+    Q_PROPERTY(QString hostingInstance READ hostingInstance NOTIFY worldChanged)
+    // { id, name, uuid, here }
+    Q_PROPERTY(QVariantList guests READ guests NOTIFY worldChanged)
+    // { id, who, name, uuid, at }
+    Q_PROPERTY(QVariantList knocks READ knocks NOTIFY worldChanged)
+
+    // { step, host, name, uuid, game, instanceId, address, byHand, problem }; step is "" when there is none.
+    Q_PROPERTY(QVariantMap visit READ visit NOTIFY visitChanged)
+    // Invites to worlds, servers and packs: { id, from, name, uuid, kind, game, expires }
+    Q_PROPERTY(QVariantList invites READ invites NOTIFY peopleChanged)
+
+   public:
+    static Together* of(Window* window);
+
+    bool available() const;
+    bool enabled() const;
+    void setEnabled(bool enabled);
+    QString state() const;
+    bool signedIn() const;
+    QString problem() const;
+    QString name() const;
+    QString uuid() const;
+    bool online() const;
+    QVariantMap prefs() const;
+    QVariantMap modrinth() const;
+    QVariantList waitingFor() const;
+    QVariantList blocked() const;
+    QString bringing() const { return m_bringing; }
+
+    QString audience() const;
+    void setAudience(const QString& audience);
+    bool hosting() const;
+    QString hostingInstance() const;
+    QVariantList guests() const;
+    QVariantList knocks() const;
+    QVariantMap visit() const;
+    QVariantList invites() const;
+
+    Q_INVOKABLE void retry();
+    Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
+    Q_INVOKABLE void signOutOthers();
+    // Deletes the account and everything kept with it. `typed` is the name, typed by hand.
+    Q_INVOKABLE void deleteAccount(const QString& typed);
+    // Opens portallauncher.com signed in as this account.
+    Q_INVOKABLE void openWebsite();
+
+    // Keeps the Modrinth sign-in with the account, so another PC has it too, and brings the friends over once.
+    Q_INVOKABLE void connectModrinth();
+    Q_INVOKABLE void disconnectModrinth();
+    Q_INVOKABLE void forgetWaiting(const QString& provider, const QString& remote);
+    // Sends a request to everybody on Minecraft's own friends list.
+    Q_INVOKABLE void bringMinecraftFriends();
+    Q_INVOKABLE void block(const QString& userId, const QString& name);
+    Q_INVOKABLE void unblock(const QString& userId);
+
+    Q_INVOKABLE void letIn(const QString& knockId);
+    Q_INVOKABLE void turnAway(const QString& knockId);
+    Q_INVOKABLE void sendAway(const QString& userId);
+    Q_INVOKABLE void inviteToWorld(const QString& userId, const QString& name);
+
+    // Goes to a friend's world. When it is not clear which instance to use, chooseInstance comes instead.
+    Q_INVOKABLE void join(const QString& userId);
+    Q_INVOKABLE void joinWith(const QString& userId, const QString& instanceId);
+    Q_INVOKABLE void acceptInvite(const QString& inviteId, const QString& instanceId = QString());
+    Q_INVOKABLE void declineInvite(const QString& inviteId);
+    // The instances that run the version of that game: { instanceId, name, icon, loader, fit, sure }, best first.
+    Q_INVOKABLE QVariantList choices(const QVariantMap& game) const;
+    Q_INVOKABLE void leave();
+    Q_INVOKABLE void copyAddress();
+    // The page of the pack somebody plays, when it is one from Modrinth or CurseForge.
+    Q_INVOKABLE bool openPack(const QVariantMap& game);
+
+   signals:
+    void accountChanged();
+    void peopleChanged();
+    void worldChanged();
+    void visitChanged();
+    void bringingChanged();
+    // `inviteId` is empty for a join from the friends list.
+    void chooseInstance(const QString& userId, const QString& name, const QVariantMap& game, const QString& inviteId);
+    // The service answered for the first time for this Minecraft account.
+    void welcomed();
+    // A pack invite was accepted; `link` is the share link to open.
+    void packInviteAccepted(const QString& link);
+    void accountDeleted();
+
+   private:
+    Together(Library* library, App* app, Window* window);
+
+    bool mine() const;
+    void toast(const QString& kind, const QString& title, const QString& detail = {});
+    // A notice of the system, for somebody who has the game in front.
+    void notice(const QString& title, const QString& detail);
+    void startGame(const QString& instanceId, const QString& address);
+    void restoreModrinth();
+    void setBringing(const QString& what);
+
+    QPointer<Window> m_window;
+    Library* m_library;
+    App* m_app;
+    QSystemTrayIcon* m_tray = nullptr;
+    QPointer<InstanceItem> m_started;
+    QMetaObject::Connection m_startWatch;
+    QString m_bringing;
+};
+
+}  // namespace Portal

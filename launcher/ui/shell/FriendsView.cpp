@@ -58,7 +58,11 @@ QHash<int, QByteArray> FriendsView::roleNames() const
              { SinceRole, "since" },
              { LastSeenRole, "lastSeen" },
              { FlashAtRole, "flashAt" },
-             { MembersRole, "members" } };
+             { MembersRole, "members" },
+             { WorldRole, "world" },
+             { DetailRole, "detail" },
+             { ArtIdRole, "artId" },
+             { IdleRole, "idle" } };
 }
 
 QVariant FriendsView::data(const QModelIndex& index, int role) const
@@ -86,6 +90,10 @@ QVariant FriendsView::data(const QModelIndex& index, int role) const
         case LastSeenRole: return row.lastSeen;
         case FlashAtRole: return row.flashAt;
         case MembersRole: return row.members;
+        case WorldRole: return row.world;
+        case DetailRole: return row.detail;
+        case ArtIdRole: return row.artId;
+        case IdleRole: return row.idle;
         default: return {};
     }
 }
@@ -110,7 +118,11 @@ QVariantMap FriendsView::toMap(const Row& row)
                         { QStringLiteral("since"), row.since },
                         { QStringLiteral("lastSeen"), row.lastSeen },
                         { QStringLiteral("flashAt"), row.flashAt },
-                        { QStringLiteral("members"), row.members } };
+                        { QStringLiteral("members"), row.members },
+                        { QStringLiteral("world"), row.world },
+                        { QStringLiteral("detail"), row.detail },
+                        { QStringLiteral("artId"), row.artId },
+                        { QStringLiteral("idle"), row.idle } };
 }
 
 QVariant FriendsView::get(int row) const
@@ -235,6 +247,10 @@ QList<FriendsView::Row> FriendsView::wanted()
             row.server = person.value(QStringLiteral("server")).toString();
             row.since = person.value(QStringLiteral("since")).toInt();
             row.lastSeen = person.value(QStringLiteral("lastSeen")).toDouble();
+            row.world = person.value(QStringLiteral("world")).toString();
+            row.detail = person.value(QStringLiteral("detail")).toString();
+            row.artId = person.value(QStringLiteral("artId")).toString();
+            row.idle = person.value(QStringLiteral("idle")).toBool();
             const auto was = m_lastPresence.constFind(row.key);
             row.flashAt = was != m_lastPresence.constEnd() && *was != row.presence ? now : 0;
             seen.insert(row.key, row.presence);
@@ -258,7 +274,7 @@ QList<FriendsView::Row> FriendsView::sessionRows(const QList<Row>& people)
     QList<PortalSocial::PlayingPerson> playing;
     QHash<QString, const Row*> byId;
     for (const Row& row : people) {
-        playing.append({ row.userId, row.name, row.playing, row.packId, row.instanceId, row.inviteId, row.server });
+        playing.append({ row.userId, row.name, row.playing, row.packId, row.instanceId, row.inviteId, row.server, row.world });
         byId.insert(row.userId, &row);
     }
     QList<Row> out;
@@ -273,11 +289,17 @@ QList<FriendsView::Row> FriendsView::sessionRows(const QList<Row>& people)
         row.instanceId = session.instanceId;
         row.inviteId = session.inviteId;
         row.server = session.server;
+        row.world = session.world;
         row.count = static_cast<int>(session.userIds.size());
         for (const QString& userId : session.userIds) {
             const Row* person = byId.value(userId);
             if (row.userId.isEmpty())
                 row.userId = userId;
+            if (row.detail.isEmpty())
+                row.detail = person->detail;
+            if (row.artId.isEmpty())
+                row.artId = person->artId;
+            row.since = std::max(row.since, person->since);
             // Whoever just came in washes the whole card once.
             row.flashAt = std::max(row.flashAt, person->flashAt);
             row.members.append(QVariantMap{ { QStringLiteral("userId"), person->userId },
@@ -295,7 +317,8 @@ bool FriendsView::same(const Row& a, const Row& b)
 {
     return a.key == b.key && a.kind == b.kind && a.section == b.section && a.count == b.count && a.folded == b.folded && a.userId == b.userId &&
            a.name == b.name && a.avatar == b.avatar && a.minecraftName == b.minecraftName && a.minecraftUuid == b.minecraftUuid && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
-           a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt && a.members == b.members;
+           a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt && a.members == b.members && a.world == b.world &&
+           a.detail == b.detail && a.artId == b.artId && a.idle == b.idle;
 }
 
 void FriendsView::rebuild(bool inPlace)

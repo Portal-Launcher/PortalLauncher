@@ -16,6 +16,7 @@ struct PlayingPerson {
     QString instanceId;  // your copy of it, if any
     QString inviteId;    // an invite to it waiting for you, if any
     QString server;      // the pack's shared server, if it has one
+    QString world;       // "open" or "ask" when you can come into the world they are in
 };
 
 // Everyone playing the same thing. The pack, your copy, the invite and the server are the
@@ -27,13 +28,15 @@ struct PlaySession {
     QString instanceId;
     QString inviteId;
     QString server;
+    QString world;
     QStringList userIds;  // by name
 
     bool startsNow() const { return !instanceId.isEmpty(); }
     bool installs() const { return instanceId.isEmpty() && !inviteId.isEmpty(); }
 };
 
-// What makes two people be in the same session: the same shared pack, else the same one of
+// What makes two people be in the same session: a world you can come into is one of its own,
+// since Join has to lead to one person. Then the same shared pack, else the same one of
 // your instances, else the same name for what they play, read loosely (case and spacing).
 QString sessionKey(const PlayingPerson& person);
 

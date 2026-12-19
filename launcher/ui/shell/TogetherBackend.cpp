@@ -1,0 +1,737 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "TogetherBackend.h"
+
+#include <QClipboard>
+#include <QDateTime>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QSystemTrayIcon>
+#include <QUrl>
+
+#include <algorithm>
+
+#include "Application.h"
+#include "InstanceItem.h"
+#include "ShellApp.h"
+#include "ShellLibrary.h"
+#include "ShellWindow.h"
+#include "discover/DiscoverMatch.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/MinecraftAccount.h"
+#include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "portalaccount/Service.h"
+#include "portalaccount/Worlds.h"
+#include "portalsocial/PlayerLog.h"
+#include "settings/SettingsObject.h"
+
+namespace Portal {
+
+using PortalAccount::Reply;
+using PortalAccount::Service;
+using PortalAccount::Worlds;
+
+namespace {
+
+QString str(const char* text)
+{
+    return QString::fromLatin1(text);
+}
+
+PortalAccount::Game readGame(const QVariantMap& game)
+{
+    return PortalAccount::Game::read(QJsonObject::fromVariantMap(game));
+}
+
+QVariantMap gameMap(const PortalAccount::Game& game)
+{
+    QVariantMap out = game.json().toVariantMap();
+    out.insert(str("loaderName"), PortalAccount::loaderTitle(game.loader));
+    return out;
+}
+
+const char* stepWord(Worlds::Visit::Step step)
+{
+    using Step = Worlds::Visit::Step;
+    switch (step) {
+        case Step::Asking:
+            return "asking";
+        case Step::Waiting:
+            return "waiting";
+        case Step::Connecting:
+            return "connecting";
+        case Step::Starting:
+            return "starting";
+        case Step::There:
+            return "there";
+        case Step::Failed:
+            return "failed";
+        case Step::None:
+            break;
+    }
+    return "";
+}
+
+}  // namespace
+
+Together* Together::of(Window* window)
+{
+    if (!window || !window->library() || !window->app())
+        return nullptr;
+    if (auto* there = window->findChild<Together*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new Together(window->library(), window->app(), window);
+}
+
+Together::Together(Library* library, App* app, Window* window) : QObject(window), m_window(window), m_library(library), m_app(app)
+{
+    if (!Service::available())
+        return;
+    Service* service = Service::get();
+    connect(service, &Service::stateChanged, this, &Together::accountChanged);
+    connect(service, &Service::lineChanged, this, &Together::accountChanged);
+    connect(service, &Service::meChanged, this, [this] {
+        emit accountChanged();
+        restoreModrinth();
+    });
+    connect(service, &Service::peopleChanged, this, [this](bool list) {
+        if (list)
+            emit peopleChanged();
+    });
+    connect(service, &Service::welcomed, this, &Together::welcomed);
+    connect(service, &Service::heard, this, [this](const QJsonObject& message) {
+        if (!mine())
+            return;
+        const QString kind = message.value(str("t")).toString();
+        const QString from = message.value(str("name")).toString();
+        if (kind == QLatin1String("invite")) {
+            const QString what = message.value(str("game")).toObject().value(str("name")).toString();
+            if (message.value(str("kind")).toString() == QLatin1String("pack"))
+                notice(tr("%1 invites you to their pack").arg(from), what);
+            else
+                notice(tr("%1 invites you to play").arg(from), what);
+        } else if (kind == QLatin1String("request")) {
+            notice(tr("%1 wants to be friends").arg(from), tr("Answer on the Friends page in Portal."));
+        }
+    });
+
+    Worlds* worlds = Worlds::get();
+    connect(worlds, &Worlds::hostingChanged, this, &Together::worldChanged);
+    connect(worlds, &Worlds::visitChanged, this, &Together::visitChanged);
+    connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
+        if (mine())
+            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+    });
+    connect(worlds, &Worlds::guestCame, this, [this](const QString& who) {
+        if (mine())
+            toast(str("success"), tr("%1 is joining your world").arg(who), tr("From now on the game no longer pauses when you open the menu."));
+    });
+    connect(worlds, &Worlds::guestLeft, this, [this](const QString& who) {
+        if (mine())
+            toast(str("info"), tr("%1 left your world").arg(who));
+    });
+    connect(worlds, &Worlds::trouble, this, [this](const QString& title, const QString& detail) {
+        if (mine())
+            toast(str("warning"), title, detail);
+    });
+    connect(worlds, &Worlds::startGame, this, &Together::startGame);
+}
+
+// With two windows open only one says things and starts the game.
+bool Together::mine() const
+{
+    return m_window && Window::active() == m_window;
+}
+
+void Together::toast(const QString& kind, const QString& title, const QString& detail)
+{
+    if (m_app)
+        m_app->toast(kind, title, detail);
+}
+
+void Together::notice(const QString& title, const QString& detail)
+{
+    // While the launcher is in front its own notices are enough.
+    if (QGuiApplication::applicationState() == Qt::ApplicationActive || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+        return;
+    if (!m_tray) {
+        m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
+        connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+            if (m_window)
+                m_window->raise();
+            if (m_app)
+                emit m_app->navigateRequested(str("friends"), {});
+        });
+        // The icon is only there for as long as its message.
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_tray, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive)
+                m_tray->hide();
+        });
+    }
+    m_tray->show();
+    m_tray->showMessage(title, detail, QGuiApplication::windowIcon(), 20 * 1000);
+}
+
+// ---------------------------------------------------------------------------
+// The account
+
+bool Together::available() const
+{
+    return Service::available();
+}
+
+bool Together::enabled() const
+{
+    return available() && APPLICATION->settings()->get("PortalAccountEnabled").toBool();
+}
+
+void Together::setEnabled(bool enabled)
+{
+    if (available())
+        Service::get()->setEnabled(enabled);
+}
+
+QString Together::state() const
+{
+    if (!available())
+        return str("off");
+    switch (Service::get()->state()) {
+        case Service::State::NoAccount:
+            return str("noAccount");
+        case Service::State::Connecting:
+            return str("connecting");
+        case Service::State::SignedIn:
+            return str("signedIn");
+        case Service::State::Failed:
+            return str("failed");
+        case Service::State::Off:
+            break;
+    }
+    return str("off");
+}
+
+bool Together::signedIn() const
+{
+    return available() && Service::get()->signedIn();
+}
+
+QString Together::problem() const
+{
+    return available() ? Service::get()->problem() : QString();
+}
+
+QString Together::name() const
+{
+    return available() ? Service::get()->name() : QString();
+}
+
+QString Together::uuid() const
+{
+    return available() ? PortalSocial::dashedUuid(Service::get()->id()) : QString();
+}
+
+bool Together::online() const
+{
+    return available() && Service::get()->online();
+}
+
+QVariantMap Together::prefs() const
+{
+    return available() ? Service::get()->me().value(str("prefs")).toObject().toVariantMap() : QVariantMap();
+}
+
+QVariantMap Together::modrinth() const
+{
+    if (!available())
+        return {};
+    for (const auto& value : Service::get()->me().value(str("links")).toArray()) {
+        const QJsonObject link = value.toObject();
+        if (link.value(str("provider")).toString() == QLatin1String("modrinth"))
+            return { { str("name"), link.value(str("name")).toString() }, { str("imported"), link.value(str("imported")).toDouble() > 0 } };
+    }
+    return {};
+}
+
+QVariantList Together::waitingFor() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const PortalAccount::Imported& one : Service::get()->people().imported())
+        out.append(QVariantMap{ { str("provider"), one.provider }, { str("remote"), one.remote }, { str("name"), one.name } });
+    return out;
+}
+
+QVariantList Together::blocked() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const PortalAccount::Request& one : Service::get()->people().blocked())
+        out.append(QVariantMap{ { str("userId"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) } });
+    return out;
+}
+
+void Together::retry()
+{
+    if (available())
+        Service::get()->retry();
+}
+
+void Together::setPref(const QString& key, const QVariant& value)
+{
+    if (!signedIn())
+        return;
+    Service::get()->setPref(key, QJsonValue::fromVariant(value), [this](const Reply& reply) {
+        if (!reply.ok)
+            toast(str("error"), tr("That was not changed"), reply.message);
+    });
+}
+
+void Together::signOutOthers()
+{
+    if (!signedIn())
+        return;
+    Service::get()->signOutOthers([this](const Reply& reply) {
+        if (reply.ok)
+            toast(str("success"), tr("Signed out everywhere else"), tr("Other PCs sign in again by themselves the next time Portal opens there with your Minecraft account."));
+        else
+            toast(str("error"), tr("The others are still signed in"), reply.message);
+    });
+}
+
+void Together::deleteAccount(const QString& typed)
+{
+    if (!signedIn())
+        return;
+    Service::get()->call(this, "DELETE", str("/me"), { { str("name"), typed.trimmed() } }, [this](const Reply& reply) {
+        if (!reply.ok) {
+            toast(str("error"), tr("Your Portal account was not deleted"), reply.message);
+            return;
+        }
+        // Off, or the launcher would make a new one right away.
+        Service::get()->setEnabled(false);
+        toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
+        emit accountDeleted();
+    });
+}
+
+void Together::openWebsite()
+{
+    if (!signedIn())
+        return;
+    Service::get()->call(this, "POST", str("/auth/web/ticket"), {}, [this](const Reply& reply) {
+        const QUrl url(reply.body.value(str("url")).toString());
+        const bool local = url.host() == QLatin1String("localhost");
+        if (!reply.ok || !url.isValid() || (url.scheme() != QLatin1String("https") && !local))
+            toast(str("error"), tr("The website could not be opened"), reply.message);
+        else if (m_app)
+            m_app->openExternal(url.toString());
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Friends from elsewhere
+
+void Together::setBringing(const QString& what)
+{
+    if (m_bringing == what)
+        return;
+    m_bringing = what;
+    emit bringingChanged();
+}
+
+void Together::connectModrinth()
+{
+    if (!signedIn() || !m_bringing.isEmpty())
+        return;
+    const QString token = ModrinthShared::token();
+    if (token.isEmpty())
+        return;
+    setBringing(str("modrinth"));
+    Service::get()->call(this, "PUT", str("/links/modrinth"), { { str("token"), token } }, [this](const Reply& linked) {
+        if (!linked.ok) {
+            setBringing({});
+            toast(str("error"), tr("Modrinth was not connected"), linked.message);
+            return;
+        }
+        Service::get()->call(this, "POST", str("/links/modrinth/import"), {}, [this](const Reply& reply) {
+            setBringing({});
+            Service::get()->refreshMe();
+            Service::get()->refreshPeople();
+            // already brought over, on another PC or earlier: connected is all there was left to do
+            if (reply.ok || reply.error == QLatin1String("imported"))
+                toast(str("success"), tr("Modrinth is connected"), reply.ok ? tr("Friends who do the same show up in your list by themselves.") : QString());
+            else
+                toast(str("warning"), tr("Modrinth is connected, without your friends"), reply.message);
+        });
+    });
+}
+
+void Together::disconnectModrinth()
+{
+    if (!signedIn())
+        return;
+    Service::get()->call(this, "DELETE", str("/links/modrinth"), {}, [this](const Reply& reply) {
+        Service::get()->refreshMe();
+        if (!reply.ok)
+            toast(str("error"), tr("Modrinth is still connected"), reply.message);
+    });
+}
+
+// On a PC that has never been signed in to Modrinth: the sign-in kept with the account.
+void Together::restoreModrinth()
+{
+    if (!mine() || !signedIn() || modrinth().isEmpty() || !ModrinthShared::token().isEmpty())
+        return;
+    // Once for each account on this PC. Who signs out of Modrinth here means it.
+    Service* service = Service::get();
+    const QString note = str("modrinthRestored");
+    if (service->box().note(service->id(), note).toBool())
+        return;
+    service->box().setNote(service->id(), note, true);
+    service->call(this, "GET", str("/links/modrinth/token"), {}, [](const Reply& reply) {
+        const QString token = reply.body.value(str("token")).toString();
+        if (!reply.ok || token.isEmpty() || !ModrinthShared::token().isEmpty())
+            return;
+        ModrinthShared::storeSession(token, reply.body.value(str("id")).toString(), reply.body.value(str("name")).toString(), token.startsWith(QLatin1String("mra_")));
+    });
+}
+
+void Together::forgetWaiting(const QString& provider, const QString& remote)
+{
+    if (!signedIn())
+        return;
+    const QString path = str("/friends/imported/%1/%2").arg(provider, QString::fromLatin1(QUrl::toPercentEncoding(remote)));
+    Service::get()->call(this, "DELETE", path, {}, [](const Reply&) { Service::get()->refreshPeople(); });
+}
+
+void Together::bringMinecraftFriends()
+{
+    if (!signedIn() || !m_bringing.isEmpty())
+        return;
+    const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
+    if (!account || account->accessToken().isEmpty())
+        return;
+    setBringing(str("minecraft"));
+    QNetworkRequest request(QUrl(str("https://api.minecraftservices.com/friends")));
+    request.setRawHeader("Authorization", "Bearer " + account->accessToken().toUtf8());
+    request.setTransferTimeout(20 * 1000);
+    QNetworkReply* reply = APPLICATION->network()->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        QJsonArray people;
+        for (const auto& value : QJsonDocument::fromJson(reply->readAll()).object().value(str("friends")).toArray()) {
+            const QJsonObject one = value.toObject();
+            const QString id = PortalSocial::plainUuid(one.value(str("profileId")).toString());
+            const QString name = one.value(str("name")).toString();
+            if (!id.isEmpty() && !name.isEmpty())
+                people.append(QJsonObject{ { str("id"), id }, { str("name"), name } });
+        }
+        if (reply->error() != QNetworkReply::NoError || people.isEmpty()) {
+            setBringing({});
+            if (reply->error() != QNetworkReply::NoError)
+                toast(str("error"), tr("Your Minecraft friends could not be read"), tr("Minecraft's services did not answer. Try again in a few minutes."));
+            else
+                toast(str("info"), tr("Your Minecraft friends list is empty"), tr("People you add in Minecraft itself would show up there."));
+            return;
+        }
+        Service::get()->call(this, "POST", str("/friends/minecraft"), { { str("friends"), people } }, [this](const Reply& answer) {
+            setBringing({});
+            if (!answer.ok) {
+                toast(str("error"), tr("Your Minecraft friends were not added"), answer.message);
+                return;
+            }
+            Service::get()->refreshPeople();
+            const int sent = answer.body.value(str("sent")).toInt();
+            const int friends = answer.body.value(str("friends")).toInt();
+            if (sent + friends == 0)
+                toast(str("info"), tr("Everybody on your Minecraft friends list is here already"));
+            else
+                toast(str("success"), tr("Asked %n of your Minecraft friends", nullptr, sent + friends),
+                      friends > 0 ? tr("%n of them are in your list already.", nullptr, friends) : tr("Each shows up in your list once they accept."));
+        });
+    });
+}
+
+void Together::block(const QString& userId, const QString& name)
+{
+    if (!signedIn())
+        return;
+    Worlds::get()->sendAway(userId);
+    Service::get()->call(this, "PUT", str("/blocks/") + userId, {}, [this, name](const Reply& reply) {
+        Service::get()->refreshPeople();
+        if (reply.ok)
+            toast(str("success"), tr("%1 is blocked").arg(name), tr("They can't see you, ask you anything or join you. They are not told."));
+        else
+            toast(str("error"), tr("%1 was not blocked").arg(name), reply.message);
+    });
+}
+
+void Together::unblock(const QString& userId)
+{
+    if (signedIn())
+        Service::get()->call(this, "DELETE", str("/blocks/") + userId, {}, [](const Reply&) { Service::get()->refreshPeople(); });
+}
+
+// ---------------------------------------------------------------------------
+// The world here
+
+QString Together::audience() const
+{
+    return available() ? Worlds::audience() : str("off");
+}
+
+void Together::setAudience(const QString& audience)
+{
+    if (available() && audience != Worlds::audience())
+        Worlds::setAudience(audience);
+}
+
+bool Together::hosting() const
+{
+    return available() && Worlds::get()->hosting();
+}
+
+QString Together::hostingInstance() const
+{
+    return available() ? Worlds::get()->hostingInstance() : QString();
+}
+
+QVariantList Together::guests() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const Worlds::Guest& one : Worlds::get()->guests())
+        out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("here"), one.here } });
+    return out;
+}
+
+QVariantList Together::knocks() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const Worlds::Knock& one : Worlds::get()->knocks())
+        out.append(QVariantMap{ { str("id"), one.id }, { str("who"), one.who }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.who) },
+                                { str("at"), static_cast<double>(one.at) } });
+    return out;
+}
+
+void Together::letIn(const QString& knockId)
+{
+    if (available())
+        Worlds::get()->answerKnock(knockId, true);
+}
+
+void Together::turnAway(const QString& knockId)
+{
+    if (available())
+        Worlds::get()->answerKnock(knockId, false);
+}
+
+void Together::sendAway(const QString& userId)
+{
+    if (available())
+        Worlds::get()->sendAway(userId);
+}
+
+void Together::inviteToWorld(const QString& userId, const QString& name)
+{
+    if (!hosting())
+        return;
+    Worlds::get()->invite(userId);
+    toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+}
+
+// ---------------------------------------------------------------------------
+// A friend's world
+
+QVariantMap Together::visit() const
+{
+    if (!available())
+        return { { str("step"), QString() } };
+    const Worlds::Visit& visit = Worlds::get()->visit();
+    return { { str("step"), QString::fromLatin1(stepWord(visit.step)) },
+             { str("host"), visit.host },
+             { str("name"), visit.name },
+             { str("uuid"), visit.host.isEmpty() ? QString() : PortalSocial::dashedUuid(visit.host) },
+             { str("game"), gameMap(visit.game) },
+             { str("instanceId"), visit.instanceId },
+             { str("address"), visit.address },
+             { str("byHand"), visit.byHand },
+             { str("problem"), visit.problem } };
+}
+
+QVariantList Together::invites() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const PortalAccount::Invite& one : Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch()))
+        out.append(QVariantMap{ { str("id"), one.id },
+                                { str("from"), one.from },
+                                { str("name"), one.name },
+                                { str("uuid"), PortalSocial::dashedUuid(one.from) },
+                                { str("kind"), one.kind },
+                                { str("game"), gameMap(one.game) },
+                                { str("expires"), static_cast<double>(one.expires) } });
+    return out;
+}
+
+QVariantList Together::choices(const QVariantMap& game) const
+{
+    const PortalAccount::Game wanted = readGame(game);
+    QList<PortalAccount::Candidate> here;
+    for (const PortalAccount::Candidate& one : Worlds::instances()) {
+        if (one.game.minecraft == wanted.minecraft)
+            here.append(one);
+    }
+    QVariantList out;
+    // Best first: whatever wins is taken out and the rest compared again.
+    while (!here.isEmpty()) {
+        const PortalAccount::Match match = PortalAccount::matchInstance(wanted, here);
+        if (match.id.isEmpty())
+            break;
+        here.removeIf([&](const PortalAccount::Candidate& one) { return one.id == match.id; });
+        const InstanceItem* item = m_library->itemFor(match.id);
+        if (!item)
+            continue;
+        using Fit = PortalAccount::Match::Fit;
+        out.append(QVariantMap{ { str("instanceId"), match.id },
+                                { str("name"), item->name() },
+                                { str("icon"), item->icon() },
+                                { str("loader"), item->loader() },
+                                { str("fit"), match.fit == Fit::Pack ? str("pack") : match.fit == Fit::Loader ? str("loader") : str("version") },
+                                { str("sure"), match.sure } });
+    }
+    return out;
+}
+
+void Together::join(const QString& userId)
+{
+    const PortalAccount::Person* person = available() ? Service::get()->people().find(userId) : nullptr;
+    if (!person || person->join == PortalAccount::Person::Join::No)
+        return;
+    const PortalAccount::Match match = PortalAccount::matchInstance(person->game, Worlds::instances());
+    if (match.sure)
+        Worlds::get()->join(userId, match.id);
+    else
+        emit chooseInstance(userId, person->name, gameMap(person->game), QString());
+}
+
+void Together::joinWith(const QString& userId, const QString& instanceId)
+{
+    if (available())
+        Worlds::get()->join(userId, instanceId);
+}
+
+void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
+{
+    if (!signedIn())
+        return;
+    const QList<PortalAccount::Invite> all = Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch());
+    const auto at = std::find_if(all.begin(), all.end(), [&](const PortalAccount::Invite& one) { return one.id == inviteId; });
+    if (at == all.end()) {
+        toast(str("info"), tr("That invite has run out"));
+        emit peopleChanged();
+        return;
+    }
+    const PortalAccount::Invite invite = *at;
+    if (invite.kind != QLatin1String("pack")) {
+        QString chosen = instanceId;
+        if (chosen.isEmpty()) {
+            const PortalAccount::Match match = PortalAccount::matchInstance(invite.game, Worlds::instances());
+            if (!match.sure) {
+                emit chooseInstance(invite.from, invite.name, gameMap(invite.game), invite.id);
+                return;
+            }
+            chosen = match.id;
+        }
+        if (invite.kind == QLatin1String("world")) {
+            Worlds::get()->acceptInvite(invite, chosen);
+            return;
+        }
+        Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite, chosen](const Reply& reply) {
+            Service::get()->inviteAnswered(invite.id);
+            if (!reply.ok)
+                toast(str("error"), tr("You could not join %1").arg(invite.name), reply.message);
+            else if (QObject* instance = m_library->byId(chosen))
+                m_library->launch(instance, { { str("server"), reply.body.value(str("address")).toString() } });
+        });
+        return;
+    }
+    Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite](const Reply& reply) {
+        Service::get()->inviteAnswered(invite.id);
+        const QString pack = reply.body.value(str("game")).toObject().value(str("pack")).toString();
+        if (reply.ok && pack.startsWith(QLatin1String("share:")))
+            emit packInviteAccepted(pack.mid(6));
+        else
+            toast(str("error"), tr("The pack could not be opened"), reply.message);
+    });
+}
+
+void Together::declineInvite(const QString& inviteId)
+{
+    if (!signedIn())
+        return;
+    Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } });
+    Service::get()->inviteAnswered(inviteId);
+}
+
+// The link to the friend is up and waits on this PC; the game goes there as to any server.
+void Together::startGame(const QString& instanceId, const QString& address)
+{
+    if (!mine())
+        return;
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item) {
+        Worlds::get()->leave();
+        return;
+    }
+    disconnect(m_startWatch);
+    m_library->launch(item, { { str("server"), address } });
+    // A start that comes to nothing (no account, cancelled, a crash on the way) ends the visit too.
+    m_started = item;
+    m_startWatch = connect(item, &InstanceItem::launchEndChanged, this, [this] {
+        if (!m_started || m_started->launchEnd().isEmpty() || m_started->running())
+            return;
+        disconnect(m_startWatch);
+        Worlds::get()->leave();
+    });
+}
+
+void Together::leave()
+{
+    if (available())
+        Worlds::get()->leave();
+}
+
+void Together::copyAddress()
+{
+    const QString address = available() ? Worlds::get()->visit().address : QString();
+    if (address.isEmpty())
+        return;
+    QGuiApplication::clipboard()->setText(address);
+    toast(str("success"), tr("Address copied"), tr("In Minecraft: Multiplayer, Direct Connection, paste, Join Server."));
+}
+
+bool Together::openPack(const QVariantMap& game)
+{
+    const QStringList parts = game.value(str("pack")).toString().split(QLatin1Char(':'));
+    if (parts.size() < 2 || !m_app)
+        return false;
+    const bool flame = parts.at(0) == QLatin1String("flame");
+    if (!flame && parts.at(0) != QLatin1String("modrinth"))
+        return false;
+    emit m_app->navigateRequested(str("discover"), { { str("projectId"), Discovery::projectKey(flame ? str("curseforge") : str("modrinth"), parts.at(1)) },
+                                                    { str("type"), str("modpack") },
+                                                    { str("projectTab"), str("versions") } });
+    return true;
+}
+
+}  // namespace Portal

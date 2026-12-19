@@ -1579,6 +1579,8 @@ set(LAUNCHER_SOURCES
     portalsocial/SocialLink.h
     ui/shell/FriendsBackend.cpp
     ui/shell/FriendsBackend.h
+    ui/shell/TogetherBackend.cpp
+    ui/shell/TogetherBackend.h
     ui/shell/FriendsJoin.cpp
     ui/shell/FriendsJoin.h
     ui/shell/FriendsLinks.cpp
@@ -1944,7 +1946,8 @@ target_link_libraries(Launcher_logic
 )
 if(OPENSSL_FOUND)
     target_link_libraries(Launcher_logic OpenSSL::Crypto)
-    target_compile_definitions(Launcher_logic PRIVATE PORTAL_SIGN_IN)
+    # Public like the one below: the launcher itself is built with the same precompiled header.
+    target_compile_definitions(Launcher_logic PUBLIC PORTAL_SIGN_IN)
 endif()
 if(TARGET LibDataChannel::LibDataChannel)
     target_link_libraries(Launcher_logic LibDataChannel::LibDataChannel)

@@ -289,6 +289,8 @@ class Friends : public QObject {
     std::function<QSet<QString>()> m_joined;
     std::function<QString(const QString&)> m_serverOf;
     QTimer m_rebuildTimer;
+    // "12 min" counts on while somebody is looking.
+    QTimer m_minuteTimer;
     QTimer m_pollTimer;
 };
 

@@ -9,6 +9,8 @@ namespace PortalSocial {
 
 QString sessionKey(const PlayingPerson& person)
 {
+    if (!person.world.isEmpty())
+        return QStringLiteral("world:") + person.userId;
     if (!person.packId.isEmpty())
         return QStringLiteral("pack:") + person.packId;
     if (!person.instanceId.isEmpty())
@@ -48,9 +50,11 @@ QList<PlaySession> groupSessions(const QList<PlayingPerson>& people)
             session.inviteId = person.inviteId;
         if (session.server.isEmpty())
             session.server = person.server;
+        if (session.world.isEmpty())
+            session.world = person.world;
     }
 
-    const auto rank = [](const PlaySession& s) { return s.startsNow() ? 0 : s.installs() ? 1 : 2; };
+    const auto rank = [](const PlaySession& s) { return !s.world.isEmpty() ? 0 : s.startsNow() ? 1 : s.installs() ? 2 : 3; };
     std::stable_sort(sessions.begin(), sessions.end(), [&](const PlaySession& a, const PlaySession& b) {
         if (rank(a) != rank(b))
             return rank(a) < rank(b);

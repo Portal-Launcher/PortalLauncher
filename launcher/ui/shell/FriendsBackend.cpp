@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QDateTime>
+#include <QGuiApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -42,6 +43,7 @@
 #include "portalaccount/PeopleApi.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "TogetherBackend.h"
 #include "portalsocial/SocialLink.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -103,6 +105,13 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     m_rebuildTimer.setSingleShot(true);
     m_rebuildTimer.setInterval(150);
     connect(&m_rebuildTimer, &QTimer::timeout, this, &Friends::rebuildPeople);
+
+    m_minuteTimer.setInterval(60 * 1000);
+    connect(&m_minuteTimer, &QTimer::timeout, this, [this] {
+        if (m_portal && m_playingCount > 0 && QGuiApplication::applicationState() == Qt::ApplicationActive)
+            m_rebuildTimer.start();
+    });
+    m_minuteTimer.start();
 
     // Invites and requests also reach the socket, but a quiet poll catches whatever it missed.
     m_pollTimer.setInterval(5 * 60 * 1000);
@@ -928,6 +937,25 @@ void Friends::rebuildPeople()
     QList<QVariantMap> outgoing;
     QList<QVariantMap> started;
     QHash<QString, QString> presenceNow;
+    QList<PortalAccount::Candidate> here;
+    // The instance on this PC that is the same thing, for its picture.
+    const auto lookAlike = [&](const PortalAccount::Game& game) {
+        if (here.isEmpty() && m_library) {
+            for (const InstanceItem* item : m_library->instances()) {
+                PortalAccount::Game has;
+                has.name = item->name();
+                has.minecraft = item->mcVersion();
+                has.loader = item->loader().toLower();
+                if (has.loader == QLatin1String("vanilla"))
+                    has.loader.clear();
+                if (!item->packProject().isEmpty())
+                    has.pack = item->packType() + QLatin1Char(':') + item->packProject();
+                here.append({ item->instanceId(), has, 0, false });
+            }
+        }
+        const PortalAccount::Match match = PortalAccount::matchInstance(game, here);
+        return match.sure && !game.loader.isEmpty() ? match.id : QString();
+    };
     int playing = 0;
     const QJsonObject links = minecraftLinks();
     m_shownNames.clear();
@@ -961,7 +989,16 @@ void Friends::rebuildPeople()
                             { QStringLiteral("lastSeen"), 0 } };
         const QVariantMap more = m_presence ? m_presence->details(entry.userId) : QVariantMap();
         if (!more.isEmpty()) {
-            person.insert(QStringLiteral("since"), more.value(QStringLiteral("since")));
+            const auto game = PortalAccount::Game::read(QJsonObject::fromVariantMap(more.value(QStringLiteral("game")).toMap()));
+            // Minutes. The two clocks can differ a little, and nobody has played for less than none.
+            const double began = more.value(QStringLiteral("since")).toDouble();
+            if (presence == QLatin1String("playing") && began > 0)
+                person.insert(QStringLiteral("since"), std::max(0, static_cast<int>((static_cast<double>(QDateTime::currentMSecsSinceEpoch()) - began) / 60000)));
+            if (game.valid()) {
+                const QString loader = PortalAccount::loaderTitle(game.loader);
+                person.insert(QStringLiteral("detail"), loader.isEmpty() ? game.minecraft : game.minecraft + QStringLiteral(" \u00B7 ") + loader);
+                person.insert(QStringLiteral("artId"), lookAlike(game));
+            }
             person.insert(QStringLiteral("idle"), more.value(QStringLiteral("idle")));
             person.insert(QStringLiteral("world"), more.value(QStringLiteral("world")));
             person.insert(QStringLiteral("game"), more.value(QStringLiteral("game")));
@@ -1196,6 +1233,11 @@ void Friends::join(const QString& userId)
     const QVariantMap person = byId(userId).toMap();
     if (!canJoin(person))
         return;
+    if (!person.value(QStringLiteral("world")).toString().isEmpty()) {
+        if (Together* together = Together::of(qobject_cast<Window*>(parent())))
+            together->join(userId);
+        return;
+    }
     const QString instanceId = person.value(QStringLiteral("instanceId")).toString();
     const QString server = person.value(QStringLiteral("server")).toString();
     if (!instanceId.isEmpty()) {

@@ -35,6 +35,19 @@ bool dropById(QList<T>& list, const QString& id)
 
 }  // namespace
 
+QString loaderTitle(const QString& loader)
+{
+    if (loader == QLatin1String("fabric"))
+        return QStringLiteral("Fabric");
+    if (loader == QLatin1String("quilt"))
+        return QStringLiteral("Quilt");
+    if (loader == QLatin1String("forge"))
+        return QStringLiteral("Forge");
+    if (loader == QLatin1String("neoforge"))
+        return QStringLiteral("NeoForge");
+    return {};
+}
+
 Game Game::read(const QJsonObject& from)
 {
     return { text(from, "name"), text(from, "minecraft"), text(from, "loader"), text(from, "loaderVersion"), text(from, "pack") };
