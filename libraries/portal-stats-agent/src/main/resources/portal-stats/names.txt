@@ -1,0 +1,2207 @@
+# Portal stats agent: runtime names, written by tools/mappings.py from Mojang's official mappings,
+# Fabric's intermediary and Forge's MCPConfig. Do not edit by hand.
+# k <id> <kind> <key> <mojang owner> <mojang name> <mojang descriptor>   what a member is, once
+#   kind: m method, s static method, f field, g static field, i constructor
+# v <version>                                  the names below are this version's, until the next v
+# c <mojang class> <obf> <intermediary> <srg>  a class there
+# <id> <obf> <intermediary> <srg>              a member there
+#   - not there in that naming, = the same as the last version that had it
+k 0 s mc.instance net/minecraft/client/Minecraft getInstance ()Lnet/minecraft/client/Minecraft;
+k 1 f mc.player net/minecraft/client/Minecraft player Lnet/minecraft/client/player/LocalPlayer;
+k 2 f mc.screen net/minecraft/client/Minecraft screen Lnet/minecraft/client/gui/screens/Screen;
+k 3 m mc.connection net/minecraft/client/Minecraft getConnection ()Lnet/minecraft/client/multiplayer/ClientPacketListener;
+k 4 m mc.isLocalServer net/minecraft/client/Minecraft isLocalServer ()Z
+k 5 m mc.hasSingleplayerServer net/minecraft/client/Minecraft hasSingleplayerServer ()Z
+k 6 m mc.currentServer net/minecraft/client/Minecraft getCurrentServer ()Lnet/minecraft/client/multiplayer/ServerData;
+k 7 m mc.isConnectedToRealms net/minecraft/client/Minecraft isConnectedToRealms ()Z
+k 8 m mc.user net/minecraft/client/Minecraft getUser ()Lnet/minecraft/client/User;
+k 9 f mc.gameDirectory net/minecraft/client/Minecraft gameDirectory Ljava/io/File;
+k 10 m user.uuid net/minecraft/client/User getUuid ()Ljava/lang/String;
+k 11 f server.ip net/minecraft/client/multiplayer/ServerData ip Ljava/lang/String;
+k 12 m server.isLan net/minecraft/client/multiplayer/ServerData isLan ()Z
+k 13 m player.stats net/minecraft/client/player/LocalPlayer getStats ()Lnet/minecraft/stats/StatsCounter;
+k 14 f counter.stats net/minecraft/stats/StatsCounter stats Lit/unimi/dsi/fastutil/objects/Object2IntMap;
+k 15 m criteria.name net/minecraft/world/scores/criteria/ObjectiveCriteria getName ()Ljava/lang/String;
+k 16 m listener.advancements net/minecraft/client/multiplayer/ClientPacketListener getAdvancements ()Lnet/minecraft/client/multiplayer/ClientAdvancements;
+k 17 m listener.send net/minecraft/client/multiplayer/ClientPacketListener send (Lnet/minecraft/network/protocol/Packet;)V
+k 18 m listener.connection net/minecraft/client/multiplayer/ClientPacketListener getConnection ()Lnet/minecraft/network/Connection;
+k 19 m connection.remote net/minecraft/network/Connection getRemoteAddress ()Ljava/net/SocketAddress;
+k 20 f advancements.progress net/minecraft/client/multiplayer/ClientAdvancements progress Ljava/util/Map;
+k 21 m advancement.id net/minecraft/advancements/Advancement getId ()Lnet/minecraft/resources/ResourceLocation;
+k 22 m progress.isDone net/minecraft/advancements/AdvancementProgress isDone ()Z
+k 23 f progress.criteria net/minecraft/advancements/AdvancementProgress criteria Ljava/util/Map;
+k 24 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/util/Date;
+k 25 i command.new net/minecraft/network/protocol/game/ServerboundClientCommandPacket <init> (Lnet/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action;)V
+k 26 g action.requestStats net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action REQUEST_STATS Lnet/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action;
+k 27 m user.profileId net/minecraft/client/User getProfileId ()Ljava/util/UUID;
+k 28 m server.isRealm net/minecraft/client/multiplayer/ServerData isRealm ()Z
+k 29 m common.send net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl send (Lnet/minecraft/network/protocol/Packet;)V
+k 30 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/ResourceLocation;
+k 31 m criterion.obtained net/minecraft/advancements/CriterionProgress getObtained ()Ljava/time/Instant;
+k 32 m holder.id net/minecraft/advancements/AdvancementHolder id ()Lnet/minecraft/resources/Identifier;
+v 1.14.4
+c net/minecraft/advancements/Advancement q net/minecraft/class_161 net/minecraft/advancements/Advancement
+c net/minecraft/advancements/AdvancementProgress s net/minecraft/class_167 net/minecraft/advancements/AdvancementProgress
+c net/minecraft/advancements/CriterionProgress w net/minecraft/class_178 net/minecraft/advancements/CriterionProgress
+c net/minecraft/client/Minecraft cyc net/minecraft/class_310 net/minecraft/client/Minecraft
+c net/minecraft/client/User cyn net/minecraft/class_320 net/minecraft/util/Session
+c net/minecraft/client/gui/screens/Screen dcl net/minecraft/class_437 net/minecraft/client/gui/screen/Screen
+c net/minecraft/client/gui/screens/achievement/StatsScreen dcs net/minecraft/class_447 net/minecraft/client/gui/screen/StatsScreen
+c net/minecraft/client/multiplayer/ClientAdvancements djz net/minecraft/class_632 net/minecraft/client/multiplayer/ClientAdvancementManager
+c net/minecraft/client/multiplayer/ClientPacketListener dkc net/minecraft/class_634 net/minecraft/client/network/play/ClientPlayNetHandler
+c net/minecraft/client/multiplayer/ServerData dki net/minecraft/class_642 net/minecraft/client/multiplayer/ServerData
+c net/minecraft/client/player/LocalPlayer dmp net/minecraft/class_746 net/minecraft/client/entity/player/ClientPlayerEntity
+c net/minecraft/network/Connection jc net/minecraft/class_2535 net/minecraft/network/NetworkManager
+c net/minecraft/network/protocol/Packet kc net/minecraft/class_2596 net/minecraft/network/IPacket
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket nz net/minecraft/class_2799 net/minecraft/network/play/client/CClientStatusPacket
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action nz$a net/minecraft/class_2799$class_2800 net/minecraft/network/play/client/CClientStatusPacket$State
+c net/minecraft/resources/ResourceLocation qv net/minecraft/class_2960 net/minecraft/util/ResourceLocation
+c net/minecraft/stats/StatsCounter yz net/minecraft/class_3469 net/minecraft/stats/StatisticsManager
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ctl net/minecraft/class_274 net/minecraft/scoreboard/ScoreCriteria
+0 u method_1551 func_71410_x
+1 i field_1724 field_71439_g
+2 n field_1755 field_71462_r
+3 p method_1562 func_147114_u
+4 y method_1542 func_71387_A
+5 z method_1496 func_71356_B
+6 x method_1558 func_147104_D
+7 aa method_1589 func_181540_al
+8 C method_1548 func_110432_I
+9 y field_1697 field_71412_D
+10 b method_1673 func_148255_b
+11 b field_3761 field_78845_b
+12 d method_2994 func_181041_d
+13 B method_3143 func_146107_m
+14 a field_15431 field_150875_a
+15 c method_1225 func_96636_a
+16 g method_2869 func_191982_f
+17 a method_2883 func_147297_a
+18 a - func_147298_b
+19 b method_10755 func_74430_c
+20 d field_3681 field_192803_d
+21 h method_688 func_192067_g
+22 a method_740 func_192105_a
+23 a field_1160 field_192110_a
+24 d method_786 func_193140_d
+25 <init> <init> <init>
+26 b field_12775 REQUEST_STATS
+v 1.15
+c net/minecraft/advancements/Advancement u = =
+c net/minecraft/advancements/AdvancementProgress w = =
+c net/minecraft/advancements/CriterionProgress aa = =
+c net/minecraft/client/Minecraft dbl = =
+c net/minecraft/client/User dbx = =
+c net/minecraft/client/gui/screens/Screen dfz = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen dgg = =
+c net/minecraft/client/multiplayer/ClientAdvancements dni = =
+c net/minecraft/client/multiplayer/ClientPacketListener dnm = =
+c net/minecraft/client/multiplayer/ServerData dnr = =
+c net/minecraft/client/player/LocalPlayer dpy = =
+c net/minecraft/network/Connection kt = =
+c net/minecraft/network/protocol/Packet lt = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket pq = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action pq$a = =
+c net/minecraft/resources/ResourceLocation sm = =
+c net/minecraft/stats/StatsCounter aas = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria cwl = =
+0 = = =
+1 r = =
+2 x = =
+3 q = =
+4 = = =
+5 = = =
+6 = = =
+7 Z = =
+8 = = =
+9 m = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.15.1
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft = = =
+c net/minecraft/client/User = = =
+c net/minecraft/client/gui/screens/Screen = = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = =
+c net/minecraft/client/multiplayer/ClientAdvancements = = =
+c net/minecraft/client/multiplayer/ClientPacketListener = = =
+c net/minecraft/client/multiplayer/ServerData = = =
+c net/minecraft/client/player/LocalPlayer = = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter = = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.15.2
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft dbn = =
+c net/minecraft/client/User dbz = =
+c net/minecraft/client/gui/screens/Screen dgb = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen dgi = =
+c net/minecraft/client/multiplayer/ClientAdvancements dnl = =
+c net/minecraft/client/multiplayer/ClientPacketListener dnp = =
+c net/minecraft/client/multiplayer/ServerData dnu = =
+c net/minecraft/client/player/LocalPlayer dqb = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter = = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria cwo = =
+0 x = =
+1 = = =
+2 = = =
+3 s = =
+4 A = =
+5 B = =
+6 z = =
+7 ab = =
+8 E = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16
+c net/minecraft/advancements/Advancement w = =
+c net/minecraft/advancements/AdvancementProgress y = =
+c net/minecraft/advancements/CriterionProgress ac = =
+c net/minecraft/client/Minecraft dlx = =
+c net/minecraft/client/User dml = =
+c net/minecraft/client/gui/screens/Screen dqs = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen dqz = =
+c net/minecraft/client/multiplayer/ClientAdvancements dyj = =
+c net/minecraft/client/multiplayer/ClientPacketListener dyn = =
+c net/minecraft/client/multiplayer/ServerData dys = =
+c net/minecraft/client/player/LocalPlayer ebf = =
+c net/minecraft/network/Connection me = =
+c net/minecraft/network/protocol/Packet ni = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket re = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action re$a = =
+c net/minecraft/resources/ResourceLocation uh = =
+c net/minecraft/stats/StatsCounter acv = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dfp = =
+0 B = =
+1 s = =
+2 y = =
+3 v = =
+4 E = =
+5 F = =
+6 D = =
+7 ag = =
+8 I = =
+9 n = =
+10 = = =
+11 = = =
+12 = = =
+13 D = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16.1
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft = = =
+c net/minecraft/client/User = = =
+c net/minecraft/client/gui/screens/Screen = = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = =
+c net/minecraft/client/multiplayer/ClientAdvancements = = =
+c net/minecraft/client/multiplayer/ClientPacketListener = = =
+c net/minecraft/client/multiplayer/ServerData = = =
+c net/minecraft/client/player/LocalPlayer = = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter = = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16.2
+c net/minecraft/advancements/Advancement y = =
+c net/minecraft/advancements/AdvancementProgress aa = =
+c net/minecraft/advancements/CriterionProgress ae = =
+c net/minecraft/client/Minecraft djw = =
+c net/minecraft/client/User dkj = =
+c net/minecraft/client/gui/screens/Screen doq = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen doy = =
+c net/minecraft/client/multiplayer/ClientAdvancements dwi = =
+c net/minecraft/client/multiplayer/ClientPacketListener dwm = =
+c net/minecraft/client/multiplayer/ServerData dwr = =
+c net/minecraft/client/player/LocalPlayer dze = =
+c net/minecraft/network/Connection nd = =
+c net/minecraft/network/protocol/Packet oj = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket sf = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action sf$a = =
+c net/minecraft/resources/ResourceLocation vk = =
+c net/minecraft/stats/StatsCounter adz = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ddn = =
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 c = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16.3
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft = = =
+c net/minecraft/client/User = = =
+c net/minecraft/client/gui/screens/Screen = = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = =
+c net/minecraft/client/multiplayer/ClientAdvancements = = =
+c net/minecraft/client/multiplayer/ClientPacketListener = = =
+c net/minecraft/client/multiplayer/ServerData = = =
+c net/minecraft/client/player/LocalPlayer = = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter = = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16.4
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft djz = =
+c net/minecraft/client/User dkm = =
+c net/minecraft/client/gui/screens/Screen dot = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen dpb = =
+c net/minecraft/client/multiplayer/ClientAdvancements dwq = =
+c net/minecraft/client/multiplayer/ClientPacketListener dwu = =
+c net/minecraft/client/multiplayer/ServerData dwz = =
+c net/minecraft/client/player/LocalPlayer dzm = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter aeb = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ddq = =
+0 C = =
+1 = = =
+2 = = =
+3 w = =
+4 F = =
+5 G = =
+6 E = =
+7 ah = =
+8 J = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 h = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.16.5
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = m_91087_
+1 = = f_91074_
+2 = = f_91080_
+3 = = m_91403_
+4 = = m_91090_
+5 = = m_91091_
+6 = = m_91089_
+7 = = m_91294_
+8 = = m_91094_
+9 = = f_91069_
+10 = = m_92545_
+11 = = f_105363_
+12 = = m_105389_
+13 = = m_108630_
+14 = = f_13013_
+15 = = m_83620_
+16 = = m_105145_
+17 = = m_104955_
+18 = - m_6198_
+19 = = m_129523_
+20 = = f_104390_
+21 = = m_138327_
+22 = = m_8193_
+23 = = f_8190_
+24 = = m_12920_
+25 = = =
+26 = = =
+v 1.17
+c net/minecraft/advancements/Advancement ae = -
+c net/minecraft/advancements/AdvancementProgress ag = -
+c net/minecraft/advancements/CriterionProgress ak = -
+c net/minecraft/client/Minecraft dvo = -
+c net/minecraft/client/User dwc = -
+c net/minecraft/client/gui/screens/Screen eap = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen eax = -
+c net/minecraft/client/multiplayer/ClientAdvancements eje = -
+c net/minecraft/client/multiplayer/ClientPacketListener eji = -
+c net/minecraft/client/multiplayer/ServerData ejm = -
+c net/minecraft/client/player/LocalPlayer eml = -
+c net/minecraft/network/Connection oe = -
+c net/minecraft/network/protocol/Packet pk = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ts = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ts$a = -
+c net/minecraft/resources/ResourceLocation ww = -
+c net/minecraft/stats/StatsCounter afp = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dob = -
+0 = = =
+1 t = =
+2 z = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 o = =
+10 = = =
+11 = = =
+12 = = =
+13 x = =
+14 = = =
+15 d = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.17.1
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft dvp = -
+c net/minecraft/client/User dwd = -
+c net/minecraft/client/gui/screens/Screen eaq = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen eay = -
+c net/minecraft/client/multiplayer/ClientAdvancements ejf = -
+c net/minecraft/client/multiplayer/ClientPacketListener ejj = -
+c net/minecraft/client/multiplayer/ServerData ejn = -
+c net/minecraft/client/player/LocalPlayer emm = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 s = =
+2 y = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.18
+c net/minecraft/advancements/Advancement af = -
+c net/minecraft/advancements/AdvancementProgress ah = -
+c net/minecraft/advancements/CriterionProgress al = -
+c net/minecraft/client/Minecraft dxo = -
+c net/minecraft/client/User dyd = -
+c net/minecraft/client/gui/screens/Screen ecr = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen ecz = -
+c net/minecraft/client/multiplayer/ClientAdvancements eli = -
+c net/minecraft/client/multiplayer/ClientPacketListener elm = -
+c net/minecraft/client/multiplayer/ServerData elq = -
+c net/minecraft/client/player/LocalPlayer eop = -
+c net/minecraft/network/Connection pl = -
+c net/minecraft/network/protocol/Packet qr = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket vc = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action vc$a = -
+c net/minecraft/resources/ResourceLocation yh = -
+c net/minecraft/stats/StatsCounter ahg = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dpn = -
+0 D = =
+1 = = =
+2 = = =
+3 x = =
+4 G = =
+5 H = =
+6 F = =
+7 ag = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 y = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.18.1
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.18.2
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft dyr = -
+c net/minecraft/client/User dzh = -
+c net/minecraft/client/gui/screens/Screen edw = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen eee = -
+c net/minecraft/client/multiplayer/ClientAdvancements emp = -
+c net/minecraft/client/multiplayer/ClientPacketListener emt = -
+c net/minecraft/client/multiplayer/ServerData emx = -
+c net/minecraft/client/player/LocalPlayer epw = -
+c net/minecraft/network/Connection pw = -
+c net/minecraft/network/protocol/Packet rc = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket vo = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action vo$a = -
+c net/minecraft/resources/ResourceLocation yt = -
+c net/minecraft/stats/StatsCounter ahv = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dqp = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 i = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.19
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft eev = -
+c net/minecraft/client/User efl = -
+c net/minecraft/client/gui/screens/Screen ekj = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen ekr = -
+c net/minecraft/client/multiplayer/ClientAdvancements etj = -
+c net/minecraft/client/multiplayer/ClientPacketListener etn = -
+c net/minecraft/client/multiplayer/ServerData ets = -
+c net/minecraft/client/player/LocalPlayer ewy = -
+c net/minecraft/network/Connection qv = -
+c net/minecraft/network/protocol/Packet so = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket xd = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action xd$a = -
+c net/minecraft/resources/ResourceLocation aaj = -
+c net/minecraft/stats/StatsCounter ajp = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dwu = -
+0 G = =
+1 = = =
+2 = = =
+3 B = =
+4 J = =
+5 K = =
+6 I = =
+7 ai = =
+8 M = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.19.1
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft efu = -
+c net/minecraft/client/User egk = -
+c net/minecraft/client/gui/screens/Screen elm = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen elu = -
+c net/minecraft/client/multiplayer/ClientAdvancements eus = -
+c net/minecraft/client/multiplayer/ClientPacketListener euw = -
+c net/minecraft/client/multiplayer/ServerData evb = -
+c net/minecraft/client/player/LocalPlayer eyw = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet tc = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket xv = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action xv$a = -
+c net/minecraft/resources/ResourceLocation abb = -
+c net/minecraft/stats/StatsCounter akh = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria dxr = -
+0 I = =
+1 t = =
+2 z = =
+3 D = =
+4 L = =
+5 M = =
+6 K = =
+7 ak = =
+8 O = =
+9 p = =
+10 = = =
+27 g method_44717 m_240411_
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.19.2
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+27 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.19.3
+c net/minecraft/advancements/Advancement ac = -
+c net/minecraft/advancements/AdvancementProgress ae = -
+c net/minecraft/advancements/CriterionProgress ai = -
+c net/minecraft/client/Minecraft ejf = -
+c net/minecraft/client/User ejv = -
+c net/minecraft/client/gui/screens/Screen epb = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen epj = -
+c net/minecraft/client/multiplayer/ClientAdvancements eyw = -
+c net/minecraft/client/multiplayer/ClientPacketListener eza = -
+c net/minecraft/client/multiplayer/ServerData ezg = -
+c net/minecraft/client/player/LocalPlayer fcz = -
+c net/minecraft/network/Connection sb = -
+c net/minecraft/network/protocol/Packet uh = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket yz = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action yz$a = -
+c net/minecraft/resources/ResourceLocation acf = -
+c net/minecraft/stats/StatsCounter alz = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ebf = -
+0 N = =
+1 = = =
+2 = = =
+3 I = =
+4 Q = =
+5 R = =
+6 P = =
+7 ar = =
+8 U = =
+9 = = =
+10 = = =
+27 = = =
+11 = = =
+12 = = =
+13 A = =
+14 = = =
+15 = = =
+16 k = =
+17 = = =
+18 = - =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.19.4
+c net/minecraft/advancements/Advancement ae = -
+c net/minecraft/advancements/AdvancementProgress ag = -
+c net/minecraft/advancements/CriterionProgress ak = -
+c net/minecraft/client/Minecraft emh = -
+c net/minecraft/client/User emw = -
+c net/minecraft/client/gui/screens/Screen etd = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen etl = -
+c net/minecraft/client/multiplayer/ClientAdvancements fdg = -
+c net/minecraft/client/multiplayer/ClientPacketListener fdk = -
+c net/minecraft/client/multiplayer/ServerData fdq = -
+c net/minecraft/client/player/LocalPlayer fhk = -
+c net/minecraft/network/Connection sq = -
+c net/minecraft/network/protocol/Packet vb = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket zx = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action zx$a = -
+c net/minecraft/resources/ResourceLocation add = -
+c net/minecraft/stats/StatsCounter anc = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria eef = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+27 = = =
+11 = = =
+12 = = =
+13 x = =
+14 = = =
+15 = = =
+16 l = =
+17 = = =
+18 g method_48296 m_104910_
+19 = = =
+20 = = =
+21 i = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.20
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft enn = -
+c net/minecraft/client/User eoc = -
+c net/minecraft/client/gui/screens/Screen euq = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen euz = -
+c net/minecraft/client/multiplayer/ClientAdvancements fet = -
+c net/minecraft/client/multiplayer/ClientPacketListener fex = -
+c net/minecraft/client/multiplayer/ServerData ffd = -
+c net/minecraft/client/player/LocalPlayer fiy = -
+c net/minecraft/network/Connection sd = -
+c net/minecraft/network/protocol/Packet uo = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket zk = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action zk$a = -
+c net/minecraft/resources/ResourceLocation acq = -
+c net/minecraft/stats/StatsCounter ams = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria efj = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+27 = = =
+11 = = =
+12 = = =
+13 v = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = = =
+19 = = =
+20 e = =
+21 j = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.20.1
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+27 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = = =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
+25 = = =
+26 = = =
+v 1.20.2
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder af net/minecraft/class_8779 -
+c net/minecraft/advancements/AdvancementProgress ah = -
+c net/minecraft/advancements/CriterionProgress an = -
+c net/minecraft/client/Minecraft eqv = -
+c net/minecraft/client/User erk = -
+c net/minecraft/client/gui/screens/Screen eyk = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen eys = -
+c net/minecraft/client/multiplayer/ClientAdvancements fis = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl fiu net/minecraft/class_8673 -
+c net/minecraft/client/multiplayer/ClientPacketListener fiy = -
+c net/minecraft/client/multiplayer/ServerData fjh = -
+c net/minecraft/client/player/LocalPlayer fng = -
+c net/minecraft/network/Connection sm = -
+c net/minecraft/network/protocol/Packet vd = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket abn = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action abn$a = -
+c net/minecraft/resources/ResourceLocation aew = -
+c net/minecraft/stats/StatsCounter apo = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria eip = -
+0 O = =
+1 s = =
+2 y = =
+3 J = =
+4 R = =
+5 S = =
+6 Q = =
+8 V = =
+9 = = =
+27 b = =
+11 = = =
+28 e method_52811 m_295074_
+12 = = =
+13 j = =
+14 = = =
+15 = = =
+16 q = =
+29 b method_52787 m_295327_
+18 l = =
+19 f = =
+20 = = =
+30 a comp_1919 f_291758_
+22 = = =
+23 e = =
+31 d method_786 m_12920_
+25 = = =
+26 = = =
+v 1.20.3
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress ao = -
+c net/minecraft/client/Minecraft evi = -
+c net/minecraft/client/User evx = -
+c net/minecraft/client/gui/screens/Screen fdb = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fdk = -
+c net/minecraft/client/multiplayer/ClientAdvancements fnn = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl fnp = -
+c net/minecraft/client/multiplayer/ClientPacketListener fnt = -
+c net/minecraft/client/multiplayer/ServerData fod = -
+c net/minecraft/client/player/LocalPlayer fsj = -
+c net/minecraft/network/Connection ug = -
+c net/minecraft/network/protocol/Packet xf = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket adu = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action adu$a = -
+c net/minecraft/resources/ResourceLocation ahg = -
+c net/minecraft/stats/StatsCounter asd = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ena = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 r = =
+29 = = =
+18 m = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.20.4
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.20.5
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft ffg = -
+c net/minecraft/client/User ffu = -
+c net/minecraft/client/gui/screens/Screen fne = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fnn = -
+c net/minecraft/client/multiplayer/ClientAdvancements fxr = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl fxt = -
+c net/minecraft/client/multiplayer/ClientPacketListener fxx = -
+c net/minecraft/client/multiplayer/ServerData fyk = -
+c net/minecraft/client/player/LocalPlayer gcr = -
+c net/minecraft/network/Connection wk = -
+c net/minecraft/network/protocol/Packet zw = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ahh = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahh$a = -
+c net/minecraft/resources/ResourceLocation alf = -
+c net/minecraft/stats/StatsCounter awl = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria ewz = -
+0 Q = =
+1 = = =
+2 = = =
+3 L = =
+4 T = =
+5 U = =
+6 S = =
+8 X = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 p = =
+29 = = =
+18 k = =
+19 d = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.20.6
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft ffh = -
+c net/minecraft/client/User ffv = -
+c net/minecraft/client/gui/screens/Screen fnf = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fno = -
+c net/minecraft/client/multiplayer/ClientAdvancements fxs = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl fxu = -
+c net/minecraft/client/multiplayer/ClientPacketListener fxy = -
+c net/minecraft/client/multiplayer/ServerData fyl = -
+c net/minecraft/client/player/LocalPlayer gcs = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria exa = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21
+c net/minecraft/advancements/Advancement af = -
+c net/minecraft/advancements/AdvancementHolder ag = -
+c net/minecraft/advancements/AdvancementProgress ai = -
+c net/minecraft/advancements/CriterionProgress ap = -
+c net/minecraft/client/Minecraft fgo = -
+c net/minecraft/client/User fhb = -
+c net/minecraft/client/gui/screens/Screen fod = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen foh = -
+c net/minecraft/client/multiplayer/ClientAdvancements fza = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl fzc = -
+c net/minecraft/client/multiplayer/ClientPacketListener fzg = -
+c net/minecraft/client/multiplayer/ServerData fzt = -
+c net/minecraft/client/player/LocalPlayer geb = -
+c net/minecraft/network/Connection vt = -
+c net/minecraft/network/protocol/Packet zg = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket agt = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action agt$a = -
+c net/minecraft/resources/ResourceLocation akr = -
+c net/minecraft/stats/StatsCounter awa = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria eyj = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.1
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.2
+c net/minecraft/advancements/Advancement ag = -
+c net/minecraft/advancements/AdvancementHolder ah = -
+c net/minecraft/advancements/AdvancementProgress aj = -
+c net/minecraft/advancements/CriterionProgress aq = -
+c net/minecraft/client/Minecraft fmf = -
+c net/minecraft/client/User fmr = -
+c net/minecraft/client/gui/screens/Screen ftx = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fub = -
+c net/minecraft/client/multiplayer/ClientAdvancements gfe = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl gfg = -
+c net/minecraft/client/multiplayer/ClientPacketListener gfk = -
+c net/minecraft/client/multiplayer/ServerData gfy = -
+c net/minecraft/client/player/LocalPlayer gkg = -
+c net/minecraft/network/Connection wp = -
+c net/minecraft/network/protocol/Packet aac = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ahx = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahx$a = -
+c net/minecraft/resources/ResourceLocation alz = -
+c net/minecraft/stats/StatsCounter axq = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fdf = -
+0 = = =
+1 t = =
+2 z = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 q = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 m = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.3
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft fmg = -
+c net/minecraft/client/User fms = -
+c net/minecraft/client/gui/screens/Screen fty = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fuc = -
+c net/minecraft/client/multiplayer/ClientAdvancements gff = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl gfh = -
+c net/minecraft/client/multiplayer/ClientPacketListener gfl = -
+c net/minecraft/client/multiplayer/ServerData gfz = -
+c net/minecraft/client/player/LocalPlayer gkh = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fdg = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.4
+c net/minecraft/advancements/Advancement ah = -
+c net/minecraft/advancements/AdvancementHolder ai = -
+c net/minecraft/advancements/AdvancementProgress ak = -
+c net/minecraft/advancements/CriterionProgress ar = -
+c net/minecraft/client/Minecraft flk = -
+c net/minecraft/client/User flw = -
+c net/minecraft/client/gui/screens/Screen fum = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fuq = -
+c net/minecraft/client/multiplayer/ClientAdvancements gfv = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl gfx = -
+c net/minecraft/client/multiplayer/ClientPacketListener ggb = -
+c net/minecraft/client/multiplayer/ServerData ggp = -
+c net/minecraft/client/player/LocalPlayer gkx = -
+c net/minecraft/network/Connection vi = -
+c net/minecraft/network/protocol/Packet yw = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket agr = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action agr$a = -
+c net/minecraft/resources/ResourceLocation akv = -
+c net/minecraft/stats/StatsCounter awl = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fcj = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.5
+c net/minecraft/advancements/Advancement ai = -
+c net/minecraft/advancements/AdvancementHolder aj = -
+c net/minecraft/advancements/AdvancementProgress al = -
+c net/minecraft/advancements/CriterionProgress as = -
+c net/minecraft/client/Minecraft fqq = -
+c net/minecraft/client/User frc = -
+c net/minecraft/client/gui/screens/Screen fzq = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen fzu = -
+c net/minecraft/client/multiplayer/ClientAdvancements glj = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl gll = -
+c net/minecraft/client/multiplayer/ClientPacketListener glp = -
+c net/minecraft/client/multiplayer/ServerData gmd = -
+c net/minecraft/client/player/LocalPlayer gqm = -
+c net/minecraft/network/Connection vv = -
+c net/minecraft/network/protocol/Packet zo = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ahl = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahl$a = -
+c net/minecraft/resources/ResourceLocation alr = -
+c net/minecraft/stats/StatsCounter axj = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fhk = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 l = =
+14 = = =
+15 = = =
+16 o = =
+29 = = =
+18 j = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.6
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft fud = -
+c net/minecraft/client/User fup = -
+c net/minecraft/client/gui/screens/Screen ges = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen gew = -
+c net/minecraft/client/multiplayer/ClientAdvancements gre = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl grg = -
+c net/minecraft/client/multiplayer/ClientPacketListener grk = -
+c net/minecraft/client/multiplayer/ServerData gry = -
+c net/minecraft/client/player/LocalPlayer gwh = -
+c net/minecraft/network/Connection wd = -
+c net/minecraft/network/protocol/Packet zw = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ahy = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ahy$a = -
+c net/minecraft/resources/ResourceLocation ame = -
+c net/minecraft/stats/StatsCounter azk = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fka = -
+0 R = =
+1 = = =
+2 = = =
+3 M = =
+4 U = =
+5 V = =
+6 T = =
+8 Y = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 r = =
+29 = = =
+18 m = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.7
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.8
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft fue = -
+c net/minecraft/client/User fuq = -
+c net/minecraft/client/gui/screens/Screen get = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen gex = -
+c net/minecraft/client/multiplayer/ClientAdvancements grf = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl grh = -
+c net/minecraft/client/multiplayer/ClientPacketListener grl = -
+c net/minecraft/client/multiplayer/ServerData grz = -
+c net/minecraft/client/player/LocalPlayer gwi = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.9
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft fzz = -
+c net/minecraft/client/User gal = -
+c net/minecraft/client/gui/screens/Screen gmj = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen gmn = -
+c net/minecraft/client/multiplayer/ClientAdvancements gzg = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl gzi = -
+c net/minecraft/client/multiplayer/ClientPacketListener gzo = -
+c net/minecraft/client/multiplayer/ServerData hab = -
+c net/minecraft/client/player/LocalPlayer hep = -
+c net/minecraft/network/Connection wk = -
+c net/minecraft/network/protocol/Packet aao = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket aid = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action aid$a = -
+c net/minecraft/resources/ResourceLocation amj = -
+c net/minecraft/stats/StatsCounter bcp = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fpq = -
+0 W = =
+1 s = =
+2 x = =
+3 R = =
+4 Z = =
+5 aa = =
+6 Y = =
+8 ad = =
+9 p = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 w = =
+14 = = =
+15 = = =
+16 s = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.10
+c net/minecraft/advancements/Advancement = = -
+c net/minecraft/advancements/AdvancementHolder = = -
+c net/minecraft/advancements/AdvancementProgress = = -
+c net/minecraft/advancements/CriterionProgress = = -
+c net/minecraft/client/Minecraft = = -
+c net/minecraft/client/User = = -
+c net/minecraft/client/gui/screens/Screen = = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
+c net/minecraft/client/multiplayer/ClientAdvancements = = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = = -
+c net/minecraft/client/multiplayer/ClientPacketListener = = -
+c net/minecraft/client/multiplayer/ServerData = = -
+c net/minecraft/client/player/LocalPlayer = = -
+c net/minecraft/network/Connection = = -
+c net/minecraft/network/protocol/Packet = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
+c net/minecraft/resources/ResourceLocation = = -
+c net/minecraft/stats/StatsCounter = = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+8 = = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+30 = = =
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 1.21.11
+c net/minecraft/advancements/Advancement ab = -
+c net/minecraft/advancements/AdvancementHolder ac = -
+c net/minecraft/advancements/AdvancementProgress ae = -
+c net/minecraft/advancements/CriterionProgress al = -
+c net/minecraft/client/Minecraft gfj = -
+c net/minecraft/client/User gfx = -
+c net/minecraft/client/gui/screens/Screen gsb = -
+c net/minecraft/client/gui/screens/achievement/StatsScreen gsf = -
+c net/minecraft/client/multiplayer/ClientAdvancements hhy = -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl hia = -
+c net/minecraft/client/multiplayer/ClientPacketListener hig = -
+c net/minecraft/client/multiplayer/ServerData hit = -
+c net/minecraft/client/player/LocalPlayer hnh = -
+c net/minecraft/network/Connection wu = -
+c net/minecraft/network/protocol/Packet aay = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket ain = -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ain$a = -
+c net/minecraft/resources/Identifier amo net/minecraft/class_2960 -
+c net/minecraft/stats/StatsCounter bdl = -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria fuu = -
+0 V = =
+1 = = =
+2 = = =
+3 = = =
+4 Y = =
+5 Z = =
+6 X = =
+8 ac = =
+9 = = =
+27 = = =
+11 = = =
+28 = = =
+12 = = =
+13 x = =
+14 = = =
+15 = = =
+16 = = =
+29 = = =
+18 = = =
+19 = = =
+20 = = =
+32 a comp_1919 f_291758_
+22 = = =
+23 = = =
+31 = = =
+25 = = =
+26 = = =
+v 26.1
+c net/minecraft/advancements/Advancement net/minecraft/advancements/Advancement - -
+c net/minecraft/advancements/AdvancementHolder net/minecraft/advancements/AdvancementHolder - -
+c net/minecraft/advancements/AdvancementProgress net/minecraft/advancements/AdvancementProgress - -
+c net/minecraft/advancements/CriterionProgress net/minecraft/advancements/CriterionProgress - -
+c net/minecraft/client/Minecraft net/minecraft/client/Minecraft - -
+c net/minecraft/client/User net/minecraft/client/User - -
+c net/minecraft/client/gui/screens/Screen net/minecraft/client/gui/screens/Screen - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen net/minecraft/client/gui/screens/achievement/StatsScreen - -
+c net/minecraft/client/multiplayer/ClientAdvancements net/minecraft/client/multiplayer/ClientAdvancements - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl - -
+c net/minecraft/client/multiplayer/ClientPacketListener net/minecraft/client/multiplayer/ClientPacketListener - -
+c net/minecraft/client/multiplayer/ServerData net/minecraft/client/multiplayer/ServerData - -
+c net/minecraft/client/player/LocalPlayer net/minecraft/client/player/LocalPlayer - -
+c net/minecraft/network/Connection net/minecraft/network/Connection - -
+c net/minecraft/network/protocol/Packet net/minecraft/network/protocol/Packet - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket net/minecraft/network/protocol/game/ServerboundClientCommandPacket - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action - -
+c net/minecraft/resources/Identifier net/minecraft/resources/Identifier - -
+c net/minecraft/stats/StatsCounter net/minecraft/stats/StatsCounter - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria net/minecraft/world/scores/criteria/ObjectiveCriteria - -
+0 getInstance - -
+1 player - -
+2 screen - -
+3 getConnection - -
+4 isLocalServer - -
+5 hasSingleplayerServer - -
+6 getCurrentServer - -
+8 getUser - -
+9 gameDirectory - -
+27 getProfileId - -
+11 ip - -
+28 isRealm - -
+12 isLan - -
+13 getStats - -
+14 stats - -
+15 getName - -
+16 getAdvancements - -
+29 send - -
+18 getConnection - -
+19 getRemoteAddress - -
+20 progress - -
+32 id - -
+22 isDone - -
+23 criteria - -
+31 getObtained - -
+25 = = =
+26 REQUEST_STATS - -
+v 26.1.1
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+2 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -
+v 26.1.2
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+2 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -
+v 26.2
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -
+v 26.3
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -
+v 26.4
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -
+v 26.4.1
+c net/minecraft/advancements/Advancement = - -
+c net/minecraft/advancements/AdvancementHolder = - -
+c net/minecraft/advancements/AdvancementProgress = - -
+c net/minecraft/advancements/CriterionProgress = - -
+c net/minecraft/client/Minecraft = - -
+c net/minecraft/client/User = - -
+c net/minecraft/client/gui/screens/Screen = - -
+c net/minecraft/client/gui/screens/achievement/StatsScreen = - -
+c net/minecraft/client/multiplayer/ClientAdvancements = - -
+c net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl = - -
+c net/minecraft/client/multiplayer/ClientPacketListener = - -
+c net/minecraft/client/multiplayer/ServerData = - -
+c net/minecraft/client/player/LocalPlayer = - -
+c net/minecraft/network/Connection = - -
+c net/minecraft/network/protocol/Packet = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = - -
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = - -
+c net/minecraft/resources/Identifier = - -
+c net/minecraft/stats/StatsCounter = - -
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = - -
+0 = - -
+1 = - -
+3 = - -
+4 = - -
+5 = - -
+6 = - -
+8 = - -
+9 = - -
+27 = - -
+11 = - -
+28 = - -
+12 = - -
+13 = - -
+14 = - -
+15 = - -
+16 = - -
+29 = - -
+18 = - -
+19 = - -
+20 = - -
+32 = - -
+22 = - -
+23 = - -
+31 = - -
+25 = = =
+26 = - -

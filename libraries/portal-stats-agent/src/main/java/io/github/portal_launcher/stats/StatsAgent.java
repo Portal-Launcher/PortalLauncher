@@ -46,6 +46,7 @@ public final class StatsAgent {
     static final class Options {
         boolean requests = true;
         boolean off;
+        boolean quick; // every time of the schedule 1000 times shorter: for the checks only
         File dir;
 
         static Options parse(String args) {
@@ -56,6 +57,8 @@ public final class StatsAgent {
                 String p = part.trim();
                 if (p.equals("off"))
                     o.off = true;
+                else if (p.equals("quick"))
+                    o.quick = true;
                 else if (p.equals("requests=off"))
                     o.requests = false;
                 else if (p.startsWith("dir=") && p.length() > 4)

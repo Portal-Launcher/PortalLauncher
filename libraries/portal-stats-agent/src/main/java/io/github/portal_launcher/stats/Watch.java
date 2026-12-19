@@ -57,9 +57,21 @@ final class Watch implements Runnable {
     private volatile Session last; // the newest session whose last copy is not written yet
     private String statsScreen;
 
+    /** The times of the schedule, all of them 1000 times shorter with the {@code quick} option (the checks use it). */
+    private final long q, firstAfter, firstSpread, every, jitterMs, neverWithin, copyEvery, copyAfterAsk, copyAgainAfter;
+
     Watch(Instrumentation inst, StatsAgent.Options options) {
         this.inst = inst;
         this.options = options;
+        q = options.quick ? 1000 : 1;
+        firstAfter = FIRST_AFTER / q;
+        firstSpread = FIRST_SPREAD / q;
+        every = EVERY / q;
+        jitterMs = JITTER / q;
+        neverWithin = NEVER_WITHIN / q;
+        copyEvery = COPY_EVERY / q;
+        copyAfterAsk = COPY_AFTER_ASK / q;
+        copyAgainAfter = COPY_AGAIN / q;
     }
 
     /** One connection to one server: from the moment the game has it until it is gone. */
@@ -107,7 +119,7 @@ final class Watch implements Runnable {
                     tick(System.currentTimeMillis());
                     drain();
                 }
-                Thread.sleep(1000);
+                Thread.sleep(Math.max(5, 1000 / q));
             }
         } catch (InterruptedException e) {
             return;
@@ -134,7 +146,7 @@ final class Watch implements Runnable {
             if (now != null && now == seen)
                 return now;
             seen = now;
-            Thread.sleep(2000);
+            Thread.sleep(Math.max(5, 2000 / q));
         }
     }
 
@@ -252,7 +264,7 @@ final class Watch implements Runnable {
             s.inWorldSince = now;
             if (s.nextAsk == 0)
                 s.nextAsk = firstAsk(disk.lastAsked(s.id), now);
-            s.nextCopy = now + COPY_AFTER_ASK;
+            s.nextCopy = now + copyAfterAsk;
         }
 
         // The player's own Statistics screen asks the server too: that answer is copied, and it counts as asking.
@@ -262,7 +274,7 @@ final class Watch implements Runnable {
             boolean open = screen != null && screen.getClass().getName().equals(statsScreen);
             if (open && !s.statsOpen) {
                 disk.asked(s.id, now);
-                s.copyAt = now + 3000;
+                s.copyAt = now + 3000 / q;
             } else if (!open && s.statsOpen) {
                 s.copyAt = now;
             }
@@ -282,28 +294,28 @@ final class Watch implements Runnable {
             s.copyAgain = 0;
         }
         if (copy && copyReady()) {
-            s.nextCopy = now + COPY_EVERY;
+            s.nextCopy = now + copyEvery;
             gameThread.execute(new OnGame(this, s, false));
         }
     }
 
     /** When to ask first in this session: 45 to 90 s in, unless this server was asked in the last 30 minutes. */
     long firstAsk(long lastAsked, long now) {
-        if (lastAsked > now + 86400_000L)
+        if (lastAsked > now + (86400_000L / q))
             lastAsked = 0; // a clock that jumped back a day or more: what was written is no guide
-        if (lastAsked > 0 && now - lastAsked < NEVER_WITHIN)
-            return Math.max(lastAsked, now) + EVERY + jitter();
-        return now + FIRST_AFTER + (long) (random.nextDouble() * FIRST_SPREAD);
+        if (lastAsked > 0 && now - lastAsked < neverWithin)
+            return Math.max(lastAsked, now) + every + jitter();
+        return now + firstAfter + (long) (random.nextDouble() * firstSpread);
     }
 
     long jitter() {
-        return (long) ((random.nextDouble() * 2 - 1) * JITTER);
+        return (long) ((random.nextDouble() * 2 - 1) * jitterMs);
     }
 
     private void ask(Session s, long now) throws Throwable {
         long last = disk.lastAsked(s.id);
-        if (last > 0 && now - last < NEVER_WITHIN && last <= now + 86400_000L) {
-            s.nextAsk = Math.max(last, now) + EVERY + jitter();
+        if (last > 0 && now - last < neverWithin && last <= now + (86400_000L / q)) {
+            s.nextAsk = Math.max(last, now) + every + jitter();
             return;
         }
         if (game.handle("command.new") == null || game.handle("action.requestStats") == null
@@ -311,9 +323,9 @@ final class Watch implements Runnable {
             return; // not loaded yet; next second
         // Written down before it is sent: if this cannot be kept, nothing is sent (the write throws, the agent stops).
         disk.asked(s.id, now);
-        s.nextAsk = now + EVERY + jitter();
-        s.copyAt = now + COPY_AFTER_ASK;
-        s.copyAgain = now + COPY_AGAIN;
+        s.nextAsk = now + every + jitter();
+        s.copyAt = now + copyAfterAsk;
+        s.copyAgain = now + copyAgainAfter;
         gameThread.execute(new OnGame(this, s, true));
     }
 
