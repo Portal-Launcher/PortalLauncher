@@ -141,6 +141,8 @@ class Friends : public QObject {
     // An invite that came as a link: asks Modrinth what it is for and puts it with the other
     // invites, where it can be accepted or declined. Nothing is joined by opening a link.
     Q_INVOKABLE void openInvite(const QString& linkId);
+    // The same, for an invite the person has already said yes to: found, it is fetched without asking again.
+    Q_INVOKABLE void takeInvite(const QString& linkId);
     // The same for a link somebody pasted, in any of the shapes it comes in. False when the text
     // is not an invite at all; otherwise the answer comes through inviteLooked.
     Q_INVOKABLE bool openInviteText(const QString& text);
@@ -277,6 +279,7 @@ class Friends : public QObject {
     QVariantList m_pendingLinks;
     // An invite link that arrived while signed out; opened once there is a session.
     QString m_waitingInvite;
+    QStringList m_agreed;
 
     // What a sign out held, so Undo can give it back.
     struct Held {

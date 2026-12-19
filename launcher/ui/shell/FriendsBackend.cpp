@@ -1441,6 +1441,15 @@ void Friends::openInvite(const QString& linkId)
     lookUpInvite(linkId, false);
 }
 
+void Friends::takeInvite(const QString& linkId)
+{
+    if (linkId.isEmpty())
+        return;
+    if (!m_agreed.contains(linkId))
+        m_agreed.append(linkId);
+    openInvite(linkId);
+}
+
 QString Friends::inviteIdFrom(const QString& text) const
 {
     return FriendsLinks::inviteIdFromText(text);
@@ -1471,6 +1480,7 @@ void Friends::lookUpInvite(const QString& linkId, bool pasted)
         // A found one is said once its invite is on the page, so whatever listens can point at it.
         if (pasted && outcome != QLatin1String("found"))
             emit inviteLooked(linkId, outcome, packId, name);
+        const bool agreed = m_agreed.removeAll(linkId) > 0;
         if (outcome == QLatin1String("gone")) {
             if (!pasted)
                 toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It ran out or was used up. Ask your friend for a new link."));
@@ -1506,7 +1516,10 @@ void Friends::lookUpInvite(const QString& linkId, bool pasted)
         emit invite->changed();
         emit changed();
         rebuildPeople();
-        if (fresh && !pasted)
+        // Said yes to already, where the invite was shown: asking a second time would only be in the way.
+        if (agreed)
+            acceptInvite(invite);
+        else if (fresh && !pasted)
             emit inviteReceived(invite);
         if (pasted)
             emit inviteLooked(linkId, outcome, packId, name);
