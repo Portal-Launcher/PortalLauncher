@@ -186,7 +186,6 @@ void VariableSizedImageObject::loadAnimation(QTextDocument* doc, const QUrl& url
 
     movie->start();
 }
-}
 
 void VariableSizedImageObject::parseImage(QTextDocument* doc, std::shared_ptr<ImageMetadata> meta)
 {

@@ -9,10 +9,13 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <dwmapi.h>
 #include <windows.h>
 #include <shellapi.h>
 #include <windowsx.h>
+
+// The one call needed from dwmapi.h, which cannot be included here: it pulls in uxtheme.h, and that needs the
+// GDI headers the launcher is built without (NOGDI).
+extern "C" __declspec(dllimport) HRESULT WINAPI DwmSetWindowAttribute(HWND hwnd, DWORD attribute, LPCVOID value, DWORD size);
 
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
