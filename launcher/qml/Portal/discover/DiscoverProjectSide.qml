@@ -11,6 +11,8 @@ Rectangle {
 
     property var hit: null
     property var project: null
+    // The project's versions, which arrive on their own.
+    property var versions: []
     readonly property bool hasMembers: project !== null && project.members !== undefined && project.members.length > 0
     // The instance installs go to, when there is one: what it already has is said so.
     property string contextId: ""
@@ -19,10 +21,10 @@ Rectangle {
 
     // What the version an install takes cannot run without.
     readonly property var needs: {
-        if (!project || !hit || hit.type === "modpack" || Discover.revision < 0)
+        if (versions.length === 0 || !hit || hit.type === "modpack" || Discover.revision < 0)
             return []
         const plan = Discover.plan(hit.id, contextId, "")
-        const version = plan ? project.versions.find(v => v.id === plan.versionId) : null
+        const version = plan ? versions.find(v => v.id === plan.versionId) : null
         return version ? version.dependencies.filter(d => d.kind === "required") : []
     }
 

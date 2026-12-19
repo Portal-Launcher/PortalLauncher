@@ -2,11 +2,13 @@
 #pragma once
 
 #include <QByteArray>
+#include <QFutureWatcher>
 #include <QNetworkReply>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QUrl>
+#include <QtConcurrent>
 
 #include <functional>
 
@@ -29,6 +31,20 @@ struct Reply {
 QPointer<QNetworkReply> fetch(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done);
 // The same with a JSON body, for the calls that look many things up at once.
 QPointer<QNetworkReply> fetchPost(QObject* owner, const QUrl& url, const QByteArray& json, std::function<void(const Reply&)> done);
+
+// Runs `work` on a pool thread and hands what it made to `done` on the owner's thread, never
+// after the owner is gone. For what should not hold the window up: reading a long answer
+// (a version list runs past a megabyte), or a file.
+template <typename T>
+void offThread(QObject* owner, std::function<T()> work, std::function<void(const T&)> done)
+{
+    auto* watcher = new QFutureWatcher<T>(owner);
+    QObject::connect(watcher, &QFutureWatcherBase::finished, owner, [watcher, done = std::move(done)] {
+        watcher->deleteLater();
+        done(watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run(std::move(work)));
+}
 
 // Scripted runs pull the plug with this to look at the offline states. Requests then
 // fail the way they do without a connection, and nothing is sent.

@@ -17,7 +17,8 @@ ListView {
     readonly property string type: host.type
     readonly property real rightGutter: host.gutter
 
-    signal opened(var hit)
+    // `origin` is the card it was opened from, when the card has an icon and a name to hand on.
+    signal opened(var hit, var origin)
     signal installRequested(var hit, Item anchor)
     signal instanceRequested(string instanceId)
     signal seeAll(var section)
@@ -195,7 +196,7 @@ ListView {
                 width: front.featureWidth
                 height: front.featureHeight
                 hit: item
-                onOpened: front.opened(item)
+                onOpened: front.opened(item, null)
                 onInstallRequested: anchor => front.installRequested(item, anchor)
                 onInstanceRequested: id => front.instanceRequested(id)
                 onActiveFocusChanged: if (activeFocus) rail.positionViewAtIndex(index, ListView.Contain)
@@ -280,10 +281,11 @@ ListView {
                         anchors.fill: parent
                         active: shelf.section !== null && slot.rank < front.built
                         sourceComponent: DiscoverPickCard {
+                            id: pickCard
                             readonly property var entry: shelf.section.items[slot.index]
                             hit: entry
                             stat: shelf.section.key === "popular" ? "weekly" : shelf.section.key === "updated" ? "updated" : "downloads"
-                            onOpened: front.opened(entry)
+                            onOpened: front.opened(entry, pickCard)
                             onInstallRequested: anchor => front.installRequested(entry, anchor)
                             onInstanceRequested: id => front.instanceRequested(id)
                         }

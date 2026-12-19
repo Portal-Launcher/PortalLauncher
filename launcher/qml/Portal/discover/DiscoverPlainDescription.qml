@@ -3,27 +3,26 @@ import Portal
 import Portal.Backend
 import "DiscoverUtil.js" as Util
 
-// The description tab: the author's text with its pictures sized to the column,
-// and a card of facts beside it (or under it in a narrow window).
+// The description tab where there is no browser: the author's text with its
+// pictures sized to the column.
 Flickable {
     id: desc
 
     property var hit: null
     property var project: null
+    // Where the description itself stands. CurseForge sends it apart from the project.
+    property string partState: "loading"
+    property string problem: ""
     property int gutter: 28
-    // Off in a narrow window, where the facts have a tab of their own.
-    property bool showSide: true
-    property string contextId: ""
 
     signal imageClicked(string url)
-    signal projectRequested(string projectId)
+    signal retryRequested()
+    signal shown()
 
-    readonly property bool sideBySide: showSide
-    // A wide window gives both columns more, and the facts keep to the right edge, under the install button.
-    readonly property real sideWidth: width >= 1500 ? 360 : 268
-    readonly property real columnCap: width >= 1500 ? 1040 : 720
-    readonly property real mainWidth: sideBySide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap + 120, width - gutter * 2)
-    readonly property var blocks: project ? Util.blocks(project.description) : []
+    readonly property real mainWidth: Math.min(width >= 1200 ? 1040 : 840, width - gutter * 2)
+    readonly property bool hasText: project !== null && partState === "ready"
+    readonly property var blocks: hasText ? Util.blocks(project.description) : []
+    onHasTextChanged: if (hasText) shown()
     readonly property string sheet: "<style>"
         + "a { color: " + Theme.accentText + "; }"
         + "h2 { font-size: 18px; font-weight: 600; margin-top: 18px; margin-bottom: 4px; }"
@@ -33,7 +32,7 @@ Flickable {
         + "</style>"
 
     contentWidth: width
-    contentHeight: Math.max(textColumn.y + textColumn.height, sideBySide ? side.y + side.height : 0) + 40
+    contentHeight: textColumn.y + textColumn.height + 40
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     bottomMargin: 0
@@ -73,9 +72,16 @@ Flickable {
         width: desc.mainWidth
         spacing: 6
 
-        // Waiting for the page to arrive.
+        DiscoverPartError {
+            visible: desc.partState === "error"
+            title: qsTr("The description could not be loaded.")
+            problem: desc.problem
+            onRetryRequested: desc.retryRequested()
+        }
+
+        // Waiting for the text to arrive.
         Column {
-            visible: desc.project === null
+            visible: !desc.hasText && desc.partState !== "error"
             width: parent.width
             spacing: 12
 
@@ -169,15 +175,5 @@ Flickable {
         }
     }
 
-    DiscoverProjectSide {
-        id: side
-        visible: desc.sideBySide
-        x: Math.max(desc.gutter + desc.mainWidth + 28, desc.width - desc.gutter - desc.sideWidth)
-        y: 4
-        width: desc.sideWidth
-        hit: desc.hit
-        project: desc.project
-        contextId: desc.contextId
-        onProjectRequested: id => desc.projectRequested(id)
-    }
+
 }

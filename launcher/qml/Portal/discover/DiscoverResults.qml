@@ -190,7 +190,7 @@ Item {
                 if (event.modifiers & Qt.ControlModifier)
                     host.install(hit, currentItem)
                 else
-                    host.showProject(hit)
+                    host.showProject(hit, currentItem)
             } else {
                 return
             }
@@ -211,21 +211,28 @@ Item {
             Component.onCompleted: myShape = area.cellShape
             GridView.onReused: myShape = area.cellShape
 
+            // The card inside, for what it hands on when it is opened from the keyboard.
+            readonly property Item card: asRow.item || asTile.item
+            readonly property Item flightIcon: card ? card.flightIcon : null
+            readonly property Item flightTitle: card ? card.flightTitle : null
+
             width: list.cellWidth
             height: list.cellHeight
 
             Loader {
+                id: asRow
                 active: cell.myShape === "list"
                 width: area.across > 1 ? cell.width - host.gap : host.areaWidth
                 height: cell.height
                 sourceComponent: DiscoverResultRow {
+                    id: rowCard
                     hit: cell.modelData
                     contextId: host.contextId
                     current: cell.current
                     showLoaders: host.context === null || !host.compatOnly
                     onOpened: {
                         list.currentIndex = cell.index
-                        host.showProject(cell.modelData)
+                        host.showProject(cell.modelData, rowCard)
                     }
                     onInstallRequested: anchor => host.install(cell.modelData, anchor)
                 }
@@ -247,16 +254,18 @@ Item {
                 }
             }
             Loader {
+                id: asTile
                 active: cell.myShape === "grid"
                 width: cell.width - host.gap
                 height: 214
                 sourceComponent: DiscoverResultTile {
+                    id: tileCard
                     hit: cell.modelData
                     contextId: host.contextId
                     current: cell.current
                     onOpened: {
                         list.currentIndex = cell.index
-                        host.showProject(cell.modelData)
+                        host.showProject(cell.modelData, tileCard)
                     }
                     onInstallRequested: anchor => host.install(cell.modelData, anchor)
                 }

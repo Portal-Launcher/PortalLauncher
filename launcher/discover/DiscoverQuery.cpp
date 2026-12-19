@@ -262,6 +262,49 @@ QUrl curseforgeSearchUrl(const QString& base, const QString& query, const Filter
     return QUrl::fromEncoded((base + QStringLiteral("/mods/search?") + parts.join(QLatin1Char('&'))).toUtf8());
 }
 
+QString VersionScope::key() const
+{
+    return all() ? QString() : game + QLatin1Char('|') + loaders.join(QLatin1Char(','));
+}
+
+VersionScope versionScope(const QString& type, const QString& mcVersion, const QString& loader)
+{
+    VersionScope scope;
+    if (type == QLatin1String("modpack"))
+        return scope;
+    scope.game = mcVersion;
+    // Only mods are made for a loader; a shader's "loaders" are Iris and OptiFine.
+    if (type == QLatin1String("mod") && !loader.isEmpty()) {
+        scope.loaders.append(loader);
+        if (loader == QLatin1String("quilt"))
+            scope.loaders.append(QStringLiteral("fabric"));
+    }
+    return scope;
+}
+
+QUrl modrinthVersionsUrl(const QString& base, const QString& projectId, const VersionScope& scope)
+{
+    QString url = base + QStringLiteral("/project/") + encode(projectId) + QStringLiteral("/version?include_changelog=false");
+    if (!scope.game.isEmpty())
+        url += QStringLiteral("&game_versions=") + encode(QString::fromUtf8(QJsonDocument(QJsonArray{ modrinthGameVersion(scope.game) }).toJson(QJsonDocument::Compact)));
+    if (!scope.loaders.isEmpty())
+        url += QStringLiteral("&loaders=") + encode(QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(scope.loaders)).toJson(QJsonDocument::Compact)));
+    return QUrl::fromEncoded(url.toUtf8());
+}
+
+QUrl curseforgeFilesUrl(const QString& base, const QString& modId, const VersionScope& scope, int index, int pageSize)
+{
+    QString url = base + QStringLiteral("/mods/") + encode(modId) + QStringLiteral("/files?pageSize=%1&index=%2").arg(pageSize).arg(index);
+    if (!scope.game.isEmpty())
+        url += QStringLiteral("&gameVersion=") + encode(scope.game);
+    // CurseForge takes one loader. Quilt runs Fabric's builds too, so an instance with two
+    // usable loaders is asked by game version alone and the fit is told build by build.
+    const int loader = scope.loaders.size() == 1 ? curseforgeLoaderId(scope.loaders.constFirst()) : 0;
+    if (loader != 0)
+        url += QStringLiteral("&modLoaderType=%1").arg(loader);
+    return QUrl::fromEncoded(url.toUtf8());
+}
+
 QStringList categoryKeys(const QString& type)
 {
     static const QStringList mods = { "adventure",  "cursed",         "decoration", "economy",    "equipment", "food",      "game-mechanics",

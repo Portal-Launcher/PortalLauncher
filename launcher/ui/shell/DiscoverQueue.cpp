@@ -42,11 +42,6 @@ QUrl apiUrl(const QString& text)
     return QUrl::fromEncoded(text.toUtf8());
 }
 
-QString encoded(const QString& text)
-{
-    return QString::fromLatin1(QUrl::toPercentEncoding(text));
-}
-
 QString problemText(const QString& problem, const QString& site)
 {
     if (problem == QLatin1String("offline"))
@@ -649,45 +644,29 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
         withPack(resolved);
     };
 
-    // Seen on its project page already: no need to ask again.
-    const ProjectData cached = m_projects.value(key);
-    if (cached.versionsLoaded) {
-        bool has = versionId.isEmpty();
-        for (const Discovery::ParsedVersion& version : cached.versions)
-            has = has || version.row.value(QStringLiteral("id")).toString() == versionId;
+    // Seen on its project page already: no need to ask again. The page may hold only the builds
+    // for the instance it was opened for, so the list answers for this target only when it covers it.
+    const Discovery::VersionScope scope = Discovery::versionScope(type, target.mcVersion, target.loader);
+    const auto cached = m_projects.constFind(key);
+    if (cached != m_projects.constEnd() && cached.value().versionsLoaded) {
+        bool has = versionId.isEmpty() && cached.value().covers(scope.key());
+        for (const Discovery::ParsedVersion& version : cached.value().versions)
+            has = has || (!versionId.isEmpty() && version.row.value(QStringLiteral("id")).toString() == versionId);
         if (has) {
-            QMetaObject::invokeMethod(this, [choose, cached] { choose(cached.versions); }, Qt::QueuedConnection);
+            const QList<Discovery::ParsedVersion> versions = cached.value().versions;
+            QMetaObject::invokeMethod(this, [choose, versions] { choose(versions); }, Qt::QueuedConnection);
             return;
         }
     }
 
-    QString url;
-    if (flame) {
-        url = Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files");
-        if (!versionId.isEmpty()) {
-            url += QLatin1Char('/') + versionId;
-        } else {
-            url += QStringLiteral("?pageSize=50&index=0");
-            if (!target.mcVersion.isEmpty())
-                url += QStringLiteral("&gameVersion=") + encoded(target.mcVersion);
-            const int loader = Discovery::usesLoader(type) && type != QLatin1String("modpack") ? Discovery::curseforgeLoaderId(target.loader) : 0;
-            if (loader != 0)
-                url += QStringLiteral("&modLoaderType=%1").arg(loader);
-        }
-    } else if (!versionId.isEmpty()) {
-        url = Discovery::modrinthBase() + QStringLiteral("/version/") + versionId;
+    QUrl url;
+    if (!versionId.isEmpty()) {
+        url = apiUrl(flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + versionId
+                           : Discovery::modrinthBase() + QStringLiteral("/version/") + versionId);
     } else {
-        url = Discovery::modrinthBase() + QStringLiteral("/project/") + raw + QStringLiteral("/version?include_changelog=false");
-        if (!target.mcVersion.isEmpty() && type != QLatin1String("modpack"))
-            url += QStringLiteral("&game_versions=") + encoded(QStringLiteral("[\"%1\"]").arg(Discovery::modrinthGameVersion(target.mcVersion)));
-        if (type == QLatin1String("mod") && !target.loader.isEmpty()) {
-            QStringList loaders{ target.loader };
-            if (target.loader == QLatin1String("quilt"))
-                loaders.append(QStringLiteral("fabric"));
-            url += QStringLiteral("&loaders=") + encoded(QStringLiteral("[\"%1\"]").arg(loaders.join(QStringLiteral("\",\""))));
-        }
+        url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, scope) : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), raw, scope);
     }
-    Discovery::fetch(this, apiUrl(url), [run, key, flame, site, choose, done](const Discovery::Reply& reply) {
+    Discovery::fetch(this, url, [run, key, flame, site, choose, done](const Discovery::Reply& reply) {
         if (run->cancelled)
             return;
         if (!reply.ok) {

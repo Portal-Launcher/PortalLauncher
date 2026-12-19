@@ -9,6 +9,10 @@ import Portal.Backend
 //   instanceId  makes that instance the place installs go to; an unknown one is ignored
 //   project     the old name for projectId, still read
 //
+// A project opens as a sheet that rises over the results. The results stay as
+// they were underneath (scroll, filters, search), and on a wide window a strip
+// of them stays beside the sheet with the open one marked.
+//
 // This file is only the page's state and what it does. Everything you see is
 // its own file, loaded by name one after another in the frames after the page
 // opens (compiled off the UI thread), so opening the page costs a title and a
@@ -19,6 +23,8 @@ FocusScope {
     property var args: ({})
 
     signal navigate(string page, var args)
+    // The same step of the trail, pointed somewhere else: stepping from one result to the next.
+    signal replaceRequested(string page, var args)
     signal backRequested()
     signal openInstance(var instance)
 
@@ -45,6 +51,138 @@ FocusScope {
     // Leave out what the instance already has. Remembered for each kind of thing browsed.
     property bool hideInstalled: false
     property string projectId: ""
+
+    // The project sheet is made once (when the first results are in, or when a project is
+    // asked for) and kept, with the browser its description is read in.
+    property bool sheetWanted: false
+    // For a moment after the sheet is made it counts as on screen, though nothing of it is
+    // drawn: the browser inside sets up its drawing then, not on the first click.
+    property bool sheetWarming: false
+    // The list the open project was opened from, for the strip beside the sheet and for
+    // stepping to the result before or after: "results" (the search as it stands), "list"
+    // (a shelf of the front page, held in nearList) or "" when it came from somewhere else.
+    property string nearMode: ""
+    property var nearList: []
+    readonly property int nearCount: nearMode === "results" ? Discover.results.count : nearList.length
+    readonly property int nearIndex: projectId !== "" && nearCount > 0 ? findNear(projectId) : -1
+    // A strip of the results stays beside the sheet when the window has the room. Decided while
+    // a project is open and kept while the sheet goes down, so the sheet does not jump on its way.
+    readonly property real stripWidth: 288
+    property bool stripOn: false
+
+    function syncStrip() {
+        if (projectId !== "")
+            stripOn = width >= 1240 && nearMode !== "" && nearCount > 1
+    }
+    onWidthChanged: syncStrip()
+    onNearCountChanged: syncStrip()
+    onNearModeChanged: syncStrip()
+
+    function nearAt(index) {
+        if (index < 0 || index >= nearCount)
+            return null
+        return nearMode === "results" ? Discover.results.get(index).modelData : nearList[index]
+    }
+
+    function findNear(id) {
+        for (let i = 0; i < nearCount; i++) {
+            const hit = nearAt(i)
+            if (hit && hit.id === id)
+                return i
+        }
+        return -1
+    }
+
+    // Notes where a project is being opened from. Only from the browse view: a project opened
+    // from another project's page keeps the list the first one came from.
+    function setNear(id) {
+        if (projectId !== "")
+            return
+        nearList = []
+        nearMode = ""
+        if (favorites)
+            return
+        if (!showFront) {
+            nearMode = "results"
+            if (findNear(id) < 0)
+                nearMode = ""
+            return
+        }
+        const front = Discover.front
+        const shelves = [front.featured || []].concat((front.sections || []).map(s => s.items || []))
+        for (const shelf of shelves) {
+            if (shelf.some(h => h.id === id)) {
+                nearList = shelf
+                nearMode = "list"
+                return
+            }
+        }
+    }
+
+    // What a project is opened with, without what was only meant for the one before it.
+    function projectArgs(id) {
+        const next = Object.assign({}, args)
+        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget"])
+            delete next[once]
+        next.projectId = id
+        return next
+    }
+
+    // Puts another result on the sheet in place of the open one.
+    function stepTo(hit) {
+        if (!hit || hit.id === projectId)
+            return
+        Discover.mark("click")
+        const at = findNear(hit.id)
+        replaceRequested("discover", projectArgs(hit.id))
+        // The list underneath follows, so closing the sheet lands on the result last looked at.
+        if (nearMode === "results" && at >= 0) {
+            if (resultList) {
+                resultList.currentIndex = at
+                resultList.positionViewAtIndex(at, GridView.Contain)
+            }
+            if (at >= nearCount - 3 && Discover.hasMore && !Discover.loadingMore)
+                Discover.loadMore()
+        }
+    }
+
+    function step(by) {
+        if (projectId === "" || nearIndex < 0)
+            return false
+        const to = nearAt(nearIndex + by)
+        if (!to)
+            return false
+        stepTo(to)
+        return true
+    }
+
+    // Esc, Back and the sheet's close button: back to where the project was opened from.
+    function closeProject() {
+        const was = projectId
+        if (was === "")
+            return
+        backRequested()
+        // Nothing to go back to (a link opened the project first): the results take its place.
+        Qt.callLater(() => {
+            if (page.enabled && page.projectId === was)
+                page.browseInstead()
+        })
+    }
+
+    function focusSheet() {
+        if (projectId !== "" && projectView)
+            projectView.forceActiveFocus()
+    }
+
+    onProjectIdChanged: {
+        if (projectId === "")
+            return
+        sheetWanted = true
+        syncStrip()
+        if (projectView)
+            projectView.open(projectId)
+        Qt.callLater(focusSheet)
+    }
 
     property bool trayWanted: false
 
@@ -294,7 +432,13 @@ FocusScope {
             rows.push({ id: hit.id, title: hit.title, source: hit.source, alsoOn: hit.alsoOn, state: Discover.status(hit.id, contextId).state })
         }
         const project = Discover.project
+        const versions = Discover.projectVersions
         return {
+            parts: Discover.projectParts, marks: Discover.projectMarks(), near: { mode: nearMode, count: nearCount, index: nearIndex, strip: stripOn },
+            // For a script that waits on the page instead of guessing how long it takes.
+            hasResults: Discover.results.count > 0, sheetUp: sheet.reveal === 1 && projectView !== null, sheetDown: sheet.reveal === 0,
+            descriptionIn: Discover.projectParts.id === projectId && Discover.projectParts.description === "ready",
+            versionsIn: Discover.projectParts.id === projectId && Discover.projectParts.versions === "ready",
             projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
@@ -304,10 +448,10 @@ FocusScope {
             sections: (Discover.front.sections || []).map(s => s.title + " (" + s.items.length + ")"),
             projectState: Discover.projectState, projectError: Discover.projectError,
             project: project ? {
-                title: project.title, author: project.author, versions: project.versions.length, gallery: project.gallery.length,
+                title: project.title, author: project.author, versions: versions.length, gallery: project.gallery.length,
                 links: project.links.map(l => l.kind), description: project.description.length,
-                newest: project.versions.length > 0 ? project.versions[0].number : "",
-                needs: project.versions.length > 0 ? project.versions[0].dependencies.map(d => d.title + " (" + d.kind + ")") : [],
+                newest: versions.length > 0 ? versions[0].number : "",
+                needs: versions.length > 0 ? versions[0].dependencies.map(d => d.title + " (" + d.kind + ")") : [],
                 status: Discover.status(project.id, contextId)
             } : null,
             updates: contextId !== "" ? Discover.updateCount(contextId) : 0,
@@ -421,17 +565,48 @@ FocusScope {
     function restoreFocus() {
         if (projectId !== "")
             return
+        // The sheet is out of sight and gives the keyboard back.
+        if (projectView)
+            projectView.focus = false
         if (resultList && resultList.visible && resultList.currentIndex >= 0)
             resultList.forceActiveFocus()
         else
             page.forceActiveFocus()
     }
 
-    function showProject(hit) {
-        const next = Object.assign({}, args)
-        delete next.project
-        next.projectId = typeof hit === "string" ? hit : hit.id
-        page.navigate("discover", next)
+    // Opens a project on the sheet. `origin` is the result it was opened from, when
+    // there is one: its icon and name move into the sheet's header.
+    function showProject(hit, origin) {
+        const id = typeof hit === "string" ? hit : hit.id
+        if (id === "" || id === projectId)
+            return
+        const fromBrowse = projectId === ""
+        setNear(id)
+        Discover.mark("click")
+        page.navigate("discover", projectArgs(id))
+        if (fromBrowse && origin)
+            fly(asHit(hit), origin)
+    }
+
+    function fly(hit, origin) {
+        const view = projectView
+        if (Theme.reduceMotion || !view || !hit || !origin.flightIcon || !origin.flightTitle || view.projectId !== hit.id)
+            return
+        const target = view.flightTarget()
+        const shift = stripOn ? stripWidth : 0
+        const a = origin.flightIcon.mapToItem(page, 0, 0)
+        const b = origin.flightTitle.mapToItem(page, 0, 0)
+        flight.iconFrom = Qt.rect(a.x, a.y, origin.flightIcon.width, origin.flightIcon.height)
+        flight.titleFrom = Qt.rect(b.x, b.y, origin.flightTitle.width, origin.flightTitle.height)
+        flight.iconTo = Qt.rect(target.icon.x + shift, target.icon.y, target.icon.width, target.icon.height)
+        flight.titleTo = Qt.rect(target.title.x + shift, target.title.y, target.title.width, target.title.height)
+        flight.titleSize = target.titleSize
+        flight.titleFromSize = origin.flightTitle.font.pixelSize
+        flight.ink = target.ink
+        flight.hit = hit
+        view.flying = true
+        flight.visible = true
+        glide.restart()
     }
 
     function asHit(hit) {
@@ -538,8 +713,11 @@ FocusScope {
     }
 
     function warmUp() {
-        const files = ["DiscoverInstancePicker.qml", "DiscoverUpdateDialog.qml", "DiscoverBlockedDialog.qml", "DiscoverFilterPanel.qml", "DiscoverQueueTray.qml", "DiscoverProject.qml"]
+        const files = ["DiscoverInstancePicker.qml", "DiscoverUpdateDialog.qml", "DiscoverBlockedDialog.qml", "DiscoverFilterPanel.qml", "DiscoverQueueTray.qml"]
         warm = files.map(f => Qt.createComponent(f, Component.Asynchronous))
+        // The sheet and the browser inside it are made now, behind the results, so the
+        // first project opened does not wait for either.
+        sheetWanted = true
     }
 
     function seeAll(section) {
@@ -591,8 +769,8 @@ FocusScope {
     // For scripted runs of the lab.
     function lab(command) {
         Discover.lab(command)
-        if (command.op === "openResult")
-            showProject(Discover.results.get(command.index || 0).modelData)
+        if (command.op === "openResult" && Discover.results.count > (command.index || 0))
+            showProject(Discover.results.get(command.index || 0).modelData, resultList ? resultList.itemAtIndex(command.index || 0) : null)
         else if (command.op === "installResult")
             install(Discover.results.get(command.index || 0).modelData, page)
         else if (command.op === "installProject" && Discover.project)
@@ -605,6 +783,12 @@ FocusScope {
             Discover.retry(Discover.queue[Discover.queue.length - 1])
         else if (command.op === "retryPage")
             retry()
+        else if (command.op === "step")
+            step(command.by || 1)
+        else if (command.op === "closeProject")
+            closeProject()
+        else if (command.op === "prefetch" && Discover.results.count > (command.index || 0))
+            Discover.prefetch(Discover.results.get(command.index || 0).modelData.id, contextId)
         else if (command.op === "dataset")
             schedule()
         else if (projectView && (command.op === "tab" || command.op === "lightbox" || command.op === "focusBody"))
@@ -645,6 +829,7 @@ FocusScope {
         toolbarLoader.setSource("DiscoverToolbar.qml", { host: page })
         resultsLoader.setSource("DiscoverResults.qml", { host: page })
         projectLoader.setSource("DiscoverProject.qml", { host: page })
+        stripLoader.setSource("DiscoverSheetStrip.qml", { host: page })
         trayLoader.setSource("DiscoverQueueTray.qml", { host: page })
         recallHideInstalled()
         schedule()
@@ -731,16 +916,29 @@ FocusScope {
 
     Connections {
         target: page.frontView
-        function onOpened(hit) { page.showProject(hit) }
+        function onOpened(hit, origin) { page.showProject(hit, origin) }
         function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
         function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
         function onSeeAll(section) { page.seeAll(section) }
     }
 
+    // The neighbouring result from anywhere on the sheet, the browser included.
+    Shortcut {
+        sequences: ["Alt+Down"]
+        enabled: page.enabled && page.visible && page.projectId !== "" && page.nearIndex >= 0
+        onActivated: page.step(1)
+    }
+    Shortcut {
+        sequences: ["Alt+Up"]
+        enabled: page.enabled && page.visible && page.projectId !== "" && page.nearIndex >= 0
+        onActivated: page.step(-1)
+    }
+
     Item {
         id: browse
         anchors.fill: parent
-        visible: page.projectId === ""
+        // Kept as it is under the sheet; not drawn once the sheet has covered it.
+        visible: page.projectId === "" || sheet.reveal < 1
 
         // What stands in until the header and the front page have been built.
         Label {
@@ -891,14 +1089,162 @@ FocusScope {
         }
     }
 
+    // The results beside the sheet, on a wide window.
     Loader {
-        id: projectLoader
-        width: parent.width
+        id: stripLoader
+        width: page.stripWidth
         height: page.bodyHeight
-        active: page.projectId !== ""
+        active: page.sheetWanted
         asynchronous: true
-        visible: active
-        onLoaded: item.forceActiveFocus()
+        visible: page.stripOn && sheet.reveal > 0
+        opacity: sheet.reveal
+        z: 2
+    }
+
+    // The project sheet. It rises over the results and goes down the way it came.
+    Item {
+        id: sheet
+
+        // 0 down, 1 up.
+        property real reveal: page.projectId !== "" ? 1 : 0
+
+        x: page.stripOn ? page.stripWidth : 0
+        y: Math.round((1 - reveal) * 44)
+        width: page.width - x
+        height: page.bodyHeight
+        visible: reveal > 0 || page.sheetWarming
+        enabled: page.projectId !== "" || reveal > 0
+        opacity: reveal
+        z: 2
+
+        Timer {
+            id: warmed
+            interval: 3000
+            onTriggered: page.sheetWarming = false
+        }
+
+        Behavior on reveal {
+            NumberAnimation { duration: Theme.page; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        // Down and out of sight: what the page still waited for is called off.
+        onRevealChanged: if (reveal === 0 && page.projectId === "") Discover.closeProject()
+
+        Rectangle {
+            width: parent.width
+            // Past the bottom edge while it rises, so the results never show under it.
+            height: parent.height + 48
+            color: Theme.window
+        }
+        // Nothing on the sheet's empty ground reaches the results underneath.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onWheel: wheel => wheel.accepted = true
+        }
+
+        // Until the sheet has been built, the first time.
+        Column {
+            visible: projectLoader.status !== Loader.Ready
+            x: page.gutter
+            y: 64
+            spacing: 12
+
+            Skeleton { width: 260; height: 28 }
+            Skeleton { width: 180; height: 14 }
+            Skeleton { width: 220; height: 14 }
+        }
+
+        Loader {
+            id: projectLoader
+            anchors.fill: parent
+            active: page.sheetWanted
+            asynchronous: true
+            onLoaded: {
+                page.sheetWarming = true
+                warmed.restart()
+                if (page.projectId === "")
+                    return
+                item.open(page.projectId)
+                item.forceActiveFocus()
+            }
+        }
+    }
+
+    // The icon and name of the result a project was opened from, on their way into the
+    // sheet's header. Not made to move when motion is turned down.
+    Item {
+        id: flight
+
+        property var hit: null
+        property real t: 0
+        property rect iconFrom
+        property rect iconTo
+        property rect titleFrom
+        property rect titleTo
+        property real titleSize: 30
+        property real titleFromSize: 15
+        property color ink: Theme.text
+
+        function mix(from, to) {
+            return from + (to - from) * t
+        }
+
+        function land() {
+            visible = false
+            if (page.projectView)
+                page.projectView.flying = false
+        }
+
+        anchors.fill: parent
+        visible: false
+        z: 3
+
+        DiscoverIcon {
+            x: flight.mix(flight.iconFrom.x, flight.iconTo.x)
+            y: flight.mix(flight.iconFrom.y, flight.iconTo.y)
+            size: Math.max(1, flight.iconTo.width)
+            transformOrigin: Item.TopLeft
+            scale: flight.mix(flight.iconFrom.width / Math.max(1, flight.iconTo.width), 1)
+            source: flight.hit ? flight.hit.icon : ""
+            name: flight.hit ? flight.hit.title : ""
+        }
+        Label {
+            x: flight.mix(flight.titleFrom.x, flight.titleTo.x)
+            y: flight.mix(flight.titleFrom.y, flight.titleTo.y)
+            width: flight.titleTo.width
+            transformOrigin: Item.TopLeft
+            scale: flight.mix(flight.titleFromSize / flight.titleSize, 1)
+            text: flight.hit ? flight.hit.title : ""
+            role: "display"
+            font.pixelSize: flight.titleSize
+            color: Qt.rgba(flight.mix(Theme.text.r, flight.ink.r), flight.mix(Theme.text.g, flight.ink.g), flight.mix(Theme.text.b, flight.ink.b), 1)
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            lineHeight: 1.0
+        }
+
+        NumberAnimation {
+            id: glide
+            target: flight
+            property: "t"
+            from: 0
+            to: 1
+            duration: Theme.page + 60
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.emphasized
+            onFinished: flight.land()
+        }
+    }
+    // The sheet was closed, or another project put on it, while they were on their way.
+    Connections {
+        target: page
+        function onProjectIdChanged() {
+            if (flight.visible && (!flight.hit || flight.hit.id !== page.projectId)) {
+                glide.stop()
+                flight.land()
+            }
+        }
     }
 
     // The install queue strip. It grows from the bottom edge and the page above

@@ -65,6 +65,37 @@ struct ParsedVersion {
 ParsedVersion modrinthVersion(const QJsonObject& object);
 ParsedVersion curseforgeVersion(const QJsonObject& object);
 
+// Modrinth files data packs under "mod" with "datapack" as the only loader.
+QString modrinthProjectType(const QJsonObject& project);
+
+// What a site says a project is, read from the body of its answer (Modrinth's /project,
+// CurseForge's /mods): the result row, and what the page shows beside it. These read whole
+// answers, so the page runs them off the window's thread.
+struct ProjectAnswer {
+    // False when the body did not hold a project.
+    bool ok = false;
+    QVariantMap hit;
+    // gallery, links and published; from Modrinth the description too, from CurseForge the members.
+    QVariantMap detail;
+    // Modrinth's own id for the project, which a slug may have stood in for.
+    QString addonId;
+    // CurseForge's page for it.
+    QString websiteUrl;
+};
+// `asType` is what a search already called it; empty lets the answer say. `authorRole`
+// is the word shown under a CurseForge author.
+ProjectAnswer parseProject(const QByteArray& body, bool curseforge, const QString& asType, const QString& authorRole);
+
+// A whole version list (Modrinth's /version, CurseForge's /files), newest first.
+QList<ParsedVersion> parseVersionList(const QByteArray& body, bool curseforge);
+
+// Modrinth's /members: the rows the page shows, and who owns the project.
+struct MembersAnswer {
+    QVariantList members;
+    QString owner;
+};
+MembersAnswer parseMembers(const QByteArray& body);
+
 // The names of CurseForge's categories mapped back to Modrinth's keys where they mean the same.
 QString categoryKeyForFlame(const QString& type, int id, const QString& name);
 
