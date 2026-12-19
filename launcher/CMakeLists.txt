@@ -1059,6 +1059,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/TokenBox.cpp
     portalaccount/TokenBox.h
     portalaccount/Worlds.cpp
+    portalaccount/Account.h
+    portalaccount/Account.cpp
     portalaccount/AccountSync.h
     portalaccount/AccountSync.cpp
     portalaccount/PlayStats.h

@@ -5,13 +5,18 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
+
+#include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
 #include "portalaccount/PeerLink.h"
@@ -133,6 +138,143 @@ QByteArray mcString16(const QString& said)
     }
     return out;
 }
+
+// An account with no network behind it: the test says who is signed in, and a few lines stand in for the
+// service's kept documents and its statistics.
+class FakeAccount : public PortalAccount::Account {
+   public:
+    struct Call {
+        QByteArray verb;
+        QString path;
+        QJsonObject body;
+    };
+
+    explicit FakeAccount(const QString& boxPath) : m_box(boxPath) {}
+
+    bool signedIn() const override { return m_in; }
+    QString id() const override { return m_id; }
+    const QJsonObject& me() const override { return m_me; }
+    bool settled() const override { return m_in; }
+    bool revsKnown() const override { return false; }
+    const QJsonObject& revs() const override { return m_revs; }
+    PortalAccount::TokenBox& box() override { return m_box; }
+    void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override
+    {
+        calls.append(Call{ verb, path, body });
+        const PortalAccount::Reply reply = answer(verb, path, body);
+        const QPointer<QObject> guard(ctx);
+        QTimer::singleShot(0, this, [guard, then, reply] {
+            if (guard && then)
+                then(reply);
+        });
+    }
+
+    void signIn(const QString& who, const QJsonObject& said = {})
+    {
+        m_id = who;
+        m_me = said;
+        m_in = true;
+        emit stateChanged();
+        emit meChanged();
+        emit settledChanged();
+    }
+    void signOut()
+    {
+        m_in = false;
+        m_me = {};
+        emit stateChanged();
+    }
+    // The account is chosen and the service cannot be reached.
+    void offlineAs(const QString& who)
+    {
+        m_id = who;
+        m_in = false;
+        m_me = {};
+        emit stateChanged();
+    }
+    int count(const QByteArray& verb, const QString& path) const
+    {
+        return static_cast<int>(std::count_if(calls.begin(), calls.end(), [&](const Call& one) { return one.verb == verb && one.path == path; }));
+    }
+    QJsonObject keptValues(const QString& account, const QString& key) const { return kept.value(account + "/" + key).second.value("values").toObject(); }
+
+    QList<Call> calls;
+    // The kept documents, by "account/key": the number each stands at, and what it holds.
+    QHash<QString, QPair<int, QJsonObject>> kept;
+    // How many of the next sends are told that another PC was first.
+    int othersFirst = 0;
+    QJsonArray plays;
+
+   private:
+    PortalAccount::Reply answer(const QByteArray& verb, const QString& path, const QJsonObject& body)
+    {
+        PortalAccount::Reply reply;
+        if (!m_in)
+            return reply;
+        if (path.startsWith("/sync/")) {
+            const QString slot = m_id + "/" + path.mid(6);
+            if (verb == "GET") {
+                if (!kept.contains(slot)) {
+                    reply.status = 404;
+                    return reply;
+                }
+                reply.body = QJsonObject{ { "rev", kept.value(slot).first }, { "body", kept.value(slot).second } };
+            } else {
+                QPair<int, QJsonObject> current = kept.value(slot);
+                if (othersFirst > 0 || body.value("rev").toInt() != current.first) {
+                    if (othersFirst > 0) {
+                        --othersFirst;
+                        ++current.first;
+                        kept.insert(slot, current);
+                    }
+                    reply.status = 409;
+                    reply.body = QJsonObject{ { "current", QJsonObject{ { "rev", current.first }, { "body", current.second } } } };
+                    return reply;
+                }
+                kept.insert(slot, { current.first + 1, body.value("body").toObject() });
+                reply.body = QJsonObject{ { "rev", current.first + 1 } };
+            }
+        } else if (path == "/stats/plays") {
+            for (const auto& one : body.value("plays").toArray())
+                plays.append(one);
+        }
+        reply.ok = true;
+        reply.status = 200;
+        return reply;
+    }
+
+    PortalAccount::TokenBox m_box;
+    QString m_id;
+    QJsonObject m_me;
+    QJsonObject m_revs;
+    bool m_in = false;
+};
+
+// The launcher's settings as the sync sees them: one set of values for the PC, and every value that moves is reported.
+struct FakePc {
+    QJsonObject values;
+    PortalAccount::AccountSync* sync = nullptr;
+
+    PortalAccount::AccountSync::Source source()
+    {
+        PortalAccount::AccountSync::Source out;
+        out.key = "settings";
+        out.ofThisPc = true;
+        out.read = [this] { return values; };
+        out.apply = [this](const QJsonObject& changed) {
+            for (auto it = changed.begin(); it != changed.end(); ++it) {
+                values.insert(it.key(), it.value());
+                sync->touched("settings");
+            }
+        };
+        return out;
+    }
+    void set(const QString& name, const QJsonValue& value)
+    {
+        values.insert(name, value);
+        sync->touched("settings");
+    }
+};
 
 }  // namespace
 
@@ -488,6 +630,188 @@ class PortalAccountTest : public QObject {
         // Nothing that was last written long before the session.
         QVERIFY(PortalAccount::worldsPlayed(dir.path(), uuid, now + 3600000).isEmpty());
         QVERIFY(PortalAccount::worldsPlayed(dir.path(), QString(), now - 30000).isEmpty());
+    }
+
+    // ---- one PC, several accounts; several PCs, one account
+
+    // Two people share a PC. Neither finds the other's theme, language or privacy choices in their account.
+    void keepsEachAccountsOwnOnASharedPc()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(20, 60);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" }, { "showPlaying", true } };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        const QString b(32, 'b');
+
+        account.signIn(a);
+        QTRY_COMPARE(account.keptValues(a, "settings"), pc.values);
+        pc.set("theme", "light");
+        QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+
+        // The second person signs in for the first time: with nothing of their own yet, they start from what is here.
+        account.signOut();
+        account.signIn(b);
+        QTRY_COMPARE(account.keptValues(b, "settings"), pc.values);
+        pc.set("theme", "blue");
+        pc.set("showPlaying", false);
+        QTRY_COMPARE(account.keptValues(b, "settings"), (QJsonObject{ { "theme", "blue" }, { "showPlaying", false } }));
+        const int sentForA = static_cast<int>(std::count_if(account.calls.begin(), account.calls.end(), [](const FakeAccount::Call& one) { return one.verb == "PUT"; }));
+
+        // The first comes back: their own choices are on the PC again, and nothing of the second's went to their account.
+        account.signOut();
+        account.signIn(a);
+        QCOMPARE(pc.values, (QJsonObject{ { "theme", "light" }, { "showPlaying", true } }));
+        QTest::qWait(200);
+        QCOMPARE(account.keptValues(a, "settings"), (QJsonObject{ { "theme", "light" }, { "showPlaying", true } }));
+        QCOMPARE(static_cast<int>(std::count_if(account.calls.begin(), account.calls.end(), [](const FakeAccount::Call& one) { return one.verb == "PUT"; })), sentForA);
+
+        // And the second, the same.
+        account.signOut();
+        account.signIn(b);
+        QCOMPARE(pc.values, (QJsonObject{ { "theme", "blue" }, { "showPlaying", false } }));
+        QTest::qWait(200);
+        QCOMPARE(account.keptValues(b, "settings"), (QJsonObject{ { "theme", "blue" }, { "showPlaying", false } }));
+        QCOMPARE(account.keptValues(a, "settings"), (QJsonObject{ { "theme", "light" }, { "showPlaying", true } }));
+    }
+
+    // What comes from the account is not a change made here: it is not stamped as new and not sent back.
+    void takesWithoutSendingBack()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(20, 60);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" }, { "accent", "#0000ff" }, { "language", "de" } };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        const QJsonObject theirs{ { "theme", "light" }, { "accent", "#ff0000" }, { "language", "fr" } };
+        const QJsonObject when{ { "theme", 100.0 }, { "accent", 200.0 }, { "language", 300.0 } };
+        account.kept.insert(a + "/settings", { 3, QJsonObject{ { "values", theirs }, { "at", when } } });
+
+        account.signIn(a);
+        QTRY_COMPARE(pc.values, theirs);
+        QTest::qWait(200);
+        QCOMPARE(account.count("PUT", "/sync/settings"), 0);
+        QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject(), when);
+
+        // "Keep my settings" off, a change, and on again: it starts from the account's copy.
+        sync.setEnabled(false);
+        pc.set("theme", "green");
+        sync.setEnabled(true, true);
+        QTRY_COMPARE(pc.values.value("theme").toString(), QString("light"));
+        QTest::qWait(200);
+        QCOMPARE(account.count("PUT", "/sync/settings"), 0);
+
+        // A change made here afterwards does go.
+        pc.set("language", "nl");
+        QTRY_COMPARE(account.keptValues(a, "settings").value("language").toString(), QString("nl"));
+        QCOMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+    }
+
+    // Other PCs keep being first. It rests and comes back; what changed here still arrives.
+    void sendsThoughOthersWereFirst()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(10, 40);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" } };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        account.signIn(a);
+        QTRY_COMPARE(account.keptValues(a, "settings"), pc.values);
+
+        account.othersFirst = 5;
+        pc.set("theme", "light");
+        QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+        QCOMPARE(account.othersFirst, 0);
+        // And the one after that is an ordinary send again.
+        pc.set("theme", "sepia");
+        QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("sepia"));
+    }
+
+    // ---- play statistics on their bad days
+
+    void keepsASessionPlayedWithNoConnection()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        game.loader = "fabric";
+        {
+            // Statistics were switched on while there was a connection.
+            FakeAccount account(dir.filePath("box.json"));
+            PortalAccount::PlayStats stats(&account);
+            account.signIn(who, statsOn);
+            account.box().flush();
+        }
+        FakeAccount account(dir.filePath("box.json"));
+        account.offlineAs(who);
+        PortalAccount::PlayStats stats(&account);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+
+        // A start that never reached the game is not a session, however long it took.
+        stats.started("one", game, dir.path());
+        clock += 120 * 1000;
+        stats.stopped("one", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+
+        // Neither is a game that was up for a moment.
+        stats.started("one", game, dir.path());
+        stats.gameUp("one");
+        clock += 3000;
+        stats.stopped("one", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+
+        // A real one, with the PC asleep for more than a day in the middle: kept, and no longer than a day.
+        stats.started("two", game, dir.path());
+        clock += 90 * 1000;
+        stats.gameUp("two");
+        clock += 30LL * 60 * 60 * 1000;
+        stats.stopped("two", true);
+        const QJsonArray waiting = account.box().note(who, "stats:waiting").toArray();
+        QCOMPARE(waiting.size(), 1);
+        QCOMPARE(waiting.at(0).toObject().value("seconds").toInt(), 24 * 60 * 60);
+        QVERIFY(waiting.at(0).toObject().value("crashed").toBool());
+        QVERIFY(account.plays.isEmpty());
+
+        // The connection is back: it goes, once.
+        account.signIn(who, statsOn);
+        QTRY_COMPARE(account.plays.size(), 1);
+        QTRY_VERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.plays.at(0).toObject().value("pack").toString(), QString("Cobblestone Nights"));
+
+        // Switched off on the account: nothing is noted any more, with or without a connection.
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
+        account.offlineAs(who);
+        stats.started("three", game, dir.path());
+        stats.gameUp("three");
+        clock += 60 * 1000;
+        stats.stopped("three", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+
+        // Somebody else's session is nobody's to keep.
+        account.signIn(who, statsOn);
+        stats.started("four", game, dir.path());
+        stats.gameUp("four");
+        clock += 60 * 1000;
+        account.offlineAs(QString(32, 'd'));
+        stats.stopped("four", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.plays.size(), 1);
     }
 
     // ---- who gets through to the world
