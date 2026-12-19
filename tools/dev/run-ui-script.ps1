@@ -10,6 +10,8 @@
 # launch steps out of the script.
 #   -FromSource  load the QML from launcher\qml instead of the copy built in: a changed
 #                screen file shows on the next run, with no build in between
+#   -Account     the lab-account.txt that portal-api's `node test/lab.mjs` wrote: the run is signed in to
+#                that local Portal service as its made-up player, friends and all
 #   -Exe         the launcher to run. Without it: this tree's own build if there is one,
 #                else the lab build lab-build.ps1 fetched (or the one PORTAL_LAB_EXE names)
 #   -LiveSites   let the mod update checks ask Modrinth and CurseForge for real (a
@@ -21,6 +23,7 @@ param(
     [int]$TimeoutSec = 150,
     [switch]$FromSource,
     [switch]$LiveSites,
+    [string]$Account,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
     [switch]$Bundled
@@ -58,6 +61,12 @@ if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
 $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
+if ($Account) {
+    $lines = @(Get-Content $Account)
+    if ($lines.Count -lt 2 -or $lines[1] -notmatch '^http://(127\.0\.0\.1|localhost):\d+/v1$') { throw "$Account is not a lab-account.txt for a service on this PC." }
+    $env:PORTAL_LAB_ACCOUNT = $lines[0]
+    $env:PORTAL_API_URL = $lines[1]
+} else { Remove-Item Env:\PORTAL_LAB_ACCOUNT -ErrorAction SilentlyContinue }
 if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_LIVE_SITES -ErrorAction SilentlyContinue }
 if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.

@@ -152,9 +152,31 @@ So that a run is safe and repeatable, a lab build started with a script:
   (Discover and, with `-LiveSites`, update checks ask the real sites);
 - stands in for Microsoft sign-in and for Discord.
 
-The Portal account service is real code talking to whatever `PORTAL_API_URL`
-names. For signed-in screens start the service locally (`portal-api`, `wrangler
-dev`) and set `PORTAL_API_URL=http://127.0.0.1:<port>/v1` before the run.
+## Signed in to a Portal account
+
+The Portal account service is real code in a lab build, talking to whatever
+`PORTAL_API_URL` names. The fixture's Minecraft account is made up and cannot
+prove anything to a service, so the service's own repository brings a stand-in:
+
+```powershell
+# in portal-api, left running: a local service, a made-up player, and friends in every state
+# (playing with an open world, playing and asking first, away, online, offline, a request each way)
+$env:WRANGLER = '<path to>\wrangler.js'; $env:PORT = '8795'
+node test\lab.mjs C:\temp\lab
+
+# in the launcher tree: the run is signed in as that player
+tools\dev\run-ui-script.ps1 -Fixture C:\temp\fixture -Script walk.json -Out C:\temp\shots -FromSource -Account C:\temp\lab\lab-account.txt
+```
+
+While a run is up, lines appended to `C:\temp\lab\lab-cmd.txt` make the friends
+act: `play juniper ask`, `knock moss_cat`, `invite juniper`, `request nethernaut`,
+`answer juniper yes`, `idle redstone_ray`, `stop juniper`. With a `wait` step in
+the script that is how a knock, an invite or a friend coming online is seen.
+
+A lab build takes that sign-in (`PORTAL_LAB_ACCOUNT`) only in a scripted run and
+only for a service on this PC. No other build knows the variable. Hosting or
+joining a real world still needs two real accounts and a game; that is tried by
+hand with installed builds.
 
 ## Rules
 
