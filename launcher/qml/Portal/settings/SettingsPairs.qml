@@ -124,7 +124,7 @@ Column {
         TextField {
             id: nameField
             objectName: pairs.prefix + "Name"
-            width: Math.round((parent.width - addButton.width - 16) * 0.4)
+            width: Math.round((parent.width - tail.width - 16) * 0.4)
             font.family: Theme.fontMono
             font.pixelSize: 12
             placeholderText: pairs.namePlaceholder
@@ -136,7 +136,7 @@ Column {
         TextField {
             id: valueField
             objectName: pairs.prefix + "Value"
-            width: parent.width - nameField.width - addButton.width - 16
+            width: parent.width - nameField.width - tail.width - 16
             font.family: Theme.fontMono
             font.pixelSize: 12
             placeholderText: pairs.valuePlaceholder
@@ -149,13 +149,25 @@ Column {
                     pairs.stopEditing()
             }
         }
-        Button {
-            id: addButton
-            objectName: pairs.prefix + "Add"
-            iconName: pairs.editing.length > 0 ? "check" : "plus"
-            text: pairs.editing.length > 0 ? qsTr("Save") : qsTr("Add")
-            enabled: nameField.text.trim().length > 0
-            onClicked: pairs.add()
+        Row {
+            id: tail
+            spacing: 8
+
+            Button {
+                id: addButton
+                objectName: pairs.prefix + "Add"
+                iconName: pairs.editing.length > 0 ? "check" : "plus"
+                text: pairs.editing.length > 0 ? qsTr("Save") : qsTr("Add")
+                enabled: nameField.text.trim().length > 0
+                onClicked: pairs.add()
+            }
+            // Leaving a change is a button too, not only the Esc key.
+            Button {
+                objectName: pairs.prefix + "Cancel"
+                visible: pairs.editing.length > 0
+                text: qsTr("Cancel")
+                onClicked: pairs.stopEditing()
+            }
         }
     }
     Label {

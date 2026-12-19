@@ -49,15 +49,12 @@ Dialog {
         onTextChanged: if (dialog.options) dialog.options.query = text
     }
 
-    Label {
+    SettingsNote {
         objectName: "optionsLocked"
         visible: dialog.options !== null && dialog.options.locked
         width: parent.width
+        tone: "warning"
         text: qsTr("The game is open, and it writes this file when it closes. Close it to change anything here.")
-        role: "small"
-        color: Theme.warning
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
     }
 
     Item {
@@ -153,6 +150,9 @@ Dialog {
                     Label {
                         width: parent.width
                         text: line.title
+                        // A long name of a setting is read whole, on a second line.
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                     }
                     Label {
                         visible: line.note.length > 0

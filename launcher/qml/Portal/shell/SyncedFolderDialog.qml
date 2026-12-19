@@ -170,7 +170,10 @@ Dialog {
             text: {
                 if (SyncedFolders.undoing)
                     return qsTr("Removing what was copied so far")
-                const done = SettingsText.bytes(Math.max(1, SyncedFolders.doneBytes))
+                // Before the sizes are known there is nothing to say "of".
+                if (SyncedFolders.totalBytes <= 0)
+                    return qsTr("Counting files")
+                const done = SettingsText.bytes(Math.max(0, SyncedFolders.doneBytes))
                 const all = SettingsText.bytes(SyncedFolders.totalBytes)
                 switch (SyncedFolders.step) {
                 case "copying": return qsTr("Copying, %1 of %2").arg(done).arg(all)
