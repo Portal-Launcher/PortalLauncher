@@ -311,13 +311,18 @@ SettingsSection {
 
     SettingsGroup {
         title: qsTr("Modrinth")
-        caption: qsTr("Used for friends and for sharing packs. It is separate from your Minecraft account.")
+        // With a Portal account friends are there; Modrinth is then only where shared packs are kept.
+        readonly property bool forPacksOnly: Together.available && Together.enabled
+        caption: forPacksOnly ? qsTr("Only for sharing packs. Your friends are on your Portal account.")
+                              : qsTr("Used for friends and for sharing packs. It is separate from your Minecraft account.")
 
         SettingRow {
             id: modrinthRow
-            label: Accounts.modrinthSignedIn ? Accounts.modrinthName : qsTr("Not signed in")
+            readonly property bool forPacksOnly: Together.available && Together.enabled
+            label: Accounts.modrinthSignedIn ? Accounts.modrinthName : forPacksOnly ? qsTr("Not connected") : qsTr("Not signed in")
             description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
-                       : Accounts.modrinthSignedIn ? qsTr("Friends see you under this name.")
+                       : Accounts.modrinthSignedIn ? (forPacksOnly ? qsTr("Packs you share are kept under this name.") : qsTr("Friends see you under this name."))
+                       : forPacksOnly ? qsTr("Connect Modrinth to share an instance as a pack and to join packs friends share.")
                        : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
             keywords: "modrinth friends sharing account sign in sign out log out"
 
@@ -331,7 +336,7 @@ SettingsSection {
                 visible: !Accounts.modrinthSigningIn
                 variant: Accounts.modrinthSignedIn ? "ghost" : "secondary"
                 size: Accounts.modrinthSignedIn ? "sm" : "md"
-                text: Accounts.modrinthSignedIn ? qsTr("Sign out") : qsTr("Sign in with Modrinth")
+                text: Accounts.modrinthSignedIn ? qsTr("Sign out") : modrinthRow.forPacksOnly ? qsTr("Connect Modrinth") : qsTr("Sign in with Modrinth")
                 onClicked: Accounts.modrinthSignedIn ? Accounts.modrinthSignOut() : Accounts.modrinthSignIn()
             }
             Button {

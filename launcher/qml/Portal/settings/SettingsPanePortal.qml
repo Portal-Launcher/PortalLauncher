@@ -18,9 +18,14 @@ SettingsSection {
 
     facts: SettingsFacts {
         SettingsFact {
-            label: qsTr("Signed in as")
+            label: pane.on ? qsTr("Signed in as") : qsTr("Portal account")
             display: false
-            value: pane.on ? Together.name : pane.step === "connecting" ? qsTr("Signing in") : qsTr("Nobody")
+            value: pane.on ? Together.name
+                 : pane.step === "connecting" ? qsTr("Signing in")
+                 : pane.step === "noAccount" ? qsTr("Needs a Minecraft account")
+                 : pane.step === "failed" && Together.accountStale ? qsTr("Waiting for your Minecraft sign-in")
+                 : pane.step === "failed" ? qsTr("Not signed in")
+                 : qsTr("Off")
         }
         SettingsFact {
             label: qsTr("Friends see")
@@ -48,7 +53,8 @@ SettingsSection {
             id: typed
             objectName: "deleteAccountName"
             width: parent ? parent.width : 0
-            placeholderText: Together.name
+            // Not the name itself: in grey it would look already filled in.
+            placeholderText: qsTr("Your Minecraft name")
             maximumLength: 16
         }
         actions: [
@@ -124,13 +130,29 @@ SettingsSection {
                 text: !Together.available ? qsTr("This build of Portal has no account service built in.")
                     : pane.step === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
                     : pane.step === "connecting" ? qsTr("Signing in.")
-                    : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again from your account at the bottom left, and Portal follows by itself.")
+                    : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again and Portal follows by itself.")
                     : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
                     : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
                     : ""
-                // Trying Portal again cannot help while the Minecraft sign-in itself has run out.
-                actionText: pane.step !== "failed" || Together.accountStale ? "" : Together.outdated ? qsTr("Check for updates") : qsTr("Try again")
-                onTriggered: Together.outdated ? Settings.checkForUpdates() : Together.retry()
+                // One way out for each state, the same one Home and Friends offer. Trying Portal again cannot
+                // help while the Minecraft sign-in itself has run out: that is signed in again instead.
+                actionText: !Together.available ? ""
+                          : pane.step === "noAccount" ? qsTr("Add an account")
+                          : pane.step !== "failed" ? ""
+                          : Together.accountStale ? qsTr("Sign in again")
+                          : Together.outdated ? qsTr("Check for updates") : qsTr("Try again")
+                onTriggered: {
+                    if (pane.step === "noAccount") {
+                        SettingsUi.openSection("accounts")
+                    } else if (Together.accountStale) {
+                        SettingsUi.openSection("accounts")
+                        Accounts.beginSignIn((Accounts.active && Accounts.active.accountId) || "")
+                    } else if (Together.outdated) {
+                        Settings.checkForUpdates()
+                    } else {
+                        Together.retry()
+                    }
+                }
             }
         }
 
@@ -222,7 +244,7 @@ SettingsSection {
 
             label: qsTr("Your instances on your other PCs")
             answers: qsTr("move my modpack to another computer; same instance on laptop; copy pack to new pc")
-            description: qsTr("Save an instance to your account and fetch it on another PC. Portal notes the game version, the loader, and each mod, resource pack and shader by where it downloads from, so nothing heavy is stored and the other PC downloads the same files. Worlds, configs and files that come from no site stay on the PC they are on.")
+            description: qsTr("Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.")
             keywords: "packs instances other pc computer laptop cloud copy move transfer modpack"
             dim: !pane.on
 
@@ -530,7 +552,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Keep my play statistics")
             answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
-            description: qsTr("Off unless you switch it on. On, Portal keeps each session with your account: when, how long, which pack, version and loader, and whether it crashed. After a session it also takes the numbers Minecraft itself counts in the worlds you played, such as blocks mined, distance walked and mobs defeated. World names, seeds, coordinates and chat are never sent. Only you can see them, on the website.")
+            description: qsTr("Off unless you switch it on. Keeps each session with your account: when, how long, which pack, and Minecraft's own counts such as blocks mined. Never world names, seeds, coordinates or chat. Only you can see it, on the website.")
             keywords: "statistics stats wrapped year review playtime tracking hours sessions analytics opt in"
             switchName: "portalStats"
             dim: !pane.on

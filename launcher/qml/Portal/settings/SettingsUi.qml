@@ -132,6 +132,8 @@ QtObject {
 
     // A row found by a search while Advanced settings is off asks to be shown in its place.
     signal showRow(Item row)
+    // One pane sends the reader to another: "accounts", "privacy", "portal"...
+    signal openSection(string key)
 
     // The settings changed since Portal started that only count from its next start.
     readonly property var restartKeys: (more && more.restartKeys ? more.restartKeys : []).concat(Settings.restartNeeded ? ["uiScale"] : [])

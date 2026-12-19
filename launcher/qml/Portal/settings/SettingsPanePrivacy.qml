@@ -18,7 +18,8 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Friends see")
             display: false
-            value: Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
+            // The same words as the Portal account pane, from the same switches.
+            value: Together.signedIn && Together.prefs.presence === "nobody" ? qsTr("Nothing") : Settings.showPlaying ? qsTr("What you play") : qsTr("Only that you are online")
         }
     }
 
@@ -270,7 +271,7 @@ SettingsSection {
         title: qsTr("What leaves this PC")
 
         SettingRow {
-            label: qsTr("Portal does not collect usage statistics")
+            label: qsTr("Portal collects no usage statistics")
             description: Together.available && Together.enabled
                 ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. How you use Portal is not recorded.")
                 : qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")

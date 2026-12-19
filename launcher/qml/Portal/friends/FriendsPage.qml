@@ -315,7 +315,11 @@ Item {
             iconName: "door-open"
             onTriggered: Together.inviteToWorld(rowMenu.friend.userId, rowMenu.friend.name)
         }
-        MenuSeparator {}
+        MenuSeparator {
+            // Only where the Modrinth items follow: under Portal the next line is the one before Block.
+            visible: !page.portal
+            height: visible ? implicitHeight : 0
+        }
         MenuItem {
             visible: !page.portal
             height: visible ? implicitHeight : 0
@@ -362,7 +366,7 @@ Item {
             }
         }
         MenuItem {
-            text: qsTr("Remove friend")
+            text: qsTr("Remove friend...")
             iconName: "user-minus"
             destructive: true
             onTriggered: {
@@ -1346,6 +1350,10 @@ Item {
                 minecraftDialog.playerUuid = ""
                 minecraftName.text = friend.minecraftName || ""
                 minecraftDialog.open()
+            }
+            onBlockRequested: friend => {
+                blockDialog.friend = friend
+                blockDialog.open()
             }
         }
     }

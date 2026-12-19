@@ -565,6 +565,11 @@ FocusScope {
             // From a list of instances that set their own value: land on that row of the instance's Settings tab.
             page.navigate("instance", SettingsUi.landKey.length > 0 ? { id: instanceId, tab: "settings" } : { id: instanceId })
         }
+        function onOpenSection(key) {
+            const index = page.indexOfKey(key)
+            if (index >= 0)
+                page.jumpTo(index, true)
+        }
     }
 
     // Left: search and sections. The page title belongs to SettingsPage.

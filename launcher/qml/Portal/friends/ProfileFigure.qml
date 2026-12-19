@@ -179,8 +179,9 @@ Item {
                     return figure.wearing.fallback && !figure.preview ? qsTr("Wears the default skin") : ""
                 if (s === "asking" || s === "queued")
                     return qsTr("Getting their skin from Minecraft")
+                // The notice beside the figure says it, with a way to try again; here the icon is enough.
                 if (s === "offline")
-                    return qsTr("Minecraft can't be reached")
+                    return ""
                 if (s === "limited")
                     return qsTr("Minecraft asked Portal to wait")
                 if (s === "missing")

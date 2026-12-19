@@ -20,6 +20,7 @@ FocusScope {
     signal inviteRequested(var friend, Item anchor)
     signal removeRequested(var friend)
     signal linkRequested(var friend)
+    signal blockRequested(var friend)
 
     readonly property int gutter: 28
     // The friend as the list has them now; null once they are off it. Read through `all` so it follows changes.
@@ -35,6 +36,8 @@ FocusScope {
     readonly property bool gone: who.gone === true
     // Whose friend this is: Portal's own list, or the Modrinth one of a launcher without a Portal account.
     readonly property bool onPortal: Friends.source === "portal"
+    // You have a world open and they are around to come: the likelier wish than a pack.
+    readonly property bool canInviteToWorld: onPortal && Together.hosting && onList && !gone && (who.presence || "offline") !== "offline"
     readonly property string uuid: who.minecraftUuid || ""
     readonly property bool linked: uuid.length > 0
     readonly property string modrinthName: gone ? qsTr("Deleted account") : (who.name || "")
@@ -342,9 +345,18 @@ FocusScope {
                     onClicked: Friends.join(profile.userId)
                 }
                 Button {
+                    objectName: "profileInviteToWorld"
+                    visible: profile.canInviteToWorld
+                    variant: profile.joinable ? "secondary" : "primary"
+                    iconName: "door-open"
+                    text: qsTr("Invite to your world")
+                    onClicked: Together.inviteToWorld(profile.userId, profile.who.name)
+                }
+                Button {
                     id: inviteButton
                     objectName: "profileInvite"
-                    visible: profile.onList && !profile.gone
+                    // While you host, the world is the invite on show; the pack one waits under More.
+                    visible: profile.onList && !profile.gone && !profile.canInviteToWorld
                     variant: profile.joinable ? "secondary" : "primary"
                     iconName: "send"
                     text: qsTr("Invite to a pack")
@@ -381,7 +393,8 @@ FocusScope {
                     tone: "warning"
                     iconName: "user-x"
                     title: qsTr("%1 is not on your friends list any more").arg(profile.modrinthName)
-                    detail: qsTr("Removed here or on Modrinth. What Portal saw of their Minecraft player stays on this PC.")
+                    detail: profile.onPortal ? qsTr("Removed from your friends. What Portal saw of their Minecraft player stays on this PC.")
+                                             : qsTr("Removed here or on Modrinth. What Portal saw of their Minecraft player stays on this PC.")
                     actionText: qsTr("Back to friends")
                     onActed: profile.closeRequested()
                 }
@@ -472,7 +485,8 @@ FocusScope {
                 Fact {
                     label: qsTr("Friends since")
                     value: profile.who.friendSince > 0 ? Social.day(profile.who.friendSince) : qsTr("Not said")
-                    detail: profile.who.friendSince > 0 ? qsTr("When the request was sent, as Modrinth keeps it") : qsTr("Modrinth did not say when")
+                    detail: profile.onPortal ? (profile.who.friendSince > 0 ? qsTr("When you became friends on Portal") : qsTr("Portal did not say when"))
+                          : profile.who.friendSince > 0 ? qsTr("When the request was sent, as Modrinth keeps it") : qsTr("Modrinth did not say when")
                 }
                 Fact {
                     visible: profile.linked
@@ -619,7 +633,9 @@ FocusScope {
             Label {
                 width: parent.width
                 topPadding: 14
-                text: profile.linked
+                text: profile.onPortal
+                      ? qsTr("Where this comes from: their name, skin and cape from Mojang's own profile service, games together from your game's player list, what they play from Portal. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.")
+                      : profile.linked
                       ? qsTr("Where this comes from: their name, skin and cape from Mojang's own profile service, games together from your game's player list, the rest from Modrinth. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.")
                       : qsTr("Where this comes from: Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang's own profile service, and Portal keeps what it sees on this PC only.")
                 role: "small"
@@ -669,8 +685,9 @@ FocusScope {
             onTriggered: player.checkNow()
         }
         MenuItem {
-            visible: !profile.gone
+            visible: !profile.gone && !profile.onPortal
             height: visible ? implicitHeight : 0
+            enabled: visible
             text: qsTr("Copy Modrinth name")
             iconName: "copy"
             onTriggered: {
@@ -678,30 +695,57 @@ FocusScope {
                 App.toast("success", qsTr("Copied %1").arg(profile.modrinthName), "")
             }
         }
-        MenuSeparator {}
-        MenuItem {
-            visible: !profile.gone
+        MenuSeparator {
+            // A line only where something follows it: a friend on Portal has none of the Modrinth items.
+            visible: !profile.onPortal || profile.canInviteToWorld
             height: visible ? implicitHeight : 0
+        }
+        MenuItem {
+            objectName: "profileInviteToPack"
+            visible: profile.canInviteToWorld
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Invite to a pack...")
+            iconName: "send"
+            onTriggered: profile.inviteRequested(profile.who, moreButton)
+        }
+        MenuItem {
+            visible: !profile.gone && !profile.onPortal
+            height: visible ? implicitHeight : 0
+            enabled: visible
             text: qsTr("Open their Modrinth profile")
             iconName: "external-link"
             onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(profile.who.name))
         }
         MenuItem {
-            enabled: profile.onList
+            // A friend on Portal is their Minecraft account: there is nothing to link.
+            visible: !profile.onPortal
+            height: visible ? implicitHeight : 0
+            enabled: visible && profile.onList
             text: profile.linked ? qsTr("Link a different Minecraft account...") : qsTr("Link a Minecraft account")
             iconName: "link"
             onTriggered: profile.linked ? profile.linkRequested(profile.who) : figure.focusLink()
         }
         MenuItem {
             objectName: "profileUnlink"
-            visible: profile.linked
+            visible: profile.linked && !profile.onPortal
             height: visible ? implicitHeight : 0
-            enabled: profile.onList
+            enabled: visible && profile.onList
             text: qsTr("Unlink Minecraft account")
             iconName: "unlink"
             onTriggered: Friends.unlinkMinecraft(profile.userId)
         }
         MenuSeparator {}
+        MenuItem {
+            objectName: "profileBlock"
+            visible: profile.onPortal && profile.onList
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Block...")
+            iconName: "ban"
+            destructive: true
+            onTriggered: profile.blockRequested(profile.who)
+        }
         MenuItem {
             objectName: "profileRemove"
             enabled: profile.onList

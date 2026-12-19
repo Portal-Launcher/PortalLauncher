@@ -124,7 +124,8 @@ Item {
                 id: field
                 objectName: "addFriendField"
                 width: parent.width - send.width - 8
-                iconName: "at-sign"
+                // An @ belongs to a Modrinth handle; a Minecraft name is a person.
+                iconName: Friends.source === "portal" ? "user-round" : "at-sign"
                 placeholderText: Friends.source === "portal" ? qsTr("Minecraft name") : qsTr("Modrinth username")
                 invalid: form.problem.length > 0 || (form.tone === "bad" && form.message.length > 0)
                 maximumLength: 48

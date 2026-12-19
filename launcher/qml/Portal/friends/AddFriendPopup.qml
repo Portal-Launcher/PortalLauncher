@@ -65,7 +65,8 @@ T.Popup {
             }
             Label {
                 width: parent.width
-                text: qsTr("They get a friend request on Modrinth. It works whether they use Portal or the Modrinth App.")
+                text: Friends.source === "portal" ? qsTr("They get a request in Portal. If they do not use Portal yet, it waits for them under their Minecraft name.")
+                                                  : qsTr("They get a friend request on Modrinth. It works whether they use Portal or the Modrinth App.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
