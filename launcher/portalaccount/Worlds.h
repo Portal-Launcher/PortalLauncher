@@ -134,6 +134,8 @@ class Worlds : public QObject {
     QStringList m_welcome;
     // Friends on whose way in somebody else was turned away, which is said once for each.
     QStringList m_warned;
+    // The running games whose person was told that nobody hears of their world.
+    QStringList m_toldSharing;
 
     Visit m_visit;
     QPointer<PeerLink> m_link;

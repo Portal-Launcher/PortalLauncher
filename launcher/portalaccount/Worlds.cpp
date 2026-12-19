@@ -118,6 +118,8 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
             dropGuest(one.pass, false);
         show();
     });
+    // "Show friends what I play" moved, and with it whether the service takes this world at all.
+    connect(service, &Service::sharingSaid, this, [this] { show(); });
     connect(service, &Service::peopleChanged, this, [this](bool list) {
         if (list)
             friendsChanged();
@@ -192,6 +194,7 @@ void Worlds::attach(const QString& instanceId, AgentWorld* world)
 void Worlds::gameStopped(const QString& instanceId)
 {
     m_worlds.remove(instanceId);
+    m_toldSharing.removeAll(instanceId);
     worldChanged(instanceId);
     if (m_visit.instanceId == instanceId && (m_visit.step == Visit::Step::There || m_visit.step == Visit::Step::Starting))
         visitEnded();
@@ -229,12 +232,25 @@ void Worlds::show()
         m_knocks.clear();
     }
     if (should) {
-        service->ask(this, message("world.open", { { QStringLiteral("audience"), who } }), [this](const Reply& reply) {
+        const QString game = m_here;
+        service->ask(this, message("world.open", { { QStringLiteral("audience"), who } }), [this, game](const Reply& reply) {
             if (reply.ok)
                 return;
-            qCDebug(worldsLog) << "open:" << reply.error;
             m_shown = false;
             emit hostingChanged();
+            // The service takes a world only from somebody it shows as playing, and with "Show friends what I
+            // play" off the launcher says it is not. The person hears why nobody can come, once for a game.
+            const bool sharing = APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool();
+            if (reply.error != QLatin1String("not_playing") || sharing) {
+                qCDebug(worldsLog) << "open:" << reply.error;
+                return;
+            }
+            if (m_toldSharing.contains(game))
+                return;
+            m_toldSharing.append(game);
+            emit trouble(tr("Friends cannot join this world"),
+                         tr("\"Show friends what I play\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Privacy, "
+                            "and friends can come in."));
         });
     } else if (m_shown) {
         service->ask(this, message("world.close"));
