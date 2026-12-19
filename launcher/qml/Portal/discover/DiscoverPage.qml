@@ -63,6 +63,12 @@ FocusScope {
     // (a shelf of the front page, held in nearList) or "" when it came from somewhere else.
     property string nearMode: ""
     property var nearList: []
+    // The shelf's name when the project came from one on the front page.
+    property string nearTitle: ""
+    // How many there are in all, for "3 of 318": the search knows more than it has loaded.
+    readonly property int nearTotal: nearMode === "results" ? Math.max(Discover.total, nearCount) : nearCount
+    // Which way the last step went (1 down the list, -1 up), for the sheet's own small move.
+    property int stepDir: 0
     readonly property int nearCount: nearMode === "results" ? Discover.results.count : nearList.length
     readonly property int nearIndex: projectId !== "" && nearCount > 0 ? findNear(projectId) : -1
     // A strip of the results stays beside the sheet when the window has the room. Decided while
@@ -72,7 +78,8 @@ FocusScope {
 
     function syncStrip() {
         if (projectId !== "")
-            stripOn = width >= 1240 && nearMode !== "" && nearCount > 1
+            // Only beside a project that is in the list: one opened by a link stands alone.
+            stripOn = width >= 1240 && nearMode !== "" && nearCount > 1 && findNear(projectId) >= 0
     }
     onWidthChanged: syncStrip()
     onNearCountChanged: syncStrip()
@@ -84,39 +91,61 @@ FocusScope {
         return nearMode === "results" ? Discover.results.get(index).modelData : nearList[index]
     }
 
+    // Where each result stands in the list, worked out once per list rather than on every look.
+    readonly property var nearMemo: ({ key: "", ids: ({}) })
     function findNear(id) {
-        for (let i = 0; i < nearCount; i++) {
-            const hit = nearAt(i)
-            if (hit && hit.id === id)
-                return i
+        // The first and last say whether it is still the same list when the count has not moved.
+        const ends = nearCount > 0 ? (nearAt(0) || {}).id + "|" + (nearAt(nearCount - 1) || {}).id : ""
+        const key = nearMode + "|" + nearCount + "|" + nearTitle + "|" + ends
+        if (nearMemo.key !== key) {
+            const ids = {}
+            for (let i = 0; i < nearCount; i++) {
+                const hit = nearAt(i)
+                if (hit && ids[hit.id] === undefined)
+                    ids[hit.id] = i
+            }
+            nearMemo.ids = ids
+            nearMemo.key = key
         }
-        return -1
+        const at = nearMemo.ids[id]
+        return at === undefined ? -1 : at
     }
 
     // Notes where a project is being opened from. Only from the browse view: a project opened
-    // from another project's page keeps the list the first one came from.
+    // from another project's page keeps the list the first one came from. What does not change
+    // is not set again, so the strip keeps the rows it has.
     function setNear(id) {
         if (projectId !== "")
             return
-        nearList = []
-        nearMode = ""
-        if (favorites)
-            return
-        if (!showFront) {
-            nearMode = "results"
-            if (findNear(id) < 0)
-                nearMode = ""
-            return
-        }
-        const front = Discover.front
-        const shelves = [front.featured || []].concat((front.sections || []).map(s => s.items || []))
-        for (const shelf of shelves) {
-            if (shelf.some(h => h.id === id)) {
-                nearList = shelf
-                nearMode = "list"
-                return
+        let mode = ""
+        let list = []
+        let title = ""
+        if (!favorites && !showFront) {
+            for (let i = 0; i < Discover.results.count; i++) {
+                if (Discover.results.get(i).modelData.id === id) {
+                    mode = "results"
+                    break
+                }
+            }
+        } else if (!favorites) {
+            const front = Discover.front
+            const shelves = [{ title: qsTr("Featured"), items: front.featured || [] }]
+                .concat((front.sections || []).map(s => ({ title: s.title, items: s.items || [] })))
+            for (const shelf of shelves) {
+                if (shelf.items.some(h => h.id === id)) {
+                    mode = "list"
+                    list = shelf.items
+                    title = shelf.title
+                    break
+                }
             }
         }
+        if (nearTitle !== title)
+            nearTitle = title
+        if (mode === "list" && nearList !== list)
+            nearList = list
+        if (nearMode !== mode)
+            nearMode = mode
     }
 
     // What a project is opened with, without what was only meant for the one before it.
@@ -134,6 +163,7 @@ FocusScope {
             return
         Discover.mark("click")
         const at = findNear(hit.id)
+        stepDir = at >= 0 && nearIndex >= 0 ? (at > nearIndex ? 1 : -1) : 0
         replaceRequested("discover", projectArgs(hit.id))
         // The list underneath follows, so closing the sheet lands on the result last looked at.
         if (nearMode === "results" && at >= 0) {
@@ -180,7 +210,8 @@ FocusScope {
         sheetWanted = true
         syncStrip()
         if (projectView)
-            projectView.open(projectId)
+            projectView.open(projectId, stepDir)
+        stepDir = 0
         Qt.callLater(focusSheet)
     }
 
@@ -436,7 +467,7 @@ FocusScope {
         return {
             parts: Discover.projectParts, marks: Discover.projectMarks(), near: { mode: nearMode, count: nearCount, index: nearIndex, strip: stripOn },
             // For a script that waits on the page instead of guessing how long it takes.
-            hasResults: Discover.results.count > 0, sheetUp: sheet.reveal === 1 && projectView !== null, sheetDown: sheet.reveal === 0,
+            hasResults: Discover.results.count > 0, sheetUp: sheet.shown === 1 && sheet.lift === 1 && projectView !== null, sheetDown: sheet.shown === 0,
             descriptionIn: Discover.projectParts.id === projectId && Discover.projectParts.description === "ready",
             versionsIn: Discover.projectParts.id === projectId && Discover.projectParts.versions === "ready",
             projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
@@ -583,6 +614,12 @@ FocusScope {
         const fromBrowse = projectId === ""
         setNear(id)
         Discover.mark("click")
+        // Closing the sheet gives the keyboard back to the result it was opened from.
+        if (nearMode === "results" && resultList) {
+            const at = findNear(id)
+            if (at >= 0)
+                resultList.currentIndex = at
+        }
         page.navigate("discover", projectArgs(id))
         if (fromBrowse && origin)
             fly(asHit(hit), origin)
@@ -590,20 +627,32 @@ FocusScope {
 
     function fly(hit, origin) {
         const view = projectView
-        if (Theme.reduceMotion || !view || !hit || !origin.flightIcon || !origin.flightTitle || view.projectId !== hit.id)
+        if (Theme.reduceMotion || !view || !hit || !origin || !origin.flightTitle || view.projectId !== hit.id)
             return
         const target = view.flightTarget()
         const shift = stripOn ? stripWidth : 0
-        const a = origin.flightIcon.mapToItem(page, 0, 0)
-        const b = origin.flightTitle.mapToItem(page, 0, 0)
-        flight.iconFrom = Qt.rect(a.x, a.y, origin.flightIcon.width, origin.flightIcon.height)
-        flight.titleFrom = Qt.rect(b.x, b.y, origin.flightTitle.width, origin.flightTitle.height)
+        const title = origin.flightTitle
+        const icon = origin.flightIcon && origin.flightIcon.visible ? origin.flightIcon : null
+        const b = title.mapToItem(page, 0, 0)
+        flight.titleFrom = Qt.rect(b.x, b.y, title.width, title.height)
+        flight.fromFont = title.font
+        flight.fromInk = title.color
+        flight.hasIcon = icon !== null
+        if (icon) {
+            const a = icon.mapToItem(page, 0, 0)
+            flight.iconFrom = Qt.rect(a.x, a.y, icon.width, icon.height)
+        }
         flight.iconTo = Qt.rect(target.icon.x + shift, target.icon.y, target.icon.width, target.icon.height)
         flight.titleTo = Qt.rect(target.title.x + shift, target.title.y, target.title.width, target.title.height)
         flight.titleSize = target.titleSize
-        flight.titleFromSize = origin.flightTitle.font.pixelSize
         flight.ink = target.ink
         flight.hit = hit
+        flight.leftTitle = title
+        flight.leftIcon = icon
+        title.opacity = 0
+        if (icon)
+            icon.opacity = 0
+        view.flyingIcon = icon !== null
         view.flying = true
         flight.visible = true
         glide.restart()
@@ -938,7 +987,7 @@ FocusScope {
         id: browse
         anchors.fill: parent
         // Kept as it is under the sheet; not drawn once the sheet has covered it.
-        visible: page.projectId === "" || sheet.reveal < 1
+        visible: page.projectId === "" || sheet.shown < 1 || sheet.lift < 1
 
         // What stands in until the header and the front page have been built.
         Label {
@@ -1089,6 +1138,14 @@ FocusScope {
         }
     }
 
+    // The results under the sheet, dimmed while it comes and goes.
+    Rectangle {
+        anchors.fill: parent
+        visible: sheet.shown > 0 && browse.visible
+        color: Theme.alpha(Theme.window, 0.6 * sheet.shown)
+        z: 1
+    }
+
     // The results beside the sheet, on a wide window.
     Loader {
         id: stripLoader
@@ -1096,8 +1153,9 @@ FocusScope {
         height: page.bodyHeight
         active: page.sheetWanted
         asynchronous: true
-        visible: page.stripOn && sheet.reveal > 0
-        opacity: sheet.reveal
+        visible: page.stripOn && sheet.shown > 0
+        opacity: sheet.shown
+        enabled: page.projectId !== ""
         z: 2
     }
 
@@ -1105,16 +1163,22 @@ FocusScope {
     Item {
         id: sheet
 
-        // 0 down, 1 up.
-        property real reveal: page.projectId !== "" ? 1 : 0
+        readonly property bool up: page.projectId !== ""
+        // Where it is (0 down, 1 up) and how much of it is seen; they move apart so it is solid
+        // well before it has finished rising.
+        property real lift: up ? 1 : 0
+        property real shown: up ? 1 : 0
+        readonly property real reveal: shown
 
         x: page.stripOn ? page.stripWidth : 0
-        y: Math.round((1 - reveal) * 44)
+        y: Math.round((1 - lift) * (up ? 32 : 12))
         width: page.width - x
         height: page.bodyHeight
-        visible: reveal > 0 || page.sheetWarming
-        enabled: page.projectId !== "" || reveal > 0
-        opacity: reveal
+        visible: shown > 0 || page.sheetWarming
+        // Only while a project is open: one that is going lets the results have the pointer at once.
+        enabled: up
+        // While it warms up it is there at a hundredth, so the browser inside really draws.
+        opacity: shown > 0 ? (up ? Theme.enterFrom + (1 - Theme.enterFrom) * shown : shown) : (page.sheetWarming ? 0.01 : 0)
         z: 2
 
         Timer {
@@ -1123,11 +1187,22 @@ FocusScope {
             onTriggered: page.sheetWarming = false
         }
 
-        Behavior on reveal {
-            NumberAnimation { duration: Theme.page; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        Behavior on lift {
+            NumberAnimation {
+                duration: sheet.up ? Theme.page : Theme.fast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: sheet.up ? Theme.emphasized : Theme.exit
+            }
+        }
+        Behavior on shown {
+            NumberAnimation {
+                duration: Theme.fast
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: sheet.up ? Theme.standard : Theme.exit
+            }
         }
         // Down and out of sight: what the page still waited for is called off.
-        onRevealChanged: if (reveal === 0 && page.projectId === "") Discover.closeProject()
+        onShownChanged: if (shown === 0 && page.projectId === "") Discover.closeProject()
 
         Rectangle {
             width: parent.width
@@ -1143,10 +1218,18 @@ FocusScope {
             onWheel: wheel => wheel.accepted = true
         }
 
-        // Until the sheet has been built, the first time.
-        Column {
+        // Until the sheet has been built, the first time: the same shape as its own header.
+        Skeleton {
             visible: projectLoader.status !== Loader.Ready
             x: page.gutter
+            y: 60
+            width: 72
+            height: 72
+            radius: 18
+        }
+        Column {
+            visible: projectLoader.status !== Loader.Ready
+            x: page.gutter + 92
             y: 64
             spacing: 12
 
@@ -1165,7 +1248,7 @@ FocusScope {
                 warmed.restart()
                 if (page.projectId === "")
                     return
-                item.open(page.projectId)
+                item.open(page.projectId, 0)
                 item.forceActiveFocus()
             }
         }
@@ -1178,20 +1261,35 @@ FocusScope {
 
         property var hit: null
         property real t: 0
+        property bool hasIcon: false
         property rect iconFrom
         property rect iconTo
         property rect titleFrom
         property rect titleTo
         property real titleSize: 30
-        property real titleFromSize: 15
+        property font fromFont
+        property color fromInk: Theme.text
         property color ink: Theme.text
+        // The result's own icon and name, out of sight while their copies fly.
+        property Item leftTitle: null
+        property Item leftIcon: null
 
         function mix(from, to) {
             return from + (to - from) * t
         }
+        // 0 before `a`, 1 after `b`, in between on a line.
+        function span(a, b) {
+            return Math.max(0, Math.min(1, (t - a) / (b - a)))
+        }
 
         function land() {
             visible = false
+            if (leftTitle)
+                leftTitle.opacity = 1
+            if (leftIcon)
+                leftIcon.opacity = 1
+            leftTitle = null
+            leftIcon = null
             if (page.projectView)
                 page.projectView.flying = false
         }
@@ -1201,6 +1299,7 @@ FocusScope {
         z: 3
 
         DiscoverIcon {
+            visible: flight.hasIcon
             x: flight.mix(flight.iconFrom.x, flight.iconTo.x)
             y: flight.mix(flight.iconFrom.y, flight.iconTo.y)
             size: Math.max(1, flight.iconTo.width)
@@ -1209,16 +1308,30 @@ FocusScope {
             source: flight.hit ? flight.hit.icon : ""
             name: flight.hit ? flight.hit.title : ""
         }
+        // The name leaves in the card's own face and arrives in the header's.
+        Text {
+            x: flight.mix(flight.titleFrom.x, flight.titleTo.x)
+            y: flight.mix(flight.titleFrom.y, flight.titleTo.y)
+            width: flight.titleFrom.width
+            transformOrigin: Item.TopLeft
+            scale: flight.mix(1, flight.titleSize / Math.max(1, flight.fromFont.pixelSize))
+            opacity: 1 - flight.span(0.1, 0.55)
+            text: flight.hit ? flight.hit.title : ""
+            font: flight.fromFont
+            color: flight.fromInk
+            elide: Text.ElideRight
+        }
         Label {
             x: flight.mix(flight.titleFrom.x, flight.titleTo.x)
             y: flight.mix(flight.titleFrom.y, flight.titleTo.y)
             width: flight.titleTo.width
             transformOrigin: Item.TopLeft
-            scale: flight.mix(flight.titleFromSize / flight.titleSize, 1)
+            scale: flight.mix(Math.max(1, flight.fromFont.pixelSize) / flight.titleSize, 1)
+            opacity: flight.span(0.3, 0.75)
             text: flight.hit ? flight.hit.title : ""
             role: "display"
             font.pixelSize: flight.titleSize
-            color: Qt.rgba(flight.mix(Theme.text.r, flight.ink.r), flight.mix(Theme.text.g, flight.ink.g), flight.mix(Theme.text.b, flight.ink.b), 1)
+            color: flight.ink
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             lineHeight: 1.0

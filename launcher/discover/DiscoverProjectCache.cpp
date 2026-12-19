@@ -54,8 +54,14 @@ bool ProjectCache::store(const QString& key, const QString& part, const QByteArr
     const QString path = fileFor(key, part);
     {
         QFile kept(path);
-        if (kept.open(QIODevice::ReadOnly) && unpack(kept.readAll()) == body)
+        if (kept.open(QIODevice::ReadOnly) && unpack(kept.readAll()) == body) {
+            kept.close();
+            // The same answer again: the copy is as fresh as now, and it is one somebody keeps
+            // opening, so it is the last to go when the folder is trimmed.
+            if (kept.open(QIODevice::ReadWrite | QIODevice::ExistingOnly))
+                static_cast<void>(kept.setFileTime(QDateTime::currentDateTimeUtc(), QFileDevice::FileModificationTime));
             return false;
+        }
     }
     QDir().mkpath(m_folder);
     QSaveFile file(path);

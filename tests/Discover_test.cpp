@@ -733,6 +733,37 @@ class DiscoverTest : public QObject {
         QVERIFY(!cache.read("project9", "project").isEmpty());
     }
 
+    void aCopySeenAgainIsKeptLongest()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const qint64 cap = 6 * 1024;
+        const ProjectCache cache(dir.filePath("projects"), cap);
+        QRandomGenerator random(7);
+        const QDateTime start = QDateTime::currentDateTimeUtc().addSecs(-3600);
+        QByteArray first;
+        for (int i = 0; i < 2; i++) {
+            QByteArray body(4096, Qt::Uninitialized);
+            for (char& byte : body)
+                byte = static_cast<char>(random.bounded(256));
+            if (i == 0)
+                first = body;
+            const QString key = QString("project%1").arg(i);
+            QVERIFY(cache.store(key, "project", body));
+            QFile file(cache.fileFor(key, "project"));
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(start.addSecs(i * 60), QFileDevice::FileModificationTime));
+        }
+        // The older one answers the same again: nothing is written, but it is the one kept.
+        QVERIFY(!cache.store("project0", "project", first));
+        qint64 savedAt = 0;
+        QCOMPARE(cache.read("project0", "project", &savedAt), first);
+        QVERIFY(savedAt > start.addSecs(600).toMSecsSinceEpoch());
+        cache.trim();
+        QVERIFY(!cache.read("project0", "project").isEmpty());
+        QVERIFY(cache.read("project1", "project").isEmpty());
+    }
+
     // ---- the versions a page asks for ----
 
     void aPageForAnInstanceAsksOnlyForItsBuilds()

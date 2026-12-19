@@ -15,6 +15,24 @@ FocusScope {
 
     required property Item host
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: hit ? qsTr("%1, project page").arg(hit.title) : qsTr("Project page")
+    Accessible.description: (host.nearIndex >= 0 ? qsTr("Result %1 of %2. Alt with Up or Down goes to the one before or after. ").arg(host.nearIndex + 1).arg(host.nearTotal) : "")
+        + (mine && parts.saved === true ? qsTr("The sites could not be reached; this is the copy kept from an earlier visit. ") : "") + qsTr("Esc closes.")
+
+    // A step to the result before or after moves the page a little that way, so the change
+    // has a direction; the header's new height arrives inside the same movement.
+    property real stepShift: 0
+    property real stepFade: 1
+    transform: Translate { y: view.stepShift }
+    opacity: stepFade
+
+    ParallelAnimation {
+        id: stepIn
+        NumberAnimation { target: view; property: "stepShift"; to: 0; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        NumberAnimation { target: view; property: "stepFade"; to: 1; duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.standard }
+    }
+
     property string tab: "description"
 
     // The project on the sheet. It stays while the sheet goes down, so nothing empties on the way.
@@ -33,7 +51,7 @@ FocusScope {
     readonly property bool failed: mine && Discover.projectState === "error"
     // Nothing to show a header for: the page could not be loaded at all.
     readonly property bool bare: failed && hit === null
-    readonly property bool missing: Discover.projectError === "missing"
+    readonly property bool missing: failed && Discover.projectError === "missing"
     readonly property int gutter: host.gutter
     // Too narrow for a column of its own: the install button joins the header, the facts get a tab.
     readonly property bool narrow: width < 900
@@ -53,6 +71,8 @@ FocusScope {
 
     // The header's own icon and name stand aside while the ones from the result fly in.
     property bool flying: false
+    // Whether an icon is among them; a card with a picture hands over only its name.
+    property bool flyingIcon: true
 
     // A tab the page does not offer (a CurseForge pack has no contents) shows the description.
     readonly property string shownTab: tabList.some(t => t.key === tab) ? tab : "description"
@@ -72,12 +92,17 @@ FocusScope {
     }
 
     // Puts a project on the sheet. Asked for again, the same one is only loaded again.
-    function open(id) {
+    function open(id, dir) {
         if (id === "")
             return
         if (id !== projectId) {
             lightbox.close()
             projectId = id
+            if (dir && !Theme.reduceMotion) {
+                stepShift = dir * Theme.rise * 2
+                stepFade = Theme.enterFrom + (1 - Theme.enterFrom) / 2
+                stepIn.restart()
+            }
         }
         tab = host.args.projectTab === "versions" ? "versions" : "description"
         load()
@@ -112,8 +137,9 @@ FocusScope {
         if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && view.hit) {
             projectStar.toggle()
             event.accepted = true
-        } else if (plain && (event.key === Qt.Key_Down || event.key === Qt.Key_Up)) {
-            // The neighbouring result, without going back to the list.
+        } else if (plain && (event.key === Qt.Key_Down || event.key === Qt.Key_Up) && view.Window.activeFocusItem === view) {
+            // The neighbouring result, without going back to the list. Only while nothing on the
+            // page has the keyboard: once a tab, a list or a button has it, the arrows are theirs.
             event.accepted = host.step(event.key === Qt.Key_Down ? 1 : -1)
         }
     }
@@ -170,7 +196,7 @@ FocusScope {
             iconName: "chevron-up"
             iconSize: 16
             enabled: view.host.nearIndex > 0
-            tip: qsTr("Previous result (Up)")
+            tip: qsTr("Previous result")
             onClicked: view.host.step(-1)
         }
         IconButton {
@@ -180,14 +206,14 @@ FocusScope {
             extent: 30
             iconName: "chevron-down"
             iconSize: 16
-            enabled: view.host.nearIndex < view.host.nearCount - 1
-            tip: qsTr("Next result (Down)")
+            enabled: view.host.nearIndex < view.host.nearCount - 1 || (view.host.nearMode === "results" && Discover.hasMore)
+            tip: qsTr("Next result")
             onClicked: view.host.step(1)
         }
         Label {
             visible: view.host.nearIndex >= 0
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("%1 of %2").arg(view.host.nearIndex + 1).arg(view.host.nearCount)
+            text: qsTr("%1 of %2").arg(view.host.nearIndex + 1).arg(Util.shortCount(view.host.nearTotal))
             role: "meta"
             color: Theme.textDim
         }
@@ -199,6 +225,9 @@ FocusScope {
             leftPadding: 8
             spacing: 6
 
+            Accessible.role: Accessible.StaticText
+            Accessible.name: qsTr("Saved copy: the sites could not be reached")
+
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: "wifi-off"
@@ -208,8 +237,8 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Saved copy")
-                role: "small"
-                color: Theme.textMuted
+                role: "meta"
+                color: Theme.warning
             }
         }
     }
@@ -223,7 +252,7 @@ FocusScope {
         anchors.rightMargin: view.gutter
         y: 11
         height: 36
-        width: Math.min(pillRow.implicitWidth + 16, view.width - crumbs.x - crumbs.width - view.gutter - 20)
+        width: Math.max(0, Math.min(pillRow.implicitWidth + 16, view.width - crumbs.x - crumbs.width - view.gutter - 20))
         radius: Theme.radiusLg
         color: Theme.raised
         border.width: 1
@@ -261,11 +290,21 @@ FocusScope {
                 color: Theme.textMuted
             }
             Label {
+                id: contextName
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, Math.max(60, view.width * 0.3))
                 text: view.host.context ? view.host.context.name : ""
                 role: "strong"
                 font.weight: Font.DemiBold
+
+                HoverHandler {
+                    id: contextHover
+                    enabled: contextName.truncated
+                }
+                Tip {
+                    text: contextName.text
+                    shown: contextHover.hovered
+                }
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -312,6 +351,22 @@ FocusScope {
         Skeleton { width: 180; height: 14 }
         Skeleton { width: 220; height: 14 }
     }
+    // And the install column beside it, in the shape it will have.
+    Column {
+        visible: view.hit === null && !view.failed && !view.narrow
+        x: view.width - view.gutter - view.sideWidth
+        y: 166
+        width: view.sideWidth
+        spacing: 12
+
+        Skeleton { width: parent.width; height: 40; radius: Theme.radius }
+        Skeleton { width: parent.width; height: 34; radius: Theme.radius }
+        Item { width: 1; height: 8 }
+        Repeater {
+            model: view.hit === null && !view.failed && !view.narrow ? 4 : 0
+            Skeleton { width: parent.width * (0.5 + 0.1 * (index % 3)); height: 12 }
+        }
+    }
 
     // The project's own picture, carried the way the instance banner carries a cover.
     Item {
@@ -335,11 +390,27 @@ FocusScope {
             decodeSize: Qt.size(1600, 900)
             scrim: 0.94
             // At full strength by the line the name stands on.
-            scrimFrom: 0.12
-            scrimTo: 0.82
+            scrimFrom: 0.08
+            scrimTo: 0.7
             // Into the obsidian the banner stands on, not into flat black.
             scrimTone: Theme.obsidian
             fade: true
+        }
+        // Under the name and the line beneath it, the picture steps back further, from the
+        // side the words start on, so they read on the busiest art.
+        Rectangle {
+            visible: view.art
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: Math.min(parent.height, identity.height + 90)
+            radius: Theme.radiusLg
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.82) }
+                GradientStop { position: 0.6; color: Theme.alpha(Theme.obsidian, 0.62) }
+                GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.3) }
+            }
         }
         Rectangle {
             anchors.fill: parent
@@ -359,7 +430,7 @@ FocusScope {
     DiscoverIcon {
         id: icon
         visible: view.hit !== null
-        opacity: view.flying ? 0 : 1
+        opacity: view.flying && view.flyingIcon ? 0 : 1
         x: view.art ? banner.x + 20 : view.gutter
         y: view.art ? view.identityBottom - size - 2 : 60
         size: view.art ? 64 : 72
@@ -369,7 +440,7 @@ FocusScope {
 
     Column {
         id: identity
-        visible: !view.bare
+        visible: !view.bare && view.hit !== null
         x: view.identityLeft
         y: view.art ? view.identityBottom - height : 56
         width: view.width - x - view.gutter - view.identityRoom
@@ -389,10 +460,26 @@ FocusScope {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             lineHeight: 1.0
+
+            // The whole name, when two lines are not enough for it.
+            HoverHandler {
+                id: nameHover
+                enabled: name.truncated
+            }
+            Tip {
+                text: name.text
+                shown: nameHover.hovered
+            }
         }
+        // What is under the name waits for it to land, so nothing crosses it on the way.
         Row {
             spacing: 10
             height: 20
+            opacity: view.flying ? 0 : 1
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -425,6 +512,11 @@ FocusScope {
             id: stats
             spacing: 16
             height: 18
+            opacity: view.flying ? 0 : 1
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
 
             Row {
                 spacing: 5
@@ -544,6 +636,7 @@ FocusScope {
 
         DiscoverProjectSide {
             id: facts
+            visible: view.hit !== null
             width: view.sideWidth
             hit: view.hit
             project: view.project
@@ -576,7 +669,12 @@ FocusScope {
         y: tabs.y + tabs.height + 14
         width: view.bodyWidth
         height: view.height - y
-        visible: view.shownTab === "description" && !view.failed
+        // Stood aside rather than hidden: a browser that is hidden stops drawing, and the first
+        // frame after it is shown again is black. This way it is ready the moment it is wanted.
+        readonly property bool wanted: view.shownTab === "description" && !view.failed
+        opacity: wanted ? 1 : 0
+        enabled: wanted
+        Accessible.ignored: !wanted
         hit: view.hit
         project: view.project
         partState: view.descriptionState
@@ -635,6 +733,7 @@ FocusScope {
             hit: view.hit
             versions: view.versions
             partState: view.versionsState
+            problem: view.mine ? view.parts.versionsError : ""
             gutter: view.gutter
             onRetryRequested: view.load()
         }
@@ -705,6 +804,7 @@ FocusScope {
         }
         Button {
             objectName: "projectGoBack"
+            visible: !(view.missing && view.bare)
             text: qsTr("Back")
             onClicked: view.host.closeProject()
         }

@@ -13,6 +13,8 @@ ListView {
     property var versions: []
     // Where the version list stands: "loading", "ready" or "error".
     property string partState: "loading"
+    // Why it could not be loaded: "rateLimited", "server" or "offline".
+    property string problem: ""
     property int gutter: 28
 
     signal retryRequested()
@@ -91,6 +93,7 @@ ListView {
         x: log.gutter
         y: 4
         title: qsTr("The versions could not be loaded.")
+        problem: log.problem
         onRetryRequested: log.retryRequested()
     }
     EmptyState {
@@ -128,12 +131,17 @@ ListView {
                 color: Theme.line
             }
             Rectangle {
+                id: headGround
                 x: -8
                 y: head.y - 4
                 width: parent.width + 16
                 height: head.height + 8
                 radius: Theme.radius
-                color: headHover.hovered ? Theme.hover : "transparent"
+                color: headPress.pressed ? Theme.pressed : headPress.containsMouse ? Theme.hover : "transparent"
+
+                Behavior on color {
+                    ColorAnimation { duration: Theme.fast }
+                }
             }
             Row {
                 id: head
@@ -178,19 +186,32 @@ ListView {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
-            HoverHandler {
-                id: headHover
-                cursorShape: Qt.PointingHandCursor
-            }
             MouseArea {
+                id: headPress
                 objectName: "changelogRow" + entry.index
-                width: parent.width
+                x: -8
+                width: parent.width + 16
                 y: head.y - 4
                 height: head.height + 8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                activeFocusOnTab: true
                 Accessible.role: Accessible.Button
                 Accessible.name: entry.open ? qsTr("Hide what changed in %1").arg(entry.modelData.number) : qsTr("Show what changed in %1").arg(entry.modelData.number)
                 Accessible.onPressAction: log.turn(entry.modelData.id, entry.index)
                 onClicked: log.turn(entry.modelData.id, entry.index)
+                Keys.onPressed: event => {
+                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && !event.isAutoRepeat) {
+                        log.turn(entry.modelData.id, entry.index)
+                        event.accepted = true
+                    }
+                }
+                onActiveFocusChanged: if (activeFocus) log.positionViewAtIndex(entry.index, ListView.Contain)
+
+                FocusRing {
+                    ringRadius: Theme.radius
+                    visible: headPress.activeFocus
+                }
             }
 
             Item {
@@ -209,23 +230,11 @@ ListView {
                     Skeleton { width: parent.width * 0.7; height: 12 }
                     Skeleton { width: parent.width * 0.55; height: 12 }
                 }
-                Row {
+                DiscoverPartError {
                     visible: entry.words.state === "error"
-                    spacing: 10
-                    height: 30
-
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("What changed could not be loaded.")
-                        color: Theme.textMuted
-                    }
-                    Button {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: "sm"
-                        variant: "ghost"
-                        text: qsTr("Try again")
-                        onClicked: Discover.retryChangelog(log.hit.id, entry.modelData.id)
-                    }
+                    title: qsTr("What changed could not be loaded.")
+                    problem: log.problem
+                    onRetryRequested: Discover.retryChangelog(log.hit.id, entry.modelData.id)
                 }
                 Label {
                     id: changes
