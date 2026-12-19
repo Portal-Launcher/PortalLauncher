@@ -385,8 +385,8 @@ Value valueFor(const Option& option, const QString& input)
             return { {}, words("The game does not offer that.") };
         case Kind::Key: {
             static const QRegularExpression named(
-                QStringLiteral("^(?:key\\.(?:keyboard|mouse)\\.[a-z0-9.]+|scancode\\.\\d+)(?::[A-Z]+(?:,[A-Z]+)*)?$"));
-            static const QRegularExpression numbered(QStringLiteral("^-?\\d{1,3}(?::[A-Z]+(?:,[A-Z]+)*)?$"));
+                QStringLiteral("^(?:key\\.(?:keyboard|mouse)\\.[a-z0-9.]+|scancode\\.\\d+)(?::[A-Z_]+(?:,[A-Z_]+)*)?$"));
+            static const QRegularExpression numbered(QStringLiteral("^-?\\d{1,3}(?::[A-Z_]+(?:,[A-Z_]+)*)?$"));
             // Two ways to write a key, and a game only reads its own.
             if ((isLegacyKey(option.value) ? numbered : named).match(text).hasMatch())
                 return { text, {} };
