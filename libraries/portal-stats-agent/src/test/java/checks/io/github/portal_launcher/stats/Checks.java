@@ -335,12 +335,12 @@ public final class Checks {
 
     /** How much later a JVM is ready with the agent than without: the most the agent can add to a game's start. */
     static void startup() throws Exception {
-        String java = System.getProperty("checks.java", new File(System.getProperty("java.home"), "bin/java").getPath());
+        String jvm = System.getProperty("checks.java", new File(System.getProperty("java.home"), "bin/java").getPath());
         List<Long> with = new ArrayList<>(), without = new ArrayList<>();
         for (int i = 0; i < 25; i++) {
             for (int k = 0; k < 2; k++) {
                 boolean agent = (i + k) % 2 == 0; // alternated, so neither side gets the warmer disk
-                List<String> cmd = new ArrayList<>(Arrays.asList(java, "-Xshare:auto"));
+                List<String> cmd = new ArrayList<>(Arrays.asList(jvm, "-Xshare:auto"));
                 if (agent)
                     cmd.add("-javaagent:" + System.getProperty("checks.agent"));
                 cmd.addAll(Arrays.asList("-cp", System.getProperty("checks.game"), "net.minecraft.client.main.Main", "--exit"));
