@@ -260,6 +260,9 @@ def main():
                 for block in dump.split("\n\n"):
                     if "Render thread" in block or "Portal" in block or "portal_launcher" in block:
                         say(block)
+            # what the game shows, for the artifact
+            if shutil.which("import"):
+                subprocess.run(["import", "-window", "root", os.path.join(args.work, "screen.png")], capture_output=True)
             fail("the player never joined (client.log has why)")
         joined = time.time()
         say("in the world after %.0f s" % (joined - started))

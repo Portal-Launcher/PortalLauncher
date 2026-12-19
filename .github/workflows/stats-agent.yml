@@ -119,7 +119,7 @@ jobs:
             ${{ runner.temp }}/e2e/assets
           key: e2e-files-${{ matrix.version }}-${{ matrix.loader }}
       - name: A screen with no screen
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
       - name: Play
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
@@ -131,6 +131,7 @@ jobs:
           name: e2e-${{ matrix.version }}-${{ matrix.loader }}
           path: |
             ${{ runner.temp }}/e2e/*.log
+            ${{ runner.temp }}/e2e/screen.png
             ${{ runner.temp }}/e2e/game/.portal/
             ${{ runner.temp }}/e2e/game/logs/
           if-no-files-found: ignore

@@ -63,8 +63,10 @@ The agent is made to never get in the way of the game:
 
 - Before it does anything it checks that the game is a version it knows, with the names it expects. If not, it
   does nothing at all.
-- The game does almost none of its work. Copying the numbers out takes tens of microseconds, once a minute;
-  everything else (sorting, writing the file) happens on a thread of its own at the lowest priority.
+- The game does almost none of its work. Copying the numbers out takes the game about 30 microseconds once a
+  minute (about 0.2 milliseconds for a player with thousands of statistics); everything else (sorting, writing the
+  file) happens on a thread of its own at the lowest priority. In a real game on a server that thread used about
+  25 milliseconds of processor time in nearly two minutes.
 - If anything goes wrong, even once, it turns itself off until the game is closed, and writes one line about it
   to `.portal/stats/agent.log`. It never writes to the game's log or shows anything.
 
