@@ -20,6 +20,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "Later.h"
 #include "PlayerSignature.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -571,23 +572,40 @@ void Service::checkIn(const QJsonObject& signedProfile)
     });
 }
 
+// Nobody waits for it: it goes with the next round of what can wait, which a new day's check-in sends soon.
 void Service::sendCheckIn(const QJsonObject& signedProfile, const QString& today)
 {
     QJsonObject body{ { QStringLiteral("os"), systemName() }, { QStringLiteral("version"), BuildConfig.versionString() } };
     if (!signedProfile.isEmpty())
         body.insert(QStringLiteral("profile"), signedProfile);
-    call(this, "POST", QStringLiteral("/me/check-in"), body, [this, round = m_round, today](const Reply& answer) {
-        if (round != m_round || !answer.ok)
+    m_box.setNote(m_id, QStringLiteral("checkedIn"), today);
+    m_box.setNote(m_id, QStringLiteral("later:checkIn"), body);
+    Later::get()->nudge();
+}
+
+void Service::addLaterSections(Later* later)
+{
+    Later::Section checkIn;
+    checkIn.name = QStringLiteral("checkIn");
+    checkIn.take = [this](const QString& account) { return m_box.note(account, QStringLiteral("later:checkIn")); };
+    checkIn.soon = [this](const QString& account) { return m_box.note(account, QStringLiteral("later:checkIn")).isObject(); };
+    checkIn.done = [this](const QString& account, const QJsonValue&, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        // The service could not count it now: it waits for the next round. Anything else is the day counted, or refused for good.
+        if (said.value(QStringLiteral("error")).toString() == QLatin1String("later"))
             return;
-        m_box.setNote(m_id, QStringLiteral("checkedIn"), today);
-        const QString name = answer.body.value(QStringLiteral("name")).toString();
+        m_box.setNote(account, QStringLiteral("later:checkIn"), QJsonValue());
+        if (account != m_id)
+            return;
+        const QString name = said.value(QStringLiteral("name")).toString();
         if (!name.isEmpty() && name != m_name) {
             m_name = name;
             emit meChanged();
         }
-        if (answer.body.value(QStringLiteral("old")).toBool())
+        if (said.value(QStringLiteral("old")).toBool())
             tooOld();
-    });
+    };
+    later->add(checkIn);
 }
 
 void Service::settle(bool known, const QJsonObject& revs)
@@ -740,6 +758,9 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         // ids of people are part of some paths; the log gets the shape of the call, not who it was about
         qCDebug(portalLog) << shapeOf(reply->url().path()) << out.status << out.error;
     }
+    // "Later": the service holds what can wait until the time it names. Only that waits; nothing else slows down.
+    if (out.status == 503)
+        out.retryAfter = std::clamp(reply->rawHeader("Retry-After").toInt(), 0, 24 * 3600);
     // "Slower": the service names how long. Whatever is tried again waits at least that long.
     if (out.status == 429) {
         int wait = out.body.value(QStringLiteral("retryAfter")).toInt();

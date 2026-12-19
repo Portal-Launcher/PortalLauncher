@@ -16,8 +16,9 @@
 #include <algorithm>
 
 #include "BaseInstance.h"
-#include "Service.h"
 #include "AccountStore.h"
+#include "Later.h"
+#include "Service.h"
 
 namespace PortalAccount {
 
@@ -30,6 +31,22 @@ const qint64 kStatsFileAtMost = 500 * 1024;
 QString waitingNote()
 {
     return QStringLiteral("stats:waiting");
+}
+
+// What the game counted in each world played, by the world's key: the newest reading of a world replaces the one before.
+QString worldsNote()
+{
+    return QStringLiteral("stats:worlds");
+}
+
+// What the service takes in one round.
+constexpr qsizetype kPlaysAtOnce = 500;
+constexpr qsizetype kWorldsAtOnce = 200;
+
+// The service took these, or refused them for good. "later" and "full" are the two that mean "not now".
+bool notNow(const QString& why)
+{
+    return why == QLatin1String("later") || why == QLatin1String("over") || why == QLatin1String("full");
 }
 
 QString dashed(const QString& id)
@@ -89,11 +106,11 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
 
 PlayStats* PlayStats::get()
 {
-    static PlayStats* stats = new PlayStats(Service::get());
+    static PlayStats* stats = new PlayStats(Service::get(), Later::get());
     return stats;
 }
 
-PlayStats::PlayStats(Account* account) : QObject(account), m_service(account)
+PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_service(account), m_later(later)
 {
     m_clock = [] {
         static QElapsedTimer since = [] {
@@ -103,11 +120,12 @@ PlayStats::PlayStats(Account* account) : QObject(account), m_service(account)
         }();
         return since.elapsed();
     };
-    // What waited for a connection goes once the account is signed in again.
+    // Whether statistics are on is remembered each time the service says; the round itself is planned by Later.
     connect(m_service, &Account::meChanged, this, [this] {
         noteChoice();
-        send();
+        m_later->nudge();
     });
+    addSections();
     noteChoice();
 }
 
@@ -160,8 +178,10 @@ void PlayStats::gameUp(const QString& instanceId)
 void PlayStats::forget()
 {
     m_full = false;
-    if (m_service->signedIn())
+    if (m_service->signedIn()) {
         m_service->box().setNote(m_service->id(), waitingNote(), QJsonValue());
+        m_service->box().setNote(m_service->id(), worldsNote(), QJsonValue());
+    }
 }
 
 void PlayStats::stopped(const QString& instanceId, bool crashed)
@@ -188,7 +208,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
     }
-    send();
+    m_later->nudge();
 
     // What the game itself counted in the worlds that were played, as it stands now.
     // Reading them means opening files in every world that was played; not on the thread the window draws on.
@@ -205,50 +225,55 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
 
 void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId)
 {
+    if (worlds.isEmpty())
+        return;
+    // Kept here until the next round of what can wait. A world played again before then replaces its own reading.
+    QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
     for (const auto& value : worlds) {
         const QJsonObject world = value.toObject();
-        const QJsonObject body{ { QStringLiteral("year"), year },
-                                { QStringLiteral("pack"), run.game.name.left(80) },
-                                { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() },
-                                { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
-        m_service->call(this, "PUT", QStringLiteral("/stats/worlds/") + worldKey(account, instanceId, world.value(QStringLiteral("folder")).toString()), body,
-                        [](const Reply&) {});
+        const QString key = worldKey(account, instanceId, world.value(QStringLiteral("folder")).toString());
+        kept.insert(key, QJsonObject{ { QStringLiteral("key"), key },
+                                      { QStringLiteral("year"), year },
+                                      { QStringLiteral("pack"), run.game.name.left(80) },
+                                      { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
+                                      { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } });
     }
+    // A PC that has not reached the service in a long time keeps a few hundred worlds, not every world it ever played.
+    while (kept.size() > kWaitingAtMost)
+        kept.erase(kept.begin());
+    m_service->box().setNote(account, worldsNote(), kept);
+    m_later->nudge();
 }
 
-void PlayStats::send()
+void PlayStats::addSections()
 {
-    if (m_sending || m_full || !m_service->signedIn() || !wanted(m_service->id()))
-        return;
-    const QString account = m_service->id();
-    const QJsonArray all = m_service->box().note(account, waitingNote()).toArray();
-    if (all.isEmpty())
-        return;
-    // The service takes five hundred at a time.
-    constexpr qsizetype kAtOnce = 500;
-    QJsonArray waiting;
-    for (qsizetype i = 0; i < all.size() && i < kAtOnce; ++i)
-        waiting.append(all.at(i));
-    const bool moreWaits = all.size() > kAtOnce;
-    m_sending = true;
-    m_service->call(this, "POST", QStringLiteral("/stats/plays"), { { QStringLiteral("plays"), waiting } }, [this, account, waiting, moreWaits](const Reply& reply) {
-        m_sending = false;
-        // Taken, or refused for good (statistics were switched off elsewhere): either way they stop waiting.
-        // Not reached at all: they stay, and go with the next session or the next sign-in.
-        if (!reply.ok && (reply.status == 0 || reply.status >= 500 || reply.status == 401 || reply.status == 429))
+    Later::Section plays;
+    plays.name = QStringLiteral("plays");
+    plays.take = [this](const QString& account) -> QJsonValue {
+        if (m_full || !wanted(account))
+            return {};
+        const QJsonArray all = m_service->box().note(account, waitingNote()).toArray();
+        QJsonArray now;
+        for (qsizetype i = 0; i < all.size() && i < kPlaysAtOnce; ++i)
+            now.append(all.at(i));
+        return now;
+    };
+    plays.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        if (notNow(said.value(QStringLiteral("error")).toString()))
             return;
-        // Each session the service did not take is named with a reason. Two of them mean "later": one too many for
-        // this request, and no room left. Every other one is refused for good and stops waiting like the taken ones.
+        // Each session the service did not take is named with a reason. Some mean "not now"; every other one is refused
+        // for good and stops waiting like the taken ones.
         QSet<QString> later;
-        for (const auto& value : reply.body.value(QStringLiteral("rejected")).toArray()) {
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
             const QString why = value.toObject().value(QStringLiteral("why")).toString();
-            if (why == QLatin1String("over") || why == QLatin1String("full"))
+            if (notNow(why))
                 later.insert(value.toObject().value(QStringLiteral("id")).toString());
             m_full = m_full || why == QLatin1String("full");
         }
         QJsonArray left = m_service->box().note(account, waitingNote()).toArray();
-        for (const auto& sent : waiting) {
-            const QString id = sent.toObject().value(QStringLiteral("id")).toString();
+        for (const auto& one : sent.toArray()) {
+            const QString id = one.toObject().value(QStringLiteral("id")).toString();
             if (later.contains(id))
                 continue;
             for (qsizetype i = 0; i < left.size(); ++i) {
@@ -259,9 +284,39 @@ void PlayStats::send()
             }
         }
         m_service->box().setNote(account, waitingNote(), left);
-        if (reply.ok && moreWaits && later.isEmpty())
-            send();
-    });
+    };
+    m_later->add(plays);
+
+    Later::Section worlds;
+    worlds.name = QStringLiteral("worlds");
+    worlds.take = [this](const QString& account) -> QJsonValue {
+        if (m_full || !wanted(account))
+            return {};
+        const QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
+        QJsonArray now;
+        for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it)
+            now.append(it.value());
+        return now;
+    };
+    worlds.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        if (notNow(said.value(QStringLiteral("error")).toString()))
+            return;
+        QSet<QString> later;
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
+            if (notNow(value.toObject().value(QStringLiteral("why")).toString()))
+                later.insert(value.toObject().value(QStringLiteral("key")).toString());
+        }
+        QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
+        for (const auto& one : sent.toArray()) {
+            const QString key = one.toObject().value(QStringLiteral("key")).toString();
+            // A world read again while the round was out keeps its newer reading for the next one.
+            if (!later.contains(key) && kept.value(key) == one)
+                kept.remove(key);
+        }
+        m_service->box().setNote(account, worldsNote(), kept);
+    };
+    m_later->add(worlds);
 }
 
 }  // namespace PortalAccount

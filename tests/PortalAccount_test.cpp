@@ -22,6 +22,7 @@
 #include "portalaccount/PeerLink.h"
 #include "portalaccount/People.h"
 #include "portalaccount/PeopleApi.h"
+#include "portalaccount/Later.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
@@ -204,6 +205,11 @@ class FakeAccount : public PortalAccount::Account {
     // How many of the next sends are told that another PC was first.
     int othersFirst = 0;
     QJsonArray plays;
+    // Every round of what can wait, as it was sent.
+    QList<QJsonObject> bundles;
+    // The service says to hold what can wait, until then.
+    bool holdLater = false;
+    double holdUntil = 0;
 
    private:
     PortalAccount::Reply answer(const QByteArray& verb, const QString& path, const QJsonObject& body)
@@ -234,7 +240,14 @@ class FakeAccount : public PortalAccount::Account {
                 kept.insert(slot, { current.first + 1, body.value("body").toObject() });
                 reply.body = QJsonObject{ { "rev", current.first + 1 } };
             }
-        } else if (path == "/stats/plays") {
+        } else if (path == "/me/later") {
+            if (holdLater) {
+                reply.status = 503;
+                reply.error = "later";
+                reply.body = QJsonObject{ { "error", "later" }, { "until", holdUntil } };
+                return reply;
+            }
+            bundles.append(body);
             for (const auto& one : body.value("plays").toArray())
                 plays.append(one);
         }
@@ -753,13 +766,17 @@ class PortalAccountTest : public QObject {
         {
             // Statistics were switched on while there was a connection.
             FakeAccount account(dir.filePath("box.json"));
-            PortalAccount::PlayStats stats(&account);
+            PortalAccount::Later later(&account);
+            later.setSpread(0, 0);
+            PortalAccount::PlayStats stats(&account, &later);
             account.signIn(who, statsOn);
             account.box().flush();
         }
         FakeAccount account(dir.filePath("box.json"));
         account.offlineAs(who);
-        PortalAccount::PlayStats stats(&account);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
         qint64 clock = 5000;
         stats.setClock([&clock] { return clock; });
 
@@ -812,6 +829,91 @@ class PortalAccountTest : public QObject {
         stats.stopped("four", false);
         QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
         QCOMPARE(account.plays.size(), 1);
+    }
+
+    // ---- what can wait goes together, and not often
+
+    void sendsWhatCanWaitTogether()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        qint64 now = 1'800'000'000'000;
+        later.setNow([&now] { return now; });
+
+        // Two things that wait, one of them for a new day.
+        QJsonArray plays{ QJsonObject{ { "id", "a" } }, QJsonObject{ { "id", "b" } } };
+        bool dayDue = false;
+        PortalAccount::Later::Section sessions;
+        sessions.name = "plays";
+        sessions.take = [&](const QString&) { return QJsonValue(plays); };
+        sessions.done = [&](const QString&, const QJsonValue&, const QJsonValue& answer) {
+            if (!answer.toObject().contains("error"))
+                plays = {};
+        };
+        later.add(sessions);
+        PortalAccount::Later::Section day;
+        day.name = "checkIn";
+        day.take = [&](const QString&) { return dayDue ? QJsonValue(QJsonObject{ { "os", "windows" } }) : QJsonValue(); };
+        day.done = [&](const QString&, const QJsonValue&, const QJsonValue&) { dayDue = false; };
+        day.soon = [&](const QString&) { return dayDue; };
+        later.add(day);
+
+        // Sent an hour ago: the sessions wait for the round six hours after that one.
+        account.box().setNote(who, "later:sent", static_cast<double>(now - 3600 * 1000));
+        account.signIn(who);
+        QTest::qWait(50);
+        QCOMPARE(account.count("POST", "/me/later"), 0);
+        QCOMPARE(later.plannedAt(), now - 3600 * 1000 + PortalAccount::Later::kEvery);
+
+        // A new day: it goes now, and the sessions with it, in one request.
+        dayDue = true;
+        later.nudge();
+        QTRY_COMPARE(account.count("POST", "/me/later"), 1);
+        QCOMPARE(account.bundles.at(0).value("plays").toArray().size(), 2);
+        QVERIFY(account.bundles.at(0).contains("checkIn"));
+        QTRY_VERIFY(plays.isEmpty());
+        QVERIFY(!dayDue);
+        QTest::qWait(50);
+        QCOMPARE(account.count("POST", "/me/later"), 1);
+        QCOMPARE(later.plannedAt(), qint64(-1));
+
+        // The service is busy: once a day, even for a new day.
+        later.hearPace(QJsonObject{ { "level", "slow" } });
+        plays = QJsonArray{ QJsonObject{ { "id", "c" } } };
+        dayDue = true;
+        now += 7LL * 3600 * 1000;
+        later.nudge();
+        QTest::qWait(50);
+        QCOMPARE(account.count("POST", "/me/later"), 1);
+        QCOMPARE(later.plannedAt(), now - 7LL * 3600 * 1000 + PortalAccount::Later::kEverySlow);
+
+        // Held: nothing before the time it names, and a refusal to take it now loses nothing.
+        const qint64 until = now + 2LL * 3600 * 1000;
+        later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(until) } });
+        QCOMPARE(later.plannedAt(), until);
+        later.sendNow();
+        QTest::qWait(50);
+        QCOMPARE(account.count("POST", "/me/later"), 1);
+        now = until + 1;
+        account.holdLater = true;
+        account.holdUntil = static_cast<double>(now + 3600 * 1000);
+        later.sendNow();
+        QTRY_COMPARE(account.count("POST", "/me/later"), 2);
+        QTest::qWait(50);
+        QVERIFY(later.pace() == PortalAccount::Later::Pace::Hold);
+        QCOMPARE(plays.size(), 1);
+        QVERIFY(dayDue);
+        QCOMPARE(later.plannedAt(), now + 3600 * 1000);
+
+        // The service is back to normal and takes it: everything that waited goes.
+        account.holdLater = false;
+        later.hearPace(QJsonObject{ { "level", "normal" } });
+        QTRY_COMPARE(account.count("POST", "/me/later"), 3);
+        QTRY_VERIFY(plays.isEmpty());
+        QVERIFY(!dayDue);
     }
 
     // ---- who gets through to the world

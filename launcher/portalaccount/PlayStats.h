@@ -15,6 +15,7 @@
 namespace PortalAccount {
 
 class Account;
+class Later;
 
 // One play session, as the account's statistics take it.
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed);
@@ -28,14 +29,14 @@ QString worldKey(const QString& accountId, const QString& instanceId, const QStr
 QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs);
 
 // Play statistics for the person's own look back at their year. Nothing is noted and nothing
-// is sent unless they switched statistics on for their account. Sessions that could not be
-// sent wait on this PC and go with the next one.
+// is sent unless they switched statistics on for their account. Sessions and what the game counted
+// in its worlds wait on this PC and go with the next round of what can wait (see Later).
 class PlayStats : public QObject {
     Q_OBJECT
    public:
     static PlayStats* get();
     // For the launcher there is the one get() gives. A test makes its own, on an account of its own.
-    explicit PlayStats(Account* account);
+    PlayStats(Account* account, Later* later);
 
     // How long a session can be, in milliseconds: a day. A PC that slept with the game open, or a clock that was
     // set, must not turn into a session the service refuses.
@@ -59,7 +60,7 @@ class PlayStats : public QObject {
     // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;
     void noteChoice();
-    void send();
+    void addSections();
 
     struct Running;
     void sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId);
@@ -76,9 +77,9 @@ class PlayStats : public QObject {
     };
 
     Account* m_service;
+    Later* m_later;
     std::function<qint64()> m_clock;
     QHash<QString, Running> m_running;
-    bool m_sending = false;
     // The account's statistics are full: nothing more is sent until they are deleted.
     bool m_full = false;
 };

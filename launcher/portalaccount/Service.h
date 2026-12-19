@@ -23,6 +23,8 @@ class QWebSocket;
 
 namespace PortalAccount {
 
+class Later;
+
 // The launcher's connection to Portal's account service (portal-api). The account is the Minecraft
 // account chosen in the launcher: nothing to register, no password. It signs in by itself once, keeps
 // one live line open, and everything about friends, worlds and sync goes through here.
@@ -45,6 +47,8 @@ class Service : public Account {
     static bool available();
     // Whether a page is on the website that belongs to this build's service. Only such a page is opened signed in.
     static bool ownSite(const QUrl& url);
+    // The service's own part of what can wait: the day's check-in. Later::get() calls it once.
+    void addLaterSections(Later* later);
 
     State state() const { return m_state; }
     bool signedIn() const override { return m_state == State::SignedIn; }

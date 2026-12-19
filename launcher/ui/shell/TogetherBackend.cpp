@@ -45,6 +45,7 @@
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
+#include "portalaccount/Later.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
@@ -452,8 +453,29 @@ void Together::startKeeping()
                     kept.append(blob);
             }
             // With nothing kept there is nothing to tidy, and an empty list must never be read as "drop all".
-            if (!kept.isEmpty())
-                at->call(at, "POST", str("/files/keep"), { { str("hashes"), kept } }, [](const Reply&) {});
+            // Tidying waits for the next round of what can wait; a newer list replaces this one.
+            if (!kept.isEmpty()) {
+                at->box().setNote(at->id(), str("later:keep"), kept);
+                PortalAccount::Later::get()->nudge();
+            }
+        });
+        PortalAccount::Later::Section keep;
+        keep.name = str("keep");
+        keep.take = [](const QString& account) { return Service::get()->box().note(account, str("later:keep")); };
+        keep.done = [](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+            if (answer.toObject().value(str("error")).toString() == QLatin1String("later"))
+                return;
+            // A newer list that was made while this one was out goes next time.
+            if (Service::get()->box().note(account, str("later:keep")) == sent)
+                Service::get()->box().setNote(account, str("later:keep"), QJsonValue());
+        };
+        PortalAccount::Later::get()->add(keep);
+        // While the service is busy, a burst of changed settings goes after five quiet minutes instead of four seconds.
+        connect(PortalAccount::Later::get(), &PortalAccount::Later::paceChanged, Service::get(), [] {
+            if (!keeping().sync)
+                return;
+            const bool calm = PortalAccount::Later::get()->pace() == PortalAccount::Later::Pace::Normal;
+            keeping().sync->setPace(calm ? 4000 : 5 * 60 * 1000, calm ? 60 * 1000 : 30 * 60 * 1000);
         });
         keeping().sync->add(source);
         keeping().sync->add(packs);
