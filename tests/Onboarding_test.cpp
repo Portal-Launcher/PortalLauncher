@@ -272,7 +272,14 @@ class OnboardingTest : public QObject {
     void sharedPaths()
     {
         QVERIFY(isSharedPath("mods/a.jar", false));
+        QVERIFY(isSharedPath("Mods/sub/a.jar", false));
+#ifdef Q_OS_WIN
+        // A path written the Windows way is the same path there...
         QVERIFY(isSharedPath("Mods\\sub\\a.jar", false));
+#else
+        // ...but elsewhere a backslash is part of a file name: this is a file called that, not a mods folder.
+        QVERIFY(!isSharedPath("Mods\\sub\\a.jar", false));
+#endif
         QVERIFY(isSharedPath("resourcepacks/p.zip", false));
         QVERIFY(isSharedPath("shaderpacks/s.zip", false));
         QVERIFY(!isSharedPath("saves/World/level.dat", false));

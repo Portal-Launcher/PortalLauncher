@@ -7,7 +7,13 @@ using namespace Runtime;
 
 namespace {
 
+// A folder the way this system writes one. A drive letter elsewhere would put a ':' inside the
+// path, which is the list separator there, and FML reads -Dfml.modFolders by that separator.
+#ifdef Q_OS_WIN
 const QString layer = QStringLiteral("C:/Users/Some One/Portal/layer");
+#else
+const QString layer = QStringLiteral("/home/Some One/Portal/layer");
+#endif
 
 QString native(const QString& path)
 {

@@ -58,14 +58,17 @@ Not in this release yet, a later one brings {them} back. Until then the newest b
 UPDATES = """
 ## Checking for updates
 
-Windows installs update themselves: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{others}
+Windows installs update themselves{linux}: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{mac}
 
 <!--
 {checksums}
 -->
 """
 
-OTHERS = " On macOS and Linux, download the new file from the newest release when one comes out; your settings and instances stay where they are."
+# The AppImage updates through AppImageUpdate and the .zsync the release carries.
+LINUX_UPDATES = ", and so does the Linux AppImage"
+# A Mac build has no updater of its own yet (no Sparkle feed): it checks, and opens the download.
+MAC_UPDATES = " On a Mac, Check now under Settings > General says when a new version is out and downloads its disk image: open it and drag Portal Launcher into Applications to replace the old one. Your settings and instances stay where they are."
 
 
 def main() -> int:
@@ -94,7 +97,7 @@ def main() -> int:
     missing = [name for name, there in (("macOS", mac), ("Linux", linux)) if not there]
     if missing:
         out += NOT_YET.replace("{names}", " and ".join(missing)).replace("{them}", "them" if len(missing) > 1 else "it")
-    out += UPDATES.replace("{others}", OTHERS if mac or linux else "")
+    out += UPDATES.replace("{linux}", LINUX_UPDATES if linux else "").replace("{mac}", MAC_UPDATES if mac else "")
     out = out.replace("{releases}", f"https://github.com/{repo}/releases")
     out = out.replace("{version}", version).replace("{base}", base).replace("{checksums}", "\n".join(lines))
     sys.stdout.write(out)

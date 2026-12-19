@@ -24,6 +24,7 @@ enum class PathState {
 };
 
 // The drive or share a path is on: "E:/", "//server/share". Empty for a relative path.
+// Outside Windows every path hangs from one root, so that is "/" (and "E:\x" is a name there).
 QString pathDrive(const QString& path);
 
 // A folder setting. A relative path is inside the data folder, where the launcher

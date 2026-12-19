@@ -51,13 +51,23 @@ jobs:
       - name: Package artifacts properly
         run: |
           mv ${{ github.workspace }}/PortalLauncher-source PortalLauncher-${{ env.VERSION }}
-          # Four downloads, one per platform, plus the plain zip the in-app
-          # updater installs from. Everything else the build makes (portable
-          # variants, source tarball, zsync) stays a CI artifact.
+          # Four downloads, one per platform, plus what the in-app updaters
+          # install from: the plain Windows zip, and the AppImage's .zsync, which
+          # AppImageUpdate reads from the newest release (the update information
+          # package/linux writes into the AppImage names exactly this file).
+          # Everything else the build makes (portable variants, source tarball)
+          # stays a CI artifact.
           # A platform the build left out this time is simply not in the release.
           for f in PortalLauncher-*.AppImage/PortalLauncher-*-x86_64.AppImage; do
             if [ -e "$f" ]; then mv "$f" PortalLauncher-Linux-x86_64.AppImage; fi
           done
+          for f in PortalLauncher-*.AppImage.zsync/PortalLauncher-*-x86_64.AppImage.zsync; do
+            if [ -e "$f" ]; then mv "$f" PortalLauncher-Linux-x86_64.AppImage.zsync; fi
+          done
+          if [ -e PortalLauncher-Linux-x86_64.AppImage ] && [ ! -e PortalLauncher-Linux-x86_64.AppImage.zsync ]; then
+            echo "::error::The AppImage came without its .zsync: installed AppImages could not update to this release"
+            exit 1
+          fi
           for f in PortalLauncher-macOS*/PortalLauncher.dmg; do
             if [ -e "$f" ]; then mv "$f" PortalLauncher-macOS-${{ env.VERSION }}.dmg; fi
           done
@@ -96,9 +106,12 @@ jobs:
           setup="PortalLauncher-Setup-$VERSION.exe"
           printf '%s\n%s\n%s\n' "$VERSION" "$setup" "$(sha256sum "$setup" | cut -d' ' -f1)" > portal-latest.txt
           cat portal-latest.txt
+          # Published, not listed as a download: only AppImageUpdate reads it
+          extras=()
+          if [ -e PortalLauncher-Linux-x86_64.AppImage.zsync ]; then extras+=(PortalLauncher-Linux-x86_64.AppImage.zsync); fi
           {
             echo "files<<EOF"
-            printf '%s\n' "${downloads[@]}" portal-latest.txt
+            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-latest.txt
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 

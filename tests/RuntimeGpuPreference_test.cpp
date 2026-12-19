@@ -9,8 +9,17 @@ using namespace Runtime;
 
 namespace {
 
+// The preference is a Windows setting (the launcher only applies it there, see
+// RuntimePrepare::prepareGpu), but what it keeps and undoes is the same everywhere, so
+// that is tested on every platform with a program path the way this system writes one.
+// Only the two tests about Windows' own path rules are Windows only.
+#ifdef Q_OS_WIN
 const QString javaw = QStringLiteral("C:\\Portal\\runtime\\java-21\\bin\\javaw.exe");
 const QString otherExe = QStringLiteral("C:\\Portal\\runtime\\java-25\\bin\\javaw.exe");
+#else
+const QString javaw = QStringLiteral("/opt/Portal/runtime/java-21/bin/javaw");
+const QString otherExe = QStringLiteral("/opt/Portal/runtime/java-25/bin/javaw");
+#endif
 
 GpuAdapter adapter(const char* name, quint32 vendor, quint64 dedicatedMiB, bool software = false)
 {
@@ -70,6 +79,9 @@ class GpuPreferenceTest : public QObject {
 
     void exePathsAreNormalisedTheWayWindowsKeepsThem()
     {
+#ifndef Q_OS_WIN
+        QSKIP("Drive letters and backslashes are paths only on Windows, the one place the preference is applied");
+#endif
         QCOMPARE(GpuPreference::normalizedExePath(QStringLiteral("C:/Portal/runtime/java-21/bin/javaw.exe")), javaw);
         QCOMPARE(GpuPreference::normalizedExePath(QStringLiteral("C:\\Portal\\runtime\\.\\java-21\\bin\\..\\bin\\javaw.exe")), javaw);
         const QString relative = GpuPreference::normalizedExePath(QStringLiteral("relative\\javaw.exe"));
@@ -353,6 +365,9 @@ class GpuPreferenceTest : public QObject {
 
     void pathsDifferingOnlyInCaseOrSlashesAreTheSameProgram()
     {
+#ifndef Q_OS_WIN
+        QSKIP("Windows paths ignore case and take either slash; the preference is only applied on Windows");
+#endif
         MemoryRegistry registry;
         QTemporaryDir dir;
         GpuPreference pref(registry, dir.filePath(QStringLiteral("gpu.json")));

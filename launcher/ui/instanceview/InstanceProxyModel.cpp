@@ -20,6 +20,7 @@
 #include <icons/IconList.h>
 #include "Application.h"
 #include "InstanceView.h"
+#include "StringUtils.h"
 #include "settings/Setting.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -28,12 +29,9 @@
 #include <QDebug>
 #include <utility>
 
-InstanceProxyModel::InstanceProxyModel(QObject* parent) : QSortFilterProxyModel(parent)
+InstanceProxyModel::InstanceProxyModel(QObject* parent) : QSortFilterProxyModel(parent), m_naturalSort(StringUtils::naturalCollator())
 {
-    m_naturalSort.setNumericMode(true);
-    m_naturalSort.setCaseSensitivity(Qt::CaseSensitivity::CaseInsensitive);
     // FIXME: use loaded translation as source of locale instead, hook this up to translation changes
-    m_naturalSort.setLocale(QLocale::system());
 
     if (auto sortSetting = APPLICATION->settings()->getSetting("InstSortMode")) {
         m_sortMode = sortSetting->get().toString();
