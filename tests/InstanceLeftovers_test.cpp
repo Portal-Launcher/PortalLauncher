@@ -398,6 +398,24 @@ class InstanceLeftoversTest : public QObject {
         QVERIFY(!InstanceSettings::environmentNameProblem("A=B").isEmpty());
         QVERIFY(!InstanceSettings::environmentNameProblem("TWO WORDS").isEmpty());
         QVERIFY(!InstanceSettings::environmentNameProblem("1ST").isEmpty());
+        QVERIFY(!InstanceSettings::environmentNameProblem("TWO\nLINES").isEmpty());
+        QVERIFY(InstanceSettings::environmentValueProblem("-Xmx2G \"a b\"").isEmpty());
+        QVERIFY(InstanceSettings::environmentValueProblem("").isEmpty());
+        QVERIFY(!InstanceSettings::environmentValueProblem("one\ntwo").isEmpty());
+        QVERIFY(!InstanceSettings::environmentValueProblem(QString(20000, QLatin1Char('x'))).isEmpty());
+    }
+
+    void oneVariableIsOneOnWindows()
+    {
+        const QString stored = InstanceSettings::environmentWith("{}", "Path", "a");
+        const QString again = InstanceSettings::environmentWith(stored, "PATH", "b");
+#ifdef Q_OS_WIN
+        QCOMPARE(InstanceSettings::environmentList(again).size(), 1);
+#else
+        QCOMPARE(InstanceSettings::environmentList(again).size(), 2);
+#endif
+        // Taking out the old spelling leaves the new one alone.
+        QVERIFY(InstanceSettings::environmentWith(again, "Path", QString()).contains("PATH"));
     }
 
     // ---- the performance card

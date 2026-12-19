@@ -705,12 +705,33 @@ QString InstanceSettings::environmentNameProblem(const QString& name)
         return tr("A name cannot hold spaces or an equals sign.");
     if (name.at(0).isDigit())
         return tr("A name cannot start with a digit.");
+    for (const QChar c : name) {
+        if (c.isSpace() || c.category() == QChar::Other_Control || c.isNull())
+            return tr("A name cannot hold spaces or an equals sign.");
+    }
     return {};
+}
+
+QString InstanceSettings::environmentValueProblem(const QString& value)
+{
+    for (const QChar c : value) {
+        if (c.isNull() || c == QLatin1Char('\n') || c == QLatin1Char('\r'))
+            return tr("A value has to fit on one line.");
+    }
+    // Windows takes 32767 characters for all of them together.
+    return value.size() > 16384 ? tr("This value is too long.") : QString();
 }
 
 QString InstanceSettings::environmentWith(const QString& stored, const QString& name, const QString& value)
 {
     QVariantMap map = Json::toMap(stored);
+#ifdef Q_OS_WIN
+    // Path and PATH are one variable on Windows, and only one of them would reach the game.
+    for (const QString& other : map.keys()) {
+        if (!value.isNull() && other != name && other.compare(name, Qt::CaseInsensitive) == 0)
+            map.remove(other);
+    }
+#endif
     if (value.isNull())
         map.remove(name);
     else
@@ -740,7 +761,9 @@ QVariantList InstanceSettings::environmentDefault() const
 QString InstanceSettings::setEnvironment(const QString& name, const QString& value)
 {
     const QString clean = name.trimmed();
-    const QString problem = environmentNameProblem(clean);
+    QString problem = environmentNameProblem(clean);
+    if (problem.isEmpty())
+        problem = environmentValueProblem(value);
     if (!base() || !problem.isEmpty())
         return problem;
     // Never null: an empty value still sets the variable.

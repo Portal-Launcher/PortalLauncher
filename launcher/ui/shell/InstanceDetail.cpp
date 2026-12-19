@@ -8,6 +8,7 @@
 #include "InstanceHealth.h"
 #include "InstanceItem.h"
 #include "InstanceLog.h"
+#include "InstanceOptions.h"
 #include "InstancePerformance.h"
 #include "InstanceScreenshots.h"
 #include "InstanceServers.h"
@@ -39,6 +40,7 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_sharing(new InstanceSharing(this))
     , m_performance(new InstancePerformance(this))
     , m_settings(new InstanceSettings(this))
+    , m_options(new InstanceOptions(this))
     , m_game(new InstanceGame(this))
     , m_transfer(new InstanceTransfer(this))
 {
@@ -108,6 +110,7 @@ void InstanceDetail::setInstance(QObject* instance)
         connect(m_item, &InstanceItem::detailsChanged, this, &InstanceDetail::loaderVersionChanged);
     // What the banner and the settings show comes from the instance itself and costs nothing.
     m_settings->setInstance(item);
+    m_options->setInstance(item);
     m_sharing->setInstance(item);
     m_game->setInstance(item);
     m_transfer->setInstance(item);
@@ -227,6 +230,11 @@ QObject* InstanceDetail::performance() const
 {
     return m_performance;
 }
+QObject* InstanceDetail::options() const
+{
+    return m_options;
+}
+
 QObject* InstanceDetail::settings() const
 {
     return m_settings;

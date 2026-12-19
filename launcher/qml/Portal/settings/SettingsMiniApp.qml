@@ -8,6 +8,8 @@ Item {
     id: mini
 
     property string look: "dark"
+    // Another accent than the one in use, for a theme that is only being looked at.
+    property color accent: Theme.accent
 
     readonly property var tones: Theme.looks[look]
     readonly property real unit: width / 200
@@ -32,7 +34,7 @@ Item {
         width: Math.round(9 * mini.unit)
         height: width
         radius: 2 * mini.unit
-        color: Theme.accent
+        color: mini.accent
     }
     Repeater {
         model: 4
@@ -96,7 +98,7 @@ Item {
         width: Math.round(30 * mini.unit)
         height: Math.round(10 * mini.unit)
         radius: 2.5 * mini.unit
-        color: Theme.accent
+        color: mini.accent
     }
     Row {
         id: cards

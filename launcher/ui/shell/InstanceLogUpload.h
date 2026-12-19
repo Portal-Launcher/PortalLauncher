@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QString>
 
+#include "crashfix/LogScrub.h"
 #include "net/NetJob.h"
 
 namespace Portal {
@@ -21,6 +22,8 @@ class LogUpload : public QObject {
     static QString base();
     // The text as it would leave: scrubbed and cut to what the service keeps.
     static QString prepared(const QString& text);
+    // Who uses this PC and plays on it, to be taken out of a log.
+    static LogScrub::Known known();
     // The last link made for an instance in this run of the launcher, for a note to a pack's owner.
     static QString lastLink(const QString& instanceId) { return s_links.value(instanceId); }
 

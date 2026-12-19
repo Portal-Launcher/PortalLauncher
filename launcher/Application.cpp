@@ -107,6 +107,8 @@
 #include "ApplicationMessage.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <mutex>
@@ -115,7 +117,10 @@
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFileOpenEvent>
 #include <QIcon>
 #include <QPixmapCache>
@@ -145,6 +150,10 @@
 #include "tools/JVisualVM.h"
 
 #include "settings/INISettingsObject.h"
+#include "cli/CliLibrary.h"
+#include "cli/CliOutput.h"
+#include "cli/CliTalk.h"
+#include "cli/CliWork.h"
 #include "settings/InstanceDirList.h"
 #include "store/FolderMove.h"
 #include "settings/Setting.h"
@@ -309,6 +318,16 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     fflush(stderr);
 }
 
+// While a question from a terminal is answered the launcher's own log has not started, and Qt's
+// notes would land between the lines of the answer.
+void quietOutput(QtMsgType type, const QMessageLogContext& /*context*/, const QString& message)
+{
+    if (type == QtFatalMsg) {
+        fprintf(stderr, "%s\n", qPrintable(message));
+        abort();
+    }
+}
+
 std::tuple<QDateTime, QString, QString, QString, QString> readLockFile(const QString& path)
 {
     auto res = FS::read(path);
@@ -394,10 +413,35 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     // Has to be positional for some OS to handle that properly
     parser.addPositionalArgument("URL", "Import the resource(s) at the given URL(s) (same as -I / --import)", "[URL...]");
 
+    parser.addOptions(Cli::options());
+
     parser.addHelpOption();
     parser.addVersionOption();
 
+    // Somebody at a terminal gets words and an exit code. A start from a shortcut has nobody
+    // reading, and keeps the box Qt shows.
+    m_cli.json = arguments().contains(QStringLiteral("--json"));
+    const bool talks = m_cli.json || Cli::Output::listening();
+    if (talks && !parser.parse(arguments())) {
+        finishCli(Cli::Answer::failed(Cli::WrongUse, parser.errorText() + QStringLiteral(" --help shows what there is.")));
+        return;
+    }
+    if (talks && parser.isSet(QStringLiteral("help"))) {
+        Cli::Output::out(Cli::help(QFileInfo(applicationFilePath()).completeBaseName()));
+        m_status = Application::Succeeded;
+        return;
+    }
     parser.process(arguments());
+
+    m_cli = Cli::read(parser, QDir::currentPath());
+    m_cliTalks = talks && m_cli.kind != Cli::Command::Kind::None;
+    // A shortcut made by an older version may carry options that no longer go together; it still starts.
+    if (!m_cli.problem.isEmpty() && (talks || m_cli.isQuery())) {
+        finishCli(Cli::Answer::failed(Cli::WrongUse, m_cli.problem));
+        return;
+    }
+    if (m_cliTalks || m_cli.isQuery())
+        qInstallMessageHandler(quietOutput);
 
     m_instanceIdToLaunch = parser.value("launch");
     m_instanceIdToRelease = parser.value("release");
@@ -516,6 +560,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
     m_dataPath = dataPath;
 
+    // Asked from a terminal, a launch says at once when it cannot be: no window is needed for that.
+    Cli::Answer launching;
+    if (m_cliTalks && m_cli.kind == Cli::Command::Kind::Launch) {
+        launching = Cli::checkLaunch(Cli::Places::fromDisk(dataPath, Cli::configNames()), m_cli);
+        if (launching.exit != Cli::Ok) {
+            finishCli(launching);
+            return;
+        }
+        // It may have been given by its name.
+        m_instanceIdToLaunch = launching.data.value(QLatin1String("instance")).toObject().value(QLatin1String("id")).toString();
+    }
+
     /*
      * Establish the mechanism for communication with an already running PrismLauncher that uses the same data path.
      * If there is one, tell it what the user actually wanted to do and exit.
@@ -529,6 +585,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (m_peerInstance->isClient()) {
             bool sentMessage = false;
             int timeout = 2000;
+
+            if (m_cli.isQuery()) {
+                // The running launcher does it and says how it went; this one only prints that.
+                finishCli(Cli::ask([this, timeout](const QString& replyName) {
+                    ApplicationMessage question;
+                    question.command = "cli";
+                    question.args["reply"] = replyName;
+                    question.args["request"] = QString::fromUtf8(QJsonDocument(m_cli.toJson()).toJson(QJsonDocument::Compact));
+                    return m_peerInstance->sendMessage(question.serialize(), timeout);
+                }));
+                return;
+            }
 
             if (!m_instanceIdToRelease.isEmpty()) {
                 ApplicationMessage release;
@@ -568,6 +636,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 if (m_warmLaunch) {
                     launch.args["warm"] = "true";
                 }
+                if (m_cliTalks) {
+                    finishCli(Cli::ask([this, timeout, &launch](const QString& replyName) {
+                        launch.args["reply"] = replyName;
+                        return m_peerInstance->sendMessage(launch.serialize(), timeout);
+                    }));
+                    return;
+                }
                 sentMessage = m_peerInstance->sendMessage(launch.serialize(), timeout);
             }
             if (sentMessage) {
@@ -579,6 +654,34 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             ::exit(1);
         }
     }
+
+    if (m_cli.kind == Cli::Command::Kind::List || m_cli.kind == Cli::Command::Kind::Info || m_cli.kind == Cli::Command::Kind::Export) {
+        // No launcher is running, and none is needed: the answer is on disk. The single-instance
+        // lock goes first, so a launcher started in this moment does not take this for one.
+        delete m_peerInstance;
+        m_peerInstance = nullptr;
+        const Cli::Places places = Cli::Places::fromDisk(dataPath, Cli::configNames());
+        if (m_cli.kind == Cli::Command::Kind::List) {
+            finishCli(Cli::list(places));
+        } else if (m_cli.kind == Cli::Command::Kind::Info) {
+            finishCli(Cli::info(places, m_cli.target));
+        } else {
+            QEventLoop loop;
+            Cli::Answer result;
+            bool done = false;
+            Cli::runExport(Cli::planExport(places, m_cli), this, [&](const Cli::Answer& answer) {
+                result = answer;
+                done = true;
+                loop.quit();
+            });
+            if (!done)
+                loop.exec();
+            finishCli(result);
+        }
+        return;
+    }
+    if (m_cliTalks && m_cli.kind == Cli::Command::Kind::Launch)
+        sayCli(launching);
 
     if (!m_instanceIdToRelease.isEmpty()) {
         // there is no other launcher to answer, so there is no game that was started held
@@ -1174,7 +1277,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // import, the classic window, and the first run (which asks how many there are).
         const QString firstRun = m_settings->getOrRegisterSetting(Onboarding::kSeenKey, QString())->get().toString();
         const bool later = !m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty() &&
-                           m_instanceIdToShowWindowOf.isEmpty() && m_urlsToImport.isEmpty() && !firstRun.isEmpty() &&
+                           m_instanceIdToShowWindowOf.isEmpty() && m_urlsToImport.isEmpty() && !m_cli.isQuery() && !firstRun.isEmpty() &&
                            firstRun != QLatin1String(Onboarding::kStarted);
         if (later) {
             qInfo() << "Loading instances once the window is up.";
@@ -1561,9 +1664,36 @@ bool Application::event(QEvent* event)
     return QApplication::event(event);
 }
 
+void Application::sayCli(const Cli::Answer& answer)
+{
+    if (m_cli.json)
+        Cli::Output::out(QString::fromUtf8(answer.json()));
+    else if (answer.exit == Cli::Ok)
+        Cli::Output::out(answer.text(m_cli.kind));
+    else
+        Cli::Output::error(answer.problem + QLatin1Char('\n'));
+}
+
+void Application::finishCli(const Cli::Answer& answer)
+{
+    sayCli(answer);
+    m_exitCode = answer.exit;
+    m_status = answer.exit == Cli::Ok ? Application::Succeeded : Application::Failed;
+}
+
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
+    if (m_cli.kind == Cli::Command::Kind::Import) {
+        // Asked for from a terminal: the instance is added and the launcher goes again, without a window.
+        Cli::runImport(m_cli, this, [this](const Cli::Answer& answer) {
+            sayCli(answer);
+            const int code = answer.exit;
+            // Queued, so it also ends a run whose event loop has not started yet.
+            QMetaObject::invokeMethod(this, [code] { QCoreApplication::exit(code); }, Qt::QueuedConnection);
+        });
+        return;
+    }
     if (!m_instanceIdToLaunch.isEmpty()) {
         auto* inst = instances()->getInstanceById(m_instanceIdToLaunch);
         if (inst) {
@@ -1659,10 +1789,6 @@ Application::~Application()
 
 void Application::messageReceived(const QByteArray& message)
 {
-    // A message can name an instance, so they are all here before it is read.
-    if (m_instances)
-        m_instances->finishLoading();
-
     ApplicationMessage received;
     auto res = received.parse(message);
     if (!res) {
@@ -1672,6 +1798,40 @@ void Application::messageReceived(const QByteArray& message)
 
     auto& command = received.command;
 
+    // A launcher asked from a terminal waits for an answer under this name.
+    const QString replyName = received.args.value("reply");
+    auto tell = [this, replyName](int exit, const QString& problem, const MinecraftInstance* instance = nullptr) {
+        if (replyName.isEmpty())
+            return;
+        Cli::Answer answer = Cli::Answer::failed(exit, problem);
+        if (instance)
+            answer.data.insert(QStringLiteral("instance"),
+                               QJsonObject{ { QStringLiteral("id"), instance->id() }, { QStringLiteral("name"), instance->name() } });
+        Cli::Reply::send(replyName, answer, this);
+    };
+    auto tellBusy = [this, replyName] {
+        if (replyName.isEmpty())
+            return;
+        Cli::Answer busy = Cli::Answer::failed(Cli::NoAnswer, QStringLiteral("The launcher is still starting. Try again in a moment."));
+        busy.busy = true;
+        Cli::Reply::send(replyName, busy, this);
+    };
+
+    if (command == "cli") {
+        const Cli::Command asked = Cli::Command::fromJson(QJsonDocument::fromJson(received.args.value("request").toUtf8()).object());
+        // The library is read from disk, which needs the settings only; an import needs the launcher whole.
+        if (!m_settings || !m_instances || (asked.kind == Cli::Command::Kind::Import && status() != Initialized)) {
+            tellBusy();
+            return;
+        }
+        Cli::serve(asked, replyName, this);
+        return;
+    }
+
+    // A message can name an instance, so they are all here before it is acted on.
+    if (m_instances)
+        m_instances->finishLoading();
+
     if (status() != Initialized) {
         bool isLoginAtempt = false;
         if (command == "import") {
@@ -1680,6 +1840,7 @@ void Application::messageReceived(const QByteArray& message)
         }
         if (!isLoginAtempt) {
             qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
+            tellBusy();
             return;
         }
     }
@@ -1714,6 +1875,7 @@ void Application::messageReceived(const QByteArray& message)
             instance = instances()->getInstanceById(id);
             if (!instance) {
                 qWarning() << "Launch command requires an valid instance ID. " << id << "resolves to nothing.";
+                tell(Cli::NotFound, QStringLiteral("There is no instance with the ID %1.").arg(id));
                 return;
             }
         } else {
@@ -1733,6 +1895,7 @@ void Application::messageReceived(const QByteArray& message)
             if (!accountObject) {
                 qWarning() << "Launch command requires the specified profile to be valid. " << profile
                            << "does not resolve to any account.";
+                tell(Cli::NotFound, QStringLiteral("No account plays as %1. Add it in the launcher first.").arg(profile));
                 return;
             }
         }
@@ -1742,9 +1905,14 @@ void Application::messageReceived(const QByteArray& message)
                                                           { "world", server.isEmpty() ? world : QString() },
                                                           { "accountId", accountObject ? accountObject->internalId() : QString() },
                                                           { "offline", offline },
-                                                          { "offlineName", offlineName } }))
+                                                          { "offlineName", offlineName } })) {
+            tell(Cli::Ok, {}, instance);
             return;
-        launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm);
+        }
+        if (launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm))
+            tell(Cli::Ok, {}, instance);
+        else
+            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
     } else if (command == "release") {
         QString reply;
         const bool released = releaseWarm(received.args["id"], &reply);

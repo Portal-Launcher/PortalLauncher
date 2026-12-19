@@ -27,15 +27,26 @@ Dialog {
         packVersion.text = d.version || ""
         packSummary.text = d.summary || ""
         packAuthor.text = d.author || ""
+        transfer.forgetFiles()
         resetChoices()
+        playtime.checked = true
+        picker.startOver(false)
         open()
     }
 
     // A backup carries everything; a pack for other people leaves your worlds and settings at home.
     function resetChoices() {
-        worlds.checked = !pack
-        screenshots.checked = !pack
-        settings.checked = !pack
+        const state = pack ? Qt.Unchecked : Qt.Checked
+        worlds.checkState = state
+        screenshots.checkState = state
+        settings.checkState = state
+    }
+
+    function lookAtFiles() {
+        transfer.lookAtFiles(format)
+        picker.setGroups(["worlds", "backups"], worlds.checkState !== Qt.Unchecked)
+        picker.setGroups(["screenshots"], screenshots.checkState !== Qt.Unchecked)
+        picker.setGroups(["settings"], settings.checkState !== Qt.Unchecked)
     }
 
     function choices() {
@@ -44,9 +55,11 @@ Dialog {
             version: packVersion.text,
             summary: packSummary.text,
             author: packAuthor.text,
-            worlds: worlds.checked,
-            screenshots: screenshots.checked,
-            settings: settings.checked
+            // Partly ticked is a yes: the files that were unticked stay out by themselves.
+            worlds: worlds.checkState !== Qt.Unchecked,
+            screenshots: screenshots.checkState !== Qt.Unchecked,
+            settings: settings.checkState !== Qt.Unchecked,
+            playtime: playtime.checked
         }
     }
 
@@ -59,7 +72,26 @@ Dialog {
             transfer.chooseFile(format)
     }
 
-    onFormatChanged: resetChoices()
+    onFormatChanged: {
+        if (transfer)
+            transfer.forgetFiles()
+        resetChoices()
+        picker.startOver(true)
+    }
+    // A big instance is a long list, and nobody needs it any more.
+    onClosed: {
+        picker.startOver(false)
+        transfer.forgetFiles()
+    }
+
+    Connections {
+        target: dialog.transfer ? dialog.transfer.files : null
+        function onChoiceChanged() {
+            picker.follow(worlds, ["worlds", "backups"])
+            picker.follow(screenshots, ["screenshots"])
+            picker.follow(settings, ["settings"])
+        }
+    }
 
     Connections {
         target: dialog.transfer
@@ -205,18 +237,43 @@ Dialog {
                 id: worlds
                 objectName: "exportWorlds"
                 enabled: !dialog.working
+                tristate: true
                 text: qsTr("Worlds and their backups")
+                nextCheckState: () => worlds.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+                onClicked: picker.setGroups(["worlds", "backups"], checkState === Qt.Checked)
             }
             CheckBox {
                 id: screenshots
                 enabled: !dialog.working
+                tristate: true
                 text: qsTr("Screenshots")
+                nextCheckState: () => screenshots.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+                onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
             }
             CheckBox {
                 id: settings
                 enabled: !dialog.working
+                tristate: true
                 text: qsTr("Your game settings and server list")
+                nextCheckState: () => settings.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+                onClicked: picker.setGroups(["settings"], checkState === Qt.Checked)
             }
+            CheckBox {
+                id: playtime
+                objectName: "exportPlaytime"
+                visible: !dialog.pack
+                enabled: !dialog.working
+                checked: true
+                text: qsTr("Play time")
+            }
+        }
+
+        ExportFiles {
+            id: picker
+            width: parent.width
+            enabled: !dialog.working
+            files: dialog.transfer ? dialog.transfer.files : null
+            onWanted: dialog.lookAtFiles()
         }
 
         Column {

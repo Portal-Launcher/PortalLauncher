@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
             return app.exec();
         }
         case Application::Failed:
-            return 1;
+            return app.exitCode();
         case Application::Succeeded:
             return 0;
         default:

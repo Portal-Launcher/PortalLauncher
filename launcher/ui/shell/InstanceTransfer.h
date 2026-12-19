@@ -11,6 +11,7 @@
 
 namespace Portal {
 
+class InstanceExportFiles;
 class InstanceItem;
 class Library;
 
@@ -28,6 +29,8 @@ class InstanceTransfer : public QObject {
     Q_PROPERTY(QVariantMap exportDefaults READ exportDefaults NOTIFY instanceChanged)
     // CurseForge takes no snapshots.
     Q_PROPERTY(bool curseForgeAllowed READ curseForgeAllowed NOTIFY instanceChanged)
+    // The files an export would take, to tick one by one. Empty until lookAtFiles().
+    Q_PROPERTY(QObject* files READ files CONSTANT)
 
    public:
     explicit InstanceTransfer(QObject* parent = nullptr);
@@ -39,6 +42,7 @@ class InstanceTransfer : public QObject {
     QString stage() const { return m_stage; }
     QVariantMap exportDefaults() const;
     bool curseForgeAllowed() const;
+    QObject* files() const;
 
     // A name no instance has yet: "Name (copy)", "Name (copy 2)", ...
     Q_INVOKABLE QString copyName() const;
@@ -49,9 +53,13 @@ class InstanceTransfer : public QObject {
     // Asks where to save, with the system's own file dialog. Ends in `fileChosen`; nothing when the person backs out.
     Q_INVOKABLE void chooseFile(const QString& format);
     // format: "zip" (the whole instance, for another PC), "mrpack" (Modrinth), "curseforge".
-    // options: { name, version, summary, author, worlds, screenshots, settings, optionalFiles }.
+    // options: { name, version, summary, author, worlds, screenshots, settings, playtime, optionalFiles }.
+    // What was unticked in `files` stays out too, when they were looked at for this format.
     // Ends in `exported` with the file, or `failed`.
     Q_INVOKABLE void exportTo(const QString& format, const QString& file, const QVariantMap& options);
+    Q_INVOKABLE void lookAtFiles(const QString& format);
+    // Forgets the files and what was ticked.
+    Q_INVOKABLE void forgetFiles();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void reveal(const QString& file);
 
@@ -61,6 +69,10 @@ class InstanceTransfer : public QObject {
     // Whether a path (relative to the game folder, forward slashes) is left out of an export.
     // Logs, crash reports and caches always are; worlds, screenshots and the player's own settings by choice.
     static bool leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings);
+    // The same for a whole instance, with the path relative to the instance folder and `game` the game folder in it.
+    static bool leftOutOfZip(const QString& relativePath, const QString& game, bool worlds, bool screenshots, bool settings);
+    // The same for a pack, with the path relative to the game folder.
+    static bool leftOutOfPack(const QString& relativePath, bool worlds, bool screenshots, bool settings);
     // The first name of the form "base (copy)", "base (copy 2)" that is not taken.
     static QString freeCopyName(const QString& base, const QStringList& taken);
 
@@ -79,6 +91,8 @@ class InstanceTransfer : public QObject {
     void setBusy(const QString& busy);
 
     QPointer<InstanceItem> m_item;
+    InstanceExportFiles* m_files;
+    QString m_filesFormat;
     QPointer<Task> m_task;
     QString m_busy;
     double m_progress = 0;

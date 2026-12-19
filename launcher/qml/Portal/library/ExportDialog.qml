@@ -11,9 +11,6 @@ Dialog {
     property var instance: null
     property var defaults: ({})
     property string format: "zip"
-    property bool worlds: true
-    property bool screenshots: false
-    property bool backups: false
     property bool optionalFiles: true
     property string error: ""
 
@@ -39,17 +36,50 @@ Dialog {
     onAboutToShow: {
         error = ""
         format = "zip"
-        worlds = true
-        screenshots = false
-        backups = false
+        LibraryJobs.forgetFiles()
+        resetChoices()
+        playtime.checked = true
+        picker.startOver(false)
         optionalFiles = defaults.optionalFiles !== false
         nameField.text = defaults.name || ""
         versionField.text = defaults.version || ""
         summaryField.text = defaults.summary || ""
         authorField.text = defaults.author || ""
     }
+    onFormatChanged: {
+        LibraryJobs.forgetFiles()
+        resetChoices()
+        picker.startOver(true)
+    }
+    // A big instance is a long list, and nobody needs it any more.
+    onClosed: {
+        picker.startOver(false)
+        LibraryJobs.forgetFiles()
+    }
+
     // A pack is for other people, so worlds stay home unless asked for.
-    onFormatChanged: worlds = format === "zip"
+    function resetChoices() {
+        worlds.checkState = pack ? Qt.Unchecked : Qt.Checked
+        screenshots.checkState = Qt.Unchecked
+        backups.checkState = Qt.Unchecked
+    }
+
+    function lookAtFiles() {
+        LibraryJobs.lookAtFiles(instance, format)
+        picker.setGroups(["worlds"], worlds.checkState !== Qt.Unchecked)
+        picker.setGroups(["screenshots"], screenshots.checkState !== Qt.Unchecked)
+        picker.setGroups(["backups"], backups.checkState !== Qt.Unchecked)
+    }
+
+    Connections {
+        target: LibraryJobs.files
+        enabled: dialog.visible
+        function onChoiceChanged() {
+            picker.follow(worlds, ["worlds"])
+            picker.follow(screenshots, ["screenshots"])
+            picker.follow(backups, ["backups"])
+        }
+    }
 
     function submit() {
         if (!canExport)
@@ -66,9 +96,11 @@ Dialog {
             summary: summaryField.text.trim(),
             author: authorField.text.trim(),
             optionalFiles: optionalFiles,
-            worlds: worlds,
-            screenshots: screenshots,
-            backups: backups
+            // Partly ticked is a yes: the files that were unticked stay out by themselves.
+            worlds: worlds.checkState !== Qt.Unchecked,
+            screenshots: screenshots.checkState !== Qt.Unchecked,
+            backups: backups.checkState !== Qt.Unchecked,
+            playtime: playtime.checked
         })
     }
 
@@ -209,24 +241,37 @@ Dialog {
             color: Theme.textMuted
         }
         CheckBox {
+            id: worlds
             objectName: "exportWorlds"
+            enabled: !dialog.busy
+            tristate: true
             text: qsTr("Worlds")
-            enabled: !dialog.busy
-            checked: dialog.worlds
-            onToggled: dialog.worlds = checked
+            nextCheckState: () => worlds.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+            onClicked: picker.setGroups(["worlds"], checkState === Qt.Checked)
         }
         CheckBox {
+            id: screenshots
+            enabled: !dialog.busy
+            tristate: true
             text: qsTr("Screenshots")
-            enabled: !dialog.busy
-            checked: dialog.screenshots
-            onToggled: dialog.screenshots = checked
+            nextCheckState: () => screenshots.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+            onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
         }
         CheckBox {
-            visible: !dialog.pack
-            text: qsTr("World backups and the snapshots kept before mod updates")
+            id: backups
             enabled: !dialog.busy
-            checked: dialog.backups
-            onToggled: dialog.backups = checked
+            visible: !dialog.pack
+            tristate: true
+            text: qsTr("World backups and the snapshots kept before mod updates")
+            nextCheckState: () => backups.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
+            onClicked: picker.setGroups(["backups"], checkState === Qt.Checked)
+        }
+        CheckBox {
+            id: playtime
+            visible: !dialog.pack
+            text: qsTr("Play time")
+            enabled: !dialog.busy
+            checked: true
         }
         CheckBox {
             visible: dialog.pack
@@ -237,12 +282,20 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("Mods, resource packs, shaders, configs and options always come along. Logs, crash reports and caches never do.")
+            text: qsTr("Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }
+    }
+
+    ExportFiles {
+        id: picker
+        width: parent.width
+        enabled: !dialog.busy
+        files: LibraryJobs.files
+        onWanted: dialog.lookAtFiles()
     }
 
     Column {

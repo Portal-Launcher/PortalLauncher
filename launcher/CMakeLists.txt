@@ -28,6 +28,8 @@ set(CORE_SOURCES
     archive/ArchiveReader.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/ExportTree.cpp
+    archive/ExportTree.h
     archive/ExportToZipTask.cpp
     archive/ExportToZipTask.h
     archive/ExtractZipTask.cpp
@@ -43,6 +45,8 @@ set(CORE_SOURCES
     InstanceCopyPrefs.cpp
     InstanceCopyTask.h
     InstanceCopyTask.cpp
+    PlayStats.h
+    PlayStats.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -489,6 +493,8 @@ set(JAVA_SOURCES
     java/JavaInstallList.cpp
     java/JavaUtils.h
     java/JavaUtils.cpp
+    java/ThreadDump.h
+    java/ThreadDump.cpp
     java/JavaVersion.h
     java/JavaVersion.cpp
 
@@ -924,6 +930,18 @@ SET(LAUNCHER_SOURCES
 
     # console utils
     console/Console.h
+
+    # Answering a terminal
+    cli/CliCommand.cpp
+    cli/CliCommand.h
+    cli/CliLibrary.cpp
+    cli/CliLibrary.h
+    cli/CliOutput.cpp
+    cli/CliOutput.h
+    cli/CliTalk.cpp
+    cli/CliTalk.h
+    cli/CliWork.cpp
+    cli/CliWork.h
 
     # GUI - general utilities
     DesktopServices.h
@@ -1471,6 +1489,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/skin/SkinShell.cpp
     ui/shell/skin/SkinShell.h
     # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/ThemeFile.cpp
+    portalsettings/ThemeFile.h
     portalsettings/AppearanceValues.cpp
     portalsettings/AppearanceValues.h
     portalsettings/CreditsParser.cpp
@@ -1536,6 +1556,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/InstanceExportFiles.cpp
+    ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp
     ui/shell/InstanceTransfer.h
     ui/shell/InstancePerformance.cpp
@@ -1738,6 +1760,8 @@ set(LAUNCHER_SOURCES
     updates/UpdateScan.h
     updates/UpdateSwap.cpp
     updates/UpdateSwap.h
+    ui/shell/ThemeShare.cpp
+    ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
     ui/shell/UpdatesBackend.h
     ui/shell/UpdatesRun.cpp
@@ -1760,8 +1784,21 @@ set(LAUNCHER_SOURCES
     crashfix/RunStage.h
     ui/shell/InstanceHunt.cpp
     ui/shell/InstanceHunt.h
+    ui/shell/InstanceLogText.cpp
+    ui/shell/InstanceLogText.h
     ui/shell/InstanceLogUpload.cpp
     ui/shell/InstanceLogUpload.h
+)
+
+# Game options: Minecraft's own settings file as rows a person can edit, and the choice between OpenGL and Vulkan.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    minecraft/GameKeys.cpp
+    minecraft/GameKeys.h
+    minecraft/GameOptions.cpp
+    minecraft/GameOptions.h
+    ui/shell/InstanceOptions.cpp
+    ui/shell/InstanceOptions.h
 )
 
 # Favorites: projects starred for the whole launcher, their lists, and adding them to an instance in one go.

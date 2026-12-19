@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <QElapsedTimer>
+#include <QTest>
+
+#include "crashfix/LogScrub.h"
+
+// What has to be gone from a log before anyone sees, copies or uploads it, and what has to stay so the
+// log is still worth reading.
+class LogScrubTest : public QObject {
+    Q_OBJECT
+
+    static LogScrub::Known ann()
+    {
+        LogScrub::Known known;
+        known.names = { "AnnPlays" };
+        known.ids = { "0a1b2c3d4e5f60718293a4b5c6d7e8f9" };
+        known.people = { "Ann Lee", "LAPTOP-ANN" };
+        known.secrets = { "0", "opaqueSecretValue123" };
+        known.homes = { "D:/Profiles/annlee" };
+        return known;
+    }
+
+   private slots:
+    void viewHides_data()
+    {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("seen");
+
+        const auto row = [](const char* name, const char* line,
+                            const char* seen) { QTest::newRow(name) << QString(line) << QString(seen); };
+
+        row("argument", "--accessToken, abc.def-ghi, --x", "--accessToken, <token>, --x");
+        row("argument with equals", "--accessToken=abc123 --version", "--accessToken=<token> --version");
+        row("already censored", "--accessToken <ACCESS TOKEN> --version 1", "--accessToken <ACCESS TOKEN> --version 1");
+        row("old session", "--session token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9 x", "--session <token> x");
+        row("session id", "(Session ID is token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9)", "(Session ID is <token>)");
+        row("no session", "Session ID is not valid", "Session ID is not valid");
+        row("json", R"({"accessToken":"abc","x":1})", R"({"accessToken":"<token>","x":1})");
+        row("json in a string", R"({\"access_token\":\"abc\",\"x\":1})", R"({\"access_token\":\"<token>\",\"x\":1})");
+        row("address", "GET /auth?access_token=abc&y=2", "GET /auth?access_token=<token>&y=2");
+        row("no token", "accessToken: null", "accessToken: null");
+        row("refresh token", "refresh_token: M.C5xx", "refresh_token: <token>");
+        row("sentence", "the refresh token is invalid", "the refresh token is invalid");
+        row("header", "Authorization: Bearer abcdefghijkl", "Authorization: <token>");
+        row("bearer alone", "got Bearer abcdefghijklmnop from", "got Bearer <token> from");
+        row("xbox", "XBL3.0 x=123;abc", "XBL3.0 x=<token>");
+        row("cookie", "Set-Cookie: sid=abc; path=/", "Set-Cookie: <token>");
+        row("item called cookie", "minecraft:cookie: no model", "minecraft:cookie: no model");
+        row("jwt", "id eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3 x", "id <token> x");
+        row("github key", "key ghp_abcdefghijklmnopqrstuvwxyz0123456789", "key <token>");
+        row("proxy password", "http://me:secret@proxy.example:80/", "http://me:<token>@proxy.example:80/");
+        row("token of an account", "value opaqueSecretValue123 seen", "value <token> seen");
+        row("offline token is no secret", "took 0 ms, 100 left", "took 0 ms, 100 left");
+
+        row("windows", R"(C:\Users\Ann Lee\AppData\x.jar)", R"(C:\Users\<user>\AppData\x.jar)");
+        row("windows doubled", R"(C:\\Users\\Ann Lee\\AppData)", R"(C:\\Users\\<user>\\AppData)");
+        row("windows forward", "c:/users/ann/AppData/x.jar", "c:/users/<user>/AppData/x.jar");
+        row("windows short name", R"(C:\Users\ANNLEE~1\AppData)", R"(C:\Users\<user>\AppData)");
+        row("windows end of path", R"(Cannot open C:\Users\ann and C:\foo)", R"(Cannot open C:\Users\<user> and C:\foo)");
+        row("windows quoted", R"("C:\Users\ann")", R"("C:\Users\<user>")");
+        row("windows list", R"([C:\Users\ann\a.jar, C:\Users\ann\b.jar])", R"([C:\Users\<user>\a.jar, C:\Users\<user>\b.jar])");
+        row("file address", "file:///C:/Users/Ann%20Lee/AppData", "file:///C:/Users/<user>/AppData");
+        row("union address", "union:/C:/Users/Ann%20Lee/x!/", "union:/C:/Users/<user>/x!/");
+        row("escaped address", "C%3A%5CUsers%5Cann%5CAppData", "C%3A%5CUsers%5C<user>%5CAppData");
+        row("moved home", R"(D:\Profiles\annlee\mods)", R"(D:\Profiles\<user>\mods)");
+        row("linux", "/home/ann/.minecraft", "/home/<user>/.minecraft");
+        row("linux sentence", "/home/ann and /etc/passwd", "/home/<user> and /etc/passwd");
+        row("linux image based", "/var/home/ann/x", "/var/home/<user>/x");
+        row("mac", "/Users/ann/Library", "/Users/<user>/Library");
+        row("wsl", "/mnt/c/Users/ann/x", "/mnt/c/Users/<user>/x");
+        row("usb stick", "/run/media/ann/disk", "/run/media/<user>/disk");
+        row("web page", "https://example.com/home/page", "https://example.com/home/page");
+        row("resource", "assets/home/icon.png", "assets/home/icon.png");
+
+        row("mail", "mail ann.lee+x@mail.example.co.uk now", "mail <email> now");
+        row("java object", "net.minecraft.Foo@1a2b3c4d", "net.minecraft.Foo@1a2b3c4d");
+        row("mod version", "fabric-api@0.100.8+1.21", "fabric-api@0.100.8+1.21");
+        row("stack trace", "\tat net.minecraft.client.main.Main.main(Main.java:12)",
+            "\tat net.minecraft.client.main.Main.main(Main.java:12)");
+        // On one's own screen the player stays readable: chat and deaths make no sense without names.
+        row("player", "<AnnPlays> hello", "<AnnPlays> hello");
+    }
+    void viewHides()
+    {
+        QFETCH(QString, line);
+        QFETCH(QString, seen);
+        const QString once = LogScrub::hide(line, ann());
+        QCOMPARE(once, seen);
+        // Copies and uploads run it again over what is on screen.
+        QCOMPARE(LogScrub::hide(once, ann()), seen);
+    }
+
+    void uploadsHideThePlayerToo()
+    {
+        const QString log = QStringLiteral("Setting user: AnnPlays\n"
+                                           "--username, AnnPlays, --uuid, 0a1b2c3d4e5f60718293a4b5c6d7e8f9, --accessToken, zzz\n"
+                                           "AnnPlays joined (0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9) from LAPTOP-ANN\n"
+                                           "C:\\Users\\Ann Lee\\mods and Ann Lee again");
+        const QString out = LogScrub::scrub(log, ann());
+        for (const char* gone : { "AnnPlays", "0a1b2c3d4e5f", "a4b5c6d7e8f9", "zzz", "LAPTOP-ANN", "Ann Lee" })
+            QVERIFY2(!out.contains(QLatin1String(gone), Qt::CaseInsensitive), qPrintable(QString(gone) + " in " + out));
+        QCOMPARE(out.count(QLatin1Char('\n')), log.count(QLatin1Char('\n')));
+        QCOMPARE(LogScrub::scrub(out, ann()), out);
+    }
+
+    void aPersonCalledUserBreaksNoMark()
+    {
+        LogScrub::Known known;
+        known.people = { "user", "token" };
+        const QString out = LogScrub::scrub(QStringLiteral("C:\\Users\\user\\x --accessToken abc"), known);
+        QCOMPARE(out, QStringLiteral("C:\\Users\\<user>\\x --accessToken <token>"));
+    }
+
+    void thisPcIsHidden()
+    {
+        const LogScrub::Known known = LogScrub::ofThisPc();
+        QVERIFY(!known.homes.isEmpty());
+        const QString home = known.homes.first();
+        const QString out = LogScrub::hide(home + QStringLiteral("/.minecraft/mods"), known);
+        if (home.count(QLatin1Char('/')) >= 2)
+            QVERIFY2(!out.contains(home), qPrintable(out));
+        QVERIFY(out.endsWith(QLatin1String("/.minecraft/mods")));
+    }
+
+    // A game can write anything; none of it may make the launcher think for long.
+    void hugeLinesStayQuick()
+    {
+        const QStringList nasty = {
+            QString(400000, QLatin1Char('A')),
+            QStringLiteral("eyJ") + QString(400000, QLatin1Char('A')),
+            QStringLiteral("a.b-").repeated(100000),
+            QStringLiteral("C:\\Users\\") + QStringLiteral("a b ").repeated(100000),
+            QStringLiteral("://a:").repeated(80000),
+            QStringLiteral("session id ").repeated(40000),
+            QStringLiteral("X-").repeated(150000),
+        };
+        for (const QString& line : nasty) {
+            QElapsedTimer timer;
+            timer.start();
+            LogScrub::hide(line, ann());
+            QVERIFY2(timer.elapsed() < 4000, qPrintable(line.left(20) + QString::number(timer.elapsed())));
+        }
+    }
+};
+
+QTEST_GUILESS_MAIN(LogScrubTest)
+
+#include "LogScrub_test.moc"

@@ -13,6 +13,7 @@
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
+#include "InstanceExportFiles.h"
 #include "InstanceItem.h"
 #include "MMCZip.h"
 #include "ShellApp.h"
@@ -61,16 +62,73 @@ Export::Rules rulesOf(const QVariantMap& spec)
 }
 
 // The check the export tasks ask for every file: true leaves it out.
-MMCZip::FilterFileFunction filterFor(const BaseInstance* instance, const Export::Rules& rules)
+MMCZip::FilterFileFunction filterFor(const BaseInstance* instance, const Export::Rules& rules, const QSet<QString>& unticked)
 {
     const QDir root(instance->instanceRoot());
     const QString game = root.relativeFilePath(instance->gameRoot());
-    return [root, game, rules](const QFileInfo& file) { return Export::excluded(root.relativeFilePath(file.absoluteFilePath()), game, rules); };
+    return [root, game, rules, unticked](const QFileInfo& file) {
+        const QString path = root.relativeFilePath(file.absoluteFilePath());
+        return Export::excluded(path, game, rules) || ExportTree::covers(unticked, path);
+    };
+}
+
+QString filesKey(const BaseInstance* instance, const QString& format)
+{
+    return format + QLatin1Char('/') + instance->id();
 }
 
 }  // namespace
 
-LibraryJobs::LibraryJobs(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app) {}
+LibraryJobs::LibraryJobs(Library* library, App* app, QObject* parent)
+    : QObject(parent), m_files(new InstanceExportFiles(this)), m_library(library), m_app(app)
+{}
+
+QObject* LibraryJobs::files() const
+{
+    return m_files;
+}
+
+void LibraryJobs::forgetFiles()
+{
+    if (m_filesFor.isEmpty())
+        return;
+    m_filesFor.clear();
+    m_files->forget();
+}
+
+void LibraryJobs::lookAtFiles(QObject* object, const QString& format)
+{
+    BaseInstance* instance = instanceOf(object);
+    if (!instance || m_filesFor == filesKey(instance, format))
+        return;
+    m_filesFor = filesKey(instance, format);
+    Export::Rules all;
+    all.format = format;
+    all.worlds = all.screenshots = all.backups = true;
+    const QString game = QDir(instance->instanceRoot()).relativeFilePath(instance->gameRoot());
+    if (format == QLatin1String("zip")) {
+        m_files->look(instance->instanceRoot(), game, [game, all](const QString& path) { return Export::excluded(path, game, all); },
+                      { QStringLiteral("instance.cfg"), QStringLiteral("mmc-pack.json") });
+    } else {
+        // A pack is made from the game folder alone.
+        m_files->look(
+            instance->gameRoot(), {},
+            [game, all](const QString& path) { return Export::excluded(game + QLatin1Char('/') + path, game, all); }, {});
+    }
+}
+
+QSet<QString> LibraryJobs::unticked(const BaseInstance* instance, const QString& format) const
+{
+    QSet<QString> out;
+    if (!m_files->ready() || m_filesFor != filesKey(instance, format))
+        return out;
+    const QString prefix = format == QLatin1String("zip")
+                               ? QString()
+                               : QDir(instance->instanceRoot()).relativeFilePath(instance->gameRoot()) + QLatin1Char('/');
+    for (const QString& path : m_files->leftOut())
+        out.insert(prefix + path);
+    return out;
+}
 
 QVariantMap LibraryJobs::exportDefaults(QObject* object) const
 {
@@ -93,11 +151,13 @@ QVariantMap LibraryJobs::exportDefaults(QObject* object) const
                                        : QString();
     QVariantList formats;
     formats.append(QVariantMap{ { "key", "zip" }, { "label", tr("Whole instance") }, { "available", true }, { "why", QString() } });
-    formats.append(QVariantMap{ { "key", "mrpack" }, { "label", tr("Modrinth pack") }, { "available", packWhy.isEmpty() }, { "why", packWhy } });
+    formats.append(QVariantMap{ { "key", "mrpack" }, { "label", tr("Modrinth pack") }, { "available", packWhy.isEmpty() },
+                                { "why", packWhy } });
     formats.append(QVariantMap{ { "key", "curseforge" },
                                 { "label", tr("CurseForge pack") },
                                 { "available", packWhy.isEmpty() && !snapshot },
-                                { "why", !packWhy.isEmpty() ? packWhy : snapshot ? tr("CurseForge does not take packs for snapshots.") : QString() } });
+                                { "why", !packWhy.isEmpty() ? packWhy : snapshot ? tr("CurseForge does not take packs for snapshots.")
+                                  : QString() } });
 
     QVariantMap out{ { "name", instance->name() }, { "version", QStringLiteral("1.0.0") }, { "summary", QString() },
                      { "author", QString() },      { "optionalFiles", true },              { "formats", formats } };
@@ -179,6 +239,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
     emit exportChanged();
     setStage(tr("Looking through the files"), -1);
 
+    const MMCZip::FilterFileFunction filter = filterFor(instance, rules, unticked(instance, rules.format));
     auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
     if (rules.format != QLatin1String("zip")) {
         if (!minecraft) {
@@ -198,7 +259,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         if (rules.format == QLatin1String("mrpack")) {
             const QString summary = spec.value(QStringLiteral("summary")).toString();
             settings->set("ExportSummary", summary);
-            task = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, filterFor(instance, rules));
+            task = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, filter);
         } else {
             const QString author = spec.value(QStringLiteral("author")).toString();
             settings->set("ExportAuthor", author);
@@ -209,7 +270,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
             options.optionalFiles = optional;
             options.instance = minecraft;
             options.output = output;
-            options.filter = filterFor(instance, rules);
+            options.filter = filter;
             options.recommendedRAM = 0;
             task = new FlamePackExportTask(std::move(options));
         }
@@ -220,14 +281,15 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
     // The whole instance. Listing a big one takes a while, so that part is done off the main thread.
     SaveIcon(instance);
     const QString root = instance->instanceRoot();
-    const MMCZip::FilterFileFunction filter = filterFor(instance, rules);
+    const QHash<QString, QByteArray> stats = InstanceExportFiles::statsFiles(instance,
+                                                                             spec.value(QStringLiteral("playtime"), true).toBool());
     QPointer<LibraryJobs> self(this);
-    (void)QtConcurrent::run([self, root, filter, name, output] {
+    (void)QtConcurrent::run([self, root, filter, stats, name, output] {
         QFileInfoList files;
         const bool ok = MMCZip::collectFileListRecursively(root, nullptr, &files, filter);
         QMetaObject::invokeMethod(
             qApp,
-            [self, root, files, ok, name, output] {
+            [self, root, files, ok, stats, name, output] {
                 if (!self)
                     return;
                 if (self->m_cancelled) {
@@ -240,7 +302,11 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
                     emit self->exportFailed(name, tr("The instance's files could not be read."));
                     return;
                 }
-                self->run(new MMCZip::ExportToZipTask(output, root, files, QString(), true), name, output);
+                auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
+                task->setExcludeFiles(stats.keys());
+                for (auto it = stats.begin(); it != stats.end(); ++it)
+                    task->addExtraFile(it.key(), it.value());
+                self->run(task, name, output);
             },
             Qt::QueuedConnection);
     });

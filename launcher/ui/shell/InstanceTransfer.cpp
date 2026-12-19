@@ -16,6 +16,7 @@
 #include "FileSystem.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
+#include "InstanceExportFiles.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
@@ -55,7 +56,12 @@ bool flag(const QVariantMap& options, const char* name, bool fallback)
 
 }  // namespace
 
-InstanceTransfer::InstanceTransfer(QObject* parent) : QObject(parent) {}
+InstanceTransfer::InstanceTransfer(QObject* parent) : QObject(parent), m_files(new InstanceExportFiles(this)) {}
+
+QObject* InstanceTransfer::files() const
+{
+    return m_files;
+}
 
 QObject* InstanceTransfer::instance() const
 {
@@ -68,6 +74,7 @@ void InstanceTransfer::setInstance(QObject* instance)
     if (item == m_item)
         return;
     m_item = item;
+    forgetFiles();
     emit instanceChanged();
 }
 
@@ -85,14 +92,16 @@ QVariantMap InstanceTransfer::exportDefaults() const
     if (!inst)
         return {};
     SettingsObject* settings = inst->settings();
-    auto text = [settings](const char* key) { return settings->contains(QLatin1String(key)) ? settings->get(QLatin1String(key)).toString() : QString(); };
+    auto text = [settings](const char* key) { return settings->contains(QLatin1String(key)) ? settings->get(QLatin1String(key)).toString()
+                                              : QString(); };
     QString name = text("ExportName");
     if (name.isEmpty())
         name = inst->name();
     QString version = text("ExportVersion");
     if (version.isEmpty())
         version = QStringLiteral("1.0.0");
-    return QVariantMap{ { "name", name }, { "version", version }, { "summary", text("ExportSummary") }, { "author", text("ExportAuthor") } };
+    return QVariantMap{ { "name", name }, { "version", version }, { "summary", text("ExportSummary") },
+                        { "author", text("ExportAuthor") } };
 }
 
 bool InstanceTransfer::curseForgeAllowed() const
@@ -153,7 +162,8 @@ void InstanceTransfer::run(const QString& what, Task* task, std::function<void(b
     });
     if (Activity* activity = Activity::current(); activity && m_item) {
         const QString name = m_item->name();
-        activity->track(task, what, what == QLatin1String("copy") ? tr("Copying %1").arg(name) : tr("Exporting %1").arg(name), m_item->instanceId());
+        activity->track(task, what, what == QLatin1String("copy") ? tr("Copying %1").arg(name) : tr("Exporting %1").arg(name),
+                        m_item->instanceId());
     }
     task->start();
 }
@@ -236,7 +246,8 @@ QString InstanceTransfer::withEnding(const QString& file, const QString& format)
 {
     const QString ending = format == QLatin1String("mrpack") ? QStringLiteral(".mrpack") : QStringLiteral(".zip");
     // Modrinth also reads a pack that is called .zip.
-    if (file.endsWith(ending, Qt::CaseInsensitive) || (format == QLatin1String("mrpack") && file.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive)))
+    if (file.endsWith(ending, Qt::CaseInsensitive) || (format == QLatin1String("mrpack") && file.endsWith(QLatin1String(".zip"),
+                                                                                                          Qt::CaseInsensitive)))
         return file;
     return file + ending;
 }
@@ -265,13 +276,64 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
     return false;
 }
 
+bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game, bool worlds, bool screenshots, bool settings)
+{
+    // Everything but what another PC has no use for. The share attachment is this install's link
+    // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
+    if (relative == QLatin1String("shared-instance.json"))
+        return true;
+    // The launcher's backups sit next to the game folder. The old mod files and options it keeps for undo
+    // are no use on another PC; the world backups go along with the worlds.
+    for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options" }) {
+        if (relative.startsWith(QLatin1String(undo)))
+            return true;
+    }
+    if (!worlds && (relative == QLatin1String("backups") || relative.startsWith(QLatin1String("backups/"))))
+        return true;
+    if (relative == game || !relative.startsWith(game + QLatin1Char('/')))
+        return false;
+    return leftOut(relative.mid(game.size() + 1), worlds, screenshots, settings);
+}
+
+bool InstanceTransfer::leftOutOfPack(const QString& relative, bool worlds, bool screenshots, bool settings)
+{
+    // The pack formats describe mods by where they come from; the launcher's own notes about them stay behind.
+    if (relative.endsWith(QLatin1String(".pw.toml")) || relative.contains(QLatin1String("/.index/")) || relative.endsWith(QLatin1String("/.index")))
+        return true;
+    return leftOut(relative, worlds, screenshots, settings);
+}
+
+void InstanceTransfer::forgetFiles()
+{
+    if (m_filesFormat.isEmpty())
+        return;
+    m_filesFormat.clear();
+    m_files->forget();
+}
+
+void InstanceTransfer::lookAtFiles(const QString& format)
+{
+    auto* inst = m_item ? dynamic_cast<MinecraftInstance*>(m_item->instance()) : nullptr;
+    if (!inst || format == m_filesFormat)
+        return;
+    m_filesFormat = format;
+    if (format == QLatin1String("zip")) {
+        const QString game = QDir(inst->instanceRoot()).relativeFilePath(inst->gameRoot());
+        m_files->look(inst->instanceRoot(), game, [game](const QString& path) { return leftOutOfZip(path, game, true, true, true); },
+                      { QStringLiteral("instance.cfg"), QStringLiteral("mmc-pack.json") });
+    } else {
+        m_files->look(inst->gameRoot(), {}, [](const QString& path) { return leftOutOfPack(path, true, true, true); }, {});
+    }
+}
+
 void InstanceTransfer::chooseFile(const QString& format)
 {
     if (!m_item || scripted())
         return;
     const QVariantMap defaults = exportDefaults();
     const QString start = QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
-                              .filePath(suggestedFile(defaults.value(QStringLiteral("name")).toString(), defaults.value(QStringLiteral("version")).toString(), format));
+                              .filePath(suggestedFile(defaults.value(QStringLiteral("name")).toString(),
+                                                      defaults.value(QStringLiteral("version")).toString(), format));
     const QString filter = format == QLatin1String("mrpack") ? tr("Modrinth pack (*.mrpack *.zip)") : tr("Zip file (*.zip)");
     const QString instanceId = m_item->instanceId();
     const QString file = QFileDialog::getSaveFileName(nullptr, tr("Export %1").arg(m_item->name()), start, filter);
@@ -298,6 +360,9 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
 
     const QString root = inst->instanceRoot();
     const QString gameRoot = inst->gameRoot();
+    // Only what was ticked for this very format counts: the two kinds of export start from different folders.
+    const QStringList leaves = m_files->ready() && m_filesFormat == format ? m_files->leftOut() : QStringList();
+    const QSet<QString> unticked(leaves.begin(), leaves.end());
     auto finish = [this, output](bool ok, const QString& reason) {
         if (ok)
             emit exported(output);
@@ -306,35 +371,24 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     };
 
     if (format == QLatin1String("zip")) {
-        // Everything but what another PC has no use for. The share attachment is this install's link
-        // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
         const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
-        auto excluded = [root, gamePrefix, worlds, screenshots, settings](const QFileInfo& info) {
+        auto excluded = [root, gamePrefix, worlds, screenshots, settings, unticked](const QFileInfo& info) {
             const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
-            if (relative == QLatin1String("shared-instance.json"))
-                return true;
-            // The launcher's backups sit next to the game folder. The old mod files it keeps for undo are
-            // no use on another PC; the world backups go along with the worlds.
-            if (relative.startsWith(QLatin1String("backups/good-sets")) || relative.startsWith(QLatin1String("backups/mod-updates")))
-                return true;
-            if (!worlds && (relative == QLatin1String("backups") || relative.startsWith(QLatin1String("backups/"))))
-                return true;
-            if (relative == gamePrefix || !relative.startsWith(gamePrefix + QLatin1Char('/')))
-                return false;
-            return leftOut(relative.mid(gamePrefix.size() + 1), worlds, screenshots, settings);
+            return leftOutOfZip(relative, gamePrefix, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
         };
+        const QHash<QString, QByteArray> stats = InstanceExportFiles::statsFiles(inst, flag(options, "playtime", true));
         // Walking the folder is slow for a big instance, so it happens off the GUI thread.
         setBusy(QStringLiteral("export"));
         m_stage = tr("Looking at the files");
         m_progress = 0;
         emit progressChanged();
         QPointer<InstanceTransfer> self(this);
-        (void)QtConcurrent::run([self, root, output, excluded, finish] {
+        (void)QtConcurrent::run([self, root, output, excluded, stats, finish] {
             QFileInfoList files;
             const bool listed = MMCZip::collectFileListRecursively(root, nullptr, &files, excluded);
             QMetaObject::invokeMethod(
                 qApp,
-                [self, root, output, files, listed, finish] {
+                [self, root, output, files, listed, stats, finish] {
                     if (!self)
                         return;
                     self->setBusy(QString());
@@ -342,7 +396,11 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
                         emit self->failed(tr("The instance folder could not be read."));
                         return;
                     }
-                    self->run(QStringLiteral("export"), new MMCZip::ExportToZipTask(output, root, files, QString(), true), finish);
+                    auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
+                    task->setExcludeFiles(stats.keys());
+                    for (auto it = stats.begin(); it != stats.end(); ++it)
+                        task->addExtraFile(it.key(), it.value());
+                    self->run(QStringLiteral("export"), task, finish);
                 },
                 Qt::QueuedConnection);
         });
@@ -358,12 +416,9 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     remembered->set(QStringLiteral("ExportVersion"), version);
     remembered->set(QStringLiteral("ExportOptionalFiles"), optionalFiles);
 
-    // The pack formats describe mods by where they come from; the launcher's own notes about them stay behind.
-    auto excluded = [gameRoot, worlds, screenshots, settings](const QFileInfo& info) {
+    auto excluded = [gameRoot, worlds, screenshots, settings, unticked](const QFileInfo& info) {
         const QString relative = QDir(gameRoot).relativeFilePath(info.absoluteFilePath());
-        if (relative.endsWith(QLatin1String(".pw.toml")) || relative.contains(QLatin1String("/.index/")) || relative.endsWith(QLatin1String("/.index")))
-            return true;
-        return leftOut(relative, worlds, screenshots, settings);
+        return leftOutOfPack(relative, worlds, screenshots, settings) || ExportTree::covers(unticked, relative);
     };
 
     if (format == QLatin1String("mrpack")) {

@@ -4,7 +4,6 @@
 #include <QUrl>
 
 #include "Application.h"
-#include "crashfix/LogScrub.h"
 #include "minecraft/auth/AccountList.h"
 #include "net/PasteUpload.h"
 #include "settings/SettingsObject.h"
@@ -41,18 +40,23 @@ QString LogUpload::host()
     return name == QLatin1String("api.mclo.gs") ? QStringLiteral("mclo.gs") : name;
 }
 
-QString LogUpload::prepared(const QString& text)
+LogScrub::Known LogUpload::known()
 {
-    LogScrub::Known known;
+    LogScrub::Known known = LogScrub::ofThisPc();
     if (AccountList* accounts = APPLICATION->accounts()) {
         for (int i = 0; i < accounts->count(); i++) {
             known.names.append(accounts->at(i)->profileName());
             known.ids.append(accounts->at(i)->profileId());
+            known.secrets.append(accounts->at(i)->accessToken());
         }
     }
-    known.people = { qEnvironmentVariable("USERNAME"), qEnvironmentVariable("USER"), qEnvironmentVariable("COMPUTERNAME") };
+    return known;
+}
+
+QString LogUpload::prepared(const QString& text)
+{
     // mclo.gs keeps 25,000 lines; the others take what they are given.
-    return LogScrub::fit(LogScrub::scrub(text, known), pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0);
+    return LogScrub::fit(LogScrub::scrub(text, known()), pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0);
 }
 
 void LogUpload::start(const QString& text, const QString& instanceId)
