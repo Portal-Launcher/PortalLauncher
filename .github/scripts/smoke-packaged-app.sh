@@ -23,6 +23,14 @@
 
 set -u
 
+# The runner has Qt installed and the build steps point at it (install-qt-action puts
+# these in the job's environment). A package must stand on its own, so none of them
+# may reach the launcher: with them it could load a module from the runner's Qt that
+# the package is missing, and pass.
+unset QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH QML2_IMPORT_PATH QML_IMPORT_PATH QT_ROOT_DIR Qt6_DIR \
+    LD_LIBRARY_PATH DYLD_LIBRARY_PATH DYLD_FRAMEWORK_PATH \
+    QTWEBENGINEPROCESS_PATH QTWEBENGINE_RESOURCES_PATH QTWEBENGINE_LOCALES_PATH
+
 if [ $# -lt 1 ]; then
     echo "usage: $0 <launcher executable>" >&2
     exit 2

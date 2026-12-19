@@ -91,6 +91,18 @@ runs:
         cat PortalLauncher.app/Contents/Resources/qt.conf
         echo "Architectures of the launcher: $(lipo -archs PortalLauncher.app/Contents/MacOS/portallauncher)"
         lipo PortalLauncher.app/Contents/MacOS/portallauncher -verify_arch arm64 x86_64
+        # Every library the bundle loads has to come from inside it: a load command
+        # that still names the runner's Qt works here and nowhere else.
+        outside=$(find PortalLauncher.app -type f \( -perm -u+x -o -name '*.dylib' \) -print0 |
+          xargs -0 file | grep 'Mach-O' | cut -d: -f1 |
+          while read -r bin; do
+            otool -L "$bin" | tail -n +2 | awk '{print $1}' | grep -E "^(${QT_ROOT_DIR:-/nonexistent}|/Users/|/opt/homebrew|/usr/local)" | sed "s|^|$bin -> |"
+          done || true)
+        if [ -n "$outside" ]; then
+          echo "::error::Libraries in the bundle load files from outside it:"
+          echo "$outside"
+          exit 1
+        fi
 
         # Sign the whole bundle, not just the main binary: Gatekeeper rejects a
         # bundle whose frameworks or helpers carry a different (or no) signature.

@@ -89,11 +89,19 @@ runs:
         set -euo pipefail
         tree=$1
         test -e "$tree/bin/QtWebEngineProcess"
+        # sharun keeps Qt's plugins under shared/lib at the path they had on this
+        # runner (Qt is not in a folder it knows), so Qt is told where that is.
+        xcb=$(find "$tree/shared/lib" -path '*/platforms/libqxcb.so' -print -quit)
+        if [ -z "$xcb" ]; then
+          echo "::error::sharun did not bring Qt's xcb platform plugin along"
+          exit 1
+        fi
+        plugins=$(realpath --relative-to="$tree" "$(dirname "$(dirname "$xcb")")")
         # sharun starts bin/<name> as shared/bin/<name>; Qt reads qt.conf from beside
         # whichever of the two it sees as the program, so both carry one.
         for dir in bin shared/bin; do
           prefix=$(realpath --relative-to="$tree/$dir" "$tree")
-          printf '[Paths]\nPrefix = %s\nQmlImports = qml\nLibraryExecutables = bin\nData = .\nTranslations = translations\n' "$prefix" > "$tree/$dir/qt.conf"
+          printf '[Paths]\nPrefix = %s\nPlugins = %s\nQmlImports = qml\nLibraryExecutables = bin\nData = .\nTranslations = translations\n' "$prefix" "$plugins" > "$tree/$dir/qt.conf"
         done
         cat "$tree/bin/qt.conf"
         EOF
