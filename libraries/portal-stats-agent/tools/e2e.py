@@ -35,6 +35,7 @@ FORGE_PROMOS = "https://files.minecraftforge.net/net/minecraftforge/forge/promot
 FORGE_INSTALLER = "https://maven.minecraftforge.net/net/minecraftforge/forge/{v}/forge-{v}-installer.jar"
 NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge"
 NEOFORGE_INSTALLER = "https://maven.neoforged.net/releases/net/neoforged/neoforge/{v}/neoforge-{v}-installer.jar"
+MODRINTH = "https://api.modrinth.com/v2/project/{slug}/version?loaders=%5B%22{loader}%22%5D&game_versions=%5B%22{version}%22%5D"
 NAME = "PortalTest"
 
 
@@ -244,6 +245,19 @@ def modlauncher(args, info, named, client, extra):
     return own["mainClass"], cp
 
 
+def put_mods(args, folder):
+    """The newest release of each project for this game and loader, from Modrinth, checked against its SHA-1."""
+    os.makedirs(folder, exist_ok=True)
+    for slug in [m.strip() for m in args.mods.split(",") if m.strip()]:
+        listed = json.loads(fetch(MODRINTH.format(slug=slug, loader=args.loader, version=args.version)))
+        ready = [v for v in listed if v.get("version_type") == "release"] or listed
+        if not ready:
+            fail("no %s for %s %s on Modrinth" % (slug, args.loader, args.version))
+        f = next((x for x in ready[0]["files"] if x.get("primary")), ready[0]["files"][0])
+        fetch(f["url"], os.path.join(folder, f["filename"]), f["hashes"]["sha1"])
+        say("mod", slug, ready[0]["version_number"], f["filename"])
+
+
 def vkey(v):
     return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
 
@@ -357,6 +371,7 @@ def main():
     ap.add_argument("--wait", type=int, default=240, help="seconds to wait for the file once the player is in")
     ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
                     "and check the game plays on as if it were not there")
+    ap.add_argument("--mods", default="", help="Modrinth projects to put in the mods folder, separated by commas")
     ap.add_argument("--no-agent", action="store_true", help="the same game with no agent: how it plays without it")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)
@@ -372,6 +387,8 @@ def main():
 
     game = os.path.join(args.work, "game")
     os.makedirs(game, exist_ok=True)
+    if args.mods:
+        put_mods(args, os.path.join(game, "mods"))
     with open(os.path.join(game, "options.txt"), "w") as f:
         f.write("\n".join(["onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true",
                            "tutorialStep:none", "renderDistance:2", "simulationDistance:5", "maxFps:30", "soundDevice:\"\"",
