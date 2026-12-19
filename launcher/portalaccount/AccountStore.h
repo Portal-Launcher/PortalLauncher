@@ -11,12 +11,12 @@
 // On the other systems only the file's owner can read it.
 namespace PortalAccount {
 
-class TokenBox {
+class AccountStore {
    public:
-    explicit TokenBox(const QString& path);
-    ~TokenBox();
-    TokenBox(const TokenBox&) = delete;
-    TokenBox& operator=(const TokenBox&) = delete;
+    explicit AccountStore(const QString& path);
+    ~AccountStore();
+    AccountStore(const AccountStore&) = delete;
+    AccountStore& operator=(const AccountStore&) = delete;
 
     QString token(const QString& profileId) const;
     // An empty token forgets the sign-in.

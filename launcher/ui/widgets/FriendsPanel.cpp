@@ -124,14 +124,14 @@ FriendsPanel::FriendsPanel(QWidget* parent) : QDockWidget(tr("Friends"), parent)
     presenceAction->setCheckable(true);
     presenceAction->setToolTip(tr("When off, friends see you online but not which pack you are playing."));
     connect(presenceAction, &QAction::toggled, this, [](bool checked) {
-        if (APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool() == checked)
+        if (APPLICATION->settings()->get("ShowWhatIPlay").toBool() == checked)
             return;
-        APPLICATION->settings()->set("ModrinthPresenceEnabled", checked);
+        APPLICATION->settings()->set("ShowWhatIPlay", checked);
         ModrinthFriends::get()->presenceSettingChanged();
     });
     connect(optionsMenu, &QMenu::aboutToShow, this, [presenceAction]() {
         QSignalBlocker blocker(presenceAction);
-        presenceAction->setChecked(APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool());
+        presenceAction->setChecked(APPLICATION->settings()->get("ShowWhatIPlay").toBool());
     });
     optionsMenu->addSeparator();
     optionsMenu->addAction(tr("Sign out"), this, &FriendsPanel::signOutClicked);

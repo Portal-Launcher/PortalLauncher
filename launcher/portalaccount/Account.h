@@ -10,7 +10,7 @@
 
 namespace PortalAccount {
 
-class TokenBox;
+class AccountStore;
 
 struct Reply {
     bool ok = false;
@@ -41,7 +41,7 @@ class Account : public QObject {
     virtual bool settled() const = 0;
     virtual bool revsKnown() const = 0;
     virtual const QJsonObject& revs() const = 0;
-    virtual TokenBox& box() = 0;
+    virtual AccountStore& box() = 0;
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     virtual void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) = 0;
 

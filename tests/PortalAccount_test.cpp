@@ -24,7 +24,7 @@
 #include "portalaccount/PeopleApi.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/PlayerSignature.h"
-#include "portalaccount/TokenBox.h"
+#include "portalaccount/AccountStore.h"
 #include "portalsocial/SocialJson.h"
 
 using namespace PortalAccount;
@@ -157,7 +157,7 @@ class FakeAccount : public PortalAccount::Account {
     bool settled() const override { return m_in; }
     bool revsKnown() const override { return false; }
     const QJsonObject& revs() const override { return m_revs; }
-    PortalAccount::TokenBox& box() override { return m_box; }
+    PortalAccount::AccountStore& box() override { return m_box; }
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override
     {
         calls.append(Call{ verb, path, body });
@@ -243,7 +243,7 @@ class FakeAccount : public PortalAccount::Account {
         return reply;
     }
 
-    PortalAccount::TokenBox m_box;
+    PortalAccount::AccountStore m_box;
     QString m_id;
     QJsonObject m_me;
     QJsonObject m_revs;
@@ -330,14 +330,14 @@ class PortalAccountTest : public QObject {
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("portal-account.json");
-        TokenBox box(path);
+        AccountStore box(path);
         box.setToken(kAlice, QStringLiteral("alice-token"));
         box.setToken(kBob, QStringLiteral("bob-token"));
-        TokenBox again(path);
+        AccountStore again(path);
         QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
         QCOMPARE(again.token(kBob), QStringLiteral("bob-token"));
         again.setToken(kAlice, {});
-        TokenBox third(path);
+        AccountStore third(path);
         QVERIFY(third.token(kAlice).isEmpty());
         QCOMPARE(third.token(kBob), QStringLiteral("bob-token"));
 #ifdef Q_OS_WIN

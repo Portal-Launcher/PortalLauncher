@@ -217,7 +217,7 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
     if (!available())
         return;
     // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
-    if (const auto shown = APPLICATION->settings()->getSetting("ModrinthPresenceEnabled"))
+    if (const auto shown = APPLICATION->settings()->getSetting("ShowWhatIPlay"))
         connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
     qApp->installEventFilter(this);
     connect(APPLICATION->accounts(), &AccountList::defaultAccountChanged, this, &Service::follow);
@@ -995,7 +995,7 @@ void Service::sayState(bool always)
     if (!m_lineReady)
         return;
     // The switch that already decides what friends see of the game.
-    const bool share = APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool();
+    const bool share = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     QJsonObject message{ { QStringLiteral("t"), QStringLiteral("state") } };
     if (share && playing().valid()) {
         message.insert(QStringLiteral("state"), QStringLiteral("playing"));

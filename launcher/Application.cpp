@@ -987,9 +987,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("DiscordLine1", "");
         m_settings->registerSetting("DiscordLine2", "");
 
-        // Tell Modrinth friends which pack we are playing (toggle lives in the
-        // Friends panel's options menu)
-        m_settings->registerSetting("ModrinthPresenceEnabled", true);
+        // Whether friends see what you are playing, on Portal and on Modrinth. It was first only for Modrinth,
+        // and its old name is still read, so the choice made then stays.
+        m_settings->registerSetting(QStringList{ "ShowWhatIPlay", "ModrinthPresenceEnabled" }, true);
 
         // The Portal account: the chosen Minecraft account, on Portal's own service.
         // Off until the person switches it on: nothing about them goes to the service before they have said yes.

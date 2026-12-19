@@ -57,7 +57,7 @@ class ModrinthFriends : public QObject {
     void removeFriend(QObject* ctx, const QString& userId, std::function<void(const QString& error)> done);
 
     /** Tell friends what we are playing; empty means idle. Honors the
-     *  ModrinthPresenceEnabled setting (broadcasts idle when it is off). */
+     *  ShowWhatIPlay setting (broadcasts idle when it is off). */
     void setPlaying(const QString& instanceName);
     /** Re-broadcast the current state after the presence setting changed. */
     void presenceSettingChanged();

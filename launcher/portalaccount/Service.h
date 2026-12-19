@@ -16,7 +16,7 @@
 
 #include "Account.h"
 #include "People.h"
-#include "TokenBox.h"
+#include "AccountStore.h"
 
 class QNetworkReply;
 class QWebSocket;
@@ -107,7 +107,7 @@ class Service : public Account {
         emit sharingSaid();
     }
 
-    TokenBox& box() override { return m_box; }
+    AccountStore& box() override { return m_box; }
     // What was said on the line is handed to the system now: the program is about to end.
     void flushLine();
 
@@ -167,7 +167,7 @@ class Service : public Account {
 
     void answered(QNetworkReply* reply, const Waiting& asked, const QString& token);
 
-    TokenBox m_box;
+    AccountStore m_box;
     State m_state = State::Off;
     QString m_problem;
     bool m_accountStale = false;

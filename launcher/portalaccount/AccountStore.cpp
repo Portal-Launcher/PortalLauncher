@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "TokenBox.h"
+#include "AccountStore.h"
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -46,20 +46,20 @@ QByteArray run(QByteArray in, bool)
 
 }  // namespace
 
-TokenBox::TokenBox(const QString& path) : m_path(path)
+AccountStore::AccountStore(const QString& path) : m_path(path)
 {
     QFile file(path);
     if (file.open(QIODevice::ReadOnly))
         m_all = QJsonDocument::fromJson(file.readAll()).object();
 }
 
-QString TokenBox::token(const QString& profileId) const
+QString AccountStore::token(const QString& profileId) const
 {
     const QString kept = m_all.value(profileId).toObject().value(QStringLiteral("token")).toString();
     return kept.isEmpty() ? QString() : QString::fromUtf8(run(QByteArray::fromBase64(kept.toLatin1()), false));
 }
 
-void TokenBox::setToken(const QString& profileId, const QString& token)
+void AccountStore::setToken(const QString& profileId, const QString& token)
 {
     setNote(profileId, QStringLiteral("token"),
             token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(run(token.toUtf8(), true).toBase64())));
@@ -67,7 +67,7 @@ void TokenBox::setToken(const QString& profileId, const QString& token)
     flush();
 }
 
-struct TokenBox::Writer {
+struct AccountStore::Writer {
     QMutex lock;
     quint64 newest = 0;
 
@@ -90,7 +90,7 @@ struct TokenBox::Writer {
     }
 };
 
-TokenBox::~TokenBox()
+AccountStore::~AccountStore()
 {
     flush();
     // A write on a worker finishes before the box is gone, so the file is whole when the launcher closes.
@@ -98,7 +98,7 @@ TokenBox::~TokenBox()
         QMutexLocker hold(&m_writer->lock);
 }
 
-void TokenBox::saveSoon()
+void AccountStore::saveSoon()
 {
     m_dirty = true;
     if (m_planned)
@@ -117,7 +117,7 @@ void TokenBox::saveSoon()
     });
 }
 
-void TokenBox::flush()
+void AccountStore::flush()
 {
     if (!std::exchange(m_dirty, false))
         return;
@@ -126,7 +126,7 @@ void TokenBox::flush()
     m_writer->write(m_path, QJsonDocument(m_all).toJson(QJsonDocument::Compact), ++m_written);
 }
 
-void TokenBox::flushAside()
+void AccountStore::flushAside()
 {
     if (!std::exchange(m_dirty, false))
         return;
@@ -137,12 +137,12 @@ void TokenBox::flushAside()
     });
 }
 
-QJsonValue TokenBox::note(const QString& profileId, const QString& key) const
+QJsonValue AccountStore::note(const QString& profileId, const QString& key) const
 {
     return m_all.value(profileId).toObject().value(key);
 }
 
-void TokenBox::setNote(const QString& profileId, const QString& key, const QJsonValue& value)
+void AccountStore::setNote(const QString& profileId, const QString& key, const QJsonValue& value)
 {
     if (profileId.isEmpty())
         return;

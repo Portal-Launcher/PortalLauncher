@@ -1056,8 +1056,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlayerSignature.h
     portalaccount/Service.cpp
     portalaccount/Service.h
-    portalaccount/TokenBox.cpp
-    portalaccount/TokenBox.h
+    portalaccount/AccountStore.cpp
+    portalaccount/AccountStore.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp

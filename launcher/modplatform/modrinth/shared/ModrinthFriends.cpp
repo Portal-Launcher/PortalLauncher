@@ -433,7 +433,7 @@ void ModrinthFriends::setPlaying(const QString& instanceName)
     m_lastPlaying = instanceName;
     if (!m_socket || !m_connected)
         return;
-    const bool share = APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool();
+    const bool share = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     QJsonObject payload;
     payload["type"] = "status_update";
     payload["profile_name"] =

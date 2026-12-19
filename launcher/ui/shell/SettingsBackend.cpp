@@ -125,7 +125,7 @@ const QStringList kWatched = { "Language",
                                "DiscordPresenceEnabled",
                                "DiscordClientId",
                                "DiscordDetail",
-                               "ModrinthPresenceEnabled",
+                               "ShowWhatIPlay",
                                "OptimizeSharedPacks",
                                "InstanceDir",
                                "AdditionalInstanceDirs",
@@ -341,7 +341,7 @@ void Settings::registerKeys()
                               { "discordApplicationId", QString() },
                               { "discordDetail", QStringLiteral("pack") },
                               { "showOnline", true },
-                              { "showPlaying", def("ModrinthPresenceEnabled").toBool() },
+                              { "showPlaying", def("ShowWhatIPlay").toBool() },
                               { "showLibrary", false },
                               { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
@@ -801,12 +801,12 @@ void Settings::setDiscordDetail(const QString& detail)
 // What friends on Modrinth are told: the name of the instance being played, or nothing.
 bool Settings::showPlaying() const
 {
-    return value("ModrinthPresenceEnabled").toBool();
+    return value("ShowWhatIPlay").toBool();
 }
 
 void Settings::setShowPlaying(bool on)
 {
-    put("ModrinthPresenceEnabled", on);
+    put("ShowWhatIPlay", on);
 }
 
 bool Settings::optimizeResourcePacks() const

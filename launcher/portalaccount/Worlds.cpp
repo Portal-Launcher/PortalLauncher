@@ -242,7 +242,7 @@ void Worlds::show()
             emit hostingChanged();
             // The service takes a world only from somebody it shows as playing, and with "Show friends what I
             // play" off the launcher says it is not. The person hears why nobody can come, once for a game.
-            const bool sharing = APPLICATION->settings()->get("ModrinthPresenceEnabled").toBool();
+            const bool sharing = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
             if (reply.error != QLatin1String("not_playing") || sharing) {
                 qCDebug(worldsLog) << "open:" << reply.error;
                 return;
