@@ -244,6 +244,11 @@ FocusScope {
     }
 
     function join(friend) {
+        // Into a world of their own: the notice that follows says how far it is.
+        if ((friend.world || "").length > 0) {
+            Friends.join(friend.userId)
+            return
+        }
         const inst = Library.byId(friend.instanceId)
         if (!inst)
             return

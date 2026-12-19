@@ -219,6 +219,8 @@ Item {
                                 friendName: card.friend ? card.friend.name : ""
                                 packName: card.friend ? card.friend.playing : ""
                                 server: card.friend ? card.friend.server : ""
+                                world: card.friend ? (card.friend.world || "") : ""
+                                friendId: card.userId
                                 onClicked: Friends.join(card.userId)
                             }
                         }

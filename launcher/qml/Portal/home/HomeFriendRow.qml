@@ -13,6 +13,9 @@ HomeRow {
     readonly property var instance: friend && friend.presence === "playing" && friend.instanceId ? Library.byId(friend.instanceId) : null
     readonly property bool playing: friend !== null && friend.presence === "playing"
     readonly property bool together: instance !== null && instance.running
+    // "open" or "ask": they are in a world of their own that you can come into.
+    readonly property string world: friend ? (friend.world || "") : ""
+    readonly property string step: world.length > 0 && Together.visit.host === friend.userId ? (Together.visit.step || "") : ""
 
     signal joinRequested()
 
@@ -64,7 +67,7 @@ HomeRow {
         }
         Label {
             width: Math.min(implicitWidth, Math.max(40, (join.visible ? join.x - 12 : row.width - 12) - 56 - (row.playing ? 19 : 0) - (since.visible ? since.width + 6 : 0)))
-            text: !row.friend ? "" : row.together ? qsTr("With you in %1").arg(row.friend.playing) : row.playing ? row.friend.playing : qsTr("Online")
+            text: !row.friend ? "" : row.together ? qsTr("With you in %1").arg(row.friend.playing) : row.playing ? row.friend.playing : row.friend.idle === true ? qsTr("Away") : qsTr("Online")
             role: "small"
             color: row.playing ? Theme.textMuted : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
@@ -81,15 +84,17 @@ HomeRow {
 
     Button {
         id: join
-        visible: row.instance !== null && !row.together
+        visible: row.world.length > 0 ? row.step !== "there" : row.instance !== null && !row.together
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
-        text: qsTr("Join")
-        busy: row.instance !== null && row.instance.launching
+        text: row.world === "ask" && row.step.length === 0 ? qsTr("Ask to join") : row.step === "waiting" ? qsTr("Waiting") : qsTr("Join")
+        busy: row.world.length > 0 ? (row.step.length > 0 && row.step !== "failed") : (row.instance !== null && row.instance.launching)
         focusPolicy: Qt.NoFocus
-        tip: row.friend && row.instance ? qsTr("Starts %1 and joins the server %2 is on").arg(row.instance.name).arg(row.friend.name) : ""
+        tip: !row.friend ? "" : row.world === "open" ? qsTr("%1's world is open to friends").arg(row.friend.name)
+           : row.world === "ask" ? qsTr("Asks %1 to let you into their world").arg(row.friend.name)
+           : row.instance ? qsTr("Starts %1 and joins the server %2 is on").arg(row.instance.name).arg(row.friend.name) : ""
         onClicked: row.joinRequested()
         Accessible.onPressAction: clicked()
     }
