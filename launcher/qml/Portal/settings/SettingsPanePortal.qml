@@ -117,7 +117,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Use a Portal account")
             answers: qsTr("portal account; sign in; friends; turn off account; log out of portal")
-            description: qsTr("On, Portal's service knows your Minecraft name and ID, so friends can find you by name. It checks with Minecraft's own services that the account is yours; your Microsoft sign-in stays on this PC and Portal never sees it. Off, nothing about you is sent and friends see you as gone.")
+            description: qsTr("On, Portal's service knows your Minecraft name and ID, so friends can find you by name. It checks with Minecraft's own services that the account is yours; your Microsoft sign-in stays on this PC and Portal never sees it. It also keeps your play statistics unless you turn them off below, and Portal's admin can see them. Off, nothing about you is sent and friends see you as gone.")
             keywords: "portal account sign in out online friends service cloud"
             switchName: "portalAccountSwitch"
             checked: Together.enabled
@@ -556,7 +556,7 @@ SettingsSection {
             keywords: "statistics stats wrapped year review playtime tracking hours sessions analytics admin privacy opt out"
             switchName: "portalStats"
             dim: !pane.on
-            checked: Together.prefs.stats !== false
+            checked: pane.on && Together.prefs.stats !== false
             onFlipped: on => Together.setPref("stats", on)
 
             notes: SettingsNote {

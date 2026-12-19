@@ -1,6 +1,3 @@
-        // A way of fixing the crash was tried: for the play statistics, the next game says whether it worked.
-        if (key !== "note" && key !== "log")
-            Together.fixTried(instance.instanceId)
 import QtQuick
 import Portal
 import Portal.Backend
@@ -184,6 +181,9 @@ Item {
     // What the launcher can do about the last crash, by the key the health checks give it (see CrashLadder).
     function runCrashAction(key) {
         const way = info.health.crashActions.find(w => w.key === key) || {}
+        // A way of fixing the crash was tried: for the play statistics, the next game says whether it worked.
+        if (key !== "note" && key !== "log")
+            Together.fixTried(instance.instanceId)
         switch (key) {
         case "undo":
             undoModUpdate(info.content.find(info.health.crash.culprit))
