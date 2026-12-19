@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <tuple>
 
 #include "AccountStore.h"
 #include "BaseInstance.h"
@@ -36,6 +37,7 @@
 #include "minecraft/World.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceHealth.h"
 
 namespace PortalAccount {
