@@ -33,6 +33,8 @@ FocusScope {
     readonly property var who: live ? live : held
     readonly property bool onList: live !== null
     readonly property bool gone: who.gone === true
+    // Whose friend this is: Portal's own list, or the Modrinth one of a launcher without a Portal account.
+    readonly property bool onPortal: Friends.source === "portal"
     readonly property string uuid: who.minecraftUuid || ""
     readonly property bool linked: uuid.length > 0
     readonly property string modrinthName: gone ? qsTr("Deleted account") : (who.name || "")
@@ -262,8 +264,9 @@ FocusScope {
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, parent.width - 30)
-                    text: profile.gone ? qsTr("Deleted Modrinth account")
-                                       : profile.linked ? qsTr("%1 on Modrinth").arg(profile.modrinthName) : qsTr("Friend on Modrinth")
+                    text: profile.onPortal ? (profile.gone ? qsTr("Account deleted") : qsTr("Friend on Portal"))
+                        : profile.gone ? qsTr("Deleted Modrinth account")
+                        : profile.linked ? qsTr("%1 on Modrinth").arg(profile.modrinthName) : qsTr("Friend on Modrinth")
                     role: "meta"
                     color: Theme.textMuted
                 }
@@ -387,8 +390,9 @@ FocusScope {
                     visible: profile.onList && profile.gone
                     tone: "warning"
                     iconName: "ghost"
-                    title: qsTr("This Modrinth account was deleted")
-                    detail: qsTr("It stays on your list until you remove it. Nothing can reach them through Modrinth now.")
+                    title: profile.onPortal ? qsTr("This Portal account was deleted") : qsTr("This Modrinth account was deleted")
+                    detail: profile.onPortal ? qsTr("It stays on your list until you remove it. A request to their Minecraft name reaches them if they come back.")
+                                             : qsTr("It stays on your list until you remove it. Nothing can reach them through Modrinth now.")
                     actionText: qsTr("Remove")
                     onActed: profile.removeRequested(profile.who)
                 }

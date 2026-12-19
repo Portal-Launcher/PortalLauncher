@@ -33,7 +33,9 @@ Item {
     // the friend worth joining, answer a pack invite, send or apply an update,
     // accept a friend request, then share or add. Everything else is quiet.
     // Friends through the Portal account, by Minecraft name. Otherwise through Modrinth.
-    readonly property bool portal: Friends.source === "portal"
+    // Portal's own friends, and every state on the way to them: where this build has the Portal account,
+    // nobody without friends on screen is sent to Modrinth for them.
+    readonly property bool portal: Friends.source === "portal" || (Together.available && !Friends.signedIn)
     readonly property string joinId: Social.bestJoin(Friends.all, f => Library.byId(f.instanceId))
     readonly property string primaryKey: {
         if (!Friends.signedIn)

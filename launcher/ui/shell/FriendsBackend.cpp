@@ -91,11 +91,21 @@ int byNameThen(const QVariantMap& a, const QVariantMap& b)
     return a.value(QStringLiteral("name")).toString().compare(b.value(QStringLiteral("name")).toString(), Qt::CaseInsensitive);
 }
 
+// Friends come from Portal once it is signed in, and from the first moment on a PC where it has been
+// before: somebody who also has a Modrinth session must not see that list for a second at every start.
+bool portalIsSource()
+{
+    if (!PortalAccount::Service::available())
+        return false;
+    const auto* service = PortalAccount::Service::get();
+    return service->signedIn() || service->expected();
+}
+
 }  // namespace
 
 Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent), m_library(library), m_app(app), m_api(PortalSocial::liveApi()), m_packApi(m_api)
 {
-    m_portal = PortalAccount::Service::available() && PortalAccount::Service::get()->signedIn();
+    m_portal = portalIsSource();
     if (m_portal)
         m_api = PortalAccount::peopleApi();
     m_presence = m_portal ? PortalAccount::peoplePresence(this) : PortalSocial::livePresence(this);
@@ -240,7 +250,7 @@ void Friends::chooseSource()
 {
     if (!m_live)
         return;
-    const bool portal = PortalAccount::Service::available() && PortalAccount::Service::get()->signedIn();
+    const bool portal = portalIsSource();
     if (portal == m_portal)
         return;
     clearSession();

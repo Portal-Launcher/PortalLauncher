@@ -43,7 +43,8 @@ Item {
             break
         case "friend":
             if (!Friends.signedIn)
-                App.toast("info", qsTr("Sign in with Modrinth to add %1").arg(id), qsTr("The request is ready as soon as you are signed in."))
+                App.toast("info", Together.available ? qsTr("Sign in to add %1").arg(id) : qsTr("Sign in with Modrinth to add %1").arg(id),
+                          qsTr("The request is ready as soon as you are signed in."))
             ShareFlow.pendingFriend = id
             overlay.navigate("friends", {})
             break
