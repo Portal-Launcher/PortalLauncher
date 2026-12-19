@@ -99,14 +99,15 @@ jobs:
       matrix:
         include:
           - { version: 1.21.4, loader: vanilla, java: 21 }
-          - { version: 1.16.5, loader: vanilla, java: 8 }
+          - { version: 1.17.1, loader: vanilla, java: 17 }
+          - { version: 1.19.2, loader: vanilla, java: 17 }
           - { version: 1.20.1, loader: fabric, java: 17 }
           - { version: "26.1", loader: vanilla, java: 25 }
           # the agent fails on purpose: the game must play on
           - { version: 1.20.1, loader: fabric, java: 17, fail: game }
           - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
-          # the same game with no agent at all, to tell the agent from the game when one fails
-          - { version: 1.16.5, loader: vanilla, java: 8, fail: none }
+          # 1.16.5 is not played: on these runners it stops at the first block it draws on a server, with no agent as
+          # well (run 50477506347). The agent stays out of anything older than 1.17 (Watch.PLAYED_FROM).
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6

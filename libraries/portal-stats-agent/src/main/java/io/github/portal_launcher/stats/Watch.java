@@ -177,6 +177,8 @@ final class Watch implements Runnable {
             version = version(ClassLoader.getSystemClassLoader());
         if (version == null)
             return stop("the game's version.json was not found");
+        if (!playedFrom(version, PLAYED_FROM))
+            return stop("Minecraft " + version + " is older than the versions played with the agent");
         InputStream table = Watch.class.getResourceAsStream("/portal-stats/names.txt");
         Names names = Names.read(table, version);
         if (names == null)
@@ -447,6 +449,27 @@ final class Watch implements Runnable {
         if (host == null || host.startsWith("--"))
             return null;
         return port == null || !port.matches("[0-9]{1,5}") ? host : host + ":" + port;
+    }
+
+    /**
+     * The first Minecraft the agent goes into. The table has names from 1.14.4 on, but a version older than the oldest
+     * played in the real-game check (.github/workflows/stats-agent.yml) gets nothing until one of its era is played.
+     */
+    static final String PLAYED_FROM = "1.17";
+
+    /** Whether release {@code version} is {@code from} or newer; false for anything that is not a plain release id. */
+    static boolean playedFrom(String version, String from) {
+        String[] x = version.split("\\."), y = from.split("\\.");
+        try {
+            for (int i = 0; i < Math.max(x.length, y.length); i++) {
+                int p = i < x.length ? Integer.parseInt(x[i]) : 0, q = i < y.length ? Integer.parseInt(y[i]) : 0;
+                if (p != q)
+                    return p > q;
+            }
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        return true;
     }
 
     /**

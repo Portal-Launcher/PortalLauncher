@@ -293,6 +293,9 @@ public final class Checks {
             && !Watch.notYetChecked("net.fabricmc.loader.impl.launch.knot.KnotClassLoader", Names.INTERMEDIARY, Names.INTERMEDIARY)
             && !Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
             && !Watch.notYetChecked(null, Names.OBF, Names.OBF), "Forge and NeoForge stay out until the real game is played with them");
+        check(Watch.playedFrom("1.17", "1.17") && Watch.playedFrom("1.17.1", "1.17") && Watch.playedFrom("1.21.11", "1.17")
+            && Watch.playedFrom("26.1", "1.17") && !Watch.playedFrom("1.16.5", "1.17") && !Watch.playedFrom("1.14.4", "1.17")
+            && !Watch.playedFrom("24w14a", "1.17") && !Watch.playedFrom("1.21-pre1", "1.17"), "the versions played with the agent");
     }
 
     // Visits by the stand-in game
@@ -420,6 +423,12 @@ public final class Checks {
         check(unknown.report.contains("requests=0 ") && unknown.report.contains("tasks=0 "), "an unknown version: the agent does nothing at all");
         check(unknown.log != null && unknown.log.contains("off: Minecraft 9.9 is not one the agent knows"), "and says so in its log: " + unknown.log);
         same(unknown.output, "", "and nothing in the game's output");
+
+        Run older = run("1.16.5", "");
+        same(older.exit, 0, "a version older than the ones played: the game ends as it would");
+        check(older.report.contains("requests=0 ") && older.report.contains("tasks=0 "), "a version older than the ones played: nothing at all");
+        check(older.log != null && older.log.contains("off: Minecraft 1.16.5 is older than the versions played with the agent"),
+            "and says so in its log: " + older.log);
 
         Run broken = run("26.1", "", "fake.throw=true");
         System.out.println("throwing game: " + broken.report);
