@@ -231,6 +231,20 @@ Item {
         }
     }
 
+    // The last four weeks of play, aligned down the list, where the name leaves room for it.
+    StatsSparkline {
+        x: row.columns.version - width - 24
+        width: 56
+        height: 12
+        anchors.verticalCenter: parent.verticalCenter
+        visible: any && row.columns.version > 0 && nameLabel.x + nameLabel.width + 10 + marks.width + 16 < x
+        tone: Theme.textMuted
+        values: {
+            Stats.revision
+            return row.instance ? Stats.recentDays(row.instance.instanceId, 28) : []
+        }
+    }
+
     Label {
         x: row.columns.version
         // An unknown version has no loader beside it, so it may use that column too.

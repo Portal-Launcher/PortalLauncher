@@ -376,7 +376,7 @@ Column {
         width: parent.width
         title: qsTr("Worlds and servers")
         iconName: "globe"
-        note: game.counted.length > 0 ? Words.whole(game.counted.length) : ""
+        note: Words.whole(game.places.length)
         spacing: 2
 
         property int shownCount: 8
@@ -390,7 +390,7 @@ Column {
                 width: placesPanel.width - placesPanel.pad * 2 + 16
                 x: -8
                 place: modelData
-                current: game.scope === modelData.key
+                selected: game.instanceId.length > 0 && game.scope === modelData.key
                 showInstance: game.instanceId.length === 0
                 onPicked: {
                     if (game.instanceId.length === 0)

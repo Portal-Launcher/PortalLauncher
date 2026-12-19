@@ -18,9 +18,27 @@ HomeRow {
     readonly property var inst: showInstance && place.instanceId ? Library.byId(place.instanceId) : null
     readonly property bool roomy: width >= 620
 
+    // The numbers above are this place's alone.
+    property bool selected: false
+
     height: 56
     clickable: readable
     activeFocusOnTab: readable
+    current: activeFocus
+
+    Accessible.checkable: !showInstance
+    Accessible.checked: selected
+
+    Rectangle {
+        visible: row.selected
+        anchors.fill: parent
+        anchors.topMargin: 2
+        anchors.bottomMargin: 2
+        radius: Theme.radius
+        color: Theme.alpha(Qt.color(Theme.series[0]), Theme.dark ? 0.14 : 0.10)
+        border.width: 1
+        border.color: Theme.alpha(Qt.color(Theme.series[0]), 0.45)
+    }
     onActivated: row.picked()
     Keys.onReturnPressed: activated()
     Keys.onEnterPressed: activated()

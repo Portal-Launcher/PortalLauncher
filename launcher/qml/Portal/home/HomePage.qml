@@ -794,6 +794,8 @@ FocusScope {
                             previous: Feed.lastWeekTotal
                             favorite: Feed.weekTop
                             onOpened: instance => page.openInstance(instance)
+                            statsAvailable: App.pages.indexOf("stats") >= 0
+                            onStatsRequested: page.navigate("stats", {})
                         }
                     }
                 }

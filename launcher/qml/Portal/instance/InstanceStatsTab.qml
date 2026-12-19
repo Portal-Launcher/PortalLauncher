@@ -57,6 +57,14 @@ Item {
                  counted: game.counted, unreadable: game.unreadable, openMs: readyAt > 0 ? readyAt - madeAt : -1, fresh: fresh }
     }
 
+    // For scripted runs: { what: "scroll", to: 0..1 } of the way down, or "list" to open the whole list of a kind.
+    function lab(c) {
+        if (c.what === "scroll")
+            flick.contentY = flick.originY - flick.topMargin + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height) * c.to
+        else if (c.what === "list")
+            listDialog.openFor(instanceId, c.place || "", c.kind || "mined", facts.modNames || ({}))
+    }
+
     function want() {
         if (shown && instanceId.length > 0)
             Stats.want(instanceId)
@@ -219,19 +227,25 @@ Item {
                     StatsTile {
                         width: parent.cellWidth
                         big: true
-                        label: qsTr("Streak")
-                        value: Words.whole(tab.play.streak || 0)
-                        unit: (tab.play.streak || 0) === 1 ? qsTr("day") : qsTr("days")
-                        detail: (tab.play.bestStreak || 0) > (tab.play.streak || 0) ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
-                              : (tab.play.streak || 0) > 1 ? qsTr("Your best yet") : ""
-                        detailTone: (tab.play.streak || 0) > 1 && tab.play.bestStreak <= tab.play.streak ? Theme.positive : Theme.textDim
+                        // A run that has ended says how long ago instead of a zero.
+                        readonly property int streak: tab.play.streak || 0
+                        readonly property int since: (tab.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - tab.play.lastStart) / 86400000)) : 0
+                        label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
+                        value: Words.whole(streak > 0 || since === 0 ? streak : since)
+                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : qsTr("days ago")
+                        detail: streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
+                              : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
+                              : streak > 1 ? qsTr("Your best yet") : ""
+                        detailTone: streak > 1 && tab.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                     StatsTile {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("Longest session")
-                        value: Words.spanShort(tab.play.longest || 0).split(" ")[0]
-                        unit: (tab.play.longest || 0) >= 3600 ? qsTr("h") : qsTr("min")
+                        // Hours big and minutes beside them, the way it is said: 7 h 40 min.
+                        readonly property int minutes: Math.round((tab.play.longest || 0) / 60)
+                        value: String(minutes >= 60 ? Math.floor(minutes / 60) : minutes)
+                        unit: minutes < 60 ? qsTr("min") : minutes % 60 === 0 ? qsTr("h") : qsTr("h %1 min").arg(minutes % 60)
                         detail: (tab.play.longestAt || 0) > 0 ? Words.date(tab.play.longestAt) : ""
                     }
                 }

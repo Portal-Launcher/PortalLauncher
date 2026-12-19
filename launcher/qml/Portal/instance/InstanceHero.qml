@@ -265,7 +265,52 @@ Item {
             color: hero.inkMuted
             text: tailTwo.implicitWidth <= room ? (tailFull.implicitWidth <= room ? tailFull.text : tailTwo.text) : tailOne.text
         }
+        // Advancements earned this week, when there are any and room for them; opens the numbers.
+        T.AbstractButton {
+            id: fresh
+            readonly property int count: {
+                Stats.revision
+                if (!hero.instance)
+                    return 0
+                return (Stats.game(hero.instance.instanceId).places || []).reduce((n, p) => n + (p.recent || 0), 0)
+            }
+            visible: count > 0 && tail.text === tailFull.text && tail.x + tail.width + 16 + implicitWidth < actions.x - meta.x - 24
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: freshRow.implicitWidth
+            implicitHeight: 20
+            focusPolicy: Qt.TabFocus
+            hoverEnabled: true
+            Accessible.role: Accessible.Link
+            Accessible.name: freshLabel.text
+            onClicked: hero.openTab("stats")
+
+            contentItem: Row {
+                id: freshRow
+                spacing: 5
+                Icon {
+                    name: "trophy"
+                    size: 11
+                    color: Theme.positive
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    id: freshLabel
+                    text: Format.count(fresh.count, qsTr("1 new advancement"), qsTr("%1 new advancements"))
+                    role: "meta"
+                    color: fresh.hovered ? hero.ink : hero.inkMuted
+                    font.underline: fresh.hovered
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+            background: FocusRing {
+                visible: fresh.visualFocus
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+        }
     }
+
+    // The instance on screen is read for its numbers, off the interface thread, for the line above.
+    onInstanceChanged: if (instance) Qt.callLater(() => { if (hero.instance) Stats.want(hero.instance.instanceId) })
 
     readonly property var facts: {
         const inst = instance

@@ -15,6 +15,8 @@ FocusScope {
     property var favorite: null
 
     signal opened(var instance)
+    signal statsRequested()
+    property bool statsAvailable: false
 
     readonly property var topInstance: favorite ? Library.byId(favorite.instanceId) : null
     readonly property int peak: days.reduce((m, d) => Math.max(m, d.seconds), 0)
@@ -88,6 +90,20 @@ FocusScope {
         HomeSection {
             width: parent.width
             title: qsTr("Your week")
+
+            // The week is the first page of the whole story.
+            Button {
+                objectName: "homeStatsLink"
+                visible: week.statsAvailable
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("All statistics")
+                trailingIconName: "chevron-right"
+                onClicked: week.statsRequested()
+                Keys.onReturnPressed: clicked()
+                Keys.onEnterPressed: clicked()
+                Accessible.onPressAction: clicked()
+            }
         }
 
         Item { width: 1; height: 4 }

@@ -359,7 +359,8 @@ if (-not $Empty) {
     $i = 0
     foreach ($m in $names) {
         $f = Join-Path $mods "$m-1.0.$i.jar"
-        [IO.File]::WriteAllBytes($f, [byte[]](1..16))
+        # Each file its own bytes: the launcher keeps one copy of identical files, and they would share one date.
+        [IO.File]::WriteAllBytes($f, $utf8.GetBytes("stand-in for $m"))
         $born = $now.AddDays(-200 + [Math]::Floor([Math]::Pow($i / $names.Count, 1.6) * 195)).LocalDateTime
         [IO.File]::SetCreationTime($f, $born)
         [IO.File]::SetLastWriteTime($f, $born)

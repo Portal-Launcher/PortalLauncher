@@ -60,6 +60,10 @@ Item {
         return { sessions: play.sessions, total: play.total, ranked: ranked.length, places: places.length, waiting: Stats.waiting,
                  everythingRead: Stats.everythingRead, openMs: readAllAt > 0 ? readAllAt - madeAt : -1 }
     }
+    // For scripted runs: how far down to be, 0..1.
+    function labScroll(to) {
+        flick.contentY = flick.originY + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height) * to
+    }
     function showTop() {
         flick.contentY = flick.originY
     }
@@ -194,12 +198,16 @@ Item {
                     StatsTile {
                         width: parent.cellWidth
                         big: true
-                        label: qsTr("Streak")
-                        value: Words.whole(page.play.streak || 0)
-                        unit: (page.play.streak || 0) === 1 ? qsTr("day") : qsTr("days")
-                        detail: (page.play.bestStreak || 0) > (page.play.streak || 0) ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
-                              : (page.play.streak || 0) > 1 ? qsTr("Your best yet") : ""
-                        detailTone: (page.play.streak || 0) > 1 && page.play.bestStreak <= page.play.streak ? Theme.positive : Theme.textDim
+                        // A run that has ended says how long ago instead of a zero.
+                        readonly property int streak: page.play.streak || 0
+                        readonly property int since: (page.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - page.play.lastStart) / 86400000)) : 0
+                        label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
+                        value: Words.whole(streak > 0 || since === 0 ? streak : since)
+                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : qsTr("days ago")
+                        detail: streak === 0 ? ((page.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(page.play.bestStreak)) : "")
+                              : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
+                              : streak > 1 ? qsTr("Your best yet") : ""
+                        detailTone: streak > 1 && page.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                 }
             }
