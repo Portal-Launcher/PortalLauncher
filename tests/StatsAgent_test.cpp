@@ -1,11 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QFile>
 #include <QJsonObject>
+#include <QTemporaryDir>
 #include <QTest>
 
+#include "portalaccount/Account.h"
+#include "portalaccount/AccountStore.h"
 #include "portalaccount/StatsAgent.h"
 
 using namespace PortalAccount;
+
+namespace {
+
+// An account with nothing but its notes, which is all the agent keeps.
+class NotesOnly : public Account {
+   public:
+    NotesOnly(const QString& path, const QString& id) : m_box(path), m_id(id) {}
+    bool signedIn() const override { return true; }
+    QString id() const override { return m_id; }
+    const QJsonObject& me() const override { return m_none; }
+    bool settled() const override { return true; }
+    bool revsKnown() const override { return false; }
+    const QJsonObject& revs() const override { return m_none; }
+    AccountStore& box() override { return m_box; }
+    void call(QObject*, const QByteArray&, const QString&, const QJsonObject&, const Callback&) override {}
+
+   private:
+    AccountStore m_box;
+    QString m_id;
+    QJsonObject m_none;
+};
+
+}  // namespace
 
 class StatsAgentTest : public QObject {
     Q_OBJECT
@@ -45,6 +71,33 @@ class StatsAgentTest : public QObject {
         QVERIFY(StatsAgent::allowedBy({ { "t", "hello" } }));
         QVERIFY(StatsAgent::allowedBy({ { "t", "hello" }, { "statsAgent", true } }));
         QVERIFY(!StatsAgent::allowedBy({ { "t", "hello" }, { "statsAgent", false } }));
+    }
+
+    void whatTheLastHelloSaidHoldsForTheNextLaunch()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("accounts.json");
+        const QJsonObject no{ { "t", "hello" }, { "statsAgent", false } };
+        {
+            NotesOnly account(path, "069a79f444e94726a5befca90e38aaf5");
+            QVERIFY(StatsAgent::allowed(account));
+            StatsAgent::hear(account, no);
+            QVERIFY(!StatsAgent::allowed(account));
+            // only a hello says it
+            StatsAgent::hear(account, { { "t", "pace" } });
+            QVERIFY(!StatsAgent::allowed(account));
+            account.box().flush();
+        }
+        {
+            // the launcher started again, with no connection: still held back
+            NotesOnly again(path, "069a79f444e94726a5befca90e38aaf5");
+            QVERIFY(!StatsAgent::allowed(again));
+            NotesOnly other(dir.filePath("other.json"), "11111111111111111111111111111111");
+            QVERIFY(StatsAgent::allowed(other));
+            // a hello that no longer says so lets it in
+            StatsAgent::hear(again, { { "t", "hello" } });
+            QVERIFY(StatsAgent::allowed(again));
+        }
     }
 
     void whyItStaysOut()

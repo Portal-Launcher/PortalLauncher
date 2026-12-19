@@ -4,6 +4,8 @@
 #include <QCryptographicHash>
 #include <QFile>
 
+#include "Account.h"
+#include "AccountStore.h"
 #include "Application.h"
 #include "minecraft/MinecraftInstance.h"
 
@@ -15,6 +17,9 @@ namespace {
 
 // Far more than the agent will ever be (it is about 40 KB): a file this big is not it, and is not read.
 constexpr qint64 kJarAtMost = 4 * 1024 * 1024;
+
+// The account note that says the service held the agent back; not there when it lets it in.
+const QString kHeldNote = QStringLiteral("statsAgent:off");
 
 }  // namespace
 
@@ -58,6 +63,18 @@ bool allowedBy(const QJsonObject& hello)
     return hello.value(QStringLiteral("statsAgent")).toBool(true);
 }
 
+void hear(Account& account, const QJsonObject& hello)
+{
+    if (hello.value(QStringLiteral("t")).toString() != QLatin1String("hello"))
+        return;
+    account.box().setNote(account.id(), kHeldNote, allowedBy(hello) ? QJsonValue() : QJsonValue(true));
+}
+
+bool allowed(Account& account)
+{
+    return !account.box().note(account.id(), kHeldNote).toBool();
+}
+
 QString heldBack(bool instanceOff, int javaMajor, bool allowed, bool jarThere)
 {
     if (instanceOff)
@@ -90,6 +107,12 @@ QString jarFor(MinecraftInstance* instance, bool allowed, QString* why)
 QString argument(const QString& jar)
 {
     return QStringLiteral("-javaagent:") + jar;
+}
+
+QString argumentFor(MinecraftInstance* instance, Account& account, QString* why)
+{
+    const QString path = jarFor(instance, allowed(account), why);
+    return path.isEmpty() ? QString() : argument(path);
 }
 
 }  // namespace PortalAccount::StatsAgent

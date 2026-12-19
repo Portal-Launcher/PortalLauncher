@@ -7,6 +7,10 @@
 
 class MinecraftInstance;
 
+namespace PortalAccount {
+class Account;
+}
+
 // The stats agent (libraries/portal-stats-agent): the small -javaagent that keeps a player's statistics and
 // advancements on servers, which the game itself keeps only on the server. Whether it goes into a launch, and
 // which jar. Whether statistics are on for the account is PlayStats's to say; this is everything else.
@@ -28,8 +32,13 @@ bool isShipped(const QByteArray& jar);
 QString jar();
 
 // Whether the service lets the agent in: the "statsAgent" flag of its hello, true when the hello does not say.
-// What the last hello said holds for the next launch (PlayStats keeps it).
 bool allowedBy(const QJsonObject& hello);
+// Keeps what a hello said about the agent, for the account it was said to (Service calls it with every hello).
+// A hello that says nothing lets it in again.
+void hear(Account& account, const QJsonObject& hello);
+// What the service last said for this account: true unless its last hello said no. Kept on this PC, so it holds
+// for the next launch even when that launch has no connection.
+bool allowed(Account& account);
 
 // The jar to add to a launch of this instance, or empty when the agent stays out of it, with why in `why`, in a
 // few words for the launch log. `allowed` is what the service last said (allowedBy).
@@ -39,5 +48,10 @@ QString heldBack(bool instanceOff, int javaMajor, bool allowed, bool jarThere);
 
 // The argument that adds the agent to the game's Java.
 QString argument(const QString& jar);
+
+// What PlayStats adds to a launch of this instance for this account, once it knows statistics are on for it:
+// "-javaagent:<jar>", or empty with why in `why` (the service holds it back, the instance says no, the Java is
+// not one it is checked on, the jar is missing or not the one shipped).
+QString argumentFor(MinecraftInstance* instance, Account& account, QString* why);
 
 }  // namespace PortalAccount::StatsAgent
