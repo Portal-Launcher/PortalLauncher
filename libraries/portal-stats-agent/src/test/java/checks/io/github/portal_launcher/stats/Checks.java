@@ -125,6 +125,10 @@ public final class Checks {
                             continue;
                         String s = n.member(k).name(Names.SRG);
                         boolean old = before(v, "1.17");
+                        if (n.member(k).kind == 'g') { // an enum's constants keep their names
+                            same(s, n.member(k).name(Names.MOJANG), v + " " + k + " SRG name");
+                            continue;
+                        }
                         check(s != null && (old ? s.matches("(func|field)_\\d+_[a-zA-Z]+_?") : s.matches("[mf]_\\d+_")), v + " " + k + " SRG name: " + s);
                     }
                 }

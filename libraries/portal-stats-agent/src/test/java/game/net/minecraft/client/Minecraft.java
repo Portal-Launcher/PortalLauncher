@@ -88,11 +88,11 @@ public class Minecraft implements Executor {
         int asked = requests + screenRequests;
         if (Boolean.getBoolean("fake.big")) { // a player of years: 3000 statistics
             for (int i = 0; i < 3000; i++)
-                player.getStats().setValue(new Stat("minecraft:mined", "minecraft:block_" + i), i + asked);
+                player.statsForTheGame().setValue(new Stat("minecraft:mined", "minecraft:block_" + i), i + asked);
         }
-        player.getStats().setValue(new Stat("minecraft:custom", "minecraft:jump"), 7 * asked);
-        player.getStats().setValue(new Stat("minecraft:mined", "minecraft:stone"), 12);
-        player.getStats().setValue(new Stat("minecraft:custom", "create:wrench_uses"), 3);
+        player.statsForTheGame().setValue(new Stat("minecraft:custom", "minecraft:jump"), 7 * asked);
+        player.statsForTheGame().setValue(new Stat("minecraft:mined", "minecraft:stone"), 12);
+        player.statsForTheGame().setValue(new Stat("minecraft:custom", "create:wrench_uses"), 3);
     }
 
     private void join(String typed, String address, boolean lan) throws Exception {

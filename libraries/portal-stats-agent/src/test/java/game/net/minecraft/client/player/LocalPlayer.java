@@ -13,4 +13,9 @@ public class LocalPlayer {
             throw new IllegalStateException("a game that throws");
         return stats;
     }
+
+    /** What the stand-in game itself uses: it never throws, so a game that throws throws at the agent alone. */
+    public StatsCounter statsForTheGame() {
+        return stats;
+    }
 }

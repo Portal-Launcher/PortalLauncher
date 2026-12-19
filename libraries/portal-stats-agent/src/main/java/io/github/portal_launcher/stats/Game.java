@@ -176,8 +176,26 @@ final class Game {
             throw new Mismatch(key + " (" + name + desc + ") is not in " + owner.getName());
         }
         h = h.asType(h.type().generic());
+        if (m.kind == 'm' || m.kind == 'f')
+            link(h);
         handles.put(key, h);
         return h;
+    }
+
+    /**
+     * Calls a member's handle once with no object (null), here on the agent's thread: the JVM makes the code that
+     * calls through a handle the first time it is called, a millisecond or so, and that is better spent here than on
+     * the game's thread. It stops at the null with a NullPointerException before anything of the game runs.
+     */
+    static void link(MethodHandle h) {
+        try {
+            if (h.type().parameterCount() == 1)
+                call(h, null);
+            else if (h.type().parameterCount() == 2)
+                call(h, null, null);
+        } catch (Throwable expected) {
+            // the null object, as meant
+        }
     }
 
     /** The first of these keys the table has for this version, or null when it has none of them. */

@@ -198,6 +198,9 @@ final class Watch implements Runnable {
         gameThread = (Executor) mc;
         statsScreen = game.names.knows(STATS_SCREEN) ? game.runtimeName(STATS_SCREEN) : null;
         game.allowLoading(COMMAND, COMMAND + "$Action");
+        // the agent's own classes the game's thread runs, loaded now rather than in the middle of a frame
+        Class.forName(OnGame.class.getName(), true, Watch.class.getClassLoader());
+        Class.forName(Copy.class.getName(), true, Watch.class.getClassLoader());
         if (options.dir == null && game.has("mc.gameDirectory")) {
             MethodHandle h = game.handle("mc.gameDirectory");
             Object d = h == null ? null : Game.call(h, mc);
@@ -298,7 +301,7 @@ final class Watch implements Runnable {
         }
         if (copy && copyReady()) {
             s.nextCopy = now + copyEvery;
-            gameThread.execute(new OnGame(this, s, false));
+            post(s, false);
         }
     }
 
@@ -334,7 +337,7 @@ final class Watch implements Runnable {
         s.nextAsk = now + every + jitter();
         s.copyAt = now + copyAfterAsk;
         s.copyAgain = now + copyAgainAfter;
-        gameThread.execute(new OnGame(this, s, true));
+        post(s, true);
     }
 
     private boolean copyReady() throws Throwable {
@@ -433,12 +436,28 @@ final class Watch implements Runnable {
         if (s.ignored == null && !off) {
             // what changed in the last moments (an advancement just before leaving), from the objects held
             try {
-                gameThread.execute(new OnGame(this, s, false));
+                post(s, false);
             } catch (Throwable t) {
                 // the game is closing; the exit hook has it
             }
         }
     }
+
+    /**
+     * Hands a task to the game's thread. Every handle it uses is looked up and linked here first, on the agent's
+     * thread, so the game's thread only calls them: the first copy costs it what every other one does.
+     */
+    private void post(Session s, boolean ask) throws Exception {
+        for (String key : ask ? ASK_USES : COPY_USES)
+            game.handle(key);
+        if (ask)
+            game.handle(game.either("listener.send", "common.send"));
+        gameThread.execute(new OnGame(this, s, ask));
+    }
+
+    static final String[] COPY_USES = { "mc.player", "mc.connection", "player.stats", "listener.advancements", "counter.stats",
+        "advancements.progress" };
+    static final String[] ASK_USES = { "mc.player", "mc.connection", "action.requestStats", "command.new" };
 
     // On the game's thread
 
