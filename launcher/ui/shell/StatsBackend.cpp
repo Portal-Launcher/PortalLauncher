@@ -526,6 +526,35 @@ void StatsBackend::trim()
     }
 }
 
+namespace {
+
+// One world or server as the views show it.
+QVariantMap placeMap(const Portal::GameStats::Place* place, qint64 weekAgo)
+{
+    return QVariantMap{
+        { "key", place->key },
+        { "kind", place->kind },
+        { "folder", place->folder },
+        { "name", place->name },
+        { "icon", place->icon.isEmpty() ? QString() : QUrl::fromLocalFile(place->icon).toString() },
+        { "mode", place->mode },
+        { "hardcore", place->hardcore },
+        { "lastPlayed", num(place->lastPlayed) },
+        { "state", place->state },
+        { "seconds", GameStats::playedSeconds(place->custom) },
+        { "mined", place->totals.value("mined") },
+        { "placed", place->totals.value("placed") },
+        { "crafted", place->totals.value("crafted") },
+        { "deaths", place->custom.value("minecraft:deaths") },
+        { "killed", place->custom.value("minecraft:mob_kills") },
+        { "distance", distanceOf(place->custom) },
+        { "advancements", earned(place->advancements) },
+        { "recent", earned(place->advancements, weekAgo) },
+    };
+}
+
+}  // namespace
+
 QVariantMap StatsBackend::game(const QString& instanceId) const
 {
     const bool queued = m_queue.contains(instanceId) || (m_busy && m_current == instanceId);
@@ -546,29 +575,32 @@ QVariantMap StatsBackend::game(const QString& instanceId) const
             unreadable++;
         if (place->state == QLatin1String("ok"))
             counted++;
-        places.append(QVariantMap{
-            { "key", place->key },
-            { "kind", place->kind },
-            { "folder", place->folder },
-            { "name", place->name },
-            { "icon", place->icon.isEmpty() ? QString() : QUrl::fromLocalFile(place->icon).toString() },
-            { "mode", place->mode },
-            { "hardcore", place->hardcore },
-            { "lastPlayed", num(place->lastPlayed) },
-            { "state", place->state },
-            { "seconds", GameStats::playedSeconds(place->custom) },
-            { "mined", place->totals.value("mined") },
-            { "placed", place->totals.value("placed") },
-            { "crafted", place->totals.value("crafted") },
-            { "deaths", place->custom.value("minecraft:deaths") },
-            { "killed", place->custom.value("minecraft:mob_kills") },
-            { "distance", distanceOf(place->custom) },
-            { "advancements", earned(place->advancements) },
-            { "recent", earned(place->advancements, weekAgo) },
-        });
+        places.append(placeMap(place, weekAgo));
     }
     return { { "state", QStringLiteral("ready") }, { "refreshing", queued }, { "places", places }, { "unreadable", unreadable }, { "counted", counted },
              { "readAt", num(there->readAt) } };
+}
+
+QVariantList StatsBackend::places() const
+{
+    const qint64 weekAgo = QDateTime::currentMSecsSinceEpoch() - 7LL * 86400000;
+    QList<QPair<QString, const GameStats::Place*>> order;
+    for (auto it = m_read.cbegin(); it != m_read.cend(); ++it) {
+        // An instance that is gone from the library is not anybody's numbers any more.
+        if (!m_library || !m_library->itemFor(it.key()))
+            continue;
+        for (const GameStats::Place& place : it->places)
+            order.append({ it.key(), &place });
+    }
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.second->lastPlayed > b.second->lastPlayed; });
+    QVariantList out;
+    out.reserve(order.size());
+    for (const auto& entry : std::as_const(order)) {
+        QVariantMap one = placeMap(entry.second, weekAgo);
+        one.insert("instanceId", entry.first);
+        out.append(one);
+    }
+    return out;
 }
 
 QList<const GameStats::Place*> StatsBackend::scope(const QString& instanceId, const QString& placeKey) const

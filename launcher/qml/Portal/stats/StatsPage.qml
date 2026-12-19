@@ -1,0 +1,653 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "StatsWords.js" as Words
+import "../Format.js" as Format
+
+// Every instance together: how much and when you play, what you play most and on which versions,
+// what you did in all the worlds and servers, and who you played with. Calm and read at a glance;
+// each instance opens its own statistics.
+Item {
+    id: page
+
+    signal navigate(string page, var args)
+    property bool active: true
+
+    readonly property int gutter: 28
+    readonly property real usable: Math.max(240, width - gutter * 2)
+    readonly property int gap: 16
+    readonly property bool wide: usable >= 860
+
+    readonly property var play: {
+        Stats.revision
+        return Stats.play("")
+    }
+    readonly property var places: {
+        Stats.revision
+        return Stats.places !== undefined ? Stats.places() : []
+    }
+    readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
+    readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
+    readonly property var ranked: {
+        // The instances that are still in the library, by the time the history has of them, else their own counter.
+        Library.revision
+        const out = []
+        const seen = {}
+        for (const i of (play.instances || [])) {
+            const inst = Library.byId(i.instanceId)
+            if (!inst)
+                continue
+            seen[i.instanceId] = true
+            out.push({ instance: inst, seconds: Math.max(i.seconds, inst.playtime), sessions: i.sessions, last: Math.max(i.last, inst.lastPlayed) })
+        }
+        return out.sort((a, b) => b.seconds - a.seconds)
+    }
+    readonly property real yearPlayed: {
+        const cal = play.calendar || []
+        let n = 0
+        for (const s of cal) {
+            if (s >= 60)
+                n++
+        }
+        return n
+    }
+    readonly property bool yourYear: Together.available && Together.signedIn && Together.prefs.stats !== false
+
+    // For scripted runs: from the page being made to every instance having been read.
+    property real madeAt: 0
+    property real readAllAt: 0
+    function probe() {
+        return { sessions: play.sessions, total: play.total, ranked: ranked.length, places: places.length, waiting: Stats.waiting,
+                 everythingRead: Stats.everythingRead, openMs: readAllAt > 0 ? readAllAt - madeAt : -1 }
+    }
+    function showTop() {
+        flick.contentY = flick.originY
+    }
+
+    property bool built: false
+    Timer {
+        interval: 1
+        running: true
+        onTriggered: page.built = true
+    }
+
+    onActiveChanged: if (active) Qt.callLater(() => Stats.wantEverything())
+    Component.onCompleted: {
+        madeAt = Date.now()
+        Qt.callLater(() => Stats.wantEverything())
+    }
+    Connections {
+        target: Stats
+        function onReadingChanged() {
+            if (page.readAllAt === 0 && Stats.everythingRead)
+                page.readAllAt = Date.now()
+        }
+    }
+
+    StatsListDialog {
+        id: listDialog
+    }
+
+    Flickable {
+        id: flick
+        objectName: "statsPageScroll"
+        anchors.fill: parent
+        topMargin: header.height + 8
+        bottomMargin: 32
+        contentWidth: width
+        contentHeight: column.height
+        boundsBehavior: Flickable.StopAtBounds
+        Component.onCompleted: contentY = originY - topMargin
+
+        SmoothWheel {
+            flickable: flick
+        }
+        ScrollBar.vertical: ScrollBar {
+            topPadding: header.height + 3
+        }
+
+        Column {
+            id: column
+            x: page.gutter
+            width: page.usable
+            spacing: page.gap
+
+            // Nothing played yet in any instance.
+            Panel {
+                visible: !page.played
+                width: parent.width
+                height: 220
+
+                Column {
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width - 48, 460)
+                    spacing: 10
+
+                    Icon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        name: "chart-column"
+                        size: 30
+                        color: Theme.accent
+                    }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Your numbers start with your next game")
+                        role: "title"
+                    }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("How much and when you play, and what you do in each world, show up here.")
+                        role: "small"
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            Panel {
+                id: summary
+                visible: page.played
+                objectName: "statsPageSummary"
+                width: parent.width
+                height: grid.height + 40
+
+                readonly property int columns: width >= 760 ? 4 : 2
+
+                Grid {
+                    id: grid
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    columns: summary.columns
+                    columnSpacing: 24
+                    rowSpacing: 20
+
+                    readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
+
+                    StatsTile {
+                        width: parent.cellWidth
+                        big: true
+                        label: qsTr("Played")
+                        value: Words.hoursOf(page.play.total)
+                        unit: Math.round((page.play.total || 0) / 3600) === 1 ? qsTr("hour") : qsTr("hours")
+                        detail: page.ranked.length > 0 ? Format.count(page.ranked.length, qsTr("In 1 instance"), qsTr("In %1 instances")) : ""
+                    }
+                    StatsTile {
+                        width: parent.cellWidth
+                        big: true
+                        label: qsTr("This week")
+                        value: page.thisWeek && page.thisWeek.seconds >= 60 ? Words.spanShort(page.thisWeek.seconds).split(" ")[0] : "0"
+                        unit: page.thisWeek && page.thisWeek.seconds >= 3600 ? qsTr("h") : qsTr("min")
+                        detail: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 && Library.byId(page.thisWeek.played[0].instanceId)
+                                ? qsTr("Most in %1").arg(Library.byId(page.thisWeek.played[0].instanceId).name) : ""
+                    }
+                    StatsTile {
+                        width: parent.cellWidth
+                        big: true
+                        label: qsTr("Days played")
+                        value: Words.whole(page.yearPlayed)
+                        unit: qsTr("this year")
+                        detail: (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
+                    }
+                    StatsTile {
+                        width: parent.cellWidth
+                        big: true
+                        label: qsTr("Streak")
+                        value: Words.whole(page.play.streak || 0)
+                        unit: (page.play.streak || 0) === 1 ? qsTr("day") : qsTr("days")
+                        detail: (page.play.bestStreak || 0) > (page.play.streak || 0) ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
+                              : (page.play.streak || 0) > 1 ? qsTr("Your best yet") : ""
+                        detailTone: (page.play.streak || 0) > 1 && page.play.bestStreak <= page.play.streak ? Theme.positive : Theme.textDim
+                    }
+                }
+            }
+
+            // The charts are made a turn after the page, so it opens at once.
+            Loader {
+                visible: page.played
+                width: parent.width
+                active: page.built
+                asynchronous: true
+                sourceComponent: StatsPlay {
+                    width: parent ? parent.width : 0
+                    gap: page.gap
+                    play: page.play
+                    stacked: true
+                }
+            }
+
+            Flow {
+                visible: page.played
+                width: parent.width
+                spacing: page.gap
+
+                InstancePanel {
+                    id: mostPlayed
+                    objectName: "statsMostPlayed"
+                    width: page.wide ? Math.round((page.usable - page.gap) * 0.6) : page.usable
+                    height: page.wide ? Math.max(implicitHeight, versions.implicitHeight) : implicitHeight
+                    title: qsTr("Most played")
+                    iconName: "trophy"
+                    note: page.ranked.length > 1 ? Words.whole(page.ranked.length) : ""
+                    spacing: 2
+
+                    property int shownCount: 6
+                    readonly property real most: page.ranked.length > 0 ? page.ranked[0].seconds : 0
+
+                    Repeater {
+                        model: page.ranked.slice(0, mostPlayed.shownCount)
+
+                        HomeRow {
+                            id: rankRow
+                            required property var modelData
+                            required property int index
+                            objectName: "statsRank-" + modelData.instance.instanceId
+                            x: -8
+                            width: mostPlayed.width - mostPlayed.pad * 2 + 16
+                            height: 52
+                            current: activeFocus
+                            activeFocusOnTab: true
+                            onActivated: page.navigate("instance", { id: modelData.instance.instanceId, tab: "stats" })
+                            Keys.onReturnPressed: activated()
+                            Keys.onEnterPressed: activated()
+                            Keys.onSpacePressed: activated()
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("%1, %2").arg(modelData.instance.name).arg(Words.span(modelData.seconds))
+
+                            Label {
+                                x: 8
+                                width: 22
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Words.whole(rankRow.index + 1)
+                                role: "caption"
+                                tabular: true
+                                color: Theme.textDim
+                            }
+                            InstanceArt {
+                                id: rankArt
+                                x: 32
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 52
+                                height: 32
+                                radius: Theme.radiusSm
+                                instance: rankRow.modelData.instance
+                                decodeSize: Qt.size(104, 64)
+                            }
+                            Label {
+                                id: rankName
+                                anchors.left: rankArt.right
+                                anchors.leftMargin: 12
+                                anchors.right: rankTime.left
+                                anchors.rightMargin: 12
+                                y: 9
+                                text: rankRow.modelData.instance.name
+                                role: "strong"
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                anchors.left: rankName.left
+                                anchors.right: rankName.right
+                                y: 32
+                                height: 4
+                                radius: 2
+                                color: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
+
+                                Rectangle {
+                                    width: mostPlayed.most > 0 ? Math.max(4, parent.width * rankRow.modelData.seconds / mostPlayed.most) : 0
+                                    height: parent.height
+                                    radius: 2
+                                    color: rankRow.index < Theme.series.length && (page.play.leaders && page.play.leaders.months || []).indexOf(rankRow.modelData.instance.instanceId) >= 0
+                                           ? Theme.series[(page.play.leaders.months || []).indexOf(rankRow.modelData.instance.instanceId)] : Theme.alpha(Qt.color(Theme.series[0]), 0.55)
+                                }
+                            }
+                            Column {
+                                id: rankTime
+                                anchors.right: parent.right
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+
+                                Label {
+                                    anchors.right: parent.right
+                                    text: Words.span(rankRow.modelData.seconds)
+                                    role: "small"
+                                    tabular: true
+                                }
+                                Label {
+                                    anchors.right: parent.right
+                                    text: rankRow.modelData.last > 0 ? Format.ago(rankRow.modelData.last) : ""
+                                    role: "caption"
+                                    color: Theme.textDim
+                                }
+                            }
+                        }
+                    }
+                    Button {
+                        visible: page.ranked.length > mostPlayed.shownCount
+                        x: -8
+                        variant: "ghost"
+                        size: "sm"
+                        text: qsTr("Show all %1").arg(page.ranked.length)
+                        trailingIconName: "chevron-down"
+                        onClicked: mostPlayed.shownCount = page.ranked.length
+                    }
+                }
+
+                InstancePanel {
+                    id: versions
+                    objectName: "statsVersions"
+                    width: page.wide ? page.usable - page.gap - mostPlayed.width : page.usable
+                    height: page.wide ? Math.max(implicitHeight, mostPlayed.implicitHeight) : implicitHeight
+                    title: qsTr("Versions")
+                    iconName: "layers"
+                    spacing: 10
+
+                    readonly property var byVersion: (page.play.versions || []).slice(0, 6)
+                    readonly property var byLoader: page.play.loaders || []
+                    readonly property real versionTotal: (page.play.versions || []).reduce((s, v) => s + v.seconds, 0)
+                    readonly property real loaderTotal: byLoader.reduce((s, v) => s + v.seconds, 0)
+
+                    Repeater {
+                        model: versions.byVersion
+
+                        Item {
+                            required property var modelData
+                            required property int index
+                            width: parent.width
+                            height: 30
+
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("Minecraft %1, %2").arg(modelData.key).arg(Words.span(modelData.seconds))
+
+                            Label {
+                                id: versionName
+                                width: 64
+                                y: 2
+                                text: modelData.key
+                                role: "small"
+                                tabular: true
+                            }
+                            Label {
+                                anchors.right: parent.right
+                                y: 2
+                                text: Math.round(100 * modelData.seconds / Math.max(1, versions.versionTotal)) + "%"
+                                role: "small"
+                                tabular: true
+                                color: Theme.textMuted
+                            }
+                            Rectangle {
+                                x: versionName.width
+                                y: 8
+                                width: parent.width - x - 48
+                                height: 6
+                                radius: 3
+                                color: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
+
+                                Rectangle {
+                                    width: Math.max(4, parent.width * modelData.seconds / Math.max(1, versions.byVersion[0].seconds))
+                                    height: parent.height
+                                    radius: 3
+                                    color: index === 0 ? Theme.series[2] : Theme.alpha(Qt.color(Theme.series[2]), 0.55)
+                                }
+                            }
+                        }
+                    }
+
+                    // The loaders as one bar, shared out.
+                    Item {
+                        visible: versions.byLoader.length > 0
+                        width: parent.width
+                        height: 14
+                    }
+                    Label {
+                        visible: versions.byLoader.length > 0
+                        text: qsTr("Loaders")
+                        role: "strong"
+                    }
+                    Row {
+                        id: loaderBar
+                        visible: versions.byLoader.length > 0
+                        width: parent.width
+                        height: 10
+                        spacing: 2
+
+                        Repeater {
+                            model: versions.byLoader
+
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                width: Math.max(2, (loaderBar.width - (versions.byLoader.length - 1) * 2) * modelData.seconds / Math.max(1, versions.loaderTotal))
+                                height: loaderBar.height
+                                color: Theme.loaderColor(Words.loaderLabel(modelData.key))
+                                topLeftRadius: index === 0 ? 5 : 0
+                                bottomLeftRadius: index === 0 ? 5 : 0
+                                topRightRadius: index === versions.byLoader.length - 1 ? 5 : 0
+                                bottomRightRadius: index === versions.byLoader.length - 1 ? 5 : 0
+                            }
+                        }
+                    }
+                    Flow {
+                        visible: versions.byLoader.length > 0
+                        width: parent.width
+                        spacing: 14
+
+                        Repeater {
+                            model: versions.byLoader
+
+                            Row {
+                                required property var modelData
+                                spacing: 6
+                                height: 22
+
+                                Rectangle {
+                                    width: 8
+                                    height: 8
+                                    radius: 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: Theme.loaderColor(Words.loaderLabel(modelData.key))
+                                }
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: qsTr("%1 %2%").arg(Words.loaderLabel(modelData.key)).arg(Math.round(100 * modelData.seconds / Math.max(1, versions.loaderTotal)))
+                                    role: "small"
+                                    color: Theme.textMuted
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Reading the worlds of every instance, one at a time, quietly.
+            Row {
+                visible: page.played && !Stats.everythingRead && Stats.waiting > 0
+                spacing: 8
+                height: 18
+
+                Spinner {
+                    width: 14
+                    height: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Reading worlds, %1 instances to go").arg(Words.whole(Stats.waiting))
+                    role: "small"
+                    color: Theme.textDim
+                }
+            }
+
+            Loader {
+                visible: page.played || page.places.length > 0
+                width: parent.width
+                active: page.built
+                asynchronous: true
+                sourceComponent: StatsGame {
+                    width: parent ? parent.width : 0
+                    gap: page.gap
+                    instanceId: ""
+                    places: page.places
+                    readState: Stats.everythingRead ? "ready" : "reading"
+                    listDialog: listDialog
+                    onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
+                }
+            }
+
+            // The players met in game, newest first; friends are named as friends.
+            InstancePanel {
+                id: people
+                visible: Friends.recentPlayers.length > 0
+                objectName: "statsPlayedWith"
+                width: parent.width
+                title: qsTr("Played with")
+                iconName: "users"
+                note: Words.whole(Friends.recentPlayers.length)
+                spacing: 4
+
+                readonly property int columns: width >= 820 ? 3 : width >= 520 ? 2 : 1
+
+                Grid {
+                    width: parent.width
+                    columns: people.columns
+                    columnSpacing: 16
+                    rowSpacing: 4
+
+                    Repeater {
+                        model: Friends.recentPlayers.slice(0, people.columns * 3)
+
+                        Item {
+                            required property var modelData
+                            readonly property var inst: modelData.instance ? Library.byId(modelData.instance) : null
+                            width: (people.width - people.pad * 2 - (people.columns - 1) * 16) / people.columns
+                            height: 48
+
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: modelData.name
+
+                            FriendAvatar {
+                                id: face
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 32
+                                name: modelData.name || ""
+                                minecraftUuid: modelData.uuid || ""
+                                bust: true
+                            }
+                            Label {
+                                id: who
+                                anchors.left: face.right
+                                anchors.leftMargin: 10
+                                anchors.right: parent.right
+                                y: 7
+                                text: modelData.friendName ? qsTr("%1, your friend").arg(modelData.name) : modelData.name
+                                role: "strong"
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                anchors.left: who.left
+                                anchors.right: parent.right
+                                anchors.top: who.bottom
+                                anchors.topMargin: 1
+                                text: [parent.inst ? parent.inst.name : "", modelData.lastSeen > 0 ? Format.ago(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                role: "small"
+                                color: Theme.textDim
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The year on the website, for an account that keeps statistics.
+            Panel {
+                visible: page.yourYear && page.played
+                objectName: "statsYourYear"
+                width: parent.width
+                height: 76
+
+                Icon {
+                    id: yearIcon
+                    x: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "sparkles"
+                    size: 20
+                    color: Theme.accent
+                }
+                Column {
+                    anchors.left: yearIcon.right
+                    anchors.leftMargin: 14
+                    anchors.right: yearButton.left
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    Label {
+                        width: parent.width
+                        text: qsTr("Your year in Minecraft")
+                        role: "title"
+                        elide: Text.ElideRight
+                    }
+                    Label {
+                        width: parent.width
+                        text: qsTr("Your Portal account puts the whole year together on the website.")
+                        role: "small"
+                        color: Theme.textMuted
+                        elide: Text.ElideRight
+                    }
+                }
+                Button {
+                    id: yearButton
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("See my year")
+                    trailingIconName: "arrow-up-right"
+                    onClicked: Together.openWebsite()
+                }
+            }
+        }
+    }
+
+    // Header, over the list as it scrolls.
+    Item {
+        id: header
+        width: parent.width
+        height: 84
+        z: 2
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.window
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Theme.line
+            opacity: flick.contentY > flick.originY - flick.topMargin + 2 ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+        Label {
+            id: title
+            x: page.gutter
+            y: 26
+            text: qsTr("Statistics")
+            role: "display"
+        }
+        Label {
+            anchors.left: title.right
+            anchors.leftMargin: 14
+            anchors.baseline: title.baseline
+            visible: (page.play.first || 0) > 0
+            text: qsTr("Since %1").arg(new Date(page.play.first || 0).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+            role: "meta"
+            color: Theme.textDim
+        }
+    }
+}

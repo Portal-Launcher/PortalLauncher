@@ -1,0 +1,177 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "StatsWords.js" as Words
+
+// The play history as the statistics views show it: play time over days, weeks or months, the
+// days played over the year, and the hours of the week played in. `play` is Stats.play().
+Column {
+    id: section
+
+    property var play: ({})
+    // The whole library: bars split by the instances played most, with their names under the chart.
+    property bool stacked: false
+    property real gap: 16
+
+    // Kept between visits, the same for every view.
+    property string range: String(Library.pref("statsRange", "days"))
+    readonly property var buckets: play[range] || []
+    readonly property var leaders: stacked && play.leaders ? (play.leaders[range] || []) : []
+    readonly property real inRange: buckets.reduce((s, b) => s + b.seconds, 0)
+    readonly property real before: range === "days" ? (play.daysBefore || 0) : range === "weeks" ? (play.weeksBefore || 0) : -1
+    readonly property bool wide: width >= 860
+
+    spacing: gap
+
+    InstancePanel {
+        id: timePanel
+        objectName: "statsPlayTime"
+        width: parent.width
+        title: qsTr("Play time")
+        iconName: "chart-column"
+        spacing: 14
+
+        trailing: Segmented {
+            objectName: "statsRange"
+            implicitHeight: Theme.controlHeightSm
+            value: section.range
+            options: [
+                { value: "days", label: qsTr("30 days") },
+                { value: "weeks", label: qsTr("12 weeks") },
+                { value: "months", label: qsTr("12 months") }
+            ]
+            onPicked: value => {
+                section.range = value
+                Library.setPref("statsRange", value)
+            }
+            Accessible.name: qsTr("Time span")
+        }
+
+        // The total of the span, and how it compares with the span before.
+        Row {
+            spacing: 10
+
+            Label {
+                text: section.inRange >= 60 ? Words.span(section.inRange) : qsTr("Nothing played")
+                role: "heading"
+                tabular: true
+
+            }
+            Row {
+                id: compareRow
+                visible: section.before > 0 && section.inRange >= 60
+                spacing: 4
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 2
+
+                readonly property real change: section.inRange - section.before
+                readonly property bool notable: Math.abs(change) >= Math.max(600, section.before * 0.1)
+
+                Icon {
+                    visible: compareRow.notable
+                    name: compareRow.change > 0 ? "trending-up" : "trending-down"
+                    size: 13
+                    color: compareRow.change > 0 ? Theme.positive : Theme.textDim
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    id: compare
+                    text: {
+                        const what = section.range === "days" ? qsTr("the 30 days before") : qsTr("the 12 weeks before")
+                        if (!compareRow.notable)
+                            return qsTr("About the same as %1").arg(what)
+                        return compareRow.change > 0 ? qsTr("%1 more than %2").arg(Words.span(compareRow.change)).arg(what)
+                                                     : qsTr("%1 less than %2").arg(Words.span(-compareRow.change)).arg(what)
+                    }
+                    role: "small"
+                    color: Theme.textMuted
+                }
+            }
+        }
+
+        Item { width: 1; height: 6 }
+
+        StatsBars {
+            width: parent.width
+            buckets: section.buckets
+            kind: section.range
+            leaders: section.leaders
+            emptyText: section.range === "days" ? qsTr("Nothing played in the last 30 days")
+                     : section.range === "weeks" ? qsTr("Nothing played in the last 12 weeks") : qsTr("Nothing played in the last 12 months")
+        }
+
+        // Which color is which instance, for the whole library.
+        Flow {
+            visible: section.leaders.length > 0
+            width: parent.width
+            spacing: 16
+
+            Repeater {
+                model: section.leaders.concat(section.buckets.some(b => b.parts && b.parts[b.parts.length - 1] > 0) ? [""] : [])
+
+                Row {
+                    required property var modelData
+                    required property int index
+                    readonly property var inst: modelData.length > 0 ? Library.byId(modelData) : null
+                    spacing: 6
+                    height: 20
+
+                    Rectangle {
+                        width: 8
+                        height: 8
+                        radius: 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: index < section.leaders.length ? Theme.series[index % Theme.series.length] : Theme.alpha(Theme.textDim, 0.55)
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: parent.modelData.length === 0 ? qsTr("Everything else") : parent.inst ? parent.inst.name : qsTr("A removed instance")
+                        role: "small"
+                        color: Theme.textMuted
+                        width: Math.min(implicitWidth, 220)
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+    }
+
+    Flow {
+        width: parent.width
+        spacing: section.gap
+
+        InstancePanel {
+            id: daysPanel
+            objectName: "statsDaysPlayed"
+            width: section.wide ? Math.round((section.width - section.gap) * 0.6) : section.width
+            height: section.wide ? Math.max(implicitHeight, whenPanel.implicitHeight) : implicitHeight
+            title: qsTr("Days played")
+            iconName: "calendar-days"
+            note: (section.play.daysPlayed || 0) > 0 ? Words.days(section.play.daysPlayed) : ""
+            spacing: 12
+
+            StatsCalendar {
+                width: parent.width
+                start: section.play.calendarStart || 0
+                days: section.play.calendar || []
+                firstDay: section.play.firstDay || 1
+            }
+        }
+
+        InstancePanel {
+            id: whenPanel
+            objectName: "statsWhen"
+            width: section.wide ? section.width - section.gap - Math.round((section.width - section.gap) * 0.6) : section.width
+            height: section.wide ? Math.max(implicitHeight, daysPanel.implicitHeight) : implicitHeight
+            title: qsTr("When you play")
+            iconName: "clock"
+            spacing: 12
+
+            StatsHeat {
+                width: parent.width
+                hours: section.play.hours || []
+                firstDay: section.play.firstDay || 1
+            }
+        }
+    }
+}

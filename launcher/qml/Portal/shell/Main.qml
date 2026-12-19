@@ -33,13 +33,14 @@ Item {
     }
 
     readonly property bool compactSidebar: !sidebarPinnedOpen || width < 1040
-    readonly property var pageNames: ["home", "library", "discover", "wardrobe", "friends", "settings", "instance"]
+    readonly property var pageNames: ["home", "library", "discover", "wardrobe", "friends", "stats", "settings", "instance"]
     readonly property var sources: ({
         "home": "../home/HomePage.qml",
         "library": "../library/LibraryPage.qml",
         "discover": "../discover/DiscoverPage.qml",
         "wardrobe": "../wardrobe/WardrobePage.qml",
         "friends": "../friends/FriendsPage.qml",
+        "stats": "../stats/StatsPage.qml",
         "settings": "../settings/SettingsPage.qml",
         "instance": "../instance/InstancePage.qml"
     })
@@ -429,6 +430,7 @@ Item {
     Shortcut { sequence: "Ctrl+3"; enabled: shell.available("discover"); onActivated: shell.go("discover") }
     Shortcut { sequence: "Ctrl+4"; enabled: shell.available("wardrobe"); onActivated: shell.go("wardrobe") }
     Shortcut { sequence: "Ctrl+5"; enabled: shell.available("friends"); onActivated: shell.go("friends") }
+    Shortcut { sequence: "Ctrl+6"; enabled: shell.available("stats"); onActivated: shell.go("stats") }
     Shortcut { sequence: "Ctrl+,"; onActivated: shell.go("settings") }
     Shortcut { sequence: "Ctrl+B"; onActivated: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen }
     Shortcut { sequences: ["Alt+Left", "Back"]; onActivated: shell.back() }

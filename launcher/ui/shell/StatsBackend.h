@@ -74,6 +74,8 @@ class StatsBackend : public QObject {
     // { key, kind, folder, name, icon, mode, hardcore, lastPlayed, state, seconds, mined, placed, deaths, killed,
     // distance, advancements, recent (advancements of the last seven days) }.
     Q_INVOKABLE QVariantMap game(const QString& instanceId) const;
+    // Every world and server read so far, of every instance in the library, last played first; each also says its instanceId.
+    Q_INVOKABLE QVariantList places() const;
     // Everything counted in one place of an instance (`placeKey`), in all of its places (empty), or in every place of
     // every instance read so far (empty instance): totals, custom, distances, top lists, advancements.
     Q_INVOKABLE QVariantMap breakdown(const QString& instanceId, const QString& placeKey) const;
