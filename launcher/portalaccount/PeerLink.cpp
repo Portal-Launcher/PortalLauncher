@@ -16,6 +16,9 @@
 
 #ifdef PORTAL_PEER_LINK
 #include <rtc/rtc.hpp>
+
+#include <chrono>
+#include <future>
 #endif
 
 Q_LOGGING_CATEGORY(linkLog, "portal.link")
@@ -92,20 +95,40 @@ constexpr int kPatience = 30 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
 
+// The thread the links live on. It goes with the application object, whether the program ends
+// through its event loop or, as a test does, without one: a thread still running when its
+// object is destroyed ends the whole program on the spot.
+class LinkThread : public QObject {
+   public:
+    explicit LinkThread(QObject* parent) : QObject(parent)
+    {
+        thread.setObjectName(QStringLiteral("portal-link"));
+        thread.start(QThread::HighPriority);
+    }
+    ~LinkThread() override { stop(); }
+
+    void stop()
+    {
+        if (thread.isRunning()) {
+            thread.quit();
+            thread.wait(3000);
+        }
+        // The library's own threads end here too, before the program's statics are taken down.
+        rtc::Cleanup().wait_for(std::chrono::seconds(2));
+    }
+
+    QThread thread;
+};
+
 QThread* linkThread()
 {
-    static QThread* thread = [] {
+    static LinkThread* holder = [] {
         rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << QString::fromStdString(text); });
-        auto* made = new QThread(qApp);
-        made->setObjectName(QStringLiteral("portal-link"));
-        QObject::connect(qApp, &QCoreApplication::aboutToQuit, made, [made] {
-            made->quit();
-            made->wait(3000);
-        });
-        made->start(QThread::HighPriority);
+        auto* made = new LinkThread(qApp);
+        QObject::connect(qApp, &QCoreApplication::aboutToQuit, made, [made] { made->stop(); });
         return made;
     }();
-    return thread;
+    return &holder->thread;
 }
 
 }  // namespace
