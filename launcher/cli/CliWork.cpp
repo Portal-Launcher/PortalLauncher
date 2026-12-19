@@ -38,10 +38,10 @@ namespace {
 QSet<QString> runningNow()
 {
     QSet<QString> out;
-    InstanceList* list = APPLICATION->instances();
-    for (int i = 0; list && i < list->count(); i++) {
-        if (list->at(i)->isRunning())
-            out.insert(list->at(i)->id());
+    InstanceList* library = APPLICATION->instances();
+    for (int i = 0; library && i < library->count(); i++) {
+        if (library->at(i)->isRunning())
+            out.insert(library->at(i)->id());
     }
     return out;
 }
@@ -118,10 +118,10 @@ ExportPlan planExport(const Places& places, const Command& command)
     const QString game = root.relativeFilePath(instance.gameRoot);
     const QSet<QString> leaveOut(command.leaveOut.begin(), command.leaveOut.end());
     const QString partName = QFileInfo(command.output + QStringLiteral(".part")).absoluteFilePath();
-    const bool listed = MMCZip::collectFileListRecursively(instance.root, nullptr, &plan.files, [&](const QFileInfo& info) {
-        const QString path = root.relativeFilePath(info.absoluteFilePath());
+    const bool listed = MMCZip::collectFileListRecursively(instance.root, nullptr, &plan.files, [&](const QFileInfo& entry) {
+        const QString path = root.relativeFilePath(entry.absoluteFilePath());
         // An export into the instance's own folder would otherwise pack an older one, or itself.
-        if (info.absoluteFilePath() == output.absoluteFilePath() || info.absoluteFilePath() == partName)
+        if (entry.absoluteFilePath() == output.absoluteFilePath() || entry.absoluteFilePath() == partName)
             return true;
         return Portal::InstanceTransfer::leftOutOfZip(path, game, true, true, true) || ExportTree::covers(leaveOut, path);
     });
@@ -200,20 +200,20 @@ void runImport(const Command& command, QObject* context, const std::function<voi
         done(Answer::failed(NotFound, QStringLiteral("There is no file %1.").arg(QDir::toNativeSeparators(command.target))));
         return;
     }
-    InstanceList* list = APPLICATION->instances();
-    list->finishLoading();
-    auto* import = new InstanceImportTask(QUrl::fromLocalFile(file.absoluteFilePath()), false, nullptr, {});
+    InstanceList* library = APPLICATION->instances();
+    library->finishLoading();
+    auto* adding = new InstanceImportTask(QUrl::fromLocalFile(file.absoluteFilePath()), false, nullptr, {});
     const QString name = command.name.isEmpty() ? file.completeBaseName() : command.name;
-    import->setName(name);
-    import->setIcon(QStringLiteral("default"));
-    import->setGroup(command.group);
-    Task* task = list->wrapInstanceTask(import);
+    adding->setName(name);
+    adding->setIcon(QStringLiteral("default"));
+    adding->setGroup(command.group);
+    Task* task = library->wrapInstanceTask(adding);
     task->setParent(context);
 
     // The list names the new instance right before the task says it is done.
     auto id = std::make_shared<QString>();
-    const auto named = QObject::connect(list, &InstanceList::instanceSelectRequest, task, [id](const QString& made) { *id = made; });
-    QPointer<InstanceList> guard(list);
+    const auto named = QObject::connect(library, &InstanceList::instanceSelectRequest, task, [id](const QString& made) { *id = made; });
+    QPointer<InstanceList> guard(library);
     QObject::connect(task, &Task::succeeded, context, [id, name, guard, done] {
         MinecraftInstance* made = guard ? guard->getInstanceById(*id) : nullptr;
         Answer answer;
