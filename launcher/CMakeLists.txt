@@ -1449,6 +1449,13 @@ SET(LAUNCHER_SOURCES
     home/HomeSessions.h
     ui/shell/HomeFeed.cpp
     ui/shell/HomeFeed.h
+    # Statistics: what Minecraft counted in each world and server, the play history over time, and the views' backend
+    stats/GameStats.cpp
+    stats/GameStats.h
+    stats/PlayHistory.cpp
+    stats/PlayHistory.h
+    ui/shell/StatsBackend.cpp
+    ui/shell/StatsBackend.h
     # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it
     ui/shell/skin/SkinCanvas.cpp
     ui/shell/skin/SkinCanvas.h
