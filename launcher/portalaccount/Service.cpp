@@ -920,6 +920,9 @@ void Service::lineMessage(const QString& text)
         return;
     }
     const People::Change change = m_people.apply(message);
+    // the admin's switch for the stats agent, sent to every open line the moment it is flipped
+    if (kind == QLatin1String("statsAgent"))
+        StatsAgent::hear(*this, message);
     if (kind == QLatin1String("hello")) {
         const QString min = message.value(QStringLiteral("min")).toString();
         if (!min.isEmpty() && olderThan(BuildConfig.versionString(), min)) {

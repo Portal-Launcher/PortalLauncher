@@ -74,11 +74,17 @@ bool allowedBy(const QJsonObject& hello)
     return hello.value(QStringLiteral("statsAgent")).toBool(true);
 }
 
-void hear(Account& account, const QJsonObject& hello)
+void hear(Account& account, const QJsonObject& message)
 {
-    if (hello.value(QStringLiteral("t")).toString() != QLatin1String("hello"))
+    const QString kind = message.value(QStringLiteral("t")).toString();
+    bool on;
+    if (kind == QLatin1String("hello"))
+        on = allowedBy(message);
+    else if (kind == QLatin1String("statsAgent"))
+        on = message.value(QStringLiteral("on")).toBool(true);  // the switch flipped while the line is open
+    else
         return;
-    account.box().setNote(account.id(), kHeldNote, allowedBy(hello) ? QJsonValue() : QJsonValue(true));
+    account.box().setNote(account.id(), kHeldNote, on ? QJsonValue() : QJsonValue(true));
 }
 
 bool allowed(Account& account)
