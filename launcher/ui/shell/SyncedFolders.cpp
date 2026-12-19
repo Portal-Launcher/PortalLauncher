@@ -23,6 +23,7 @@
 #include "ShellStore.h"
 #include "onboarding/FirstRun.h"
 #include "settings/InstanceDirList.h"
+#include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "store/CloudFolders.h"
 
