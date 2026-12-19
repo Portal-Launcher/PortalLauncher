@@ -281,6 +281,11 @@ QString Together::problem() const
     return available() ? Service::get()->problem() : QString();
 }
 
+bool Together::accountStale() const
+{
+    return available() && Service::get()->accountStale();
+}
+
 QString Together::name() const
 {
     return available() ? Service::get()->name() : QString();

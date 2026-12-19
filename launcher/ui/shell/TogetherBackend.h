@@ -30,6 +30,8 @@ class Together : public QObject {
     Q_PROPERTY(QString state READ state NOTIFY accountChanged)
     Q_PROPERTY(bool signedIn READ signedIn NOTIFY accountChanged)
     Q_PROPERTY(QString problem READ problem NOTIFY accountChanged)
+    // Portal cannot sign in because the Minecraft sign-in ran out; the way on is to sign in to Minecraft.
+    Q_PROPERTY(bool accountStale READ accountStale NOTIFY accountChanged)
     Q_PROPERTY(QString name READ name NOTIFY accountChanged)
     Q_PROPERTY(QString uuid READ uuid NOTIFY accountChanged)
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
@@ -78,6 +80,7 @@ class Together : public QObject {
     QString state() const;
     bool signedIn() const;
     QString problem() const;
+    bool accountStale() const;
     QString name() const;
     QString uuid() const;
     bool online() const;

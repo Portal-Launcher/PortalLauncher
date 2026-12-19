@@ -27,7 +27,7 @@ namespace Portal {
 // does not finish in PORTAL_UI_TIMEOUT seconds (a dialog nobody can answer, a
 // window that never loads) is ended with exit code 2, and one that had to use
 // the classic window with 3.
-// The steps are the ones of the lab's host; see ui-lab/GUIDE.md.
+// The steps are listed in tools/dev/LAB.md.
 class UiDriver : public QObject {
     Q_OBJECT
 

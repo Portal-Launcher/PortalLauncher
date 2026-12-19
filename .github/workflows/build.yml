@@ -1,7 +1,8 @@
 name: Build
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A lab build (ui-driver) and an ordinary build of the same branch run side by side.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ inputs.ui-driver && '-lab' || '' }}
   cancel-in-progress: true
 
 on:
@@ -29,6 +30,10 @@ on:
         default: Debug
       keep-going:
         description: Build past the first error, to see every one in a single run
+        type: boolean
+        default: false
+      ui-driver:
+        description: Lab build with the scripted, invisible UI driver (tools/dev/LAB.md). Never for a release
         type: boolean
         default: false
 
@@ -84,6 +89,8 @@ jobs:
       BUILD_PLATFORM: official
       BUILD_TYPE: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
       CMAKE_PRESET: ci
+      # Only a run somebody starts by hand with the box ticked: pushes, pull requests and releases have no such input.
+      UI_DRIVER: ${{ inputs.ui-driver && 'ON' || 'OFF' }}
 
       CMAKE_OSX_ARCHITECTURES: x86_64;arm64
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx-deployment-target }}
@@ -115,7 +122,7 @@ jobs:
       # The tests are built and run by the test job below
       - name: Configure project
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER"
 
       - name: Run build
         id: build

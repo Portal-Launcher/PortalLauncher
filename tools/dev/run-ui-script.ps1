@@ -5,10 +5,13 @@
 #
 #   tools\dev\run-ui-script.ps1 -Fixture C:\temp\fixture -Script ui-lab\scripts\app-library.json -Out ui-lab\shots\app
 #
-# The steps are the ones of the UI lab (see ui-lab\GUIDE.md). It refuses any
+# The steps are listed in tools\dev\LAB.md. It refuses any
 # folder that make-fixture.ps1 did not make, and it never starts the game: leave
 # launch steps out of the script.
-#   -FromSource  load the QML from launcher\qml instead of the copy built in
+#   -FromSource  load the QML from launcher\qml instead of the copy built in: a changed
+#                screen file shows on the next run, with no build in between
+#   -Exe         the launcher to run. Without it: this tree's own build if there is one,
+#                else the lab build lab-build.ps1 fetched (or the one PORTAL_LAB_EXE names)
 #   -LiveSites   let the mod update checks ask Modrinth and CurseForge for real (a
 #                scripted run otherwise keeps them from the sites; Discover always asks)
 param(
@@ -36,7 +39,19 @@ Remove-Item (Join-Path $Out 'results.json') -ErrorAction SilentlyContinue
 $qt = Join-Path $env:USERPROFILE 'Qt\6.10.2\msvc2022_64'
 $qtFile = Join-Path $repo 'qt-dir.txt'
 if (Test-Path $qtFile) { $qt = (Get-Content $qtFile -TotalCount 1).Trim() }
-if (-not $Exe) { $Exe = Join-Path $repo 'build\Release\portallauncher.exe' }
+if (-not $Exe) {
+    $Exe = Join-Path $repo 'build\Release\portallauncher.exe'
+    if (-not (Test-Path $Exe)) {
+        # No compiler here: the lab build GitHub made (tools\dev\lab-build.ps1).
+        $lab = Join-Path $repo '_gate\lab\app\portallauncher.exe'
+        if ($env:PORTAL_LAB_EXE) { $lab = $env:PORTAL_LAB_EXE }
+        if (-not (Test-Path $lab)) { throw "No launcher to run: no build in $repo\build\Release and no lab build at $lab. Get one with tools\dev\lab-build.ps1." }
+        $Exe = $lab
+    }
+}
+$Exe = [IO.Path]::GetFullPath($Exe)
+# A packed copy brings its own Qt.
+if (Test-Path (Join-Path (Split-Path $Exe) 'Qt6Core.dll')) { $Bundled = $true }
 $errFile = Join-Path $Out 'stderr.txt'
 
 if (-not $Bundled) { $env:PATH = "$qt\bin;" + $env:PATH }
@@ -44,7 +59,11 @@ $env:PORTAL_UI_SCRIPT = [IO.Path]::GetFullPath($Script)
 $env:PORTAL_UI_OUT = $Out
 $env:PORTAL_UI_TIMEOUT = [string]$TimeoutSec
 if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_LIVE_SITES -ErrorAction SilentlyContinue }
-if ($FromSource) { $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml' } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
+if ($FromSource) {
+    # The index `import Portal` needs, made fresh so a new file is known at once.
+    & (Join-Path $PSScriptRoot 'write-qmldir.ps1') | Out-Null
+    $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml'
+} else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
 $p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
 if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
@@ -55,6 +74,8 @@ if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
 $results = Join-Path $Out 'results.json'
 if (-not (Test-Path $results)) { 'NO RESULTS'; return }
 $r = Get-Content $results -Raw | ConvertFrom-Json
+if ($r.shell -ne 'launcher') { 'NOT THE NEW WINDOW: {0} ({1})' -f $r.shell, $r.fellBack }
+foreach ($s in ($r.steps | Where-Object { $_.error })) { '  step failed: {0} {1} {2}: {3}' -f $s.do, $s.object, $s.cmd, $s.error }
 'start to first frame {0:N0} ms (window up {1:N0} ms)' -f $r.firstFrameMs, $r.startupMs
 'qml warnings: {0}' -f @($r.qmlWarnings).Count
 foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }

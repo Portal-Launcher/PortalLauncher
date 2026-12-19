@@ -249,6 +249,7 @@ void Service::signIn()
     const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (!account)
         return;
+    m_accountStale = false;
     switch (account->accountState()) {
         case AccountState::Online:
             break;
@@ -259,6 +260,7 @@ void Service::signIn()
             setState(State::Connecting);
             return;
         default:
+            m_accountStale = true;
             fail(tr("Sign in to your Minecraft account again. Portal uses it to know who you are."), false);
             return;
     }

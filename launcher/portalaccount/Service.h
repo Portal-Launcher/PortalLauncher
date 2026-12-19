@@ -58,6 +58,8 @@ class Service : public QObject {
     // This PC has signed this Minecraft account in to Portal before, and the account is switched on.
     bool expected() const { return m_state != State::Off && !m_id.isEmpty() && m_box.note(m_id, QStringLiteral("known")).toBool(); }
     QString problem() const { return m_problem; }
+    // The Minecraft sign-in itself has run out: trying Portal again cannot help until the person signs in to Minecraft.
+    bool accountStale() const { return m_state == State::Failed && m_accountStale; }
     QString id() const { return m_id; }
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
@@ -158,6 +160,7 @@ class Service : public QObject {
     TokenBox m_box;
     State m_state = State::Off;
     QString m_problem;
+    bool m_accountStale = false;
     QString m_id;
     QString m_name;
     QString m_token;
