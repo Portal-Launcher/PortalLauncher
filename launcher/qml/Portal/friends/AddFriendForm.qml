@@ -18,6 +18,13 @@ Item {
     readonly property string problem: {
         if (typed.length === 0)
             return ""
+        if (Friends.source === "portal") {
+            if (!/^[A-Za-z0-9_]*$/.test(typed))
+                return qsTr("Minecraft names only use letters, numbers and _.")
+            if (typed.length > 16)
+                return qsTr("Minecraft names are 16 characters or shorter.")
+            return ""
+        }
         if (!/^[A-Za-z0-9_-]*$/.test(typed))
             return qsTr("Modrinth usernames only use letters, numbers, - and _.")
         if (typed.length > 39)
@@ -63,7 +70,8 @@ Item {
             switch (outcome) {
             case "sent":
                 form.tone = "good"
-                form.message = qsTr("Request sent to %1. They show up in your list once they accept.").arg(username)
+                form.message = Friends.source === "portal" ? qsTr("Request sent to %1. If they do not use Portal yet, it waits for them.").arg(username)
+                                                            : qsTr("Request sent to %1. They show up in your list once they accept.").arg(username)
                 field.clear()
                 break
             case "already":
@@ -87,15 +95,17 @@ Item {
                 break
             case "limited":
                 form.tone = "bad"
-                form.message = qsTr("Modrinth is turning away requests for a moment. Try %1 again in a minute.").arg(username)
+                form.message = Friends.source === "portal" ? qsTr("That was a lot of requests in a short time. Try %1 again in a minute.").arg(username)
+                                                            : qsTr("Modrinth is turning away requests for a moment. Try %1 again in a minute.").arg(username)
                 break
             case "notFound":
                 form.tone = "bad"
-                form.message = qsTr("Nobody on Modrinth is called \"%1\". Check the spelling.").arg(username)
+                form.message = Friends.source === "portal" ? qsTr("Minecraft has no player called \"%1\". Check the spelling.").arg(username)
+                                                            : qsTr("Nobody on Modrinth is called \"%1\". Check the spelling.").arg(username)
                 break
             default:
                 form.tone = "bad"
-                form.message = qsTr("Could not reach Modrinth. Try again in a moment.")
+                form.message = Friends.source === "portal" ? qsTr("Could not reach Portal. Try again in a moment.") : qsTr("Could not reach Modrinth. Try again in a moment.")
             }
             field.forceActiveFocus()
         }
@@ -115,7 +125,7 @@ Item {
                 objectName: "addFriendField"
                 width: parent.width - send.width - 8
                 iconName: "at-sign"
-                placeholderText: qsTr("Modrinth username")
+                placeholderText: Friends.source === "portal" ? qsTr("Minecraft name") : qsTr("Modrinth username")
                 invalid: form.problem.length > 0 || (form.tone === "bad" && form.message.length > 0)
                 maximumLength: 48
                 onTextEdited: {

@@ -7,6 +7,8 @@ import "Social.js" as Social
 // Play together. One click starts the pack a friend is in and connects to
 // the same server; when you only have an invite it installs the pack first.
 // The button reports the whole way there: installing, starting, playing.
+// For a friend in a world of their own (`world`), the click asks to come in,
+// and the button follows that instead: asking, waiting, connecting, playing.
 T.Button {
     id: button
 
@@ -17,6 +19,14 @@ T.Button {
     property string server              // where they are playing, "" when single player or unknown
     // Only the best Join on a screen is violet; the others use the quiet style.
     property bool primary: true
+    // "open" or "ask" when the friend is in a world you can come into; then `friendId` says whose.
+    property string world: ""
+    property string friendId: ""
+
+    readonly property bool toWorld: world.length > 0
+    // The way into this friend's world, while there is one.
+    readonly property string step: toWorld && Together.visit.host === friendId ? (Together.visit.step || "") : ""
+    readonly property bool reaching: step === "asking" || step === "waiting" || step === "connecting" || step === "starting"
 
     readonly property color ink: primary ? Theme.accentInk : Theme.text
     readonly property bool installing: invite !== null && invite.state === "installing"
@@ -24,12 +34,15 @@ T.Button {
         instance: button.instance
     }
     readonly property bool launching: launch.starting
-    readonly property bool running: launch.running
-    readonly property bool failed: launch.phase === "failed"
-    readonly property bool working: installing || launching
+    readonly property bool running: toWorld ? step === "there" : launch.running
+    readonly property bool failed: toWorld ? step === "failed" : launch.phase === "failed"
+    readonly property bool working: toWorld ? reaching : installing || launching
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
-    text: running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
+    text: toWorld ? (step === "there" ? qsTr("Playing") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
+                     : step === "connecting" ? qsTr("Connecting") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
+                     : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
+        : running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
     implicitHeight: 30
     implicitWidth: Math.max(64, row.implicitWidth + 24)
     hoverEnabled: true
@@ -37,7 +50,8 @@ T.Button {
     scale: down && !working && !running ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
-    Accessible.name: working ? qsTr("%1, %2 percent").arg(text).arg(Math.round(progress * 100)) : qsTr("%1 %2").arg(text).arg(friendName)
+    Accessible.name: toWorld ? qsTr("%1, %2").arg(text).arg(friendName)
+                   : working ? qsTr("%1, %2 percent").arg(text).arg(Math.round(progress * 100)) : qsTr("%1 %2").arg(text).arg(friendName)
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -54,7 +68,7 @@ T.Button {
 
             Icon {
                 visible: !button.working && !button.running
-                name: button.failed ? "circle-alert" : button.instance === null ? "download" : "play"
+                name: button.failed ? "circle-alert" : button.toWorld ? (button.world === "open" ? "play" : "door-open") : button.instance === null ? "download" : "play"
                 size: 14
                 color: button.failed ? Theme.danger : button.ink
                 anchors.verticalCenter: parent.verticalCenter
@@ -74,8 +88,16 @@ T.Button {
                 color: button.running ? Theme.positive : button.working || button.failed ? Theme.text : button.ink
                 anchors.verticalCenter: parent.verticalCenter
             }
+            Spinner {
+                visible: button.toWorld && button.working
+                running: visible
+                calm: true
+                size: 13
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
+            }
             Label {
-                visible: button.working
+                visible: button.working && !button.toWorld
                 text: Math.round(button.progress * 100) + "%"
                 role: "small"
                 tabular: true
@@ -99,7 +121,7 @@ T.Button {
         }
 
         Rectangle {
-            visible: button.working
+            visible: button.working && !button.toWorld
             width: Math.max(parent.radius * 2, parent.width * button.progress)
             height: parent.height
             radius: parent.radius
@@ -116,7 +138,13 @@ T.Button {
     }
 
     Tip {
-        text: button.running ? qsTr("You are in %1").arg(button.packName)
+        text: button.toWorld ? (button.step === "there" ? qsTr("You are in %1's world").arg(button.friendName)
+                : button.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(button.friendName)
+                : button.step === "failed" ? (Together.visit.problem || qsTr("Try again"))
+                : button.working ? qsTr("On the way into %1's world").arg(button.friendName)
+                : button.world === "open" ? qsTr("%1's world is open to friends. Portal starts the game and brings you in.").arg(button.friendName)
+                : qsTr("Asks %1 to let you into their world").arg(button.friendName))
+            : button.running ? qsTr("You are in %1").arg(button.packName)
             : button.working ? (button.installing && button.invite ? button.invite.stage : button.launch.stage)
             : button.failed ? button.launch.sentence
             : button.instance === null && button.invite ? (button.server.length > 0

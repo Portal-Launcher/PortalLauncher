@@ -1,0 +1,162 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// Which of your instances goes into a friend's world. Portal only asks when it
+// cannot tell by itself: the game version is the same in all that are listed,
+// and the ones that also have the same loader or the same pack come first.
+Dialog {
+    id: dialog
+
+    property string userId: ""
+    property string friendName: ""
+    property var game: ({})
+    property string inviteId: ""
+    property var options: []
+
+    signal createRequested()
+
+    readonly property string wanted: {
+        const parts = []
+        if (game.minecraft)
+            parts.push(qsTr("Minecraft %1").arg(game.minecraft))
+        if (game.loaderName)
+            parts.push(game.loaderName)
+        return parts.join(" · ")
+    }
+    readonly property bool hasPack: String(game.pack || "").length > 0
+
+    function ask(userId, name, game, inviteId) {
+        dialog.userId = userId
+        dialog.friendName = name
+        dialog.game = game || ({})
+        dialog.inviteId = inviteId || ""
+        dialog.options = Together.choices(dialog.game)
+        open()
+    }
+
+    function choose(instanceId) {
+        if (dialog.inviteId.length > 0)
+            Together.acceptInvite(dialog.inviteId, instanceId)
+        else
+            Together.joinWith(dialog.userId, instanceId)
+        close()
+    }
+
+    function fitWords(option) {
+        if (option.fit === "pack")
+            return qsTr("The same pack")
+        if (option.fit === "loader")
+            return dialog.game.loaderName ? qsTr("Same version and %1").arg(dialog.game.loaderName) : qsTr("Same version, no mod loader")
+        return qsTr("Same version, %1. Mods may not match.").arg(option.loader && option.loader.length > 0 ? option.loader : qsTr("another loader"))
+    }
+
+    objectName: "chooseInstanceDialog"
+    title: options.length > 0 ? qsTr("Which instance joins %1?").arg(friendName) : qsTr("Nothing here can join %1 yet").arg(friendName)
+    subtitle: options.length > 0
+        ? qsTr("%1 is playing %2. The game has to be the same on both sides, mods included.").arg(friendName).arg(game.name && game.name.length > 0 ? qsTr("%1 (%2)").arg(game.name).arg(wanted) : wanted)
+        : hasPack ? qsTr("%1 is playing %2 on %3. Get the same pack and Join works from then on.").arg(friendName).arg(game.name || qsTr("a pack")).arg(wanted)
+                  : qsTr("%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.").arg(friendName).arg(wanted)
+
+    Column {
+        width: parent ? parent.width : 0
+        spacing: 4
+
+        Repeater {
+            model: dialog.options
+
+            Rectangle {
+                id: option
+                required property var modelData
+                required property int index
+
+                width: parent.width
+                height: 56
+                radius: Theme.radius
+                color: hover.hovered ? Theme.raised : "transparent"
+
+                HoverHandler {
+                    id: hover
+                }
+
+                Rectangle {
+                    x: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36
+                    height: 36
+                    radius: 8
+                    color: Theme.sunken
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        source: option.modelData.icon || ""
+                        sourceSize: Qt.size(72, 72)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                }
+                Column {
+                    x: 58
+                    width: parent.width - 58 - pick.width - 22
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    Label {
+                        width: parent.width
+                        text: option.modelData.name
+                        role: "strong"
+                    }
+                    Label {
+                        width: parent.width
+                        text: dialog.fitWords(option.modelData)
+                        role: "small"
+                        color: option.modelData.fit === "version" ? Theme.warning : Theme.textMuted
+                    }
+                }
+                Button {
+                    id: pick
+                    objectName: "chooseInstance-" + option.index
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    variant: option.index === 0 && option.modelData.fit !== "version" ? "primary" : "secondary"
+                    iconName: "play"
+                    text: qsTr("Join with this")
+                    Accessible.name: qsTr("Join with %1").arg(option.modelData.name)
+                    onClicked: dialog.choose(option.modelData.instanceId)
+                }
+            }
+        }
+    }
+
+    actions: [
+        Button {
+            text: qsTr("Cancel")
+            onClicked: dialog.close()
+        },
+        Button {
+            objectName: "chooseGetPack"
+            visible: dialog.hasPack
+            variant: dialog.options.length === 0 ? "primary" : "secondary"
+            iconName: "download"
+            text: qsTr("Get the pack")
+            onClicked: {
+                if (Together.openPack(dialog.game))
+                    dialog.close()
+            }
+        },
+        Button {
+            objectName: "chooseCreate"
+            visible: !dialog.hasPack && dialog.options.length === 0
+            variant: "primary"
+            iconName: "plus"
+            text: qsTr("Make an instance")
+            onClicked: {
+                dialog.close()
+                dialog.createRequested()
+            }
+        }
+    ]
+}

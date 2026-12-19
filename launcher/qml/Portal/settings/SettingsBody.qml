@@ -41,9 +41,9 @@ FocusScope {
     readonly property int topPad: 30
 
     // estimate is the height of the section at the widest column, used until it is built.
-    // Performance is all about the runtime boost and Sync about settings sync. Each is left out
+    // Performance is all about the runtime boost, Sync about settings sync and Portal account about the account service. Each is left out
     // while its backend is not part of the build; both answers are fixed for the run, so the list is made once.
-    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable))
+    readonly property var sections: allSections.filter(s => (s.key !== "performance" || Runtime.available === true) && (s.key !== "sync" || Settings.syncAvailable) && (s.key !== "portal" || Together.available))
     readonly property var allSections: SettingsSections.all()
 
     // One entry per section: the slot that holds it, built or not.

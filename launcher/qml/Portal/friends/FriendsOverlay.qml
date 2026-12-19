@@ -9,12 +9,15 @@ Item {
     id: overlay
 
     signal navigate(string page, var args)
+    signal createRequested()
 
     Connections {
         target: ShareFlow
         function onShareRequested(instance, view) {
-            if (!Friends.signedIn) {
-                App.toast("info", qsTr("Sign in with Modrinth to share"), qsTr("Sharing uses your Modrinth account. Sign in on the Friends page."))
+            if (!Friends.packsSignedIn) {
+                App.toast("info", qsTr("Sign in with Modrinth to share"), Friends.source === "portal"
+                          ? qsTr("A shared pack is kept on Modrinth, so sharing needs a Modrinth account. Connect one on the Friends page.")
+                          : qsTr("Sharing uses your Modrinth account. Sign in on the Friends page."))
                 overlay.navigate("friends", {})
                 return
             }
@@ -97,6 +100,39 @@ Item {
         y: 64
         quiet: ShareFlow.friendsVisible
         onOpenRequested: id => overlay.navigate("instance", { id: id })
+    }
+
+    // Playing in each other's worlds: what wants an answer shows over any page but Friends, which has it in place.
+    TogetherPanel {
+        id: together
+        objectName: "togetherNotices"
+        visible: Together.signedIn && any && !ShareFlow.friendsVisible
+        anchors.right: parent.right
+        anchors.rightMargin: 20
+        y: notices.y + notices.height + (notices.height > 0 ? 8 : 0)
+        width: 372
+        showWorld: false
+    }
+
+    ChooseInstanceDialog {
+        id: chooser
+        onCreateRequested: overlay.createRequested()
+    }
+
+    Connections {
+        target: Together
+        function onChooseInstance(userId, name, game, inviteId) {
+            chooser.ask(userId, name, game, inviteId)
+        }
+        // A pack invite that came through Portal ends in the same place as a pasted link.
+        function onPackInviteAccepted(link) {
+            Friends.openInvite(link)
+            overlay.navigate("friends", {})
+        }
+        function onWelcomed() {
+            App.toast("success", qsTr("You are on Portal as %1").arg(Together.name),
+                      qsTr("Friends add you by your Minecraft name. What they see is yours to choose in Settings, under Portal account."))
+        }
     }
 
 

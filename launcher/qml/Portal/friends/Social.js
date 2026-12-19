@@ -178,9 +178,11 @@ function bestJoin(friends, instanceOf) {
         if (f.presence !== "playing")
             continue
         const inst = f.instanceId.length > 0 ? instanceOf(f) : null
-        if (inst === null && f.inviteId.length === 0)
+        const world = (f.world || "").length > 0
+        if (inst === null && f.inviteId.length === 0 && !world)
             continue
-        const score = inst !== null ? 1e15 + (inst.lastPlayed || 0) : 0
+        // A world that is open comes first, then one to ask at, then packs you have.
+        const score = world ? (f.world === "open" ? 3e15 : 2e15) : inst !== null ? 1e15 + (inst.lastPlayed || 0) : 0
         if (score > bestScore || (score === bestScore && best !== null && f.name.localeCompare(best.name) < 0)) {
             best = f
             bestScore = score

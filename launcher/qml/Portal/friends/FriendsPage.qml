@@ -6,7 +6,9 @@ import "../Format.js" as Format
 
 // Friends on the left: requests first, then who is in game, online and
 // offline. Packs on the right: invites first, then everything you share or
-// joined. Both need a Modrinth session; without one the page says so.
+// joined. Friends go by Minecraft name through the Portal account; shared packs
+// are kept on Modrinth and need a Modrinth session. Without the Portal service
+// built in, both run on Modrinth as before.
 Item {
     id: page
 
@@ -30,6 +32,8 @@ Item {
     // One violet action on the page, the one that matters most right now: join
     // the friend worth joining, answer a pack invite, send or apply an update,
     // accept a friend request, then share or add. Everything else is quiet.
+    // Friends through the Portal account, by Minecraft name. Otherwise through Modrinth.
+    readonly property bool portal: Friends.source === "portal"
     readonly property string joinId: Social.bestJoin(Friends.all, f => Library.byId(f.instanceId))
     readonly property string primaryKey: {
         if (!Friends.signedIn)
@@ -301,13 +305,28 @@ Item {
                 inviteMenu.popup(rowMenu.parent, rowMenu.x, rowMenu.y)
             }
         }
+        MenuItem {
+            objectName: "friendInviteToWorld"
+            visible: page.portal && Together.hosting && rowMenu.friend !== null && rowMenu.friend.presence !== "offline"
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Invite to your world")
+            iconName: "door-open"
+            onTriggered: Together.inviteToWorld(rowMenu.friend.userId, rowMenu.friend.name)
+        }
         MenuSeparator {}
         MenuItem {
+            visible: !page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
             text: qsTr("Modrinth profile")
             iconName: "external-link"
             onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(rowMenu.friend.name))
         }
         MenuItem {
+            visible: !page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
             text: rowMenu.friend && (rowMenu.friend.minecraftUuid || "").length > 0 ? qsTr("Change linked Minecraft account...") : qsTr("Link Minecraft account...")
             iconName: "link"
             onTriggered: {
@@ -322,12 +341,25 @@ Item {
         MenuItem {
             text: qsTr("Unlink Minecraft account")
             iconName: "unlink"
-            visible: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            visible: !page.portal && rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
             height: visible ? implicitHeight : 0
-            enabled: rowMenu.friend !== null && (rowMenu.friend.minecraftUuid || "").length > 0
+            enabled: visible
             onTriggered: Friends.unlinkMinecraft(rowMenu.friend.userId)
         }
         MenuSeparator {}
+        MenuItem {
+            objectName: "friendBlock"
+            visible: page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Block...")
+            iconName: "ban"
+            destructive: true
+            onTriggered: {
+                blockDialog.friend = rowMenu.friend
+                blockDialog.open()
+            }
+        }
         MenuItem {
             text: qsTr("Remove friend")
             iconName: "user-minus"
@@ -381,7 +413,8 @@ Item {
         if (!pack || !friend)
             return
         Sharing.invite(pack, [friend.userId])
-        App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name), qsTr("They get a notification on Modrinth."))
+        App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name),
+                  page.portal ? qsTr("It shows in their Portal, and waits there if they are away.") : qsTr("They get a notification on Modrinth."))
     }
 
     Dialog {
@@ -404,6 +437,31 @@ Item {
                 onClicked: {
                     Friends.remove(removeDialog.friend.userId)
                     removeDialog.close()
+                }
+            }
+        ]
+    }
+
+    Dialog {
+        id: blockDialog
+
+        property var friend: null
+
+        title: friend ? qsTr("Block %1?").arg(friend.name) : ""
+        subtitle: qsTr("They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Portal account.")
+        actions: [
+            Button {
+                text: qsTr("Cancel")
+                onClicked: blockDialog.close()
+            },
+            Button {
+                objectName: "blockConfirm"
+                variant: "danger"
+                iconName: "ban"
+                text: qsTr("Block")
+                onClicked: {
+                    Together.block(blockDialog.friend.userId, blockDialog.friend.name)
+                    blockDialog.close()
                 }
             }
         ]
@@ -504,9 +562,9 @@ Item {
             x: page.contentRight - width
             y: 28
             variant: "ghost"
-            text: Friends.me.name
+            text: page.portal ? Together.name : Friends.me.name
             trailingIconName: "chevron-down"
-            tip: qsTr("Your Modrinth account")
+            tip: page.portal ? qsTr("Your Portal account") : qsTr("Your Modrinth account")
             leftPadding: 40
             rightPadding: 12
             onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
@@ -515,26 +573,60 @@ Item {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
                 size: 22
-                name: Friends.me.name || ""
-                image: Friends.me.avatar ? String(Friends.me.avatar) : ""
+                name: page.portal ? Together.name : (Friends.me.name || "")
+                image: !page.portal && Friends.me.avatar ? String(Friends.me.avatar) : ""
+                minecraftUuid: page.portal ? Together.uuid : ""
+                bust: page.portal
             }
 
             Menu {
                 id: accountMenu
                 MenuItem {
                     enabled: false
-                    text: qsTr("Signed in to Modrinth")
+                    text: page.portal ? qsTr("Your Minecraft account, on Portal") : qsTr("Signed in to Modrinth")
                 }
                 MenuItem {
+                    objectName: "accountSettings"
+                    visible: page.portal
+                    height: visible ? implicitHeight : 0
+                    enabled: visible
+                    text: qsTr("Portal account settings")
+                    iconName: "settings"
+                    onTriggered: page.navigate("settings", { section: "portal" })
+                }
+                MenuItem {
+                    visible: page.portal
+                    height: visible ? implicitHeight : 0
+                    enabled: visible
+                    text: qsTr("Open my account on the website")
+                    iconName: "external-link"
+                    onTriggered: Together.openWebsite()
+                }
+                MenuItem {
+                    visible: Friends.packsSignedIn
+                    height: visible ? implicitHeight : 0
+                    enabled: visible
                     text: qsTr("Open my Modrinth profile")
                     iconName: "external-link"
-                    onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.me.name))
+                    onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.packsMe.name))
                 }
                 MenuSeparator {}
                 MenuItem {
-                    text: qsTr("Sign out of Modrinth")
+                    objectName: "modrinthConnect"
+                    visible: page.portal && !Friends.packsSignedIn
+                    height: visible ? implicitHeight : 0
+                    enabled: visible
+                    text: qsTr("Connect Modrinth for shared packs")
+                    iconName: "link"
+                    onTriggered: Together.connectModrinth()
+                }
+                MenuItem {
+                    visible: Friends.packsSignedIn
+                    height: visible ? implicitHeight : 0
+                    enabled: visible
+                    text: page.portal ? qsTr("Disconnect Modrinth") : qsTr("Sign out of Modrinth")
                     iconName: "log-out"
-                    onTriggered: Friends.signOut()
+                    onTriggered: page.portal ? Together.disconnectModrinth() : Friends.signOut()
                 }
             }
         }
@@ -733,6 +825,10 @@ Item {
                     instanceId: slot.instanceId
                     inviteId: slot.inviteId
                     server: slot.server
+                    world: slot.world
+                    detail: slot.detail
+                    artId: slot.artId
+                    since: slot.since
                     flashAt: slot.flashAt
                     current: slot.current
                     primaryJoin: slot.members.some(m => page.primaryKey === "join:" + m.userId)
@@ -769,6 +865,9 @@ Item {
                     instanceId: slot.instanceId
                     inviteId: slot.inviteId
                     server: slot.server
+                    world: slot.world
+                    detail: slot.detail
+                    idle: slot.idle
                     since: slot.since
                     lastSeen: slot.lastSeen
                     flashAt: slot.flashAt
@@ -874,7 +973,8 @@ Item {
             scene: height >= 430 ? Qt.resolvedUrl("scene-nofriends.png") : ""
             iconName: "user-plus"
             title: qsTr("No friends yet")
-            detail: qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
+            detail: page.portal ? qsTr("Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.")
+                                : qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
 
             // Fixed height, so the answer line appearing does not move the page.
             Item {
@@ -918,6 +1018,12 @@ Item {
             id: railColumn
             width: page.railWidth
             spacing: 10
+
+            // A friend at the door, the way into a friend's world, invites, and your own world.
+            TogetherPanel {
+                objectName: "togetherPanel"
+                width: railColumn.width
+            }
 
             // A link a friend sent over chat comes in here and lands just below, with the other invites.
             InviteLinkField {
@@ -1087,6 +1193,17 @@ Item {
                                     page.openProfile(modelData.friendId, false)
                                     return
                                 }
+                                // On Portal a player is their Minecraft name: a friend already, or one to ask.
+                                if (page.portal) {
+                                    const known = Friends.all.find(f => f.minecraftUuid === modelData.uuid || f.name.toLowerCase() === modelData.name.toLowerCase())
+                                    if (known) {
+                                        page.openProfile(known.userId, false)
+                                    } else {
+                                        addPopup.open()
+                                        addPopup.fill(modelData.name)
+                                    }
+                                    return
+                                }
                                 minecraftDialog.friendId = modelData.friendId
                                 minecraftDialog.playerName = modelData.name
                                 minecraftDialog.playerUuid = modelData.uuid
@@ -1137,12 +1254,40 @@ Item {
         width: parent.width
         iconName: "users"
         scene: Qt.resolvedUrl("scene-signedout.png")
-        title: qsTr("Not signed in to Modrinth")
-        detail: Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
-                                  : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.")
+        title: !page.portal ? qsTr("Not signed in to Modrinth")
+             : Together.state === "noAccount" ? qsTr("Add your Minecraft account")
+             : Together.state === "connecting" ? qsTr("Signing in to Portal")
+             : Together.state === "failed" ? qsTr("Portal could not sign you in")
+             : qsTr("Your Portal account is switched off")
+        detail: !page.portal ? (Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
+                                                  : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too."))
+              : Together.state === "noAccount" ? qsTr("Friends on Portal go by their Minecraft names. Sign in with Microsoft and yours is set up by itself: no second account, no password.")
+              : Together.state === "connecting" ? qsTr("Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
+              : Together.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Check your connection, then try again."))
+              : qsTr("Friends, playing in each other's worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.")
 
         Button {
+            objectName: "portalSignIn"
+            visible: page.portal
+            variant: "primary"
+            size: "lg"
+            busy: Together.state === "connecting"
+            enabled: Together.state !== "connecting"
+            iconName: Together.state === "noAccount" ? "user-plus" : Together.state === "failed" ? "rotate-cw" : Together.state === "connecting" ? "" : "power"
+            text: Together.state === "noAccount" ? qsTr("Add an account") : Together.state === "failed" ? qsTr("Try again")
+                : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Switch on")
+            onClicked: {
+                if (Together.state === "noAccount")
+                    page.navigate("settings", { section: "accounts" })
+                else if (Together.state === "failed")
+                    Together.retry()
+                else
+                    Together.enabled = true
+            }
+        }
+        Button {
             objectName: "modrinthSignIn"
+            visible: !page.portal
             variant: Friends.signingIn ? "secondary" : "primary"
             size: "lg"
             iconName: Friends.signingIn ? "" : "log-in"

@@ -268,7 +268,9 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Portal does not collect usage statistics")
-            description: qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")
+            description: Together.available && Together.enabled
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. How you use Portal is not recorded.")
+                : qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")
             keywords: "privacy telemetry analytics data tracking statistics"
             iconName: "shield-check"
 

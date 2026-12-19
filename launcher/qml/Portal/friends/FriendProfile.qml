@@ -310,7 +310,7 @@ FocusScope {
                         if (p === "playing")
                             return qsTr("In game, %1").arg(profile.who.playing)
                         if (p === "online")
-                            return qsTr("Online, not in a pack")
+                            return profile.who.idle === true ? qsTr("Away") : Friends.source === "portal" ? qsTr("Online, not playing") : qsTr("Online, not in a pack")
                         return Friends.presenceKnown ? qsTr("Offline") : ""
                     }
                 }
@@ -334,6 +334,8 @@ FocusScope {
                     friendName: profile.modrinthName
                     packName: profile.live ? profile.live.playing : ""
                     server: profile.live ? profile.live.server : ""
+                    world: profile.live ? (profile.live.world || "") : ""
+                    friendId: profile.userId
                     onClicked: Friends.join(profile.userId)
                 }
                 Button {

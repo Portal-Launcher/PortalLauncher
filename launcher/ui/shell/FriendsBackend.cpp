@@ -437,6 +437,11 @@ bool Friends::canJoin(const QVariant& person) const
 
 bool Friends::validName(const QString& username) const
 {
+    if (m_portal) {
+        // A Minecraft name.
+        static const QRegularExpression minecraft(QStringLiteral("^[A-Za-z0-9_]{3,16}$"));
+        return minecraft.match(username).hasMatch();
+    }
     return PortalSocial::validUsername(username);
 }
 

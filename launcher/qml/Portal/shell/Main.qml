@@ -1028,7 +1028,10 @@ Item {
         active: shell.available("friends") && pages.started
         asynchronous: true
         source: active ? "../friends/FriendsOverlay.qml" : ""
-        onLoaded: item.navigate.connect((name, args) => shell.go(name, args))
+        onLoaded: {
+            item.navigate.connect((name, args) => shell.go(name, args))
+            item.createRequested.connect(() => shell.newInstance())
+        }
     }
 
     // What Play asks and says in the window: who is playing, an update or memory to decide on,

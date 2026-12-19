@@ -15,6 +15,7 @@
 #include <algorithm>
 
 #include "Application.h"
+#include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -349,8 +350,25 @@ void Together::connectModrinth()
     if (!signedIn() || !m_bringing.isEmpty())
         return;
     const QString token = ModrinthShared::token();
-    if (token.isEmpty())
+    if (token.isEmpty()) {
+        // Nobody is signed in to Modrinth on this PC yet: that first, then back here once.
+        auto* friends = m_window ? m_window->findChild<Friends*>(QString(), Qt::FindDirectChildrenOnly) : nullptr;
+        if (!friends)
+            return;
+        m_connectAfterSignIn = true;
+        if (!m_watchingPacks) {
+            m_watchingPacks = true;
+            connect(friends, &Friends::packSessionChanged, this, [this] {
+                if (!m_connectAfterSignIn || ModrinthShared::token().isEmpty())
+                    return;
+                m_connectAfterSignIn = false;
+                connectModrinth();
+            });
+        }
+        friends->signIn();
         return;
+    }
+    m_connectAfterSignIn = false;
     setBringing(str("modrinth"));
     Service::get()->call(this, "PUT", str("/links/modrinth"), { { str("token"), token } }, [this](const Reply& linked) {
         if (!linked.ok) {

@@ -143,6 +143,9 @@ class Together : public QObject {
 
     QPointer<Window> m_window;
     Library* m_library;
+    // Connect Modrinth was asked for before there was a Modrinth session on this PC.
+    bool m_connectAfterSignIn = false;
+    bool m_watchingPacks = false;
     App* m_app;
     QSystemTrayIcon* m_tray = nullptr;
     QPointer<InstanceItem> m_started;

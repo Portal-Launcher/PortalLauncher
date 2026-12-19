@@ -21,6 +21,9 @@ Item {
     property string instanceId
     property string inviteId
     property string server
+    property string world: ""
+    property string detail: ""
+    property bool idle: false
     property int since: 0
     property double lastSeen: 0
     property double flashAt: 0
@@ -39,7 +42,7 @@ Item {
     readonly property bool hot: hover.hovered || menuOpen || current
     readonly property var instance: instanceId.length > 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
-    readonly property bool joinable: presence === "playing" && (instance !== null || invite !== null)
+    readonly property bool joinable: world.length > 0 || (presence === "playing" && (instance !== null || invite !== null))
     readonly property color backdrop: hot ? Theme.raised : Theme.window
     // Modrinth answered without them: the account was deleted. Read through ll so it follows.
     readonly property bool gone: Friends.all.length >= 0 && (Friends.byId(userId) || ({})).gone === true
@@ -171,10 +174,10 @@ Item {
         Label {
             id: statusLabel
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
-            text: row.gone ? qsTr("Deleted Modrinth account")
+            text: row.gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
                 : row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
-                : row.presence === "online" ? qsTr("Online")
+                : row.presence === "online" ? (row.idle ? qsTr("Away") : qsTr("Online"))
                 : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
             role: "small"
             color: row.presence === "playing" ? Theme.textMuted : Theme.textDim
@@ -248,6 +251,8 @@ Item {
                 friendName: row.name
                 packName: row.playing
                 server: row.server
+                world: row.world
+                friendId: row.userId
                 onClicked: Friends.join(row.userId)
             }
         }

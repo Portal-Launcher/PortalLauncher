@@ -14,6 +14,11 @@ Item {
     property string instanceId
     property string inviteId
     property string server
+    // "open" or "ask": the one friend on this card is in a world you can come into.
+    property string world: ""
+    property string detail: ""
+    property string artId: ""
+    property int since: 0
     property double flashAt: 0
     property bool current: false
     property bool primaryJoin: true
@@ -29,9 +34,13 @@ Item {
 
     readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
-    readonly property bool canJoin: instance !== null || invite !== null
+    readonly property bool canJoin: world.length > 0 || instance !== null || invite !== null
+    // For the picture only: your own instance that is the same game.
+    readonly property var pictured: instance !== null ? instance : artId.length > 0 && Library.revision >= 0 ? Library.byId(artId) : null
     readonly property bool hot: hover.hovered || current || menuUserId.length > 0
-    readonly property string reason: Social.joinReason(instance, invite, primaryJoin, joinable)
+    readonly property string reason: world === "open" ? qsTr("Their world is open to friends")
+                                   : world === "ask" ? qsTr("In their own world. Ask, and they can let you in.")
+                                   : Social.joinReason(instance, invite, primaryJoin, joinable)
 
     implicitHeight: 100
 
@@ -96,21 +105,21 @@ Item {
     InstanceArt {
         id: art
         // A narrow list keeps its room for the names.
-        visible: card.instance !== null && card.width >= 480
+        visible: card.pictured !== null && card.width >= 480
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? 128 : 0
         height: 72
         radius: Theme.radius
         decodeSize: Qt.size(384, 216)
-        instance: card.instance
+        instance: card.pictured
     }
 
     // A pack you do not have has no picture to show, so the people in it stand
     // where the picture would be, on a plain dark step.
     Rectangle {
         id: stage
-        visible: card.instance === null && card.width >= 480
+        visible: card.pictured === null && card.width >= 480
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? 128 : 0
@@ -255,9 +264,9 @@ Item {
 
             Label {
                 id: address
-                visible: card.server.length > 0
+                visible: text.length > 0
                 width: Math.min(implicitWidth, parent.width * 0.5)
-                text: card.server
+                text: card.server.length > 0 ? card.server : card.detail
                 role: "meta"
                 color: Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
@@ -290,6 +299,8 @@ Item {
             friendName: card.members.length > 0 ? card.members[0].name : ""
             packName: card.title
             server: card.server
+            world: card.world
+            friendId: card.members.length > 0 ? card.members[0].userId : ""
             onClicked: Friends.join(card.members[0].userId)
         }
         Button {
