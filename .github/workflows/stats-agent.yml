@@ -27,6 +27,10 @@ on:
         description: Versions for the name table, separated by spaces (empty is every release)
         type: string
         default: ""
+      build_run:
+        description: A Build run whose Windows files to zip as a release does and check (the release zip, end to end)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -130,3 +134,39 @@ jobs:
             ${{ runner.temp }}/e2e/game/.portal/
             ${{ runner.temp }}/e2e/game/logs/
           if-no-files-found: ignore
+
+  release-zip:
+    name: The release zip, end to end
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_run != '' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+          pattern: PortalLauncher-Windows-MSVC*
+          path: release
+      - name: Zip as release.yml does, check as it does, and check the pin
+        working-directory: release
+        run: |
+          ls
+          # release.yml, "Package artifacts properly": the plain build folder becomes the update zip
+          for d in PortalLauncher-Windows-MSVC*; do
+            case "$d" in *Setup*|*Portable*) continue ;; esac
+            (cd "$d" && zip -q -r -9 "../PortalLauncher-Windows-MSVC-check.zip" *)
+          done
+          # release.yml, "Check the update archives are safe to ship"
+          python3 ../.github/scripts/check-update-archives.py
+          # the jar in the zip is the one the launcher in the zip is pinned to
+          unzip -q -o PortalLauncher-Windows-MSVC-check.zip jars/portal-stats-agent.jar portallauncher.exe -d unpacked
+          hash=$(sha256sum unpacked/jars/portal-stats-agent.jar | cut -d" " -f1)
+          echo "portal-stats-agent.jar $hash, $(stat -c %s unpacked/jars/portal-stats-agent.jar) bytes"
+          grep -c -a "$hash" unpacked/portallauncher.exe
+          grep -q -a "$hash" unpacked/portallauncher.exe || { echo "::error::portallauncher.exe is not pinned to the jar beside it"; exit 1; }
+          echo "pinned: portallauncher.exe holds the jar's SHA-256"
+          # and the installer is made from the same folder (win_install.nsi: File /r *.*), so it carries the same pair
+          ls PortalLauncher-Windows-MSVC-Setup*/ 2>/dev/null || true
