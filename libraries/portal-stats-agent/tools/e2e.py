@@ -274,6 +274,7 @@ def main():
     ap.add_argument("--wait", type=int, default=240, help="seconds to wait for the file once the player is in")
     ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
                     "and check the game plays on as if it were not there")
+    ap.add_argument("--no-agent", action="store_true", help="the same game with no agent: how it plays without it")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)
     os.makedirs(args.work, exist_ok=True)
@@ -300,7 +301,8 @@ def main():
     # Before 1.20 a token the services refuse (401) turns multiplayer off, and the game then passes over --server;
     # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
     offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
-    cmd = [java, "-Xmx2G", "-javaagent:" + os.path.abspath(args.agent) + ("=fail=" + args.fail if args.fail else ""), "-Djava.library.path=" + natives] + offline + [
+    agent = [] if args.no_agent else ["-javaagent:" + os.path.abspath(args.agent) + ("=fail=" + args.fail if args.fail else "")]
+    cmd = [java, "-Xmx2G"] + agent + ["-Djava.library.path=" + natives] + offline + [
            "-cp", os.pathsep.join(cp), main_class,
            "--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
            "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy",
@@ -330,6 +332,14 @@ def main():
         command(server, "advancement grant %s only minecraft:recipes/misc/charcoal" % NAME)
 
         stats_dir = os.path.join(game, ".portal", "stats")
+        if args.no_agent:
+            end = time.time() + 90
+            while time.time() < end and client.poll() is None:
+                time.sleep(1)
+            if client.poll() is not None:
+                fail("with no agent, the game stopped %.0f s after joining (exit %s)" % (time.time() - joined, client.returncode))
+            say("E2E OK (no agent): the game played 90 s on the server")
+            return
         if args.fail:
             failed(args, java, client, server, stats_dir, joined)
             return

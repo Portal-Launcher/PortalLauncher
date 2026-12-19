@@ -191,6 +191,10 @@ final class Watch implements Runnable {
         }
         if (game == null)
             return stop("Minecraft " + version + " runs with names the agent does not know");
+        // Forge and NeoForge are not yet played in the real-game check: until they are, the agent stays out of them.
+        ClassLoader own = game.minecraft.getClassLoader();
+        if (notYetChecked(own == null ? null : own.getClass().getName(), game.classNaming, game.memberNaming))
+            return stop("Forge and NeoForge are not checked yet");
         for (int i = 0; mc == null && i < 60; i++) {
             mc = Game.call(game.handle("mc.instance"));
             if (mc == null)
@@ -443,6 +447,17 @@ final class Watch implements Runnable {
         if (host == null || host.startsWith("--"))
             return null;
         return port == null || !port.matches("[0-9]{1,5}") ? host : host + ":" + port;
+    }
+
+    /**
+     * Whether the game runs under Forge or NeoForge, which the real-game check does not play yet: SRG names, or the
+     * game's classes loaded by modlauncher (cpw.mods), Forge's or NeoForge's own loader.
+     */
+    static boolean notYetChecked(String loaderClass, int classNaming, int memberNaming) {
+        if (classNaming == Names.SRG || memberNaming == Names.SRG)
+            return true;
+        return loaderClass != null && (loaderClass.startsWith("cpw.mods.") || loaderClass.startsWith("net.minecraftforge.")
+            || loaderClass.startsWith("net.neoforged."));
     }
 
     /** 069a79f444e94726a5befca90e38aaf5 and 069A79F4-44E9-... both become 069a79f4-44e9-4726-a5be-fca90e38aaf5. */

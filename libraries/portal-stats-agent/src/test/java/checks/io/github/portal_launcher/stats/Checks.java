@@ -286,6 +286,13 @@ public final class Checks {
         check(o.fail == null && "game".equals(StatsAgent.Options.parse("fail=game").fail)
             && "watch".equals(StatsAgent.Options.parse("fail=watch").fail) && StatsAgent.Options.parse("fail=other").fail == null,
             "a failure on purpose, only when asked for by name");
+        check(Watch.notYetChecked("cpw.mods.modlauncher.TransformingClassLoader", Names.SRG, Names.SRG)
+            && Watch.notYetChecked("cpw.mods.cl.ModuleClassLoader", Names.MOJANG, Names.MOJANG)
+            && Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.SRG)
+            && !Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.OBF, Names.OBF)
+            && !Watch.notYetChecked("net.fabricmc.loader.impl.launch.knot.KnotClassLoader", Names.INTERMEDIARY, Names.INTERMEDIARY)
+            && !Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
+            && !Watch.notYetChecked(null, Names.OBF, Names.OBF), "Forge and NeoForge stay out until the real game is played with them");
     }
 
     // Visits by the stand-in game
