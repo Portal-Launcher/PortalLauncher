@@ -26,6 +26,7 @@
 #include "Application.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
+#include "SettingsBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
