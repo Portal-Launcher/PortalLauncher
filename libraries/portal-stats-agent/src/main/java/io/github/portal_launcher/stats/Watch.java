@@ -307,8 +307,13 @@ final class Watch implements Runnable {
         if (lastAsked > now + (86400_000L / q))
             lastAsked = 0; // a clock that jumped back a day or more: what was written is no guide
         if (lastAsked > 0 && now - lastAsked < neverWithin)
-            return Math.max(lastAsked, now) + every + jitter();
+            return after(lastAsked, now);
         return now + firstAfter + (long) (random.nextDouble() * firstSpread);
+    }
+
+    /** Asked at {@code last}, under 30 minutes ago: the next is 2 hours after that, and never sooner than a first ask. */
+    long after(long last, long now) {
+        return Math.max(last + every + jitter(), now + firstAfter);
     }
 
     long jitter() {
@@ -318,7 +323,7 @@ final class Watch implements Runnable {
     private void ask(Session s, long now) throws Throwable {
         long last = disk.lastAsked(s.id);
         if (last > 0 && now - last < neverWithin && last <= now + (86400_000L / q)) {
-            s.nextAsk = Math.max(last, now) + every + jitter();
+            s.nextAsk = after(last, now);
             return;
         }
         if (game.handle("command.new") == null || game.handle("action.requestStats") == null

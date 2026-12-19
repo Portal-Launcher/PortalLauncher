@@ -35,6 +35,14 @@ import zipfile
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 INTERMEDIARY = "https://maven.fabricmc.net/net/fabricmc/intermediary/{v}/intermediary-{v}-v2.jar"
 MCP_META = "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/maven-metadata.xml"
+# The MCPConfig build Forge itself is made with, where it is not the newest (Forge 1.16.x build.gradle: MCP_VERSION).
+# 1.16.5's newest build is a later one with the 1.17-style names Forge 1.16.5 never runs with.
+MCP_PINNED = {"1.16.5": "1.16.5-20210115.111550"}
+# Intermediary names a method only where it is first declared: where the owner does not have it, these are looked in.
+ANCESTORS = {
+    "net/minecraft/client/multiplayer/ClientPacketListener": [
+        "net/minecraft/network/protocol/game/ClientGamePacketListener", "net/minecraft/network/PacketListener"],
+}
 MCP_ZIP = "https://maven.minecraftforge.net/de/oceanlabs/mcp/mcp_config/{v}/mcp_config-{v}.zip"
 FIRST = "1.14.4"
 
@@ -359,13 +367,14 @@ def build_version(v, meta, cache, mcp_versions):
             names = ("<init>", "<init>", "<init>")
         else:
             i = s = "-"
-            if tiny and obf_owner in tiny:
-                tc = tiny[obf_owner]
-                table = tc["fields"] if kind in ("f", "g") else tc["methods"]
-                i = table.get((obf, obf_desc), "-")
-            if srg and obf_owner in srg:
-                sc = srg[obf_owner]
-                s = sc["fields"].get(obf, "-") if kind in ("f", "g") else sc["methods"].get((obf, obf_desc), "-")
+            for o in [obf_owner] + [obf_of[a] for a in ANCESTORS.get(owner, []) if a in obf_of]:
+                if i == "-" and tiny and o in tiny:
+                    tc = tiny[o]
+                    table = tc["fields"] if kind in ("f", "g") else tc["methods"]
+                    i = table.get((obf, obf_desc), "-")
+                if s == "-" and srg and o in srg:
+                    sc = srg[o]
+                    s = sc["fields"].get(obf, "-") if kind in ("f", "g") else sc["methods"].get((obf, obf_desc), "-")
             names = (obf, i, s)
         for r in [owner] + game_refs:
             if r not in classes_out:
@@ -404,6 +413,7 @@ def main():
             prev = mcp_versions.get(base)
             if prev is None or (prev != base and mv > prev):
                 mcp_versions[base] = mv
+    mcp_versions.update({k: v for k, v in MCP_PINNED.items() if k in mcp_versions})
 
     head = ["# Portal stats agent: runtime names, written by tools/mappings.py from Mojang's official mappings,",
             "# Fabric's intermediary and Forge's MCPConfig. Do not edit by hand.",

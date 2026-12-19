@@ -71,6 +71,17 @@ public final class Checks {
         return out;
     }
 
+    /** Whether release {@code a} came before {@code b}. */
+    static boolean before(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? Integer.parseInt(x[i]) : 0, q = i < y.length ? Integer.parseInt(y[i]) : 0;
+            if (p != q)
+                return p < q;
+        }
+        return false;
+    }
+
     static InputStream table(String name) {
         return Checks.class.getResourceAsStream("/portal-stats/" + name);
     }
@@ -101,6 +112,21 @@ public final class Checks {
                     check(m.name(naming) != null, v + " " + key + " has a name in naming " + naming);
                     check(n.className(m.owner, naming) != null && n.descriptor(m.desc, naming) != null,
                         v + " " + key + " has its classes in naming " + naming);
+                }
+            }
+        }
+        // Forge runs with SRG member names up to 1.20.4 (from 1.20.5 on, Mojang's): before 1.17 the old func_ and field_ ones
+        for (String v : versions) {
+            if (before(v, "1.20.5")) {
+                Names n = Names.read(table("names.txt"), v);
+                for (String[] need : NEEDED) {
+                    for (String k : need) {
+                        if (!n.has(k) || n.member(k).name(Names.OBF).equals("<init>"))
+                            continue;
+                        String s = n.member(k).name(Names.SRG);
+                        boolean old = before(v, "1.17");
+                        check(s != null && (old ? s.matches("(func|field)_\\d+_[a-zA-Z]+_?") : s.matches("[mf]_\\d+_")), v + " " + k + " SRG name: " + s);
+                    }
                 }
             }
         }
