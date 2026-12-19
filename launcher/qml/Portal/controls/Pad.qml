@@ -9,6 +9,10 @@ import QtQuick
 //   padArrows: true      on a list or a grid that moves between its own rows with the arrow
 //                        keys (and lets them go at its ends): the controller's pad goes to it
 //                        first. Without it the pad moves to whatever is nearest that way.
+//   padFocus()           on a page: puts the keyboard where a controller arriving on it should
+//                        start, true when it did (a sheet open over the page).
+//   padSkip: true        on something Tab stops at that the pad should step over, such as a
+//                        web page read with the right stick.
 //   Pad.active           a controller was the last thing used: the pointer is hidden and
 //                        nothing should wait for it.
 //

@@ -106,24 +106,39 @@ QtObject {
     // covers the whole window (setup on a first start), else the page, the sidebar and the top bar.
     // start is where the controller comes in when nothing it can reach has the keyboard: the
     // first thing in reading order, and on a page the page's own first, not the top bar.
+    // What Tab reaches, less what the controller steps over: an item with padSkip (a web
+    // page the right stick scrolls, which would keep the pad's arrows for itself).
+    function skipped(item) {
+        // The browser's own drawing item takes the keyboard, inside the view that is marked.
+        for (let p = item, depth = 0; p && depth < 4; p = p.parent, depth++) {
+            if (p.padSkip === true)
+                return true
+        }
+        return false
+    }
+
+    function stops(root) {
+        return shell.focusables(root, []).filter(i => !skipped(i))
+    }
+
     function candidates() {
         const popup = topPopup()
         if (popup) {
-            const items = shell.focusables(popup, [])
+            const items = stops(popup)
             return { root: popup, items: items, start: shell.inReading(items, popup)[0] || null }
         }
         const cover = shell.padCover()
         if (cover) {
-            const items = shell.focusables(cover, [])
+            const items = stops(cover)
             return { root: cover, items: items, start: shell.inReading(items, cover)[0] || null }
         }
-        const order = shell.pageOrder()
-        const sideways = shell.focusables(shell.sidebarItem, [])
+        const order = shell.pageOrder().filter(i => !skipped(i))
+        const sideways = stops(shell.sidebarItem)
         // A page can name where the controller starts on it (padStart, an objectName).
         const here = shell.currentPage()
         const named = here && here.padStart ? order.find(i => i.objectName === here.padStart) : null
-        const cards = shell.socialItem ? shell.focusables(shell.socialItem, []) : []
-        return { root: shell, items: order.concat(sideways, shell.focusables(shell.topBarItem, []), cards), start: named || order[0] || sideways[0] || null }
+        const cards = shell.socialItem ? stops(shell.socialItem) : []
+        return { root: shell, items: order.concat(sideways, stops(shell.topBarItem), cards), start: named || order[0] || sideways[0] || null }
     }
 
     // ---- moving ----
@@ -591,6 +606,10 @@ QtObject {
                 }
                 return
             }
+            // A page that knows better where to start (a sheet that is still opening) says so.
+            const here = shell.currentPage()
+            if (fallback === nav.pageStart && here && typeof here.padFocus === "function" && here.padFocus())
+                return
             const to = fallback ? fallback() : null
             if (to)
                 nav.land(to)

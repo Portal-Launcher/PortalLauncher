@@ -199,6 +199,14 @@ FocusScope {
         })
     }
 
+    // A controller arriving with a project open starts on the sheet, not at the top of the page.
+    function padFocus() {
+        if (projectId === "" || !projectView)
+            return false
+        projectView.focusStart()
+        return true
+    }
+
     function focusSheet() {
         if (projectId === "" || !projectView)
             return

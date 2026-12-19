@@ -123,6 +123,9 @@ FocusScope {
 
     // The section the keyboard is in, else the one in view.
     function sectionOfFocus() {
+        // LB or RB is still on its way to a section: the next press goes on from there.
+        if (padWants >= 0)
+            return padWants
         for (let p = Window.activeFocusItem; p; p = p.parent) {
             const i = panes.indexOf(p)
             if (i >= 0)
@@ -138,7 +141,9 @@ FocusScope {
         const at = order.indexOf(sectionOfFocus())
         let to = -1
         for (let i = at + step; i >= 0 && i < order.length; i += step) {
-            if (panes[order[i]] && panes[order[i]].wanted) {
+            // A section not made yet (the page is still building) is there to go to unless a search hides it.
+            const slot = panes[order[i]]
+            if (slot ? slot.wanted : !SettingsUi.filtering) {
                 to = order[i]
                 break
             }
@@ -184,20 +189,35 @@ FocusScope {
 
     function focusSection(index) {
         const slot = panes[index]
-        if (!slot)
-            return
-        if (!slot.built) {
+        // Not made or built yet: it takes the keyboard once it is (onBuiltChanged).
+        if (!slot || !slot.built) {
             padWants = index
             return
         }
-        padWants = -1
+        // A section that has just come near the view is drawn from the next frame on.
+        cull()
         const first = firstStop(slot)
         if (first) {
+            padWants = -1
+            padTries = 0
             first.forceActiveFocus(Qt.TabFocusReason)
             return
         }
+        if (padTries < 8) {
+            padWants = index
+            padTries++
+            padRetry.restart()
+            return
+        }
         // Nothing in it takes the keyboard: the section list does, on that section.
+        padWants = -1
+        padTries = 0
         rail.focusAt(index, 1)
+    }
+    property int padTries: 0
+    property Timer padRetry: Timer {
+        interval: 32
+        onTriggered: if (page.padWants >= 0) page.focusSection(page.padWants)
     }
 
     function indexOfKey(key) {

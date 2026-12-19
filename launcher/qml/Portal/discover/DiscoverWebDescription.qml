@@ -101,6 +101,9 @@ Item {
             NumberAnimation { duration: Theme.fast }
         }
         activeFocusOnTab: desc.showing
+        // Read with the right stick or the triggers (padScroll above): the pad's arrows would
+        // stay inside the page and never come out.
+        readonly property bool padSkip: true
         property string html: desc.documentHtml
         // What the browser was last handed, so the same project opened again is not loaded again.
         property string handed: ""
