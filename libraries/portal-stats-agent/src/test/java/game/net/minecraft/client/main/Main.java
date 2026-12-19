@@ -7,6 +7,8 @@ import net.minecraft.client.Minecraft;
 
 public final class Main {
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("--exit"))
+            return; // for timing how long a JVM takes to start, with the agent and without
         Thread.currentThread().setName("Render thread");
         Minecraft mc = new Minecraft(new File(args[0]));
         mc.run(args[1]);

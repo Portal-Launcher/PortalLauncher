@@ -192,7 +192,7 @@ public class Minecraft implements Executor {
             if (th.getName().equals("Portal stats")) {
                 cpu = mx.getThreadCpuTime(th.getId());
                 try {
-                    alloc = (Long) mx.getClass().getMethod("getThreadAllocatedBytes", long.class).invoke(mx, th.getId());
+                    alloc = (Long) Class.forName("com.sun.management.ThreadMXBean").getMethod("getThreadAllocatedBytes", long.class).invoke(mx, th.getId());
                 } catch (Throwable e) {
                     // not on every Java
                 }

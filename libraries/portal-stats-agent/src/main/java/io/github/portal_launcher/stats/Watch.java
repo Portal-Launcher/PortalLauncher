@@ -360,16 +360,19 @@ final class Watch implements Runnable {
         if (current == null)
             return null;
         Object server = Game.call(current, mc);
-        if (server == null) {
+        // A game started with --server (before 1.20, how a launcher joins a server on start) has no entry for it
+        String typed = server == null ? startedWith(System.getProperty("sun.java.command")) : null;
+        if (server == null && typed == null) {
             s.ignored = "no server entry";
             return s;
         }
-        boolean realm;
+        // From 1.20.2 the entry says it is a Realm (and a Realm always has one); before, the game says it
+        boolean realm = false;
         if (game.has("server.isRealm")) {
             MethodHandle h = game.handle("server.isRealm");
-            if (h == null)
+            if (h == null && server != null)
                 return null;
-            realm = Boolean.TRUE.equals(Game.call(h, server));
+            realm = server != null && Boolean.TRUE.equals(Game.call(h, server));
         } else {
             MethodHandle h = game.handle(require(game.either("mc.isConnectedToRealms")));
             if (h == null)
@@ -382,7 +385,7 @@ final class Watch implements Runnable {
             s.ignored = "a Realm";
             return s;
         }
-        if (game.has("server.isLan")) {
+        if (server != null && game.has("server.isLan")) {
             MethodHandle h = game.handle("server.isLan");
             if (h == null)
                 return null;
@@ -400,7 +403,7 @@ final class Watch implements Runnable {
             return null;
         Object address = Game.call(remote, Game.call(net, connection));
         InetAddress to = address instanceof InetSocketAddress ? ((InetSocketAddress) address).getAddress() : null;
-        Place place = Place.server((String) Game.call(ip, server), to);
+        Place place = Place.server(server == null ? typed : (String) Game.call(ip, server), to);
         if (place == null) {
             s.ignored = "a connection to this PC";
             return s;
@@ -421,6 +424,23 @@ final class Watch implements Runnable {
         if (key == null)
             throw new Game.Mismatch("a name the agent needs is not in the table for this version");
         return key;
+    }
+
+    /** The server the game was started with, from its command line ({@code --server host --port 25566}), or null. */
+    static String startedWith(String command) {
+        if (command == null)
+            return null;
+        String host = null, port = null;
+        String[] words = command.trim().split("\\s+");
+        for (int i = 0; i + 1 < words.length; i++) {
+            if (words[i].equals("--server"))
+                host = words[i + 1];
+            else if (words[i].equals("--port"))
+                port = words[i + 1];
+        }
+        if (host == null || host.startsWith("--"))
+            return null;
+        return port == null || !port.matches("[0-9]{1,5}") ? host : host + ":" + port;
     }
 
     /** 069a79f444e94726a5befca90e38aaf5 and 069A79F4-44E9-... both become 069a79f4-44e9-4726-a5be-fca90e38aaf5. */

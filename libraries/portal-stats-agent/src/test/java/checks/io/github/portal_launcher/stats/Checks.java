@@ -29,8 +29,10 @@ public final class Checks {
         record();
         disk();
         schedule();
-        if (System.getProperty("checks.game") != null)
+        if (System.getProperty("checks.game") != null) {
             visits();
+            startup();
+        }
         System.out.println(passed + " passed, " + failed + " failed");
         System.out.println(failed == 0 ? "CHECKS OK" : "CHECKS FAILED");
         System.exit(failed == 0 ? 0 : 1);
@@ -271,6 +273,12 @@ public final class Checks {
         same(Watch.dashed("069A79F444E94726A5BEFCA90E38AAF5"), "069a79f4-44e9-4726-a5be-fca90e38aaf5", "a player id");
         same(Watch.dashed("069a79f4-44e9-4726-a5be-fca90e38aaf5"), "069a79f4-44e9-4726-a5be-fca90e38aaf5", "a dashed one");
         same(Watch.dashed("nope"), null, "not a player id");
+        same(Watch.startedWith("net.minecraft.client.main.Main --username A --server play.example.com --port 25566 --width 854"),
+            "play.example.com:25566", "the server a game was started with");
+        same(Watch.startedWith("net.minecraft.client.main.Main --server play.example.com"), "play.example.com", "with no port");
+        same(Watch.startedWith("net.minecraft.client.main.Main --username A"), null, "started with none");
+        same(Watch.startedWith("net.minecraft.client.main.Main --server --port 1"), null, "an empty one");
+        same(Watch.startedWith(null), null, "a JVM that does not say");
         same(Watch.versionId("{\n  \"id\": \"1.21.4\",\n  \"name\": \"1.21.4\"}"), "1.21.4", "the version of version.json");
         StatsAgent.Options o = StatsAgent.Options.parse("requests=off,dir=/tmp/x,quick");
         check(!o.requests && o.quick && o.dir != null && !o.off, "options");
@@ -323,6 +331,34 @@ public final class Checks {
         r.log = r.file(Disk.LOG);
         r.state = r.file(Disk.STATE);
         return r;
+    }
+
+    /** How much later a JVM is ready with the agent than without: the most the agent can add to a game's start. */
+    static void startup() throws Exception {
+        String java = System.getProperty("checks.java", new File(System.getProperty("java.home"), "bin/java").getPath());
+        List<Long> with = new ArrayList<>(), without = new ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            for (int k = 0; k < 2; k++) {
+                boolean agent = (i + k) % 2 == 0; // alternated, so neither side gets the warmer disk
+                List<String> cmd = new ArrayList<>(Arrays.asList(java, "-Xshare:auto"));
+                if (agent)
+                    cmd.add("-javaagent:" + System.getProperty("checks.agent"));
+                cmd.addAll(Arrays.asList("-cp", System.getProperty("checks.game"), "net.minecraft.client.main.Main", "--exit"));
+                long t = System.nanoTime();
+                Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                while (p.getInputStream().read() >= 0) {
+                    // drained
+                }
+                p.waitFor();
+                (agent ? with : without).add(System.nanoTime() - t);
+            }
+        }
+        java.util.Collections.sort(with);
+        java.util.Collections.sort(without);
+        long a = with.get(with.size() / 2) / 1000, b = without.get(without.size() / 2) / 1000;
+        System.out.println("startup: JVM to main and out, median of 25: " + b + " us without the agent, " + a + " us with it, "
+            + (a - b) + " us more");
+        check(a - b < 50_000, "the agent adds under 50 ms to a start");
     }
 
     static void visits() throws Exception {
