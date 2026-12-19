@@ -915,11 +915,20 @@ class PortalAccountTest : public QObject {
             QVERIFY(file.open(QIODevice::WriteOnly));
             file.write(text);
         };
-        write("server-a1b2c3.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","host":"mc.hypixel.net","at":1,"stats":{"minecraft:custom":{"minecraft:jump":40}},"advancements":{"minecraft:story/root":1709312651000,"minecraft:recipes/misc/x":1709312651000}})");
-        write("realms-77.json", R"({"v":1,"kind":"realms","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","host":"","at":1,"stats":{"minecraft:mined":{"minecraft:stone":3}}})");
-        write("server-d4e5.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","host":"203.0.113.9","at":1,"stats":{"minecraft:mined":{"minecraft:stone":1}}})");
-        write("server-other.json", R"({"v":1,"kind":"server","uuid":"11111111222233334444555555555555","host":"mc.hypixel.net","at":1,"stats":{"minecraft:mined":{"minecraft:stone":9}}})");
-        write("server-torn.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","stats":{"minecraft:mi)");
+        // As the agent writes them: { v, kind, uuid, host, at, stats, advancements }.
+        const auto kept = [](const QString& kind, const QString& who, const QString& host, const QJsonObject& counts, const QJsonObject& done = {}) {
+            QJsonObject file{ { "v", 1 }, { "kind", kind }, { "uuid", who }, { "host", host }, { "at", 1 }, { "stats", counts } };
+            if (!done.isEmpty())
+                file.insert("advancements", done);
+            return QJsonDocument(file).toJson();
+        };
+        const auto one = [](const char* kind, const char* item, int count) { return QJsonObject{ { kind, QJsonObject{ { item, count } } } }; };
+        write("server-a1b2c3.json", kept("server", "069a79f444e94726a5befca90e38aaf5", "mc.hypixel.net", one("minecraft:custom", "minecraft:jump", 40),
+                                         QJsonObject{ { "minecraft:story/root", 1709312651000.0 }, { "minecraft:recipes/misc/x", 1709312651000.0 } }));
+        write("realms-77.json", kept("realms", "069a79f4-44e9-4726-a5be-fca90e38aaf5", "", one("minecraft:mined", "minecraft:stone", 3)));
+        write("server-d4e5.json", kept("server", "069a79f444e94726a5befca90e38aaf5", "203.0.113.9", one("minecraft:mined", "minecraft:stone", 1)));
+        write("server-other.json", kept("server", "11111111222233334444555555555555", "mc.hypixel.net", one("minecraft:mined", "minecraft:stone", 9)));
+        write("server-torn.json", kept("server", "069a79f444e94726a5befca90e38aaf5", "", one("minecraft:mined", "minecraft:stone", 2)).left(60));
         const QJsonArray found = PortalAccount::serversPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
         QCOMPARE(found.size(), 3);
         QHash<QString, QJsonObject> byFolder;
