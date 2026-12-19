@@ -3,8 +3,9 @@ import QtWebEngine
 import Portal
 import Portal.Backend
 
-// The description tab: the author's page in a browser that scrolls itself, and
-// the card of facts beside it. The browser is never taller than the tab. Drawn
+// The description tab: the author's page in a browser that scrolls itself. One
+// browser is made when Discover is first opened and kept; each project hands it
+// new text. The browser is never taller than the tab. Drawn
 // at the height of the whole text, a long description asked the graphics card
 // for a surface tens of thousands of pixels tall, and Chromium stopped the app.
 Item {
@@ -12,18 +13,20 @@ Item {
 
     property var hit: null
     property var project: null
+    // Where the description itself stands. CurseForge sends it apart from the project.
+    property string partState: "loading"
+    property string problem: ""
     property int gutter: 28
-    // Off in a narrow window, where the facts have a tab of their own.
-    property bool showSide: true
-    property string contextId: ""
 
     signal imageClicked(string url)
-    signal projectRequested(string projectId)
+    signal retryRequested()
+    signal shown()
 
-    // A wide window gives both columns more, and the facts keep to the right edge, under the install button.
-    readonly property real sideWidth: width >= 1500 ? 360 : 268
-    readonly property real columnCap: width >= 1500 ? 1040 : 720
-    readonly property real mainWidth: showSide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap + 120, width - gutter * 2)
+    readonly property real mainWidth: Math.min(width >= 1200 ? 1040 : 840, width - gutter * 2)
+    // There is text to show, and it is the browser that has it.
+    readonly property bool hasText: project !== null && partState === "ready"
+    property string shownId: ""
+    readonly property bool showing: hasText && shownId === project.id
     readonly property string documentHtml: "<!doctype html><html><head><meta charset='utf-8'>"
         + "<meta name='referrer' content='strict-origin-when-cross-origin'>"
         + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src https: http:; media-src https: http:; "
@@ -46,9 +49,9 @@ Item {
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
 
-    // Waiting for the page to arrive.
+    // Waiting for the text to arrive, or for the browser to have it.
     Column {
-        visible: desc.project === null
+        visible: !desc.showing && desc.partState !== "error"
         x: desc.gutter
         y: 4
         width: desc.mainWidth
@@ -62,15 +65,30 @@ Item {
         Skeleton { width: parent.width * 0.78; height: 14 }
     }
 
+    DiscoverPartError {
+        visible: desc.partState === "error"
+        x: desc.gutter
+        y: 4
+        title: qsTr("The description could not be loaded.")
+        problem: desc.problem
+        onRetryRequested: desc.retryRequested()
+    }
+
     WebEngineView {
         id: browser
         objectName: "projectDescriptionBrowser"
         x: desc.gutter
         width: desc.mainWidth
         height: desc.height
-        visible: desc.project !== null
-        activeFocusOnTab: true
+        // Laid out as soon as there is text, shown once the text is the one on its page:
+        // the page of the project before never shows under a new name.
+        visible: desc.hasText
+        opacity: desc.showing ? 1 : 0
+        activeFocusOnTab: desc.showing
         property string html: desc.documentHtml
+        // What the browser was last handed, so the same project opened again is not loaded again.
+        property string handed: ""
+        property string handedId: ""
         backgroundColor: Theme.window
         // No profile of its own: Qt's default one keeps nothing on disk, and making one
         // per page warned on every open (WebEngineProfile) or crashed when it was not ready
@@ -101,11 +119,34 @@ Item {
         settings.unknownUrlSchemePolicy: WebEngineSettings.DisallowUnknownUrlSchemes
 
         function loadDescription() {
-            if (desc.project)
-                loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
+            if (!desc.hasText)
+                return
+            if (html === handed) {
+                // Already on its page (or on its way there).
+                if (!loading)
+                    desc.shownId = handedId
+                return
+            }
+            handed = html
+            handedId = desc.project.id
+            loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
         }
         onHtmlChanged: loadDescription()
-        Component.onCompleted: loadDescription()
+        Component.onCompleted: {
+            // An empty page, so the browser and its process are up before the first project is opened.
+            if (!desc.hasText)
+                loadHtml("<!doctype html><html><body style=\"background:" + Theme.window + "\"></body></html>", "https://modrinth.com/")
+            loadDescription()
+        }
+        onLoadingChanged: info => {
+            if (info.status === WebEngineView.LoadStartedStatus)
+                return
+            // Failed or not, the wait is over; a page that failed shows what it has.
+            if (desc.hasText && handedId === desc.project.id) {
+                desc.shownId = handedId
+                desc.shown()
+            }
+        }
         onTitleChanged: {
             if (title.startsWith("portal-image:"))
                 desc.imageClicked(title.slice(13))
@@ -135,30 +176,5 @@ Item {
         visible: browser.activeFocus
     }
 
-    // The facts scroll on their own when the window is short.
-    Flickable {
-        id: sideView
-        visible: desc.showSide
-        x: Math.max(desc.gutter + desc.mainWidth + 28, desc.width - desc.gutter - desc.sideWidth)
-        width: desc.sideWidth
-        height: desc.height
-        contentWidth: width
-        contentHeight: side.height + 40
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
 
-        SmoothWheel {
-            flickable: sideView
-        }
-
-        DiscoverProjectSide {
-            id: side
-            y: 4
-            width: desc.sideWidth
-            hit: desc.hit
-            project: desc.project
-            contextId: desc.contextId
-            onProjectRequested: id => desc.projectRequested(id)
-        }
-    }
 }

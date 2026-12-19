@@ -219,17 +219,21 @@ void Discover::openProject(const QString& projectId, const QString& instanceId)
     // What the page before this one still waited for is not wanted any more.
     if (!m_openKey.isEmpty() && m_openKey != projectId)
         cancelLoads(m_openKey);
-    if (m_openKey != projectId || m_openInstance != instanceId)
+    const bool again = m_openKey == projectId && m_openInstance == instanceId;
+    if (!again)
         m_openAll = false;
     m_openKey = projectId;
     m_openInstance = instanceId;
     if (m_aheadKey == projectId)
         m_aheadKey.clear();
-    // The clock runs from the click when the page said there was one.
-    if (!m_clicked)
-        m_openClock.start();
+    // The clock runs from the click when the page said there was one. Asking again for
+    // the page that is already open (to try a part once more) leaves it running.
+    if (m_clicked || !again) {
+        if (!m_clicked)
+            m_openClock.start();
+        m_marks.clear();
+    }
     m_clicked = false;
-    m_marks.clear();
 
     if (projectId.isEmpty()) {
         m_project.clear();

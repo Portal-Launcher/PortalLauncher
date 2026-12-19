@@ -76,7 +76,14 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
+        onPressed: ahead.press()
         onClicked: pick.opened()
+    }
+    DiscoverAhead {
+        id: ahead
+        hit: pick.hit
+        contextId: pick.contextId
+        hovered: hover.hovered
     }
 
     DiscoverIcon {

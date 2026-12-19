@@ -219,13 +219,14 @@ Item {
                 width: area.across > 1 ? cell.width - host.gap : host.areaWidth
                 height: cell.height
                 sourceComponent: DiscoverResultRow {
+                    id: rowCard
                     hit: cell.modelData
                     contextId: host.contextId
                     current: cell.current
                     showLoaders: host.context === null || !host.compatOnly
                     onOpened: {
                         list.currentIndex = cell.index
-                        host.showProject(cell.modelData)
+                        host.showProject(cell.modelData, rowCard)
                     }
                     onInstallRequested: anchor => host.install(cell.modelData, anchor)
                 }
@@ -251,12 +252,13 @@ Item {
                 width: cell.width - host.gap
                 height: 214
                 sourceComponent: DiscoverResultTile {
+                    id: tileCard
                     hit: cell.modelData
                     contextId: host.contextId
                     current: cell.current
                     onOpened: {
                         list.currentIndex = cell.index
-                        host.showProject(cell.modelData)
+                        host.showProject(cell.modelData, tileCard)
                     }
                     onInstallRequested: anchor => host.install(cell.modelData, anchor)
                 }

@@ -95,7 +95,13 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
+        onPressed: ahead.press()
         onClicked: feature.opened()
+    }
+    DiscoverAhead {
+        id: ahead
+        hit: feature.hit
+        hovered: hover.hovered
     }
     Rectangle {
         anchors.fill: parent
