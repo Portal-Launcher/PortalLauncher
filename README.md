@@ -45,7 +45,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 
 ### A launcher that gets out of the way
 
-- **Home, Library, Discover, Wardrobe and Friends.** What you played last comes first, and one search finds instances, worlds, servers, mods, settings and friends.
+- **What you played last comes first.** Press Play, or go straight back into the world or server you left.
 - **Discover** shows Modrinth and CurseForge side by side for modpacks, mods, resource packs, shaders and data packs, with full project pages, and installs in the background while you keep browsing.
 - **New instances are ready right away.** Pick a Minecraft version and loader, and the instance is in your library at once while its files download in the background.
 - **Java is handled for you:** the right version for each Minecraft, downloaded when needed and kept up to date.
