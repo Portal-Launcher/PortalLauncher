@@ -992,7 +992,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ModrinthPresenceEnabled", true);
 
         // The Portal account: the chosen Minecraft account, on Portal's own service.
-        m_settings->registerSetting("PortalAccountEnabled", true);
+        // Off until the person switches it on: nothing about them goes to the service before they have said yes.
+        m_settings->registerSetting("PortalAccountEnabled", false);
+        // The account has been switched on here at least once; and, separately, its existence was mentioned once.
+        m_settings->registerSetting("PortalAccountIntroduced", false);
+        m_settings->registerSetting("PortalAccountTold", false);
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
         // The person was told once that playing in each other's worlds connects the two PCs directly.

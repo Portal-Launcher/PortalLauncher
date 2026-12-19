@@ -53,6 +53,8 @@ class Service : public QObject {
     static Service* get();
     // Whether there is a service to talk to at all.
     static bool available();
+    // Whether a page is on the website that belongs to this build's service. Only such a page is opened signed in.
+    static bool ownSite(const QUrl& url);
 
     State state() const { return m_state; }
     bool signedIn() const { return m_state == State::SignedIn; }

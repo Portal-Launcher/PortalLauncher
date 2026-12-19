@@ -27,6 +27,13 @@ Invite readInvite(const QJsonObject& from)
              number(from, "expires") };
 }
 
+// The invites this launcher has a screen for. Any other kind is not shown and cannot be accepted: an invite
+// starts the game, and nothing a friend sends may start it somewhere the person was never shown.
+bool offered(const Invite& invite)
+{
+    return invite.kind == QLatin1String("world") || invite.kind == QLatin1String("pack");
+}
+
 template <typename T>
 bool dropById(QList<T>& list, const QString& id)
 {
@@ -106,7 +113,8 @@ void People::reset(const QJsonObject& all)
         m_imported.append({ text(entry, "provider"), text(entry, "remote"), text(entry, "name") });
     }
     for (const auto& value : all.value(QStringLiteral("invites")).toArray())
-        m_invites.append(readInvite(value.toObject()));
+        if (const Invite invite = readInvite(value.toObject()); offered(invite))
+            m_invites.append(invite);
 }
 
 bool People::more(const QJsonArray& incoming)
@@ -162,6 +170,8 @@ People::Change People::apply(const QJsonObject& message)
         return dropById(m_incoming, id) ? Change::List : Change::None;
     if (kind == QLatin1String("invite")) {
         const Invite invite = readInvite(message);
+        if (!offered(invite))
+            return Change::None;
         // a newer one from the same person takes the place of the old
         m_invites.removeIf([&](const Invite& old) { return old.from == invite.from; });
         m_invites.prepend(invite);

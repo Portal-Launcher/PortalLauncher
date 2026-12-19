@@ -35,6 +35,11 @@ class Together : public QObject {
     Q_PROPERTY(bool accountStale READ accountStale NOTIFY accountChanged)
     // Portal accounts need a newer launcher than this one; the way on is to update.
     Q_PROPERTY(bool outdated READ outdated NOTIFY accountChanged)
+    // The Portal account has been switched on here before. Until it has, the launcher explains it instead of
+    // calling it "switched off".
+    Q_PROPERTY(bool introduced READ introduced NOTIFY accountChanged)
+    // There is a Minecraft account here, the Portal account has never been on, and nobody has mentioned it yet.
+    Q_PROPERTY(bool unmentioned READ unmentioned NOTIFY accountChanged)
     Q_PROPERTY(QString name READ name NOTIFY accountChanged)
     Q_PROPERTY(QString uuid READ uuid NOTIFY accountChanged)
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
@@ -85,6 +90,9 @@ class Together : public QObject {
     QString problem() const;
     bool accountStale() const;
     bool outdated() const;
+    bool introduced() const;
+    bool unmentioned() const;
+    Q_INVOKABLE void mentioned();
     QString name() const;
     QString uuid() const;
     bool online() const;
@@ -189,6 +197,8 @@ class Together : public QObject {
     // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.
     QHash<QString, QString> m_forgetting;
     void finishForget(const QString& key);
+    static void askToWiden();
+    static void widenNow();
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
 

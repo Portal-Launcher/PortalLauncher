@@ -1261,6 +1261,7 @@ Item {
              : Together.state === "failed" && Together.outdated ? qsTr("Update Portal")
              : Together.state === "failed" && Together.accountStale ? qsTr("Sign in to Minecraft again")
              : Together.state === "failed" ? qsTr("Portal could not sign you in")
+             : !Together.introduced ? qsTr("Play with friends on Portal")
              : qsTr("Your Portal account is switched off")
         detail: !page.portal ? (Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
                                                   : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too."))
@@ -1268,6 +1269,7 @@ Item {
               : Together.state === "connecting" ? qsTr("Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
               : Together.state === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Portal uses it to know who you are, so friends come back as soon as you are signed in.")
               : Together.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Check your connection, then try again."))
+              : !Together.introduced ? qsTr("Add friends by their Minecraft names, see what they play and join each other's worlds, with no second account. Switching it on sends your Minecraft name and ID to Portal's service, and keeps the launcher settings that are about you there for your next PC. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.")
               : qsTr("Friends, playing in each other's worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.")
 
         Button {
@@ -1292,6 +1294,13 @@ Item {
                 else
                     Together.enabled = true
             }
+        }
+        Button {
+            objectName: "portalDetails"
+            visible: page.portal && Together.state === "off" && !Together.introduced
+            size: "lg"
+            text: qsTr("What Portal keeps")
+            onClicked: page.navigate("settings", { section: "portal" })
         }
         Button {
             objectName: "modrinthSignIn"

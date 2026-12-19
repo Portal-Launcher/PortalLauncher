@@ -10,6 +10,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSysInfo>
 #include <QWebSocket>
 
@@ -43,12 +44,30 @@ constexpr qint64 kIdleAfter = 10 * 60 * 1000;
 QString serviceAddress()
 {
     static const QString address = [] {
-        QString given = qEnvironmentVariable("PORTAL_API_URL", BuildConfig.PORTAL_API_URL).trimmed();
+        const auto onThisPc = [](const QString& where) {
+            const QString host = QUrl(where).host();
+            return host == QLatin1String("localhost") || host == QLatin1String("127.0.0.1");
+        };
+        QString given = BuildConfig.PORTAL_API_URL.trimmed();
+        // Signing in proves the Minecraft account to whoever asks, so the address is the one this build was made
+        // with. PORTAL_API_URL may point somewhere else only on this PC, for trying a service out; a lab build,
+        // which is never given to players, takes any address.
+        const QString asked = qEnvironmentVariable("PORTAL_API_URL").trimmed();
+        if (!asked.isEmpty()) {
+#ifdef LAUNCHER_UI_DRIVER
+            given = asked;
+#else
+            if (onThisPc(asked))
+                given = asked;
+            else
+                qCWarning(portalLog) << "PORTAL_API_URL is only used for a service on this PC; the built-in address stays.";
+#endif
+        }
         while (given.endsWith(QLatin1Char('/')))
             given.chop(1);
         const QUrl url(given);
         // plain http only to this PC, for trying a service out
-        const bool local = url.host() == QLatin1String("localhost") || url.host() == QLatin1String("127.0.0.1");
+        const bool local = onThisPc(given);
         if (url.scheme() == QLatin1String("https") || (local && url.scheme() == QLatin1String("http")))
             return given;
         return QString();
@@ -115,11 +134,24 @@ QString systemName()
 #endif
 }
 
+// "/v1/friends/0123..." as "/v1/friends/:id".
+QString shapeOf(const QString& path)
+{
+    static const QRegularExpression id(QStringLiteral("/[0-9a-fA-F-]{32,}"));
+    QString shape = path;
+    return shape.replace(id, QStringLiteral("/:id"));
+}
+
 QNetworkRequest requestTo(const QUrl& address)
 {
     QNetworkRequest request(address);
     request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
     request.setTransferTimeout(30 * 1000);
+    // These calls carry a sign-in (Minecraft's or Portal's). A redirect could carry it to another server, and
+    // none of the services asked ever sends one; cookies are neither sent nor kept.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     return request;
 }
 
@@ -129,6 +161,23 @@ Service* Service::get()
 {
     static Service* instance = new Service(qApp);
     return instance;
+}
+
+bool Service::ownSite(const QUrl& url)
+{
+    if (!url.isValid())
+        return false;
+    const auto here = [](const QString& host) { return host == QLatin1String("localhost") || host == QLatin1String("127.0.0.1"); };
+    const QString host = url.host().toLower();
+    // A service tried out on this PC has its site on this PC too.
+    if (here(QUrl(serviceAddress()).host()))
+        return here(host) && (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https"));
+    if (url.scheme() != QLatin1String("https"))
+        return false;
+    QString site = BuildConfig.PORTAL_API_AUDIENCE.toLower();
+    if (site.startsWith(QLatin1String("api.")))
+        site = site.mid(4);
+    return !site.isEmpty() && (host == site || host == QLatin1String("www.") + site);
 }
 
 bool Service::available()
@@ -214,14 +263,15 @@ void Service::follow()
 {
     if (!available())
         return;
-    if (!APPLICATION->settings()->get("PortalAccountEnabled").toBool()) {
+    // A scripted run's made-up player (lab builds only) stands in for somebody who switched the account on.
+    const QStringList lab = labAccount();
+    if (lab.isEmpty() && !APPLICATION->settings()->get("PortalAccountEnabled").toBool()) {
         forget();
         setState(State::Off);
         return;
     }
     const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     const bool usable = account && account->accountType() == AccountType::MSA && account->hasProfile();
-    const QStringList lab = labAccount();
     const QString id = !lab.isEmpty() ? lab.at(0) : usable ? account->profileId().remove(QLatin1Char('-')).toLower() : QString();
     if (id != m_id) {
         forget();
@@ -270,6 +320,8 @@ void Service::setEnabled(bool enabled)
         m_box.setToken(m_id, {});
     }
     APPLICATION->settings()->set("PortalAccountEnabled", enabled);
+    if (enabled)
+        APPLICATION->settings()->set("PortalAccountIntroduced", true);
     follow();
     emit peopleChanged(true);
 }
@@ -625,10 +677,6 @@ void Service::send(QObject* ctx, const QByteArray& verb, const QString& path, co
         request.setHeader(QNetworkRequest::ContentTypeHeader, type);
     if (!m_token.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
-    // a redirect could carry the sign-in to another server; the service never sends one
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
-    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(request, verb, body);
     const Waiting asked{ ctx, ctx != nullptr, then, 0 };
     connect(reply, &QNetworkReply::finished, this, [this, reply, asked, token = m_token] { answered(reply, asked, token); });
@@ -651,7 +699,8 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         out.message = out.body.value(QStringLiteral("message")).toString();
         if (out.message.isEmpty())
             out.message = tr("Portal's account service could not be reached.");
-        qCDebug(portalLog) << reply->url().path() << out.status << out.error;
+        // ids of people are part of some paths; the log gets the shape of the call, not who it was about
+        qCDebug(portalLog) << shapeOf(reply->url().path()) << out.status << out.error;
     }
     // "Slower": the service names how long. Whatever is tried again waits at least that long.
     if (out.status == 429) {

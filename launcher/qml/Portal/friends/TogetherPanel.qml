@@ -189,8 +189,8 @@ Column {
             who: modelData.name
             uuid: modelData.uuid || ""
             title: pack ? qsTr("%1 invites you to a pack").arg(modelData.name) : qsTr("%1 invites you to their world").arg(modelData.name)
-            // A pack travels through Modrinth, so this card only leads to it; installing is the next step, and it says so.
-            detail: pack ? (Friends.packsSignedIn ? qsTr("%1. Look at it first, then install it.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
+            // A pack travels through Modrinth. Saying yes here fetches it as a new instance; the Friends page shows it arrive.
+            detail: pack ? (Friends.packsSignedIn ? qsTr("%1. It is added to your library as a new instance.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
                                                  : qsTr("%1. Shared packs come through Modrinth, so getting it asks you to sign in there.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share")))
                          : (panel.gameLine(modelData.game) || qsTr("They are playing now"))
 
@@ -199,7 +199,7 @@ Column {
                 variant: panel.lead === "invite" && index === 0 ? "primary" : "secondary"
                 size: "sm"
                 iconName: pack ? "package" : "play"
-                text: pack ? qsTr("See the pack") : qsTr("Join")
+                text: pack ? qsTr("Get the pack") : qsTr("Join")
                 onClicked: Together.acceptInvite(modelData.id)
             }
             Button {

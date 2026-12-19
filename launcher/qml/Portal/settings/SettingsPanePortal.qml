@@ -111,7 +111,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Use a Portal account")
             answers: qsTr("portal account; sign in; friends; turn off account; log out of portal")
-            description: qsTr("Portal checks with Minecraft's own services that the account is yours. Your Microsoft sign-in stays on this PC; Portal never sees it. Off, nothing about you is sent and friends see you as gone.")
+            description: qsTr("On, Portal's service knows your Minecraft name and ID, so friends can find you by name. It checks with Minecraft's own services that the account is yours; your Microsoft sign-in stays on this PC and Portal never sees it. Off, nothing about you is sent and friends see you as gone.")
             keywords: "portal account sign in out online friends service cloud"
             switchName: "portalAccountSwitch"
             checked: Together.enabled

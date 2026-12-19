@@ -17,6 +17,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMetaMethod>
 #include <QMetaProperty>
 #include <QNetworkReply>
@@ -146,8 +147,10 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     if (app) {
         connect(app, &App::toastActionTriggered, this, [this](const QString& key) {
             static const QString undo = QStringLiteral("together.undoForget:");
-            if (key.startsWith(undo) && m_forgetting.remove(key.mid(undo.size())) > 0)
+            if (key.startsWith(undo) && m_forgetting.remove(key.mid(undo.size())))
                 emit packsChanged();
+            else if (key == QLatin1String("together.widen"))
+                widenNow();
         });
     }
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
@@ -298,6 +301,28 @@ bool Together::outdated() const
     return available() && Service::get()->outdated();
 }
 
+bool Together::introduced() const
+{
+    return APPLICATION->settings()->get("PortalAccountIntroduced").toBool() || enabled();
+}
+
+bool Together::unmentioned() const
+{
+    if (!available() || introduced() || APPLICATION->settings()->get("PortalAccountTold").toBool())
+        return false;
+    const MinecraftAccountPtr account = APPLICATION->accounts() ? APPLICATION->accounts()->defaultAccount() : nullptr;
+    return account && account->accountType() == AccountType::MSA && account->hasProfile();
+}
+
+void Together::mentioned()
+{
+    if (APPLICATION->settings()->get("PortalAccountTold").toBool())
+        return;
+    APPLICATION->settings()->set("PortalAccountTold", true);
+    for (Together* one : std::as_const(g_all))
+        emit one->accountChanged();
+}
+
 QString Together::name() const
 {
     return available() ? Service::get()->name() : QString();
@@ -322,6 +347,23 @@ namespace {
 const char* const kKept[] = { "language",    "updateChannel",   "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts", "theme",
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
                               "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks" };
+
+// What other people see of you, and which builds this PC takes. Another PC of the account may make these
+// stricter here without a word. Wider is only ever chosen on the PC it applies to: whoever holds a sign-in
+// somewhere else must not be able to switch on, from there, what is shown from here.
+bool widens(const QByteArray& name, const QVariant& now, const QVariant& wanted)
+{
+    if (name == "showPlaying" || name == "discordPresence")
+        return wanted.toBool() && !now.toBool();
+    if (name == "discordDetail")
+        return wanted.toString() == QLatin1String("pack") && now.toString() == QLatin1String("minecraft");
+    if (name == "updateChannel")
+        return wanted.toString() == QLatin1String("beta") && now.toString() != QLatin1String("beta");
+    return false;
+}
+
+// Wider values that came from another PC and wait for a yes on this one.
+QJsonObject g_widen;
 
 }  // namespace
 
@@ -361,8 +403,14 @@ void Together::keepWithAccount()
                 // Only what this build keeps: a newer one may keep more.
                 if (std::none_of(std::begin(kKept), std::end(kKept), [&](const char* known) { return name == known; }))
                     continue;
+                if (widens(name, g_settings->property(name.constData()), it.value().toVariant())) {
+                    g_widen.insert(it.key(), it.value());
+                    continue;
+                }
+                g_widen.remove(it.key());
                 g_settings->setProperty(name.constData(), it.value().toVariant());
             }
+            askToWiden();
         };
 
         // Your own packs: the whole list is one small document, one field for each pack. Saved on
@@ -797,14 +845,58 @@ void Together::approveWebCode(const QString& typed)
     });
 }
 
+// Another PC of the account shares more than this one does. Said once for each such choice; nothing changes here without a yes.
+void Together::askToWiden()
+{
+    Service* service = Service::get();
+    if (g_widen.isEmpty() || g_all.isEmpty() || !service->signedIn())
+        return;
+    QJsonObject asked = service->box().note(service->id(), str("sync:asked")).toObject();
+    QStringList what;
+    for (auto it = g_widen.begin(); it != g_widen.end();) {
+        const QJsonValue wanted = it.value();
+        if (asked.value(it.key()) == wanted) {
+            it = g_widen.erase(it);
+            continue;
+        }
+        asked.insert(it.key(), wanted);
+        if (it.key() == QLatin1String("showPlaying"))
+            what.append(tr("friends see what you play"));
+        else if (it.key() == QLatin1String("discordPresence"))
+            what.append(tr("Discord shows that you play"));
+        else if (it.key() == QLatin1String("discordDetail"))
+            what.append(tr("Discord names what you play"));
+        else
+            what.append(tr("beta versions of Portal are installed"));
+        ++it;
+    }
+    if (what.isEmpty())
+        return;
+    service->box().setNote(service->id(), str("sync:asked"), asked);
+    Together* one = g_all.first();
+    if (one->m_app)
+        one->m_app->toastAction(str("info"), tr("Another of your PCs shares more than this one"),
+                                tr("There, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
+                                str("together.widen"));
+}
+
+void Together::widenNow()
+{
+    if (!g_settings)
+        return;
+    const QJsonObject wanted = std::exchange(g_widen, {});
+    for (auto it = wanted.begin(); it != wanted.end(); ++it)
+        g_settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
+}
+
 void Together::openWebsite()
 {
     if (!signedIn())
         return;
     Service::get()->call(this, "POST", str("/auth/web/ticket"), {}, [this](const Reply& reply) {
         const QUrl url(reply.body.value(str("url")).toString());
-        const bool local = url.host() == QLatin1String("localhost");
-        if (!reply.ok || !url.isValid() || (url.scheme() != QLatin1String("https") && !local))
+        // The link signs a browser in. It is opened only when it leads to Portal's own website.
+        if (!reply.ok || !Service::ownSite(url))
             toast(str("error"), tr("The website could not be opened"), reply.message);
         else if (m_app)
             m_app->openExternal(url.toString());
@@ -1186,17 +1278,9 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
             }
             chosen = match.id;
         }
-        if (invite.kind == QLatin1String("world")) {
+        // A world, and nothing else: the game is never started at an address a friend's launcher named.
+        if (invite.kind == QLatin1String("world"))
             Worlds::get()->acceptInvite(invite, chosen);
-            return;
-        }
-        Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite, chosen](const Reply& reply) {
-            Service::get()->inviteAnswered(invite.id);
-            if (!reply.ok)
-                toast(str("error"), tr("You could not join %1").arg(invite.name), reply.message);
-            else if (QObject* instance = m_library->byId(chosen))
-                m_library->launch(instance, { { str("server"), reply.body.value(str("address")).toString() } });
-        });
         return;
     }
     Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite](const Reply& reply) {

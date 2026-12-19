@@ -34,6 +34,31 @@ Item {
         }
     }
 
+    // Said once to somebody who has a Minecraft account here and has never had the Portal account on: that it
+    // exists, and that it is off until they say so. Never during first-run setup.
+    Timer {
+        interval: 8000
+        running: Together.unmentioned && !Setup.needed
+        onTriggered: {
+            Together.mentioned()
+            App.toastAction("info", qsTr("Friends, without a second account"),
+                            qsTr("Portal can show your Minecraft friends and let you play in each other's worlds. It is off, and nothing is sent, until you switch it on."),
+                            qsTr("Take a look"), "together.look")
+        }
+    }
+    Connections {
+        target: App
+        function onToastActionTriggered(key) {
+            if (key !== "together.look")
+                return
+            // Somebody whose friends come from Modrinth sees those on the Friends page; the switch and what it means are in Settings.
+            if (Friends.signedIn && Friends.source !== "portal")
+                overlay.navigate("settings", { section: "portal" })
+            else
+                overlay.navigate("friends", {})
+        }
+    }
+
     // A link the launcher was started with, or handed by a second launcher process.
     function openLink(kind, id) {
         switch (kind) {
