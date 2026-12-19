@@ -210,6 +210,60 @@ def jdk_tool(java, tool):
     return p if os.path.isfile(p) else None
 
 
+def render_cpu(java, pid):
+    jstack = jdk_tool(java, "jstack")
+    if not jstack:
+        return None, ""
+    dump = subprocess.run([jstack, str(pid)], capture_output=True, text=True).stdout
+    r = re.search(r'"Render thread"[^\n]*cpu=([0-9.]+)ms', dump)
+    return (float(r.group(1)) if r else None), dump
+
+
+def failed(args, java, client, server, stats_dir, joined):
+    """The agent fails on purpose: it must switch itself off, say so in one line of its own log, and leave the game
+    playing on the server as if it were not there."""
+    log = os.path.join(stats_dir, "agent.log")
+    end = joined + args.wait
+    while time.time() < end and client.poll() is None and not os.path.isfile(log):
+        time.sleep(1)
+    if not os.path.isfile(log):
+        fail("no agent.log %d s after joining, with fail=%s" % (args.wait, args.fail))
+    say("the agent switched itself off %.0f s after joining: %s" % (time.time() - joined, open(log).read().strip()))
+    before, _ = render_cpu(java, client.pid)
+    time.sleep(30)
+    after, dump = render_cpu(java, client.pid)
+    if client.poll() is not None:
+        fail("the game stopped after the agent failed (exit %s)" % client.returncode)
+    if before is None or after is None or after <= before:
+        fail("the game's render thread did not go on (%s ms, then %s ms)" % (before, after))
+    say("the game went on: its render thread used %.0f ms more in 30 s" % (after - before))
+    if '"Portal stats"' in dump:
+        fail("the agent's thread is still there after it switched itself off")
+    command(server, "advancement grant %s only minecraft:story/root" % NAME)
+    time.sleep(3)
+    server_log = open(os.path.join(args.work, "server.log"), errors="replace").read()
+    if "%s left the game" % NAME in server_log or "lost connection" in server_log:
+        fail("the player left the server after the agent failed")
+    say("the player is still on the server")
+    command(server, "kick %s" % NAME)
+    time.sleep(4)
+    client.send_signal(signal.SIGTERM)
+    try:
+        client.wait(60)
+    except subprocess.TimeoutExpired:
+        client.kill()
+    lines = [l for l in open(log).read().splitlines() if l.strip()]
+    if len(lines) != 1 or "made on purpose" not in lines[0]:
+        fail("the agent's log, want one line about the failure: %s" % lines)
+    left = [f for f in os.listdir(stats_dir) if f.endswith(".json")]
+    if left:
+        fail("a statistics file after the agent switched itself off: %s" % left)
+    out = open(os.path.join(args.work, "client.log"), errors="replace").read()
+    if "portal_launcher" in out or "Portal stats" in out or "made on purpose" in out:
+        fail("the game's output has the agent in it")
+    say("E2E OK (fail=%s): the agent switched itself off and the game played on" % args.fail)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", required=True)
@@ -218,6 +272,8 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--loader", default="vanilla")
     ap.add_argument("--wait", type=int, default=240, help="seconds to wait for the file once the player is in")
+    ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
+                    "and check the game plays on as if it were not there")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)
     os.makedirs(args.work, exist_ok=True)
@@ -244,7 +300,7 @@ def main():
     # Before 1.20 a token the services refuse (401) turns multiplayer off, and the game then passes over --server;
     # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
     offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
-    cmd = [java, "-Xmx2G", "-javaagent:" + os.path.abspath(args.agent), "-Djava.library.path=" + natives] + offline + [
+    cmd = [java, "-Xmx2G", "-javaagent:" + os.path.abspath(args.agent) + ("=fail=" + args.fail if args.fail else ""), "-Djava.library.path=" + natives] + offline + [
            "-cp", os.pathsep.join(cp), main_class,
            "--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
            "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy",
@@ -274,6 +330,9 @@ def main():
         command(server, "advancement grant %s only minecraft:recipes/misc/charcoal" % NAME)
 
         stats_dir = os.path.join(game, ".portal", "stats")
+        if args.fail:
+            failed(args, java, client, server, stats_dir, joined)
+            return
         want = "server-" + hashlib.sha256(("server " + address + ":25565").encode()).hexdigest()[:24] + ".json"
         path = os.path.join(stats_dir, want)
         end = joined + args.wait

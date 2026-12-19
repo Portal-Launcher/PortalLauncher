@@ -68,6 +68,9 @@ public final class StatsAgent {
         boolean requests = true;
         boolean off;
         boolean quick; // every time of the schedule 1000 times shorter: for the checks only
+        // a failure made on purpose, for the checks only: "game" in the task on the game's thread, "watch" on the
+        // agent's own thread once a session is under way
+        String fail;
         File dir;
 
         static Options parse(String args) {
@@ -80,6 +83,8 @@ public final class StatsAgent {
                     o.off = true;
                 else if (p.equals("quick"))
                     o.quick = true;
+                else if (p.equals("fail=game") || p.equals("fail=watch"))
+                    o.fail = p.substring(5);
                 else if (p.equals("requests=off"))
                     o.requests = false;
                 else if (p.startsWith("dir=") && p.length() > 4)

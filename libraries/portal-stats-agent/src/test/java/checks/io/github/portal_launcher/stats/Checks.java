@@ -283,6 +283,9 @@ public final class Checks {
         StatsAgent.Options o = StatsAgent.Options.parse("requests=off,dir=/tmp/x,quick");
         check(!o.requests && o.quick && o.dir != null && !o.off, "options");
         check(StatsAgent.Options.parse(null).requests && StatsAgent.Options.parse("what=ever").requests, "no options, unknown options");
+        check(o.fail == null && "game".equals(StatsAgent.Options.parse("fail=game").fail)
+            && "watch".equals(StatsAgent.Options.parse("fail=watch").fail) && StatsAgent.Options.parse("fail=other").fail == null,
+            "a failure on purpose, only when asked for by name");
     }
 
     // Visits by the stand-in game

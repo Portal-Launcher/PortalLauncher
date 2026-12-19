@@ -119,6 +119,8 @@ final class Watch implements Runnable {
                 synchronized (this) {
                     tick(System.currentTimeMillis());
                     drain();
+                    if ("watch".equals(options.fail) && last != null)
+                        throw new NoSuchFieldError("made on purpose by the check");
                 }
                 Thread.sleep(Math.max(5, 1000 / q));
             }
@@ -499,6 +501,8 @@ final class Watch implements Runnable {
             if (off)
                 return;
             try {
+                if ("game".equals(watch.options.fail))
+                    throw new NoSuchMethodError("made on purpose by the check");
                 if (ask)
                     watch.request(session);
                 else

@@ -90,7 +90,7 @@ jobs:
           path: ${{ runner.temp }}/agent/portal-stats-agent.jar
 
   e2e:
-    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }})
+    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }}${{ matrix.fail && format(', failing on purpose in {0}', matrix.fail) || '' }})
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -102,6 +102,9 @@ jobs:
           - { version: 1.16.5, loader: vanilla, java: 8 }
           - { version: 1.20.1, loader: fabric, java: 17 }
           - { version: "26.1", loader: vanilla, java: 25 }
+          # the agent fails on purpose: the game must play on
+          - { version: 1.20.1, loader: fabric, java: 17, fail: game }
+          - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -124,11 +127,12 @@ jobs:
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
             --version "${{ matrix.version }}" --loader "${{ matrix.loader }}" --java "$JAVA_HOME/bin/java" \
-            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e"
+            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e" \
+            ${{ matrix.fail && format('--fail {0}', matrix.fail) || '' }}
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
-          name: e2e-${{ matrix.version }}-${{ matrix.loader }}
+          name: e2e-${{ matrix.version }}-${{ matrix.loader }}${{ matrix.fail && format('-fail-{0}', matrix.fail) || '' }}
           path: |
             ${{ runner.temp }}/e2e/*.log
             ${{ runner.temp }}/e2e/screen.png
