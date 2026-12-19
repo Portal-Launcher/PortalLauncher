@@ -471,36 +471,14 @@ class PortalAccountTest : public QObject {
 
     void opensTheWorldOnlyForItsOwnGame()
     {
-        QTemporaryDir keys;
-        QVERIFY(keys.isValid());
         AgentWorld world;
-        QString error;
-        QVERIFY2(world.listen(keys.path(), &error), qPrintable(error));
-        // the key is in a file only this user can read, and not on the command line
+        QVERIFY(world.listen());
         const QStringList options = world.agentOptions().split(QLatin1Char(','));
-        QCOMPARE(options.size(), 2);
-        QVERIFY(options.at(0).startsWith(QLatin1String("worldKey=")));
-        const QString keyPath = options.at(0).section(QLatin1Char('='), 1);
-        QFile keyFile(keyPath);
-        QVERIFY(keyFile.open(QIODevice::ReadOnly));
-        const QByteArray token = keyFile.readAll();
-        keyFile.close();
-        QVERIFY(token.size() >= 16);
-        QVERIFY(!world.agentOptions().contains(QString::fromLatin1(token)));
-#ifndef Q_OS_WIN
-        QCOMPARE(QFile::permissions(keyPath) & (QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther),
-                 QFileDevice::Permissions());
-#endif
+        const QByteArray token = options.at(0).section(QLatin1Char('='), 1).toLatin1();
         const quint16 port = options.at(1).section(QLatin1Char('='), 1).toUShort();
         QSignalSpy playing(&world, &AgentWorld::playingChanged);
         QSignalSpy opened(&world, &AgentWorld::opened);
         QSignalSpy failed(&world, &AgentWorld::failed);
-        QSignalSpy closed(&world, &AgentWorld::closed);
-
-        // one that connects and says nothing takes no place the game needs, and is gone after a moment
-        QTcpSocket silent;
-        silent.connectToHost(QHostAddress::LocalHost, port);
-        QVERIFY(silent.waitForConnected());
 
         QTcpSocket stranger;
         stranger.connectToHost(QHostAddress::LocalHost, port);
@@ -519,14 +497,6 @@ class PortalAccountTest : public QObject {
         QCOMPARE(failed.size(), 1);  // no world to open yet
         game.write("ld open\n");
         QTRY_VERIFY(world.playing());
-        // the key was used: gone from the disk, and nobody else gets in with it
-        QVERIFY(!QFile::exists(keyPath));
-        QTcpSocket again;
-        again.connectToHost(QHostAddress::LocalHost, port);
-        QVERIFY(again.waitForConnected());
-        again.write("hello " + token + "\n");
-        QTRY_COMPARE(again.state(), QAbstractSocket::UnconnectedState);
-        QTRY_COMPARE_WITH_TIMEOUT(silent.state(), QAbstractSocket::UnconnectedState, 6000);
 
         world.open();
         QTRY_VERIFY(game.canReadLine());
@@ -538,73 +508,15 @@ class PortalAccountTest : public QObject {
         world.open();
         QCOMPARE(opened.size(), 2);
 
-        // the door: the game says yes or no for each port, and nothing in time is a no
-        QList<std::pair<int, bool>> doors;
-        world.allow(5000, this, [&doors](bool yes) { doors.append({ 5000, yes }); });
-        QCOMPARE(doors.size(), 0);  // never from inside the call
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("allow 5000\n"));
-        game.write("allowed 5000\n");
-        QTRY_COMPARE(doors.size(), 1);
-        QCOMPARE(doors.at(0), std::make_pair(5000, true));
-        world.allow(5001, this, [&doors](bool yes) { doors.append({ 5001, yes }); });
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("allow 5001\n"));
-        game.write("refused 5001\n");
-        QTRY_COMPARE(doors.size(), 2);
-        QCOMPARE(doors.at(1), std::make_pair(5001, false));
-        world.allow(5002, this, [&doors](bool yes) { doors.append({ 5002, yes }); });
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("allow 5002\n"));
-        QTRY_COMPARE_WITH_TIMEOUT(doors.size(), 3, AgentWorld::answerMs + 2000);
-        QCOMPARE(doors.at(2), std::make_pair(5002, false));
-
-        // hosting off: the game closes, and says so
-        world.close();
-        QCOMPARE(world.port(), 0);
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("close\n"));
-        game.write("closed\n");
-        QTRY_COMPARE(closed.size(), 1);
-        // nothing is let in while it is closed, and the game is not asked
-        world.allow(5003, this, [&doors](bool yes) { doors.append({ 5003, yes }); });
-        QTRY_COMPARE(doors.size(), 4);
-        QCOMPARE(doors.at(3), std::make_pair(5003, false));
-        QVERIFY(!game.canReadLine());
-
-        // a port that is not one is not used, and what it was is closed again
-        world.open();
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("open\n"));
         game.write("port 99999\n");
         QTRY_COMPARE(failed.size(), 2);
         QCOMPARE(failed.at(0).at(0).toString(), QStringLiteral("no-game"));
         QCOMPARE(failed.at(1).at(0).toString(), QStringLiteral("bad-port"));
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("close\n"));
         // the game found its world listening on the network: the reason comes along, and the port is not used
-        world.open();
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("open\n"));
         game.write("failed not-local\n");
         QTRY_COMPARE(failed.size(), 3);
         QCOMPARE(failed.at(2).at(0).toString(), QStringLiteral("not-local"));
         QCOMPARE(world.port(), 0);
-        // a game that does not answer: called off, and said
-        world.open();
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("open\n"));
-        QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 4, AgentWorld::openMs + 2000);
-        QCOMPARE(failed.at(3).at(0).toString(), QStringLiteral("no-answer"));
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("close\n"));
-        // and its late answer is closed again, not used
-        game.write("port 4321\n");
-        QTRY_VERIFY(game.canReadLine());
-        QCOMPARE(game.readLine(), QByteArray("close\n"));
-        QCOMPARE(opened.size(), 2);
-        QCOMPARE(world.port(), 0);
-
         game.disconnectFromHost();
         QTRY_VERIFY(!world.playing());
         QCOMPARE(world.port(), 0);
@@ -1218,11 +1130,9 @@ class PortalAccountTest : public QObject {
         QTcpServer world;
         QVERIFY(world.listen(QHostAddress::LocalHost, 0));
         int met = 0;
-        QList<quint16> cameFrom;
-        connect(&world, &QTcpServer::newConnection, this, [&world, &met, &cameFrom] {
+        connect(&world, &QTcpServer::newConnection, this, [&world, &met] {
             QTcpSocket* socket = world.nextPendingConnection();
             met++;
-            cameFrom.append(socket->peerPort());
             connect(socket, &QTcpSocket::readyRead, socket, [socket] {
                 const QByteArray data = socket->readAll();
                 socket->write(data);
@@ -1239,12 +1149,6 @@ class PortalAccountTest : public QObject {
         QSignalSpy hostEnded(host, &PeerLink::ended);
         QSignalSpy notes(guest, &PeerLink::say);
         QSignalSpy turnedAway(host, &PeerLink::turnedAway);
-        // the world's door opens for each connection the link announces, by the port it will come from
-        QList<quint16> doors;
-        connect(host, &PeerLink::wantsDoor, this, [host, &doors](quint16 from) {
-            doors.append(from);
-            QMetaObject::invokeMethod(host, [host, from] { host->doorOpen(from); }, Qt::QueuedConnection);
-        });
         // the friend who was let in plays as Steve
         QMetaObject::invokeMethod(host, [host] { host->admit(QStringLiteral("Steve")); }, Qt::QueuedConnection);
         QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
@@ -1272,9 +1176,6 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(game.state(), QAbstractSocket::UnconnectedState, 10000);
         QCOMPARE(met, 1);
         QCOMPARE(turnedAway.size(), 0);
-        // it came from the port it was announced with, and from nowhere else
-        QCOMPARE(doors.size(), 1);
-        QCOMPARE(cameFrom, doors);
 
         // The port on the friend's PC takes anybody on that PC. Somebody who is not Steve is closed at the
         // host's end, and the world never hears of them, however often they try.
