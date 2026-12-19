@@ -324,7 +324,7 @@ SettingsSection {
         SettingRow {
             label: qsTr("Modrinth")
             description: pane.modrinthLinked
-                ? qsTr("Connected as %1. Shared packs are kept on Modrinth; on a new PC Portal signs you in there again by itself. Portal looked at your Modrinth friends once, when you connected, and does not look again.").arg(pane.modrinth.name)
+                ? qsTr("Connected as %1. Shared packs are kept on Modrinth. Portal looked at your Modrinth friends once, when you connected, and does not look again; it keeps your Modrinth name, not your Modrinth sign-in, so a new PC asks you to sign in to Modrinth there.").arg(pane.modrinth.name)
                 : qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.")
             keywords: "modrinth connect link friends import shared packs"
             dim: !pane.on
