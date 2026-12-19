@@ -93,13 +93,12 @@ Dialog {
                     radius: 8
                     color: Theme.sunken
 
-                    Image {
+                    // The instance's own picture, drawn the way the library draws it.
+                    InstanceArt {
                         anchors.fill: parent
-                        anchors.margins: 2
-                        source: option.modelData.icon || ""
-                        sourceSize: Qt.size(72, 72)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
+                        radius: 8
+                        instance: Library.byId(option.modelData.instanceId)
+                        decodeSize: Qt.size(72, 72)
                     }
                 }
                 Column {
