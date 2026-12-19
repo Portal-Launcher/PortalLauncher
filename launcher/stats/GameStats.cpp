@@ -6,12 +6,16 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
 
 #include <algorithm>
+#include <memory>
 
+#include "archive/ArchiveReader.h"
 #include "minecraft/World.h"
 #include "portalaccount/PlayStats.h"
 
@@ -452,6 +456,74 @@ QList<Count> distances(const QHash<QString, double>& custom)
         ways[way] += it.value();
     }
     return biggest(ways, -1);
+}
+
+Names namesFromLang(const QByteArray& json)
+{
+    Names out;
+    const QJsonObject all = QJsonDocument::fromJson(json).object();
+    static const QStringList kept{ QStringLiteral("block."), QStringLiteral("item."), QStringLiteral("entity.") };
+    for (auto it = all.constBegin(); it != all.constEnd(); ++it) {
+        const QString& key = it.key();
+        const bool title = key.startsWith(QLatin1String("advancements.")) && key.endsWith(QLatin1String(".title"));
+        // Only a thing's own name: "block.minecraft.stone", not "block.minecraft.bed.occupied".
+        const bool thing = std::any_of(kept.cbegin(), kept.cend(), [&key](const QString& p) { return key.startsWith(p); }) && key.count(QLatin1Char('.')) == 2;
+        if ((title || thing) && it.value().isString())
+            out.insert(key, it.value().toString());
+    }
+    return out;
+}
+
+std::shared_ptr<const Names> gameNames(const QString& clientJar)
+{
+    // A few versions at most: each is a few thousand short strings.
+    constexpr int kVersionsKept = 4;
+    static QMutex lock;
+    static QList<QPair<QString, std::shared_ptr<const Names>>> kept;
+
+    static const auto none = std::make_shared<const Names>();
+    const QFileInfo file(clientJar);
+    if (clientJar.isEmpty() || !file.isFile())
+        return none;
+    const QString key = file.absoluteFilePath() + QLatin1Char('\n') + QString::number(file.size()) + QLatin1Char('\n') +
+                        QString::number(file.lastModified().toMSecsSinceEpoch());
+    {
+        const QMutexLocker locked(&lock);
+        for (qsizetype i = 0; i < kept.size(); ++i) {
+            if (kept.at(i).first == key) {
+                kept.move(i, 0);
+                return kept.first().second;
+            }
+        }
+    }
+    MMCZip::ArchiveReader jar(file.absoluteFilePath());
+    const auto lang = jar.readFile(QStringLiteral("assets/minecraft/lang/en_us.json"));
+    auto names = std::make_shared<const Names>(lang ? namesFromLang(lang.value()) : Names());
+    const QMutexLocker locked(&lock);
+    kept.prepend({ key, names });
+    while (kept.size() > kVersionsKept)
+        kept.removeLast();
+    return names;
+}
+
+QString nameIn(const Names& names, const QString& id, const QString& kind)
+{
+    if (names.isEmpty())
+        return {};
+    const QString space = spaceOf(id);
+    const QString path = id.section(QLatin1Char(':'), -1);
+    if (kind == QLatin1String("advancement"))
+        return names.value(QStringLiteral("advancements.") + QString(path).replace(QLatin1Char('/'), QLatin1Char('.')) + QStringLiteral(".title"));
+    if (kind == QLatin1String("killed") || kind == QLatin1String("killed_by"))
+        return names.value(QStringLiteral("entity.") + space + QLatin1Char('.') + path);
+    const QString block = names.value(QStringLiteral("block.") + space + QLatin1Char('.') + path);
+    return block.isEmpty() ? names.value(QStringLiteral("item.") + space + QLatin1Char('.') + path) : block;
+}
+
+QString nameOf(const Names* names, const QString& id, const QString& kind)
+{
+    const QString game = names ? nameIn(*names, id, kind) : QString();
+    return game.isEmpty() ? readableName(id) : game;
 }
 
 QString spaceOf(const QString& id)

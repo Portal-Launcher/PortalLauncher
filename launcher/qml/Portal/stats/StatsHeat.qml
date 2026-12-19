@@ -3,7 +3,8 @@ import Portal
 import "StatsWords.js" as Words
 
 // When you play: a square for each hour of each day of the week, deeper where more was played.
-// The line under it says the pattern in words, or what the square under the pointer holds.
+// The line under it says the pattern in words, or what the square under the pointer holds. Its
+// rows line up with those of StatsCalendar beside it: the hours are named above, as the months are.
 FocusScope {
     id: heat
 
@@ -13,10 +14,11 @@ FocusScope {
     property int firstDay: 1
 
     readonly property real peak: hours.reduce((m, s) => Math.max(m, s), 0)
-    readonly property real labelWidth: 40
+    readonly property real labelWidth: 34
     readonly property real gap: 3
+    readonly property real headroom: 18
     readonly property real cell: Math.max(6, Math.floor((width - labelWidth - 23 * gap) / 24))
-    readonly property real cellHeight: Math.min(18, Math.max(10, cell))
+    readonly property real cellHeight: Math.min(14, Math.max(9, cell))
     property int hovered: -1
     property int picked: -1
     readonly property int shown: grid.activeFocus ? picked : hovered
@@ -38,13 +40,13 @@ FocusScope {
         return s < 60 ? qsTr("%1: nothing played").arg(when) : qsTr("%1: %2 in all").arg(when).arg(Words.span(s))
     }
 
-    implicitHeight: grid.y + grid.height + 32
+    implicitHeight: grid.y + grid.height + 30
 
     Item {
         id: grid
         objectName: "statsHeat"
         width: parent.width
-        height: 7 * heat.cellHeight + 6 * heat.gap + 22
+        height: heat.headroom + 7 * heat.cellHeight + 6 * heat.gap
         activeFocusOnTab: true
         focus: true
 
@@ -86,7 +88,7 @@ FocusScope {
 
             Label {
                 required property int index
-                y: index * (heat.cellHeight + heat.gap) + (heat.cellHeight - height) / 2
+                y: heat.headroom + index * (heat.cellHeight + heat.gap) + (heat.cellHeight - height) / 2
                 text: heat.dayName(heat.dayOfRow(index), Locale.ShortFormat)
                 role: "meta"
                 color: Theme.textDim
@@ -97,6 +99,7 @@ FocusScope {
         Canvas {
             id: squares
             x: heat.labelWidth
+            y: heat.headroom
             width: 24 * (heat.cell + heat.gap)
             height: 7 * (heat.cellHeight + heat.gap)
             renderStrategy: Canvas.Cooperative
@@ -149,7 +152,7 @@ FocusScope {
             readonly property int row: (day - (heat.firstDay - 1) + 7) % 7
             visible: heat.shown >= 0
             x: heat.labelWidth + (heat.shown % 24) * (heat.cell + heat.gap) - 1
-            y: row * (heat.cellHeight + heat.gap) - 1
+            y: heat.headroom + row * (heat.cellHeight + heat.gap) - 1
             width: heat.cell + 2
             height: heat.cellHeight + 2
             radius: 4
@@ -164,7 +167,7 @@ FocusScope {
             Label {
                 required property var modelData
                 x: heat.labelWidth + modelData * (heat.cell + heat.gap)
-                y: 7 * (heat.cellHeight + heat.gap) + 4
+                y: 0
                 text: Words.hourLabel(modelData)
                 role: "meta"
                 color: Theme.textDim
@@ -178,7 +181,7 @@ FocusScope {
     }
 
     Label {
-        y: grid.y + grid.height + 8
+        y: grid.y + grid.height + 10
         width: parent.width
         text: heat.shown >= 0 ? heat.detail(heat.shown) : (Words.rhythm(heat.hours, heat.firstDay) || qsTr("Play a little more to see a pattern"))
         role: "small"

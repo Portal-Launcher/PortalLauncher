@@ -25,6 +25,19 @@ function span(seconds) {
     return m === 0 ? qsTr("%1 h").arg(h) : qsTr("%1 h %2 min").arg(h).arg(m)
 }
 
+// A time as a lead figure shows it, the number and the rest set apart, said the same way as span():
+// ["24", "h 40 min"], ["40", "min"], ["312", "h"].
+function spanParts(seconds) {
+    const minutes = Math.round((seconds || 0) / 60)
+    if (minutes < 60)
+        return [String(minutes), qsTr("min")]
+    const h = Math.floor(minutes / 60)
+    const m = minutes % 60
+    if (h >= 100 || m === 0)
+        return [whole(h), qsTr("h")]
+    return [String(h), qsTr("h %1 min").arg(m)]
+}
+
 // The short form for an axis or a tight cell: 2 h, 40 min.
 function spanShort(seconds) {
     const minutes = Math.round((seconds || 0) / 60)
@@ -81,10 +94,15 @@ function distanceParts(cm) {
 // What a distance is like, for the line under it.
 function distanceLike(cm) {
     const km = (cm || 0) / 100000
-    if (km >= 40075)
-        return qsTr("%1 times around the Earth").arg((Math.round(km / 40075 * 10) / 10).toLocaleString(Qt.locale(), "f", 1))
-    if (km >= 3940)
-        return qsTr("More than across the United States")
+    // How many times, to one place below ten: "1.4 times", "12 times".
+    const times = n => {
+        const r = n < 10 ? Math.round(n * 10) / 10 : Math.round(n)
+        return r < 10 ? r.toLocaleString(Qt.locale(), "f", r === Math.round(r) ? 0 : 1) : whole(r)
+    }
+    if (km >= 40075 * 0.95)
+        return km < 40075 * 1.05 ? qsTr("About once around the Earth") : qsTr("About %1 times around the Earth").arg(times(km / 40075))
+    if (km >= 3940 * 0.95)
+        return km < 3940 * 1.05 ? qsTr("About once across the United States") : qsTr("About %1 times across the United States").arg(times(km / 3940))
     if (km >= 42.195)
         return qsTr("About %1 marathons").arg(whole(km / 42.195))
     if (km >= 5)
@@ -360,26 +378,38 @@ function placeIcon(place) {
     return place.kind === "realms" ? "castle" : place.kind === "server" ? "server" : "globe"
 }
 
-// The part of the day and week played most, in a few words: "Mostly weekend afternoons".
+// The part of the day and week played most, in a few words: "Mostly weekend afternoons". It only says
+// what is true of most of the play: a part of the day only when it holds half the time of the days
+// named, and weekends or weekdays only when they hold most of it.
 function rhythm(hours, firstDay) {
     let total = 0
-    for (const h of hours)
-        total += h
+    let weekend = 0
+    for (let d = 0; d < 7; d++) {
+        for (let h = 0; h < 24; h++) {
+            const s = hours[d * 24 + h] || 0
+            total += s
+            if (d >= 5)
+                weekend += s
+        }
+    }
     if (total < 3600)
         return ""
+    // Weekends are two days of seven: more than half the play on them is a lot.
+    const days = weekend / total > 0.5 ? "weekend" : weekend / total < 0.15 ? "weekday" : ""
     const parts = [
         { from: 5, to: 12, name: "mornings" },
         { from: 12, to: 17, name: "afternoons" },
         { from: 17, to: 22, name: "evenings" },
         { from: 22, to: 29, name: "nights" }
     ]
-    let weekend = 0
     const byPart = [0, 0, 0, 0]
+    let inDays = 0
     for (let d = 0; d < 7; d++) {
+        if ((days === "weekend" && d < 5) || (days === "weekday" && d >= 5))
+            continue
         for (let h = 0; h < 24; h++) {
-            const s = hours[d * 24 + h]
-            if (d >= 5)
-                weekend += s
+            const s = hours[d * 24 + h] || 0
+            inDays += s
             const hour = h < 5 ? h + 24 : h
             for (let p = 0; p < 4; p++) {
                 if (hour >= parts[p].from && hour < parts[p].to)
@@ -392,31 +422,24 @@ function rhythm(hours, firstDay) {
         if (byPart[p] > byPart[best])
             best = p
     }
-    // Weekends are two days of seven: more than half the play on them is a lot.
-    const onWeekends = weekend / total > 0.5
-    const onWeekdays = weekend / total < 0.2
-    const name = parts[best].name
-    if (onWeekends) {
-        switch (name) {
-        case "mornings": return qsTr("Mostly weekend mornings")
-        case "afternoons": return qsTr("Mostly weekend afternoons")
-        case "evenings": return qsTr("Mostly weekend evenings")
-        default: return qsTr("Mostly weekend nights")
-        }
-    }
-    if (onWeekdays) {
-        switch (name) {
-        case "mornings": return qsTr("Mostly weekday mornings")
-        case "afternoons": return qsTr("Mostly weekday afternoons")
-        case "evenings": return qsTr("Mostly weekday evenings")
-        default: return qsTr("Mostly weekday nights")
-        }
-    }
-    switch (name) {
+    const name = byPart[best] / Math.max(1, inDays) >= 0.5 ? parts[best].name : ""
+    const key = (days.length > 0 ? days + " " : "") + name
+    switch (key) {
+    case "weekend mornings": return qsTr("Mostly weekend mornings")
+    case "weekend afternoons": return qsTr("Mostly weekend afternoons")
+    case "weekend evenings": return qsTr("Mostly weekend evenings")
+    case "weekend nights": return qsTr("Mostly weekend nights")
+    case "weekday mornings": return qsTr("Mostly weekday mornings")
+    case "weekday afternoons": return qsTr("Mostly weekday afternoons")
+    case "weekday evenings": return qsTr("Mostly weekday evenings")
+    case "weekday nights": return qsTr("Mostly weekday nights")
+    case "weekend ": return qsTr("Mostly on weekends, at all hours")
+    case "weekday ": return qsTr("Mostly on weekdays, at all hours")
     case "mornings": return qsTr("Mostly in the morning")
     case "afternoons": return qsTr("Mostly in the afternoon")
     case "evenings": return qsTr("Mostly in the evening")
-    default: return qsTr("Mostly at night")
+    case "nights": return qsTr("Mostly at night")
+    default: return qsTr("All through the week, at all hours")
     }
 }
 

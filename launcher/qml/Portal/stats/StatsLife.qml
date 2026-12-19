@@ -4,8 +4,9 @@ import Portal
 import Portal.Backend
 import "StatsWords.js" as Words
 
-// The instance itself over time: how long it takes to start, how often it crashed and whether that
-// was put right, and how its mods grew. Each part only when there is something to show.
+// What changed in the instance itself: its life on one line (mods changed, crashes and whether a
+// later game fixed them), how long it takes to start, and how its mods grew. Each part only when
+// there is something to show.
 InstancePanel {
     id: life
 
@@ -18,6 +19,17 @@ InstancePanel {
     readonly property var mods: facts.mods || []
     readonly property var changes: facts.changes || []
     readonly property int noted: (play.crashes || 0) + (play.closed || 0) + (play.killed || 0)
+    readonly property var events: changes.map(c => ({ at: c.at, kind: "mods", added: c.added, updated: c.updated, removed: c.removed }))
+                                         .concat((play.crashList || []).map(c => ({ at: c.at, kind: "crash", fixed: c.fixed })))
+    // The line starts at the first game, or the first mod when that came before.
+    readonly property real since: {
+        let first = play.first || 0
+        for (const t of [mods.length > 0 ? mods[0].at : 0].concat(events.map(e => e.at))) {
+            if (t > 0 && (first === 0 || t < first))
+                first = t
+        }
+        return first
+    }
     readonly property int columns: width >= 820 ? 3 : width >= 520 ? 2 : 1
     readonly property real cellWidth: (width - pad * 2 - (columns - 1) * 28) / columns
     readonly property real launchTrend: {
@@ -47,9 +59,16 @@ InstancePanel {
 
     visible: launches.length > 0 || noted > 0 || mods.length > 1 || changes.length > 0
     objectName: "statsLife"
-    title: qsTr("The instance over time")
+    title: qsTr("What changed")
     iconName: "history"
     spacing: 20
+
+    StatsTimeline {
+        visible: life.events.length > 0 && life.since > 0
+        width: parent.width
+        events: life.events
+        from: life.since
+    }
 
     Grid {
         width: parent.width
@@ -88,9 +107,10 @@ InstancePanel {
                     Rectangle {
                         required property var modelData
                         required property int index
-                        readonly property real slot: parent.width / Math.max(10, life.launches.length)
+                        // Narrow ticks, not slabs, however wide the column is.
+                        readonly property real slot: Math.min(22, parent.width / Math.max(10, life.launches.length))
                         x: index * slot
-                        width: Math.max(3, slot - 4)
+                        width: Math.max(3, slot - 8)
                         height: Math.max(3, parent.height * modelData.seconds / Math.max(1, parent.most))
                         y: parent.height - height
                         topLeftRadius: 2
@@ -109,9 +129,9 @@ InstancePanel {
             label: qsTr("Crashes")
             value: Words.whole(life.play.crashes || 0)
             detail: (life.play.crashes || 0) === 0 ? qsTr("Every game closed cleanly")
-                  : life.play.recovered >= life.play.crashes ? qsTr("Each one fixed by the next game")
-                  : life.play.recovered > 0 ? qsTr("%1 fixed by a later game").arg(life.play.recovered)
-                  : qsTr("Not yet fixed")
+                  : life.play.recovered >= life.play.crashes ? qsTr("All fixed by a later game")
+                  : life.play.recovered > 0 ? qsTr("%1 of %2 fixed by a later game").arg(life.play.recovered).arg(life.play.crashes)
+                  : qsTr("Not fixed yet")
             detailTone: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? Theme.positive : life.play.recovered > 0 ? Theme.textDim : Theme.warning
             detailIcon: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? "circle-check" : ""
         }

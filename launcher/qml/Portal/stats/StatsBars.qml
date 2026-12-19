@@ -16,6 +16,8 @@ FocusScope {
     property string kind: "days"
     // Instance ids the parts of each bar belong to, in order; empty for one instance.
     property var leaders: []
+    // What gives each instance its color (tintOf(id)), so it has one color across a page; the series by order when not.
+    property var tinter: null
     property real barsHeight: 132
     property string emptyText: qsTr("Nothing played in this time")
 
@@ -55,7 +57,9 @@ FocusScope {
     function colorOf(part) {
         if (!stacked)
             return Theme.series[0]
-        return part < leaders.length ? Theme.series[part % Theme.series.length] : Theme.alpha(Theme.textDim, 0.55)
+        if (part >= leaders.length)
+            return Theme.alpha(Theme.textDim, 0.55)
+        return tinter ? tinter.tintOf(leaders[part], leaders) : Theme.series[part % Theme.series.length]
     }
 
     function nameOf(id) {

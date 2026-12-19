@@ -319,6 +319,8 @@ Item {
         }
         if (currentTab && currentTab.probe)
             out.tabState = currentTab.probe()
+        // For a script that waits for the open tab to have everything it reads.
+        out.tabReady = !!(out.tabState && out.tabState.ready)
         return out
     }
 

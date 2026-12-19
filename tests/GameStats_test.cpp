@@ -354,6 +354,12 @@ class GameStatsTest : public QObject {
         QCOMPARE(r.crashes, 2);
         QCOMPARE(r.recovered, 1);
         QCOMPARE(r.closed, 1);
+        // Each crash with its time, oldest first.
+        QCOMPARE(r.crashList.size(), 2);
+        QCOMPARE(r.crashList.at(0).at, at(2026, 3, 8, 20));
+        QCOMPARE(r.crashList.at(0).recovered, false);
+        QCOMPARE(r.crashList.at(1).at, at(2026, 3, 9, 20));
+        QCOMPARE(r.crashList.at(1).recovered, true);
         // The week starts on Monday the 9th.
         QCOMPARE(r.weeks.size(), 12);
         QCOMPARE(r.weeks.last().start, at(2026, 3, 9));
@@ -454,6 +460,42 @@ class GameStatsTest : public QObject {
         QVERIFY(old.load());
         QCOMPARE(old.sessions().size(), 1);
         QCOMPARE(old.sessions().first().ended, QString());
+    }
+
+    void theGamesOwnNamesWhenThereAreAny()
+    {
+        const QByteArray lang = R"({
+            "block.minecraft.deepslate_diamond_ore": "Deepslate Diamond Ore",
+            "block.minecraft.bed.occupied": "This bed is occupied",
+            "item.minecraft.torch": "Torch item",
+            "block.minecraft.torch": "Torch",
+            "item.minecraft.diamond_pickaxe": "Diamond Pickaxe",
+            "entity.minecraft.zombie": "Zombie",
+            "advancements.story.mine_stone.title": "Stone Age",
+            "advancements.story.mine_stone.description": "Mine Stone with your new Pickaxe",
+            "menu.quit": "Quit Game"
+        })";
+        const GameStats::Names names = GameStats::namesFromLang(lang);
+        QCOMPARE(names.size(), 6);
+        QVERIFY(!names.contains("menu.quit"));
+        QVERIFY(!names.contains("block.minecraft.bed.occupied"));
+        QVERIFY(!names.contains("advancements.story.mine_stone.description"));
+
+        QCOMPARE(GameStats::nameIn(names, "minecraft:deepslate_diamond_ore", "mined"), QStringLiteral("Deepslate Diamond Ore"));
+        // A block's name before its item's.
+        QCOMPARE(GameStats::nameIn(names, "minecraft:torch", "used"), QStringLiteral("Torch"));
+        QCOMPARE(GameStats::nameIn(names, "minecraft:diamond_pickaxe", "crafted"), QStringLiteral("Diamond Pickaxe"));
+        QCOMPARE(GameStats::nameIn(names, "minecraft:zombie", "killed"), QStringLiteral("Zombie"));
+        QCOMPARE(GameStats::nameIn(names, "minecraft:story/mine_stone", "advancement"), QStringLiteral("Stone Age"));
+        // A mod's own things, or anything the file does not name, fall back to the id read out.
+        QCOMPARE(GameStats::nameOf(&names, "create:mechanical_press", "placed"), QStringLiteral("Mechanical press"));
+        QCOMPARE(GameStats::nameOf(nullptr, "minecraft:story/mine_stone", "advancement"), GameStats::readableName("minecraft:story/mine_stone"));
+
+        // No jar, or a jar that is not there, is no names and no error.
+        QVERIFY(GameStats::gameNames(QString())->isEmpty());
+        QTemporaryDir root;
+        QVERIFY(GameStats::gameNames(QDir(root.path()).filePath("nowhere/minecraft-1.21.4-client.jar"))->isEmpty());
+        QVERIFY(GameStats::namesFromLang("not json").isEmpty());
     }
 };
 

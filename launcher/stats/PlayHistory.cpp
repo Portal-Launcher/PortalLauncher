@@ -158,12 +158,18 @@ Report report(const QList<Home::Session>& sessions, qint64 nowMs, const QTimeZon
         bool cleanLater = false;
         for (qsizetype i = list.size() - 1; i >= 0; --i) {
             const QString& ended = list.at(i)->ended;
-            if (ended == QLatin1String("crashed") && cleanLater)
-                r.recovered++;
+            if (ended == QLatin1String("crashed")) {
+                if (cleanLater)
+                    r.recovered++;
+                r.crashList.append({ list.at(i)->start, cleanLater });
+            }
             if (ended == QLatin1String("closed"))
                 cleanLater = true;
         }
     }
+    std::sort(r.crashList.begin(), r.crashList.end(), [](const Report::Crash& a, const Report::Crash& b) { return a.at < b.at; });
+    if (r.crashList.size() > kCrashesListed)
+        r.crashList = r.crashList.mid(r.crashList.size() - kCrashesListed);
 
     const QDate today = QDateTime::fromMSecsSinceEpoch(nowMs, zone).date();
 

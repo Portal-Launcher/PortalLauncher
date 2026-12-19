@@ -12,9 +12,22 @@ Column {
     // The whole library: bars split by the instances played most, with their names under the chart.
     property bool stacked: false
     property real gap: 16
+    // What gives each instance its color (tintOf(id)), the same as elsewhere on the page; the series by order when not given.
+    property var tinter: null
 
     // Kept between visits, the same for every view.
-    property string range: String(Library.pref("statsRange", "days"))
+    property string chosen: String(Library.pref("statsRange", "days"))
+    // What is drawn: the span chosen, or the next longer one that has play in it when the chosen one has
+    // none (an instance last played months ago opens on its months, not on thirty empty days).
+    readonly property string range: {
+        const order = ["days", "weeks", "months"]
+        const played = r => (play[r] || []).some(b => b.seconds >= 60)
+        for (let i = Math.max(0, order.indexOf(chosen)); i < order.length; i++) {
+            if (played(order[i]))
+                return order[i]
+        }
+        return chosen
+    }
     readonly property var buckets: play[range] || []
     readonly property var leaders: stacked && play.leaders ? (play.leaders[range] || []) : []
     readonly property real inRange: buckets.reduce((s, b) => s + b.seconds, 0)
@@ -41,7 +54,7 @@ Column {
                 { value: "months", label: qsTr("12 months") }
             ]
             onPicked: value => {
-                section.range = value
+                section.chosen = value
                 Library.setPref("statsRange", value)
             }
             Accessible.name: qsTr("Time span")
@@ -53,7 +66,7 @@ Column {
 
             Label {
                 text: section.inRange >= 60 ? Words.span(section.inRange) : qsTr("Nothing played")
-                role: "heading"
+                role: "display"
                 tabular: true
 
             }
@@ -96,6 +109,7 @@ Column {
             buckets: section.buckets
             kind: section.range
             leaders: section.leaders
+            tinter: section.tinter
             emptyText: section.range === "days" ? qsTr("Nothing played in the last 30 days")
                      : section.range === "weeks" ? qsTr("Nothing played in the last 12 weeks") : qsTr("Nothing played in the last 12 months")
         }
@@ -121,7 +135,8 @@ Column {
                         height: 8
                         radius: 2
                         anchors.verticalCenter: parent.verticalCenter
-                        color: index < section.leaders.length ? Theme.series[index % Theme.series.length] : Theme.alpha(Theme.textDim, 0.55)
+                        color: index >= section.leaders.length ? Theme.alpha(Theme.textDim, 0.55)
+                             : section.tinter ? section.tinter.tintOf(section.leaders[index], section.leaders) : Theme.series[index % Theme.series.length]
                     }
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
@@ -155,6 +170,7 @@ Column {
                 start: section.play.calendarStart || 0
                 days: section.play.calendar || []
                 firstDay: section.play.firstDay || 1
+                since: section.play.first || 0
             }
         }
 

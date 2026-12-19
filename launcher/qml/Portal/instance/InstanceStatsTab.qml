@@ -54,7 +54,7 @@ Item {
 
     function probe() {
         return { instanceId: instanceId, sessions: play.sessions, total: play.total, state: game.state, places: (game.places || []).length,
-                 counted: game.counted, unreadable: game.unreadable, openMs: readyAt > 0 ? readyAt - madeAt : -1, fresh: fresh }
+                 counted: game.counted, unreadable: game.unreadable, openMs: readyAt > 0 ? readyAt - madeAt : -1, fresh: fresh, ready: readyAt > 0 || fresh }
     }
 
     // For scripted runs: { what: "scroll", to: 0..1 } of the way down, or "list" to open the whole list of a kind.
@@ -208,16 +208,16 @@ Item {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("Played")
-                        value: Words.hoursOf(tab.play.total)
-                        unit: Math.round((tab.play.total || 0) / 3600) === 1 ? qsTr("hour") : qsTr("hours")
+                        value: Words.spanParts(tab.play.total)[0]
+                        unit: Words.spanParts(tab.play.total)[1]
                         detail: (tab.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(tab.play.sessions)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("This week")
-                        value: tab.thisWeek && tab.thisWeek.seconds >= 60 ? Words.spanShort(tab.thisWeek.seconds).split(" ")[0] : "0"
-                        unit: tab.thisWeek && tab.thisWeek.seconds >= 3600 ? qsTr("h") : qsTr("min")
+                        value: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[0]
+                        unit: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
                         readonly property real change: (tab.thisWeek ? tab.thisWeek.seconds : 0) - tab.weekAverage
                         detail: tab.weekAverage < 60 ? "" : Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? qsTr("About a usual week")
                               : change > 0 ? qsTr("%1 over a usual week").arg(Words.span(change)) : qsTr("%1 under a usual week").arg(Words.span(-change))
@@ -242,10 +242,8 @@ Item {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("Longest session")
-                        // Hours big and minutes beside them, the way it is said: 7 h 40 min.
-                        readonly property int minutes: Math.round((tab.play.longest || 0) / 60)
-                        value: String(minutes >= 60 ? Math.floor(minutes / 60) : minutes)
-                        unit: minutes < 60 ? qsTr("min") : minutes % 60 === 0 ? qsTr("h") : qsTr("h %1 min").arg(minutes % 60)
+                        value: Words.spanParts(tab.play.longest)[0]
+                        unit: Words.spanParts(tab.play.longest)[1]
                         detail: (tab.play.longestAt || 0) > 0 ? Words.date(tab.play.longestAt) : ""
                     }
                 }

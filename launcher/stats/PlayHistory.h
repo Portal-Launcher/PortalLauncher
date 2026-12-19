@@ -56,6 +56,12 @@ struct Report {
     int recovered = 0;
     int closed = 0;
     int killed = 0;
+    // When each crash was, oldest first (the last kCrashesListed), and whether a later clean game followed it.
+    struct Crash {
+        qint64 at = 0;
+        bool recovered = false;
+    };
+    QList<Crash> crashList;
 
     QHash<QString, qint64> byInstance;
     QHash<QString, int> sessionsBy;
@@ -64,6 +70,8 @@ struct Report {
     QHash<QString, qint64> byVersion;
     QHash<QString, qint64> byLoader;
 };
+
+constexpr int kCrashesListed = 200;
 
 // The version and loader of an instance now, for sessions written down before Portal noted them per session.
 using VersionOf = std::function<QPair<QString, QString>(const QString& instanceId)>;

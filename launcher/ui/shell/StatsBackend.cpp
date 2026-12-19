@@ -22,7 +22,10 @@
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "home/HomeRecorder.h"
+#include "minecraft/Library.h"
+#include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -97,12 +100,12 @@ QVariantList bucketsOf(const QList<PlayHistory::Bucket>& buckets, const QStringL
     return out;
 }
 
-QVariantList countsOf(const QList<GameStats::Count>& counts, int atMost)
+QVariantList countsOf(const QList<GameStats::Count>& counts, int atMost, const GameStats::Names* names, const QString& kind)
 {
     QVariantList out;
     for (qsizetype i = 0; i < counts.size() && i < atMost; ++i) {
         const GameStats::Count& count = counts.at(i);
-        out.append(QVariantMap{ { "id", count.id }, { "name", GameStats::readableName(count.id) }, { "space", GameStats::spaceOf(count.id) }, { "n", count.n } });
+        out.append(QVariantMap{ { "id", count.id }, { "name", GameStats::nameOf(names, count.id, kind) }, { "space", GameStats::spaceOf(count.id) }, { "n", count.n } });
     }
     return out;
 }
@@ -270,6 +273,10 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
     for (qint64 seconds : r.hours)
         hours.append(num(seconds));
 
+    QVariantList crashList;
+    for (const PlayHistory::Report::Crash& crash : r.crashList)
+        crashList.append(QVariantMap{ { "at", num(crash.at) }, { "fixed", crash.recovered } });
+
     QVariantList instances;
     for (const QVariant& value : ranked(r.byInstance)) {
         QVariantMap one = value.toMap();
@@ -308,6 +315,7 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
         { "bestStreakEnd", num(r.bestStreakEnd) },
         { "crashes", r.crashes },
         { "recovered", r.recovered },
+        { "crashList", crashList },
         { "closed", r.closed },
         { "killed", r.killed },
         { "instances", instances },
@@ -398,9 +406,20 @@ void StatsBackend::pump()
         const QString modsDir = instance->modsRoot();
         const QStringList players = ownPlayers();
         const QString launchDir = RuntimeLaunch::dataDir(QStringLiteral("launches"));
+        // The Minecraft jar the instance plays, for the game's own names; found here, read on the worker.
+        QString clientJar;
+        if (const auto profile = instance->getPackProfile()->getProfile()) {
+            if (const LibraryPtr main = profile->getMainJar()) {
+                QStringList jars, native, native32, native64;
+                main->getApplicableFiles(instance->runtimeContext(), jars, native, native32, native64, instance->getLocalLibraryPath());
+                if (!jars.isEmpty())
+                    clientJar = QFileInfo(jars.first()).absoluteFilePath();
+            }
+        }
         QPointer<StatsBackend> self(this);
-        (void)QtConcurrent::run(&m_pool, [self, id, gameRoot, instanceRoot, modsDir, players, cached, launchDir] {
-            const Read read = readNow(id, gameRoot, instanceRoot, modsDir, players, cached, launchDir);
+        (void)QtConcurrent::run(&m_pool, [self, id, gameRoot, instanceRoot, modsDir, players, cached, launchDir, clientJar] {
+            Read read = readNow(id, gameRoot, instanceRoot, modsDir, players, cached, launchDir);
+            read.names = GameStats::gameNames(clientJar);
             QMetaObject::invokeMethod(
                 qApp,
                 [self, read] {
@@ -438,7 +457,10 @@ StatsBackend::Read StatsBackend::readNow(const QString& instanceId, const QStrin
 
     // How many mods there were over time: when each file came into the folder, one point a day.
     QList<qint64> came;
-    for (const QFileInfo& file : QDir(modsDir).entryInfoList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled") }, QDir::Files)) {
+    // The same files the library counts, so the line ends where the instance's count is.
+    for (const QFileInfo& file : QDir(modsDir).entryInfoList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled"), QStringLiteral("*.zip"), QStringLiteral("*.zip.disabled"),
+                                                                QStringLiteral("*.litemod"), QStringLiteral("*.litemod.disabled") },
+                                                              QDir::Files)) {
         const QDateTime born = file.birthTime();
         came.append((born.isValid() ? born : file.lastModified()).toMSecsSinceEpoch());
     }
@@ -631,8 +653,9 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
     const GameStats::Place all = GameStats::sum(places, kListed);
 
     QVariantMap top;
+    const std::shared_ptr<const GameStats::Names> names = namesFor(instanceId);
     for (const QString& kind : GameStats::kinds())
-        top.insert(kind, countsOf(all.top.value(kind), kListed));
+        top.insert(kind, countsOf(all.top.value(kind), kListed, names.get(), kind));
 
     QVariantList ways;
     double distance = 0;
@@ -654,7 +677,7 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
         if (firstAt == 0 || one.at < firstAt)
             firstAt = one.at;
         if (advancements.size() < kAdvancementsListed)
-            advancements.append(QVariantMap{ { "id", one.id }, { "name", GameStats::readableName(one.id) }, { "group", group }, { "at", num(one.at) } });
+            advancements.append(QVariantMap{ { "id", one.id }, { "name", GameStats::nameOf(names.get(), one.id, QStringLiteral("advancement")) }, { "group", group }, { "at", num(one.at) } });
     }
 
     int worlds = 0;
@@ -729,8 +752,9 @@ void StatsBackend::wantList(const QString& instanceId, const QString& placeKey, 
         sources.append({ item->instance()->gameRoot(), place->key, place->folder, place->kind == QLatin1String("world") });
     }
     const QStringList players = ownPlayers();
+    const std::shared_ptr<const GameStats::Names> names = namesFor(instanceId);
     QPointer<StatsBackend> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, serial, sources, players, kind, instanceId, placeKey] {
+    (void)QtConcurrent::run(&m_pool, [self, serial, sources, players, kind, instanceId, placeKey, names] {
         QHash<QString, double> counts;
         QHash<QString, QList<GameStats::Place>> servers;
         for (const Source& source : sources) {
@@ -753,7 +777,7 @@ void StatsBackend::wantList(const QString& instanceId, const QString& placeKey, 
         for (auto it = counts.constBegin(); it != counts.constEnd(); ++it)
             order.append({ it.key(), it.value() });
         std::sort(order.begin(), order.end(), [](const GameStats::Count& a, const GameStats::Count& b) { return a.n != b.n ? a.n > b.n : a.id < b.id; });
-        const QVariantList items = countsOf(order, kWholeList);
+        const QVariantList items = countsOf(order, kWholeList, names.get(), kind);
         const int total = static_cast<int>(order.size());
         QMetaObject::invokeMethod(
             qApp,
@@ -779,7 +803,20 @@ QVariantMap StatsBackend::life(const QString& instanceId) const
 
 QString StatsBackend::nameOf(const QString& id) const
 {
-    return GameStats::readableName(id);
+    return GameStats::nameOf(namesFor(QString()).get(), id, QString());
+}
+
+std::shared_ptr<const GameStats::Names> StatsBackend::namesFor(const QString& instanceId) const
+{
+    // One instance's own jar; for all of them, the first read that found any (the names change little between versions).
+    const auto there = m_read.constFind(instanceId);
+    if (there != m_read.constEnd() && there->names && !there->names->isEmpty())
+        return there->names;
+    for (auto it = m_read.cbegin(); it != m_read.cend(); ++it) {
+        if (it->names && !it->names->isEmpty())
+            return it->names;
+    }
+    return {};
 }
 
 QVariantMap StatsBackend::probe() const

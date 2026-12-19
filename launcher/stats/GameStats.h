@@ -8,6 +8,7 @@
 #include <QStringList>
 
 #include <climits>
+#include <memory>
 #include <optional>
 
 // What Minecraft counted in a world or on a server, read from the game's own files on this PC: the player's
@@ -130,6 +131,19 @@ QList<Count> distances(const QHash<QString, double>& custom);
 // "create:mechanical_press" is "Mechanical press". Advancements lose their tab: "minecraft:story/mine_diamond" is
 // "Mine diamond".
 QString readableName(const QString& id);
+// The game's own English names, read from the Minecraft jar on this PC (assets/minecraft/lang/en_us.json, 1.13 on):
+// blocks, items, mobs and advancement titles, by their lang keys. Nothing of the game is shipped with Portal.
+using Names = QHash<QString, QString>;
+// The names in a client jar, read once per jar (by path, size and time) and kept for a few versions; empty when the
+// jar is missing or has no such file. Safe from any thread; reads the disk the first time.
+std::shared_ptr<const Names> gameNames(const QString& clientJar);
+// The names from an en_us.json document, only the keys used here.
+Names namesFromLang(const QByteArray& json);
+// The game's name for an id of a kind ("mined", "killed", ..., or "advancement"), or empty when it has none.
+QString nameIn(const Names& names, const QString& id, const QString& kind);
+// The game's name when it has one, readableName() when not.
+QString nameOf(const Names* names, const QString& id, const QString& kind);
+
 // The namespace of an id, "minecraft" when it has none.
 QString spaceOf(const QString& id);
 // The tab of an advancement ("story", "nether", "end", "adventure", "husbandry"), or its mod's namespace.

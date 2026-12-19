@@ -106,11 +106,12 @@ Column {
             rowSpacing: 20
 
             Repeater {
-                model: 8
+                model: 4
 
                 StatsTile {
                     width: (head.width - head.pad * 2 - (game.columns - 1) * 24) / game.columns
                     label: " "
+                    big: true
                     waiting: true
                 }
             }
@@ -134,33 +135,19 @@ Column {
 
             readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
 
+            // The time by the game's own clock, which counts from the day the world was made, so before
+            // Portal kept play time too.
             StatsTile {
                 width: parent.cellWidth
-                iconName: "clock"
-                label: qsTr("In the game")
-                value: Words.hoursOf(game.all.seconds)
-                unit: Math.round(game.all.seconds / 3600) === 1 ? qsTr("hour") : qsTr("hours")
+                big: true
+                label: qsTr("Time in worlds")
+                value: Words.spanParts(game.all.seconds)[0]
+                unit: Words.spanParts(game.all.seconds)[1]
                 detail: Words.minecraftDays(game.all.seconds)
             }
             StatsTile {
                 width: parent.cellWidth
-                iconName: "pickaxe"
-                label: qsTr("Blocks mined")
-                value: Words.countParts(game.totals.mined)[0]
-                unit: Words.countParts(game.totals.mined)[1]
-                detail: (game.tops.mined || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.mined[0].name.toLowerCase()) : ""
-            }
-            StatsTile {
-                width: parent.cellWidth
-                iconName: "boxes"
-                label: qsTr("Blocks placed")
-                value: Words.countParts(game.totals.placed)[0]
-                unit: Words.countParts(game.totals.placed)[1]
-                detail: (game.tops.placed || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.placed[0].name.toLowerCase()) : ""
-            }
-            StatsTile {
-                width: parent.cellWidth
-                iconName: "route"
+                big: true
                 label: qsTr("Distance")
                 value: Words.distanceParts(game.all.distance)[0]
                 unit: Words.distanceParts(game.all.distance)[1]
@@ -168,37 +155,25 @@ Column {
             }
             StatsTile {
                 width: parent.cellWidth
-                iconName: "sword"
-                label: qsTr("Mobs killed")
-                value: Words.countParts(game.custom["minecraft:mob_kills"] || game.totals.killed)[0]
-                unit: Words.countParts(game.custom["minecraft:mob_kills"] || game.totals.killed)[1]
-                detail: (game.tops.killed || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.killed[0].name.toLowerCase()) : ""
-            }
-            StatsTile {
-                width: parent.cellWidth
-                iconName: "skull"
+                big: true
                 label: qsTr("Deaths")
                 value: Words.count(game.custom["minecraft:deaths"] || 0)
                 detail: (game.tops.killed_by || []).length > 0 ? qsTr("Mostly by %1").arg(game.tops.killed_by[0].name.toLowerCase())
                       : (game.custom["minecraft:deaths"] || 0) === 0 ? qsTr("Not once") : ""
             }
+            // Before 1.12 the game has no advancements: what was fought instead.
             StatsTile {
                 width: parent.cellWidth
-                iconName: "trophy"
-                label: qsTr("Advancements")
-                value: Words.count(game.all.advancementCount || 0)
-                detail: game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 new this week") : qsTr("%1 new this week").arg(game.recentAdvancements))
+                big: true
+                readonly property bool advancements: (game.all.advancementCount || 0) > 0
+                readonly property real kills: game.custom["minecraft:mob_kills"] || game.totals.killed || 0
+                label: advancements ? qsTr("Advancements") : qsTr("Mobs killed")
+                value: advancements ? Words.whole(game.all.advancementCount) : Words.countParts(kills)[0]
+                unit: advancements ? "" : Words.countParts(kills)[1]
+                detail: !advancements ? ((game.tops.killed || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.killed[0].name.toLowerCase()) : "")
+                      : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 new this week") : qsTr("%1 new this week").arg(game.recentAdvancements))
                       : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
-                detailTone: game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
-                detailIcon: game.recentAdvancements > 0 ? "sparkles" : ""
-            }
-            StatsTile {
-                width: parent.cellWidth
-                iconName: "hammer"
-                label: qsTr("Items crafted")
-                value: Words.countParts(game.totals.crafted)[0]
-                unit: Words.countParts(game.totals.crafted)[1]
-                detail: (game.tops.crafted || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.crafted[0].name.toLowerCase()) : ""
+                detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
             }
         }
 
@@ -220,7 +195,6 @@ Column {
         width: parent.width
         title: qsTr("Getting around")
         iconName: "footprints"
-        note: Words.distance(game.all.distance)
         spacing: 12
 
         StatsMoves {
@@ -240,7 +214,7 @@ Column {
         spacing: 0
 
         readonly property int lists: game.width >= 900 ? 3 : game.width >= 560 ? 2 : 1
-        readonly property var kinds: ["mined", "placed", "crafted", "killed", "killed_by", "used"].filter(k => (game.tops[k] || []).length > 0)
+        readonly property var kinds: ["mined", "placed", "crafted", "killed", "killed_by"].filter(k => (game.tops[k] || []).length > 0)
 
         Grid {
             width: parent.width
@@ -258,7 +232,8 @@ Column {
                     iconName: Words.kindIcon(modelData)
                     items: game.tops[modelData] || []
                     modNames: game.modNames
-                    tone: modelData === "killed_by" ? Theme.series[1] : modelData === "killed" ? Theme.series[2] : Theme.series[0]
+                    rows: mostPanel.lists === 1 ? 5 : 4
+                    total: modelData === "killed" ? (game.custom["minecraft:mob_kills"] || game.totals.killed || 0) : (game.totals[modelData] || 0)
                     onShowAll: {
                         if (game.listDialog)
                             game.listDialog.openFor(game.instanceId, game.instanceId.length > 0 ? game.scope : "", modelData, game.modNames)

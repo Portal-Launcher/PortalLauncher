@@ -28,6 +28,26 @@ Item {
     }
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
+    // One color for each of the five instances played most of all time, the same in every chart and list of the page.
+    // An instance outside them that leads a chart takes a color none of that chart's others use; elsewhere the rest
+    // share a quiet one.
+    function tintOf(instanceId, others) {
+        const n = Theme.series.length
+        const top = ranked.slice(0, n).map(r => r.instance.instanceId)
+        const at = top.indexOf(instanceId)
+        if (at >= 0)
+            return Theme.series[at]
+        if (others) {
+            const taken = others.map(id => top.indexOf(id)).filter(i => i >= 0)
+            const outside = others.filter(id => top.indexOf(id) < 0)
+            const free = [...Array(n).keys()].filter(i => taken.indexOf(i) < 0)
+            const mine = outside.indexOf(instanceId)
+            if (mine >= 0 && mine < free.length)
+                return Theme.series[free[mine]]
+        }
+        return Theme.alpha(Theme.textDim, 0.55)
+    }
+
     readonly property var ranked: {
         // The instances that are still in the library, by the time the history has of them, else their own counter.
         Library.revision
@@ -62,10 +82,10 @@ Item {
     }
     // For scripted runs: how far down to be, 0..1.
     function labScroll(to) {
-        flick.contentY = flick.originY + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height) * to
+        flick.contentY = flick.originY - flick.topMargin + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height) * to
     }
     function showTop() {
-        flick.contentY = flick.originY
+        flick.contentY = flick.originY - flick.topMargin
     }
 
     property bool built: false
@@ -174,16 +194,16 @@ Item {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("Played")
-                        value: Words.hoursOf(page.play.total)
-                        unit: Math.round((page.play.total || 0) / 3600) === 1 ? qsTr("hour") : qsTr("hours")
+                        value: Words.spanParts(page.play.total)[0]
+                        unit: Words.spanParts(page.play.total)[1]
                         detail: page.ranked.length > 0 ? Format.count(page.ranked.length, qsTr("In 1 instance"), qsTr("In %1 instances")) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("This week")
-                        value: page.thisWeek && page.thisWeek.seconds >= 60 ? Words.spanShort(page.thisWeek.seconds).split(" ")[0] : "0"
-                        unit: page.thisWeek && page.thisWeek.seconds >= 3600 ? qsTr("h") : qsTr("min")
+                        value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
+                        unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
                         detail: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 && Library.byId(page.thisWeek.played[0].instanceId)
                                 ? qsTr("Most in %1").arg(Library.byId(page.thisWeek.played[0].instanceId).name) : ""
                     }
@@ -223,6 +243,7 @@ Item {
                     gap: page.gap
                     play: page.play
                     stacked: true
+                    tinter: page
                 }
             }
 
@@ -307,8 +328,7 @@ Item {
                                     width: mostPlayed.most > 0 ? Math.max(4, parent.width * rankRow.modelData.seconds / mostPlayed.most) : 0
                                     height: parent.height
                                     radius: 2
-                                    color: rankRow.index < Theme.series.length && (page.play.leaders && page.play.leaders.months || []).indexOf(rankRow.modelData.instance.instanceId) >= 0
-                                           ? Theme.series[(page.play.leaders.months || []).indexOf(rankRow.modelData.instance.instanceId)] : Theme.alpha(Qt.color(Theme.series[0]), 0.55)
+                                    color: page.tintOf(rankRow.modelData.instance.instanceId)
                                 }
                             }
                             Column {
@@ -398,7 +418,7 @@ Item {
                                     width: Math.max(4, parent.width * modelData.seconds / Math.max(1, versions.byVersion[0].seconds))
                                     height: parent.height
                                     radius: 3
-                                    color: index === 0 ? Theme.series[2] : Theme.alpha(Qt.color(Theme.series[2]), 0.55)
+                                    color: index === 0 ? Theme.accent : Theme.alpha(Theme.accent, 0.5)
                                 }
                             }
                         }

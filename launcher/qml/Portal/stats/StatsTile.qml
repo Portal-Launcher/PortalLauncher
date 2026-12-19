@@ -64,7 +64,7 @@ Item {
                 visible: !tile.waiting
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: tile.big ? 2 : 3
-                spacing: tile.big ? 6 : 4
+                spacing: tile.big ? 8 : 4
 
                 Label {
                     id: figure
@@ -76,8 +76,9 @@ Item {
                     visible: tile.unit.length > 0
                     anchors.baseline: figure.baseline
                     text: tile.unit
-                    role: tile.big ? "title" : "small"
-                    color: Theme.textMuted
+                    // The lead figures say the whole of it in the display face, as Home does: 24 H 40 MIN.
+                    role: tile.big ? "display" : "small"
+                    color: tile.big ? Theme.text : Theme.textMuted
                 }
             }
         }

@@ -107,6 +107,8 @@ class StatsBackend : public QObject {
         QVariantMap modNames;
         qint64 readAt = 0;
         qint64 usedAt = 0;
+        // The game's own names, from the jar this instance plays.
+        std::shared_ptr<const GameStats::Names> names;
     };
 
     // Reads one instance: on the worker.
@@ -122,6 +124,7 @@ class StatsBackend : public QObject {
     void trim();
     QStringList ownPlayers() const;
     QList<const GameStats::Place*> scope(const QString& instanceId, const QString& placeKey) const;
+    std::shared_ptr<const GameStats::Names> namesFor(const QString& instanceId) const;
     Home::SessionRecorder* recorder() const;
 
     QPointer<Library> m_library;

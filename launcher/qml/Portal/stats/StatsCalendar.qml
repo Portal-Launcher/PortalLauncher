@@ -3,7 +3,9 @@ import Portal
 import "StatsWords.js" as Words
 
 // The days played over the last year, a column for each week: deeper on days with more play,
-// today ringed. As many weeks as the width holds, the newest on the right.
+// today ringed. It starts at the week of the first game (with a few weeks before it, drawn fainter,
+// for a new instance), and as many weeks as the width holds, the newest on the right; with fewer
+// weeks the squares widen to fill the card. Its rows are as tall as those of StatsHeat beside it.
 FocusScope {
     id: calendar
 
@@ -11,14 +13,22 @@ FocusScope {
     property real start: 0
     property var days: []
     property int firstDay: 1
+    // When the first game was, ms; 0 when not known.
+    property real since: 0
 
     readonly property real gap: 3
-    readonly property real labelWidth: 30
+    readonly property real labelWidth: 34
     readonly property int allWeeks: Math.ceil(days.length / 7)
-    readonly property int weeks: Math.max(1, Math.min(allWeeks, Math.floor((width - labelWidth + gap) / (9 + gap))))
-    readonly property real cell: Math.max(9, Math.min(14, Math.floor((width - labelWidth - (weeks - 1) * gap) / Math.max(1, weeks))))
+    // The week of the first game, counted from the first day.
+    readonly property int sinceWeek: since > start ? Math.min(allWeeks - 1, Math.floor((since - start) / (7 * 86400000))) : 0
+    readonly property int fits: Math.max(1, Math.floor((width - labelWidth + gap) / (9 + gap)))
+    readonly property int weeks: Math.max(1, Math.min(allWeeks, fits, Math.max(16, allWeeks - sinceWeek)))
+    readonly property real cellWidth: Math.max(9, Math.min(28, Math.floor((width - labelWidth - (weeks - 1) * gap) / weeks)))
+    readonly property real cell: Math.min(14, cellWidth)
     // The first day drawn: whole weeks, the last of them this one.
     readonly property int offset: Math.max(0, (allWeeks - weeks) * 7)
+    // The first day that counts: days before the first game are drawn fainter.
+    readonly property int counted: Math.max(offset, sinceWeek * 7)
     readonly property real headroom: 18
 
     property int hovered: -1
@@ -100,7 +110,7 @@ FocusScope {
                 for (let w = 0; w < calendar.weeks; w++) {
                     const end = new Date(calendar.dayAt(calendar.offset + w * 7 + 6))
                     if (end.getMonth() !== last && (w > 0 || end.getDate() <= 7))
-                        out.push({ x: calendar.labelWidth + w * (calendar.cell + calendar.gap), text: Words.shortMonth(end.getTime()) })
+                        out.push({ x: calendar.labelWidth + w * (calendar.cellWidth + calendar.gap), text: Words.shortMonth(end.getTime()) })
                     last = end.getMonth()
                 }
                 return out
@@ -121,13 +131,14 @@ FocusScope {
             id: squares
             x: calendar.labelWidth
             y: calendar.headroom
-            width: calendar.weeks * (calendar.cell + calendar.gap)
+            width: calendar.weeks * (calendar.cellWidth + calendar.gap)
             height: 7 * (calendar.cell + calendar.gap)
             renderStrategy: Canvas.Cooperative
 
             readonly property color ink: Theme.series[0]
             readonly property color empty: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
             readonly property color ring: Theme.textMuted
+            readonly property color before: Theme.alpha(Theme.text, Theme.dark ? 0.02 : 0.025)
             onInkChanged: requestPaint()
             onEmptyChanged: requestPaint()
             onWidthChanged: requestPaint()
@@ -137,6 +148,8 @@ FocusScope {
                 function onDaysChanged() { squares.requestPaint() }
                 function onOffsetChanged() { squares.requestPaint() }
                 function onCellChanged() { squares.requestPaint() }
+                function onCellWidthChanged() { squares.requestPaint() }
+                function onCountedChanged() { squares.requestPaint() }
             }
 
             onPaint: {
@@ -146,18 +159,18 @@ FocusScope {
                 const n = calendar.days.length
                 for (let at = calendar.offset; at < n; at++) {
                     const i = at - calendar.offset
-                    const x = Math.floor(i / 7) * (calendar.cell + calendar.gap)
+                    const x = Math.floor(i / 7) * (calendar.cellWidth + calendar.gap)
                     const y = (i % 7) * (calendar.cell + calendar.gap)
                     const step = calendar.level(calendar.days[at] || 0)
-                    ctx.fillStyle = step === 0 ? empty : Theme.alpha(ink, steps[step])
+                    ctx.fillStyle = step > 0 ? Theme.alpha(ink, steps[step]) : at < calendar.counted ? before : empty
                     ctx.beginPath()
-                    ctx.roundedRect(x, y, calendar.cell, calendar.cell, 3, 3)
+                    ctx.roundedRect(x, y, calendar.cellWidth, calendar.cell, 3, 3)
                     ctx.fill()
                     if (at === n - 1) {
                         ctx.strokeStyle = ring
                         ctx.lineWidth = 1
                         ctx.beginPath()
-                        ctx.roundedRect(x + 0.5, y + 0.5, calendar.cell - 1, calendar.cell - 1, 3, 3)
+                        ctx.roundedRect(x + 0.5, y + 0.5, calendar.cellWidth - 1, calendar.cell - 1, 3, 3)
                         ctx.stroke()
                     }
                 }
@@ -167,7 +180,7 @@ FocusScope {
                 onPointChanged: {
                     if (!hovered)
                         return
-                    const w = Math.floor(point.position.x / (calendar.cell + calendar.gap))
+                    const w = Math.floor(point.position.x / (calendar.cellWidth + calendar.gap))
                     const d = Math.floor(point.position.y / (calendar.cell + calendar.gap))
                     const at = calendar.offset + w * 7 + d
                     calendar.hovered = w >= 0 && w < calendar.weeks && d >= 0 && d < 7 && at < calendar.days.length ? at : -1
@@ -180,9 +193,9 @@ FocusScope {
         Rectangle {
             readonly property int i: calendar.shown - calendar.offset
             visible: calendar.shown >= 0 && i >= 0
-            x: calendar.labelWidth + Math.floor(i / 7) * (calendar.cell + calendar.gap) - 1
+            x: calendar.labelWidth + Math.floor(i / 7) * (calendar.cellWidth + calendar.gap) - 1
             y: calendar.headroom + (i % 7) * (calendar.cell + calendar.gap) - 1
-            width: calendar.cell + 2
+            width: calendar.cellWidth + 2
             height: calendar.cell + 2
             radius: 4
             color: "transparent"

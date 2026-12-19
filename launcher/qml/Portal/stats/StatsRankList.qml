@@ -2,8 +2,9 @@ import QtQuick
 import Portal
 import "StatsWords.js" as Words
 
-// The things counted most of one kind, biggest first: the name, a bar for its share of the
-// first, and the count. A mod's own things say which mod. "Show all" opens the whole list.
+// The things counted most of one kind, biggest first: what it counts and how many in all, then the
+// name, a bar for its share of the first, and the count, the first set larger. A mod's own things
+// say which mod. "Show all" opens the whole list.
 Item {
     id: list
 
@@ -16,24 +17,28 @@ Item {
     property color tone: Theme.series[0]
     property bool canShowAll: items.length > 0
     property string emptyText: qsTr("Nothing yet")
+    // How many in all, set under the title; left out when below zero.
+    property real total: -1
     signal showAll()
 
     readonly property real most: items.length > 0 ? items[0].n : 0
     readonly property var shownItems: items.slice(0, rows)
 
-    implicitHeight: 28 + Math.max(1, shownItems.length) * 34
+    readonly property real headHeight: total >= 0 ? 58 : 28
+    implicitHeight: headHeight + (shownItems.length > 0 ? 40 + (shownItems.length - 1) * 32 : 30)
 
     Accessible.role: Accessible.List
-    Accessible.name: title
+    Accessible.name: total >= 0 ? qsTr("%1, %2 in all").arg(title).arg(Words.count(total)) : title
 
     Item {
         id: head
         width: parent.width
-        height: 28
+        height: list.headHeight
 
         Row {
+            id: titleRow
             spacing: 8
-            anchors.verticalCenter: parent.verticalCenter
+            y: 4
 
             Icon {
                 visible: list.iconName.length > 0
@@ -44,15 +49,24 @@ Item {
             }
             Label {
                 text: list.title
-                role: "strong"
+                role: list.total >= 0 ? "caption" : "strong"
+                color: list.total >= 0 ? Theme.textMuted : Theme.text
                 anchors.verticalCenter: parent.verticalCenter
             }
+        }
+        Label {
+            id: totalLabel
+            visible: list.total >= 0
+            y: 24
+            text: Words.count(list.total)
+            role: "heading"
+            tabular: true
         }
         Button {
             visible: list.canShowAll
             anchors.right: parent.right
             anchors.rightMargin: -8
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: list.total >= 0 ? totalLabel.verticalCenter : parent.verticalCenter
             variant: "ghost"
             size: "sm"
             text: qsTr("Show all")
@@ -63,7 +77,7 @@ Item {
 
     Label {
         visible: list.items.length === 0
-        y: head.height + 8
+        y: head.height + 6
         text: list.emptyText
         role: "small"
         color: Theme.textDim
@@ -81,8 +95,9 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool modded: modelData.space !== "minecraft"
+                readonly property bool lead: index === 0
                 width: parent.width
-                height: 34
+                height: lead ? 40 : 32
 
                 Accessible.role: Accessible.ListItem
                 Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(Words.count(modelData.n))
@@ -92,7 +107,8 @@ Item {
                     y: 5
                     width: Math.min(implicitWidth, parent.width - amount.implicitWidth - (row.modded ? mod.implicitWidth + 8 : 0) - 12)
                     text: row.modelData.name
-                    role: "small"
+                    role: row.lead ? "strong" : "small"
+                    color: row.lead ? Theme.text : Theme.textMuted
                     elide: Text.ElideRight
                 }
                 Label {
@@ -110,22 +126,22 @@ Item {
                     anchors.right: parent.right
                     anchors.baseline: name.baseline
                     text: Words.count(row.modelData.n)
-                    role: "small"
+                    role: row.lead ? "strong" : "small"
                     tabular: true
-                    color: Theme.textMuted
+                    color: row.lead ? Theme.text : Theme.textMuted
                 }
                 Rectangle {
-                    y: 24
+                    y: row.lead ? 27 : 23
                     width: parent.width
-                    height: 4
-                    radius: 2
+                    height: row.lead ? 6 : 4
+                    radius: height / 2
                     color: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
 
                     Rectangle {
                         width: list.most > 0 ? Math.max(4, parent.width * row.modelData.n / list.most) : 0
                         height: parent.height
-                        radius: 2
-                        color: row.index === 0 ? list.tone : Theme.alpha(list.tone, 0.6)
+                        radius: parent.radius
+                        color: row.lead ? list.tone : Theme.alpha(list.tone, 0.45)
 
                         Behavior on width {
                             NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
