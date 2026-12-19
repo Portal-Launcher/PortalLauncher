@@ -4,6 +4,8 @@
 #include <QDateTime>
 #include <QSysInfo>
 
+#include <algorithm>
+
 #include "Service.h"
 #include "TokenBox.h"
 
@@ -42,6 +44,20 @@ Merged mergeKept(const Kept& here, const Kept& there)
     return merged;
 }
 
+bool noteChanges(Kept& here, const QJsonObject& now, double time)
+{
+    bool changed = false;
+    for (auto it = now.begin(); it != now.end(); ++it) {
+        const bool known = here.values.contains(it.key());
+        if (known && here.values.value(it.key()) == it.value())
+            continue;
+        here.at.insert(it.key(), known ? std::max(time, here.at.value(it.key()).toDouble() + 1.0) : 0.0);
+        here.values.insert(it.key(), it.value());
+        changed = true;
+    }
+    return changed;
+}
+
 AccountSync::AccountSync(Service* service, QObject* parent) : QObject(parent), m_service(service)
 {
     m_soon.setSingleShot(true);
@@ -60,11 +76,26 @@ void AccountSync::add(const Source& source)
     State state;
     state.source = source;
     m_states.insert(source.key, state);
-    if (m_service->signedIn() && m_enabled) {
+    if (m_service->signedIn() && wanted(m_states[source.key])) {
         m_account = m_service->id();
         load(m_states[source.key]);
         pull(source.key);
     }
+}
+
+bool AccountSync::wanted(const State& state) const
+{
+    return (m_enabled || state.source.always) && (!state.source.ready || state.source.ready());
+}
+
+void AccountSync::back(const QString& key)
+{
+    const auto found = m_states.find(key);
+    if (found == m_states.end() || !m_service->signedIn() || !wanted(found.value()))
+        return;
+    m_account = m_service->id();
+    load(found.value());
+    pull(key);
 }
 
 void AccountSync::setEnabled(bool enabled)
@@ -72,19 +103,17 @@ void AccountSync::setEnabled(bool enabled)
     if (enabled == m_enabled)
         return;
     m_enabled = enabled;
-    m_waiting.clear();
-    m_soon.stop();
-    if (enabled) {
-        m_account.clear();
-        start();
-    }
+    // What is always kept goes on; the rest stops here, or starts again from the account's copy.
+    m_waiting.removeIf([this](const QString& key) { return !wanted(m_states[key]); });
+    m_account.clear();
+    start();
 }
 
 void AccountSync::start()
 {
-    if (!m_enabled || !m_service->signedIn()) {
-        if (!m_service->signedIn())
-            m_account.clear();
+    if (!m_service->signedIn()) {
+        m_account.clear();
+        m_waiting.clear();
         return;
     }
     if (m_account == m_service->id())
@@ -93,6 +122,8 @@ void AccountSync::start()
     m_account = m_service->id();
     m_waiting.clear();
     for (auto it = m_states.begin(); it != m_states.end(); ++it) {
+        if (!wanted(it.value()))
+            continue;
         load(it.value());
         pull(it.key());
     }
@@ -107,6 +138,9 @@ void AccountSync::load(State& state)
     state.busy = false;
     state.again = false;
     state.tries = 0;
+    // How things stand before the account's copy is read: a change made while that is on its way is then a change.
+    if (look(state))
+        save(state);
 }
 
 void AccountSync::save(const State& state)
@@ -118,25 +152,13 @@ void AccountSync::save(const State& state)
 
 bool AccountSync::look(State& state)
 {
-    const QJsonObject now = state.source.read();
-    const double time = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
-    // The first look on this PC: nothing here counts as a change yet, so what the account has wins.
-    const bool first = state.here.values.isEmpty() && state.here.at.isEmpty();
-    bool changed = false;
-    for (auto it = now.begin(); it != now.end(); ++it) {
-        if (state.here.values.contains(it.key()) && state.here.values.value(it.key()) == it.value())
-            continue;
-        state.here.values.insert(it.key(), it.value());
-        state.here.at.insert(it.key(), first ? 0.0 : time);
-        changed = true;
-    }
-    return changed;
+    return noteChanges(state.here, state.source.read(), static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
 }
 
 void AccountSync::touched(const QString& key)
 {
     const auto found = m_states.find(key);
-    if (found == m_states.end() || !m_enabled || !m_service->signedIn() || m_account != m_service->id())
+    if (found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
         return;
     if (!look(found.value()))
         return;
@@ -169,6 +191,8 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     if (merged.sendThere && !m_waiting.contains(state.source.key)) {
         m_waiting.append(state.source.key);
         m_soon.start();
+    } else if (!merged.sendThere) {
+        emit sent(state.source.key);
     }
 }
 
@@ -185,6 +209,9 @@ void AccountSync::pull(const QString& key)
             return;
         State& now = at.value();
         now.busy = false;
+        // Switched off, or nothing to apply it to, while the answer was on its way.
+        if (!wanted(now))
+            return;
         if (reply.ok)
             take(now, reply.body.value(QStringLiteral("rev")).toInt(), Kept::read(reply.body.value(QStringLiteral("body")).toObject()));
         else if (reply.status == 404)
@@ -196,7 +223,7 @@ void AccountSync::pull(const QString& key)
 void AccountSync::push(const QString& key)
 {
     const auto found = m_states.find(key);
-    if (found == m_states.end() || !m_enabled || !m_service->signedIn() || m_account != m_service->id())
+    if (found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
         return;
     State& state = found.value();
     if (!state.known) {
@@ -223,7 +250,9 @@ void AccountSync::push(const QString& key)
             now.rev = reply.body.value(QStringLiteral("rev")).toInt();
             now.tries = 0;
             save(now);
-        } else if (reply.status == 409 && now.tries < 3) {
+            if (!now.again)
+                emit sent(key);
+        } else if (reply.status == 409 && now.tries < 3 && wanted(now)) {
             // Another PC was first. Its copy and this one are put together and sent again.
             ++now.tries;
             const QJsonObject current = reply.body.value(QStringLiteral("current")).toObject();

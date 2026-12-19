@@ -63,7 +63,8 @@ bool run(const QString& application, const QStringList& args, const QString& wor
 
 bool openUrl(const QUrl& url)
 {
-    qDebug() << "Opening URL" << url.toString();
+    // Without what follows ? and #: a sign-in link carries a one-time ticket there, and the log is often shared.
+    qDebug() << "Opening URL" << url.toString(QUrl::RemoveQuery | QUrl::RemoveFragment | QUrl::RemoveUserInfo);
     return QDesktopServices::openUrl(url);
 }
 

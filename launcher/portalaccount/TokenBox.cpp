@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "TokenBox.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QTimer>
+
+#include <utility>
 
 #ifdef Q_OS_WIN
 // clang-format off
@@ -56,6 +60,39 @@ void TokenBox::setToken(const QString& profileId, const QString& token)
 {
     setNote(profileId, QStringLiteral("token"),
             token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(run(token.toUtf8(), true).toBase64())));
+    // A sign-in is not left waiting.
+    flush();
+}
+
+TokenBox::~TokenBox()
+{
+    flush();
+}
+
+void TokenBox::saveSoon()
+{
+    m_dirty = true;
+    if (m_planned)
+        return;
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) {
+        flush();
+        return;
+    }
+    m_planned = true;
+    QTimer::singleShot(1500, app, [this, life = std::weak_ptr<int>(m_life)] {
+        if (life.expired())
+            return;
+        m_planned = false;
+        flush();
+    });
+}
+
+void TokenBox::flush()
+{
+    if (!std::exchange(m_dirty, false))
+        return;
+    save();
 }
 
 QJsonValue TokenBox::note(const QString& profileId, const QString& key) const
@@ -75,7 +112,7 @@ void TokenBox::setNote(const QString& profileId, const QString& key, const QJson
     if (entry == m_all.value(profileId).toObject())
         return;
     m_all.insert(profileId, entry);
-    save();
+    saveSoon();
 }
 
 void TokenBox::save() const

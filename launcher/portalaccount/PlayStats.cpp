@@ -6,11 +6,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QJsonDocument>
 #include <QUuid>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 
+#include "BaseInstance.h"
 #include "Service.h"
 #include "TokenBox.h"
 
@@ -19,7 +22,8 @@ namespace PortalAccount {
 namespace {
 
 const int kWaitingAtMost = 400;
-const qint64 kStatsFileAtMost = 2 * 1024 * 1024;
+// What the service takes for one world.
+const qint64 kStatsFileAtMost = 500 * 1024;
 
 QString waitingNote()
 {
@@ -102,7 +106,24 @@ void PlayStats::started(const QString& instanceId, const Game& game, const QStri
 {
     // Noted even while statistics are off, so nothing has to be guessed if they are switched on
     // mid-game; whether anything is kept is decided when the game stops.
-    m_running.insert(instanceId, Running{ game, gameRoot, QDateTime::currentMSecsSinceEpoch() });
+    m_running.insert(instanceId, Running{ game, gameRoot, QDateTime::currentMSecsSinceEpoch(), m_service->id() });
+}
+
+void PlayStats::gameChanged(bool up)
+{
+    const auto* instance = qobject_cast<BaseInstance*>(sender());
+    if (!up || !instance)
+        return;
+    // Downloads and the loader's own start are over: the time played begins here.
+    const auto found = m_running.find(instance->id());
+    if (found != m_running.end())
+        found->start = QDateTime::currentMSecsSinceEpoch();
+}
+
+void PlayStats::forget()
+{
+    if (m_service->signedIn())
+        m_service->box().setNote(m_service->id(), waitingNote(), QJsonValue());
 }
 
 void PlayStats::stopped(const QString& instanceId, bool crashed)
@@ -112,7 +133,8 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
         return;
     const Running run = found.value();
     m_running.erase(found);
-    if (!wanted())
+    // Another account was switched to while the game ran: the session is nobody's to keep.
+    if (!wanted() || run.account != m_service->id())
         return;
 
     const QString account = m_service->id();
@@ -129,8 +151,20 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     send();
 
     // What the game itself counted in the worlds that were played, as it stands now.
+    // Reading them means opening files in every world that was played; not on the thread the window draws on.
     const int year = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
-    const QJsonArray worlds = worldsPlayed(run.root, dashed(account), run.start);
+    auto* reading = new QFutureWatcher<QJsonArray>(this);
+    connect(reading, &QFutureWatcher<QJsonArray>::finished, this, [this, reading, run, account, year, instanceId] {
+        reading->deleteLater();
+        if (!wanted() || m_service->id() != account)
+            return;
+        sendWorlds(reading->result(), run, account, year, instanceId);
+    });
+    reading->setFuture(QtConcurrent::run(worldsPlayed, run.root, dashed(account), run.start));
+}
+
+void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId)
+{
     for (const auto& value : worlds) {
         const QJsonObject world = value.toObject();
         const QJsonObject body{ { QStringLiteral("year"), year },

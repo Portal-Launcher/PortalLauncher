@@ -22,6 +22,7 @@
 #include "PlayerSignature.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 
 Q_LOGGING_CATEGORY(portalLog, "portal.account")
@@ -115,9 +116,14 @@ Service::Service(QObject* parent) : QObject(parent), m_box(FS::PathCombine(APPLI
         }
     });
     m_touched.start();
+    // Notes are written a moment after they change; none may be lost to quitting in that moment.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_box.flush(); });
 
     if (!available())
         return;
+    // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
+    if (const auto shown = APPLICATION->settings()->getSetting("ModrinthPresenceEnabled"))
+        connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
     qApp->installEventFilter(this);
     connect(APPLICATION->accounts(), &AccountList::defaultAccountChanged, this, &Service::follow);
     // Minecraft's own sign-in finished, or failed: the next step may be possible now.
@@ -328,7 +334,7 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
         fail(tr("Minecraft's services answered with something Portal does not know."));
         return;
     }
-    const QJsonObject body{
+    QJsonObject body{
         { QStringLiteral("id"), m_id },
         { QStringLiteral("device"), QSysInfo::prettyProductName() },
         { QStringLiteral("challenge"), challenge },
@@ -339,9 +345,19 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
         { QStringLiteral("profile"), QJsonObject{ { QStringLiteral("value"), textures.value(QStringLiteral("value")) },
                                                   { QStringLiteral("signature"), textures.value(QStringLiteral("signature")) } } },
     };
+    // This PC has signed this account in before. If the account is gone now it was deleted, and is not made again unasked.
+    if (m_box.note(m_id, QStringLiteral("known")).toBool())
+        body.insert(QStringLiteral("returning"), true);
     call(this, "POST", QStringLiteral("/auth/minecraft"), body, [this, round = m_round](const Reply& reply) {
         if (round != m_round)
             return;
+        if (reply.status == 410) {
+            m_box.setNote(m_id, QStringLiteral("known"), QJsonValue());
+            m_signingIn = false;
+            emit accountGone();
+            setEnabled(false);
+            return;
+        }
         const QString token = reply.body.value(QStringLiteral("token")).toString();
         if (!reply.ok || token.isEmpty()) {
             qCWarning(portalLog) << "sign-in:" << reply.status << reply.error;
@@ -349,6 +365,7 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
             return;
         }
         m_token = token;
+        m_box.setNote(m_id, QStringLiteral("known"), true);
         m_box.setToken(m_id, token);
         const QString name = reply.body.value(QStringLiteral("account")).toObject().value(QStringLiteral("name")).toString();
         if (!name.isEmpty())
@@ -423,7 +440,8 @@ void Service::signOutOthers(const Callback& then)
         QStringList others;
         for (const auto& value : reply.body.value(QStringLiteral("sessions")).toArray()) {
             const QString id = value.toObject().value(QStringLiteral("id")).toString();
-            if (!id.isEmpty() && id != mine)
+            // The service says which one this is; what the launcher remembers may be missing after a start without a connection.
+            if (!id.isEmpty() && id != mine && !value.toObject().value(QStringLiteral("current")).toBool())
                 others.append(id);
         }
         if (!reply.ok || others.isEmpty()) {
@@ -533,10 +551,14 @@ void Service::lineLost()
         return;
     // 4003: this sign-in was ended elsewhere. The next call finds out and proves who it is again.
     const bool signedOut = static_cast<int>(m_line->closeCode()) == 4003;
+    // A line that worked and was closed is most often the service being updated, for everybody at the
+    // same moment: the way back is spread over a quarter of a minute so they do not all return at once.
+    const bool wasUp = m_lineReady;
     dropLine();
     if (!signedIn())
         return;
-    m_lineAgain.start(pauseBefore(m_lineFailures++, 2 * 1000, 5 * 60 * 1000));
+    const int pause = pauseBefore(m_lineFailures++, 2 * 1000, 5 * 60 * 1000);
+    m_lineAgain.start(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause);
     // A line that never opens may mean the same; a plain call tells.
     if (signedOut || m_lineFailures == 3)
         refreshMe();
@@ -589,6 +611,9 @@ void Service::lineMessage(const QString& text)
         m_lineFailures = 0;
         sayState(true);
         emit lineChanged();
+        // The launcher started without a connection: who this is, and what they chose, is still unread.
+        if (m_me.isEmpty())
+            refreshMe();
     }
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);

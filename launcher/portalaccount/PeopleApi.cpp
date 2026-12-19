@@ -6,11 +6,15 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QTimer>
 
 #include <algorithm>
 
+#include "Application.h"
 #include "Service.h"
 
 namespace PortalAccount {
@@ -74,8 +78,33 @@ class PeopleApi : public SocialApi {
             service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, then(cb));
             return;
         }
-        const QString key = isId(userIdOrName) ? QStringLiteral("profile") : QStringLiteral("name");
-        service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { key, userIdOrName } }, then(cb));
+        if (!isId(userIdOrName)) {
+            service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("name"), userIdOrName } }, then(cb));
+            return;
+        }
+        // By ID the service wants Mojang's own word for who that is: the signed profile, fetched here.
+        QNetworkRequest request(QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(userIdOrName)));
+        request.setTransferTimeout(15 * 1000);
+        QNetworkReply* reply = APPLICATION->network()->get(request);
+        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb] {
+            reply->deleteLater();
+            QJsonObject signedProfile;
+            for (const auto& value : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("properties")).toArray()) {
+                const QJsonObject one = value.toObject();
+                if (one.value(QStringLiteral("name")).toString() == QLatin1String("textures"))
+                    signedProfile = QJsonObject{ { QStringLiteral("value"), one.value(QStringLiteral("value")) }, { QStringLiteral("signature"), one.value(QStringLiteral("signature")) } };
+            }
+            if (signedProfile.isEmpty()) {
+                if (cb) {
+                    Response out;
+                    out.status = 502;
+                    out.error = QCoreApplication::translate("PortalAccount::PeopleApi", "Minecraft's services did not say who that player is. Try again in a moment, or add them by name.");
+                    cb(out);
+                }
+                return;
+            }
+            Service::get()->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("profile"), signedProfile } }, then(cb));
+        });
     }
 
     void removeFriend(QObject* ctx, const QString& userId, Callback cb) override

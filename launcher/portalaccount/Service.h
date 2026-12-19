@@ -90,7 +90,11 @@ class Service : public QObject {
     Game playing() const { return m_playing.isEmpty() ? Game() : m_playing.constLast().second; }
     QString playingInstance() const { return m_playing.isEmpty() ? QString() : m_playing.constLast().first; }
     // The "show friends what I play" switch moved.
-    void sharingChanged() { sayState(); }
+    void sharingChanged()
+    {
+        sayState();
+        emit sharingSaid();
+    }
 
     TokenBox& box() { return m_box; }
 
@@ -100,6 +104,10 @@ class Service : public QObject {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    // "Show friends what I play" was switched, and the service has been told.
+    void sharingSaid();
+    // The account was deleted somewhere else. It is switched off here and not made again by itself.
+    void accountGone();
     // Every message of the line, after the people list took it in.
     void heard(const QJsonObject& message);
     // The first time this Minecraft account has been to Portal.

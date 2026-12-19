@@ -158,12 +158,47 @@ Item {
         function onPackFetched(file, name) {
             overlay.createRequested({ from: "file", file: file })
         }
+        function onTellDirect() {
+            directNote.open()
+        }
         function onWelcomed() {
             App.toast("success", qsTr("You are on Portal as %1").arg(Together.name),
                       qsTr("Friends add you by your Minecraft name. What they see is yours to choose in Settings, under Portal account."))
         }
     }
 
+
+    // Said once, before the first time two PCs are connected: what that means, and that it is their choice.
+    Dialog {
+        id: directNote
+        objectName: "directLineDialog"
+        title: qsTr("Playing together connects your two PCs")
+        subtitle: qsTr("When you play in a friend's world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.")
+
+        Label {
+            width: parent ? parent.width : 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            color: Theme.textMuted
+            text: qsTr("On a direct connection each of you can see the other's internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.")
+        }
+
+        actions: [
+            Button {
+                text: qsTr("Not now")
+                onClicked: directNote.close()
+            },
+            Button {
+                objectName: "directLineContinue"
+                variant: "primary"
+                text: qsTr("Continue")
+                onClicked: {
+                    directNote.close()
+                    Together.directUnderstood()
+                }
+            }
+        ]
+    }
 
     // Hooks for scripted runs of the lab host. The launcher never calls this.
     function lab(c) {

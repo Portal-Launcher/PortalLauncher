@@ -7,6 +7,8 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
 class QSystemTrayIcon;
 
 namespace Portal {
@@ -120,6 +122,8 @@ class Together : public QObject {
     Q_INVOKABLE void unblock(const QString& userId);
 
     Q_INVOKABLE void letIn(const QString& knockId);
+    // The person read what a direct line between two PCs means; what they had asked for goes on.
+    Q_INVOKABLE void directUnderstood();
     Q_INVOKABLE void turnAway(const QString& knockId);
     Q_INVOKABLE void sendAway(const QString& userId);
     Q_INVOKABLE void inviteToWorld(const QString& userId, const QString& name);
@@ -151,6 +155,8 @@ class Together : public QObject {
     // A pack invite was accepted; `link` is the share link to open.
     void packInviteAccepted(const QString& link);
     void accountDeleted();
+    // Asked for once, before the first join or the first friend let in.
+    void tellDirect();
     void packsChanged();
     void packFetched(const QString& file, const QString& name);
 
@@ -162,7 +168,8 @@ class Together : public QObject {
     // A notice of the system, for somebody who has the game in front.
     void notice(const QString& title, const QString& detail);
     void startGame(const QString& instanceId, const QString& address);
-    void restoreModrinth();
+    bool toldDirect(std::function<void()> then);
+    std::function<void()> m_afterTold;
     void keepWithAccount();
     void packNoted(const QString& instanceId, const QString& zip);
     void setPackBusy(const QString& what);

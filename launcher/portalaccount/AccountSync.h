@@ -37,6 +37,13 @@ struct Merged {
 // one every other PC already has.
 Merged mergeKept(const Kept& here, const Kept& there);
 
+// Notes in `here` what is different in `now`, at `time`. A field seen for the first time counts as
+// "as it was found" (0), so the account's value wins over it: a fresh PC, or a build that keeps a
+// field the last one did not, must not undo what was chosen elsewhere. A change to a known value
+// gets a time later than any that field had, also when this PC's clock is behind the one that set
+// it. True when something was noted.
+bool noteChanges(Kept& here, const QJsonObject& now, double time);
+
 // Keeps chosen things the same on every PC the account is used on: reads the account's copy
 // when the account signs in, applies what is newer there, and sends what is newer here a few
 // seconds after it changed. Nothing is sent while it is off.
@@ -49,6 +56,10 @@ class AccountSync : public QObject {
         std::function<QJsonObject()> read;
         // Take these values over. Only fields that changed are given.
         std::function<void(const QJsonObject& changed)> apply;
+        // Whether there is something to read and apply right now; left empty, always.
+        std::function<bool()> ready;
+        // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
+        bool always = false;
     };
 
     explicit AccountSync(Service* service, QObject* parent = nullptr);
@@ -56,6 +67,8 @@ class AccountSync : public QObject {
     void add(const Source& source);
     // What a source reads may be different now.
     void touched(const QString& key);
+    // A source that was not ready is: read the account's copy again and go on from there.
+    void back(const QString& key);
 
     bool enabled() const { return m_enabled; }
     void setEnabled(bool enabled);
@@ -63,6 +76,8 @@ class AccountSync : public QObject {
    signals:
     // Values from another PC were taken over here.
     void applied(const QString& key, int fields);
+    // The account has everything this PC has for `key`.
+    void sent(const QString& key);
 
    private:
     struct State {
@@ -76,6 +91,7 @@ class AccountSync : public QObject {
     };
 
     void start();
+    bool wanted(const State& state) const;
     void load(State& state);
     void save(const State& state);
     // Notes what changed here since the last look. True when something did.
