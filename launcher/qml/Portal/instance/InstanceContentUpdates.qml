@@ -8,7 +8,8 @@ import "InstanceWords.js" as InstanceWords
 // list on the left with what is chosen, the one in hand on the right with what it
 // changes and what it would bring along, and the run at the foot. Held, skipped
 // and pack-set ones are listed below the rest, each saying why it is there.
-// Keyboard: arrows move, Space chooses, Ctrl+A chooses all, Enter starts.
+// Keyboard: arrows move, Space chooses, Ctrl+A chooses all, Enter starts. A controller's A
+// chooses, and Update below starts.
 Dialog {
     id: review
 
@@ -202,10 +203,28 @@ Dialog {
 
             ScrollBar.vertical: ScrollBar {}
 
+            // The right stick reads the details beside the list: the list keeps its row, and the
+            // changes of a long update can be read without a control in there to land on.
+            function padScroll(x, y) {
+                if (side.contentHeight <= side.height || Math.abs(y) < 0.01)
+                    return false
+                side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, side.contentY + y * 14))
+                return true
+            }
+
             Keys.onPressed: event => {
                 switch (event.key) {
-                case Qt.Key_Down: review.cursor = Math.min(review.rows.length - 1, review.cursor + 1); break
-                case Qt.Key_Up: review.cursor = Math.max(0, review.cursor - 1); break
+                // Past the first or last row the keyboard moves on, out of the list.
+                case Qt.Key_Down:
+                    if (review.cursor >= review.rows.length - 1)
+                        return
+                    review.cursor = review.cursor + 1
+                    break
+                case Qt.Key_Up:
+                    if (review.cursor <= 0)
+                        return
+                    review.cursor = review.cursor - 1
+                    break
                 case Qt.Key_Home: review.cursor = 0; break
                 case Qt.Key_End: review.cursor = review.rows.length - 1; break
                 case Qt.Key_Space: if (review.current) review.toggle(review.current.key); break
@@ -215,7 +234,18 @@ Dialog {
                     review.chooseAll(review.chosenKeys.length < review.rows.filter(o => o.counted).length)
                     break
                 case Qt.Key_Return:
-                case Qt.Key_Enter: review.start(); break
+                case Qt.Key_Enter:
+                    if (event.isAutoRepeat)
+                        break
+                    // A controller's A ticks the row, as a click on its box does; Update is the
+                    // button below. Return on a keyboard starts, with Space to tick.
+                    if (Pad.active) {
+                        if (review.current && !review.current.held)
+                            review.toggle(review.current.key)
+                    } else {
+                        review.start()
+                    }
+                    break
                 default: return
                 }
                 list.positionViewAtIndex(review.cursor, ListView.Contain)
@@ -273,7 +303,7 @@ Dialog {
                 }
                 Tip {
                     text: rowTitle.truncated ? entry.modelData.title : ""
-                    shown: entryHover.hovered
+                    shown: entryHover.hovered || (list.activeFocus && entry.here)
                 }
                 TapHandler {
                     onTapped: {
@@ -416,7 +446,8 @@ Dialog {
         }
         Tip {
             text: review.plan && review.plan.adds && review.plan.adds.length > 2 ? qsTr("Brings in %1").arg(review.plan.adds.map(a => a.title).join(", ")) : footLine.truncated ? footLine.text : ""
-            shown: footHover.hovered
+            // Also while the keyboard is on Update, where the whole of it is what is being agreed to.
+            shown: footHover.hovered || startButton.visualFocus
         }
         Label {
             id: footLine
@@ -456,6 +487,7 @@ Dialog {
             onClicked: review.close()
         },
         Button {
+            id: startButton
             objectName: "updatesStart"
             variant: "primary"
             iconName: "arrow-up"

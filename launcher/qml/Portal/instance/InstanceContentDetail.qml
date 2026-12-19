@@ -8,6 +8,9 @@ import "InstanceWords.js" as InstanceWords
 // is wrong with it and what to do about that, the update that is waiting and
 // what it changes, the mods it needs and the ones that need it, and the plain
 // facts about the file. Every part is left out when the launcher has nothing to say.
+//
+// Its controls say padArrows: a controller's Up and Down are tried on them as keys first, and
+// they walk the keyboard through the details and back out to the rows at either end.
 Item {
     id: panel
 
@@ -20,6 +23,9 @@ Item {
     signal versionRequested()
     signal switched(bool on)
     signal removeRequested()
+    // The keyboard went to another control in here, or out past the first or last one.
+    signal walked(Item to)
+    signal walkedOut(bool down)
 
     readonly property bool wide: width > 700
     readonly property real factsWidth: wide ? 300 : width - 32
@@ -31,6 +37,41 @@ Item {
     readonly property string look: item ? item.state : "on"
 
     implicitHeight: Math.max(main.height, wide ? facts.height : 0) + (wide ? 0 : facts.height + 16) + 32
+
+    // Found from the controls in here, and by the list when keys come from in here.
+    readonly property bool rowDetails: true
+
+    // Up and Down from a control in here: on to the next one in Tab order, or out to the rows.
+    function walk(event) {
+        if (event.modifiers & Qt.ShiftModifier) {
+            event.accepted = false
+            return
+        }
+        const down = event.key === Qt.Key_Down
+        const to = step(panel.Window.activeFocusItem, down)
+        if (to)
+            walked(to)
+        else
+            walkedOut(down)
+        event.accepted = true
+    }
+
+    // The control in here before or after `from` in Tab order, the first one when `from` is null,
+    // and null past either end. The one found takes the keyboard.
+    function step(from, forward) {
+        const inside = item => {
+            for (let p = item; p; p = p.parent) {
+                if (p === panel)
+                    return true
+            }
+            return false
+        }
+        const next = (from || panel).nextItemInFocusChain(forward)
+        if (!next || next === from || next === panel || !inside(next))
+            return null
+        next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+        return next
+    }
 
     component Fact: Row {
         id: fact
@@ -78,10 +119,38 @@ Item {
         font.weight: Font.Medium
         font.underline: spot.hovered
         textFormat: Text.PlainText
+        activeFocusOnTab: true
+        readonly property bool padArrows: true
 
         Accessible.role: Accessible.Link
         Accessible.name: text
         Accessible.onPressAction: link.clicked()
+        // An inline component cannot name the panel, so it is found on the way up.
+        function walk(event) {
+            for (let p = link.parent; p; p = p.parent) {
+                if (p.rowDetails === true) {
+                    p.walk(event)
+                    return
+                }
+            }
+        }
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                link.walk(event)
+                return
+            }
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            if (!event.isAutoRepeat)
+                link.clicked()
+            event.accepted = true
+        }
+
+        FocusRing {
+            visible: link.activeFocus
+            anchors.margins: -4
+            ringRadius: Theme.radiusSm
+        }
 
         HoverHandler {
             id: spot
@@ -107,9 +176,36 @@ Item {
         border.width: 1
         border.color: Theme.line
 
+        activeFocusOnTab: true
+        readonly property bool padArrows: true
+
         Accessible.role: Accessible.Button
         Accessible.name: text
         Accessible.onPressAction: chip.clicked()
+        function walk(event) {
+            for (let p = chip.parent; p; p = p.parent) {
+                if (p.rowDetails === true) {
+                    p.walk(event)
+                    return
+                }
+            }
+        }
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                chip.walk(event)
+                return
+            }
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            if (!event.isAutoRepeat)
+                chip.clicked()
+            event.accepted = true
+        }
+
+        FocusRing {
+            visible: chip.activeFocus
+            ringRadius: chip.radius
+        }
 
         Label {
             id: chipLabel
@@ -201,6 +297,9 @@ Item {
                 Button {
                     id: fix
                     objectName: "contentFix"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => panel.walk(event)
+                    Keys.onDownPressed: event => panel.walk(event)
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     visible: panel.item !== null && (panel.item.trouble === "needsOff" || panel.item.trouble === "duplicate" || panel.look === "broken")
@@ -251,11 +350,17 @@ Item {
 
                 Button {
                     objectName: "packUse"
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => panel.walk(event)
+                    Keys.onDownPressed: event => panel.walk(event)
                     size: "sm"
                     text: panel.item && panel.item.inUse ? qsTr("Take out") : qsTr("Select")
                     onClicked: panel.content.setInUse(panel.item, !panel.item.inUse)
                 }
                 IconButton {
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => panel.walk(event)
+                    Keys.onDownPressed: event => panel.walk(event)
                     visible: panel.item !== null && panel.item.inUse
                     extent: 28
                     iconName: "arrow-up"
@@ -263,6 +368,9 @@ Item {
                     onClicked: panel.content.moveInOrder(panel.item, panel.item.order + 1)
                 }
                 IconButton {
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => panel.walk(event)
+                    Keys.onDownPressed: event => panel.walk(event)
                     visible: panel.item !== null && panel.item.inUse
                     extent: 28
                     iconName: "arrow-down"

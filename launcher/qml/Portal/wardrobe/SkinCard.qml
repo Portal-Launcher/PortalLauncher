@@ -17,14 +17,16 @@ Item {
     property bool marked: false          // one of several picked for the same action
     property bool marking: false         // some card is marked, so a click marks instead of picking
     property bool menuOpen: false
-    property bool keyboardFocus: false   // the grid has the keyboard
+    property bool keyboardFocus: false   // the grid has the keyboard, and it is on this card
 
     signal picked(int modifiers)
     signal wearRequested()
     signal menuRequested(real x, real y)
     signal favoriteToggled()
 
-    readonly property bool hot: hover.hovered || menuOpen
+    // The keyboard on the card lifts it as the pointer does. The live figure stays the pointer's:
+    // the card under the keyboard is the one on the stage already.
+    readonly property bool hot: hover.hovered || menuOpen || keyboardFocus
     readonly property real previewHeight: height - 50
     readonly property bool favorite: skin ? skin.favorite === true : false
     readonly property real restYaw: 24
@@ -213,7 +215,9 @@ Item {
                 iconName: "ellipsis"
                 tip: qsTr("More")
                 onClicked: {
-                    card.picked(0)
+                    // From the keyboard the card is already the picked one.
+                    if (!card.keyboardFocus)
+                        card.picked(0)
                     card.menuRequested(card.width - 38, 42)
                 }
             }
@@ -283,7 +287,7 @@ Item {
 
     FocusRing {
         anchors.fill: body
-        visible: card.keyboardFocus && card.selected
+        visible: card.keyboardFocus
         ringRadius: Theme.radiusLg
     }
 }

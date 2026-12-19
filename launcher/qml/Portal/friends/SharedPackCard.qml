@@ -218,7 +218,7 @@ Item {
 
         Tip {
             text: qsTr("Who is on which version, and who crashed")
-            shown: healthLine.hovered && !healthLine.down
+            shown: (healthLine.hovered || healthLine.visualFocus) && !healthLine.down
         }
     }
 

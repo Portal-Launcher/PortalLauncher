@@ -616,6 +616,14 @@ T.Popup {
             Accessible.role: Accessible.EditableText
             Accessible.name: qsTr("Search or run a command")
 
+            // With a controller: A runs the lit row, up and down move it, LB and RB go a group
+            // at a time, and X brings up the keyboard to type.
+            property bool padPicks: true
+            function padShoulder(step) {
+                commander.stepGroup(step)
+                return true
+            }
+
             Keys.onDownPressed: commander.step(1)
             Keys.onUpPressed: commander.step(-1)
             Keys.onTabPressed: commander.stepGroup(1)

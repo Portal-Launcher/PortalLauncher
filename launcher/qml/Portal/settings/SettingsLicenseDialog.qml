@@ -19,6 +19,12 @@ Dialog {
         border.width: 1
         border.color: Theme.line
 
+        // The text has the controller: Up and Down scroll it.
+        FocusRing {
+            visible: scroller.activeFocus && Pad.active
+            ringRadius: Theme.radius
+        }
+
         Flickable {
             id: scroller
             objectName: "licenseScroll"
@@ -29,9 +35,21 @@ Dialog {
             contentHeight: body.height + 28
             boundsBehavior: Flickable.StopAtBounds
             focus: true
+            // Up from Close comes back to the text.
+            activeFocusOnTab: true
 
-            Keys.onDownPressed: contentY = Math.min(Math.max(0, contentHeight - height), contentY + 60)
-            Keys.onUpPressed: contentY = Math.max(0, contentY - 60)
+            // At either end the arrow goes on, so Down from the last line reaches Close.
+            Keys.onDownPressed: event => {
+                const most = Math.max(0, contentHeight - height)
+                event.accepted = contentY < most - 0.5
+                if (event.accepted)
+                    contentY = Math.min(most, contentY + 60)
+            }
+            Keys.onUpPressed: event => {
+                event.accepted = contentY > 0.5
+                if (event.accepted)
+                    contentY = Math.max(0, contentY - 60)
+            }
 
             SmoothWheel {
                 flickable: scroller

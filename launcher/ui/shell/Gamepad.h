@@ -102,6 +102,8 @@ class Gamepad : public QObject {
     bool m_steamDeck = false;
     bool m_bigScreen = false;
     QPoint m_cursor;
+    // A key this sends is on its way: the keyboard is not being used.
+    bool m_sending = false;
     qint64 m_lastScan = -1;
     quint32 m_pads = 0;  // which of the four slots have a controller
     QHash<QString, Held> m_held;

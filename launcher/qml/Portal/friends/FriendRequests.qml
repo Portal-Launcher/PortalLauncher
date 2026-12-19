@@ -47,7 +47,7 @@ Column {
             anchors.topMargin: 2
             anchors.bottomMargin: 2
             radius: Theme.radius
-            color: hover.hovered ? Theme.raised : "transparent"
+            color: hover.hovered || Pad.within(line) ? Theme.raised : "transparent"
 
             Behavior on color {
                 ColorAnimation { duration: Theme.instant }

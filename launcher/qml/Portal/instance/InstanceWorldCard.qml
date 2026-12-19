@@ -15,7 +15,8 @@ Item {
     signal backupRequested()
     signal menuRequested(Item anchor)
 
-    readonly property bool hot: hover.hovered || menuOpen
+    // Lit under the pointer, and while the keyboard is on one of its buttons.
+    readonly property bool hot: hover.hovered || menuOpen || Pad.within(card)
     readonly property bool busy: world !== null && world.busy.length > 0
     readonly property var lastBackup: world && world.backups.length > 0 ? world.backups[0] : null
 
@@ -24,6 +25,14 @@ Item {
 
     Accessible.role: Accessible.Grouping
     Accessible.name: world ? world.name : ""
+
+    // The menu key, or X on a controller, from any of its buttons opens the card's menu.
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            card.menuRequested(more)
+            event.accepted = true
+        }
+    }
 
     HoverHandler {
         id: hover

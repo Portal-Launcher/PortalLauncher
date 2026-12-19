@@ -29,6 +29,23 @@ FocusScope {
     signal restore()
     signal recycle()
 
+    // In a list that keeps the keyboard itself (the storage dialog's): Right goes from the
+    // row into its buttons, Left from the first button back out, and Up and Down from a
+    // button ask for the same button on the row above or below.
+    property bool listKeys: false
+    signal leaveActions()
+    signal stepRows(int by, int slot)
+
+    // Puts the keyboard on one of the row's buttons, 0 the first; false when none is there.
+    function focusActions(slot) {
+        const buttons = actionsLoader.item ? actionsLoader.item.children : []
+        const button = buttons[Math.min(slot, buttons.length - 1)]
+        if (!button || !line.visible || line.working)
+            return false
+        button.forceActiveFocus(Qt.TabFocusReason)
+        return true
+    }
+
     readonly property bool compact: width < 600
     readonly property real actionsWidth: Math.max(compact ? 64 : 124, actionsLoader.width)
     readonly property bool working: progress >= 0
@@ -116,6 +133,26 @@ FocusScope {
                 tip: line.archived ? qsTr("Unpack it back into your library")
                                    : qsTr("Pack it into one file and take it out of your library")
                 onClicked: line.archived ? line.restore() : line.archive()
+                Keys.onLeftPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.leaveActions()
+                }
+                Keys.onRightPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.focusActions(1)
+                }
+                Keys.onUpPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.stepRows(-1, 0)
+                }
+                Keys.onDownPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.stepRows(1, 0)
+                }
             }
             IconButton {
                 objectName: line.prefix + "Recycle"
@@ -124,6 +161,22 @@ FocusScope {
                 iconSize: 15
                 tip: line.archived ? qsTr("Move this archive to the recycle bin") : qsTr("Move this instance to the recycle bin")
                 onClicked: line.recycle()
+                Keys.onRightPressed: event => event.accepted = line.listKeys
+                Keys.onLeftPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.focusActions(0)
+                }
+                Keys.onUpPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.stepRows(-1, 1)
+                }
+                Keys.onDownPressed: event => {
+                    event.accepted = line.listKeys
+                    if (event.accepted)
+                        line.stepRows(1, 1)
+                }
             }
         }
     }

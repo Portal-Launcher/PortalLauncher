@@ -91,6 +91,8 @@ Item {
         activeFocusOnTab: true
         currentIndex: -1
         highlightFollowsCurrentItem: false
+        // The arrows walk the rows in Keys.onPressed below, and give up the ones a controller needs to leave.
+        keyNavigationEnabled: false
         section.property: "group"
         section.criteria: ViewSection.FullString
 
@@ -102,9 +104,44 @@ Item {
         }
         ScrollBar.vertical: ScrollBar {}
 
+        // True when the keyboard is on `item` or inside it.
+        function holds(item, focused) {
+            for (let p = focused; p; p = p.parent) {
+                if (p === item)
+                    return true
+            }
+            return false
+        }
+
         Keys.onPressed: event => {
             panel.keyNav = true
             const at = panel.history.indexOfKey(panel.selectedKey)
+            const vertical = event.key === Qt.Key_Up || event.key === Qt.Key_Down
+            // On a row's buttons or the one under the list, Up and Down come back to the rows;
+            // on a row's button the menu key is the row's too, and the rest of the keys are the button's.
+            const focused = list.Window.activeFocusItem
+            if (focused && focused !== list) {
+                const fromFooter = list.footerItem !== null && list.holds(list.footerItem, focused)
+                if (!vertical && (event.key !== Qt.Key_Menu || fromFooter))
+                    return
+                list.forceActiveFocus()
+                if (fromFooter) {
+                    event.accepted = true
+                    return
+                }
+            }
+            // Past the first row Up is not taken, so it reaches the bar above; past the last, Down
+            // goes to the way of bringing older skins in, when it is there.
+            if (event.key === Qt.Key_Up && at === 0)
+                return
+            if (event.key === Qt.Key_Down && at >= 0 && at === panel.history.count - 1) {
+                if (list.footerItem && list.footerItem.height > 0) {
+                    list.footerItem.focusButton()
+                    list.positionViewAtEnd()
+                    event.accepted = true
+                }
+                return
+            }
             const step = d => {
                 const next = at < 0 ? 0 : Math.max(0, Math.min(panel.history.count - 1, at + d))
                 list.currentIndex = next
@@ -163,6 +200,10 @@ Item {
             width: list.width
             height: invite.visible ? invite.height + 16 : 0
 
+            function focusButton() {
+                lookButton.forceActiveFocus(Qt.TabFocusReason)
+            }
+
             // Until something from before is in, the way to bring it in stays at the end of the list.
             Rectangle {
                 id: invite
@@ -208,6 +249,12 @@ Item {
                     iconName: "search"
                     text: qsTr("Look on this PC")
                     onClicked: panel.fillRequested()
+                    // Up goes back to the rows. A controller's arrows come to the button alone.
+                    property bool padArrows: true
+                    Keys.onUpPressed: event => {
+                        list.forceActiveFocus()
+                        event.accepted = true
+                    }
                 }
             }
         }
@@ -283,7 +330,7 @@ Item {
                     slim: row.slim
                     shadow: false
                     turnedYaw: 204
-                    turned: hover.hovered && !Theme.reduceMotion
+                    turned: (hover.hovered || (list.activeFocus && panel.keyNav && row.selected)) && !Theme.reduceMotion
                 }
 
                 Column {

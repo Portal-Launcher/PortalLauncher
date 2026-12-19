@@ -200,9 +200,31 @@ FocusScope {
     }
 
     function focusSheet() {
-        if (projectId !== "" && projectView)
+        if (projectId === "" || !projectView)
+            return
+        if (!Pad.active) {
             projectView.forceActiveFocus()
+            return
+        }
+        // A controller stepping through the results beside the sheet, or already on the sheet,
+        // stays where it is; one coming from anywhere else starts on the sheet's first button.
+        const now = page.Window.activeFocusItem
+        if (holds(stripLoader.item, now) || (holds(projectView, now) && now !== projectView))
+            return
+        projectView.focusStart()
     }
+
+    function holds(outer, item) {
+        for (let p = item; p && outer; p = p.parent) {
+            if (p === outer)
+                return true
+        }
+        return false
+    }
+
+    // What had the keyboard when a project was opened from the front page or Favorites, so
+    // closing the sheet gives it back there and not to the top of the page.
+    property Item focusOrigin: null
 
     onProjectIdChanged: {
         if (projectId === "")
@@ -601,8 +623,11 @@ FocusScope {
             projectView.focus = false
         if (resultList && resultList.visible && resultList.currentIndex >= 0)
             resultList.forceActiveFocus()
+        else if (focusOrigin && focusOrigin !== page && focusOrigin.visible && focusOrigin.enabled && !holds(projectView, focusOrigin))
+            focusOrigin.forceActiveFocus(Qt.TabFocusReason)
         else
             page.forceActiveFocus()
+        focusOrigin = null
     }
 
     // Opens a project on the sheet. `origin` is the result it was opened from, when
@@ -612,6 +637,10 @@ FocusScope {
         if (id === "" || id === projectId)
             return
         const fromBrowse = projectId === ""
+        // A field is left out: going back to it would only put the cursor there.
+        const had = page.Window.activeFocusItem
+        if (fromBrowse)
+            focusOrigin = had && had.cursorPosition === undefined ? had : null
         setNear(id)
         Discover.mark("click")
         // Closing the sheet gives the keyboard back to the result it was opened from.
@@ -782,22 +811,22 @@ FocusScope {
         return resultsLoader.item ? resultsLoader.item.hitAt(index) : null
     }
 
+    // True when the keyboard went somewhere: with nothing to go to it stays where it is.
     function focusResults() {
         if (favorites) {
-            if (favoritesView)
-                favoritesView.focusList()
-            return
+            if (!favoritesView)
+                return false
+            favoritesView.focusList()
+            return true
         }
-        if (showFront) {
-            if (frontView)
-                frontView.focusFirst()
-            return
-        }
+        if (showFront)
+            return frontView ? frontView.focusFirst() : false
         if (Discover.results.count === 0 || !resultList)
-            return
+            return false
         resultList.forceActiveFocus()
         if (resultList.currentIndex < 0)
             resultList.currentIndex = 0
+        return true
     }
 
     function stepBack() {
@@ -1249,7 +1278,10 @@ FocusScope {
                 if (page.projectId === "")
                     return
                 item.open(page.projectId, 0)
-                item.forceActiveFocus()
+                if (Pad.active)
+                    item.focusStart()
+                else
+                    item.forceActiveFocus()
             }
         }
     }

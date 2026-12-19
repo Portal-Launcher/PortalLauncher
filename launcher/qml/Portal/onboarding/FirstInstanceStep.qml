@@ -277,8 +277,17 @@ SetupStep {
                             Keys.onEnterPressed: clicked()
                             Keys.onRightPressed: (index < packGrid.count - 1 ? packGrid.itemAt(index + 1) : own).forceActiveFocus(Qt.TabFocusReason)
                             Keys.onLeftPressed: (index > 0 ? packGrid.itemAt(index - 1) : vanilla.enabled ? vanilla : tile).forceActiveFocus(Qt.TabFocusReason)
-                            Keys.onDownPressed: packGrid.itemAt(Math.min(packGrid.count - 1, index + 3)).forceActiveFocus(Qt.TabFocusReason)
-                            Keys.onUpPressed: packGrid.itemAt(Math.max(0, index - 3)).forceActiveFocus(Qt.TabFocusReason)
+                            // Past the last row or the first, the arrow goes on out of the grid (to Back below).
+                            Keys.onDownPressed: event => {
+                                event.accepted = index - index % 3 + 3 < packGrid.count
+                                if (event.accepted)
+                                    packGrid.itemAt(Math.min(packGrid.count - 1, index + 3)).forceActiveFocus(Qt.TabFocusReason)
+                            }
+                            Keys.onUpPressed: event => {
+                                event.accepted = index - 3 >= 0
+                                if (event.accepted)
+                                    packGrid.itemAt(index - 3).forceActiveFocus(Qt.TabFocusReason)
+                            }
 
                             Accessible.role: Accessible.Button
                             Accessible.name: modelData.mcVersion.length > 0 ? qsTr("%1, Minecraft %2, %3").arg(modelData.name).arg(modelData.mcVersion).arg(modelData.loader) : modelData.name
@@ -318,7 +327,7 @@ SetupStep {
                                     border.color: tile.hovered ? Theme.accent : Theme.line
                                 }
                                 StatusPill {
-                                    visible: tile.hovered && tile.modelData.downloads > 0
+                                    visible: (tile.hovered || tile.visualFocus) && tile.modelData.downloads > 0
                                     anchors.right: art.right
                                     anchors.bottom: art.bottom
                                     anchors.margins: 6

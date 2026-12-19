@@ -51,6 +51,14 @@ Item {
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
 
+    // A controller's right stick, every frame it leans: the page scrolls by as much as a list would.
+    function padScroll(x, y) {
+        if (!desc.showing || Math.abs(y) < 0.01)
+            return false
+        browser.runJavaScript("window.scrollBy(0, " + Math.round(y * 1600 / 60) + ")", WebEngineScript.ApplicationWorld)
+        return true
+    }
+
     // Waiting for the text to arrive, or for the browser to have it.
     Column {
         visible: !desc.showing && desc.partState !== "error"

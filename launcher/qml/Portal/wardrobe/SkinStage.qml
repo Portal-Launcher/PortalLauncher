@@ -61,12 +61,43 @@ Item {
         greeting.restart()
     }
 
+    // The right stick turns the figure, the way a drag does, while the keyboard is on the stage or its tools.
+    function padScroll(x, y) {
+        figure.turnBy(x * 3, -y * 1.5)
+        stage.hinted = true
+        return true
+    }
+
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: title.length > 0 ? qsTr("3D preview of %1").arg(title) : qsTr("3D preview")
     Accessible.description: qsTr("Arrow keys turn the figure, plus and minus zoom, Home resets the view, F gives it the whole page.")
 
+    // The controller's arrows come to the stage itself first (see PadNav): it holds its own tools,
+    // which moving between controls never steps into from the stage.
+    property bool padArrows: true
+
     Keys.onPressed: event => {
+        // With a controller the stick turns the figure, so the arrows stay free to move on: Up to the
+        // tools along the top, Down to the poses, Left and Right out of the stage.
+        if (Pad.active) {
+            const arrow = event.key === Qt.Key_Up || event.key === Qt.Key_Down || event.key === Qt.Key_Left || event.key === Qt.Key_Right
+            // From one of the tools the arrows go on to the next one.
+            if (arrow && stage.Window.activeFocusItem !== stage)
+                return
+            if (event.key === Qt.Key_Up) {
+                photoButton.forceActiveFocus(Qt.TabFocusReason)
+                event.accepted = true
+                return
+            }
+            if (event.key === Qt.Key_Down) {
+                poses.forceActiveFocus(Qt.TabFocusReason)
+                event.accepted = true
+                return
+            }
+            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                return
+        }
         switch (event.key) {
         case Qt.Key_Left: figure.turnBy(-20, 0); break
         case Qt.Key_Right: figure.turnBy(20, 0); break
@@ -115,7 +146,7 @@ Item {
         paused: Theme.reduceMotion || !stage.awake
         // Motion stops a few seconds after the pointer leaves and eases back when somebody returns.
         restAfter: 2500
-        attended: over.hovered && stage.awake
+        attended: (over.hovered || Pad.within(stage)) && stage.awake
         interactive: true
         stage: true
         // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
@@ -310,7 +341,8 @@ Item {
         text: qsTr("Drag to turn. Scroll to zoom.")
         role: "small"
         color: Theme.textDim
-        opacity: stage.hinted || stage.busy || stage.compact ? 0 : 1
+        // Words about a mouse say nothing to somebody holding a controller.
+        opacity: stage.hinted || stage.busy || stage.compact || Pad.active ? 0 : 1
         visible: opacity > 0
 
         Behavior on opacity {

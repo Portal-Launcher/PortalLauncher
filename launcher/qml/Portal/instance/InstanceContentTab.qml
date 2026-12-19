@@ -39,6 +39,10 @@ FocusScope {
     property int selectionCount: 0
     property int cursor: -1
     property int anchorIndex: -1
+    // A controller has no Ctrl or Shift. "Select more" in a row's menu starts picking: from then
+    // until the selection is cleared, the arrows move without changing it and Return adds or
+    // takes away the row, the way a plain click does while something is picked.
+    property bool picking: false
     // The files the cursor and the anchor are on. Rows come and go under them while files are
     // added, removed or swapped by an update; the indexes are found again from these.
     property string cursorId: ""
@@ -143,6 +147,15 @@ FocusScope {
     function setSelection(next) {
         selection = next
         selectionCount = Object.keys(next).length
+        if (selectionCount === 0)
+            picking = false
+    }
+
+    function pickMore(index) {
+        const key = view.itemAt(index).fileId
+        if (selection[key] !== true)
+            toggle(index)
+        picking = true
     }
 
     function clearSelection() {
@@ -200,6 +213,8 @@ FocusScope {
         const to = Math.max(0, Math.min(view.count - 1, (cursor < 0 ? (delta > 0 ? -1 : 0) : cursor) + delta))
         if (extend)
             selectRange(anchorIndex >= 0 ? anchorIndex : to, to)
+        else if (picking)
+            cursor = to
         else
             selectOnly(to)
         list.positionViewAtIndex(to, ListView.Contain)
@@ -225,6 +240,38 @@ FocusScope {
         const changeId = content.history.length > 0 ? content.history[0].changeId : ""
         clearSelection()
         host.offerUndo(gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), () => keepScroll(() => content.undo(changeId)))
+    }
+
+    // The keyboard inside the open row's details (its links, chips and buttons): Up and Down walk
+    // through them in the order Tab takes and out at either end (see walk in
+    // InstanceContentDetail); Escape goes back to the row.
+    function backToRow(from) {
+        if (from)
+            from.focus = false
+        list.forceActiveFocus(Qt.TabFocusReason)
+    }
+    function leaveDetails(down) {
+        backToRow(list.Window.activeFocusItem)
+        if (down && cursor < view.count - 1)
+            moveCursor(1, false)
+    }
+    function detailKey(event, from) {
+        if (event.key !== Qt.Key_Escape)
+            return false
+        backToRow(from)
+        return true
+    }
+    // Keeps an item of a row in sight, clear of the pinned toolbar and the selection bar.
+    function bringIntoView(item) {
+        const p = item.mapToItem(list.contentItem, 0, 0)
+        const top = list.contentY + tab.host.inset + tab.barHeight + 8
+        const bottom = list.contentY + list.height - (bulk.shown ? 80 : 12)
+        let y = list.contentY
+        if (p.y < top)
+            y -= top - p.y
+        else if (p.y + item.height > bottom)
+            y += p.y + item.height - bottom
+        list.contentY = Math.max(list.originY - list.topMargin, Math.min(y, list.originY + list.contentHeight + list.bottomMargin - list.height))
     }
 
     function showMenu(index, item, x, y) {
@@ -523,6 +570,16 @@ FocusScope {
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Content")
 
+        // Coming to the list with the keyboard puts the cursor on the first row in sight, so
+        // there is always a row that shows where the keyboard is.
+        onActiveFocusChanged: {
+            if (!activeFocus || tab.cursor >= 0 || view.count === 0)
+                return
+            const at = indexAt(tab.host.gutter + 20, contentY + tab.host.inset + tab.barHeight + 20)
+            tab.cursor = at >= 0 ? at : 0
+            tab.anchorIndex = tab.cursor
+        }
+
         SmoothWheel {
             flickable: list
         }
@@ -531,11 +588,35 @@ FocusScope {
         }
 
         Keys.onPressed: event => {
+            // From something inside a row (the open details), not the list itself.
+            const from = list.Window.activeFocusItem
+            if (from && from !== list) {
+                event.accepted = tab.detailKey(event, from)
+                return
+            }
             const shift = event.modifiers & Qt.ShiftModifier
             const page = Math.max(1, Math.floor((list.height - tab.host.inset - tab.barHeight) / tab.rowHeight) - 1)
             switch (event.key) {
-            case Qt.Key_Down: tab.moveCursor(1, shift); break
-            case Qt.Key_Up: tab.moveCursor(-1, shift); break
+            case Qt.Key_Down: {
+                // An open row's details come before the next row.
+                const slot = !shift && tab.cursor >= 0 ? list.itemAtIndex(tab.cursor) : null
+                const first = slot && slot.details ? slot.details.step(null, true) : null
+                if (first) {
+                    tab.bringIntoView(first)
+                    break
+                }
+                // Off the last row the keyboard moves on, past the list.
+                if (tab.cursor >= view.count - 1 && !shift)
+                    return
+                tab.moveCursor(1, shift)
+                break
+            }
+            case Qt.Key_Up:
+                // Off the first row it goes up to the toolbar.
+                if (tab.cursor <= 0 && !shift)
+                    return
+                tab.moveCursor(-1, shift)
+                break
             case Qt.Key_PageDown: tab.moveCursor(page, shift); break
             case Qt.Key_PageUp: tab.moveCursor(-page, shift); break
             case Qt.Key_Home: tab.moveCursor(-view.count, shift); break
@@ -550,7 +631,12 @@ FocusScope {
             case Qt.Key_Enter:
                 if (tab.cursor < 0)
                     return
-                tab.toggleOpen(tab.cursor)
+                if (event.isAutoRepeat)
+                    break
+                if (tab.picking)
+                    tab.toggle(tab.cursor)
+                else
+                    tab.toggleOpen(tab.cursor)
                 break
             case Qt.Key_Right:
                 if (tab.cursor < 0)
@@ -558,6 +644,9 @@ FocusScope {
                 tab.openId = view.itemAt(tab.cursor).fileId
                 break
             case Qt.Key_Left:
+                // With nothing open the key goes on to whatever is beside the list.
+                if (tab.openId.length === 0)
+                    return
                 tab.openId = ""
                 break
             case Qt.Key_D:
@@ -586,11 +675,18 @@ FocusScope {
                 else
                     return
                 break
-            case Qt.Key_Menu:
+            case Qt.Key_Menu: {
                 if (tab.cursor < 0)
                     return
-                tab.showMenu(tab.cursor, list, tab.host.gutter + 60, tab.host.inset + tab.barHeight + 20)
+                // Beside the row the cursor is on, as a right click there would put it.
+                const slot = list.itemAtIndex(tab.cursor)
+                rowMenu.byKeys = true
+                if (slot)
+                    tab.showMenu(tab.cursor, slot, tab.host.gutter + 60, Math.min(slot.height, tab.rowHeight))
+                else
+                    tab.showMenu(tab.cursor, list, tab.host.gutter + 60, tab.host.inset + tab.barHeight + 20)
                 break
+            }
             default:
                 if (!tab.typeAhead(event))
                     return
@@ -650,6 +746,8 @@ FocusScope {
 
             required property var modelData
             required property int index
+            // The open row's details, for the keyboard to walk into.
+            readonly property var details: rowItem.details
 
             width: list.width
             height: rowItem.implicitHeight
@@ -681,6 +779,8 @@ FocusScope {
                     tab.removeSelected()
                 }
                 onMenuRequested: (x, y) => tab.showMenu(slot.index, rowItem, x, y)
+                onDetailsWalked: to => tab.bringIntoView(to)
+                onDetailsLeft: down => tab.leaveDetails(down)
                 onUpdateRequested: tab.content.update([slot.modelData])
                 onSwitched: on => tab.content.setEnabled([slot.modelData], on)
             }
@@ -1599,11 +1699,23 @@ FocusScope {
 
         property var target: null
         readonly property bool many: tab.selectionCount > 1
+        // Opened from the keyboard or a controller, which have no Ctrl or Shift to pick with.
+        property bool byKeys: false
+        onClosed: byKeys = false
 
         MenuItem {
             text: rowMenu.target && rowMenu.target.enabled ? qsTr("Disable") : qsTr("Enable")
             iconName: rowMenu.target && rowMenu.target.enabled ? "toggle-left" : "toggle-right"
             onTriggered: tab.switchMany(tab.actionItems(), !rowMenu.target.enabled)
+        }
+        // Picking more than one file without Ctrl or Shift, for a controller.
+        MenuItem {
+            objectName: "rowPickMore"
+            visible: rowMenu.byKeys && !tab.picking
+            height: visible ? implicitHeight : 0
+            text: qsTr("Select more")
+            iconName: "square-check"
+            onTriggered: tab.pickMore(tab.cursor)
         }
         MenuItem {
             objectName: "rowDetails"

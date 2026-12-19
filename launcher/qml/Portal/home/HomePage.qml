@@ -10,6 +10,8 @@ import "../instance/InstanceWords.js" as InstanceWords
 // decision, and how much you played this week.
 FocusScope {
     id: page
+    // Where a controller starts on the page: Play on the hero.
+    readonly property string padStart: "homePlay"
 
     signal navigate(string page, var args)
     signal openInstance(var instance)
@@ -625,10 +627,15 @@ FocusScope {
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Needs attention")
 
+                                // The row's own button, with what the row knows (a crash's first way out).
+                                function enter(event) {
+                                    if (!event.isAutoRepeat && currentItem)
+                                        currentItem.press()
+                                }
                                 onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
-                                Keys.onReturnPressed: page.act(page.attentionRows[currentIndex])
-                                Keys.onEnterPressed: page.act(page.attentionRows[currentIndex])
-                                Keys.onSpacePressed: page.act(page.attentionRows[currentIndex])
+                                Keys.onReturnPressed: event => enter(event)
+                                Keys.onEnterPressed: event => enter(event)
+                                Keys.onSpacePressed: event => enter(event)
 
                                 delegate: HomeAttentionRow {
                                     required property var modelData
@@ -710,17 +717,27 @@ FocusScope {
                                     Accessible.role: Accessible.List
                                     Accessible.name: qsTr("Friends online")
 
-                                    function enter() {
+                                    // Join when the row offers it, the friend's page otherwise.
+                                    function enter(event) {
+                                        if (event.isAutoRepeat || !currentItem)
+                                            return
                                         const f = page.friendRows[currentIndex]
-                                        if (f.presence === "playing" && f.instanceId && Library.byId(f.instanceId))
+                                        if (currentItem.canJoin)
                                             page.join(f)
                                         else
                                             page.navigate("friends", { userId: f.userId })
                                     }
                                     onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
-                                    Keys.onReturnPressed: enter()
-                                    Keys.onEnterPressed: enter()
-                                    Keys.onSpacePressed: enter()
+                                    Keys.onReturnPressed: event => enter(event)
+                                    Keys.onEnterPressed: event => enter(event)
+                                    Keys.onSpacePressed: event => enter(event)
+                                    // A row with Join still opens the friend's page, as a click on the row does.
+                                    Keys.onPressed: event => {
+                                        if (event.key === Qt.Key_Menu && currentIndex >= 0) {
+                                            page.navigate("friends", { userId: page.friendRows[currentIndex].userId })
+                                            event.accepted = true
+                                        }
+                                    }
 
                                     delegate: HomeFriendRow {
                                         required property var modelData

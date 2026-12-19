@@ -91,6 +91,11 @@ QtObject {
             to = highest()
         if (isNaN(to))
             return
+        // A controller's Up and Down at the end of the area go on to what is past it, rather
+        // than stopping there.
+        const arrow = event.key === Qt.Key_Down || event.key === Qt.Key_Up
+        if (arrow && Pad.active && Math.abs(Math.max(lowest(), Math.min(highest(), to)) - from) < 1)
+            return
         scrollTo(to)
         event.accepted = true
     }

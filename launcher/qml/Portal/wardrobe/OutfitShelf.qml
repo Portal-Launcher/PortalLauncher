@@ -46,6 +46,8 @@ Item {
         model: shelf.rows
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
+        // The cards take the keyboard themselves; the arrows go from card to card, not to the list.
+        keyNavigationEnabled: false
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Outfits")

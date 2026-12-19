@@ -120,6 +120,10 @@ Item {
             if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && currentIndex >= 0) {
                 Favorites.toggle(tab.items[currentIndex].id)
                 event.accepted = true
+            } else if (event.key === Qt.Key_Menu && currentItem) {
+                // The star's lists, which the keyboard does not stop on.
+                currentItem.offerLists()
+                event.accepted = true
             }
         }
 
@@ -131,6 +135,10 @@ Item {
 
             readonly property bool hot: cellHover.hovered
             readonly property bool current: GridView.isCurrentItem && grid.activeFocus
+
+            function offerLists() {
+                star.openLists()
+            }
 
             width: grid.cellWidth
             height: grid.cellHeight

@@ -9,6 +9,7 @@
 #include <QKeyEvent>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QScopedValueRollback>
 #include <QTimer>
 #include <qpa/qwindowsysteminterface.h>
 
@@ -330,6 +331,7 @@ bool Gamepad::sendKey(QQuickItem* item, int key, int modifiers, bool whole)
         return false;
     const auto mods = Qt::KeyboardModifiers(modifiers);
     const QString text = keyText(key);
+    const QScopedValueRollback<bool> sending(m_sending, true);
     if (whole) {
         // Through the window system's own way in, so shortcuts and popups hear it as they would a real key.
         const bool took = QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::SynchronousDelivery>(window, QEvent::KeyPress, key, mods, text);
@@ -366,6 +368,7 @@ void Gamepad::typeText(QQuickItem* item, const QString& text)
 {
     if (!item || text.isEmpty())
         return;
+    const QScopedValueRollback<bool> sending(m_sending, true);
     QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, text);
     QCoreApplication::sendEvent(item, &press);
     QKeyEvent release(QEvent::KeyRelease, Qt::Key_unknown, Qt::NoModifier, text);
@@ -412,6 +415,9 @@ bool Gamepad::eventFilter(QObject* watched, QEvent* event)
             if (type != QEvent::MouseMove || (QCursor::pos() - m_cursor).manhattanLength() > 4)
                 setActive(false);
         }
+        // A key pressed on the keyboard: what the keyboard does is what happens from here.
+        if (type == QEvent::KeyPress && !m_sending && event->spontaneous())
+            setActive(false);
     }
     return QObject::eventFilter(watched, event);
 }

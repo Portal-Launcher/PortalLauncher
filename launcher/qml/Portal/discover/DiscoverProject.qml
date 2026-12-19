@@ -131,11 +131,47 @@ FocusScope {
     // How long the open page took, for the log and for scripted runs.
     onVersionCountChanged: if (versionCount >= 0) Discover.mark("versionsShown")
 
+    // Where a controller starts on the sheet, since the sheet itself shows no focus: what to do
+    // with the project first (Open instance, then its main button), else the star, else Close.
+    function focusStart() {
+        if (openInstanceButton.visible) {
+            openInstanceButton.forceActiveFocus(Qt.TabFocusReason)
+            return
+        }
+        if (actions.visible && projectAction.focusButton(Qt.TabFocusReason))
+            return
+        if (actions.visible && projectStar.enabled) {
+            projectStar.forceActiveFocus(Qt.TabFocusReason)
+            return
+        }
+        back.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    // A controller's arrows come here while the sheet itself has the keyboard (opened before its
+    // buttons were there, or given back by the picture viewer): they go onto the page.
+    readonly property bool padArrows: true
+
+    // The right stick reads the description, which is a browser and not a list the shell can
+    // scroll, unless the keyboard is in something that scrolls of its own.
+    function padScroll(x, y) {
+        if (view.shownTab !== "description" || !description.item || typeof description.item.padScroll !== "function")
+            return false
+        for (let p = view.Window.activeFocusItem; p && p !== view; p = p.parent) {
+            if (p.contentY !== undefined && p.contentItem !== undefined && p.contentHeight > p.height + 1)
+                return false
+        }
+        return description.item.padScroll(x, y)
+    }
+
     Keys.onEscapePressed: host.closeProject()
     Keys.onPressed: event => {
         const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier))
+        const arrow = event.key === Qt.Key_Down || event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Right
         if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && view.hit) {
             projectStar.toggle()
+            event.accepted = true
+        } else if (Pad.active && arrow && view.Window.activeFocusItem === view) {
+            view.focusStart()
             event.accepted = true
         } else if (plain && (event.key === Qt.Key_Down || event.key === Qt.Key_Up) && view.Window.activeFocusItem === view) {
             // The neighbouring result, without going back to the list. Only while nothing on the
@@ -566,6 +602,7 @@ FocusScope {
         spacing: 8
 
         Button {
+            id: openInstanceButton
             objectName: "projectOpenInstance"
             visible: view.pack && (card.kind === "installed" || card.kind === "update")
             width: parent.width
@@ -584,6 +621,7 @@ FocusScope {
             onClicked: view.host.openUpdate(view.hit, "", "rollback")
         }
         DiscoverAction {
+            id: projectAction
             objectName: "projectAction"
             width: parent.width
             buttonWidth: parent.width
@@ -591,7 +629,10 @@ FocusScope {
             emphasized: true
             captionLines: 3
             onArt: view.actionsOnArt
+            // Here the button is a stop of its own: nothing else on the page opens it.
+            takesFocus: true
             onInstallRequested: anchor => view.host.install(view.hit, anchor)
+            onKeyboardLost: projectStar.forceActiveFocus(Qt.TabFocusReason)
         }
         // Kept for every instance, and the lists it is in.
         Row {

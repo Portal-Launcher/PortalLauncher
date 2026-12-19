@@ -30,6 +30,11 @@ FocusScope {
             body.item.focusSearch()
     }
 
+    // LB and RB on a controller: the section before or after the one in view.
+    function padShoulder(step) {
+        return body.item ? body.item.padShoulder(step) : false
+    }
+
     // For scripted runs: scroll position, keyboard focus and section heights.
     function probe() {
         return body.item ? body.item.probe() : { ready: false }

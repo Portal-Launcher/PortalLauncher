@@ -17,7 +17,8 @@ Item {
     // Mono capitals, like the facts and group names.
     property bool mono: true
 
-    readonly property bool fresh: freshTimer.running && freshText.length > 0
+    // Kept past its time while the keyboard is on the Undo, until it is pressed or left.
+    readonly property bool fresh: (freshTimer.running || undoLink.activeFocus) && freshText.length > 0
     property string freshText: ""
     property var undoAction: null
 
@@ -62,9 +63,13 @@ Item {
         text: qsTr("Undo")
         onClicked: {
             const action = status.undoAction
+            // The link goes away with the words: the keyboard goes on to the row's control.
+            const next = activeFocus ? nextItemInFocusChain(true) : null
             status.forget()
             if (action)
                 action()
+            if (next)
+                next.forceActiveFocus(Qt.TabFocusReason)
         }
     }
 }

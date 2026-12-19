@@ -134,9 +134,10 @@ Dialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Changes sync will make")
 
-            // Up and Down move through the lines. Space ticks or unticks the line
-            // (or every change under an instance), Enter folds an instance, and
-            // Left and Right fold and unfold it.
+            // Up and Down move through the lines. Space or Enter ticks or unticks the
+            // line (or every change under an instance), the way A on a controller
+            // does. Left and Right fold and unfold an instance; Left on a change goes
+            // up to its instance.
             function rowAt(index) {
                 return review.rows[index] ?? null
             }
@@ -151,19 +152,20 @@ Dialog {
             }
             function foldAt(index, fold) {
                 const row = rowAt(index)
-                if (row && row.kind === "instance" && row.folded !== fold)
+                if (row && row.kind === "instance" && row.folded !== fold) {
                     review.toggleFold(row.group.instanceId)
-            }
-            function activate(index) {
-                const row = rowAt(index)
-                if (row && row.kind === "instance")
-                    review.toggleFold(row.group.instanceId)
-                else
-                    toggleAt(index)
+                } else if (row && row.kind !== "instance" && fold) {
+                    for (let i = index - 1; i >= 0; i--) {
+                        if (review.rows[i].kind === "instance") {
+                            currentIndex = i
+                            break
+                        }
+                    }
+                }
             }
             Keys.onSpacePressed: toggleAt(currentIndex)
-            Keys.onReturnPressed: activate(currentIndex)
-            Keys.onEnterPressed: activate(currentIndex)
+            Keys.onReturnPressed: toggleAt(currentIndex)
+            Keys.onEnterPressed: toggleAt(currentIndex)
             Keys.onLeftPressed: foldAt(currentIndex, true)
             Keys.onRightPressed: foldAt(currentIndex, false)
 

@@ -115,6 +115,60 @@ FocusScope {
         search.selectAll()
     }
 
+    // LB and RB on a controller: the page goes to the section before or after the one in
+    // view, and the keyboard with it. On the section list it stays on the list; in the
+    // column it lands on the first control of that section, once the section is built.
+    property int padWants: -1
+    property bool padJump: false
+
+    function padShoulder(step) {
+        const at = order.indexOf(current)
+        let to = -1
+        for (let i = at + step; i >= 0 && i < order.length; i += step) {
+            if (panes[order[i]] && panes[order[i]].wanted) {
+                to = order[i]
+                break
+            }
+        }
+        if (to < 0)
+            return true
+        const item = Window.activeFocusItem
+        let onRail = false
+        for (let p = item; p; p = p.parent) {
+            if (p === rail) {
+                onRail = true
+                break
+            }
+        }
+        jumpTo(to, true)
+        padJump = jumpAnim.running
+        if (onRail)
+            rail.focusAt(to, step)
+        else
+            focusSection(to)
+        return true
+    }
+
+    function focusSection(index) {
+        const slot = panes[index]
+        if (!slot)
+            return
+        if (!slot.built) {
+            padWants = index
+            return
+        }
+        padWants = -1
+        const first = slot.nextItemInFocusChain(true)
+        for (let p = first; p; p = p.parent) {
+            if (p === slot) {
+                first.forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
+        }
+        // Nothing in it takes the keyboard: the section list does, on that section.
+        rail.focusAt(index, 1)
+    }
+
     function indexOfKey(key) {
         for (let i = 0; i < sections.length; i++) {
             if (sections[i].key === key)
@@ -236,6 +290,8 @@ FocusScope {
         jump.stop()
         jumpAnim.stop()
         wheel.glide.stop()
+        padJump = false
+        padWants = -1
         for (let i = Math.max(0, index - 1); i <= Math.min(panes.length - 1, index + 1); i++) {
             if (panes[i])
                 panes[i].load = true
@@ -371,6 +427,9 @@ FocusScope {
             }
         }
         if (!inside)
+            return
+        // A jump to a section is on its way there; it looks again when it lands.
+        if (jumpAnim.running)
             return
         // A row that fills most of the view (a list of instances): follow the control itself.
         if (target !== item && target.height > scroller.height * 0.6)
@@ -731,6 +790,11 @@ FocusScope {
                     scroller.contentY = page.jumpTarget()
                 page.pinned = -1
                 page.updateCurrent()
+                // LB or RB: the control the keyboard went to is in view once the page lands.
+                if (page.padJump) {
+                    page.padJump = false
+                    page.followFocus()
+                }
             }
         }
 
@@ -797,6 +861,9 @@ FocusScope {
                     onBuiltChanged: {
                         if (built)
                             page.builtCount++
+                        // LB or RB asked for this section before it was built.
+                        if (built && page.padWants === index)
+                            Qt.callLater(page.focusSection, index)
                     }
                     onYChanged: {
                         page.updateCurrent()

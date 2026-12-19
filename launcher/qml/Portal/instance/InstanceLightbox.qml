@@ -54,12 +54,26 @@ T.Popup {
     }
 
     contentItem: Item {
+        id: stage
         focus: true
+        // Left and Right step through the pictures; a controller's pad sends them here too.
+        readonly property bool padArrows: true
 
         Accessible.role: Accessible.Dialog
         Accessible.name: box.shot ? qsTr("Screenshot %1").arg(box.shot.name) : ""
 
+        // LB and RB on a controller step through the pictures from anywhere in here.
+        function padShoulder(step) {
+            if (box.all.length < 2)
+                return false
+            box.step(step)
+            return true
+        }
+
         Keys.onPressed: event => {
+            // With the keyboard on a button the arrows go from button to button.
+            if (stage.Window.activeFocusItem !== stage)
+                return
             switch (event.key) {
             case Qt.Key_Left: box.step(-1); break
             case Qt.Key_Right:

@@ -134,14 +134,25 @@ FocusScope {
             // How far above itself the page should keep room for, when it scrolls this into view.
             readonly property real revealAbove: card.height + 16
             readonly property color ink: Theme.series[0]
+            // A controller's Left and Right read the days too, before moving on past the chart.
+            readonly property bool padArrows: true
 
             Accessible.role: Accessible.Chart
             Accessible.name: qsTr("Playtime by day, %1 this week").arg(week.span(week.total))
             Accessible.description: week.dayText.length > 0 ? week.dayText : week.comparison
 
             onActiveFocusChanged: week.picked = activeFocus ? week.days.length - 1 : -1
-            Keys.onLeftPressed: week.picked = Math.max(0, week.picked - 1)
-            Keys.onRightPressed: week.picked = Math.min(week.days.length - 1, week.picked + 1)
+            // Past the first or last day the key goes on to whatever is beside the chart.
+            Keys.onLeftPressed: event => {
+                event.accepted = week.picked > 0
+                if (event.accepted)
+                    week.picked--
+            }
+            Keys.onRightPressed: event => {
+                event.accepted = week.picked < week.days.length - 1
+                if (event.accepted)
+                    week.picked++
+            }
 
             Rectangle {
                 y: chart.floorY

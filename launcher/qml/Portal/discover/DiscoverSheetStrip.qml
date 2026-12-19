@@ -54,8 +54,9 @@ Item {
         highlightMoveDuration: Theme.normal
         highlightMoveVelocity: -1
         highlightResizeDuration: 0
-        Keys.onUpPressed: strip.host.step(-1)
-        Keys.onDownPressed: strip.host.step(1)
+        // At the first and the last result a controller's arrow goes on, to Close above or what is below.
+        Keys.onUpPressed: event => event.accepted = strip.host.step(-1) || !Pad.active
+        Keys.onDownPressed: event => event.accepted = strip.host.step(1) || !Pad.active
 
         // The mark of the one that is open, sliding from the last one to it.
         highlight: Item {
@@ -156,7 +157,7 @@ Item {
             // The whole name, when the row has to cut it.
             Tip {
                 text: entry.hit ? entry.hit.title : ""
-                shown: mouse.containsMouse && title.truncated
+                shown: (mouse.containsMouse || (entry.open && list.activeFocus)) && title.truncated
                 side: "right"
             }
 

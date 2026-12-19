@@ -104,8 +104,8 @@ SettingsSection {
         SettingRow {
             id: scaleRow
             label: qsTr("Interface size")
-            description: qsTr("Makes text and controls larger or smaller, from 90 to 125 percent.")
-            keywords: "scale zoom dpi big small font size percent"
+            description: qsTr("Makes text and controls larger or smaller, from 90 to 200 percent. Larger sizes are for a television across the room.")
+            keywords: "scale zoom dpi big small font size percent tv television couch steam deck big picture controller"
             present: Settings.has.uiScale === true
             store: Settings
             settingKey: "uiScale"
@@ -124,7 +124,7 @@ SettingsSection {
                 width: 170
                 anchors.verticalCenter: parent.verticalCenter
                 from: 90
-                to: 125
+                to: 200
                 stepSize: 5
                 snapMode: Slider.SnapAlways
                 value: Settings.uiScale

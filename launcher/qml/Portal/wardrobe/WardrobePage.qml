@@ -182,6 +182,23 @@ Item {
         stage.view.takePhoto(across, tall, how)
     }
 
+    // LB and RB: Skins, Outfits and History, as the switch above the shelf picks them. The keyboard
+    // goes with the shelf it was on, to the switch, since what it was on is gone.
+    function padShoulder(step) {
+        if (mode !== "browse" || wide)
+            return false
+        const order = tabs.options.map(o => o.value)
+        const to = Math.max(0, Math.min(order.length - 1, order.indexOf(tab) + step))
+        if (order[to] === tab)
+            return false
+        const onShelf = Pad.within(shelfArea)
+        tab = order[to]
+        clearMarks()
+        if (onShelf)
+            tabs.forceActiveFocus(Qt.TabFocusReason)
+        return true
+    }
+
     function focusSearch() {
         if (mode !== "browse")
             return
@@ -1280,6 +1297,23 @@ Item {
             iconName: "pencil"
             onTriggered: page.edit(skinMenu.skin)
         }
+        // The star on a card shows under the pointer; from the keyboard or a controller it is here.
+        MenuItem {
+            objectName: "skinMenuFavorite"
+            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            iconName: "star"
+            onTriggered: Wardrobe.setFavorite(skinMenu.skin.skinId, !(skinMenu.skin.favorite === true))
+        }
+        // What Ctrl and a click start: several skins picked for one action. Enter then picks or drops the others.
+        MenuItem {
+            objectName: "skinMenuMark"
+            visible: page.markedCount === 0
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Pick several")
+            iconName: "check-square"
+            onTriggered: page.cardClicked(skinMenu.skin, Qt.ControlModifier)
+        }
         MenuSeparator {}
         MenuItem {
             objectName: "skinMenuRename"
@@ -1313,6 +1347,18 @@ Item {
             destructive: true
             shortcut: "Del"
             onTriggered: deleteDialog.show(skinMenu.skin)
+        }
+    }
+
+    // A card's menu button goes away with the card's lift, so the menu opened from it from the keyboard
+    // can come back to nothing: then the keyboard goes back to the grid.
+    Connections {
+        target: skinMenu
+        function onClosed() {
+            const win = page.Window.window
+            const item = win ? win.activeFocusItem : null
+            if (shelf.visible && shelf.keyNav && (item === null || item === win.contentItem))
+                shelf.list.forceActiveFocus()
         }
     }
 

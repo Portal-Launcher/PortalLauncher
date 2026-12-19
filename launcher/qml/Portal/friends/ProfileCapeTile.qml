@@ -78,6 +78,6 @@ T.AbstractButton {
         text: [tile.cape.frames > 1 ? qsTr("Animated, %1 frames").arg(tile.cape.frames) : "",
                tile.cape.scale > 1 ? qsTr("Drawn at %1 times the usual size").arg(tile.cape.scale) : "",
                tile.cape.spells > 1 ? qsTr("Put on %1 times").arg(tile.cape.spells) : ""].filter(s => s.length > 0).join(". ")
-        shown: tile.hovered && !tile.down && text.length > 0
+        shown: (tile.hovered || tile.visualFocus) && !tile.down && text.length > 0
     }
 }

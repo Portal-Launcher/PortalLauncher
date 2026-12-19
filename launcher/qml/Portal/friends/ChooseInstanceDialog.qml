@@ -76,7 +76,7 @@ Dialog {
                 width: parent.width
                 height: Math.max(56, optionWords.height + 20)
                 radius: Theme.radius
-                color: hover.hovered ? Theme.raised : "transparent"
+                color: hover.hovered || Pad.within(option) ? Theme.raised : "transparent"
 
                 HoverHandler {
                     id: hover

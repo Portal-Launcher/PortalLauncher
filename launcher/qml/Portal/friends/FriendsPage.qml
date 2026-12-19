@@ -419,6 +419,27 @@ Item {
         }
     }
 
+    // A row's own buttons go away with the row's highlight, so a menu opened from one of them from the
+    // keyboard can come back to nothing: then the keyboard goes back to the rows.
+    function regainList() {
+        const win = page.Window.window
+        const item = win ? win.activeFocusItem : null
+        if (page.keyNav && list.visible && (item === null || item === win.contentItem))
+            list.forceActiveFocus()
+    }
+    Connections {
+        target: rowMenu
+        function onClosed() {
+            page.regainList()
+        }
+    }
+    Connections {
+        target: inviteMenu
+        function onClosed() {
+            page.regainList()
+        }
+    }
+
     function inviteTo(pack, friend) {
         if (!pack || !friend)
             return
@@ -742,9 +763,67 @@ Item {
             NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
 
+        // True when the keyboard is on `item` or inside it.
+        function holds(item, focused) {
+            for (let p = focused; p; p = p.parent) {
+                if (p === item)
+                    return true
+            }
+            return false
+        }
+
+        // Right goes from a row onto its own buttons (Join, Invite, a face on a card), Left and Right
+        // walk them, Left from the first and Up or Down come back to the rows. The last one's Right
+        // is not taken, so the keyboard goes on to the packs beside the list. A controller's arrows
+        // go to the button alone, so the buttons call this themselves (keyList on the row).
+        function walkStops(event) {
+            const focused = list.Window.activeFocusItem
+            const row = list.itemAtIndex(list.currentIndex)
+            const stops = row ? row.padStops() : []
+            const at = stops.findIndex(s => list.holds(s, focused))
+            if (event.key === Qt.Key_Left) {
+                if (at > 0)
+                    stops[at - 1].forceActiveFocus(Qt.TabFocusReason)
+                else
+                    list.forceActiveFocus()
+                event.accepted = true
+            } else if (event.key === Qt.Key_Right) {
+                if (at >= 0 && at < stops.length - 1) {
+                    stops[at + 1].forceActiveFocus(Qt.TabFocusReason)
+                    event.accepted = true
+                }
+            } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                list.forceActiveFocus()
+                list.rowKey(event)
+            }
+        }
+
         Keys.onPressed: event => {
+            const focused = list.Window.activeFocusItem
+            if (focused && focused !== list) {
+                // Enter, Space and the letters belong to the button that has the keyboard; the menu
+                // key it did not take is the row's.
+                if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+                    list.walkStops(event)
+                else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))
+                    list.rowKey(event)
+                return
+            }
+            list.rowKey(event)
+        }
+
+        function rowKey(event) {
             const last = list.count - 1
             page.keyNav = true
+            if (event.key === Qt.Key_Right) {
+                const row = list.itemAtIndex(list.currentIndex)
+                const stops = row ? row.padStops() : []
+                if (stops.length > 0) {
+                    stops[0].forceActiveFocus(Qt.TabFocusReason)
+                    event.accepted = true
+                }
+                return
+            }
             if (event.key === Qt.Key_Down) {
                 list.currentIndex = Math.min(last, list.currentIndex + 1)
             } else if (event.key === Qt.Key_Up) {
@@ -811,6 +890,16 @@ Item {
 
             readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
 
+            function padStops() {
+                const item = friendSlot.item || sessionSlot.item
+                return item ? item.padStops() : []
+            }
+            // The keyboard came onto a button in this row from somewhere else: the row is the current one.
+            function entered() {
+                list.currentIndex = slot.index
+                page.keyNav = true
+            }
+
             width: list.width
             height: kind === "header" ? 40 : kind === "session" ? 100 : 56
 
@@ -833,6 +922,7 @@ Item {
                 }
             }
             Loader {
+                id: sessionSlot
                 active: slot.kind === "session"
                 width: parent.width
                 height: 100
@@ -861,12 +951,15 @@ Item {
                         list.currentIndex = slot.index
                         page.activate(slot.index)
                     }
+                    keyList: list
+                    onFocusEntered: slot.entered()
                     onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
                     onMemberProfileRequested: userId => page.openProfile(userId, false)
                     onFindRequested: page.find(slot.name)
                 }
             }
             Loader {
+                id: friendSlot
                 active: slot.kind === "friend"
                 width: parent.width
                 height: 56
@@ -902,6 +995,8 @@ Item {
                         list.currentIndex = slot.index
                         page.activate(slot.index)
                     }
+                    keyList: list
+                    onFocusEntered: slot.entered()
                     onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
                     onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
                     onProfileRequested: page.openProfile(slot.userId, false)

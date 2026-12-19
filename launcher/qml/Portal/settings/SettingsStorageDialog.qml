@@ -55,6 +55,16 @@ Dialog {
             Storage.archive(row.instanceId)
     }
 
+    // LB and RB on a controller: the list before or after this one. A popup is not on the
+    // way up from the focused control, so the header and the list each hand it here.
+    function stepTab(step) {
+        const order = ["all", "stale", "archived"]
+        const to = order.indexOf(tab) + step
+        if (to >= 0 && to < order.length)
+            tab = order[to]
+        return true
+    }
+
     width: Math.min(800, parent.width - 48)
     title: qsTr("Instance storage")
     subtitle: Storage.archives.length > 0
@@ -114,6 +124,10 @@ Dialog {
         width: parent.width
         height: Theme.controlHeight
 
+        function padShoulder(step) {
+            return dlg.stepTab(step)
+        }
+
         Segmented {
             id: tabs
             objectName: "storageTabs"
@@ -163,6 +177,10 @@ Dialog {
         border.width: 1
         border.color: Theme.line
 
+        function padShoulder(step) {
+            return dlg.stepTab(step)
+        }
+
         ListView {
             id: list
             objectName: "storageList"
@@ -195,6 +213,26 @@ Dialog {
             Keys.onReturnPressed: act(false)
             Keys.onEnterPressed: act(false)
             Keys.onDeletePressed: act(true)
+            // Right goes into the row's buttons, for a controller that has no Delete key.
+            Keys.onRightPressed: {
+                const row = itemAtIndex(currentIndex)
+                if (row)
+                    row.focusActions(0)
+            }
+
+            // From a button, Up and Down take the same button to the row above or below.
+            function stepRows(by, slot) {
+                const to = currentIndex + by
+                if (to < 0 || to >= count) {
+                    forceActiveFocus(Qt.TabFocusReason)
+                    return
+                }
+                currentIndex = to
+                positionViewAtIndex(to, ListView.Contain)
+                const row = itemAtIndex(to)
+                if (!row || !row.focusActions(slot))
+                    forceActiveFocus(Qt.TabFocusReason)
+            }
             Keys.onPressed: event => {
                 if (event.matches(StandardKey.Undo) && dlg.noteUndo !== null) {
                     undoLink.clicked()
@@ -220,6 +258,7 @@ Dialog {
                 row: modelData
                 prefix: "storageDialog"
                 actionsOnHover: true
+                listKeys: true
                 archived: isArchive
                 maxBytes: dlg.biggest
                 first: index === 0
@@ -228,6 +267,8 @@ Dialog {
                 onArchive: Storage.archive(key)
                 onRestore: Storage.restore(key)
                 onRecycle: Storage.moveToRecycleBin(key)
+                onLeaveActions: list.forceActiveFocus(Qt.TabFocusReason)
+                onStepRows: (by, slot) => list.stepRows(by, slot)
             }
         }
 

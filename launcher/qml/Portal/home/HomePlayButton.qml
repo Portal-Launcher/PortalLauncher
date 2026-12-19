@@ -147,7 +147,7 @@ T.Button {
 
     Tip {
         text: control.failed || control.launch.blocked ? control.launch.sentence : ""
-        shown: control.hovered && !control.down
+        shown: (control.hovered || control.visualFocus) && !control.down
         side: "top"
     }
 }

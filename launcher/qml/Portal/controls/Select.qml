@@ -113,6 +113,8 @@ T.ComboBox {
             objectName: "selectFilter"
             width: parent.width
             placeholderText: control.searchPlaceholder
+            // With a controller, A picks the row that is lit and up and down move it; X types.
+            property bool padPicks: true
             onTextChanged: {
                 control.filterText = text
                 control.filterCursor = 0

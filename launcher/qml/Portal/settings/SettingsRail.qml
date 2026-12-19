@@ -91,6 +91,8 @@ Item {
                 readonly property int changedCount: pane ? pane.changedCount : rail.changedIn(index)
                 readonly property bool reachable: !SettingsUi.filtering || shownCount > 0
                 readonly property bool isBest: SettingsUi.searching && rail.best === modelData.key && shownCount > 0
+                // Hovered, or the controller is on it: there is no pointer then.
+                readonly property bool pointedAt: hovered || (Pad.active && activeFocus)
 
                 objectName: "settingsNav-" + modelData.key
                 width: parent.width
@@ -195,10 +197,10 @@ Item {
 
                 // Only built for a row that has something to say, once it is hovered.
                 Loader {
-                    active: entry.changedCount > 0 && entry.hovered
+                    active: entry.changedCount > 0 && entry.pointedAt
                     sourceComponent: Tip {
                         text: entry.changedCount === 1 ? qsTr("1 setting changed from its default") : qsTr("%1 settings changed from their defaults").arg(entry.changedCount)
-                        shown: entry.hovered && entry.changedCount > 0 && !SettingsUi.filtering
+                        shown: entry.pointedAt && entry.changedCount > 0 && !SettingsUi.filtering
                         x: entry.width + 6
                         y: Math.round((entry.height - height) / 2)
                     }

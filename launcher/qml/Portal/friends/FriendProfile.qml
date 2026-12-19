@@ -74,6 +74,14 @@ FocusScope {
                   qsTr("It is called %1 there, so it stays clear whose design it is.").arg(saved.name || name))
     }
 
+    // LB and RB: the friend before or after, as [ and ] and the arrows at the top do.
+    function padShoulder(step) {
+        if (Friends.all.length < 2 || profile.place < 0)
+            return false
+        profile.stepRequested(step)
+        return true
+    }
+
     // For scripted runs: what the profile shows.
     function probe() {
         return {
@@ -563,6 +571,20 @@ FocusScope {
 
                     width: body.width
                     height: 56
+                    // A pack on this PC opens its instance, from the keyboard as from a click.
+                    activeFocusOnTab: packRow.instance !== null
+
+                    Accessible.role: packRow.instance !== null ? Accessible.Button : Accessible.StaticText
+                    Accessible.name: packRow.modelData.name
+                    Accessible.onPressAction: if (packRow.instance !== null) profile.navigate("instance", { id: packRow.modelData.instanceId })
+
+                    Keys.onPressed: event => {
+                        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                            return
+                        if (!event.isAutoRepeat && packRow.instance !== null)
+                            profile.navigate("instance", { id: packRow.modelData.instanceId })
+                        event.accepted = true
+                    }
 
                     HoverHandler {
                         id: packHover
@@ -579,6 +601,10 @@ FocusScope {
                         anchors.rightMargin: -8
                         radius: Theme.radius
                         color: packHover.hovered ? Theme.raised : "transparent"
+
+                        FocusRing {
+                            visible: packRow.activeFocus
+                        }
                     }
                     InstanceArt {
                         id: packArt
