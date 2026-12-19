@@ -15,6 +15,9 @@ import sys
 import zipfile
 
 REQUIRED = ["manifest.txt", "portallauncher.exe"]
+# What the launcher adds to a game it starts. It checks the stats agent against the SHA-256 it was built with, so
+# a zip with no jar, or with one the manifest does not list (an update would then prune it), loses it silently.
+AGENTS = ["jars/portal-agent.jar", "jars/portal-stats-agent.jar"]
 # Only the MSVC archives are ever handed to the in-app updater, so that is where
 # the second stage updater has to be present.
 # qml/QtQuick/Window: without it the new interface cannot load and the launcher
@@ -39,10 +42,19 @@ def main() -> int:
         if "MSVC" in path:
             required += REQUIRED_MSVC
 
+        required += AGENTS
         missing = [f for f in required if f not in names]
         if missing:
             print(f"::error::{path} is missing {', '.join(missing)}")
             failed = True
+
+        if "manifest.txt" in names:
+            with zipfile.ZipFile(path) as zf:
+                listed = set(zf.read("manifest.txt").decode("utf-8-sig").splitlines())
+            unlisted = [f for f in AGENTS if f in names and f not in listed]
+            if unlisted:
+                print(f"::error::{path}: manifest.txt does not list {', '.join(unlisted)}, so an update would remove them")
+                failed = True
 
         if "portable.txt" in names and "Portable" not in path:
             print(f"::error::{path} ships portable.txt, which moves the data folder into the install")

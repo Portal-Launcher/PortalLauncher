@@ -22,6 +22,7 @@
 #include "FileSystem.h"
 #include "Later.h"
 #include "PlayerSignature.h"
+#include "StatsAgent.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "settings/Setting.h"
@@ -926,7 +927,8 @@ void Service::lineMessage(const QString& text)
             return;
         }
         moreRequests(message.value(QStringLiteral("incomingNext")));
-        m_statsAgent = message.value(QStringLiteral("statsAgent")).toBool(true);
+        // whether the stats agent goes into the next launch: kept for this account, read when a game starts
+        StatsAgent::hear(*this, message);
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();

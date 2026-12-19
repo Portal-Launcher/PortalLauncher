@@ -1,0 +1,206 @@
+name: Stats agent
+
+# The Portal stats agent (libraries/portal-stats-agent): its jar and tests on every Java it is made for, the check
+# of its name table against the real game jars, and a real game on a real server. The launcher's own build packs the
+# jar too (CMake); this workflow is where the agent is proven.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    paths:
+      - libraries/portal-stats-agent/**
+      - .github/workflows/stats-agent.yml
+  pull_request:
+    paths:
+      - libraries/portal-stats-agent/**
+      - .github/workflows/stats-agent.yml
+  workflow_dispatch:
+    inputs:
+      names:
+        description: Write the name table again from the newest mappings (an artifact to commit)
+        type: boolean
+        default: false
+      only:
+        description: Versions for the name table, separated by spaces (empty is every release)
+        type: string
+        default: ""
+      build_run:
+        description: A Build run whose Windows files to zip as a release does and check (the release zip, end to end)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: Name table
+    if: ${{ inputs.names }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6.1.0
+        with:
+          path: .mappings-cache
+          key: stats-mappings-${{ github.run_id }}
+          restore-keys: stats-mappings-
+      - name: Write the table
+        run: |
+          python3 libraries/portal-stats-agent/tools/mappings.py --cache .mappings-cache \
+            --out names.txt ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          if cmp -s names.txt libraries/portal-stats-agent/src/main/resources/portal-stats/names.txt; then
+            echo "The committed table is up to date."
+          else
+            echo "::warning::The name table changed: commit the names artifact as src/main/resources/portal-stats/names.txt"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: names
+          path: names.txt
+
+  checks:
+    name: Checks (Java ${{ matrix.java }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every Java a Minecraft from 1.14.4 on runs with (8 to 1.16.5, 16 and 17 to 1.20.4, 21 from 1.20.5, 25 from 26.1)
+        # and the ones between that a player may pick. The launcher adds the agent on these alone
+        # (PortalAccount::StatsAgent::javaChecked): a Java added here is added there too.
+        java: [8, 11, 16, 17, 21, 22, 23, 24, 25]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            ${{ matrix.java }}
+            17
+      - name: Build and check
+        run: |
+          run_java="$JAVA_HOME_${{ matrix.java }}_X64/bin/java"
+          libraries/portal-stats-agent/tools/check.sh "$RUNNER_TEMP/agent" "$run_java"
+      - uses: actions/upload-artifact@v7
+        if: ${{ matrix.java == 17 }}
+        with:
+          name: portal-stats-agent
+          path: ${{ runner.temp }}/agent/portal-stats-agent.jar
+
+  e2e:
+    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }}${{ matrix.fail == 'none' && ', no agent' || matrix.fail && format(', failing on purpose in {0}', matrix.fail) || '' }})
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 1.21.4, loader: vanilla, java: 21 }
+          - { version: 1.19.2, loader: vanilla, java: 17 }
+          - { version: 1.20.1, loader: fabric, java: 17 }
+          - { version: "26.1", loader: vanilla, java: 25 }
+          # the agent fails on purpose: the game must play on
+          - { version: 1.20.1, loader: fabric, java: 17, fail: game }
+          - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
+          # 1.16.5 and 1.17.1 are not played: on these runners they stop at the first block they draw on a server, 1.16.5
+          # with no agent as well (runs 50477506347, 50479516912). The agent stays out of anything older than 1.19
+          # (Watch.PLAYED_FROM) until a version of that era is played here.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: portal-stats-agent
+          path: ${{ runner.temp }}/agent
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/e2e/libraries
+            ${{ runner.temp }}/e2e/assets
+          key: e2e-files-${{ matrix.version }}-${{ matrix.loader }}
+      - name: A screen with no screen
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+      - name: Play
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
+            --version "${{ matrix.version }}" --loader "${{ matrix.loader }}" --java "$JAVA_HOME/bin/java" \
+            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e" \
+            ${{ matrix.fail == 'none' && '--no-agent' || matrix.fail && format('--fail {0}', matrix.fail) || '' }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: e2e-${{ matrix.version }}-${{ matrix.loader }}${{ matrix.fail && format('-fail-{0}', matrix.fail) || '' }}
+          path: |
+            ${{ runner.temp }}/e2e/*.log
+            ${{ runner.temp }}/e2e/screen.png
+            ${{ runner.temp }}/e2e/game/.portal/
+            ${{ runner.temp }}/e2e/game/logs/
+          if-no-files-found: ignore
+
+  release-zip:
+    name: The release zip, end to end
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_run != '' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+          pattern: PortalLauncher-Windows-MSVC*
+          path: release
+      - name: Zip as release.yml does, check as it does, and check the pin
+        working-directory: release
+        run: |
+          sudo apt-get install -y -q p7zip-full >/dev/null
+          ls
+          # release.yml, "Package artifacts properly": the plain build folder becomes the update zip
+          for d in PortalLauncher-Windows-MSVC*; do
+            case "$d" in *Setup*|*Portable*) continue ;; esac
+            (cd "$d" && zip -q -r -9 "../PortalLauncher-Windows-MSVC-check.zip" *)
+          done
+          # release.yml, "Check the update archives are safe to ship"
+          python3 ../.github/scripts/check-update-archives.py
+          unzip -q -o PortalLauncher-Windows-MSVC-check.zip -d update
+          jar=update/jars/portal-stats-agent.jar
+          hash=$(sha256sum "$jar" | cut -d" " -f1)
+          echo "update zip: jars/portal-stats-agent.jar sha256 $hash, $(stat -c %s "$jar") bytes"
+          # the pinned SHA-256 is built into the launcher's program files: find which holds this one
+          holders=$(grep -l -a "$hash" update/*.exe update/*.dll 2>/dev/null || true)
+          if [ -z "$holders" ]; then
+            echo "64-hex strings in the program files:"
+            cat update/*.exe update/*.dll | grep -a -o -E "[0-9a-f]{64}" | sort -u | head -20
+            echo "::error::no program file in the update zip is pinned to the jar beside it"; exit 1
+          fi
+          echo "pinned in: $holders"
+          # the portable build carries the same jar and pin
+          for d in PortalLauncher-Windows-MSVC-Portable*; do
+            p=$(find "$d" -path "*jars/portal-stats-agent.jar" | head -1)
+            [ -n "$p" ] || { echo "::error::no jars/portal-stats-agent.jar in $d"; exit 1; }
+            h=$(sha256sum "$p" | cut -d" " -f1)
+            echo "portable: $p sha256 $h"
+            [ "$h" = "$hash" ] || { echo "::error::the portable build has another jar"; exit 1; }
+            grep -l -a "$hash" "$(dirname "$(dirname "$p")")"/*.exe "$(dirname "$(dirname "$p")")"/*.dll 2>/dev/null | grep -q . \
+              || { echo "::error::the portable launcher is not pinned to its jar"; exit 1; }
+          done
+          # and the full installer (NSIS, which 7z unpacks)
+          for setup in $(find PortalLauncher-Windows-MSVC-Setup* -iname "*.exe"); do
+            rm -rf setup && 7z x -y -osetup "$setup" >/dev/null
+            p=$(find setup -path "*jars/portal-stats-agent.jar" | head -1)
+            [ -n "$p" ] || { echo "::error::no jars/portal-stats-agent.jar in the installer $setup"; find setup -maxdepth 2 | head -30; exit 1; }
+            h=$(sha256sum "$p" | cut -d" " -f1)
+            echo "installer: $(basename "$setup") -> $p sha256 $h"
+            [ "$h" = "$hash" ] || { echo "::error::the installer has another jar"; exit 1; }
+            grep -l -a "$hash" "$(dirname "$(dirname "$p")")"/*.exe "$(dirname "$(dirname "$p")")"/*.dll 2>/dev/null | grep -q . \
+              || { echo "::error::the installed launcher is not pinned to its jar"; exit 1; }
+          done
+          echo "pinned: the update zip, the portable build and the installer carry jars/portal-stats-agent.jar $hash, and the launcher in each holds that SHA-256"
