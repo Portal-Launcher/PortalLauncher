@@ -17,6 +17,7 @@
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashJava.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
@@ -24,6 +25,7 @@
 #include "LaunchMode.h"
 #include "ShellApp.h"
 #include "discover/DiscoverMatch.h"
+#include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/launch/MinecraftTarget.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
@@ -228,7 +230,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
             facts.javaPath = path;
             facts.javaFound = !path.isEmpty() && !QStandardPaths::findExecutable(FS::ResolveExecutable(path)).isEmpty();
         }
-        facts.maxMemory = std::max(settings->get("MinMemAlloc").toULongLong(), settings->get("MaxMemAlloc").toULongLong());
+        // Portal Runtime often picks another size than the one in the settings.
+        facts.maxMemory = RuntimeLaunch::expectedHeapMiB(inst);
         facts.availableMemory = HardwareInfo::availableRamMiB();
         facts.totalMemory = HardwareInfo::totalRamMiB();
         facts.warnLowMemory = settings->get("LowMemWarning").toBool();
@@ -363,7 +366,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
-    connect(run, &PlayRun::gameStarting, this, [started] { *started = true; });
+    connect(run, &PlayRun::gameStarting, this, [started, guard] {
+        *started = true;
+        if (guard)
+            CrashJava::instance()->warnOnce(guard);
+    });
     connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
         m_runs.remove(instanceId);
         run->deleteLater();

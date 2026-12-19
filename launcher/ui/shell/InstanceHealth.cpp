@@ -195,6 +195,11 @@ InstanceHealth::InstanceHealth(QObject* parent) : QObject(parent), m_hunt(new In
     connect(java, &CrashJava::changed, this, [this](int major) {
         if (major == javaWanted())
             emit javaFetchChanged();
+        // The row about a Java 25 with a bug says when the fixed one is on its way.
+        if (major == 25 && std::any_of(m_problems.cbegin(), m_problems.cend(), [](const QVariant& one) {
+                return one.toMap().value(QStringLiteral("kind")).toString() == QLatin1String("javaBug");
+            }))
+            m_soon.start();
     });
     connect(java, &CrashJava::applied, this, [this](const QString& instanceId, const QString&) {
         if (!m_item || m_item->instanceId() != instanceId)
@@ -547,6 +552,18 @@ void InstanceHealth::rebuild()
                                                          .arg(error) },
                                          { "fixLabel", tr("Open the folder") } });
         }
+    }
+
+    // A Java the person picked is theirs to change; the launcher only says what is wrong with it.
+    if (const QString version = m_item ? CrashJava::buggyVersion(m_item->instance()) : QString(); !version.isEmpty()) {
+        const QString state = CrashJava::instance()->view(25, m_item->instanceId()).value(QStringLiteral("state")).toString();
+        const bool coming = state == QLatin1String("listing") || state == QLatin1String("downloading");
+        problems.append(QVariantMap{ { "problemId", "javaBug" },
+                                     { "kind", "javaBug" },
+                                     { "severity", "warning" },
+                                     { "title", tr("Java %1 can crash the game").arg(version) },
+                                     { "detail", coming ? tr("The fixed Java is on its way.") : tr("It has a bug in how it clears memory. A newer Java 25 fixes it.") },
+                                     { "fixLabel", coming ? QString() : tr("Get the fixed one") } });
     }
 
     if (!m_crash.isEmpty()) {
@@ -1029,6 +1046,12 @@ void InstanceHealth::fix(const QString& problemId)
     if (problemId == QLatin1String("pack")) {
         if (m_item && App::current())
             App::current()->openLegacy(QStringLiteral("folder"), m_item->instanceId());
+        return;
+    }
+    if (problemId == QLatin1String("javaBug")) {
+        if (m_item)
+            CrashJava::instance()->get(25, m_item, QString());
+        m_soon.start();
         return;
     }
     if (!m_fixing.isEmpty() || !m_content)

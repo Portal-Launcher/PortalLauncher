@@ -14,8 +14,8 @@ struct MojangDownloadInfo {
     QString url;
     /// sha-1 checksum of the file
     QString sha1;
-    /// size of the file in bytes
-    int size;
+    /// size of the file in bytes, 0 when the metadata does not say
+    int size = 0;
 };
 
 struct MojangLibraryDownloadInfo {
@@ -64,7 +64,7 @@ struct MojangAssetIndexInfo : public MojangDownloadInfo {
     }
 
     // data
-    int totalSize;
+    int totalSize = 0;
     QString id;
     bool known = true;
 };

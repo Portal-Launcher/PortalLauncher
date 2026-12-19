@@ -277,6 +277,17 @@ ecm_add_test(DiscordPresence_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(PortalAccount_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PortalAccount)
+# Looking after the game and its Java: whole files, resumed downloads, Java builds to avoid, synced folders.
+ecm_add_test(GameFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME GameFiles)
+ecm_add_test(ResumableSink_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ResumableSink)
+ecm_add_test(JavaCare_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME JavaCare)
+ecm_add_test(CloudFolders_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CloudFolders)
+ecm_add_test(FolderMove_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME FolderMove)
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

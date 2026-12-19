@@ -146,6 +146,7 @@
 
 #include "settings/INISettingsObject.h"
 #include "settings/InstanceDirList.h"
+#include "store/FolderMove.h"
 #include "settings/Setting.h"
 
 #include "meta/Index.h"
@@ -1807,6 +1808,9 @@ bool Application::launch(MinecraftInstance* instance,
 {
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
+    } else if (FolderMove::underWay()) {
+        // The game would write to a folder that is being copied.
+        qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
     } else if (instance->canLaunch()) {
         // Managed packs: when the instance opted in, offer the already-detected
         // pack update right before playing. Declining or failing never blocks
@@ -1888,6 +1892,11 @@ LaunchController* Application::startController(MinecraftInstance* instance,
                                                bool warm,
                                                bool quiet)
 {
+    // The game would write to a folder that is being copied.
+    if (FolderMove::underWay()) {
+        qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
+        return nullptr;
+    }
     if (warm) {
         // Portal Runtime reads this when the launch task is built
         instance->requestWarmLaunch();
@@ -1940,6 +1949,8 @@ LaunchController* Application::launchQuietly(MinecraftInstance* instance,
     LaunchController* controller = nullptr;
     if (m_updateRunning)
         reason = tr("Portal is updating itself. Play once that is done.");
+    else if (FolderMove::underWay())
+        reason = tr("Your instances are being moved. Play once that is done.");
     else if (instance->isRunning())
         reason = tr("It is already running.");
     else if (!instance->canLaunch())

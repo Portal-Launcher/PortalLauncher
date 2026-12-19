@@ -278,6 +278,10 @@ void MinecraftInstance::loadSpecificSettings()
     m_settings->registerSetting("BackupWorldsOnLaunch", false);
     m_settings->registerSetting("WorldBackupKeep", 3);
 
+    // Set when a run ended badly, so the next start reads the game files instead of only looking for them
+    m_settings->registerSetting("CheckGameFiles", false);
+    m_settings->registerSetting("LastFullFileCheck", 0);
+
     // Use account for instance, this does not have a global override
     m_settings->registerSetting("UseAccountForInstance", false);
     m_settings->registerSetting("InstanceAccountId", "");
@@ -1190,6 +1194,26 @@ QString MinecraftInstance::getStatusbarDescription()
     return description;
 }
 
+GameFiles::Depth MinecraftInstance::fileCheckDepth()
+{
+    return GameFiles::depthFor(m_fullFileCheckRequested, settings()->get("CheckGameFiles").toBool(),
+                               settings()->get("LastFullFileCheck").toLongLong(), QDateTime::currentSecsSinceEpoch());
+}
+
+void MinecraftInstance::suspectFiles()
+{
+    settings()->set("CheckGameFiles", true);
+}
+
+void MinecraftInstance::filesChecked()
+{
+    if (fileCheckDepth() == GameFiles::Depth::Full)
+        settings()->set("LastFullFileCheck", QDateTime::currentSecsSinceEpoch());
+    m_fullFileCheckRequested = false;
+    if (settings()->get("CheckGameFiles").toBool())
+        settings()->reset("CheckGameFiles");
+}
+
 QList<LaunchStep::Ptr> MinecraftInstance::createUpdateTask()
 {
     return {
@@ -1277,7 +1301,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // check java
     {
-        process->appendStep(makeShared<AutoInstallJava>(pptr));
+        process->appendStep(makeShared<AutoInstallJava>(pptr, session->launchMode != LaunchMode::Offline));
         process->appendStep(makeShared<CheckJava>(pptr));
         // verify that minimum Java requirements are met
         process->appendStep(makeShared<VerifyJavaInstall>(pptr));

@@ -16,13 +16,23 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "java/download/ArchiveDownloadTask.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QPointer>
+#include <QtConcurrent>
 #include <memory>
 
 #include "Application.h"
+#include "FileSystem.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
-#include "net/ChecksumValidator.h"
+#include "java/JavaCare.h"
+#include "java/download/PlaceJava.h"
+#include "minecraft/update/FileCheckTask.h"
+#include "net/HttpMetaCache.h"
 #include "net/NetJob.h"
+#include "net/ResumableSink.h"
 #include "tasks/Task.h"
 
 namespace Java {
@@ -32,22 +42,28 @@ ArchiveDownloadTask::ArchiveDownloadTask(QUrl url, QString final_path, QString c
 
 void ArchiveDownloadTask::executeTask()
 {
-    // JRE found ! download the zip
     setStatus(tr("Downloading Java"));
+    m_downloads = 0;
+    m_archive = FS::PathCombine(APPLICATION->metacache()->getBasePath("java"), FS::RemoveInvalidFilenameChars(m_url.fileName()));
 
-    MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry("java", m_url.fileName());
-
-    auto download = makeShared<NetJob>(QString("JRE::DownloadJava"), APPLICATION->network());
-    auto action = Net::Request::makeCached(m_url, entry);
-    if (!m_checksum_hash.isEmpty() && !m_checksum_type.isEmpty()) {
-        auto hashType = QCryptographicHash::Algorithm::Sha1;
-        if (m_checksum_type == "sha256") {
-            hashType = QCryptographicHash::Algorithm::Sha256;
-        }
-        action->addValidator(new Net::ChecksumValidator(hashType, QByteArray::fromHex(m_checksum_hash.toUtf8())));
+    // Without a sum there is no telling whether what is here belongs to this build, or is whole.
+    if (m_checksum_hash.isEmpty()) {
+        Net::ResumableSink::startOver(m_archive);
+        download();
+    } else if (QFileInfo::exists(m_archive)) {
+        verify();
+    } else {
+        download();
     }
+}
+
+void ArchiveDownloadTask::download()
+{
+    m_downloads++;
+    auto download = makeShared<NetJob>(QString("JRE::DownloadJava"), APPLICATION->network());
+    auto action = Net::Request::makeCustomRequest({ .url = m_url, .name = QString("FILE:") + m_url.toString() });
+    action->setSink(std::make_unique<Net::ResumableSink>(m_archive));
     download->addNetAction(action);
-    auto fullPath = entry->getFullPath();
 
     connect(download.get(), &Task::failed, this, &ArchiveDownloadTask::emitFailed);
     connect(download.get(), &Task::progress, this, &ArchiveDownloadTask::setProgress);
@@ -55,30 +71,79 @@ void ArchiveDownloadTask::executeTask()
     connect(download.get(), &Task::status, this, &ArchiveDownloadTask::setStatus);
     connect(download.get(), &Task::details, this, &ArchiveDownloadTask::setDetails);
     connect(download.get(), &Task::aborted, this, &ArchiveDownloadTask::emitAborted);
-    connect(download.get(), &Task::succeeded, this, [this, fullPath] {
-        // This should do all of the extracting and creating folders
-        extractJava(fullPath);
+    connect(download.get(), &Task::succeeded, this, [this] {
+        if (m_checksum_hash.isEmpty())
+            extractJava();
+        else
+            verify();
     });
     m_task = download;
     m_task->start();
 }
 
-void ArchiveDownloadTask::extractJava(QString input)
+void ArchiveDownloadTask::verify()
+{
+    GameFiles::Wanted wanted;
+    wanted.path = m_archive;
+    if (m_checksum_type == "sha256")
+        wanted.sha256 = m_checksum_hash;
+    else
+        wanted.sha1 = m_checksum_hash;
+    auto check =
+        makeShared<FileCheckTask>([wanted](const GameFiles::Step& step) { return GameFiles::check({ wanted }, GameFiles::Depth::Full, step); });
+    auto* task = check.get();
+    connect(task, &Task::aborted, this, &ArchiveDownloadTask::emitAborted);
+    connect(task, &Task::succeeded, this, [this, task] {
+        if (task->findings().isEmpty()) {
+            extractJava();
+            return;
+        }
+        // A part left from another version of the file shows up here too, so one fresh start is fair.
+        qWarning() << "The Java in" << m_archive << "is not what was published, downloading it again";
+        QFile::remove(m_archive);
+        Net::ResumableSink::startOver(m_archive);
+        if (m_downloads < 2)
+            download();
+        else
+            emitFailed(tr("What arrived is not the Java that was published. Try again later."));
+    });
+    m_task = check;
+    m_task->start();
+}
+
+void ArchiveDownloadTask::extractJava()
 {
     setStatus(tr("Extracting Java"));
 
-    MMCZip::ArchiveReader zip(input);
-    if (const auto result = zip.collectFiles(); !result) {
-        emitFailed(tr("Unable to open supplied zip file: %1").arg(result.error()));
-        return;
-    }
-    auto files = zip.getFiles();
-    if (files.isEmpty()) {
-        emitFailed(tr("No files were found in the supplied zip file."));
-        return;
-    }
-    auto firstFolderParts = files[0].split('/', Qt::SkipEmptyParts);
-    m_task = makeShared<MMCZip::ExtractZipTask>(input, m_final_path, firstFolderParts.value(0));
+    // Listing a packed folder means reading through all of it.
+    QPointer<ArchiveDownloadTask> self(this);
+    (void)QtConcurrent::run([self, archive = m_archive, staging = JavaCare::stagingFor(m_final_path)] {
+        MMCZip::ArchiveReader zip(archive);
+        const auto result = zip.collectFiles();
+        const QStringList files = zip.getFiles();
+        FS::deletePath(staging);
+        const QString error = !result           ? tr("Unable to open supplied zip file: %1").arg(result.error())
+                              : files.isEmpty() ? tr("No files were found in the supplied zip file.")
+                                                : QString();
+        const QString folder = files.isEmpty() ? QString() : files.first().split('/', Qt::SkipEmptyParts).value(0);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, error, folder] {
+                if (!self || !self->isRunning())
+                    return;
+                if (error.isEmpty())
+                    self->unpack(folder);
+                else
+                    self->emitFailed(error);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void ArchiveDownloadTask::unpack(const QString& subfolder)
+{
+    const QString staging = JavaCare::stagingFor(m_final_path);
+    m_task = makeShared<MMCZip::ExtractZipTask>(m_archive, QDir(staging), subfolder);
 
     auto progressStep = std::make_shared<TaskStepProgress>();
     connect(m_task.get(), &Task::finished, this, [this, progressStep] {
@@ -86,7 +151,19 @@ void ArchiveDownloadTask::extractJava(QString input)
         stepProgress(*progressStep);
     });
 
-    connect(m_task.get(), &Task::succeeded, this, &ArchiveDownloadTask::emitSucceeded);
+    connect(m_task.get(), &Task::succeeded, this, [this, staging] {
+        placeJava(this, staging, m_final_path, [this](const QString& error) {
+            if (!isRunning())
+                return;
+            if (!error.isEmpty()) {
+                emitFailed(error);
+                return;
+            }
+            // It is unpacked; the packed one would only take up room.
+            QFile::remove(m_archive);
+            emitSucceeded();
+        });
+    });
     connect(m_task.get(), &Task::aborted, this, &ArchiveDownloadTask::emitAborted);
     connect(m_task.get(), &Task::failed, this, [this, progressStep](QString reason) {
         progressStep->state = TaskStepState::Failed;
@@ -104,14 +181,15 @@ void ArchiveDownloadTask::extractJava(QString input)
         stepProgress(*progressStep);
     });
     m_task->start();
-    return;
 }
 
 bool ArchiveDownloadTask::abort()
 {
-    auto aborted = canAbort();
-    if (m_task)
-        aborted = m_task->abort();
-    return aborted;
-};
+    // The step under way says when it has stopped. Between two steps there is nothing to wait for.
+    if (m_task && m_task->isRunning())
+        return m_task->abort();
+    if (isRunning())
+        emitAborted();
+    return true;
+}
 }  // namespace Java

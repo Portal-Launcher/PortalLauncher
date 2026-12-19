@@ -13,15 +13,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QThread>
 #include <QtConcurrent>
 
-#include <algorithm>
-
 #include "Application.h"
-#include "Commandline.h"
 #include "FileSystem.h"
-#include "HardwareInfo.h"
 #include "archive/ArchiveReader.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/AgentWorld.h"
@@ -35,7 +30,6 @@
 #include "minecraft/runtime/GpuPreference.h"
 #include "minecraft/runtime/JvmPolicy.h"
 #include "minecraft/runtime/ModrinthClient.h"
-#include "minecraft/runtime/ProcessTuning.h"
 #include "net/ChecksumValidator.h"
 #include "portalaccount/Worlds.h"
 #include "settings/SettingsObject.h"
@@ -219,28 +213,7 @@ void RuntimePrepare::finish()
 void RuntimePrepare::prepareJava()
 {
     auto* instance = m_parent->instance();
-    Runtime::JvmFacts facts;
-    facts.loader = RuntimeLaunch::loaderOf(instance, nullptr, &facts.minecraftVersion);
-    facts.javaMajor = instance->getJavaVersion().major();
-    facts.javaVendor = instance->settings()->get("JavaVendor").toString();
-    facts.physicalRamMiB = static_cast<qint64>(HardwareInfo::totalRamMiB());
-    facts.logicalCores = QThread::idealThreadCount();
-    Runtime::SystemCpuTopology topology;
-    facts.performanceCores = Runtime::ProcessTuning::performanceCoreCount(topology.cpuSets());
-    Runtime::DxgiAdapters adapters;
-    facts.gpuVendor = Runtime::analyzeAdapters(adapters.adapters()).primaryVendor();
-    facts.userArgs = Commandline::splitArgs(instance->settings()->get("JvmArgs").toString());
-    if (instance->settings()->get("OverrideMemory").toBool()) {
-        // memory this instance chose for itself is the user's call, same as typing -Xmx
-        const int min = instance->settings()->get("MinMemAlloc").toInt();
-        const int max = instance->settings()->get("MaxMemAlloc").toInt();
-        facts.userArgs << QStringLiteral("-Xms%1m").arg(std::min(min, max)) << QStringLiteral("-Xmx%1m").arg(std::max(min, max));
-    }
-    for (const auto* mod : instance->loaderModList()->allMods()) {
-        if (mod->enabled())
-            ++facts.modCount;
-    }
-    facts.shaderPacks = instance->shaderPackList()->size() > 0;
+    const Runtime::JvmFacts facts = RuntimeLaunch::jvmFactsOf(instance, true);
 
     Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts);
     if (m_runtime->warm()) {

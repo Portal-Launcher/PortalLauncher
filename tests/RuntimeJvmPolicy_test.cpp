@@ -835,6 +835,19 @@ class JvmPolicyTest : public QObject {
         QCOMPARE(twice.size(), once.size());
     }
 
+    // What a low memory warning compares with: never the launcher's setting while Portal picks the heap.
+    void expectedHeapIsWhatTheLaunchPasses()
+    {
+        JvmFacts f = facts(QStringLiteral("1.21.1"), 21, 16 * GiB, 100);
+        const JvmPlan plan = JvmPolicy::plan(f);
+        QVERIFY(plan.heapMaxMiB > 0);
+        QCOMPARE(JvmPolicy::expectedHeapMiB(f), plan.heapMaxMiB);
+        QCOMPARE(heapLimitMiB(plan.mergeInto({ "-Xms512m", "-Xmx12288m" })), plan.heapMaxMiB);
+
+        f.userArgs = QStringList{ "-Xms1G", "-Xmx3G" };
+        QCOMPARE(JvmPolicy::expectedHeapMiB(f), qint64(3072));
+    }
+
     void flagRenderingMatchesTheJvmSpelling()
     {
         const FlagSpec* g1 = findJvmFlag(QStringLiteral("UseG1GC"));

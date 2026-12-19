@@ -138,6 +138,8 @@ void Request::executeTask()
     }
 
     QNetworkRequest request(m_url);
+    m_sinkBegun = false;
+    m_sinkProblem.clear();
     auto result = m_sink->init(request);
     if (!result) {
         emitFailed(result.error());
@@ -195,6 +197,12 @@ void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
     auto bytesReceivedSince = bytesReceived - m_lastProgressBytes;
     auto dlSpeedBps = static_cast<double>(bytesReceivedSince) / static_cast<double>(elapsedMs.count()) * 1000;
     auto remainingTimeS = static_cast<double>(bytesTotal - bytesReceived) / dlSpeedBps;
+
+    // A download that went on where it stopped counts what was here already, but not towards its speed.
+    if (const qint64 resumed = m_sink->resumedFrom(); resumed > 0 && bytesTotal > 0) {
+        bytesReceived += resumed;
+        bytesTotal += resumed;
+    }
 
     //: Current amount of bytes downloaded, out of the total amount of bytes in the download
     QString dlProgress = tr("%1 / %2")
@@ -377,9 +385,12 @@ void Request::downloadFinished()
     }
     if (m_state == State::Failed) {
         qCDebug(m_logCat) << getUid().toString() << "Request failed in previous step:" << m_url.toString();
+        // An answer without a body still has something to say, such as that there is no such part of the file.
+        if (replyStatusCode() >= 400)
+            beginSink();
         m_sink->abort();
-        m_failReason = m_reply->errorString();
-        emit failed(m_reply->errorString());
+        m_failReason = m_sinkProblem.isEmpty() ? m_reply->errorString() : m_sinkProblem;
+        emit failed(m_failReason);
         emit finished();
         return;
     }
@@ -392,6 +403,11 @@ void Request::downloadFinished()
     }
 
     // make sure we got all the remaining data, if any
+    if (!beginSink()) {
+        m_sink->abort();
+        emitFailed(m_sinkProblem);
+        return;
+    }
     auto data = m_reply->readAll();
     if (!data.isEmpty()) {
         qCDebug(m_logCat) << getUid().toString() << "Writing extra" << data.size() << "bytes";
@@ -417,9 +433,28 @@ void Request::downloadFinished()
     emitSucceeded();
 }
 
+bool Request::beginSink()
+{
+    if (m_sinkBegun)
+        return true;
+    m_sinkBegun = true;
+    if (auto result = m_sink->begin(*m_reply); !result) {
+        m_sinkProblem = result.error();
+        return false;
+    }
+    return true;
+}
+
 void Request::downloadReadyRead()
 {
     if (m_state == State::Running) {
+        if (!beginSink()) {
+            m_state = Task::State::Failed;
+            qCCritical(m_logCat) << getUid().toString() << "Cannot use the answer:" << m_sinkProblem;
+            // The rest of it would be downloaded for nothing.
+            m_reply->abort();
+            return;
+        }
         auto data = m_reply->readAll();
         auto result = m_sink->write(data);
         if (replyStatusCode() >= 400) {
@@ -428,6 +463,7 @@ void Request::downloadReadyRead()
         if (!result) {
             m_state = Task::State::Failed;
             m_failReason = result.error();
+            m_sinkProblem = m_failReason;
             qCCritical(m_logCat) << getUid().toString() << "Failed to process response chunk:" << m_failReason;
         }
         // qDebug() << "Request" << m_url.toString() << "gained" << data.size() << "bytes";

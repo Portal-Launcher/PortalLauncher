@@ -128,6 +128,9 @@ class Library : public ItemSource {
     // Fetches everything the instance needs to start (the game, its libraries, its assets, the loader)
     // now, so the first launch does not wait for it. The instance says how far along it is.
     Q_INVOKABLE void downloadGameFiles(QObject* instance);
+    // The same, but every file that is already there is read and compared first, and fetched again
+    // when it is not what it should be.
+    Q_INVOKABLE void repairGameFiles(QObject* instance);
     Q_INVOKABLE void togglePinned(QObject* instance);
     // To the recycle bin, so it can be undone. When the bin will not take it nothing
     // is deleted: `removeBlocked` asks the person, and removeForGood is the answer.
@@ -175,6 +178,8 @@ class Library : public ItemSource {
     // A pack being made into an instance brings files neither site checked: asks in the window
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
+
+    void fetchGameFiles(InstanceItem* item, bool repair);
 
     // InstanceItem tells us when it starts or stops being busy.
     void activityChangedFor(InstanceItem* item);

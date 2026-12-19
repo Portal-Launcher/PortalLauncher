@@ -143,6 +143,17 @@ class Library {
     /// Return true if the library requires forge XZ hacks
     bool isForge() const;
 
+    /// One file of this library: where it goes and how to tell it is whole
+    struct RemoteFile {
+        QString storage;
+        QString url;
+        QString sha1;
+        /// 0 when the metadata does not say
+        qint64 size = 0;
+    };
+    /// Every file this library consists of on this system. For a local library only `storage` means anything.
+    QList<RemoteFile> getFiles(const RuntimeContext& runtimeContext) const;
+
     // Get a list of downloads for this library
     QList<Net::Request::Ptr> getDownloads(const RuntimeContext& runtimeContext,
                                              class HttpMetaCache* cache,

@@ -122,6 +122,10 @@ QString fixForReason(const QString& reason)
     static const QRegularExpression account(QStringLiteral("\\b(sign(ed)?[- ]?in|account|expired|reauthenticat\\w*|authenticat\\w*)\\b"),
                                             QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression memory(QStringLiteral("\\b(ram|memory)\\b"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression files(QStringLiteral("\\b(game files?|required librar(y|ies)|assets)\\b"), QRegularExpression::CaseInsensitiveOption);
+    // First: the files it names can have any of the other words in them.
+    if (files.match(reason).hasMatch())
+        return QStringLiteral("files");
     if (java.match(reason).hasMatch())
         return QStringLiteral("java");
     if (account.match(reason).hasMatch())

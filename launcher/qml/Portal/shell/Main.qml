@@ -137,6 +137,9 @@ Item {
         case "memory":
             go("instance", { id: instanceId, tab: "settings" })
             break
+        case "files":
+            Library.repairGameFiles(Library.byId(instanceId))
+            break
         case "instance":
             go("instance", { id: instanceId })
             break
@@ -941,6 +944,23 @@ Item {
         active: false
         source: active ? "DeleteForGoodDialog.qml" : ""
         onLoaded: item.ask(asked.id, asked.name)
+    }
+
+    // Instances in a folder that a cloud client keeps in sync.
+    Loader {
+        id: synced
+        active: false
+        source: active ? "SyncedFolderDialog.qml" : ""
+        onLoaded: item.open()
+    }
+    Connections {
+        target: SyncedFolders
+        function onWanted() {
+            if (synced.item)
+                synced.item.open()
+            else
+                synced.active = true
+        }
     }
 
     Loader {

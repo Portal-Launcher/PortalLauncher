@@ -37,15 +37,23 @@
 
 #include <launch/LaunchStep.h>
 #include <launch/LaunchTask.h>
-#include "meta/Version.h"
+
+#include <functional>
+
+#include "java/JavaCare.h"
+#include "java/JavaMetadata.h"
 #include "minecraft/MinecraftInstance.h"
 #include "tasks/Task.h"
 
+// Finds the Java an instance starts with, and downloads one when there is none: the game's own publisher
+// first, then the others when that does not work out. A Java the launcher downloaded earlier and that
+// turned out to have a serious bug is replaced on the way.
 class AutoInstallJava : public LaunchStep {
     Q_OBJECT
 
    public:
-    explicit AutoInstallJava(LaunchTask* parent);
+    // Without a connection the Java that is here is used as it is.
+    explicit AutoInstallJava(LaunchTask* parent, bool online = true);
     ~AutoInstallJava() override = default;
 
     void executeTask() override;
@@ -54,14 +62,38 @@ class AutoInstallJava : public LaunchStep {
 
    protected:
     void setJavaPath(QString path);
-    void setJavaPathFromPartial();
-    void downloadJava(Meta::Version::Ptr version, QString javaName);
-    void tryNextMajorJava();
 
    private:
+    void chooseInstalled();
+    void tryNextJava();
+    void giveUp();
+    // Goes on with `then` once this Java is one to start a game with. A replacement that does not work out
+    // never keeps the game from starting: the old one has run it so far.
+    void replaceIfBuggy(const QString& program, const std::function<void()>& then);
+    void tryNextReplacement();
+
+    void findBuilds(const JavaCare::Attempt& attempt, const std::function<void(const QList<Java::MetadataPtr>& builds)>& found);
+    // `done` gets what went wrong, "" when the Java is in place.
+    void download(const Java::MetadataPtr& build, const QString& finalPath, const std::function<void(const QString& problem)>& done);
+    void follow(Task* task);
+
     MinecraftInstance* m_instance;
     Task::Ptr m_current_task;
-
-    qsizetype m_majorJavaVersionIndex = 0;
     const QString m_supported_arch;
+    const bool m_online;
+
+    QList<JavaCare::Attempt> m_attempts;
+    qsizetype m_next = 0;
+    bool m_lookedAround = false;
+    // Why the last attempt failed.
+    QString m_problem;
+
+    struct Replacement {
+        QString folder;
+        QString program;
+        QStringList sources;
+        int major = 0;
+        std::function<void()> then;
+    };
+    Replacement m_replacement;
 };

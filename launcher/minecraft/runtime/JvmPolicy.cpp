@@ -234,6 +234,13 @@ qint64 JvmPolicy::recommendedHeapMiB(const JvmFacts& facts, const JvmOptions& op
     return want;
 }
 
+qint64 JvmPolicy::expectedHeapMiB(const JvmFacts& facts, const JvmOptions& options)
+{
+    if (const qint64 theirs = heapLimitMiB(facts.userArgs); theirs > 0)
+        return theirs;
+    return recommendedHeapMiB(facts, options);
+}
+
 JvmPlan JvmPolicy::plan(const JvmFacts& facts, const JvmOptions& options)
 {
     JvmPlan plan;

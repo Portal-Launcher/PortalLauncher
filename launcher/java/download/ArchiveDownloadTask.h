@@ -22,6 +22,9 @@
 #include "tasks/Task.h"
 
 namespace Java {
+// Downloads a packed Java, checks it and unpacks it to `final_path`. A download that was cut off goes on where
+// it stopped, the sum is checked away from the interface thread, and the folder only gets its name once it is
+// whole: a Java that was there before stays until then, and stays for good when anything goes wrong.
 class ArchiveDownloadTask : public Task {
     Q_OBJECT
    public:
@@ -32,8 +35,11 @@ class ArchiveDownloadTask : public Task {
     void executeTask() override;
     virtual bool abort() override;
 
-   private slots:
-    void extractJava(QString input);
+   private:
+    void verify();
+    void download();
+    void extractJava();
+    void unpack(const QString& subfolder);
 
    protected:
     QUrl m_url;
@@ -41,5 +47,9 @@ class ArchiveDownloadTask : public Task {
     QString m_checksum_type;
     QString m_checksum_hash;
     Task::Ptr m_task;
+
+   private:
+    QString m_archive;
+    int m_downloads = 0;
 };
 }  // namespace Java

@@ -207,6 +207,9 @@ class PlayFlowTest : public QObject {
         QCOMPARE(fixForReason(QStringLiteral("Java path is not valid.")), QStringLiteral("java"));
         QCOMPARE(fixForReason(QStringLiteral("'Steve' has expired and needs to be reauthenticated")), QStringLiteral("signInAgain"));
         QCOMPARE(fixForReason(QStringLiteral("Not enough RAM available to launch this instance")), QStringLiteral("memory"));
+        // A file's own name can hold any of the other words.
+        QCOMPARE(fixForReason(QStringLiteral("Some game files are damaged: java-objc-bridge-1.1.jar.")), QStringLiteral("files"));
+        QCOMPARE(fixForReason(QStringLiteral("Failed to download assets:\nHost not found")), QStringLiteral("files"));
         QCOMPARE(fixForReason(QStringLiteral("The program could not be found")), QString());
         QCOMPARE(fixForReason(QString()), QString());
     }

@@ -17,18 +17,25 @@
  */
 #include "java/download/ManifestDownloadTask.h"
 
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QHash>
+#include <QSet>
+
 #include "Application.h"
 #include "FileSystem.h"
 #include "Json.h"
+#include "java/JavaCare.h"
+#include "java/download/PlaceJava.h"
+#include "minecraft/update/FileCheckTask.h"
 #include "net/ChecksumValidator.h"
 #include "net/NetJob.h"
+#include "net/ResumableSink.h"
 
-struct File {
-    QString path;
-    QString url;
-    QByteArray hash;
-    bool isExec;
-};
+namespace {
+// Smaller files are quicker to get again than to ask for the rest of.
+constexpr qint64 ResumeFrom = 4 * 1024 * 1024;
+}  // namespace
 
 namespace Java {
 ManifestDownloadTask::ManifestDownloadTask(QUrl url, QString final_path, QString checksumType, QString checksumHash)
@@ -51,6 +58,7 @@ void ManifestDownloadTask::executeTask()
     download->addNetAction(action);
 
     connect(download.get(), &Task::failed, this, &ManifestDownloadTask::emitFailed);
+    connect(download.get(), &Task::aborted, this, &ManifestDownloadTask::emitAborted);
     connect(download.get(), &Task::progress, this, &ManifestDownloadTask::setProgress);
     connect(download.get(), &Task::stepProgress, this, &ManifestDownloadTask::propagateStepProgress);
     connect(download.get(), &Task::status, this, &ManifestDownloadTask::setStatus);
@@ -73,11 +81,13 @@ void ManifestDownloadTask::executeTask()
 void ManifestDownloadTask::downloadJava(const QJsonDocument& doc)
 {
     // valid json doc, begin making jre spot
-    FS::ensureFolderPathExists(m_final_path);
-    std::vector<File> toDownload;
+    m_staging = JavaCare::stagingFor(m_final_path);
+    m_files.clear();
+    m_rounds = 0;
+    FS::ensureFolderPathExists(m_staging);
     auto list = doc.object()["files"].toObject();
     for (const auto& paths : list.keys()) {
-        auto file = FS::PathCombine(m_final_path, paths);
+        auto file = FS::PathCombine(m_staging, paths);
 
         const QJsonObject& meta = list[paths].toObject();
         auto type = meta["type"].toString();
@@ -92,44 +102,127 @@ void ManifestDownloadTask::downloadJava(const QJsonDocument& doc)
         } else if (type == "file") {
             // TODO download compressed version if it exists ?
             auto raw = meta["downloads"].toObject()["raw"].toObject();
-            auto isExec = meta["executable"].toBool();
             auto url = raw["url"].toString();
             if (!url.isEmpty() && QUrl(url).isValid()) {
-                auto f = File{ file, url, QByteArray::fromHex(raw["sha1"].toString().toLatin1()), isExec };
-                toDownload.push_back(f);
+                File one;
+                one.url = url;
+                one.isExec = meta["executable"].toBool();
+                one.wanted.path = file;
+                one.wanted.name = paths;
+                one.wanted.sha1 = raw["sha1"].toString();
+                one.wanted.size = raw["size"].toInteger(-1);
+                m_files.append(one);
             }
         }
     }
-    auto elementDownload = makeShared<NetJob>("JRE::FileDownload", APPLICATION->network());
-    for (const auto& file : toDownload) {
-        auto dl = Net::Request::makeFile(file.url, file.path);
-        if (!file.hash.isEmpty()) {
-            dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, file.hash));
+    QList<GameFiles::Wanted> all;
+    for (const File& file : std::as_const(m_files))
+        all.append(file.wanted);
+    check(all, true);
+}
+
+void ManifestDownloadTask::check(const QList<GameFiles::Wanted>& files, bool tidy)
+{
+    auto check = makeShared<FileCheckTask>([files, tidy, staging = m_staging](const GameFiles::Step& step) {
+        if (tidy) {
+            // What an older build left when it was cut off must not end up in this one.
+            QSet<QString> known;
+            for (const GameFiles::Wanted& file : files) {
+                known.insert(QFileInfo(file.path).absoluteFilePath());
+                known.insert(QFileInfo(Net::ResumableSink::partOf(file.path)).absoluteFilePath());
+            }
+            QDirIterator it(staging, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString path = QFileInfo(it.next()).absoluteFilePath();
+                if (!known.contains(path))
+                    QFile::remove(path);
+            }
         }
-        if (file.isExec) {
-            connect(dl.get(), &Net::Request::succeeded, dl.get(),
-                    [file] { QFile(file.path).setPermissions(QFile(file.path).permissions() | QFileDevice::Permissions(0x1111)); });
+        const auto findings = GameFiles::check(files, GameFiles::Depth::Full, step);
+        GameFiles::removeDamaged(findings);
+        return findings;
+    });
+    auto* task = check.get();
+    connect(task, &Task::aborted, this, &ManifestDownloadTask::emitAborted);
+    connect(task, &Task::succeeded, this, [this, task] { fetch(task->findings()); });
+    m_task = check;
+    m_task->start();
+}
+
+void ManifestDownloadTask::fetch(const QList<GameFiles::Finding>& findings)
+{
+    if (findings.isEmpty()) {
+        place();
+        return;
+    }
+    if (++m_rounds > 2) {
+        emitFailed(tr("What arrived is not the Java that was published. Try again later."));
+        return;
+    }
+    QHash<QString, QString> urls;
+    for (const File& file : std::as_const(m_files))
+        urls.insert(file.wanted.path, file.url);
+
+    auto elementDownload = makeShared<NetJob>("JRE::FileDownload", APPLICATION->network());
+    // The few big files hold most of the bytes: those go on where they stopped, and are read back when they are whole.
+    QList<GameFiles::Wanted> resumed;
+    for (const GameFiles::Finding& finding : findings) {
+        const GameFiles::Wanted& file = finding.file;
+        const QUrl url(urls.value(file.path));
+        if (file.size >= ResumeFrom && !file.sha1.isEmpty()) {
+            auto dl = Net::Request::makeCustomRequest({ .url = url, .name = QString("FILE:") + url.toString() });
+            dl->setSink(std::make_unique<Net::ResumableSink>(file.path));
+            elementDownload->addNetAction(dl);
+            resumed.append(file);
+            continue;
+        }
+        auto dl = Net::Request::makeFile(url, file.path);
+        if (!file.sha1.isEmpty()) {
+            dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, file.sha1));
         }
         elementDownload->addNetAction(dl);
     }
 
     connect(elementDownload.get(), &Task::failed, this, &ManifestDownloadTask::emitFailed);
+    connect(elementDownload.get(), &Task::aborted, this, &ManifestDownloadTask::emitAborted);
     connect(elementDownload.get(), &Task::progress, this, &ManifestDownloadTask::setProgress);
     connect(elementDownload.get(), &Task::stepProgress, this, &ManifestDownloadTask::propagateStepProgress);
     connect(elementDownload.get(), &Task::status, this, &ManifestDownloadTask::setStatus);
     connect(elementDownload.get(), &Task::details, this, &ManifestDownloadTask::setDetails);
 
-    connect(elementDownload.get(), &Task::succeeded, this, &ManifestDownloadTask::emitSucceeded);
+    connect(elementDownload.get(), &Task::succeeded, this, [this, resumed] {
+        if (resumed.isEmpty())
+            place();
+        else
+            check(resumed, false);
+    });
     m_task = elementDownload;
     m_task->start();
 }
 
+void ManifestDownloadTask::place()
+{
+    for (const File& file : std::as_const(m_files)) {
+        if (file.isExec)
+            QFile(file.wanted.path).setPermissions(QFile(file.wanted.path).permissions() | QFileDevice::Permissions(0x1111));
+    }
+    placeJava(this, m_staging, m_final_path, [this](const QString& error) {
+        if (!isRunning())
+            return;
+        if (error.isEmpty())
+            emitSucceeded();
+        else
+            emitFailed(error);
+    });
+}
+
 bool ManifestDownloadTask::abort()
 {
-    auto aborted = canAbort();
-    if (m_task)
-        aborted = m_task->abort();
-    emitAborted();
-    return aborted;
-};
+    // The step under way says when it has stopped. Between two steps there is nothing to wait for.
+    if (m_task && m_task->isRunning())
+        return m_task->abort();
+    if (isRunning())
+        emitAborted();
+    return true;
+}
 }  // namespace Java

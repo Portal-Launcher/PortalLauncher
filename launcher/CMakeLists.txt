@@ -141,6 +141,8 @@ set(NET_SOURCES
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
+    net/ResumableSink.cpp
+    net/ResumableSink.h
 )
 
 # Game launch logic
@@ -250,6 +252,10 @@ set(MINECRAFT_SOURCES
     minecraft/update/FoldersTask.h
     minecraft/update/LibrariesTask.cpp
     minecraft/update/LibrariesTask.h
+    minecraft/update/FileCheckTask.cpp
+    minecraft/update/FileCheckTask.h
+    minecraft/update/GameFiles.cpp
+    minecraft/update/GameFiles.h
 
     minecraft/launch/BackupWorlds.cpp
     minecraft/launch/BackupWorlds.h
@@ -486,12 +492,15 @@ set(JAVA_SOURCES
     java/JavaVersion.h
     java/JavaVersion.cpp
 
+    java/JavaCare.h
+    java/JavaCare.cpp
     java/JavaMetadata.h
     java/JavaMetadata.cpp
     java/download/ArchiveDownloadTask.cpp
     java/download/ArchiveDownloadTask.h
     java/download/ManifestDownloadTask.cpp
     java/download/ManifestDownloadTask.h
+    java/download/PlaceJava.h
     java/download/SymlinkTask.cpp
     java/download/SymlinkTask.h
 
@@ -1537,6 +1546,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellGraphicsWarm.h
     ui/shell/ShellRest.cpp
     # The shared mod store: every mod and pack kept once, whatever number of instances have it
+    store/CloudFolders.cpp
+    store/CloudFolders.h
+    store/FolderMove.cpp
+    store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
     store/StoreTakeIn.cpp
@@ -1768,6 +1781,8 @@ set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
     ui/shell/CrashJava.cpp
     ui/shell/CrashJava.h
+    ui/shell/SyncedFolders.cpp
+    ui/shell/SyncedFolders.h
     ui/shell/InstanceContentLookup.cpp
 )
 

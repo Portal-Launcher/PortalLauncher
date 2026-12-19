@@ -12,13 +12,21 @@
 #include <QSet>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QThread>
 #include <QUuid>
 
 #include "AgentWorld.h"
+#include <algorithm>
+
 #include "Application.h"
+#include "Commandline.h"
 #include "FileSystem.h"
+#include "HardwareInfo.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/mod/ModFolderModel.h"
+#include "minecraft/mod/ShaderPackFolderModel.h"
+#include "minecraft/runtime/GpuAdapters.h"
 #include "minecraft/runtime/LaunchStore.h"
 #include "settings/SettingsObject.h"
 
@@ -73,6 +81,50 @@ Runtime::Loader RuntimeLaunch::loaderOf(MinecraftInstance* instance, QString* lo
     if (loaderVersion)
         loaderVersion->clear();
     return Runtime::Loader::Vanilla;
+}
+
+Runtime::JvmFacts RuntimeLaunch::jvmFactsOf(MinecraftInstance* instance, bool modsRead)
+{
+    Runtime::JvmFacts facts;
+    auto* settings = instance->settings();
+    facts.loader = loaderOf(instance, nullptr, &facts.minecraftVersion);
+    facts.javaMajor = instance->getJavaVersion().major();
+    facts.javaVendor = settings->get("JavaVendor").toString();
+    facts.physicalRamMiB = static_cast<qint64>(HardwareInfo::totalRamMiB());
+    facts.logicalCores = QThread::idealThreadCount();
+    Runtime::SystemCpuTopology topology;
+    facts.performanceCores = Runtime::ProcessTuning::performanceCoreCount(topology.cpuSets());
+    Runtime::DxgiAdapters adapters;
+    facts.gpuVendor = Runtime::analyzeAdapters(adapters.adapters()).primaryVendor();
+    facts.userArgs = Commandline::splitArgs(settings->get("JvmArgs").toString());
+    if (settings->get("OverrideMemory").toBool()) {
+        // memory this instance chose for itself is the user's call, same as typing -Xmx
+        const int min = settings->get("MinMemAlloc").toInt();
+        const int max = settings->get("MaxMemAlloc").toInt();
+        facts.userArgs << QStringLiteral("-Xms%1m").arg(std::min(min, max)) << QStringLiteral("-Xmx%1m").arg(std::max(min, max));
+    }
+    if (modsRead) {
+        for (const auto* mod : instance->loaderModList()->allMods()) {
+            if (mod->enabled())
+                ++facts.modCount;
+        }
+        facts.shaderPacks = instance->shaderPackList()->size() > 0;
+    } else {
+        facts.modCount = static_cast<int>(QDir(instance->modsRoot()).entryList({ QStringLiteral("*.jar") }, QDir::Files).size());
+        facts.shaderPacks = !QDir(instance->shaderPacksDir()).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot);
+    }
+    return facts;
+}
+
+quint64 RuntimeLaunch::expectedHeapMiB(MinecraftInstance* instance)
+{
+    auto* settings = instance->settings();
+    const quint64 set = std::max(settings->get("MinMemAlloc").toULongLong(), settings->get("MaxMemAlloc").toULongLong());
+    const RuntimeSwitches switches = RuntimeSwitches::read(settings);
+    if (!switches.boost || !switches.tunedJava || !instance->loadedPackProfile())
+        return set;
+    const qint64 expected = Runtime::JvmPolicy::expectedHeapMiB(jvmFactsOf(instance, false));
+    return expected > 0 ? static_cast<quint64>(expected) : set;
 }
 
 void RuntimeLaunch::setJvmPlan(const Runtime::JvmPlan& plan)

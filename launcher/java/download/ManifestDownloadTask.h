@@ -18,11 +18,16 @@
 
 #pragma once
 
+#include <QList>
 #include <QUrl>
+#include "minecraft/update/GameFiles.h"
 #include "tasks/Task.h"
 
 namespace Java {
 
+// Downloads a Java file by file, the way Mojang publishes it. The files are put together beside the finished
+// ones; the next try after an interruption keeps every file that is already right and gets the rest. The
+// folder only gets its name once everything in it is what was published.
 class ManifestDownloadTask : public Task {
     Q_OBJECT
    public:
@@ -36,11 +41,27 @@ class ManifestDownloadTask : public Task {
    private slots:
     void downloadJava(const QJsonDocument& doc);
 
+   private:
+    struct File {
+        GameFiles::Wanted wanted;
+        QString url;
+        bool isExec = false;
+    };
+
+    void check(const QList<GameFiles::Wanted>& files, bool tidy);
+    void fetch(const QList<GameFiles::Finding>& findings);
+    void place();
+
    protected:
     QUrl m_url;
     QString m_final_path;
     QString m_checksum_type;
     QString m_checksum_hash;
     Task::Ptr m_task;
+
+   private:
+    QString m_staging;
+    QList<File> m_files;
+    int m_rounds = 0;
 };
 }  // namespace Java

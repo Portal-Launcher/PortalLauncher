@@ -79,6 +79,14 @@ Item {
             tone: "danger"
             text: qsTr("Portal cannot reach this folder. If it is on a drive that is unplugged, plug it in and its instances come back.")
         }
+        SettingsNote {
+            visible: !entry.driveGone && (entry.folder.syncedBy ?? "").length > 0
+            tone: "warning"
+            text: qsTr("%1 keeps this folder in sync. That can damage worlds and slows the game down.").arg(entry.folder.syncedBy ?? "")
+            actionName: "moveSyncedFolder" + entry.index
+            actionText: qsTr("Move it")
+            onTriggered: SyncedFolders.offer(entry.folder.path, entry.folder.syncedBy)
+        }
         Row {
             visible: !entry.driveGone && entry.folder.totalBytes > 0
             spacing: 10

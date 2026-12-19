@@ -330,6 +330,13 @@ Item {
                     iconName: "download"
                     onTriggered: Library.downloadGameFiles(hero.instance)
                 }
+                MenuItem {
+                    objectName: "instanceRepairFiles"
+                    enabled: hero.instance !== null && !hero.instance.fetching && !hero.instance.running && !hero.instance.launching
+                    text: qsTr("Check and repair game files")
+                    iconName: "shield-check"
+                    onTriggered: Library.repairGameFiles(hero.instance)
+                }
                 MenuSeparator {}
                 MenuItem {
                     objectName: "instanceDuplicate"

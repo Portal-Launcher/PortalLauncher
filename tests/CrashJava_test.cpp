@@ -49,9 +49,7 @@ class CrashJavaTest : public QObject {
     void theLaunchersOwnSourceComesFirst()
     {
         const QStringList sources = CrashJava::sources();
-        QCOMPARE(sources.size(), 2);
-        QCOMPARE(sources.first(), QStringLiteral("net.minecraft.java"));
-        QCOMPARE(sources.last(), QStringLiteral("net.adoptium.java"));
+        QCOMPARE(sources, QStringList({ QStringLiteral("net.minecraft.java"), QStringLiteral("net.adoptium.java"), QStringLiteral("com.azul.java") }));
     }
 
     void aFolderCutOffHalfWayIsALeftover()

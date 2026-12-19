@@ -369,6 +369,8 @@ void PlayRun::finish(const QString& how, const QString& detail, const QString& f
             label = tr("Sign in again");
         else if (fix == QLatin1String("memory"))
             label = tr("Give it less");
+        else if (fix == QLatin1String("files"))
+            label = tr("Repair files");
     }
     emit ended(how, detail, fix, label);
 }

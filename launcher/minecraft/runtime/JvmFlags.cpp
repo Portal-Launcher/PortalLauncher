@@ -155,6 +155,19 @@ std::optional<qint64> parseMemoryMiB(const QString& text)
     return number / (1024 * 1024);
 }
 
+qint64 heapLimitMiB(const QStringList& args)
+{
+    qint64 limit = 0;
+    for (const QString& text : args) {
+        const JvmArg arg = parseJvmArg(text);
+        if (arg.key != QLatin1String("Xmx") && arg.key != QLatin1String("MaxHeapSize"))
+            continue;
+        if (const auto mib = parseMemoryMiB(arg.value); mib && *mib > 0)
+            limit = *mib;
+    }
+    return limit;
+}
+
 bool selectsGarbageCollector(const QString& arg)
 {
     // the launcher's own test is "-XX:\+Use\w*GC" on the joined string; a minus counts too, since

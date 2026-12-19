@@ -184,7 +184,7 @@ SettingsSection {
 
         function why(code) {
             switch (code) {
-            case "cloud": return qsTr("OneDrive keeps that folder in step with the internet, and each shared name would upload as a file of its own")
+            case "cloud": return qsTr("That folder is kept in step with the internet, and each shared name would upload as a file of its own")
             case "drive": return qsTr("it is on another drive, with nowhere beside it to keep shared files")
             case "unsupported": return qsTr("that drive cannot give a file two names (FAT, exFAT and network drives cannot)")
             case "readonly": return qsTr("some of its files, or the drive, are read-only")

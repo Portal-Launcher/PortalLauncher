@@ -49,11 +49,15 @@ class Sink {
 
    public:
     virtual InitResult init(QNetworkRequest& request) = 0;
+    /// The answer has begun to arrive: its status and headers are known, and none of its data has been written.
+    virtual Result<> begin(QNetworkReply& /*reply*/) { return {}; }
     virtual Result<> write(const QByteArray& data) = 0;
     virtual Result<> finalize(QNetworkReply& reply) = 0;
     virtual void abort() = 0;
 
     virtual auto hasLocalData() -> bool = 0;
+    /// How many bytes of the file were here before this answer, for showing progress.
+    virtual qint64 resumedFrom() const { return 0; }
 
     void addValidator(Validator* validator)
     {

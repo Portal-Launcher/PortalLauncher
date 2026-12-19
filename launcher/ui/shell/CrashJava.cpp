@@ -22,6 +22,7 @@
 #include "ShellLibrary.h"
 #include "ShellStore.h"
 #include "SysInfo.h"
+#include "java/JavaCare.h"
 #include "java/download/ArchiveDownloadTask.h"
 #include "java/download/ManifestDownloadTask.h"
 #include "meta/Index.h"
@@ -51,6 +52,13 @@ QString idOf(int major)
 QString javaRoot()
 {
     return QDir(APPLICATION->dataRoot()).filePath(APPLICATION->javaPath());
+}
+
+// One of the early Java 25 builds is no answer to a request for Java 25.
+bool hasBug(const QString& program)
+{
+    const JavaCare::Release release = JavaCare::releaseIn(JavaCare::homeOf(program));
+    return JavaCare::hasHeapBug(release.version, release.vendor);
 }
 
 }  // namespace
@@ -89,32 +97,17 @@ CrashJava* CrashJava::instance()
 
 QStringList CrashJava::sources()
 {
-    return { QStringLiteral("net.minecraft.java"), QStringLiteral("net.adoptium.java") };
+    return JavaCare::sources();
 }
 
 QString CrashJava::safeFolder(const QString& name)
 {
-    const QString trimmed = name.trimmed();
-    if (trimmed.isEmpty() || trimmed == QLatin1String(".") || trimmed == QLatin1String("..") || trimmed.contains(QLatin1Char('/')) ||
-        trimmed.contains(QLatin1Char('\\')) || trimmed.contains(QLatin1Char(':')) || trimmed.startsWith(QLatin1Char('.')))
-        return {};
-    return trimmed;
+    return JavaCare::safeFolder(name);
 }
 
 QString CrashJava::programIn(const QString& folder)
 {
-    const QDir dir(folder);
-#ifdef Q_OS_WIN
-    const QStringList names = { QStringLiteral("bin/javaw.exe"), QStringLiteral("bin/java.exe") };
-#else
-    const QStringList names = { QStringLiteral("bin/java") };
-#endif
-    for (const QString& name : names) {
-        const QString path = dir.filePath(name);
-        if (QFileInfo(path).isFile())
-            return QDir::fromNativeSeparators(path);
-    }
-    return {};
+    return JavaCare::programIn(folder);
 }
 
 bool CrashJava::leftover(const QString& folder)
@@ -181,7 +174,7 @@ void CrashJava::get(int major, InstanceItem* item, const QString& identity)
 
     // One may have arrived since the row was drawn (from Settings, or for another instance).
     const QVariantMap here = InstanceHealth::javaIn(javaRoot(), major);
-    if (!here.isEmpty()) {
+    if (!here.isEmpty() && !hasBug(here.value(QStringLiteral("path")).toString())) {
         fetch.build = here.value(QStringLiteral("folder")).toString();
         apply(fetch, here.value(QStringLiteral("path")).toString());
         return;
@@ -379,7 +372,7 @@ void CrashJava::download(int major)
     }
     fetch.target = FS::PathCombine(javaRoot(), folder);
     // The same build is there already: it only has to be chosen.
-    if (const QString program = programIn(fetch.target); !program.isEmpty()) {
+    if (const QString program = programIn(fetch.target); !program.isEmpty() && !hasBug(program)) {
         apply(fetch, program);
         return;
     }
@@ -458,8 +451,6 @@ void CrashJava::finish(int major, bool ok, const QString& reason)
         fail(major, tr("The download finished, but there was no Java program in it."));
         return;
     }
-    // Nothing half unpacked is left for the Java list to trip over.
-    FS::deletePath(fetch.target);
     if (reason.isEmpty()) {
         // Stopped on purpose.
         if (Activity* activity = Activity::current(); activity && !fetch.job.isEmpty())
@@ -471,6 +462,17 @@ void CrashJava::finish(int major, bool ok, const QString& reason)
         return;
     }
     qWarning() << "Java" << major << "for a crashed instance did not download:" << reason;
+    // The same version from someone else, whose files are kept elsewhere.
+    if (fetch.source + 1 < sources().size()) {
+        fetch.source++;
+        fetch.state = QStringLiteral("listing");
+        fetch.step = tr("Finding %1 elsewhere").arg(labelOf(major));
+        fetch.progress = -1;
+        showJob(fetch);
+        emit changed(major);
+        ask(major);
+        return;
+    }
     fail(major, tr("%1 did not download. Check the connection and try again.").arg(labelOf(major)));
 }
 
@@ -491,6 +493,7 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
     const QString path = QDir::fromNativeSeparators(program);
     QStringList names;
     QStringList undo;
+    bool afterCrash = false;
     QList<QPair<QString, QString>> done;
     for (const Waiter& waiter : std::as_const(fetch.waiting)) {
         BaseInstance* inst = waiter.item ? waiter.item->instance() : APPLICATION->instances()->getInstanceById(waiter.instanceId);
@@ -510,6 +513,7 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
         // The crash it came from has had its answer; its row goes.
         if (waiter.item && waiter.item->library() && !waiter.identity.isEmpty())
             waiter.item->library()->store()->setValue(QStringLiteral("dismissedCrash:") + waiter.instanceId, waiter.identity);
+        afterCrash = afterCrash || !waiter.identity.isEmpty();
         names.append(inst->name());
         done.append({ waiter.instanceId, path });
     }
@@ -535,8 +539,56 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
     // What to do next comes first: a long instance name is what the message may cut.
     const QString who = names.size() == 1 ? tr("%1 uses it now.").arg(names.first())
                                           : tr("%1 and %2 use it now.").arg(names.mid(0, names.size() - 1).join(QStringLiteral(", ")), names.last());
-    app->toastAction(QStringLiteral("success"), tr("%1 is ready").arg(labelOf(major)), tr("Play to see whether that was it.") + QLatin1Char(' ') + who, tr("Undo"),
+    app->toastAction(QStringLiteral("success"), tr("%1 is ready").arg(labelOf(major)),
+                     afterCrash ? tr("Play to see whether that was it.") + QLatin1Char(' ') + who : who, tr("Undo"),
                      key);
+}
+
+QString CrashJava::buggyVersion(BaseInstance* instance)
+{
+    if (!instance)
+        return {};
+    SettingsObject* s = instance->settings();
+    // Another collector was asked for by hand, and the bug is in G1.
+    if (JavaCare::avoidsG1(s->get(QStringLiteral("JvmArgs")).toString()))
+        return {};
+    const QString program = FS::ResolveExecutable(s->get(QStringLiteral("JavaPath")).toString());
+    if (program.isEmpty())
+        return {};
+    // The next start replaces one of the launcher's own by itself (AutoInstallJava).
+    if (!JavaCare::managedFolder(program, javaRoot()).isEmpty() && APPLICATION->settings()->get(QStringLiteral("AutomaticJavaDownload")).toBool())
+        return {};
+    JavaCare::Release release = JavaCare::releaseIn(JavaCare::homeOf(QFileInfo(program).canonicalFilePath()));
+    if (!release.valid()) {
+        // A stand-in on the path has no such file beside it; the last start wrote down what it found.
+        release.version = JavaVersion(s->get(QStringLiteral("JavaVersion")).toString());
+        release.vendor = s->get(QStringLiteral("JavaVendor")).toString();
+    }
+    return JavaCare::hasHeapBug(release.version, release.vendor) ? release.version.toString() : QString();
+}
+
+void CrashJava::warnOnce(InstanceItem* item)
+{
+    App* app = App::current();
+    const QString version = item ? buggyVersion(item->instance()) : QString();
+    if (version.isEmpty() || !app || !item->library())
+        return;
+    const QString path = item->instance()->settings()->get(QStringLiteral("JavaPath")).toString();
+    const QString said = QStringLiteral("javaBugSaid:") + path;
+    if (item->library()->store()->value(said).toString() == version)
+        return;
+    item->library()->store()->setValue(said, version);
+    const QString key = QStringLiteral("crashjava.replace:") + item->instanceId();
+    m_offers.insert(key, item);
+    connect(app, &App::toastActionTriggered, this, &CrashJava::replace, Qt::UniqueConnection);
+    app->toastAction(QStringLiteral("warning"), tr("Java %1 can crash the game").arg(version),
+                     tr("It has a bug in how it clears memory. A newer Java 25 fixes it."), tr("Get the fixed one"), key);
+}
+
+void CrashJava::replace(const QString& key)
+{
+    if (const QPointer<InstanceItem> item = m_offers.take(key))
+        get(25, item, QString());
 }
 
 void CrashJava::undo(const QString& key)

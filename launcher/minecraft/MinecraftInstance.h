@@ -40,8 +40,10 @@
 #include <QDir>
 #include <QProcess>
 
+#include <utility>
 #include "BaseInstance.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "minecraft/update/GameFiles.h"
 
 class DataPackFolderModel;
 class LaunchStep;
@@ -130,6 +132,19 @@ class MinecraftInstance : public BaseInstance {
     /// The next launch starts with the game held at its window until it is released
     void requestWarmLaunch() { m_warmLaunchRequested = true; }
 
+    //////  Game files //////
+    /// How closely the next start looks at the files of the game, see GameFiles::depthFor
+    GameFiles::Depth fileCheckDepth();
+    /// The person asked for every file to be read and compared
+    void requestFullFileCheck() { m_fullFileCheckRequested = true; }
+    /// The last run ended in a way that damaged files could be to blame for
+    void suspectFiles();
+    /// Files that were missing or damaged are being fetched again. takeFilesReplaced() says how many since it was last asked.
+    void filesReplaced(int count) { m_filesReplaced += count; }
+    int takeFilesReplaced() { return std::exchange(m_filesReplaced, 0); }
+    /// Every file has been looked at and is in place
+    void filesChecked();
+
     //////  Launch stuff //////
     QList<Task::Ptr> createUpdateTask() override;
     LaunchTask* createLaunchTask(AuthSessionPtr account, MinecraftTarget::Ptr targetToJoin) override;
@@ -181,4 +196,6 @@ class MinecraftInstance : public BaseInstance {
     std::unique_ptr<WorldList> m_world_list;
     std::shared_ptr<RuntimeLaunch> m_runtimeLaunch;
     bool m_warmLaunchRequested = false;
+    bool m_fullFileCheckRequested = false;
+    int m_filesReplaced = 0;
 };

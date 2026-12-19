@@ -11,6 +11,7 @@
 #include "FileSystem.h"
 #include "ShellApp.h"
 #include "SysInfo.h"
+#include "java/JavaCare.h"
 #include "java/download/ArchiveDownloadTask.h"
 #include "java/download/ManifestDownloadTask.h"
 #include "meta/Index.h"
@@ -25,17 +26,25 @@ namespace {
 const QString temurin = QStringLiteral("net.adoptium.java");
 const QString zulu = QStringLiteral("com.azul.java");
 
+// The reason as part of a longer sentence.
+QString withoutStop(const QString& reason)
+{
+    QString out = reason.trimmed();
+    while (out.endsWith(QLatin1Char('.')))
+        out.chop(1);
+    return out;
+}
+
 }  // namespace
 
 JavaGet::JavaGet(App* app, QObject* parent) : QObject(parent), m_app(app), m_vendor(temurin) {}
 
 JavaGet::~JavaGet()
 {
-    // A download that is cut off leaves half a folder; it goes with it.
+    // What has arrived stays aside, and the next try goes on from there.
     if (m_download && m_download->isRunning()) {
         m_download->disconnect(this);
         m_download->abort();
-        FS::deletePath(m_target);
     }
 }
 
@@ -70,21 +79,7 @@ QString JavaGet::labelOf(const QString& id)
 
 Java::MetadataPtr JavaGet::newestFor(const QList<Java::MetadataPtr>& all, const QString& system)
 {
-    Java::MetadataPtr best;
-    for (const Java::MetadataPtr& one : all) {
-        if (!one || one->runtimeOS != system)
-            continue;
-        // A JRE is all the game needs; a JDK of the same build is only taken when there is no JRE.
-        if (!best) {
-            best = one;
-            continue;
-        }
-        const bool newer = *best < *one;
-        const bool same = !newer && !(*one < *best);
-        if (newer || (same && one->packageType == QLatin1String("jre") && best->packageType != QLatin1String("jre")))
-            best = one;
-    }
-    return best;
+    return JavaCare::newestFor(all, system);
 }
 
 void JavaGet::setState(const QString& state, const QString& error)
@@ -269,12 +264,10 @@ void JavaGet::finish(bool ok, const QString& reason)
         m_app->toast(QStringLiteral("success"), tr("%1 is ready").arg(name), tr("It is in the list under \"Use this Java instead\"."));
         return;
     }
-    // Nothing half-unpacked is left behind for the Java list to trip over.
-    FS::deletePath(m_target);
     if (reason.isEmpty())
         setState(QStringLiteral("ready"));
     else
-        setState(QStringLiteral("failed"), tr("The download did not finish: %1").arg(reason.trimmed()));
+        setState(QStringLiteral("failed"), tr("The download did not finish: %1. Try again to go on where it stopped, or pick another maker.").arg(withoutStop(reason)));
 }
 
 void JavaGet::cancel()

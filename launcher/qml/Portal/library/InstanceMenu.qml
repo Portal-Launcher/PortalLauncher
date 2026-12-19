@@ -182,6 +182,13 @@ Item {
                 iconName: "download"
                 onTriggered: Library.downloadGameFiles(actions.instance)
             }
+            MenuItem {
+                objectName: "menuRepairFiles"
+                enabled: actions.instance !== null && !actions.instance.fetching && !actions.busy
+                text: qsTr("Check and repair game files")
+                iconName: "shield-check"
+                onTriggered: Library.repairGameFiles(actions.instance)
+            }
             MenuSeparator {}
             MenuItem {
                 objectName: "menuDelete"

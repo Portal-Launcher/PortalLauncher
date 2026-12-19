@@ -82,7 +82,7 @@ Stop accountStop(const Facts& facts);
 // rule the launch step uses (70% of the most it may take).
 bool lowMemory(quint64 maxMemory, quint64 availableMemory);
 
-// The fix to offer next to a reason a start failed with: "java", "signIn", "memory", or empty.
+// The fix to offer next to a reason a start failed with: "files", "java", "signInAgain", "memory", or empty.
 QString fixForReason(const QString& reason);
 
 }  // namespace PlayFlow

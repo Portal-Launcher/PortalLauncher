@@ -20,6 +20,7 @@
 
 #include "HardwareInfo.h"
 #include "launch/LaunchTask.h"
+#include "minecraft/runtime/JvmFlags.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 EnsureAvailableMemory::EnsureAvailableMemory(LaunchTask* parent, MinecraftInstance* instance) : LaunchStep(parent), m_instance(instance) {}
@@ -77,9 +78,11 @@ void EnsureAvailableMemory::executeTask()
         return;
     }
 
+    // What the game is really given: Portal Runtime has picked its heap by now, and it is often not the one in the settings.
     const uint64_t settingMin = m_instance->settings()->get("MinMemAlloc").toUInt();
     const uint64_t settingMax = m_instance->settings()->get("MaxMemAlloc").toUInt();
-    const uint64_t max = std::max(settingMin, settingMax);
+    const uint64_t passed = static_cast<uint64_t>(Runtime::heapLimitMiB(m_instance->javaArguments()));
+    const uint64_t max = passed > 0 ? passed : std::max(settingMin, settingMax);
 
     if (static_cast<double>(max) * 0.7 > static_cast<double>(available)) {
         bool shouldAbort = false;
