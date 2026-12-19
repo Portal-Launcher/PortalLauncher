@@ -53,6 +53,7 @@
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
 #include "SettingsSourceUpdate.h"
+#include "ThemeShare.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -143,6 +144,7 @@ void registerBackend()
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
+    qmlRegisterSingletonType<ThemeShare>(uri, 1, 0, "ThemeShare", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ThemeShare::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));

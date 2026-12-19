@@ -286,6 +286,9 @@ ecm_add_test(ExportFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Cli)
 
+ecm_add_test(ThemeFile_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ThemeFile)
+
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

@@ -157,6 +157,104 @@ SettingsSection {
         }
     }
 
+    // A theme is looked at before it is used, in a dialog that is only made when one is opened.
+    Loader {
+        id: themeDialog
+
+        property var then: null
+
+        function run(action) {
+            if (item) {
+                action(item)
+            } else {
+                then = action
+                active = true
+            }
+        }
+
+        active: false
+        source: active ? "SettingsThemeDialog.qml" : ""
+        onLoaded: {
+            if (then)
+                then(item)
+            then = null
+        }
+    }
+
+    Connections {
+        target: ThemeShare
+
+        function onOfferedChanged() {
+            const offered = ThemeShare.offered
+            if (offered.name !== undefined)
+                themeDialog.run(dialog => dialog.showTheme(offered))
+        }
+        function onApplied(name) {
+            SettingsUi.offerUndo(qsTr("Using %1").arg(name), () => ThemeShare.undo())
+        }
+        function onSaved(file) {
+            if (themeDialog.item)
+                themeDialog.item.close()
+            App.toast("success", qsTr("Theme saved"), file)
+        }
+        function onRefused(problem) {
+            // Said where the person is looking: in the dialog while it is open, else as a note.
+            if (themeDialog.item && themeDialog.item.visible)
+                themeDialog.item.problem = problem
+            else
+                App.toast("error", qsTr("This theme cannot be used"), problem)
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Themes")
+        caption: qsTr("A theme is one small file with a look, an accent color and a name.")
+
+        SettingRow {
+            label: qsTr("Open a theme")
+            answers: qsTr("import a theme; install a theme; use a theme file")
+            description: qsTr("Open a theme somebody shared with you. You see it first, and can undo it after.")
+            keywords: "theme import load file portaltheme"
+            iconName: "palette"
+
+            Spinner {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ThemeShare.busy
+                size: 16
+            }
+            Button {
+                objectName: "themeChooseFolder"
+                anchors.verticalCenter: parent.verticalCenter
+                variant: "ghost"
+                text: qsTr("Choose a folder")
+                enabled: !ThemeShare.busy
+                onClicked: ThemeShare.chooseFolder()
+            }
+            Button {
+                objectName: "themeChooseFile"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Choose a file")
+                enabled: !ThemeShare.busy
+                onClicked: ThemeShare.chooseFile()
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Share this look")
+            answers: qsTr("export my theme; save my theme; send my theme to a friend")
+            description: qsTr("Saves the look and accent color you use now as a file you can send to someone.")
+            keywords: "theme export save share file portaltheme"
+            iconName: "share-2"
+
+            Button {
+                objectName: "themeSaveAs"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Save as a file")
+                onClicked: themeDialog.run(dialog => dialog.showSave())
+            }
+        }
+    }
+
     SettingsGroup {
         title: Settings.has.libraryView === true ? qsTr("Library") : qsTr("Sidebar")
         caption: Settings.has.libraryView === true ? qsTr("How the library looks when you open it. You can still switch views there at any time.") : ""

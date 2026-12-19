@@ -1450,6 +1450,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/skin/SkinShell.cpp
     ui/shell/skin/SkinShell.h
     # Settings page backend: the logic first, then the objects the page talks to
+    portalsettings/ThemeFile.cpp
+    portalsettings/ThemeFile.h
     portalsettings/AppearanceValues.cpp
     portalsettings/AppearanceValues.h
     portalsettings/CreditsParser.cpp
@@ -1711,6 +1713,8 @@ set(LAUNCHER_SOURCES
     updates/UpdateScan.h
     updates/UpdateSwap.cpp
     updates/UpdateSwap.h
+    ui/shell/ThemeShare.cpp
+    ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
     ui/shell/UpdatesBackend.h
     ui/shell/UpdatesRun.cpp
