@@ -167,7 +167,10 @@ class Service : public Account {
     void dropLine();
     void lineLost();
     void lineMessage(const QString& text);
+    // What friends see changed. Said a moment later, once: a game that starts and fails at once, or a moment away and
+    // back, tells every friend nothing. `always` says it now, as it is (a new line).
     void sayState(bool always = false);
+    void tellState(bool always);
 
     void answered(QNetworkReply* reply, const Waiting& asked, const QString& token);
 
@@ -195,6 +198,7 @@ class Service : public Account {
     bool m_signingIn = false;
     int m_failures = 0;
     QTimer m_again;
+    QTimer m_sayLater;
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;

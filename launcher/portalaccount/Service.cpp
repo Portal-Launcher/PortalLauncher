@@ -194,6 +194,9 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
     connect(&m_answerBy, &QTimer::timeout, this, &Service::lateAnswers);
     m_lineAgain.setSingleShot(true);
     connect(&m_lineAgain, &QTimer::timeout, this, &Service::openLine);
+    m_sayLater.setSingleShot(true);
+    m_sayLater.setInterval(3000);
+    connect(&m_sayLater, &QTimer::timeout, this, [this] { tellState(false); });
 
     m_beat.setInterval(kBeat);
     connect(&m_beat, &QTimer::timeout, this, [this] {
@@ -1012,6 +1015,16 @@ void Service::stoppedPlaying(const QString& instanceId)
 }
 
 void Service::sayState(bool always)
+{
+    if (!always) {
+        m_sayLater.start();
+        return;
+    }
+    m_sayLater.stop();
+    tellState(true);
+}
+
+void Service::tellState(bool always)
 {
     if (!m_lineReady)
         return;
