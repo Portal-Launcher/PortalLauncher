@@ -744,11 +744,41 @@ FocusScope {
                                     objectName: "homeFriendsEmpty"
                                     visible: page.friends.length === 0
                                     width: parent.width
-                                    iconName: Friends.signedIn ? "users" : "log-in"
+                                    // The same state, and the same way out, as the Friends page.
+                                    readonly property bool portal: Together.available && Friends.source !== "modrinth"
+                                    readonly property string step: !portal || Friends.signedIn ? ""
+                                                                 : Together.state === "noAccount" ? "noAccount"
+                                                                 : Together.state === "failed" && Together.accountStale ? "stale"
+                                                                 : Together.state === "failed" ? "failed"
+                                                                 : Together.state === "connecting" ? "connecting"
+                                                                 : "off"
+                                    iconName: Friends.signedIn || step === "connecting" ? "users" : step === "noAccount" ? "user-plus" : step === "off" ? "power" : "log-in"
                                     text: Friends.signedIn ? qsTr("Nobody is online right now. Friends who start playing show up here.")
-                                                           : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
-                                    actionText: Friends.signedIn ? "" : qsTr("Open Friends")
-                                    onAction: page.navigate("friends", {})
+                                        : step === "noAccount" ? qsTr("Add your Minecraft account to see who is online.")
+                                        : step === "stale" ? qsTr("Sign in to Minecraft again and your friends come back.")
+                                        : step === "failed" ? qsTr("Portal could not sign you in, so friends are not shown.")
+                                        : step === "connecting" ? qsTr("Signing in to Portal.")
+                                        : step === "off" ? (Together.introduced ? qsTr("Your Portal account is switched off. Switch it on to see who is online.")
+                                                                               : qsTr("See who is online and join their worlds, with your Minecraft account."))
+                                        : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
+                                    actionText: Friends.signedIn || step === "connecting" ? ""
+                                              : step === "noAccount" ? qsTr("Add an account")
+                                              : step === "stale" ? qsTr("Sign in again")
+                                              : step === "failed" ? qsTr("Try again")
+                                              : step === "off" ? (Together.introduced ? qsTr("Switch on") : qsTr("Take a look"))
+                                              : qsTr("Open Friends")
+                                    onAction: {
+                                        if (step === "noAccount")
+                                            page.navigate("settings", { section: "accounts" })
+                                        else if (step === "stale")
+                                            page.navigate("signInAgain", {})
+                                        else if (step === "failed")
+                                            Together.retry()
+                                        else if (step === "off" && Together.introduced)
+                                            Together.enabled = true
+                                        else
+                                            page.navigate("friends", {})
+                                    }
                                 }
                             }
                         }

@@ -130,14 +130,16 @@ Item {
     }
 
     // Playing in each other's worlds: what wants an answer shows over any page but Friends, which has it in place.
+    // In a narrow window the cards sit at the bottom corner, where no page keeps its title.
     TogetherPanel {
         id: together
         objectName: "togetherNotices"
+        readonly property bool low: overlay.width < 1100
         visible: Together.signedIn && together.any && !ShareFlow.friendsVisible
         anchors.right: parent.right
         anchors.rightMargin: 20
-        y: notices.y + notices.height + (notices.height > 0 ? 8 : 0)
-        width: 372
+        y: low ? overlay.height - height - 20 : notices.y + notices.height + (notices.height > 0 ? 8 : 0)
+        width: low ? 340 : 372
         showWorld: false
         floating: true
     }
@@ -206,6 +208,8 @@ Item {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             color: Theme.textMuted
+            // Set like the paragraph above it: one text, two paragraphs.
+            lineHeight: 1.3
             text: qsTr("On a direct connection each of you can see the other's internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.")
         }
 

@@ -26,6 +26,7 @@ Item {
     readonly property var pending: Library.updates
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
     readonly property int waiting: pending.length + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
+                                   + (Together.signedIn ? Together.invites.length : 0)
 
     signal navigate(string page, var args)
 

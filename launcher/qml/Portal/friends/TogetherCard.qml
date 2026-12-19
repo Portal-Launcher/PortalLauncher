@@ -21,6 +21,11 @@ Item {
     property bool urgent: false
     // 1 down to 0 while the time to answer runs; below 0 shows no line.
     property real timeLeft: -1
+    // A quiet x that puts the card aside; what it means is said in `dismissTip`.
+    property bool dismissible: false
+    property string dismissTip: ""
+    signal dismissed()
+    readonly property bool hovered: cardHover.hovered
     default property alias actions: actionRow.data
     property alias extra: extraSlot.data
 
@@ -75,6 +80,9 @@ Item {
             }
         }
     }
+    HoverHandler {
+        id: cardHover
+    }
     // A click or a scroll on the card stays with the card.
     MouseArea {
         anchors.fill: parent
@@ -119,7 +127,7 @@ Item {
             Column {
                 id: words
                 x: 48
-                width: parent.width - 48 - (spin.visible ? 26 : 0)
+                width: parent.width - 48 - (spin.visible ? 26 : 0) - (dismiss.visible ? 30 : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
@@ -139,6 +147,20 @@ Item {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                 }
+            }
+            IconButton {
+                id: dismiss
+                objectName: "togetherCardDismiss"
+                visible: card.dismissible
+                anchors.right: parent.right
+                anchors.rightMargin: -6
+                y: -6
+                extent: 28
+                iconSize: 14
+                iconName: "x"
+                tip: card.dismissTip
+                Accessible.name: card.dismissTip
+                onClicked: card.dismissed()
             }
             Spinner {
                 id: spin

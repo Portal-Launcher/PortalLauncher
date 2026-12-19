@@ -119,7 +119,10 @@ Item {
     // where the picture would be, on a plain dark step.
     Rectangle {
         id: stage
-        visible: card.pictured === null && card.width >= 480
+        // Only figures earn the step. Faces that would be bare initials repeat the ones beside the names: then the
+        // words take the room instead.
+        readonly property bool figures: card.members.some(m => String(m.minecraftUuid || "").length > 0 || String(m.avatar || "").length > 0)
+        visible: card.pictured === null && card.width >= 480 && figures
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? 128 : 0

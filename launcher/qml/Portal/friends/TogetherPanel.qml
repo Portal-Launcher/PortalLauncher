@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Everything about playing in each other's worlds that is going on right now,
 // newest need first: a friend asking to come in, the way into a friend's
@@ -18,9 +19,25 @@ Column {
     readonly property string host: visit.name || ""
     readonly property bool byHand: visit.byHand === true
     readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
-    readonly property bool any: showVisit || Together.knocks.length > 0 || Together.invites.length > 0 || (showWorld && Together.hosting)
+    // Over another page an invite that was put aside waits under the bell; on the Friends page every one shows.
+    readonly property var invites: floating ? Together.invites.filter(v => ShareFlow.setAside.indexOf(v.id) < 0) : Together.invites
+    readonly property bool any: showVisit || Together.knocks.length > 0 || invites.length > 0 || (showWorld && Together.hosting)
     // One violet button at a time: whoever is waiting on you first, then a way in that failed, then the newest invite.
-    readonly property string lead: Together.knocks.length > 0 ? "knock" : step === "failed" ? "visit" : Together.invites.length > 0 ? "invite" : ""
+    readonly property string lead: Together.knocks.length > 0 ? "knock" : step === "failed" ? "visit" : invites.length > 0 ? "invite" : ""
+
+    // How long an invite stands, as the service keeps it: a world for half an hour, a pack for a week.
+    function inviteLife(invite) {
+        return invite.kind === "pack" ? 7 * 24 * 3600 * 1000 : 30 * 60 * 1000
+    }
+    function inviteWhen(invite) {
+        const left = Math.max(0, (invite.expires || 0) - panel.now)
+        const sent = (invite.expires || 0) - inviteLife(invite)
+        const mins = Math.max(1, Math.round(left / 60000))
+        const ends = left >= 48 * 3600 * 1000 ? qsTr("ends in %n day(s)", "", Math.round(left / 86400000))
+                   : left >= 2 * 3600 * 1000 ? qsTr("ends in %n hour(s)", "", Math.round(left / 3600000))
+                   : qsTr("ends in %n min", "", mins)
+        return qsTr("Invited %1, %2").arg(Format.ago(sent).toLowerCase()).arg(ends)
+    }
 
     // How long somebody stays at the door, as the service keeps it.
     readonly property int knockLife: 60000
@@ -47,10 +64,11 @@ Column {
         NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
     }
 
+    // A knock counts down by the second; an invite's age and end only move by the minute.
     Timer {
-        interval: 1000
+        interval: Together.knocks.length > 0 ? 1000 : 30000
         repeat: true
-        running: panel.visible && Together.knocks.length > 0
+        running: panel.visible && (Together.knocks.length > 0 || panel.invites.length > 0)
         triggeredOnStart: true
         onTriggered: panel.now = Date.now()
     }
@@ -174,9 +192,10 @@ Column {
     }
 
     Repeater {
-        model: Together.invites
+        model: panel.invites
 
         TogetherCard {
+            id: inviteCard
             required property var modelData
             required property int index
 
@@ -186,6 +205,17 @@ Column {
             width: panel.width
             floating: panel.floating
             urgent: true
+            timeLeft: ((modelData.expires || 0) - panel.now) / panel.inviteLife(modelData)
+            dismissible: panel.floating
+            dismissTip: qsTr("Keep it for later")
+            onDismissed: ShareFlow.putAside(modelData.id)
+
+            // Over another page it folds into the bell by itself once it has been seen and left alone.
+            Timer {
+                interval: 20000
+                running: panel.floating && !inviteCard.hovered && !inviteCard.activeFocus
+                onTriggered: ShareFlow.putAside(inviteCard.modelData.id)
+            }
             who: modelData.name
             uuid: modelData.uuid || ""
             title: pack ? qsTr("%1 invites you to a pack").arg(modelData.name) : qsTr("%1 invites you to their world").arg(modelData.name)
@@ -193,6 +223,15 @@ Column {
             detail: pack ? (Friends.packsSignedIn ? qsTr("%1. It is added to your library as a new instance.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
                                                  : qsTr("%1. Shared packs come through Modrinth, so getting it asks you to sign in there.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share")))
                          : (panel.gameLine(modelData.game) || qsTr("They are playing now"))
+
+            extra: [
+                Label {
+                    text: panel.inviteWhen(inviteCard.modelData)
+                    role: "small"
+                    color: Theme.textDim
+                    tabular: true
+                }
+            ]
 
             Button {
                 objectName: "togetherInviteAccept"

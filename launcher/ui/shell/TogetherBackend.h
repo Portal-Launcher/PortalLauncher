@@ -10,6 +10,8 @@
 
 #include <functional>
 
+#include "portalaccount/InstanceMatch.h"
+
 class QSystemTrayIcon;
 
 namespace Portal {
@@ -200,6 +202,9 @@ class Together : public QObject {
     QHash<QString, QString> m_forgetting;
     void finishForget(const QString& key);
     static void askToWiden();
+    // The instances that could join a game, with what the library already read about each: an instance not
+    // opened in this run still has its version and loader.
+    QList<PortalAccount::Candidate> candidates() const;
     static void widenNow();
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);

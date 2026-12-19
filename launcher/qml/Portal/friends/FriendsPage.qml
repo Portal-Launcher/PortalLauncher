@@ -81,6 +81,12 @@ Item {
     }
 
     // Back to the list, with the keyboard on the friend whose profile it was when it came from there.
+    // The page was asked for again while it shows: the list, not a profile.
+    function showTop() {
+        if (profileId.length > 0)
+            closeProfile()
+    }
+
     function closeProfile() {
         const id = profileId
         const byKey = profileByKey
@@ -562,6 +568,9 @@ Item {
         Button {
             id: accountButton
             objectName: "modrinthAccount"
+            // The least used control on the page: Tab reaches it last, after both columns.
+            readonly property bool keysAfterPage: true
+            readonly property int keysAfterPageOrder: 1
             visible: Friends.signedIn
             x: page.contentRight - width
             y: 28
@@ -1004,6 +1013,8 @@ Item {
     Flickable {
         id: rail
         objectName: "packRail"
+        // Read column by column: the list first, then this column top to bottom.
+        readonly property bool keysAfterPage: true
         visible: Friends.signedIn && !page.covered
         x: page.railX
         anchors.top: header.bottom
@@ -1283,11 +1294,10 @@ Item {
 
         Button {
             objectName: "portalSignIn"
-            visible: page.portal
+            // While it signs in, the words say so beside a spinner instead of an empty button.
+            visible: page.portal && Together.state !== "connecting"
             variant: "primary"
             size: "lg"
-            busy: Together.state === "connecting"
-            enabled: Together.state !== "connecting"
             iconName: Together.state === "noAccount" ? "user-plus" : Together.outdated ? "download" : Together.accountStale ? "log-in" : Together.state === "failed" ? "rotate-cw"
                     : Together.state === "connecting" ? "" : "power"
             text: Together.state === "noAccount" ? qsTr("Add an account") : Together.outdated ? qsTr("Check for updates") : Together.accountStale ? qsTr("Sign in again")
@@ -1296,12 +1306,32 @@ Item {
             onClicked: {
                 if (Together.outdated)
                     Settings.checkForUpdates()
-                else if (Together.state === "noAccount" || Together.accountStale)
+                else if (Together.accountStale)
+                    page.navigate("signInAgain", {})
+                else if (Together.state === "noAccount")
                     page.navigate("settings", { section: "accounts" })
                 else if (Together.state === "failed")
                     Together.retry()
                 else
                     Together.enabled = true
+            }
+        }
+        Row {
+            objectName: "portalSigningIn"
+            visible: page.portal && Together.state === "connecting"
+            height: Theme.controlHeight
+            spacing: 10
+
+            Spinner {
+                size: 16
+                running: parent.visible
+                calm: true
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                text: qsTr("Signing in")
+                color: Theme.textMuted
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
         Button {

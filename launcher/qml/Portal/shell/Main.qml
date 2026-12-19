@@ -162,13 +162,24 @@ Item {
     }
 
     function go(name, args) {
+        // Not a page: the one way a run-out Minecraft sign-in is renewed, wherever it is offered.
+        if (name === "signInAgain") {
+            fixLaunch("signInAgain", "", (Accounts.active && Accounts.active.accountId) || "")
+            return
+        }
         if (!available(name)) {
             if (name === "settings")
                 App.openLegacy("settings")
             return
         }
-        if (trailIndex >= 0 && name === page && JSON.stringify(args || {}) === JSON.stringify(pageArgs))
+        if (trailIndex >= 0 && name === page && JSON.stringify(args || {}) === JSON.stringify(pageArgs)) {
+            // Asked for the page that is showing: no new step in the history, and the page goes back to its top
+            // (Friends closes a profile that is open over its list).
+            const it = pages.itemFor(name)
+            if (it && it.showTop !== undefined)
+                it.showTop()
             return
+        }
         const cut = trail.slice(0, trailIndex + 1)
         cut.push({ page: name, args: args || {} })
         trail = cut
@@ -271,7 +282,8 @@ Item {
     // ahead of every page and the instance page's banner after its tabs. F6 hops between
     // the three. Popups and dialogs keep Tab to themselves.
     // A strip docked along the bottom of a page (Discover's install queue) says keysAfterPage: Tab goes
-    // through it whole, after the page. In plain reading order its rows would fall between the
+    // through it whole, after the page. So does the second column of a two-column page, read column by column,
+    // and a control the page wants last of all; keysAfterPageOrder sorts those among themselves. In plain reading order its rows would fall between the
     // stops of a column beside it that runs further down unscrolled, and Tab from a row would leave it.
     function focusables(root, out, docked) {
         if (!root || !root.visible || !root.enabled || root.opacity < 0.01)
@@ -311,6 +323,7 @@ Item {
             return []
         const docked = []
         let order = inReading(focusables(root, [], docked), root)
+        docked.sort((a, b) => (a.keysAfterPageOrder || 0) - (b.keysAfterPageOrder || 0))
         for (const strip of docked)
             order = order.concat(inReading(focusables(strip, []), root))
         return order

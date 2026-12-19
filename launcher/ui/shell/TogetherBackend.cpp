@@ -1195,11 +1195,31 @@ QVariantList Together::invites() const
     return out;
 }
 
+QList<PortalAccount::Candidate> Together::candidates() const
+{
+    QList<PortalAccount::Candidate> out = Worlds::instances();
+    if (!m_library)
+        return out;
+    for (PortalAccount::Candidate& one : out) {
+        if (!one.game.minecraft.isEmpty())
+            continue;
+        // Its components were not loaded in this run; the library read its version file when it listed it.
+        const InstanceItem* item = m_library->itemFor(one.id);
+        if (!item || !item->versionKnown() || item->mcVersion().isEmpty())
+            continue;
+        one.game.minecraft = item->mcVersion();
+        const QString loader = item->loader().toLower().remove(QLatin1Char(' '));
+        one.game.loader = loader == QLatin1String("vanilla") ? QString() : loader;
+        one.game.loaderVersion = item->loaderVersion();
+    }
+    return out;
+}
+
 QVariantList Together::choices(const QVariantMap& game) const
 {
     const PortalAccount::Game wanted = readGame(game);
     QList<PortalAccount::Candidate> here;
-    for (const PortalAccount::Candidate& one : Worlds::instances()) {
+    for (const PortalAccount::Candidate& one : candidates()) {
         if (one.game.minecraft == wanted.minecraft)
             here.append(one);
     }
@@ -1231,7 +1251,7 @@ void Together::join(const QString& userId)
         return;
     if (!toldDirect([this, userId] { join(userId); }))
         return;
-    const PortalAccount::Match match = PortalAccount::matchInstance(person->game, Worlds::instances());
+    const PortalAccount::Match match = PortalAccount::matchInstance(person->game, candidates());
     if (match.sure)
         Worlds::get()->join(userId, match.id);
     else
@@ -1281,7 +1301,7 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
     if (invite.kind != QLatin1String("pack")) {
         QString chosen = instanceId;
         if (chosen.isEmpty()) {
-            const PortalAccount::Match match = PortalAccount::matchInstance(invite.game, Worlds::instances());
+            const PortalAccount::Match match = PortalAccount::matchInstance(invite.game, candidates());
             if (!match.sure) {
                 emit chooseInstance(invite.from, invite.name, gameMap(invite.game), invite.id);
                 return;

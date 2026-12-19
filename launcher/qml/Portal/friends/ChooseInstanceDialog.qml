@@ -57,9 +57,11 @@ Dialog {
     subtitle: options.length > 0
         ? qsTr("%1 is playing %2. The game has to be the same on both sides, mods included.").arg(friendName).arg(game.name && game.name.length > 0 ? (wanted.length > 0 ? qsTr("%1 (%2)").arg(game.name).arg(wanted) : game.name) : wanted.length > 0 ? wanted : qsTr("Minecraft"))
         : hasPack ? qsTr("%1 is playing %2 on %3. Get the same pack and Join works from then on.").arg(friendName).arg(game.name || qsTr("a pack")).arg(wanted)
-                  : qsTr("%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.").arg(friendName).arg(wanted)
+                  : qsTr("%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader. Portal asks again as soon as it is ready.").arg(friendName).arg(wanted)
 
     Column {
+        // With nothing to choose it takes no room, so no empty band sits above the buttons.
+        visible: dialog.options.length > 0
         width: parent ? parent.width : 0
         spacing: 4
 

@@ -19,6 +19,17 @@ Popover {
     // One list, the things somebody else is waiting on first.
     readonly property var notices: {
         const out = []
+        // Invites to play together, from Portal: the Friends page has them in place.
+        if (Together.signedIn) {
+            for (const invite of Together.invites) {
+                const pack = invite.kind === "pack"
+                const sent = (invite.expires || 0) - (pack ? 7 * 24 * 3600 * 1000 : 30 * 60 * 1000)
+                out.push({ kind: "together", key: "together-" + invite.id,
+                           title: pack ? qsTr("%1 invites you to a pack").arg(invite.name) : qsTr("%1 invites you to their world").arg(invite.name),
+                           detail: qsTr("Invited %1").arg(Format.ago(sent).toLowerCase()),
+                           image: "", name: invite.name, icon: pack ? "package" : "door-open", target: null })
+            }
+        }
         if (friendsOn) {
             for (const invite of Friends.invites) {
                 if (invite.state === "installing" || invite.state === "installed")

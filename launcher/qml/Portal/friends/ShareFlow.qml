@@ -18,6 +18,15 @@ QtObject {
     // A username a friend link named; the Friends page offers it in its add form and clears it.
     property string pendingFriend: ""
 
+    // Invites to play together that were put aside, by id: they no longer float over the pages and wait
+    // under the bell and on the Friends page until they run out.
+    property var setAside: []
+
+    function putAside(id) {
+        if (setAside.indexOf(id) < 0)
+            setAside = setAside.concat([id])
+    }
+
     function share(instance, view) {
         shareRequested(instance || null, view || "")
     }
