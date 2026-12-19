@@ -619,7 +619,8 @@ SettingsSection {
             Button {
                 objectName: "portalDelete"
                 enabled: pane.on
-                variant: "danger"
+                // Red at rest only in the dialog that asks; here it is one row among many.
+                variant: "dangerQuiet"
                 iconName: "trash-2"
                 text: qsTr("Delete")
                 onClicked: deleteDialog.open()
