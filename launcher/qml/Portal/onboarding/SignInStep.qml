@@ -19,7 +19,7 @@ SetupStep {
     secondaryLabel: phase === "done" ? "" : qsTr("I'll do this later")
     // The card is as tall as its tallest phase needs, so it does not change
     // size while the sign-in moves along; the note under it always has its room.
-    bodyNatural: card.height + 16 + later.height
+    bodyNatural: card.height + 16 + (portalChoice.visible ? portalChoice.height : later.height)
 
     function primary() {
         if (phase === "done")
@@ -358,9 +358,61 @@ SetupStep {
         }
     }
 
+    // Signed in: the one question about Portal's own service, asked before anything is sent to it. Off
+    // unless switched on here, on the Friends page or in Settings.
+    Panel {
+        id: portalChoice
+        objectName: "setupPortalChoice"
+        visible: step.phase === "done" && Together.available
+        anchors.top: card.bottom
+        anchors.topMargin: 16
+        width: card.width
+        height: choiceWords.height + 32
+        radius: Theme.radiusLg
+        // Asked here, so the one-time note after setup does not ask again.
+        onVisibleChanged: if (visible) Together.mentioned()
+
+        Column {
+            id: choiceWords
+            x: 20
+            y: 16
+            width: parent.width - 40 - choiceSwitch.width - 16
+            spacing: 4
+
+            Label {
+                width: parent.width
+                text: qsTr("Friends on Portal")
+                role: "strong"
+            }
+            Label {
+                width: parent.width
+                text: qsTr("Add friends by their Minecraft name, see what they play and join each other's worlds. On, Portal's service knows your Minecraft name and ID; your Microsoft sign-in stays on this PC. Nothing is sent unless you switch it on.")
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.25
+            }
+        }
+        Switch {
+            id: choiceSwitch
+            objectName: "setupPortalSwitch"
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Together.enabled
+            Accessible.name: qsTr("Friends on Portal")
+            onToggled: {
+                Together.enabled = checked
+                checked = Qt.binding(() => Together.enabled)
+            }
+        }
+    }
+
     // Always something here, so the block stays whole and centered in every phase.
     Row {
         id: later
+        visible: !portalChoice.visible
         anchors.top: card.bottom
         anchors.topMargin: 16
         width: card.width
