@@ -1,0 +1,396 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "Gamepad.h"
+
+#include <QAccessible>
+#include <QAccessibleActionInterface>
+#include <QCursor>
+#include <QFile>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QTimer>
+#include <qpa/qwindowsysteminterface.h>
+
+#include <algorithm>
+#include <cmath>
+
+#include "ShellWindow.h"
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+namespace Portal {
+
+namespace {
+
+// How long a direction is held before it repeats, how fast it then repeats, and how fast
+// once it has been held a while (a long list goes by quicker the longer it is held).
+constexpr qint64 kRepeatAfter = 360;
+constexpr qint64 kRepeatEvery = 90;
+constexpr qint64 kRepeatFast = 50;
+constexpr qint64 kFastAfter = 1400;
+// While a controller is there the pad is read once a frame; while none is, every so often
+// only to notice one arriving.
+constexpr int kFrame = 16;
+constexpr int kLook = 1500;
+// A stick counts as pointing once it is more than this far over, and stops below the second.
+constexpr qreal kStickOn = 0.55;
+constexpr qreal kStickOff = 0.4;
+// The right stick's dead zone, and the trigger's travel that counts as a press.
+constexpr qreal kScrollDead = 0.22;
+constexpr qreal kTrigger = 0.45;
+
+// XInput's buttons.
+constexpr quint32 kUp = 0x0001, kDown = 0x0002, kLeft = 0x0004, kRight = 0x0008, kStart = 0x0010, kBack = 0x0020,
+                  kLs = 0x0040, kRs = 0x0080, kLb = 0x0100, kRb = 0x0200, kA = 0x1000, kB = 0x2000, kX = 0x4000,
+                  kY = 0x8000;
+
+QString keyText(int key)
+{
+    switch (key) {
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+            return QStringLiteral("\r");
+        case Qt::Key_Space:
+            return QStringLiteral(" ");
+        case Qt::Key_Escape:
+            return QString(QChar(0x1b));
+        case Qt::Key_Tab:
+            return QStringLiteral("\t");
+        default:
+            return {};
+    }
+}
+
+bool readsTrue(const char* name)
+{
+    const QString value = qEnvironmentVariable(name).trimmed();
+    return value == QLatin1String("1") || value.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0;
+}
+
+}  // namespace
+
+// The system's way of reading controllers: XInput on Windows, loaded when Portal starts so
+// a system without it still runs.
+struct Gamepad::Api {
+#ifdef Q_OS_WIN
+    struct State {
+        DWORD packet;
+        WORD buttons;
+        BYTE leftTrigger;
+        BYTE rightTrigger;
+        SHORT lx;
+        SHORT ly;
+        SHORT rx;
+        SHORT ry;
+    };
+    using GetState = DWORD(WINAPI*)(DWORD, State*);
+    HMODULE library = nullptr;
+    GetState getState = nullptr;
+
+    Api()
+    {
+        for (const wchar_t* name : { L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll" }) {
+            library = LoadLibraryW(name);
+            if (library)
+                break;
+        }
+        if (library)
+            getState = reinterpret_cast<GetState>(reinterpret_cast<void*>(GetProcAddress(library, "XInputGetState")));
+    }
+    ~Api()
+    {
+        if (library)
+            FreeLibrary(library);
+    }
+    bool ok() const { return getState != nullptr; }
+#else
+    bool ok() const { return false; }
+#endif
+};
+
+Gamepad::Gamepad(QObject* parent) : QObject(parent), m_api(new Api)
+{
+    m_clock.start();
+    m_steamDeck = readsTrue("SteamDeck");
+#ifdef Q_OS_LINUX
+    if (!m_steamDeck) {
+        QFile vendor(QStringLiteral("/sys/devices/virtual/dmi/id/board_vendor"));
+        if (vendor.open(QIODevice::ReadOnly))
+            m_steamDeck = vendor.readAll().trimmed() == "Valve";
+    }
+#endif
+    // Started from Steam's controller interface: Big Picture, or Game Mode on a Deck.
+    m_bigScreen = readsTrue("SteamGamepadUI") || readsTrue("SteamTenfoot") || !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY");
+
+    m_timer = new QTimer(this);
+    m_timer->setTimerType(Qt::PreciseTimer);
+    connect(m_timer, &QTimer::timeout, this, &Gamepad::poll);
+    if (m_api->ok()) {
+        m_timer->start(kLook);
+        QTimer::singleShot(0, this, &Gamepad::poll);
+    }
+    // A game started from Portal has the controller now: let go of whatever was held.
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive)
+            apply(0, 0, 0, 0, 0, 0, 0);
+    });
+    qApp->installEventFilter(this);
+}
+
+Gamepad::~Gamepad()
+{
+    hideCursor(false);
+    delete m_api;
+}
+
+Gamepad* Gamepad::of(Window* window)
+{
+    if (!window)
+        return nullptr;
+    if (auto* there = window->findChild<Gamepad*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new Gamepad(window);
+}
+
+bool Gamepad::supported() const
+{
+    return m_api->ok();
+}
+
+void Gamepad::setActive(bool active)
+{
+    if (m_active == active)
+        return;
+    m_active = active;
+    hideCursor(active);
+    emit activeChanged();
+}
+
+void Gamepad::scan()
+{
+#ifdef Q_OS_WIN
+    quint32 pads = 0;
+    for (DWORD slot = 0; slot < 4; slot++) {
+        Api::State state{};
+        if (m_api->getState(slot, &state) == ERROR_SUCCESS)
+            pads |= 1u << slot;
+    }
+    m_pads = pads;
+#endif
+    m_lastScan = m_clock.elapsed();
+    const bool now = m_pads != 0;
+    if (now != m_connected) {
+        m_connected = now;
+        m_timer->setInterval(now ? kFrame : kLook);
+        if (!now)
+            apply(0, 0, 0, 0, 0, 0, 0);
+        emit connectedChanged();
+    }
+}
+
+void Gamepad::poll()
+{
+    // An empty slot is slow to ask about, so they are looked at now and then, not every frame.
+    if (m_lastScan < 0 || m_clock.elapsed() - m_lastScan >= kLook || !m_connected)
+        scan();
+    if (!m_connected)
+        return;
+    if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
+        apply(0, 0, 0, 0, 0, 0, 0);
+        return;
+    }
+#ifdef Q_OS_WIN
+    // Every controller at once: whichever leans furthest steers.
+    quint32 buttons = 0;
+    qreal lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+    const auto stick = [](SHORT v) { return std::clamp(v / 32767.0, -1.0, 1.0); };
+    const auto further = [](qreal a, qreal b) { return std::abs(b) > std::abs(a) ? b : a; };
+    for (DWORD slot = 0; slot < 4; slot++) {
+        if (!(m_pads & (1u << slot)))
+            continue;
+        Api::State state{};
+        if (m_api->getState(slot, &state) != ERROR_SUCCESS) {
+            m_pads &= ~(1u << slot);
+            continue;
+        }
+        buttons |= state.buttons;
+        lx = further(lx, stick(state.lx));
+        ly = further(ly, stick(state.ly));
+        rx = further(rx, stick(state.rx));
+        ry = further(ry, stick(state.ry));
+        lt = std::max(lt, state.leftTrigger / 255.0);
+        rt = std::max(rt, state.rightTrigger / 255.0);
+    }
+    apply(buttons, lx, ly, rx, ry, lt, rt);
+#endif
+}
+
+void Gamepad::apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qreal lt, qreal rt)
+{
+    // The left stick points the way it leans most, with a little give so it does not flicker
+    // between two directions on a diagonal or right at the edge.
+    const auto pointing = [this](const QString& name, qreal along, qreal across) {
+        const bool was = m_held.value(name).down;
+        return along > (was ? kStickOff : kStickOn) && along >= std::abs(across);
+    };
+    const bool up = (buttons & kUp) || pointing(QStringLiteral("up"), ly, lx);
+    const bool down = (buttons & kDown) || pointing(QStringLiteral("down"), -ly, lx);
+    const bool left = (buttons & kLeft) || pointing(QStringLiteral("left"), -lx, ly);
+    const bool right = (buttons & kRight) || pointing(QStringLiteral("right"), lx, ly);
+    edge(QStringLiteral("up"), up && !down, m_held[QStringLiteral("up")], true, true);
+    edge(QStringLiteral("down"), down && !up, m_held[QStringLiteral("down")], true, true);
+    edge(QStringLiteral("left"), left && !right, m_held[QStringLiteral("left")], true, true);
+    edge(QStringLiteral("right"), right && !left, m_held[QStringLiteral("right")], true, true);
+
+    const struct {
+        const char* name;
+        quint32 mask;
+    } plain[] = { { "a", kA },       { "b", kB },        { "x", kX },   { "y", kY },  { "lb", kLb },
+                  { "rb", kRb },     { "start", kStart }, { "back", kBack }, { "ls", kLs }, { "rs", kRs } };
+    for (const auto& p : plain) {
+        const QString name = QString::fromLatin1(p.name);
+        edge(name, buttons & p.mask, m_held[name], false, false);
+    }
+    const auto pulled = [this](const QString& name, qreal travel) {
+        return travel > (m_held.value(name).down ? kTrigger - 0.1 : kTrigger);
+    };
+    edge(QStringLiteral("lt"), pulled(QStringLiteral("lt"), lt), m_held[QStringLiteral("lt")], true, false);
+    edge(QStringLiteral("rt"), pulled(QStringLiteral("rt"), rt), m_held[QStringLiteral("rt")], true, false);
+
+    // The right stick scrolls, gently near the middle and quickly at the edge.
+    const qreal lean = std::hypot(rx, ry);
+    if (lean > kScrollDead) {
+        const qreal amount = std::pow((std::min(1.0, lean) - kScrollDead) / (1 - kScrollDead), 2.0);
+        setActive(true);
+        emit scroll(rx / lean * amount, -ry / lean * amount);
+    }
+}
+
+void Gamepad::edge(const QString& name, bool down, Held& held, bool repeats, bool isMove)
+{
+    const qint64 now = m_clock.elapsed();
+    if (!down) {
+        held.down = false;
+        return;
+    }
+    bool fire = false;
+    bool repeat = false;
+    if (!held.down) {
+        held.down = true;
+        held.since = now;
+        held.next = now + kRepeatAfter;
+        fire = true;
+    } else if (repeats && now >= held.next) {
+        held.next = now + (now - held.since > kFastAfter ? kRepeatFast : kRepeatEvery);
+        fire = true;
+        repeat = true;
+    }
+    if (!fire)
+        return;
+    setActive(true);
+    if (isMove)
+        emit move(name, repeat);
+    else
+        emit button(name, repeat);
+}
+
+void Gamepad::simulate(const QString& name)
+{
+    setActive(true);
+    if (name == QLatin1String("up") || name == QLatin1String("down") || name == QLatin1String("left") || name == QLatin1String("right"))
+        emit move(name, false);
+    else if (name.startsWith(QLatin1String("scroll:"))) {
+        const QStringList parts = name.mid(7).split(QLatin1Char(','));
+        if (parts.size() == 2)
+            emit scroll(parts[0].toDouble(), parts[1].toDouble());
+    } else
+        emit button(name, false);
+}
+
+bool Gamepad::sendKey(QQuickItem* item, int key, int modifiers, bool whole)
+{
+    QQuickWindow* window = item ? item->window() : nullptr;
+    if (!window)
+        return false;
+    const auto mods = Qt::KeyboardModifiers(modifiers);
+    const QString text = keyText(key);
+    if (whole) {
+        // Through the window system's own way in, so shortcuts and popups hear it as they would a real key.
+        const bool took = QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::SynchronousDelivery>(window, QEvent::KeyPress, key, mods, text);
+        QWindowSystemInterface::handleKeyEvent<QWindowSystemInterface::SynchronousDelivery>(window, QEvent::KeyRelease, key, mods, text);
+        return took;
+    }
+    QKeyEvent press(QEvent::KeyPress, key, mods, text);
+    press.setAccepted(false);
+    QCoreApplication::sendEvent(item, &press);
+    QKeyEvent release(QEvent::KeyRelease, key, mods, text);
+    QCoreApplication::sendEvent(item, &release);
+    return press.isAccepted();
+}
+
+bool Gamepad::press(QQuickItem* item)
+{
+    if (!item)
+        return false;
+    QAccessibleInterface* face = QAccessible::queryAccessibleInterface(item);
+    QAccessibleActionInterface* actions = face ? face->actionInterface() : nullptr;
+    if (!actions)
+        return false;
+    const QStringList names = actions->actionNames();
+    for (const QString& wanted : { QAccessibleActionInterface::pressAction(), QAccessibleActionInterface::toggleAction() }) {
+        if (names.contains(wanted)) {
+            actions->doAction(wanted);
+            return true;
+        }
+    }
+    return false;
+}
+
+void Gamepad::contextClick(QQuickItem* item)
+{
+    QQuickWindow* window = item ? item->window() : nullptr;
+    if (!window)
+        return;
+    const QPointF local = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    const QPointF global = window->mapToGlobal(local);
+    QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(window, local, global, Qt::RightButton, Qt::RightButton,
+                                                                                          QEvent::MouseButtonPress);
+    QWindowSystemInterface::handleMouseEvent<QWindowSystemInterface::SynchronousDelivery>(window, local, global, Qt::NoButton, Qt::RightButton,
+                                                                                          QEvent::MouseButtonRelease);
+}
+
+void Gamepad::hideCursor(bool hide)
+{
+    if (hide == m_cursorHidden)
+        return;
+    m_cursorHidden = hide;
+    if (hide) {
+        m_cursor = QCursor::pos();
+        QGuiApplication::setOverrideCursor(QCursor(Qt::BlankCursor));
+        // Whatever sat under the pointer stops looking hovered: the controller says where things are now.
+        for (QWindow* window : QGuiApplication::topLevelWindows()) {
+            if (window->isVisible())
+                QWindowSystemInterface::handleLeaveEvent(window);
+        }
+    } else {
+        QGuiApplication::restoreOverrideCursor();
+    }
+}
+
+bool Gamepad::eventFilter(QObject* watched, QEvent* event)
+{
+    // The mouse moved for real (a click the controller made moves nothing): the pointer is back.
+    if (m_active) {
+        const QEvent::Type type = event->type();
+        if (type == QEvent::MouseMove || type == QEvent::Wheel || type == QEvent::TouchBegin) {
+            if (type != QEvent::MouseMove || (QCursor::pos() - m_cursor).manhattanLength() > 4)
+                setActive(false);
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+}  // namespace Portal

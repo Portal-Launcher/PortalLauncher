@@ -39,6 +39,7 @@
 #include "ShellStore.h"
 #include "WardrobeBackend.h"
 #include "SyncBackend.h"
+#include "Gamepad.h"
 #include "WindowFrame.h"
 #include "WindowPlace.h"
 #include "HomeFeed.h"
@@ -152,6 +153,7 @@ void registerBackend()
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
+    qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
 }
 
 }  // namespace

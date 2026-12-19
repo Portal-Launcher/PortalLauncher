@@ -1327,6 +1327,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellWindow.h
     ui/shell/WindowFrame.cpp
     ui/shell/WindowFrame.h
+    ui/shell/Gamepad.cpp
+    ui/shell/Gamepad.h
     ui/shell/ShellBin.cpp
     ui/shell/ShellBin.h
     ui/shell/ActivityLedger.cpp
