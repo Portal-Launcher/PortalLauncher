@@ -84,10 +84,20 @@ FocusScope {
         Accessible.description: calendar.shown >= 0 ? calendar.detail(calendar.shown) : ""
 
         onActiveFocusChanged: calendar.picked = activeFocus ? calendar.days.length - 1 : -1
-        Keys.onLeftPressed: calendar.picked = Math.max(calendar.offset, calendar.picked - 7)
-        Keys.onRightPressed: calendar.picked = Math.min(calendar.days.length - 1, calendar.picked + 7)
-        Keys.onUpPressed: calendar.picked = Math.max(calendar.offset, calendar.picked - 1)
-        Keys.onDownPressed: calendar.picked = Math.min(calendar.days.length - 1, calendar.picked + 1)
+        // The arrows read the chart, and let go at its ends so a controller moves on from there.
+        readonly property bool padArrows: true
+        function step(by, event) {
+            const to = calendar.picked + by
+            // Up and down stay in the week; left and right in the days drawn.
+            const sameWeek = Math.abs(by) !== 1 || Math.floor((to - calendar.offset) / 7) === Math.floor((calendar.picked - calendar.offset) / 7)
+            event.accepted = to >= calendar.offset && to < calendar.days.length && sameWeek
+            if (event.accepted)
+                calendar.picked = to
+        }
+        Keys.onLeftPressed: event => step(-7, event)
+        Keys.onRightPressed: event => step(7, event)
+        Keys.onUpPressed: event => step(-1, event)
+        Keys.onDownPressed: event => step(1, event)
 
         // Every other row is named, as a paper calendar would.
         Repeater {

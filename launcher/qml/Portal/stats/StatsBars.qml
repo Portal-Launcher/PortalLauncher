@@ -114,8 +114,18 @@ FocusScope {
                                                  : chart.empty ? chart.emptyText : qsTr("Average %1").arg(Words.span(chart.average))
 
         onActiveFocusChanged: chart.picked = activeFocus ? chart.n - 1 : -1
-        Keys.onLeftPressed: chart.picked = Math.max(0, chart.picked - 1)
-        Keys.onRightPressed: chart.picked = Math.min(chart.n - 1, chart.picked + 1)
+        // The arrows read the chart, and let go at its ends so a controller moves on from there.
+        readonly property bool padArrows: true
+        Keys.onLeftPressed: event => {
+            event.accepted = chart.picked > 0
+            if (event.accepted)
+                chart.picked--
+        }
+        Keys.onRightPressed: event => {
+            event.accepted = chart.picked < chart.n - 1
+            if (event.accepted)
+                chart.picked++
+        }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Home)
                 chart.picked = 0
@@ -160,7 +170,8 @@ FocusScope {
                     x: plot.width - chart.axisWidth + 8
                     anchors.verticalCenter: parent.verticalCenter
                     text: Words.spanShort(parent.value)
-                    role: "meta"
+                    // Hours as they are written, 9 h, not in the capitals of the day names.
+                    role: "caption"
                     color: Theme.textDim
                     tabular: true
                 }

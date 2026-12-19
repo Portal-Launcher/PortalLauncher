@@ -266,14 +266,15 @@ Item {
             color: hero.inkMuted
             text: tailTwo.implicitWidth <= room ? (tailFull.implicitWidth <= room ? tailFull.text : tailTwo.text) : tailOne.text
         }
-        // Advancements earned this week, when there are any and room for them; opens the numbers.
+        // Advancements earned this week in the worlds (as the world cards count them), when there are
+        // any and room for them; opens the numbers.
         T.AbstractButton {
             id: fresh
             readonly property int count: {
                 Stats.revision
                 if (!hero.instance)
                     return 0
-                return (Stats.game(hero.instance.instanceId).places || []).reduce((n, p) => n + (p.recent || 0), 0)
+                return (Stats.game(hero.instance.instanceId).places || []).filter(p => p.kind === "world").reduce((n, p) => n + (p.recent || 0), 0)
             }
             visible: count > 0 && tail.text === tailFull.text && tail.x + tail.width + 16 + implicitWidth < actions.x - meta.x - 24
             anchors.verticalCenter: parent.verticalCenter
@@ -288,6 +289,12 @@ Item {
             contentItem: Row {
                 id: freshRow
                 spacing: 5
+                Label {
+                    text: "/ "
+                    role: "meta"
+                    color: hero.inkMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
                 Icon {
                     name: "trophy"
                     size: 11
@@ -300,6 +307,14 @@ Item {
                     role: "meta"
                     color: fresh.hovered ? hero.ink : hero.inkMuted
                     font.underline: fresh.hovered
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                // Says it goes somewhere, under the pointer or the keyboard; its room is kept so nothing moves.
+                Icon {
+                    name: "chevron-right"
+                    size: 11
+                    color: hero.ink
+                    opacity: fresh.hovered || fresh.visualFocus ? 1 : 0
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

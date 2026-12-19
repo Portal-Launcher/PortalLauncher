@@ -11,9 +11,11 @@ Item {
     property var modNames: ({})
 
     readonly property real total: ways.reduce((s, w) => s + w.cm, 0)
-    // The five biggest in the series colors, the rest put together.
+    // The five biggest in one hue, lighter as they get smaller, the rest put together: the series colors
+    // stand for instances on the statistics page, so ways of moving do not borrow them.
     readonly property var shown: {
-        const out = ways.slice(0, 5).map((w, i) => ({ way: w.way, cm: w.cm, color: Theme.series[i], label: Words.wayLabel(w.way, modNames), icon: Words.wayIcon(w.way) }))
+        const tones = [1, 0.74, 0.54, 0.38, 0.26]
+        const out = ways.slice(0, 5).map((w, i) => ({ way: w.way, cm: w.cm, color: Theme.alpha(Theme.accent, tones[i]), label: Words.wayLabel(w.way, modNames), icon: Words.wayIcon(w.way) }))
         const rest = ways.slice(5).reduce((s, w) => s + w.cm, 0)
         if (rest > 0)
             out.push({ way: "", cm: rest, color: Theme.alpha(Theme.textDim, 0.6), label: qsTr("Other ways"), icon: "route" })

@@ -677,7 +677,8 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
         if (firstAt == 0 || one.at < firstAt)
             firstAt = one.at;
         if (advancements.size() < kAdvancementsListed)
-            advancements.append(QVariantMap{ { "id", one.id }, { "name", GameStats::nameOf(names.get(), one.id, QStringLiteral("advancement")) }, { "group", group }, { "at", num(one.at) } });
+            advancements.append(QVariantMap{ { "id", one.id }, { "name", GameStats::nameOf(names.get(), one.id, QStringLiteral("advancement")) },
+                                                 { "about", names ? GameStats::nameIn(*names, one.id, QStringLiteral("advancementAbout")) : QString() }, { "group", group }, { "at", num(one.at) } });
     }
 
     int worlds = 0;

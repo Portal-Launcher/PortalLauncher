@@ -33,9 +33,25 @@ function spanParts(seconds) {
         return [String(minutes), qsTr("min")]
     const h = Math.floor(minutes / 60)
     const m = minutes % 60
-    if (h >= 100 || m === 0)
-        return [whole(h), qsTr("h")]
+    if (h >= 100)
+        return [whole(Math.round(minutes / 60)), qsTr("h")]
+    if (m === 0)
+        return [String(h), qsTr("h")]
     return [String(h), qsTr("h %1 min").arg(m)]
+}
+
+// How long ago, as a lead figure shows it, in the same steps as Format.ago(): ["5", "days ago"],
+// ["3", "weeks ago"], ["6", "months ago"].
+function agoParts(ms) {
+    const d = Math.max(0, (Date.now() - ms) / 86400000)
+    if (d < 14)
+        return [String(Math.max(2, Math.round(d))), qsTr("days ago")]
+    if (d < 60)
+        return [String(Math.round(d / 7)), qsTr("weeks ago")]
+    if (d < 365)
+        return [String(Math.round(d / 30)), qsTr("months ago")]
+    const y = Math.round(d / 365)
+    return [String(y), y === 1 ? qsTr("year ago") : qsTr("years ago")]
 }
 
 // The short form for an axis or a tight cell: 2 h, 40 min.
@@ -299,8 +315,7 @@ const customs = [
     { id: "minecraft:eat_cake_slice", label: QT_TR_NOOP("Cake slices"), icon: "cookie", unit: "count" },
     { id: "minecraft:raid_win", label: QT_TR_NOOP("Raids won"), icon: "flag", unit: "count" },
     { id: "minecraft:bell_ring", label: QT_TR_NOOP("Bells rung"), icon: "bell", unit: "count" },
-    { id: "minecraft:player_kills", label: QT_TR_NOOP("Players defeated"), icon: "crosshair", unit: "count" },
-    { id: "minecraft:leave_game", label: QT_TR_NOOP("Times you left"), icon: "door-open", unit: "count" }
+    { id: "minecraft:player_kills", label: QT_TR_NOOP("Players defeated"), icon: "crosshair", unit: "count" }
 ]
 
 function customValue(entry, n) {

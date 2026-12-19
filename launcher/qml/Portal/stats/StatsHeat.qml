@@ -67,21 +67,25 @@ FocusScope {
             }
             heat.picked = best
         }
-        function move(dRow, dHour) {
+        // The arrows read the chart, and let go at its ends so a controller moves on from there.
+        readonly property bool padArrows: true
+        function move(dRow, dHour, event) {
             const day = Math.floor(heat.picked / 24)
             let row = 0
             for (let r = 0; r < 7; r++) {
                 if (heat.dayOfRow(r) === day)
                     row = r
             }
-            row = Math.max(0, Math.min(6, row + dRow))
-            const hour = Math.max(0, Math.min(23, heat.picked % 24 + dHour))
-            heat.picked = heat.dayOfRow(row) * 24 + hour
+            const toRow = row + dRow
+            const hour = heat.picked % 24 + dHour
+            event.accepted = toRow >= 0 && toRow <= 6 && hour >= 0 && hour <= 23
+            if (event.accepted)
+                heat.picked = heat.dayOfRow(toRow) * 24 + hour
         }
-        Keys.onLeftPressed: move(0, -1)
-        Keys.onRightPressed: move(0, 1)
-        Keys.onUpPressed: move(-1, 0)
-        Keys.onDownPressed: move(1, 0)
+        Keys.onLeftPressed: event => move(0, -1, event)
+        Keys.onRightPressed: event => move(0, 1, event)
+        Keys.onUpPressed: event => move(-1, 0, event)
+        Keys.onDownPressed: event => move(1, 0, event)
 
         Repeater {
             model: 7

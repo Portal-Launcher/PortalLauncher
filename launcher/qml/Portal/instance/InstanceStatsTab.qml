@@ -219,8 +219,8 @@ Item {
                         value: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
                         readonly property real change: (tab.thisWeek ? tab.thisWeek.seconds : 0) - tab.weekAverage
-                        detail: tab.weekAverage < 60 ? "" : Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? qsTr("About a usual week")
-                              : change > 0 ? qsTr("%1 over a usual week").arg(Words.span(change)) : qsTr("%1 under a usual week").arg(Words.span(-change))
+                        detail: tab.weekAverage < 60 ? "" : Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? qsTr("About usual")
+                              : change > 0 ? qsTr("%1 above usual").arg(Words.span(change)) : qsTr("%1 below usual").arg(Words.span(-change))
                         detailIcon: tab.weekAverage < 60 || Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? "" : change > 0 ? "trending-up" : "trending-down"
                         detailTone: tab.weekAverage >= 60 && change >= Math.max(600, tab.weekAverage * 0.15) ? Theme.positive : Theme.textDim
                     }
@@ -231,8 +231,8 @@ Item {
                         readonly property int streak: tab.play.streak || 0
                         readonly property int since: (tab.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - tab.play.lastStart) / 86400000)) : 0
                         label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
-                        value: Words.whole(streak > 0 || since === 0 ? streak : since)
-                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : qsTr("days ago")
+                        value: streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
+                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
                         detail: streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""
@@ -273,6 +273,7 @@ Item {
                     instanceId: tab.instanceId
                     places: tab.game.places || []
                     readState: tab.game.state || "unread"
+                    keptSeconds: tab.play.total || 0
                     modNames: tab.facts.modNames || ({})
                     listDialog: listDialog
                 }

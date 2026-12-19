@@ -3,8 +3,10 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../stats/StatsWords.js" as Words
 
-// One world: what it is, how big, when it was last played and backed up.
+// One world: what it is, when it was last played and what the game counted in it, how big, and
+// when it was backed up.
 Item {
     id: card
 
@@ -23,7 +25,7 @@ Item {
     readonly property bool busy: world !== null && world.busy.length > 0
     readonly property var lastBackup: world && world.backups.length > 0 ? world.backups[0] : null
 
-    implicitHeight: showCounted ? 152 : 132
+    implicitHeight: 132
     visible: world !== null
 
     Accessible.role: Accessible.Grouping
@@ -100,45 +102,57 @@ Item {
             color: Theme.textMuted
         }
     }
-    Label {
-        x: 84
-        y: 55
-        width: parent.width - x - 14
-        text: card.world ? InstanceWords.bytes(card.world.size) + "  /  " + qsTr("Played %1").arg(Format.ago(card.world.lastPlayed).toLowerCase()) : ""
-        role: "small"
-        color: Theme.textDim
-    }
-
-    // In the game: time, blocks mined and advancements, each with its own mark, and what is new this week.
+    // When it was played, then what Minecraft counted in it: time, blocks mined and advancements, each
+    // with its own mark, and what is new this week when that fits whole.
     Row {
         id: figures
-        readonly property bool ok: card.counted !== null && card.counted.state === "ok"
-        visible: card.showCounted
+        readonly property bool ok: card.counted !== null && card.counted !== undefined && card.counted.state === "ok"
+        readonly property bool unreadable: card.counted !== null && card.counted !== undefined && (card.counted.state === "unreadable" || card.counted.state === "tooBig")
         x: 84
-        y: 76
-        spacing: 14
+        y: 56
+        width: parent.width - x - 14
+        spacing: 12
+        clip: true
         Accessible.role: Accessible.StaticText
-        Accessible.name: ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements")
-                                        .arg(Format.playtime(card.counted.seconds)).arg(Number(card.counted.mined).toLocaleString(Qt.locale(), "f", 0)).arg(Number(card.counted.advancements).toLocaleString(Qt.locale(), "f", 0))
-                                      : noneLabel.text
+        Accessible.name: [played.text,
+                          ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
+                             : card.showCounted ? countedNone.text : ""].filter(t => t.length > 0).join(", ")
 
         Label {
-            id: noneLabel
-            visible: !figures.ok
-            text: card.counted === null ? qsTr("Nothing counted yet") : qsTr("Its numbers could not be read")
+            id: played
+            text: card.world ? qsTr("Played %1").arg(Format.ago(card.world.lastPlayed).toLowerCase()) : ""
             role: "small"
             color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            id: countedNone
+            visible: card.showCounted && !figures.ok
+            text: figures.unreadable ? qsTr("Statistics could not be read") : qsTr("Nothing counted yet")
+            role: "small"
+            color: Theme.textDim
+            anchors.verticalCenter: parent.verticalCenter
+
+            HoverHandler {
+                id: noneHover
+                enabled: figures.unreadable
+            }
+            Tip {
+                text: card.counted && card.counted.state === "tooBig" ? qsTr("Its statistics file is too big to read") : qsTr("Minecraft may have been saving it. It is read again when the game closes.")
+                shown: noneHover.hovered
+            }
         }
         Repeater {
             model: figures.ok ? [
-                { icon: "clock", text: Format.playtime(card.counted.seconds), on: card.counted.seconds >= 60 },
-                { icon: "pickaxe", text: Number(card.counted.mined).toLocaleString(Qt.locale(), "f", 0), on: card.counted.mined > 0 },
-                { icon: "trophy", text: Number(card.counted.advancements).toLocaleString(Qt.locale(), "f", 0), on: card.counted.advancements > 0 }
+                { icon: "clock", text: Words.span(card.counted.seconds), on: card.counted.seconds >= 60 },
+                { icon: "pickaxe", text: Words.whole(card.counted.mined), on: card.counted.mined > 0 },
+                { icon: "trophy", text: Words.whole(card.counted.advancements), on: card.counted.advancements > 0 }
             ].filter(f => f.on) : []
 
             Row {
                 required property var modelData
                 spacing: 5
+                anchors.verticalCenter: parent.verticalCenter
                 Icon {
                     name: modelData.icon
                     size: 12
@@ -157,9 +171,10 @@ Item {
     }
     // Only when it fits whole.
     Label {
-        x: figures.x + figures.width + 14
+        readonly property real end: figures.childrenRect.width
+        x: figures.x + end + 12
         y: figures.y
-        visible: figures.visible && figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width - 14
+        visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width - 14
         text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new this week"), qsTr("%1 new this week")) : ""
         role: "small"
         color: Theme.positive
@@ -168,7 +183,7 @@ Item {
     Row {
         id: buttons
         x: 14
-        y: card.showCounted ? 106 : 86
+        y: 86
         spacing: 6
 
         Button {
@@ -210,7 +225,8 @@ Item {
                 return qsTr("Restoring")
             if (card.world.busy === "copy")
                 return qsTr("Copying")
-            return card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
+            const size = card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
+            return size + (card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups"))
         }
     }
     IconButton {

@@ -139,7 +139,8 @@ using Names = QHash<QString, QString>;
 std::shared_ptr<const Names> gameNames(const QString& clientJar);
 // The names from an en_us.json document, only the keys used here.
 Names namesFromLang(const QByteArray& json);
-// The game's name for an id of a kind ("mined", "killed", ..., or "advancement"), or empty when it has none.
+// The game's name for an id of a kind ("mined", "killed", ..., "advancement", or "advancementAbout" for what an
+// advancement asks), or empty when it has none.
 QString nameIn(const Names& names, const QString& id, const QString& kind);
 // The game's name when it has one, readableName() when not.
 QString nameOf(const Names* names, const QString& id, const QString& kind);

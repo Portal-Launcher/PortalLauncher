@@ -56,8 +56,18 @@ FocusScope {
         Accessible.description: line.shown >= 0 ? line.words(line.marks[line.shown]) : ""
 
         onActiveFocusChanged: line.picked = activeFocus ? line.marks.length - 1 : -1
-        Keys.onLeftPressed: line.picked = Math.max(0, line.picked - 1)
-        Keys.onRightPressed: line.picked = Math.min(line.marks.length - 1, line.picked + 1)
+        // The arrows read the chart, and let go at its ends so a controller moves on from there.
+        readonly property bool padArrows: true
+        Keys.onLeftPressed: event => {
+            event.accepted = line.picked > 0
+            if (event.accepted)
+                line.picked--
+        }
+        Keys.onRightPressed: event => {
+            event.accepted = line.picked < line.marks.length - 1
+            if (event.accepted)
+                line.picked++
+        }
 
         Canvas {
             id: canvas

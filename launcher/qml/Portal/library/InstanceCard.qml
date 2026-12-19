@@ -389,11 +389,10 @@ Item {
     StatsSparkline {
         anchors.right: parent.right
         anchors.rightMargin: 14
-        y: card.coverHeight + 38
-        width: 56
-        height: 10
+        y: card.coverHeight + 36
+        width: implicitWidth
+        height: 14
         visible: any && versionRow.x + versionRow.width + 16 < x
-        tone: Theme.textMuted
         values: {
             Stats.revision
             return card.instance ? Stats.recentDays(card.instance.instanceId, 28) : []

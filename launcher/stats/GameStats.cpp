@@ -465,7 +465,7 @@ Names namesFromLang(const QByteArray& json)
     static const QStringList kept{ QStringLiteral("block."), QStringLiteral("item."), QStringLiteral("entity.") };
     for (auto it = all.constBegin(); it != all.constEnd(); ++it) {
         const QString& key = it.key();
-        const bool title = key.startsWith(QLatin1String("advancements.")) && key.endsWith(QLatin1String(".title"));
+        const bool title = key.startsWith(QLatin1String("advancements.")) && (key.endsWith(QLatin1String(".title")) || key.endsWith(QLatin1String(".description")));
         // Only a thing's own name: "block.minecraft.stone", not "block.minecraft.bed.occupied".
         const bool thing = std::any_of(kept.cbegin(), kept.cend(), [&key](const QString& p) { return key.startsWith(p); }) && key.count(QLatin1Char('.')) == 2;
         if ((title || thing) && it.value().isString())
@@ -512,8 +512,10 @@ QString nameIn(const Names& names, const QString& id, const QString& kind)
         return {};
     const QString space = spaceOf(id);
     const QString path = id.section(QLatin1Char(':'), -1);
-    if (kind == QLatin1String("advancement"))
-        return names.value(QStringLiteral("advancements.") + QString(path).replace(QLatin1Char('/'), QLatin1Char('.')) + QStringLiteral(".title"));
+    if (kind == QLatin1String("advancement") || kind == QLatin1String("advancementAbout")) {
+        const QString end = kind == QLatin1String("advancement") ? QStringLiteral(".title") : QStringLiteral(".description");
+        return names.value(QStringLiteral("advancements.") + QString(path).replace(QLatin1Char('/'), QLatin1Char('.')) + end);
+    }
     if (kind == QLatin1String("killed") || kind == QLatin1String("killed_by"))
         return names.value(QStringLiteral("entity.") + space + QLatin1Char('.') + path);
     const QString block = names.value(QStringLiteral("block.") + space + QLatin1Char('.') + path);

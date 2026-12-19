@@ -222,8 +222,8 @@ Item {
                         readonly property int streak: page.play.streak || 0
                         readonly property int since: (page.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - page.play.lastStart) / 86400000)) : 0
                         label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
-                        value: Words.whole(streak > 0 || since === 0 ? streak : since)
-                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : qsTr("days ago")
+                        value: streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(page.play.lastStart)[0]
+                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(page.play.lastStart)[1]
                         detail: streak === 0 ? ((page.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(page.play.bestStreak)) : "")
                               : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""
@@ -371,6 +371,8 @@ Item {
                     height: page.wide ? Math.max(implicitHeight, mostPlayed.implicitHeight) : implicitHeight
                     title: qsTr("Versions")
                     iconName: "layers"
+                    // What the percentages are of.
+                    note: qsTr("Share of play time")
                     spacing: 10
 
                     readonly property var byVersion: (page.play.versions || []).slice(0, 6)
@@ -401,7 +403,7 @@ Item {
                             Label {
                                 anchors.right: parent.right
                                 y: 2
-                                text: Math.round(100 * modelData.seconds / Math.max(1, versions.versionTotal)) + "%"
+                                text: qsTr("%1%").arg(Math.round(100 * modelData.seconds / Math.max(1, versions.versionTotal)))
                                 role: "small"
                                 tabular: true
                                 color: Theme.textMuted
@@ -520,6 +522,7 @@ Item {
                     instanceId: ""
                     places: page.places
                     readState: Stats.everythingRead ? "ready" : "reading"
+                    keptSeconds: page.play.total || 0
                     listDialog: listDialog
                     onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
                 }

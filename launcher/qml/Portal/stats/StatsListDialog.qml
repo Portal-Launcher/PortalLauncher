@@ -180,11 +180,4 @@ Dialog {
             }
         }
     }
-
-    actions: [
-        Button {
-            text: qsTr("Done")
-            onClicked: sheet.close()
-        }
-    ]
 }

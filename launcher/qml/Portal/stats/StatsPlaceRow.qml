@@ -3,8 +3,9 @@ import Portal
 import Portal.Backend
 import "StatsWords.js" as Words
 
-// One world or server in the statistics: its picture, its name and kind, and three figures.
-// A file that could not be read says so instead.
+// One world or server in the statistics, laid out as Home's Quick play: its picture, its name, its
+// mode in capitals with the instance and the day it was played under it, and three figures in the
+// columns StatsPlaceHeader names. A file that could not be read says so instead.
 HomeRow {
     id: row
 
@@ -53,113 +54,97 @@ HomeRow {
         anchors.verticalCenter: parent.verticalCenter
         width: 36
         height: 36
-        radius: 8
+        radius: Theme.radius
         color: Theme.raised
+        border.width: String(row.place.icon || "").length > 0 ? 0 : 1
+        border.color: Theme.line
         clip: true
 
-        Loader {
-            anchors.fill: parent
-            active: row.place.kind === "world" && String(row.place.icon || "").length === 0
-            sourceComponent: PixelGlyph {
-                name: row.place.folder || ""
-                cornerRadius: 8
-            }
-        }
         Cover {
             anchors.fill: parent
-            radius: 8
+            radius: Theme.radius
             visible: String(row.place.icon || "").length > 0
             source: row.place.icon || ""
             pixelated: true
             decodeSize: Qt.size(72, 72)
         }
+        // No picture: the mark of what it is, as Home's Quick play draws it.
         Icon {
-            visible: row.place.kind !== "world"
+            visible: String(row.place.icon || "").length === 0
             anchors.centerIn: parent
-            name: Words.placeIcon(row.place)
+            name: row.place.kind === "world" ? "earth" : Words.placeIcon(row.place)
             size: 16
-            color: Theme.textMuted
+            color: Theme.textDim
         }
     }
 
-    Column {
+    Label {
         x: 56
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x - figures.width - 20
-        spacing: 2
+        y: 9
+        width: parent.width - x - figures.width - 24
+        text: Words.placeName(row.place)
+        role: "strong"
+        elide: Text.ElideRight
+    }
+    // The mode in capitals (Hardcore in red), the instance it is in, and when it was played.
+    Row {
+        id: sub
+        x: 56
+        y: 31
+        width: parent.width - x - figures.width - 24
+        spacing: 8
+        clip: true
 
-        Row {
-            spacing: 8
-            width: parent.width
+        readonly property string mode: Words.modeLabel(row.place.mode, row.place.hardcore)
+                                       || (row.place.kind === "server" ? qsTr("Server") : row.place.kind === "realms" ? qsTr("Realm") : "")
 
-            Label {
-                id: name
-                width: Math.min(implicitWidth, parent.width - (mode.visible ? mode.width + 8 : 0))
-                text: Words.placeName(row.place)
-                role: "strong"
-                elide: Text.ElideRight
-            }
-            Rectangle {
-                id: mode
-                visible: modeText.text.length > 0
-                width: modeText.implicitWidth + 10
-                height: 18
-                radius: 4
-                anchors.verticalCenter: name.verticalCenter
-                color: row.place.hardcore ? Theme.alpha(Theme.danger, 0.14) : Theme.alpha(Theme.text, 0.07)
-
-                Label {
-                    id: modeText
-                    anchors.centerIn: parent
-                    text: Words.modeLabel(row.place.mode, row.place.hardcore) || (row.place.kind === "server" ? qsTr("Server") : row.place.kind === "realms" ? qsTr("Realm") : "")
-                    role: "caption"
-                    color: row.place.hardcore ? Theme.danger : Theme.textMuted
-                }
-            }
+        Label {
+            visible: sub.mode.length > 0 && !row.broken
+            text: sub.mode
+            role: "meta"
+            color: row.place.hardcore ? Theme.danger : Theme.textMuted
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Image {
+            visible: row.inst !== null && !row.broken
+            width: 14
+            height: 14
+            source: row.inst ? row.inst.icon : ""
+            sourceSize: Qt.size(32, 32)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            width: parent.width
-            text: row.broken ? (row.place.state === "tooBig" ? qsTr("Too big to read") : qsTr("Could not be read. Minecraft may have been saving it."))
-                : [row.inst ? row.inst.name : "", row.place.lastPlayed > 0 ? qsTr("Played %1").arg(Words.date(row.place.lastPlayed)) : ""].filter(t => t.length > 0).join(", ")
+            text: row.broken ? (row.place.state === "tooBig" ? qsTr("Statistics too big to read") : qsTr("Statistics could not be read"))
+                : [row.inst ? row.inst.name : "", row.place.lastPlayed > 0 ? Words.date(row.place.lastPlayed) : ""].filter(t => t.length > 0).join(", ")
             role: "small"
             color: row.broken ? Theme.warning : Theme.textDim
-            elide: Text.ElideRight
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
+    // The figures, in columns the list's header names (StatsPlaceHeader).
     Row {
         id: figures
         visible: row.readable
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 20
+        spacing: 0
 
         Repeater {
-            model: row.roomy ? [
-                { icon: "clock", text: Words.spanShort(row.place.seconds) },
-                { icon: "pickaxe", text: Words.count(row.place.mined) },
-                { icon: "trophy", text: Words.whole(row.place.advancements) }
-            ] : [{ icon: "clock", text: Words.spanShort(row.place.seconds) }]
+            model: row.roomy ? [Words.span(row.place.seconds), Words.count(row.place.mined), Words.whole(row.place.advancements)]
+                             : [Words.span(row.place.seconds)]
 
-            Row {
+            Label {
                 required property var modelData
-                spacing: 5
-
-                Icon {
-                    name: modelData.icon
-                    size: 12
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    width: Math.max(implicitWidth, 46)
-                    text: modelData.text
-                    role: "small"
-                    tabular: true
-                    color: Theme.textMuted
-                    anchors.verticalCenter: parent.verticalCenter
-                }
+                width: 96
+                horizontalAlignment: Text.AlignRight
+                text: modelData
+                role: "small"
+                tabular: true
+                color: Theme.textMuted
             }
         }
     }

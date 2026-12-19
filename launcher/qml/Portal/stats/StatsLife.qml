@@ -19,8 +19,17 @@ InstancePanel {
     readonly property var mods: facts.mods || []
     readonly property var changes: facts.changes || []
     readonly property int noted: (play.crashes || 0) + (play.closed || 0) + (play.killed || 0)
-    readonly property var events: changes.map(c => ({ at: c.at, kind: "mods", added: c.added, updated: c.updated, removed: c.removed }))
-                                         .concat((play.crashList || []).map(c => ({ at: c.at, kind: "crash", fixed: c.fixed })))
+    // The changes between good games, the days mods came into the folder (when no such change says it
+    // already), and the crashes.
+    readonly property var events: {
+        const out = changes.map(c => ({ at: c.at, kind: "mods", added: c.added, updated: c.updated, removed: c.removed }))
+        for (let i = 1; i < mods.length; i++) {
+            const added = mods[i].n - mods[i - 1].n
+            if (added > 0 && !changes.some(c => Math.abs(c.at - mods[i].at) < 86400000))
+                out.push({ at: mods[i].at, kind: "mods", added: added, updated: 0, removed: 0 })
+        }
+        return out.concat((play.crashList || []).map(c => ({ at: c.at, kind: "crash", fixed: c.fixed })))
+    }
     // The line starts at the first game, or the first mod when that came before.
     readonly property real since: {
         let first = play.first || 0

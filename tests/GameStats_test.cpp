@@ -476,10 +476,10 @@ class GameStatsTest : public QObject {
             "menu.quit": "Quit Game"
         })";
         const GameStats::Names names = GameStats::namesFromLang(lang);
-        QCOMPARE(names.size(), 6);
+        QCOMPARE(names.size(), 7);
         QVERIFY(!names.contains("menu.quit"));
         QVERIFY(!names.contains("block.minecraft.bed.occupied"));
-        QVERIFY(!names.contains("advancements.story.mine_stone.description"));
+        QCOMPARE(GameStats::nameIn(names, "minecraft:story/mine_stone", "advancementAbout"), QStringLiteral("Mine Stone with your new Pickaxe"));
 
         QCOMPARE(GameStats::nameIn(names, "minecraft:deepslate_diamond_ore", "mined"), QStringLiteral("Deepslate Diamond Ore"));
         // A block's name before its item's.

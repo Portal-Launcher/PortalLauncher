@@ -22,7 +22,7 @@ Item {
         return out
     }
     readonly property bool anyCounted: Object.values(counted).some(p => p.state === "ok")
-    readonly property int cardHeight: anyCounted ? 152 : 132
+    readonly property int cardHeight: 132
     onInstChanged: if (inst) Qt.callLater(() => { if (tab.inst) Stats.want(tab.inst.instanceId) })
     Component.onCompleted: if (inst) Stats.want(inst.instanceId)
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0

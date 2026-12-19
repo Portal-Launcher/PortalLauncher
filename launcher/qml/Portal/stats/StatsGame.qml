@@ -17,6 +17,8 @@ Column {
     property string readState: "ready"
     property var modNames: ({})
     property real gap: 16
+    // The play time Portal kept for the same scope, to say why the game's own clock can be ahead of it.
+    property real keptSeconds: -1
     // What reads the whole list of a kind.
     property var listDialog: null
     // The worlds and servers list opens an instance's statistics from the page of every instance.
@@ -143,7 +145,9 @@ Column {
                 label: qsTr("Time in worlds")
                 value: Words.spanParts(game.all.seconds)[0]
                 unit: Words.spanParts(game.all.seconds)[1]
-                detail: Words.minecraftDays(game.all.seconds)
+                // The game counts from the day the world was made; Portal only from when it began keeping time.
+                detail: game.keptSeconds >= 0 && game.scope.length === 0 && game.all.seconds > game.keptSeconds * 1.1 + 600
+                        ? qsTr("Counted since each world began") : Words.minecraftDays(game.all.seconds)
             }
             StatsTile {
                 width: parent.cellWidth
@@ -233,7 +237,9 @@ Column {
                     items: game.tops[modelData] || []
                     modNames: game.modNames
                     rows: mostPanel.lists === 1 ? 5 : 4
-                    total: modelData === "killed" ? (game.custom["minecraft:mob_kills"] || game.totals.killed || 0) : (game.totals[modelData] || 0)
+                    // Killed by counts every death, as the Deaths figure does; its list names the mobs among them.
+                    total: modelData === "killed" ? (game.custom["minecraft:mob_kills"] || game.totals.killed || 0)
+                         : modelData === "killed_by" ? (game.custom["minecraft:deaths"] || game.totals.killed_by || 0) : (game.totals[modelData] || 0)
                     onShowAll: {
                         if (game.listDialog)
                             game.listDialog.openFor(game.instanceId, game.instanceId.length > 0 ? game.scope : "", modelData, game.modNames)
@@ -242,12 +248,24 @@ Column {
             }
         }
 
-        // The rest of what the game counts, two to a row.
-        Item { width: 1; height: 20 }
-        Rectangle { width: parent.width; height: 1; color: Theme.line }
-        Item { width: 1; height: 12 }
+        // The rest of what the game counts, two to a row, folded away until asked for.
+        Item { width: 1; height: 16; visible: facts.rows.length > 0 }
+        Rectangle { width: parent.width; height: 1; color: Theme.line; visible: facts.rows.length > 0 }
+        Item { width: 1; height: 8; visible: facts.rows.length > 0 }
+        Button {
+            objectName: "statsMoreNumbers"
+            visible: facts.rows.length > 0
+            x: -8
+            variant: "ghost"
+            size: "sm"
+            text: facts.open ? qsTr("Fewer numbers") : qsTr("More numbers")
+            trailingIconName: facts.open ? "chevron-up" : "chevron-down"
+            onClicked: facts.open = !facts.open
+        }
         Grid {
             id: facts
+            property bool open: false
+            visible: open
             width: parent.width
             columns: mostPanel.lists === 1 ? 1 : 2
             columnSpacing: 32
@@ -301,45 +319,80 @@ Column {
         note: game.all.firstAdvancement > 0 ? qsTr("%1 since %2").arg(Words.whole(game.all.advancementCount)).arg(Words.date(game.all.firstAdvancement)) : ""
         spacing: 8
 
-        // How many in each tab, as small bars.
-        Flow {
+        // Wide, the line on the left and how many in each tab beside it; narrow, the tabs under it.
+        Grid {
+            id: advGrid
             width: parent.width
-            spacing: 18
+            columns: wide ? 2 : 1
+            columnSpacing: 40
+            rowSpacing: 10
 
-            Repeater {
-                model: Object.keys(game.all.advancementGroups || {}).sort((a, b) => game.all.advancementGroups[b] - game.all.advancementGroups[a])
+            readonly property bool wide: width >= 820
+            readonly property real tabsWidth: wide ? Math.min(280, width * 0.32) : width
+            readonly property var groups: Object.keys(game.all.advancementGroups || {}).sort((x, y) => game.all.advancementGroups[y] - game.all.advancementGroups[x])
+            readonly property int most: groups.length > 0 ? game.all.advancementGroups[groups[0]] : 1
 
-                Row {
-                    required property var modelData
-                    spacing: 6
-                    height: 22
+            StatsAdvancements {
+                width: advGrid.wide ? advGrid.width - advGrid.tabsWidth - advGrid.columnSpacing : advGrid.width
+                items: game.all.advancements || []
+                modNames: game.modNames
+            }
+            Column {
+                width: advGrid.tabsWidth
+                spacing: 4
 
-                    Icon {
-                        name: Words.groupIcon(modelData)
-                        size: 13
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: Words.groupLabel(modelData, game.modNames)
-                        role: "small"
-                        color: Theme.textMuted
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: Words.whole(game.all.advancementGroups[modelData])
-                        role: "small"
-                        tabular: true
-                        anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: advGrid.groups
+
+                    Item {
+                        required property var modelData
+                        width: parent.width
+                        height: 34
+
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("%1, %2").arg(Words.groupLabel(modelData, game.modNames)).arg(Words.whole(game.all.advancementGroups[modelData]))
+
+                        Icon {
+                            id: groupIcon
+                            y: 4
+                            name: Words.groupIcon(parent.modelData)
+                            size: 13
+                            color: Theme.textDim
+                        }
+                        Label {
+                            anchors.left: groupIcon.right
+                            anchors.leftMargin: 8
+                            anchors.verticalCenter: groupIcon.verticalCenter
+                            width: parent.width - 60
+                            text: Words.groupLabel(parent.modelData, game.modNames)
+                            role: "small"
+                            color: Theme.textMuted
+                            elide: Text.ElideRight
+                        }
+                        Label {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: groupIcon.verticalCenter
+                            text: Words.whole(game.all.advancementGroups[parent.modelData])
+                            role: "small"
+                            tabular: true
+                        }
+                        Rectangle {
+                            y: 24
+                            width: parent.width
+                            height: 4
+                            radius: 2
+                            color: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
+
+                            Rectangle {
+                                width: Math.max(4, parent.width * game.all.advancementGroups[parent.parent.modelData] / Math.max(1, advGrid.most))
+                                height: parent.height
+                                radius: 2
+                                color: Theme.alpha(Qt.color(Theme.series[0]), 0.45)
+                            }
+                        }
                     }
                 }
             }
-        }
-        Item { width: 1; height: 6 }
-        StatsAdvancements {
-            width: parent.width
-            items: game.all.advancements || []
-            modNames: game.modNames
         }
     }
 
@@ -357,6 +410,12 @@ Column {
         property int shownCount: 8
         readonly property var rows: game.places.slice(0, shownCount)
 
+        StatsPlaceHeader {
+            visible: game.counted.length > 0
+            width: placesPanel.width - placesPanel.pad * 2 + 16
+            x: -8
+            roomy: width >= 620
+        }
         Repeater {
             model: placesPanel.rows
 

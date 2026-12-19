@@ -2,11 +2,12 @@ import QtQuick
 import Portal
 import "StatsWords.js" as Words
 
-// Advancements as a line through time, the newest at the top: what was done, in which tab, and when.
+// Advancements as a line through time, the newest at the top: the game's title for each, what it
+// asked (or its tab when the game's own words are not on this PC), and when.
 Item {
     id: line
 
-    // [{ id, name, group, at }], newest first
+    // [{ id, name, about, group, at }], newest first
     property var items: []
     property var modNames: ({})
     property int rows: 6
@@ -46,7 +47,8 @@ Item {
                 height: 40
 
                 Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1, %2, %3").arg(modelData.name).arg(Words.groupLabel(modelData.group, line.modNames)).arg(Words.date(modelData.at))
+                readonly property string about: modelData.about && modelData.about.length > 0 ? modelData.about : Words.groupLabel(modelData.group, line.modNames)
+                Accessible.name: qsTr("%1, %2, %3").arg(modelData.name).arg(about).arg(Words.date(modelData.at))
 
                 Rectangle {
                     x: 0
@@ -76,11 +78,13 @@ Item {
                 }
                 Label {
                     x: 38
+                    width: parent.width - x - 12
                     anchors.top: title.bottom
                     anchors.topMargin: 1
-                    text: Words.groupLabel(row.modelData.group, line.modNames)
+                    text: row.about
                     role: "caption"
                     color: Theme.textDim
+                    elide: Text.ElideRight
                 }
                 Label {
                     id: when
