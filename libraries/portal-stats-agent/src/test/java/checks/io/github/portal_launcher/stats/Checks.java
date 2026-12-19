@@ -333,16 +333,23 @@ public final class Checks {
         return r;
     }
 
-    /** How much later a JVM is ready with the agent than without: the most the agent can add to a game's start. */
+    /**
+     * How much later a JVM is ready with the agent than without: the most the agent can add to a game's start. Also
+     * with the agent told "off" (its premain returns at once), which is what any -javaagent costs the JVM, so the part
+     * that is the agent's own is plain.
+     */
     static void startup() throws Exception {
         String jvm = System.getProperty("checks.java", new File(System.getProperty("java.home"), "bin/java").getPath());
-        List<Long> with = new ArrayList<>(), without = new ArrayList<>();
+        String agent = System.getProperty("checks.agent");
+        String[][] ways = { {}, { "-javaagent:" + agent + "=off" }, { "-javaagent:" + agent } };
+        List<List<Long>> times = new ArrayList<>();
+        for (int w = 0; w < ways.length; w++)
+            times.add(new ArrayList<Long>());
         for (int i = 0; i < 25; i++) {
-            for (int k = 0; k < 2; k++) {
-                boolean agent = (i + k) % 2 == 0; // alternated, so neither side gets the warmer disk
+            for (int k = 0; k < ways.length; k++) {
+                int w = (i + k) % ways.length; // taken in turn, so no way gets the warmer disk
                 List<String> cmd = new ArrayList<>(Arrays.asList(jvm, "-Xshare:auto"));
-                if (agent)
-                    cmd.add("-javaagent:" + System.getProperty("checks.agent"));
+                cmd.addAll(Arrays.asList(ways[w]));
                 cmd.addAll(Arrays.asList("-cp", System.getProperty("checks.game"), "net.minecraft.client.main.Main", "--exit"));
                 long t = System.nanoTime();
                 Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
@@ -350,15 +357,19 @@ public final class Checks {
                     // drained
                 }
                 p.waitFor();
-                (agent ? with : without).add(System.nanoTime() - t);
+                times.get(w).add(System.nanoTime() - t);
             }
         }
-        java.util.Collections.sort(with);
-        java.util.Collections.sort(without);
-        long a = with.get(with.size() / 2) / 1000, b = without.get(without.size() / 2) / 1000;
-        System.out.println("startup: JVM to main and out, median of 25: " + b + " us without the agent, " + a + " us with it, "
-            + (a - b) + " us more");
-        check(a - b < 50_000, "the agent adds under 50 ms to a start");
+        long[] median = new long[ways.length];
+        for (int w = 0; w < ways.length; w++) {
+            java.util.Collections.sort(times.get(w));
+            median[w] = times.get(w).get(times.get(w).size() / 2) / 1000;
+        }
+        System.out.println("startup: JVM to main and out, median of 25: " + median[0] + " us without an agent, " + median[1]
+            + " us with any agent (" + (median[1] - median[0]) + " us, the JVM's), " + median[2] + " us with this one ("
+            + (median[2] - median[1]) + " us more, its own)");
+        check(median[2] - median[1] < 10_000, "the agent's own part of a start is under 10 ms");
+        check(median[2] - median[0] < 50_000, "the agent adds under 50 ms to a start, the JVM's part with it");
     }
 
     static void visits() throws Exception {

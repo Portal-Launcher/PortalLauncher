@@ -29,12 +29,33 @@ public final class StatsAgent {
             if (options.off)
                 return;
             instrumentation = inst;
-            Thread t = new Thread(new Watch(inst, options), "Portal stats");
+            // Everything else, even loading the agent's other classes, is done on its own thread, not the game's
+            Thread t = new Thread(new Start(inst, options), "Portal stats");
             t.setDaemon(true);
             t.setPriority(Thread.MIN_PRIORITY);
             t.start();
         } catch (Throwable t) {
             // the game starts as if the agent was not there
+        }
+    }
+
+    /** The agent's thread, which makes the rest of it. Only this small class is loaded before the game goes on. */
+    static final class Start implements Runnable {
+        private final Instrumentation inst;
+        private final Options options;
+
+        Start(Instrumentation inst, Options options) {
+            this.inst = inst;
+            this.options = options;
+        }
+
+        @Override
+        public void run() {
+            try {
+                new Watch(inst, options).run();
+            } catch (Throwable t) {
+                // nothing of the agent runs, and the game never hears of it
+            }
         }
     }
 
