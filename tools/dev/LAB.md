@@ -136,7 +136,7 @@ The whole list is `function lab(c)` in `Main.qml`. The ones used most:
 | --- | --- | --- |
 | `go` | `page`, `args` | `home`, `library`, `discover`, `wardrobe`, `friends`; `settings` with `{"section": "general"}` (`appearance`, `minecraft`, `performance`, `mods`, `folders`, `network`, `accounts`, `portal`, `sync`, `storage`, `privacy`, `shortcuts`, `about`); `instance` with `{"id": "...", "tab": "overview"}` (`content`, `worlds`, `servers`, `screenshots`, `logs`, `settings`) |
 | `back` | | |
-| `theme` | | switch light and dark |
+| `theme` | `dark` (true or false), `accent` | light or dark, and optionally the accent colour |
 | `friends`, `dataset` | | the friends page from written-down Modrinth replies (`friends-fixture.ps1`) |
 | `newInstance`, `export`, `duplicate`, `remove` | `id` | open that dialog |
 | `toast` | | show a toast |

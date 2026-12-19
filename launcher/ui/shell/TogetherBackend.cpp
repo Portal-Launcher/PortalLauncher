@@ -6,7 +6,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QStandardPaths>
+#include <QtConcurrentRun>
 #include <QSysInfo>
 #include <QUuid>
 
@@ -143,6 +145,13 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(this, &QObject::destroyed, service, [gone = this] { g_all.removeAll(gone); });
     if (window->settings())
         connect(window->settings(), &QObject::destroyed, service, [] { settingsWindowGone(); }, Qt::QueuedConnection);
+    if (app) {
+        connect(app, &App::toastActionTriggered, this, [this](const QString& key) {
+            static const QString undo = QStringLiteral("together.undoForget:");
+            if (key.startsWith(undo) && m_forgetting.remove(key.mid(undo.size())) > 0)
+                emit packsChanged();
+        });
+    }
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
     connect(service, &Service::meChanged, this, &Together::accountChanged);
@@ -473,7 +482,7 @@ QVariantList Together::packs() const
     const QJsonObject all = allPacks();
     for (auto it = all.begin(); it != all.end(); ++it) {
         const QJsonObject entry = it.value().toObject();
-        if (entry.value(str("blob")).toString().isEmpty())
+        if (entry.value(str("blob")).toString().isEmpty() || m_forgetting.contains(it.key()))
             continue;
         QVariantMap one = entry.toVariantMap();
         one.insert(str("key"), it.key());
@@ -531,21 +540,36 @@ void Together::savePack(const QString& instanceId)
 
 void Together::packNoted(const QString& instanceId, const QString& zip)
 {
-    QByteArray index;
-    QStringList left;
-    {
-        MMCZip::ArchiveReader reader(zip);
-        if (reader.collectFiles()) {
-            for (const QString& file : reader.getFiles()) {
-                // What no site has is only on this PC. It is named, so the other PC can say what is missing.
-                if (file.startsWith(QLatin1String("overrides/")) && !file.endsWith(QLatin1Char('/')))
-                    left.append(file.section(QLatin1Char('/'), -1));
+    // Opening the archive means reading it from disk, and it can be large: not on the thread the window draws on.
+    using Read = std::pair<QByteArray, QStringList>;
+    auto* reading = new QFutureWatcher<Read>(this);
+    connect(reading, &QFutureWatcher<Read>::finished, this, [this, reading, instanceId] {
+        reading->deleteLater();
+        const Read read = reading->result();
+        packRead(instanceId, read.first, read.second);
+    });
+    reading->setFuture(QtConcurrent::run([zip]() -> Read {
+        QByteArray index;
+        QStringList left;
+        {
+            MMCZip::ArchiveReader reader(zip);
+            if (reader.collectFiles()) {
+                for (const QString& file : reader.getFiles()) {
+                    // What no site has is only on this PC. It is named, so the other PC can say what is missing.
+                    if (file.startsWith(QLatin1String("overrides/")) && !file.endsWith(QLatin1Char('/')))
+                        left.append(file.section(QLatin1Char('/'), -1));
+                }
+                if (auto read = reader.readFile(QStringLiteral("modrinth.index.json")); read)
+                    index = *read;
             }
-            if (auto read = reader.readFile(str("modrinth.index.json")); read)
-                index = *read;
         }
-    }
-    QFile::remove(zip);
+        QFile::remove(zip);
+        return { index, left };
+    }));
+}
+
+void Together::packRead(const QString& instanceId, const QByteArray& index, QStringList left)
+{
     MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
     const QJsonObject parsed = QJsonDocument::fromJson(index).object();
     // Another account was switched to while the files were looked up: it is not theirs to keep.
@@ -604,7 +628,24 @@ void Together::packNoted(const QString& instanceId, const QString& zip)
 
 void Together::forgetPack(const QString& key)
 {
-    if (!signedIn() || !allPacks().contains(key))
+    if (!signedIn() || !allPacks().contains(key) || m_forgetting.contains(key))
+        return;
+    // Gone from the list at once, and from the account a few seconds later: until then Undo costs nothing, and the
+    // files kept with the account are still there to come back to.
+    const QString name = allPacks().value(key).toObject().value(str("name")).toString();
+    m_forgetting.insert(key, Service::get()->id());
+    emit packsChanged();
+    if (m_app)
+        m_app->toastAction(str("info"), tr("%1 is off your account").arg(name), tr("Nothing on this PC was removed."), tr("Undo"), str("together.undoForget:") + key);
+    // longer than the toast stays up, also when it waits its turn behind another or the pointer rests on it
+    QTimer::singleShot(20 * 1000, this, [this, key] { finishForget(key); });
+}
+
+void Together::finishForget(const QString& key)
+{
+    const QString account = m_forgetting.take(key);
+    // Undone, or another account was switched to meanwhile: its packs are not this one's to remove.
+    if (account.isEmpty() || !signedIn() || Service::get()->id() != account)
         return;
     // An empty entry, newer than the pack: it goes on every PC.
     storePack(key, QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } });
@@ -755,6 +796,37 @@ void Together::forgetStats()
             toast(str("success"), tr("Your play statistics are gone"), tr("Nothing about your worlds on this PC was changed."));
         else
             toast(str("error"), tr("Your statistics were not removed"), reply.message);
+    });
+}
+
+// Letters and digits only, as the website shows them, with or without the dash.
+static QString webCode(const QString& typed)
+{
+    QString code;
+    for (const QChar c : typed.toUpper()) {
+        if ((c >= QLatin1Char('A') && c <= QLatin1Char('Z')) || (c >= QLatin1Char('0') && c <= QLatin1Char('9')))
+            code.append(c);
+    }
+    return code;
+}
+
+bool Together::looksLikeWebCode(const QString& typed) const
+{
+    return webCode(typed).size() == 8;
+}
+
+void Together::approveWebCode(const QString& typed)
+{
+    if (!signedIn() || !looksLikeWebCode(typed))
+        return;
+    Service::get()->call(this, "POST", str("/auth/web/approve"), { { str("code"), webCode(typed) } }, [this](const Reply& reply) {
+        if (reply.ok)
+            toast(str("success"), tr("That browser is signed in"), tr("The page moves on by itself. Sign it out again under Other PCs."));
+        else if (reply.error == QLatin1String("no_code"))
+            toast(str("warning"), tr("No page is waiting for that code"), tr("Codes last five minutes. Check it, or get a new one on the website."));
+        else
+            toast(str("error"), tr("The browser was not signed in"), reply.message);
+        emit webCodeAnswered(reply.ok);
     });
 }
 

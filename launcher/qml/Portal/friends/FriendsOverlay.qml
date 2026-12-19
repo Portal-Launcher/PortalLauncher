@@ -152,7 +152,7 @@ Item {
         }
         // A pack invite that came through Portal ends in the same place as a pasted link.
         function onPackInviteAccepted(link) {
-            Friends.openInvite(link)
+            Friends.takeInvite(link)
             overlay.navigate("friends", {})
         }
         // One of your own packs, fetched from the account: the New instance window takes it from here.
