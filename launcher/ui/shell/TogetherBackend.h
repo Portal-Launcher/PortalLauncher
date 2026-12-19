@@ -35,6 +35,12 @@ class Together : public QObject {
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY accountChanged)
     // Launcher settings that are about you, not this PC, are kept with the account.
     Q_PROPERTY(bool keepSettings READ keepSettings WRITE setKeepSettings NOTIFY accountChanged)
+    // Your own instances kept with the account, to fetch on another PC:
+    // [{ key, name, minecraft, loaderName, mods, left: [file names that are only on the PC it came from], at, device, instanceId }]
+    // instanceId is set when this PC is where it was saved from.
+    Q_PROPERTY(QVariantList packs READ packs NOTIFY packsChanged)
+    // The instance being saved, or the key of the pack being fetched; empty when neither.
+    Q_PROPERTY(QString packBusy READ packBusy NOTIFY packsChanged)
     // { name, imported } of the Modrinth account that is kept with this one, or empty.
     Q_PROPERTY(QVariantMap modrinth READ modrinth NOTIFY accountChanged)
     // Modrinth friends who have not brought theirs over yet: { provider, remote, name }
@@ -64,6 +70,8 @@ class Together : public QObject {
     bool enabled() const;
     void setEnabled(bool enabled);
     bool keepSettings() const;
+    QVariantList packs() const;
+    QString packBusy() const { return m_packBusy; }
     void setKeepSettings(bool keep);
     QString state() const;
     bool signedIn() const;
@@ -93,6 +101,12 @@ class Together : public QObject {
     Q_INVOKABLE void deleteAccount(const QString& typed);
     // Opens portallauncher.com signed in as this account.
     Q_INVOKABLE void openWebsite();
+    // Notes what an instance is made of with the account: game version, loader, and each mod, resource
+    // pack and shader by where it downloads from. No files are stored.
+    Q_INVOKABLE void savePack(const QString& instanceId);
+    Q_INVOKABLE void forgetPack(const QString& key);
+    // Fetches the note and hands it to the New instance window as a pack file (packFetched).
+    Q_INVOKABLE void getPack(const QString& key);
     // Removes the play statistics kept with the account. The switch stays as it is.
     Q_INVOKABLE void forgetStats();
 
@@ -135,6 +149,8 @@ class Together : public QObject {
     // A pack invite was accepted; `link` is the share link to open.
     void packInviteAccepted(const QString& link);
     void accountDeleted();
+    void packsChanged();
+    void packFetched(const QString& file, const QString& name);
 
    private:
     Together(Library* library, App* app, Window* window);
@@ -146,6 +162,9 @@ class Together : public QObject {
     void startGame(const QString& instanceId, const QString& address);
     void restoreModrinth();
     void keepWithAccount();
+    void packNoted(const QString& instanceId, const QString& zip);
+    void setPackBusy(const QString& what);
+    QString m_packBusy;
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
 

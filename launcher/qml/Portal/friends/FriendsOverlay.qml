@@ -9,7 +9,8 @@ Item {
     id: overlay
 
     signal navigate(string page, var args)
-    signal createRequested()
+    // The New instance window, from nothing ({}) or with a pack file already chosen ({ from: "file", file }).
+    signal createRequested(var preset)
 
     Connections {
         target: ShareFlow
@@ -116,7 +117,7 @@ Item {
 
     ChooseInstanceDialog {
         id: chooser
-        onCreateRequested: overlay.createRequested()
+        onCreateRequested: overlay.createRequested({})
     }
 
     Connections {
@@ -128,6 +129,10 @@ Item {
         function onPackInviteAccepted(link) {
             Friends.openInvite(link)
             overlay.navigate("friends", {})
+        }
+        // One of your own packs, fetched from the account: the New instance window takes it from here.
+        function onPackFetched(file, name) {
+            overlay.createRequested({ from: "file", file: file })
         }
         function onWelcomed() {
             App.toast("success", qsTr("You are on Portal as %1").arg(Together.name),

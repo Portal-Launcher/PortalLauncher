@@ -2,6 +2,13 @@
 #include "TogetherBackend.h"
 
 #include <QClipboard>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
+#include <QSysInfo>
+#include <QUuid>
 #include <QDateTime>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -24,7 +31,11 @@
 #include "ShellWindow.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/auth/AccountList.h"
+#include "InstanceList.h"
+#include "archive/ArchiveReader.h"
+#include "archive/ArchiveWriter.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/Service.h"
@@ -295,6 +306,25 @@ void Together::keepWithAccount()
     };
     g_sync->add(source);
 
+    // Your own packs: the whole list is one small document, one field for each pack.
+    PortalAccount::AccountSync::Source packs;
+    packs.key = str("packs");
+    packs.read = [] { return Service::get()->signedIn() ? Service::get()->box().note(Service::get()->id(), str("packs:all")).toObject() : QJsonObject(); };
+    const QPointer<Together> self(this);
+    packs.apply = [self](const QJsonObject& changed) {
+        Service* at = Service::get();
+        if (!at->signedIn())
+            return;
+        QJsonObject all = at->box().note(at->id(), str("packs:all")).toObject();
+        for (auto it = changed.begin(); it != changed.end(); ++it)
+            all.insert(it.key(), it.value());
+        at->box().setNote(at->id(), str("packs:all"), all);
+        if (self)
+            emit self->packsChanged();
+    };
+    g_sync->add(packs);
+    connect(Service::get(), &Service::stateChanged, this, &Together::packsChanged);
+
     const QMetaObject* meta = settings->metaObject();
     const QMetaMethod touched = metaObject()->method(metaObject()->indexOfMethod("settingTouched()"));
     for (const char* name : kKept) {
@@ -306,6 +336,212 @@ void Together::keepWithAccount()
     connect(g_sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
         if (key == QLatin1String("settings") && fields > 0)
             toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Your own packs on your other PCs
+
+namespace {
+
+// Inside these folders is what a pack is made of; everything else stays on the PC.
+bool partOfPack(const QString& relative)
+{
+    static const QStringList folders = { str("mods"), str("resourcepacks"), str("shaderpacks") };
+    const QString top = relative.section(QLatin1Char('/'), 0, 0);
+    return folders.contains(top);
+}
+
+QJsonObject allPacks()
+{
+    Service* at = Service::get();
+    return at->signedIn() ? at->box().note(at->id(), str("packs:all")).toObject() : QJsonObject();
+}
+
+void storePack(const QString& key, const QJsonObject& entry)
+{
+    Service* at = Service::get();
+    QJsonObject all = allPacks();
+    all.insert(key, entry);
+    at->box().setNote(at->id(), str("packs:all"), all);
+    if (g_sync)
+        g_sync->touched(str("packs"));
+    // The notes nothing points at any more are dropped from the account.
+    QJsonArray kept;
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        const QString blob = it.value().toObject().value(str("blob")).toString();
+        if (!blob.isEmpty())
+            kept.append(blob);
+    }
+    at->call(at, "POST", str("/files/keep"), { { str("hashes"), kept } }, [](const Reply&) {});
+}
+
+}  // namespace
+
+QVariantList Together::packs() const
+{
+    QVariantList out;
+    if (!signedIn())
+        return out;
+    const QJsonObject mine = Service::get()->box().note(Service::get()->id(), str("packs:here")).toObject();
+    const QJsonObject all = allPacks();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        const QJsonObject entry = it.value().toObject();
+        if (entry.value(str("blob")).toString().isEmpty())
+            continue;
+        QVariantMap one = entry.toVariantMap();
+        one.insert(str("key"), it.key());
+        one.insert(str("loaderName"), PortalAccount::loaderTitle(entry.value(str("loader")).toString()));
+        const QString instanceId = mine.value(it.key()).toString();
+        one.insert(str("instanceId"), m_library && m_library->itemFor(instanceId) ? instanceId : QString());
+        out.append(one);
+    }
+    std::stable_sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
+        return a.toMap().value(str("name")).toString().compare(b.toMap().value(str("name")).toString(), Qt::CaseInsensitive) < 0;
+    });
+    return out;
+}
+
+void Together::setPackBusy(const QString& what)
+{
+    if (what == m_packBusy)
+        return;
+    m_packBusy = what;
+    emit packsChanged();
+}
+
+void Together::savePack(const QString& instanceId)
+{
+    if (!signedIn() || !m_packBusy.isEmpty())
+        return;
+    MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
+    if (!instance)
+        return;
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString zip = QDir(folder).filePath(str("portal-pack-%1.mrpack").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+    const QDir root(instance->gameRoot());
+    // The export leaves out whatever this says yes to.
+    const auto leaveOut = [root](const QFileInfo& info) { return !partOfPack(root.relativeFilePath(info.absoluteFilePath())); };
+    auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, zip, leaveOut);
+    setPackBusy(instanceId);
+    connect(task, &Task::succeeded, this, [this, task, instanceId, zip] {
+        task->deleteLater();
+        packNoted(instanceId, zip);
+    });
+    connect(task, &Task::failed, this, [this, task, zip](const QString& reason) {
+        task->deleteLater();
+        QFile::remove(zip);
+        setPackBusy({});
+        toast(str("error"), tr("That instance was not saved to your account"), reason);
+    });
+    connect(task, &Task::aborted, this, [this, task, zip] {
+        task->deleteLater();
+        QFile::remove(zip);
+        setPackBusy({});
+    });
+    task->start();
+}
+
+void Together::packNoted(const QString& instanceId, const QString& zip)
+{
+    QByteArray index;
+    QStringList left;
+    {
+        MMCZip::ArchiveReader reader(zip);
+        if (reader.collectFiles()) {
+            for (const QString& file : reader.getFiles()) {
+                // What no site has is only on this PC. It is named, so the other PC can say what is missing.
+                if (file.startsWith(QLatin1String("overrides/")) && !file.endsWith(QLatin1Char('/')))
+                    left.append(file.section(QLatin1Char('/'), -1));
+            }
+            if (auto read = reader.readFile(str("modrinth.index.json")); read)
+                index = *read;
+        }
+    }
+    QFile::remove(zip);
+    MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
+    const QJsonObject parsed = QJsonDocument::fromJson(index).object();
+    if (!signedIn() || !instance || parsed.isEmpty() || index.size() > 1000 * 1000) {
+        setPackBusy({});
+        toast(str("error"), tr("That instance was not saved to your account"),
+              index.size() > 1000 * 1000 ? tr("Its list of files is too long to keep.") : tr("What it is made of could not be read."));
+        return;
+    }
+    Service* service = Service::get();
+    const QString account = service->id();
+    // The same instance saved again replaces its earlier note.
+    QJsonObject mine = service->box().note(account, str("packs:here")).toObject();
+    QString key;
+    for (auto it = mine.begin(); it != mine.end(); ++it) {
+        if (it.value().toString() == instanceId)
+            key = it.key();
+    }
+    if (key.isEmpty())
+        key = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString blob = QString::fromLatin1(QCryptographicHash::hash(index, QCryptographicHash::Sha256).toHex());
+    const PortalAccount::Game game = PortalAccount::gameOf(instance);
+    left.sort(Qt::CaseInsensitive);
+    while (left.size() > 40)
+        left.removeLast();
+    const QJsonObject entry{ { str("name"), instance->name() },
+                             { str("minecraft"), game.minecraft },
+                             { str("loader"), game.loader },
+                             { str("loaderVersion"), game.loaderVersion },
+                             { str("mods"), parsed.value(str("files")).toArray().size() },
+                             { str("left"), QJsonArray::fromStringList(left) },
+                             { str("blob"), blob },
+                             { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) },
+                             { str("device"), QSysInfo::prettyProductName().left(40) } };
+    service->send(this, "PUT", str("/files/") + blob, "application/octet-stream", index, [this, service, account, key, instanceId, entry](const Reply& reply) {
+        setPackBusy({});
+        if (!reply.ok || account != service->id()) {
+            toast(str("error"), tr("That instance was not saved to your account"), reply.message);
+            return;
+        }
+        QJsonObject here = service->box().note(account, str("packs:here")).toObject();
+        here.insert(key, instanceId);
+        service->box().setNote(account, str("packs:here"), here);
+        storePack(key, entry);
+        emit packsChanged();
+        const int leftOut = static_cast<int>(entry.value(str("left")).toArray().size());
+        toast(str("success"), tr("%1 is with your account").arg(entry.value(str("name")).toString()),
+              leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, leftOut)
+                          : tr("Fetch it on another PC from Settings, under Portal account."));
+    });
+}
+
+void Together::forgetPack(const QString& key)
+{
+    if (!signedIn() || !allPacks().contains(key))
+        return;
+    // An empty entry, newer than the pack: it goes on every PC.
+    storePack(key, QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } });
+    emit packsChanged();
+}
+
+void Together::getPack(const QString& key)
+{
+    const QJsonObject entry = allPacks().value(key).toObject();
+    const QString blob = entry.value(str("blob")).toString();
+    if (!signedIn() || blob.isEmpty() || !m_packBusy.isEmpty())
+        return;
+    setPackBusy(key);
+    const QString name = entry.value(str("name")).toString();
+    Service::get()->call(this, "GET", str("/files/") + blob, {}, [this, name](const Reply& reply) {
+        setPackBusy({});
+        // The note is a pack's list of files; the reply already read it.
+        if (!reply.ok || !reply.body.contains(str("files"))) {
+            toast(str("error"), tr("%1 could not be fetched").arg(name), reply.ok ? tr("What was kept could not be read.") : reply.message);
+            return;
+        }
+        const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+        const QString zip = QDir(folder).filePath(str("portal-pack-%1.mrpack").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+        MMCZip::ArchiveWriter writer(zip);
+        if (!writer.open() || !writer.addFile(str("modrinth.index.json"), QJsonDocument(reply.body).toJson(QJsonDocument::Compact)) || !writer.close()) {
+            toast(str("error"), tr("%1 could not be fetched").arg(name), tr("A file could not be written to the temporary folder."));
+            return;
+        }
+        emit packFetched(zip, name);
     });
 }
 

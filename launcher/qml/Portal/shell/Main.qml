@@ -1030,7 +1030,7 @@ Item {
         source: active ? "../friends/FriendsOverlay.qml" : ""
         onLoaded: {
             item.navigate.connect((name, args) => shell.go(name, args))
-            item.createRequested.connect(() => shell.newInstance())
+            item.createRequested.connect(preset => shell.newInstance(preset))
         }
     }
 

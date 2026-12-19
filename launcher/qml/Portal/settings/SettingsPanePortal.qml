@@ -140,6 +140,135 @@ SettingsSection {
             checked: Together.keepSettings
             onFlipped: on => Together.keepSettings = on
         }
+
+        SettingRow {
+            id: packsRow
+
+            property string chosen: ""
+            readonly property var chosenInstance: chosen.length > 0 ? Library.byId(chosen) : null
+
+            label: qsTr("Your instances on your other PCs")
+            answers: qsTr("move my modpack to another computer; same instance on laptop; copy pack to new pc")
+            description: qsTr("Save an instance to your account and fetch it on another PC. Portal notes the game version, the loader, and each mod, resource pack and shader by where it downloads from, so nothing heavy is stored and the other PC downloads the same files. Worlds, configs and files that come from no site stay on the PC they are on.")
+            keywords: "packs instances other pc computer laptop cloud copy move transfer modpack"
+            dim: !pane.on
+
+            Select {
+                id: packPicker
+                objectName: "portalPackPicker"
+                width: 220
+                popupWidth: 340
+                enabled: pane.on && Library.count > 0
+                searchable: Library.count > 8
+                searchPlaceholder: qsTr("Search instances")
+                model: Library.all
+                textRole: "name"
+                displayText: packsRow.chosenInstance ? packsRow.chosenInstance.name : qsTr("Choose an instance")
+                currentIndex: packsRow.chosenInstance ? Library.all.indexOf(packsRow.chosenInstance) : -1
+                Accessible.name: qsTr("Instance to save to your account")
+                onActivated: index => {
+                    packsRow.chosen = Library.all[index].instanceId
+                    currentIndex = Qt.binding(() => packsRow.chosenInstance ? Library.all.indexOf(packsRow.chosenInstance) : -1)
+                }
+            }
+            Button {
+                objectName: "portalPackSave"
+                enabled: pane.on && packsRow.chosenInstance !== null && Together.packBusy.length === 0
+                busy: packsRow.chosen.length > 0 && Together.packBusy === packsRow.chosen
+                iconName: "cloud-upload"
+                text: qsTr("Save")
+                tip: qsTr("Looks up each file, which takes a moment for a big instance")
+                onClicked: Together.savePack(packsRow.chosen)
+            }
+
+            below: Column {
+                visible: Together.packs.length > 0
+                width: parent ? parent.width : 0
+                spacing: 2
+
+                Repeater {
+                    model: Together.packs
+
+                    Item {
+                        id: kept
+                        required property var modelData
+
+                        readonly property bool here: String(modelData.instanceId || "").length > 0
+                        readonly property int leftOut: modelData.left ? modelData.left.length : 0
+
+                        width: parent.width
+                        height: 52
+
+                        Column {
+                            width: parent.width - keptActions.width - 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Label {
+                                width: parent.width
+                                text: kept.modelData.name
+                                role: "strong"
+                            }
+                            Label {
+                                width: parent.width
+                                role: "small"
+                                color: Theme.textMuted
+                                text: {
+                                    const parts = [qsTr("Minecraft %1").arg(kept.modelData.minecraft)]
+                                    if (kept.modelData.loaderName)
+                                        parts.push(kept.modelData.loaderName)
+                                    parts.push(kept.modelData.mods === 1 ? qsTr("1 file") : qsTr("%1 files").arg(kept.modelData.mods))
+                                    if (kept.leftOut > 0)
+                                        parts.push(kept.leftOut === 1 ? qsTr("1 more only on the PC it came from") : qsTr("%1 more only on the PC it came from").arg(kept.leftOut))
+                                    if (kept.here)
+                                        parts.push(qsTr("saved from this PC"))
+                                    return parts.join(" \u00b7 ")
+                                }
+                            }
+                        }
+                        Row {
+                            id: keptActions
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Button {
+                                objectName: "portalPackGet-" + kept.modelData.key
+                                visible: !kept.here
+                                size: "sm"
+                                variant: "primary"
+                                iconName: "download"
+                                text: qsTr("Get it here")
+                                busy: Together.packBusy === kept.modelData.key
+                                enabled: Together.packBusy.length === 0
+                                tip: kept.leftOut > 0 ? qsTr("Not carried: %1").arg(kept.modelData.left.slice(0, 6).join(", ") + (kept.leftOut > 6 ? qsTr(" and more") : "")) : ""
+                                Accessible.name: qsTr("Get %1 on this PC").arg(kept.modelData.name)
+                                onClicked: Together.getPack(kept.modelData.key)
+                            }
+                            Button {
+                                visible: kept.here
+                                size: "sm"
+                                iconName: "refresh-cw"
+                                text: qsTr("Save again")
+                                busy: Together.packBusy === kept.modelData.instanceId
+                                enabled: Together.packBusy.length === 0
+                                tip: qsTr("Replaces what the account has with how the instance is now")
+                                Accessible.name: qsTr("Save %1 again").arg(kept.modelData.name)
+                                onClicked: Together.savePack(kept.modelData.instanceId)
+                            }
+                            Button {
+                                size: "sm"
+                                variant: "ghost"
+                                text: qsTr("Remove")
+                                tip: qsTr("Takes it off your account. Instances already on a PC stay.")
+                                Accessible.name: qsTr("Remove %1 from your account").arg(kept.modelData.name)
+                                onClicked: Together.forgetPack(kept.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     SettingsGroup {
