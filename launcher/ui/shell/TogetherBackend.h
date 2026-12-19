@@ -79,6 +79,9 @@ class Together : public QObject {
 
    public:
     static Together* of(Window* window);
+    // Starts what the account keeps for the launcher as a whole (the settings and packs that follow it, the tray
+    // note for a knock with no window open). Called once at start; a window that comes later only joins it.
+    static void startKeeping();
 
     bool available() const;
     bool enabled() const;

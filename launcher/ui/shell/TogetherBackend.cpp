@@ -98,10 +98,21 @@ const char* stepWord(Worlds::Visit::Step step)
     return "";
 }
 
-// Every window has one of these; the account's sync and the door are one for the launcher.
-QList<Together*> g_all;
-QPointer<QObject> g_settings;
-QPointer<PortalAccount::AccountSync> g_sync;
+// Every window has a Together. What the account keeps for the launcher as a whole has one owner, started with the
+// launcher and not by any window: the windows that show it, the settings it reads through (the same store in every
+// window, so whichever window is open), the sync itself, and the wider values from another PC that wait for a yes.
+struct Keeping {
+    QList<Together*> windows;
+    QPointer<QObject> settings;
+    QPointer<PortalAccount::AccountSync> sync;
+    QJsonObject widen;
+};
+
+Keeping& keeping()
+{
+    static Keeping one;
+    return one;
+}
 
 QJsonObject allPacks()
 {
@@ -112,14 +123,14 @@ QJsonObject allPacks()
 // The window whose settings the sync read was closed: another one's, if there is one.
 void settingsWindowGone()
 {
-    if (g_settings || !g_sync)
+    if (keeping().settings || !keeping().sync)
         return;
-    for (Together* one : std::as_const(g_all)) {
+    for (Together* one : std::as_const(keeping().windows)) {
         auto* window = qobject_cast<Window*>(one->parent());
         if (!window || !window->settings())
             continue;
-        g_settings = window->settings();
-        g_sync->back(str("settings"));
+        keeping().settings = window->settings();
+        keeping().sync->back(str("settings"));
         return;
     }
 }
@@ -140,8 +151,8 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     if (!Service::available())
         return;
     Service* service = Service::get();
-    g_all.append(this);
-    connect(this, &QObject::destroyed, service, [gone = this] { g_all.removeAll(gone); });
+    keeping().windows.append(this);
+    connect(this, &QObject::destroyed, service, [gone = this] { keeping().windows.removeAll(gone); });
     if (window->settings())
         connect(window->settings(), &QObject::destroyed, service, [] { settingsWindowGone(); }, Qt::QueuedConnection);
     if (app) {
@@ -211,7 +222,7 @@ bool Together::mine() const
     if (!m_window)
         return false;
     // With the window that was opened last closed again, the oldest one still here speaks.
-    return Window::active() ? Window::active() == m_window : (!g_all.isEmpty() && g_all.first() == this);
+    return Window::active() ? Window::active() == m_window : (!keeping().windows.isEmpty() && keeping().windows.first() == this);
 }
 
 void Together::toast(const QString& kind, const QString& title, const QString& detail)
@@ -319,7 +330,7 @@ void Together::mentioned()
     if (APPLICATION->settings()->get("PortalAccountTold").toBool())
         return;
     APPLICATION->settings()->set("PortalAccountTold", true);
-    for (Together* one : std::as_const(g_all))
+    for (Together* one : std::as_const(keeping().windows))
         emit one->accountChanged();
 }
 
@@ -362,33 +373,28 @@ bool widens(const QByteArray& name, const QVariant& now, const QVariant& wanted)
     return false;
 }
 
-// Wider values that came from another PC and wait for a yes on this one.
-QJsonObject g_widen;
-
 }  // namespace
 
-void Together::keepWithAccount()
+void Together::startKeeping()
 {
-    if (!m_window || !m_window->settings())
-        return;
-    QObject* settings = m_window->settings();
-    // One for the launcher. It reads and applies through whichever window's settings are there:
+    // One for the launcher, from its start. It reads and applies through whichever window's settings are there:
     // they are the same store in every window, and with no window open it waits.
-    const bool first = !g_sync;
-    if (first) {
-        g_sync = new PortalAccount::AccountSync(Service::get(), Service::get());
-        g_sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
+    if (keeping().sync || !Service::available())
+        return;
+    {
+        keeping().sync = new PortalAccount::AccountSync(Service::get(), Service::get());
+        keeping().sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
 
         PortalAccount::AccountSync::Source source;
         source.key = str("settings");
         source.ofThisPc = true;
-        source.ready = [] { return !g_settings.isNull(); };
+        source.ready = [] { return !keeping().settings.isNull(); };
         source.read = [] {
             QJsonObject out;
-            if (!g_settings)
+            if (!keeping().settings)
                 return out;
             for (const char* name : kKept) {
-                const QVariant value = g_settings->property(name);
+                const QVariant value = keeping().settings->property(name);
                 if (!value.isValid())
                     continue;
                 // A colour travels as its name.
@@ -397,19 +403,19 @@ void Together::keepWithAccount()
             return out;
         };
         source.apply = [](const QJsonObject& changed) {
-            if (!g_settings)
+            if (!keeping().settings)
                 return;
             for (auto it = changed.begin(); it != changed.end(); ++it) {
                 const QByteArray name = it.key().toLatin1();
                 // Only what this build keeps: a newer one may keep more.
                 if (std::none_of(std::begin(kKept), std::end(kKept), [&](const char* known) { return name == known; }))
                     continue;
-                if (widens(name, g_settings->property(name.constData()), it.value().toVariant())) {
-                    g_widen.insert(it.key(), it.value());
+                if (widens(name, keeping().settings->property(name.constData()), it.value().toVariant())) {
+                    keeping().widen.insert(it.key(), it.value());
                     continue;
                 }
-                g_widen.remove(it.key());
-                g_settings->setProperty(name.constData(), it.value().toVariant());
+                keeping().widen.remove(it.key());
+                keeping().settings->setProperty(name.constData(), it.value().toVariant());
             }
             askToWiden();
         };
@@ -428,12 +434,12 @@ void Together::keepWithAccount()
             for (auto it = changed.begin(); it != changed.end(); ++it)
                 all.insert(it.key(), it.value());
             at->box().setNote(at->id(), str("packs:all"), all);
-            for (Together* one : std::as_const(g_all))
+            for (Together* one : std::as_const(keeping().windows))
                 emit one->packsChanged();
         };
         // Only once the account has the list this PC has, and this PC every other PC's: then the
         // notes no pack points at any more can go, and none of another PC's is among them.
-        connect(g_sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key, bool changed) {
+        connect(keeping().sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key, bool changed) {
             Service* at = Service::get();
             // Only after this PC changed the list: with nothing sent, nothing can have lost its last pack here.
             if (key != QLatin1String("packs") || !changed || !at->signedIn())
@@ -449,13 +455,12 @@ void Together::keepWithAccount()
             if (!kept.isEmpty())
                 at->call(at, "POST", str("/files/keep"), { { str("hashes"), kept } }, [](const Reply&) {});
         });
-        g_settings = settings;
-        g_sync->add(source);
-        g_sync->add(packs);
+        keeping().sync->add(source);
+        keeping().sync->add(packs);
 
         // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
         connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
-            if (!g_all.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+            if (!keeping().windows.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
                 return;
             static QSystemTrayIcon* bell = nullptr;
             if (!bell) {
@@ -471,6 +476,16 @@ void Together::keepWithAccount()
             QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
         });
     }
+}
+
+void Together::keepWithAccount()
+{
+    if (!m_window || !m_window->settings())
+        return;
+    QObject* settings = m_window->settings();
+    startKeeping();
+    if (!keeping().sync)
+        return;
 
     connect(Service::get(), &Service::stateChanged, this, &Together::packsChanged);
     const QMetaObject* meta = settings->metaObject();
@@ -481,14 +496,14 @@ void Together::keepWithAccount()
             continue;
         connect(settings, meta->property(index).notifySignal(), this, touched, Qt::UniqueConnection);
     }
-    connect(g_sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
+    connect(keeping().sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
         if (mine() && key == QLatin1String("settings") && fields > 0)
             toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
     });
-    // The window whose settings were read is gone and this one is here: go on with these.
-    if (!first && !g_settings) {
-        g_settings = settings;
-        g_sync->back(str("settings"));
+    // No window's settings were being read (none was open yet, or that one was closed): go on with these.
+    if (!keeping().settings) {
+        keeping().settings = settings;
+        keeping().sync->back(str("settings"));
     }
 }
 
@@ -512,8 +527,8 @@ void storePack(const QString& key, const QJsonObject& entry)
     all.insert(key, entry);
     at->box().setNote(at->id(), str("packs:all"), all);
     // The notes nothing points at any more are tidied once the account has this list and this PC has every other PC's.
-    if (g_sync)
-        g_sync->touched(str("packs"));
+    if (keeping().sync)
+        keeping().sync->touched(str("packs"));
 }
 
 }  // namespace
@@ -704,8 +719,8 @@ void Together::getPack(const QString& key)
 
 void Together::settingTouched()
 {
-    if (g_sync)
-        g_sync->touched(str("settings"));
+    if (keeping().sync)
+        keeping().sync->touched(str("settings"));
 }
 
 bool Together::keepSettings() const
@@ -718,8 +733,8 @@ void Together::setKeepSettings(bool keep)
     if (!available() || keep == keepSettings())
         return;
     APPLICATION->settings()->set("PortalKeepSettings", keep);
-    if (g_sync)
-        g_sync->setEnabled(keep, true);
+    if (keeping().sync)
+        keeping().sync->setEnabled(keep, true);
     emit accountChanged();
 }
 
@@ -859,14 +874,14 @@ void Together::approveWebCode(const QString& typed)
 void Together::askToWiden()
 {
     Service* service = Service::get();
-    if (g_widen.isEmpty() || g_all.isEmpty() || !service->signedIn())
+    if (keeping().widen.isEmpty() || keeping().windows.isEmpty() || !service->signedIn())
         return;
     QJsonObject asked = service->box().note(service->id(), str("sync:asked")).toObject();
     QStringList what;
-    for (auto it = g_widen.begin(); it != g_widen.end();) {
+    for (auto it = keeping().widen.begin(); it != keeping().widen.end();) {
         const QJsonValue wanted = it.value();
         if (asked.value(it.key()) == wanted) {
-            it = g_widen.erase(it);
+            it = keeping().widen.erase(it);
             continue;
         }
         asked.insert(it.key(), wanted);
@@ -883,7 +898,7 @@ void Together::askToWiden()
     if (what.isEmpty())
         return;
     service->box().setNote(service->id(), str("sync:asked"), asked);
-    Together* one = g_all.first();
+    Together* one = keeping().windows.first();
     if (one->m_app)
         one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
                                 tr("On your account, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
@@ -892,11 +907,11 @@ void Together::askToWiden()
 
 void Together::widenNow()
 {
-    if (!g_settings)
+    if (!keeping().settings)
         return;
-    const QJsonObject wanted = std::exchange(g_widen, {});
+    const QJsonObject wanted = std::exchange(keeping().widen, {});
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
-        g_settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
+        keeping().settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
 }
 
 void Together::openWebsite()

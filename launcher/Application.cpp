@@ -55,6 +55,7 @@
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
+#include "ui/shell/TogetherBackend.h"
 #include "ui/shell/FriendsLinks.h"
 #include "ui/shell/ShellGraphicsWarm.h"
 #include "ui/shell/PlayWayIn.h"
@@ -1531,8 +1532,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
     DiscordPresence::get()->start();
-    if (PortalAccount::Service::available())
+    if (PortalAccount::Service::available()) {
         PortalAccount::Worlds::get();
+        Portal::Together::startKeeping();
+    }
     performMainStartupAction();
 }
 
