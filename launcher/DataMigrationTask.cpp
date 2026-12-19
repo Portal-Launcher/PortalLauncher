@@ -17,7 +17,8 @@ DataMigrationTask::DataMigrationTask(const QString& sourcePath, const QString& t
     : Task(), m_sourcePath(sourcePath), m_targetPath(targetPath), m_pathMatcher(pathMatcher), m_copy(sourcePath, targetPath)
 {
     // A copy that was stopped part way (Portal closed, or an installer ended it) picks up where it was.
-    m_copy.matcher(m_pathMatcher).whitelist(true).skipSame(true);
+    // A file cut off when it stopped has another size, and is copied again over the piece that is there.
+    m_copy.matcher(m_pathMatcher).whitelist(true).skipSame(true).overwrite(true);
 }
 
 void DataMigrationTask::executeTask()

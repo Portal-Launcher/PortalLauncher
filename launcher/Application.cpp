@@ -580,6 +580,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (m_peerInstance->isClient()) {
             bool sentMessage = false;
             int timeout = 2000;
+#if defined Q_OS_WIN32
+            // This start was the user's own: let the running Portal bring its window to the front, which Windows
+            // otherwise refuses to a program the user did not just click.
+            AllowSetForegroundWindow(ASFW_ANY);
+#endif
 
             if (m_cli.isQuery()) {
                 // The running launcher does it and says how it went; this one only prints that.
@@ -1806,8 +1811,8 @@ Application::~Application()
 }
 
 namespace {
-// The window of a copy from an older launcher while it runs (Application::handleDataMigration), else null.
-ProgressDialog* s_migrationDialog = nullptr;
+// The question or the copy of data from an older launcher while it is up (Application::handleDataMigration), else null.
+QWidget* s_migrationWindow = nullptr;
 }  // namespace
 
 void Application::messageReceived(const QByteArray& message)
@@ -1821,11 +1826,11 @@ void Application::messageReceived(const QByteArray& message)
 
     auto& command = received.command;
 
-    // Portal is still copying data from an older launcher, before any window of its own: bring that copy to the front
-    if (s_migrationDialog) {
-        s_migrationDialog->showNormal();
-        s_migrationDialog->raise();
-        s_migrationDialog->activateWindow();
+    // Portal is still asking about, or copying, data from an older launcher, before any window of its own: bring that to the front
+    if (s_migrationWindow) {
+        s_migrationWindow->showNormal();
+        s_migrationWindow->raise();
+        s_migrationWindow->activateWindow();
         if (command == "activate")
             return;
     }
@@ -2742,8 +2747,18 @@ bool Application::handleDataMigration(const QString& currentData,
         }
     }
 
-    QMessageBox::StandardButton askMoveDialogue =
-        QMessageBox::question(nullptr, BuildConfig.LAUNCHER_DISPLAYNAME, message, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    // Asked before any window of Portal's own is open, often right after an installer: kept in front, so it is never left
+    // waiting unseen behind another window (every later start of Portal would only hand over to it, and seem not to open).
+    QMessageBox ask(QMessageBox::Question, BuildConfig.LAUNCHER_DISPLAYNAME, message, QMessageBox::Yes | QMessageBox::No);
+    ask.setDefaultButton(QMessageBox::Yes);
+    ask.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+    s_migrationWindow = &ask;
+    QTimer::singleShot(0, &ask, [&ask] {
+        ask.raise();
+        ask.activateWindow();
+    });
+    const auto askMoveDialogue = static_cast<QMessageBox::StandardButton>(ask.exec());
+    s_migrationWindow = nullptr;
 
     auto setDoNotMigrate = [&nomigratePath] {
         QFile file(nomigratePath);
@@ -2791,13 +2806,13 @@ bool Application::handleDataMigration(const QString& currentData,
         DataMigrationTask task(oldData, currentData, std::move(matcher));
         // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
         // (that second start only hands over to this one).
-        s_migrationDialog = &diag;
+        s_migrationWindow = &diag;
         QTimer::singleShot(0, &diag, [&diag] {
             diag.raise();
             diag.activateWindow();
         });
         const int copied = diag.execWithTask(&task);
-        s_migrationDialog = nullptr;
+        s_migrationWindow = nullptr;
         if (copied != 0) {
             qDebug() << "<> Migration succeeded";
             QFile::remove(underwayPath);
