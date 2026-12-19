@@ -68,6 +68,8 @@ MEMBERS = [
     ("mc.instance", "s", M + "client/Minecraft", "getInstance", ["()L" + M + "client/Minecraft;"]),
     ("mc.player", "f", M + "client/Minecraft", "player", None),
     ("mc.screen", "f", M + "client/Minecraft", "screen", None),
+    ("mc.screenMethod", "m", M + "client/Minecraft", "screen", ["()L" + M + "client/gui/screens/Screen;"]),
+    ("mc.getScreen", "m", M + "client/Minecraft", "getScreen", ["()L" + M + "client/gui/screens/Screen;"]),
     ("mc.connection", "m", M + "client/Minecraft", "getConnection", ["()L" + M + "client/multiplayer/ClientPacketListener;"]),
     ("mc.isLocalServer", "m", M + "client/Minecraft", "isLocalServer", ["()Z"]),
     ("mc.hasSingleplayerServer", "m", M + "client/Minecraft", "hasSingleplayerServer", ["()Z"]),
@@ -436,6 +438,21 @@ def main():
                 head.append("k %d %s %s %s %s %s" % (ident, kind, key, owner, name, desc))
             body.append("%d %s" % (ident, " ".join(same(ident, names))))
         missing = [k for k, *_ in MEMBERS if k not in keys]
+        if args.only:
+            # a quick look: what the owner has that comes close to a name that is not there
+            for k, kind, owner, name, allowed in MEMBERS:
+                if k in keys:
+                    continue
+                info = json.loads(fetch(m["url"], args.cache, "version-" + v + ".json"))
+                if "client_mappings" not in info.get("downloads", {}):
+                    _, members_of = read_jar_members(fetch(info["downloads"]["client"]["url"], args.cache, "client-" + v + ".jar"))
+                    try:
+                        got = members_of(owner)
+                    except KeyError:
+                        continue
+                    near = [n + d for part in ("fields", "methods") for n, ds in got[part].items() for d in ds
+                            if name.lower().replace("get", "") in n.lower()]
+                    print("   near %s: %s" % (k, ", ".join(near[:12])))
         report.append("%-8s %2d classes %2d names; not there: %s%s" % (
             v, len(classes), len(members), ", ".join(missing) or "-", ("; " + ", ".join(notes)) if notes else ""))
         print(report[-1], flush=True)

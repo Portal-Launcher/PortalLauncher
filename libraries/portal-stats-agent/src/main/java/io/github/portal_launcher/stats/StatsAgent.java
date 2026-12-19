@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.portal_launcher.stats;
+
+import java.io.File;
+import java.lang.instrument.Instrumentation;
+
+/**
+ * The Portal stats agent: {@code -javaagent:portal-stats-agent.jar[=options]}, added by Portal Launcher while the
+ * player's statistics are on. It counts a player's statistics and advancements on servers, where Minecraft keeps
+ * them on the server, by doing what the game's own Statistics screen does. README.md says what it does, in plain
+ * words.
+ *
+ * premain does as little as can be: it starts one thread and returns. It changes no class (no transformer is ever
+ * registered), so the game loads exactly as it would without it.
+ */
+public final class StatsAgent {
+    static volatile Instrumentation instrumentation;
+
+    private StatsAgent() {
+    }
+
+    public static void premain(String args, Instrumentation inst) {
+        try {
+            // a second copy of the agent in the same game does nothing
+            if (System.getProperty("portal.stats.agent") != null)
+                return;
+            System.setProperty("portal.stats.agent", "1");
+            Options options = Options.parse(args);
+            if (options.off)
+                return;
+            instrumentation = inst;
+            Thread t = new Thread(new Watch(inst, options), "Portal stats");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
+        } catch (Throwable t) {
+            // the game starts as if the agent was not there
+        }
+    }
+
+    /** Attached to a running game it does nothing: it is made to be there from the start. */
+    public static void agentmain(String args, Instrumentation inst) {
+    }
+
+    /** {@code requests=off}, {@code dir=<folder>}, {@code off}; comma separated. Anything else is passed over. */
+    static final class Options {
+        boolean requests = true;
+        boolean off;
+        File dir;
+
+        static Options parse(String args) {
+            Options o = new Options();
+            if (args == null)
+                return o;
+            for (String part : args.split(",")) {
+                String p = part.trim();
+                if (p.equals("off"))
+                    o.off = true;
+                else if (p.equals("requests=off"))
+                    o.requests = false;
+                else if (p.startsWith("dir=") && p.length() > 4)
+                    o.dir = new File(p.substring(4));
+            }
+            return o;
+        }
+    }
+}
