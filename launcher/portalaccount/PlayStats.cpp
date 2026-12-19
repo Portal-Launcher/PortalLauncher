@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PlayStats.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -38,6 +39,15 @@ QString worldsNote()
 {
     return QStringLiteral("stats:worlds");
 }
+
+// Games that are up, by instance, as last written down: { id, start, seenAt, offset, game }.
+QString openNote()
+{
+    return QStringLiteral("stats:open");
+}
+
+// How often a game that is up is written down: what a PC that goes off without warning loses at most.
+constexpr int kMarkEvery = 5 * 60 * 1000;
 
 // What the service takes in one round.
 constexpr qsizetype kPlaysAtOnce = 500;
@@ -126,6 +136,14 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         m_later->nudge();
     });
     addSections();
+
+    m_marks.setInterval(kMarkEvery);
+    connect(&m_marks, &QTimer::timeout, this, &PlayStats::mark);
+    // The launcher is closing while a game is up: where it stands is written down now.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &PlayStats::mark);
+    // Whatever the last run left open is kept, for this account now and for any other once it is chosen.
+    connect(m_service, &Account::stateChanged, this, [this] { recover(m_service->id()); });
+    recover(m_service->id());
     noteChoice();
 }
 
@@ -155,6 +173,7 @@ void PlayStats::started(const QString& instanceId, const Game& game, const QStri
     run.root = gameRoot;
     run.start = QDateTime::currentMSecsSinceEpoch();
     run.account = m_service->id();
+    run.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_running.insert(instanceId, run);
 }
 
@@ -173,6 +192,67 @@ void PlayStats::gameUp(const QString& instanceId)
     found->up = true;
     found->start = QDateTime::currentMSecsSinceEpoch();
     found->upAt = m_clock();
+    mark();
+    if (!m_marks.isActive())
+        m_marks.start();
+}
+
+void PlayStats::mark()
+{
+    const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
+    QHash<QString, QJsonObject> byAccount;
+    for (auto it = m_running.cbegin(); it != m_running.cend(); ++it) {
+        const Running& run = it.value();
+        if (!run.up || !wanted(run.account))
+            continue;
+        QJsonObject& open = byAccount[run.account];
+        if (open.isEmpty())
+            open = m_service->box().note(run.account, openNote()).toObject();
+        // Measured as the session itself is: from when the game came up, on the clock that only goes forward.
+        const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+        open.insert(it.key(), QJsonObject{ { QStringLiteral("id"), run.id },
+                                           { QStringLiteral("start"), static_cast<double>(run.start) },
+                                           { QStringLiteral("seenAt"), static_cast<double>(run.start + played) },
+                                           { QStringLiteral("offset"), offset },
+                                           { QStringLiteral("game"), run.game.json() } });
+    }
+    for (auto it = byAccount.cbegin(); it != byAccount.cend(); ++it)
+        m_service->box().setNote(it.key(), openNote(), it.value());
+    if (std::none_of(m_running.cbegin(), m_running.cend(), [](const Running& run) { return run.up; }))
+        m_marks.stop();
+}
+
+void PlayStats::recover(const QString& account)
+{
+    if (account.isEmpty())
+        return;
+    QJsonObject open = m_service->box().note(account, openNote()).toObject();
+    if (open.isEmpty())
+        return;
+    QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
+    bool kept = false;
+    for (const QString& instanceId : open.keys()) {
+        // Still up in this run of the launcher: it ends the ordinary way.
+        const auto running = m_running.constFind(instanceId);
+        if (running != m_running.constEnd() && running->account == account)
+            continue;
+        const QJsonObject left = open.take(instanceId).toObject();
+        const qint64 start = static_cast<qint64>(left.value(QStringLiteral("start")).toDouble());
+        const qint64 end = std::min(static_cast<qint64>(left.value(QStringLiteral("seenAt")).toDouble()), start + kLongest);
+        // The game went down with the launcher or the PC: kept as a session up to the last mark, not called a crash.
+        if (start > 0 && end - start >= 5000 && wanted(account)) {
+            waiting.append(playRecord(left.value(QStringLiteral("id")).toString(), start, end, left.value(QStringLiteral("offset")).toInt(),
+                                      Game::read(left.value(QStringLiteral("game")).toObject()), false));
+            kept = true;
+        }
+    }
+    while (waiting.size() > kWaitingAtMost)
+        waiting.removeFirst();
+    if (kept)
+        m_service->box().setNote(account, waitingNote(), waiting);
+    m_service->box().setNote(account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
+    if (kept)
+        m_later->nudge();
 }
 
 void PlayStats::forget()
@@ -191,6 +271,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
         return;
     const Running run = found.value();
     m_running.erase(found);
+    // It ends the ordinary way: its mark is not needed any more.
+    QJsonObject open = m_service->box().note(run.account, openNote()).toObject();
+    if (open.contains(instanceId)) {
+        open.remove(instanceId);
+        m_service->box().setNote(run.account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
+    }
     // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
     // Another account was switched to while the game ran: the session is nobody's to keep.
     if (!run.up || !wanted(run.account))
@@ -203,7 +289,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     if (played >= 5000) {
         const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
         QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
-        waiting.append(playRecord(QUuid::createUuid().toString(QUuid::WithoutBraces), run.start, run.start + played, offset, run.game, crashed));
+        waiting.append(playRecord(run.id, run.start, run.start + played, offset, run.game, crashed));
         while (waiting.size() > kWaitingAtMost)
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
