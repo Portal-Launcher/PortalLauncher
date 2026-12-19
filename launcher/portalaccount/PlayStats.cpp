@@ -4,6 +4,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -92,33 +93,68 @@ PlayStats* PlayStats::get()
     return stats;
 }
 
-PlayStats::PlayStats(Service* service) : QObject(service), m_service(service)
+PlayStats::PlayStats(Account* account) : QObject(account), m_service(account)
 {
+    m_clock = [] {
+        static QElapsedTimer since = [] {
+            QElapsedTimer timer;
+            timer.start();
+            return timer;
+        }();
+        return since.elapsed();
+    };
     // What waited for a connection goes once the account is signed in again.
-    connect(m_service, &Service::meChanged, this, &PlayStats::send);
+    connect(m_service, &Account::meChanged, this, [this] {
+        noteChoice();
+        send();
+    });
+    noteChoice();
 }
 
-bool PlayStats::wanted() const
+void PlayStats::noteChoice()
 {
-    return m_service->signedIn() && m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
+    if (!m_service->signedIn() || m_service->me().isEmpty())
+        return;
+    const bool on = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
+    m_service->box().setNote(m_service->id(), QStringLiteral("stats:on"), on ? QJsonValue(true) : QJsonValue());
+}
+
+bool PlayStats::wanted(const QString& account) const
+{
+    if (account.isEmpty() || account != m_service->id())
+        return false;
+    if (m_service->signedIn() && !m_service->me().isEmpty())
+        return m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
+    return m_service->box().note(account, QStringLiteral("stats:on")).toBool();
 }
 
 void PlayStats::started(const QString& instanceId, const Game& game, const QString& gameRoot)
 {
     // Noted even while statistics are off, so nothing has to be guessed if they are switched on
     // mid-game; whether anything is kept is decided when the game stops.
-    m_running.insert(instanceId, Running{ game, gameRoot, QDateTime::currentMSecsSinceEpoch(), m_service->id() });
+    Running run;
+    run.game = game;
+    run.root = gameRoot;
+    run.start = QDateTime::currentMSecsSinceEpoch();
+    run.account = m_service->id();
+    m_running.insert(instanceId, run);
 }
 
 void PlayStats::gameChanged(bool up)
 {
     const auto* instance = qobject_cast<BaseInstance*>(sender());
-    if (!up || !instance)
+    if (up && instance)
+        gameUp(instance->id());
+}
+
+void PlayStats::gameUp(const QString& instanceId)
+{
+    const auto found = m_running.find(instanceId);
+    if (found == m_running.end() || found->up)
         return;
-    // Downloads and the loader's own start are over: the time played begins here.
-    const auto found = m_running.find(instance->id());
-    if (found != m_running.end())
-        found->start = QDateTime::currentMSecsSinceEpoch();
+    found->up = true;
+    found->start = QDateTime::currentMSecsSinceEpoch();
+    found->upAt = m_clock();
 }
 
 void PlayStats::forget()
@@ -135,17 +171,19 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
         return;
     const Running run = found.value();
     m_running.erase(found);
+    // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
     // Another account was switched to while the game ran: the session is nobody's to keep.
-    if (!wanted() || run.account != m_service->id())
+    if (!run.up || !wanted(run.account))
         return;
 
-    const QString account = m_service->id();
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const QString account = run.account;
+    // How long it ran is counted on a clock that only goes forward: setting the PC's clock mid-game changes nothing.
+    const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
     // Under five seconds is a start that did not happen, not a session.
-    if (now - run.start >= 5000) {
+    if (played >= 5000) {
         const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
         QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
-        waiting.append(playRecord(QUuid::createUuid().toString(QUuid::WithoutBraces), run.start, now, offset, run.game, crashed));
+        waiting.append(playRecord(QUuid::createUuid().toString(QUuid::WithoutBraces), run.start, run.start + played, offset, run.game, crashed));
         while (waiting.size() > kWaitingAtMost)
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
@@ -158,7 +196,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     auto* reading = new QFutureWatcher<QJsonArray>(this);
     connect(reading, &QFutureWatcher<QJsonArray>::finished, this, [this, reading, run, account, year, instanceId] {
         reading->deleteLater();
-        if (!wanted() || m_service->id() != account)
+        if (!m_service->signedIn() || !wanted(account))
             return;
         sendWorlds(reading->result(), run, account, year, instanceId);
     });
@@ -180,7 +218,7 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
 
 void PlayStats::send()
 {
-    if (m_sending || m_full || !wanted())
+    if (m_sending || m_full || !m_service->signedIn() || !wanted(m_service->id()))
         return;
     const QString account = m_service->id();
     const QJsonArray all = m_service->box().note(account, waitingNote()).toArray();

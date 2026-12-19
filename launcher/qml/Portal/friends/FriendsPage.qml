@@ -790,6 +790,11 @@ Item {
             required property double lastSeen
             required property double flashAt
             required property var members
+            required property string world
+            required property string detail
+            required property string artId
+            required property bool idle
+            required property bool gone
 
             readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
 
@@ -868,7 +873,7 @@ Item {
                     world: slot.world
                     detail: slot.detail
                     idle: slot.idle
-                    gone: slot.gone === true
+                    gone: slot.gone
                     since: slot.since
                     lastSeen: slot.lastSeen
                     flashAt: slot.flashAt

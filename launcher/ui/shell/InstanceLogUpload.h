@@ -34,6 +34,8 @@ class LogUpload : public QObject {
     void finished(const QString& link, const QString& error);
 
    private:
+    void send(const QString& text, const QString& instanceId);
+
     NetJob::Ptr m_job;
     bool m_running = false;
     static QHash<QString, QString> s_links;

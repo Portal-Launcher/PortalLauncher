@@ -381,6 +381,7 @@ void Together::keepWithAccount()
 
         PortalAccount::AccountSync::Source source;
         source.key = str("settings");
+        source.ofThisPc = true;
         source.ready = [] { return !g_settings.isNull(); };
         source.read = [] {
             QJsonObject out;
@@ -504,9 +505,6 @@ bool partOfPack(const QString& relative)
     return folders.contains(top);
 }
 
-// Who the save that is running was started for.
-QString g_packAccount;
-
 void storePack(const QString& key, const QJsonObject& entry)
 {
     Service* at = Service::get();
@@ -565,11 +563,12 @@ void Together::savePack(const QString& instanceId)
     // The account keeps the list of what the pack is made of, not the files: no archive is written for it.
     auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, QString(), leaveOut);
     task->setIndexOnly(true);
-    g_packAccount = Service::get()->id();
+    // Whose save this is travels with it: another window may start one for another account meanwhile.
+    const QString account = Service::get()->id();
     setPackBusy(instanceId);
-    connect(task, &Task::succeeded, this, [this, task, instanceId] {
+    connect(task, &Task::succeeded, this, [this, task, instanceId, account] {
         task->deleteLater();
-        packRead(instanceId, task->index(), task->leftOut());
+        packRead(instanceId, account, task->index(), task->leftOut());
     });
     connect(task, &Task::failed, this, [this, task](const QString& reason) {
         task->deleteLater();
@@ -583,12 +582,12 @@ void Together::savePack(const QString& instanceId)
     task->start();
 }
 
-void Together::packRead(const QString& instanceId, const QByteArray& index, QStringList left)
+void Together::packRead(const QString& instanceId, const QString& startedFor, const QByteArray& index, QStringList left)
 {
     MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
     const QJsonObject parsed = QJsonDocument::fromJson(index).object();
     // Another account was switched to while the files were looked up: it is not theirs to keep.
-    if (signedIn() && Service::get()->id() != g_packAccount) {
+    if (signedIn() && Service::get()->id() != startedFor) {
         setPackBusy({});
         return;
     }
@@ -675,14 +674,24 @@ void Together::getPack(const QString& key)
         return;
     setPackBusy(key);
     const QString name = entry.value(str("name")).toString();
-    Service::get()->call(this, "GET", str("/files/") + blob, {}, [this, name](const Reply& reply) {
+    const QString account = Service::get()->id();
+    Service::get()->call(this, "GET", str("/files/") + blob, {}, [this, name, account](const Reply& reply) {
         setPackBusy({});
+        // Another account was switched to while it was fetched: one person's pack is not handed to the next.
+        if (account != Service::get()->id())
+            return;
         // The note is a pack's list of files; the reply already read it.
         if (!reply.ok || !reply.body.contains(str("files"))) {
             toast(str("error"), tr("%1 could not be fetched").arg(name), reply.ok ? tr("What was kept could not be read.") : reply.message);
             return;
         }
         const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+        // Earlier fetches have long been read by the New instance window; a day is more than any of them needs.
+        const QFileInfoList old = QDir(folder).entryInfoList({ str("portal-pack-*.mrpack") }, QDir::Files);
+        for (const QFileInfo& one : old) {
+            if (one.lastModified().secsTo(QDateTime::currentDateTime()) > 24 * 60 * 60)
+                QFile::remove(one.absoluteFilePath());
+        }
         const QString zip = QDir(folder).filePath(str("portal-pack-%1.mrpack").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
         MMCZip::ArchiveWriter writer(zip);
         if (!writer.open() || !writer.addFile(str("modrinth.index.json"), QJsonDocument(reply.body).toJson(QJsonDocument::Compact)) || !writer.close()) {
@@ -710,7 +719,7 @@ void Together::setKeepSettings(bool keep)
         return;
     APPLICATION->settings()->set("PortalKeepSettings", keep);
     if (g_sync)
-        g_sync->setEnabled(keep);
+        g_sync->setEnabled(keep, true);
     emit accountChanged();
 }
 
@@ -765,7 +774,7 @@ void Together::setPref(const QString& key, const QVariant& value)
 {
     if (!signedIn())
         return;
-    Service::get()->setPref(key, QJsonValue::fromVariant(value), [this](const Reply& reply) {
+    Service::get()->setPref(this, key, QJsonValue::fromVariant(value), [this](const Reply& reply) {
         if (!reply.ok)
             toast(str("error"), tr("That was not changed"), reply.message);
     });
@@ -775,7 +784,7 @@ void Together::signOutOthers()
 {
     if (!signedIn())
         return;
-    Service::get()->signOutOthers([this](const Reply& reply) {
+    Service::get()->signOutOthers(this, [this](const Reply& reply) {
         if (reply.ok)
             toast(str("success"), tr("Signed out everywhere else"), tr("Other PCs sign in again by themselves the next time Portal opens there with your Minecraft account."));
         else
@@ -845,7 +854,8 @@ void Together::approveWebCode(const QString& typed)
     });
 }
 
-// Another PC of the account shares more than this one does. Said once for each such choice; nothing changes here without a yes.
+// The account's copy shares more than this PC does (set on another PC, or left here by somebody else using this one).
+// Said once for each such choice; nothing changes here without a yes.
 void Together::askToWiden()
 {
     Service* service = Service::get();
@@ -875,8 +885,8 @@ void Together::askToWiden()
     service->box().setNote(service->id(), str("sync:asked"), asked);
     Together* one = g_all.first();
     if (one->m_app)
-        one->m_app->toastAction(str("info"), tr("Another of your PCs shares more than this one"),
-                                tr("There, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
+        one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
+                                tr("On your account, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
                                 str("together.widen"));
 }
 
@@ -1311,8 +1321,24 @@ void Together::startGame(const QString& instanceId, const QString& address)
         Worlds::get()->startFailed(instanceId, tr("The instance that was chosen is not in your library any more."));
         return;
     }
+    // The friend's side lets in the Minecraft name this Portal account goes by and nobody else. The game is
+    // started as that account, whatever the instance would use by itself.
+    QString accountId;
+    if (AccountList* accounts = APPLICATION->accounts()) {
+        for (int i = 0; i < accounts->count(); i++) {
+            const MinecraftAccountPtr account = accounts->at(i);
+            if (account && account->profileId().remove(QLatin1Char('-')).toLower() == Service::get()->id()) {
+                accountId = account->internalId();
+                break;
+            }
+        }
+    }
+    if (accountId.isEmpty()) {
+        Worlds::get()->startFailed(instanceId, tr("The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then join."));
+        return;
+    }
     disconnect(m_startWatch);
-    m_library->launch(item, { { str("server"), address } });
+    m_library->launch(item, { { str("server"), address }, { str("accountId"), accountId } });
     // A start that comes to nothing (no account, cancelled, a crash on the way) ends the visit too.
     m_started = item;
     m_startWatch = connect(item, &InstanceItem::launchEndChanged, this, [this] {
@@ -1320,11 +1346,10 @@ void Together::startGame(const QString& instanceId, const QString& address)
             return;
         disconnect(m_startWatch);
         // Before the game was up it is a start that failed, and the card says why and offers another try.
-        // After that it is the game having been closed.
-        if (Worlds::get()->visit().step == Worlds::Visit::Step::Starting)
+        // After that it is the game having been closed, which the visit hears of by itself, for the instance it
+        // is in: this watch is on the last game started from here, and that may be another visit's by now.
+        if (Worlds::get()->visit().step == Worlds::Visit::Step::Starting && Worlds::get()->visit().instanceId == m_started->instanceId())
             Worlds::get()->startFailed(m_started->instanceId(), m_started->launchEndDetail());
-        else
-            Worlds::get()->leave();
     });
 }
 

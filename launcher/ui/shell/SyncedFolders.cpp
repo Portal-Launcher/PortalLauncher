@@ -468,12 +468,17 @@ void SyncedFolders::removeOld()
                      set(QStringLiteral("moved"));
                      return;
                  }
+                 // Not removed: the note of the move stays, so the old copy can be asked about and removed again,
+                 // instead of being left in the synced folder with nothing pointing at it.
+                 if (!outcome.ok) {
+                     set(QStringLiteral("moved"));
+                     m_app->toast(QStringLiteral("warning"), tr("The old copy is still there"), outcome.error);
+                     return;
+                 }
                  const QString from = shownFrom();
                  FolderMove::forget(notes());
                  set(QString());
-                 if (!outcome.ok)
-                     m_app->toast(QStringLiteral("warning"), tr("The old copy is still there"), outcome.error);
-                 else if (outcome.left > 0)
+                 if (outcome.left > 0)
                      m_app->toast(QStringLiteral("info"), tr("The old copy is removed"),
                                   tr("%n files stayed in %1, because they changed since or are in use.", nullptr, outcome.left).arg(from));
                  else

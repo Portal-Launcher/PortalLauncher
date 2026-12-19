@@ -11,7 +11,7 @@
 
 namespace PortalAccount {
 
-class Service;
+class Account;
 struct Reply;
 
 // Something kept with the account as named fields, each with the time it was last changed.
@@ -60,9 +60,13 @@ class AccountSync : public QObject {
         std::function<bool()> ready;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
         bool always = false;
+        // What it reads is this PC's, the same for every account used here (the launcher's settings), not something
+        // stored for each account. When another account comes to this PC, what is here is the last one's choices,
+        // never a change the new one made.
+        bool ofThisPc = false;
     };
 
-    explicit AccountSync(Service* service, QObject* parent = nullptr);
+    explicit AccountSync(Account* account, QObject* parent = nullptr);
 
     void add(const Source& source);
     // What a source reads may be different now.
@@ -71,7 +75,11 @@ class AccountSync : public QObject {
     void back(const QString& key);
 
     bool enabled() const { return m_enabled; }
-    void setEnabled(bool enabled);
+    // `fromAccount`: switched on by the person just now. It starts again from the account's copy: what was
+    // changed here while it was off is not sent over what the account has.
+    void setEnabled(bool enabled, bool fromAccount = false);
+    // How long after a change it is sent, and how long after giving up on a contested send it tries again.
+    void setPace(int sendAfterMs, int againAfterMs);
 
    signals:
     // Values from another PC were taken over here.
@@ -90,6 +98,7 @@ class AccountSync : public QObject {
         bool busy = false;
         bool again = false;
         int tries = 0;
+        bool fromAccount = false;  // the next load starts from the account's copy
     };
 
     void start();
@@ -102,13 +111,17 @@ class AccountSync : public QObject {
     void pull(const QString& key);
     void push(const QString& key);
     void take(State& state, int rev, const Kept& there);
+    // Hands values to the source. What the source says about its own changes meanwhile is not a change made here.
+    void applyHere(State& state, const QJsonObject& changed);
 
-    Service* m_service;
+    Account* m_service;
     QHash<QString, State> m_states;
     QTimer m_soon;
     QStringList m_waiting;
     QString m_account;
     bool m_enabled = true;
+    bool m_applying = false;
+    int m_againAfter = 60000;
 };
 
 }  // namespace PortalAccount

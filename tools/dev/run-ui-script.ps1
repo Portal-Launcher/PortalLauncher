@@ -16,6 +16,7 @@
 #                else the lab build lab-build.ps1 fetched (or the one PORTAL_LAB_EXE names)
 #   -LiveSites   let the mod update checks ask Modrinth and CurseForge for real (a
 #                scripted run otherwise keeps them from the sites; Discover always asks)
+#   -Lenient     do not fail the run on a broken binding (see the end of this file)
 param(
     [Parameter(Mandatory = $true)][string]$Fixture,
     [Parameter(Mandatory = $true)][string]$Script,
@@ -23,6 +24,7 @@ param(
     [int]$TimeoutSec = 150,
     [switch]$FromSource,
     [switch]$LiveSites,
+    [switch]$Lenient,
     [string]$Account,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
@@ -90,3 +92,13 @@ foreach ($s in ($r.steps | Where-Object { $_.error })) { '  step failed: {0} {1}
 foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }
 $other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver' } | Select-Object -First 6
 foreach ($l in $other) { '  stderr: ' + $l }
+
+# A screen that reads a name its model or backend does not have still draws, with a hole in it: the
+# build and the tests pass and the feature is quietly missing. Nothing else checks QML, so the run fails.
+$brokenWords = 'Unable to assign|ReferenceError|TypeError|is not defined|is not a type|Cannot assign|Cannot read property|Cannot call method|is not a function|Required property .* was not initialized'
+$broken = @(@($r.qmlWarnings) + @(Get-Content $errFile -ErrorAction SilentlyContinue) | Where-Object { $_ -match $brokenWords -and $_ -notmatch 'UI driver' } | Sort-Object -Unique)
+if ($broken.Count -gt 0) {
+    'BROKEN BINDINGS: {0}' -f $broken.Count
+    foreach ($l in ($broken | Select-Object -First 20)) { '  ' + $l }
+    if (-not $Lenient) { exit 1 }
+}

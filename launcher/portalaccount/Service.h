@@ -14,6 +14,7 @@
 #include <functional>
 #include <utility>
 
+#include "Account.h"
 #include "People.h"
 #include "TokenBox.h"
 
@@ -22,22 +23,13 @@ class QWebSocket;
 
 namespace PortalAccount {
 
-struct Reply {
-    bool ok = false;
-    int status = 0;   // 0 when Portal could not be reached
-    QString error;    // a code such as "too_many"
-    QString message;  // a sentence to show
-    QJsonObject body;
-    int retryAfter = 0;  // seconds to wait, when the service said "slower"
-};
-
 // The launcher's connection to Portal's account service (portal-api). The account is the Minecraft
 // account chosen in the launcher: nothing to register, no password. It signs in by itself once, keeps
 // one live line open, and everything about friends, worlds and sync goes through here.
 //
 // A build without a service address, or a person who switched accounts off, has none of it: no
 // request is made and the launcher behaves as it did before.
-class Service : public QObject {
+class Service : public Account {
     Q_OBJECT
 
    public:
@@ -48,8 +40,6 @@ class Service : public QObject {
         SignedIn,
         Failed,  // see problem()
     };
-    using Callback = std::function<void(const Reply&)>;
-
     static Service* get();
     // Whether there is a service to talk to at all.
     static bool available();
@@ -57,7 +47,7 @@ class Service : public QObject {
     static bool ownSite(const QUrl& url);
 
     State state() const { return m_state; }
-    bool signedIn() const { return m_state == State::SignedIn; }
+    bool signedIn() const override { return m_state == State::SignedIn; }
     // This PC has signed this Minecraft account in to Portal before, and the account is switched on.
     bool expected() const { return m_state != State::Off && !m_id.isEmpty() && m_box.note(m_id, QStringLiteral("known")).toBool(); }
     QString problem() const { return m_problem; }
@@ -69,21 +59,23 @@ class Service : public QObject {
     // vouched for to it), the one this PC read from Minecraft's own friends list.
     QString nameFor(const QString& id) const;
     void rememberNames(const QJsonObject& byId);
-    QString id() const { return m_id; }
+    QString id() const override { return m_id; }
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
 
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
-    const QJsonObject& me() const { return m_me; }
+    const QJsonObject& me() const override { return m_me; }
+    // `then` belongs to the service itself; nothing outside hands one in.
     void refreshMe(const Callback& then = {});
     // The line's first word for this sign-in has come (or the line would not open): whether the account's
     // kept documents changed since this PC last read them is known, or known to be unknown.
-    bool settled() const { return m_settledRound == m_round; }
+    bool settled() const override { return m_settledRound == m_round; }
     // The number each kept document stands at, by key; only worth reading when revsKnown().
-    bool revsKnown() const { return settled() && m_revsKnown; }
-    const QJsonObject& revs() const { return m_revs; }
-    void setPref(const QString& key, const QJsonValue& value, const Callback& then = {});
+    bool revsKnown() const override { return settled() && m_revsKnown; }
+    const QJsonObject& revs() const override { return m_revs; }
+    // The answer never comes once `ctx` is gone, as with call().
+    void setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& then = {});
 
     const People& people() const { return m_people; }
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
@@ -91,7 +83,7 @@ class Service : public QObject {
     void inviteAnswered(const QString& inviteId);
 
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
-    void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then);
+    void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;
     void send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then);
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
@@ -101,7 +93,7 @@ class Service : public QObject {
     // Tries now instead of at the next turn.
     void retry();
     // Ends every other sign-in of this account: other PCs and browsers.
-    void signOutOthers(const Callback& then);
+    void signOutOthers(QObject* ctx, const Callback& then);
 
     // What the person is doing, for friends. Playing beats everything else.
     void startedPlaying(const QString& instanceId, const Game& game);
@@ -115,17 +107,15 @@ class Service : public QObject {
         emit sharingSaid();
     }
 
-    TokenBox& box() { return m_box; }
+    TokenBox& box() override { return m_box; }
     // What was said on the line is handed to the system now: the program is about to end.
     void flushLine();
 
    signals:
-    void stateChanged();
-    void meChanged();
+    // stateChanged, meChanged and settledChanged are the account's own (see Account).
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
-    void settledChanged();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -212,6 +202,11 @@ class Service : public QObject {
     QElapsedTimer m_lineHeard;
     QTimer m_lineAgain;
     QTimer m_beat;
+    // Ends the wait for answers on the line that never came.
+    QTimer m_answerBy;
+    // The next step waits for Minecraft's own sign-in; the moment that moves, so does this.
+    bool m_onMinecraft = false;
+    void lateAnswers();
     QHash<QString, Waiting> m_waiting;
     int m_ref = 0;
 

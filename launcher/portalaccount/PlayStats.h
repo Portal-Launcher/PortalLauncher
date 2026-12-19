@@ -7,11 +7,14 @@
 #include <QObject>
 #include <QString>
 
+#include <functional>
+#include <utility>
+
 #include "People.h"
 
 namespace PortalAccount {
 
-class Service;
+class Account;
 
 // One play session, as the account's statistics take it.
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed);
@@ -31,19 +34,31 @@ class PlayStats : public QObject {
     Q_OBJECT
    public:
     static PlayStats* get();
+    // For the launcher there is the one get() gives. A test makes its own, on an account of its own.
+    explicit PlayStats(Account* account);
+
+    // How long a session can be, in milliseconds: a day. A PC that slept with the game open, or a clock that was
+    // set, must not turn into a session the service refuses.
+    static constexpr qint64 kLongest = 24LL * 60 * 60 * 1000;
 
     void started(const QString& instanceId, const Game& game, const QString& gameRoot);
     void stopped(const QString& instanceId, bool crashed);
     // Sessions that waited to be sent are dropped: the person removed their statistics.
     void forget();
+    // The game of this instance is up: downloads and the loader's own start are over, the time played begins.
+    void gameUp(const QString& instanceId);
+    // A clock that only goes forward, in milliseconds. A test brings its own.
+    void setClock(std::function<qint64()> clock) { m_clock = std::move(clock); }
 
    public slots:
     // From the instance: the game itself is up (or down again).
     void gameChanged(bool up);
 
    private:
-    explicit PlayStats(Service* service);
-    bool wanted() const;
+    // Whether this account has statistics switched on. Asked of the service when it has answered, and
+    // remembered on this PC, so a session played with no connection is kept for later like any other.
+    bool wanted(const QString& account) const;
+    void noteChoice();
     void send();
 
     struct Running;
@@ -52,12 +67,16 @@ class PlayStats : public QObject {
     struct Running {
         Game game;
         QString root;
+        // When the game itself came up: by the clock on the wall, and by the one that only goes forward.
         qint64 start = 0;
+        qint64 upAt = 0;
+        bool up = false;
         // Whose session it is: the account that was signed in when it began.
         QString account;
     };
 
-    Service* m_service;
+    Account* m_service;
+    std::function<qint64()> m_clock;
     QHash<QString, Running> m_running;
     bool m_sending = false;
     // The account's statistics are full: nothing more is sent until they are deleted.

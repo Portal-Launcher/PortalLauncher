@@ -318,7 +318,8 @@ SettingsSection {
                                 text: qsTr("Get it here")
                                 busy: Together.packBusy === kept.modelData.key
                                 enabled: Together.packBusy.length === 0
-                                tip: kept.leftOut > 0 ? qsTr("Not carried: %1").arg(kept.modelData.left.slice(0, 6).join(", ") + (kept.leftOut > 6 ? qsTr(" and more") : "")) : ""
+                                tip: kept.leftOut > 6 ? qsTr("Not carried: %1, and %n more", "", kept.leftOut - 6).arg(kept.modelData.left.slice(0, 6).join(", "))
+                                   : kept.leftOut > 0 ? qsTr("Not carried: %1").arg(kept.modelData.left.join(", ")) : ""
                                 Accessible.name: qsTr("Get %1 on this PC").arg(kept.modelData.name)
                                 onClicked: Together.getPack(kept.modelData.key)
                             }

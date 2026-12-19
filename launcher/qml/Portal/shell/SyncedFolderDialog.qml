@@ -48,7 +48,7 @@ Dialog {
                                                      : qsTr("Portal copies every file, compares the copy with the original, and only then starts using it. Nothing is removed from the old folder.")
         case "moved": return qsTr("Portal uses the new folder from now on. The old copy is still there: remove it once you have seen that everything is in place.")
         case "removing": return qsTr("Only files that are still what Portal copied are removed.")
-        case "failed": return SyncedFolders.error + " " + qsTr("Your instances are still in the old folder, and nothing was removed.")
+        case "failed": return qsTr("%1 Your instances are still in the old folder, and nothing was removed.").arg(SyncedFolders.error)
         default: return qsTr("%1 uploads files while the game is still writing them. That can damage worlds, bring back old versions of files, and slow the game down. A folder that stays on this PC is the safe place for them.").arg(service)
         }
     }

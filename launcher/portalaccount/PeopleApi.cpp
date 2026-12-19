@@ -86,8 +86,18 @@ class PeopleApi : public SocialApi {
         QNetworkRequest request(QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(userIdOrName)));
         request.setTransferTimeout(15 * 1000);
         QNetworkReply* reply = APPLICATION->network()->get(request);
-        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb] {
+        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb, asker = service->id()] {
             reply->deleteLater();
+            // Another account was switched to while Mojang answered: the request was this one's to send, not theirs.
+            if (Service::get()->id() != asker || !Service::get()->signedIn()) {
+                if (cb) {
+                    Response out;
+                    out.status = 409;
+                    out.error = QCoreApplication::translate("PortalAccount::PeopleApi", "The account was switched before the request went out. Nothing was sent.");
+                    cb(out);
+                }
+                return;
+            }
             QJsonObject signedProfile;
             for (const auto& value : QJsonDocument::fromJson(reply->readAll()).object().value(QStringLiteral("properties")).toArray()) {
                 const QJsonObject one = value.toObject();

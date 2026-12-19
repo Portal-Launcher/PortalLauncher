@@ -131,7 +131,8 @@ class Together : public QObject {
     // Removes the play statistics kept with the account. The switch stays as it is.
     Q_INVOKABLE void forgetStats();
 
-    // Keeps the Modrinth sign-in with the account, so another PC has it too, and brings the friends over once.
+    // Tells Portal which Modrinth account is yours and brings the friends over once. Portal keeps no Modrinth
+    // sign-in: it is sent for that one look at the friends list, used and thrown away.
     Q_INVOKABLE void connectModrinth();
     Q_INVOKABLE void disconnectModrinth();
     Q_INVOKABLE void forgetWaiting(const QString& provider, const QString& remote);
@@ -191,7 +192,8 @@ class Together : public QObject {
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
     void keepWithAccount();
-    void packRead(const QString& instanceId, const QByteArray& index, QStringList left);
+    // `account`: who the save was started for.
+    void packRead(const QString& instanceId, const QString& account, const QByteArray& index, QStringList left);
     void setPackBusy(const QString& what);
     QString m_packBusy;
     // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.

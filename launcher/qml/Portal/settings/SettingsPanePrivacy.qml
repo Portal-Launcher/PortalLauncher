@@ -238,7 +238,10 @@ SettingsSection {
 
     SettingsGroup {
         title: qsTr("What friends can see")
-        caption: Accounts.modrinthSignedIn ? qsTr("Applies to the people on your Modrinth friends list.") : qsTr("This applies once you sign in to Modrinth under Accounts.")
+        caption: Together.signedIn && Accounts.modrinthSignedIn ? qsTr("Applies to your friends on Portal and on Modrinth.")
+               : Together.signedIn ? qsTr("Applies to your friends on Portal.")
+               : Accounts.modrinthSignedIn ? qsTr("Applies to the people on your Modrinth friends list.")
+               : qsTr("This applies once you have friends: on Portal with your Minecraft account, or on Modrinth.")
 
 
         SettingsToggleRow {

@@ -6,10 +6,20 @@
 
 #include <algorithm>
 
-#include "Service.h"
+#include "Account.h"
 #include "TokenBox.h"
 
 namespace PortalAccount {
+
+namespace {
+
+// Notes that are about this PC rather than about one account are kept under this name.
+QString thisPc()
+{
+    return QStringLiteral("this-pc");
+}
+
+}  // namespace
 
 Kept Kept::read(const QJsonObject& body)
 {
@@ -58,7 +68,7 @@ bool noteChanges(Kept& here, const QJsonObject& now, double time)
     return changed;
 }
 
-AccountSync::AccountSync(Service* service, QObject* parent) : QObject(parent), m_service(service)
+AccountSync::AccountSync(Account* account, QObject* parent) : QObject(parent), m_service(account)
 {
     m_soon.setSingleShot(true);
     m_soon.setInterval(4000);
@@ -68,8 +78,14 @@ AccountSync::AccountSync(Service* service, QObject* parent) : QObject(parent), m
         for (const QString& key : keys)
             push(key);
     });
-    connect(m_service, &Service::stateChanged, this, &AccountSync::start);
-    connect(m_service, &Service::settledChanged, this, &AccountSync::settle);
+    connect(m_service, &Account::stateChanged, this, &AccountSync::start);
+    connect(m_service, &Account::settledChanged, this, &AccountSync::settle);
+}
+
+void AccountSync::setPace(int sendAfterMs, int againAfterMs)
+{
+    m_soon.setInterval(sendAfterMs);
+    m_againAfter = againAfterMs;
 }
 
 void AccountSync::add(const Source& source)
@@ -99,13 +115,15 @@ void AccountSync::back(const QString& key)
     pull(key);
 }
 
-void AccountSync::setEnabled(bool enabled)
+void AccountSync::setEnabled(bool enabled, bool fromAccount)
 {
     if (enabled == m_enabled)
         return;
     m_enabled = enabled;
     // What is always kept goes on; the rest stops here, or starts again from the account's copy.
     m_waiting.removeIf([this](const QString& key) { return !wanted(m_states[key]); });
+    for (auto it = m_states.begin(); it != m_states.end(); ++it)
+        it->fromAccount = enabled && fromAccount && !it->source.always;
     m_account.clear();
     start();
 }
@@ -165,6 +183,42 @@ void AccountSync::load(State& state)
     state.busy = false;
     state.again = false;
     state.tries = 0;
+
+    if (state.source.ofThisPc) {
+        // Whose choices this PC's values are right now. Another account's: they are not changes this one made.
+        // What this account had here last time is put back, so its own copy is what is compared and sent, and
+        // somebody sharing the PC never finds a sibling's theme, language or privacy choices in their account.
+        const QString ownerNote = QStringLiteral("owner:") + state.source.key;
+        const QString owner = m_service->box().note(thisPc(), ownerNote).toString();
+        if (!owner.isEmpty() && owner != m_account && !state.here.values.isEmpty()) {
+            const QJsonObject pc = state.source.read();
+            QJsonObject own;
+            for (auto it = state.here.values.begin(); it != state.here.values.end(); ++it) {
+                if (pc.contains(it.key()) && pc.value(it.key()) != it.value())
+                    own.insert(it.key(), it.value());
+            }
+            if (!own.isEmpty())
+                applyHere(state, own);
+        }
+        if (owner != m_account)
+            m_service->box().setNote(thisPc(), ownerNote, m_account);
+    }
+    if (state.fromAccount) {
+        // Switched on again: what is different here is how it was found, not a change to send. The account's copy
+        // is read whether or not it moved, and wins wherever it has a value.
+        state.fromAccount = false;
+        const QJsonObject pc = state.source.read();
+        for (auto it = pc.begin(); it != pc.end(); ++it) {
+            if (state.here.values.value(it.key()) != it.value() || !state.here.values.contains(it.key())) {
+                state.here.values.insert(it.key(), it.value());
+                state.here.at.insert(it.key(), 0.0);
+            }
+        }
+        state.rev = -1;
+        state.unsent = false;
+        save(state);
+        return;
+    }
     // How things stand before the account's copy is read: a change made while that is on its way is then a change.
     if (look(state)) {
         state.unsent = true;
@@ -190,7 +244,8 @@ bool AccountSync::look(State& state)
 void AccountSync::touched(const QString& key)
 {
     const auto found = m_states.find(key);
-    if (found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
+    // While values from the account are being put in place, the source reports each of them: none is a change made here.
+    if (m_applying || found == m_states.end() || !wanted(found.value()) || !m_service->signedIn() || m_account != m_service->id())
         return;
     if (!look(found.value()))
         return;
@@ -199,6 +254,19 @@ void AccountSync::touched(const QString& key)
     if (!m_waiting.contains(key))
         m_waiting.append(key);
     m_soon.start();
+}
+
+void AccountSync::applyHere(State& state, const QJsonObject& changed)
+{
+    const bool before = m_applying;
+    m_applying = true;
+    state.source.apply(changed);
+    m_applying = before;
+    // What applying turned into is what is here now; a source may round or refuse a value. Its time stays: it is
+    // still the change that was made elsewhere.
+    const QJsonObject now = state.source.read();
+    for (auto it = now.begin(); it != now.end(); ++it)
+        state.here.values.insert(it.key(), it.value());
 }
 
 void AccountSync::take(State& state, int rev, const Kept& there)
@@ -214,11 +282,7 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     state.unsent = merged.sendThere;
     save(state);
     if (!changed.isEmpty()) {
-        state.source.apply(changed);
-        // What applying turned into is what is here now; a source may round or refuse a value.
-        const QJsonObject now = state.source.read();
-        for (auto it = now.begin(); it != now.end(); ++it)
-            state.here.values.insert(it.key(), it.value());
+        applyHere(state, changed);
         save(state);
         emit applied(state.source.key, static_cast<int>(changed.size()));
     }
@@ -292,6 +356,17 @@ void AccountSync::push(const QString& key)
             ++now.tries;
             const QJsonObject current = reply.body.value(QStringLiteral("current")).toObject();
             take(now, current.value(QStringLiteral("rev")).toInt(), Kept::read(current.value(QStringLiteral("body")).toObject()));
+            return;
+        } else if (reply.status == 409 && wanted(now)) {
+            // Three PCs in a row were first. It rests, then reads the account's copy afresh and sends again:
+            // what changed here is still noted as not sent, so it is not lost and not given up on.
+            now.tries = 0;
+            now.known = false;
+            now.again = false;
+            QTimer::singleShot(m_againAfter, this, [this, key, account] {
+                if (account == m_account)
+                    push(key);
+            });
             return;
         }
         if (now.again) {

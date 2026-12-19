@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceLogUpload.h"
 
+#include <QFutureWatcher>
 #include <QUrl>
+#include <QtConcurrentRun>
 
 #include "Application.h"
 #include "minecraft/auth/AccountList.h"
@@ -71,8 +73,20 @@ void LogUpload::start(const QString& text, const QString& instanceId)
         return;
     }
 #endif
-    auto [paste, pasteLink] = pasteType().make(prepared(text), base());
     m_running = true;
+    // Taking names and tokens out of a long log takes a moment; the window is not made to wait for it.
+    const int keep = pasteType() == PasteUpload::Type::Mclogs ? 25000 : 0;
+    auto* preparing = new QFutureWatcher<QString>(this);
+    connect(preparing, &QFutureWatcher<QString>::finished, this, [this, preparing, instanceId] {
+        preparing->deleteLater();
+        send(preparing->result(), instanceId);
+    });
+    preparing->setFuture(QtConcurrent::run([text, keep, who = known()] { return LogScrub::fit(LogScrub::scrub(text, who), keep); }));
+}
+
+void LogUpload::send(const QString& text, const QString& instanceId)
+{
+    auto [paste, pasteLink] = pasteType().make(text, base());
     // The last job is let go here, not from inside its own signal.
     m_job = NetJob::Ptr(new NetJob(QStringLiteral("Log upload"), APPLICATION->network()));
     m_job->addNetAction(paste);

@@ -69,7 +69,7 @@ pushing anything that touches the interface.
 | `tools/dev/lab-build.ps1` | starts the lab build on GitHub, waits, unpacks it to `_gate\lab\app` (or `-To`) |
 | `tools/dev/write-qmldir.ps1` | writes `launcher/qml/Portal/qmldir`, the index `import Portal` needs from disk; ignored by git |
 | `tools/dev/make-fixture.ps1` | the throwaway data folder; `-Count`, `-Content`, `-Stress`, `-FirstRun` |
-| `tools/dev/run-ui-script.ps1` | one scripted run; `-FromSource`, `-Exe`, `-LiveSites` |
+| `tools/dev/run-ui-script.ps1` | one scripted run; `-FromSource`, `-Exe`, `-LiveSites`, `-Account`. Ends with exit code 1 and a `BROKEN BINDINGS` list when a screen reads a name that is not there ("Unable to assign", `ReferenceError`, `TypeError`…): fix those before pushing, they are features silently missing. `-Lenient` only lists them |
 | `tools/dev/check.ps1 -NoBuild -NoTests -FromSource` | a walk of every page that fails on a warning, a slow frame or a page that keeps drawing |
 | `tools/dev/*-fixture.ps1` | dress a fixture for one area (friends, wardrobe, onboarding, skin history) |
 | `launcher/ui/shell/UiDriver.cpp` | the driver itself: every step is an `if (what == "...")` there |

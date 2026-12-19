@@ -446,6 +446,9 @@ void InstanceLog::loadFromDisk()
 
 void InstanceLog::clear()
 {
+    // A read from disk that is still on its way belongs to what was shown before: it must not land in the empty log.
+    ++m_generation;
+    setReading(false);
     m_lines->clear();
     m_trimRound++;
     if (!m_hits.isEmpty()) {
@@ -567,14 +570,14 @@ QString InstanceLog::whole() const
     if (m_dropped == 0)
         return text;
     const QString note = m_dropped < 0 ? tr("[Older lines are not included here]")
-                                       : tr("[%1 older lines are not included here]").arg(m_dropped);
+                                       : tr("[%n older line(s) are not included here]", nullptr, m_dropped);
     return note + QLatin1Char('\n') + text;
 }
 
 void InstanceLog::copyAll()
 {
     QGuiApplication::clipboard()->setText(whole());
-    say(QStringLiteral("success"), tr("Log copied"), tr("%1 lines are on your clipboard.").arg(m_lines->count()));
+    say(QStringLiteral("success"), tr("Log copied"), tr("%n line(s) are on your clipboard.", nullptr, m_lines->count()));
 }
 
 bool InstanceLog::uploading() const
@@ -643,7 +646,7 @@ void InstanceLog::copyLines(int from, int to)
     if (first > last)
         return;
     QGuiApplication::clipboard()->setText(m_lines->all().mid(first, last - first + 1).join(QLatin1Char('\n')));
-    say(QStringLiteral("success"), first == last ? tr("Line copied") : tr("%1 lines copied").arg(last - first + 1));
+    say(QStringLiteral("success"), tr("%n line(s) copied", nullptr, last - first + 1));
 }
 
 void InstanceLog::dumpThreads()

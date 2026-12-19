@@ -185,10 +185,12 @@ bool Service::available()
     return canSign() && !serviceAddress().isEmpty();
 }
 
-Service::Service(QObject* parent) : QObject(parent), m_box(FS::PathCombine(APPLICATION->dataRoot(), "portal-account.json"))
+Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLICATION->dataRoot(), "portal-account.json"))
 {
     m_again.setSingleShot(true);
     connect(&m_again, &QTimer::timeout, this, &Service::signIn);
+    m_answerBy.setSingleShot(true);
+    connect(&m_answerBy, &QTimer::timeout, this, &Service::lateAnswers);
     m_lineAgain.setSingleShot(true);
     connect(&m_lineAgain, &QTimer::timeout, this, &Service::openLine);
 
@@ -221,8 +223,12 @@ Service::Service(QObject* parent) : QObject(parent), m_box(FS::PathCombine(APPLI
     connect(APPLICATION->accounts(), &AccountList::defaultAccountChanged, this, &Service::follow);
     // Minecraft's own sign-in finished, or failed: the next step may be possible now.
     connect(APPLICATION->accounts(), &AccountList::listActivityChanged, this, [this] {
-        if (!signedIn())
-            follow();
+        if (signedIn())
+            return;
+        // The look-again that was planned for a Minecraft sign-in that did not move is not needed: it moved.
+        if (std::exchange(m_onMinecraft, false))
+            m_again.stop();
+        follow();
     });
     QTimer::singleShot(0, this, &Service::follow);
 }
@@ -349,14 +355,22 @@ void Service::signIn()
     if (!account)
         return;
     m_accountStale = false;
+    m_onMinecraft = false;
     switch (account->accountState()) {
         case AccountState::Online:
             break;
         case AccountState::Unchecked:
-        case AccountState::Offline:
         case AccountState::Working:
-            // the launcher renews Minecraft sign-ins by itself and says when one is done
+            // the launcher renews Minecraft sign-ins by itself and says when one is done; looked at again in case it does not
             setState(State::Connecting);
+            m_onMinecraft = true;
+            m_again.start(30 * 1000);
+            return;
+        case AccountState::Offline:
+            // Minecraft's own sign-in could not be renewed (no connection, most often). Nothing says when that
+            // changes, so it is said as it is and looked at again, more and more slowly.
+            fail(tr("Minecraft's sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself."));
+            m_onMinecraft = true;
             return;
         default:
             m_accountStale = true;
@@ -477,7 +491,8 @@ void Service::signedInNow(const QJsonObject& signedProfile)
     m_signingIn = false;
     if (m_outdated)
         return;
-    m_failures = 0;
+    // The failures so far are forgotten only when the service has honoured this sign-in on a call (see answered):
+    // a service that hands out a sign-in and then refuses it must be asked more and more slowly, not at full pace.
     m_again.stop();
     setState(State::SignedIn);
     // Who this is and what they chose comes with the line's first word; only when it does not is it asked for.
@@ -618,8 +633,25 @@ void Service::refreshMe(const Callback& then)
     });
 }
 
-void Service::setPref(const QString& key, const QJsonValue& value, const Callback& then)
+namespace {
+
+// An answer for somebody who may be gone by the time it comes: a window can close while the launcher lives on
+// behind a game.
+Service::Callback whileThere(QObject* ctx, const Service::Callback& then)
 {
+    if (!then)
+        return {};
+    return [guard = QPointer<QObject>(ctx), then](const Reply& reply) {
+        if (guard)
+            then(reply);
+    };
+}
+
+}  // namespace
+
+void Service::setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& answer)
+{
+    const Callback then = whileThere(ctx, answer);
     call(this, "PATCH", QStringLiteral("/me"), { { key, value } }, [this, then](const Reply& reply) {
         // Also after a refusal, so a switch goes back to what is true.
         refreshMe();
@@ -628,8 +660,9 @@ void Service::setPref(const QString& key, const QJsonValue& value, const Callbac
     });
 }
 
-void Service::signOutOthers(const Callback& then)
+void Service::signOutOthers(QObject* ctx, const Callback& answer)
 {
+    const Callback then = whileThere(ctx, answer);
     call(this, "GET", QStringLiteral("/me/sessions"), {}, [this, then](const Reply& reply) {
         const QString mine = m_me.value(QStringLiteral("session")).toString();
         QStringList others;
@@ -670,8 +703,13 @@ void Service::call(QObject* ctx, const QByteArray& verb, const QString& path, co
 
 void Service::send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then)
 {
-    if (!available() || m_outdated)
+    if (!available() || m_outdated) {
+        // Not made, and said so: whoever asked is waiting for an answer to end a spinner or put a switch back.
+        const Waiting asked{ ctx, ctx != nullptr, then, 0 };
+        const QString why = m_outdated ? tr("Update Portal to use your Portal account.") : tr("This copy of Portal has no account service.");
+        QTimer::singleShot(0, this, [asked, why, outdated = m_outdated] { asked.answer({ false, 0, outdated ? QStringLiteral("outdated") : QStringLiteral("unavailable"), why, {} }); });
         return;
+    }
     QNetworkRequest request = requestTo(QUrl(serviceAddress() + path));
     if (!type.isEmpty())
         request.setHeader(QNetworkRequest::ContentTypeHeader, type);
@@ -710,8 +748,20 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         out.retryAfter = std::clamp(wait, 1, 3600);
         m_slowUntil = std::max(m_slowUntil, QDateTime::currentMSecsSinceEpoch() + out.retryAfter * 1000LL);
     }
+    const bool current = !token.isEmpty() && token == m_token;
+    if (out.ok && current)
+        m_failures = 0;
+    // The account is suspended. Said as it is, once: coming back again and again changes nothing.
+    if (out.status == 403 && out.error == QLatin1String("suspended") && current && m_state == State::SignedIn) {
+        ++m_round;
+        m_me = {};
+        dropLine();
+        m_lineAgain.stop();
+        m_again.stop();
+        fail(out.message, false);
+    }
     // Signed out from another device, or run out: prove it again, if the refused sign-in is still the one in use.
-    if (out.status == 401 && !token.isEmpty() && token == m_token) {
+    if (out.status == 401 && current) {
         m_box.setToken(m_id, {});
         m_token.clear();
         m_me = {};
@@ -788,6 +838,7 @@ void Service::flushLine()
 void Service::dropLine()
 {
     m_beat.stop();
+    m_answerBy.stop();
     if (m_line) {
         m_line->disconnect(this);
         m_line->abort();
@@ -806,18 +857,29 @@ void Service::dropLine()
     emit peopleChanged(false);
 }
 
+// Answers that never came. Each has fifteen seconds from when it was asked, whatever else the line carries.
+void Service::lateAnswers()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    qint64 next = -1;
+    const QStringList refs = m_waiting.keys();
+    for (const QString& ref : refs) {
+        const qint64 due = m_waiting.value(ref).asked + kAnswerTime;
+        if (due <= now)
+            m_waiting.take(ref).answer({ false, 0, QStringLiteral("timeout"), tr("Portal did not answer in time."), {} });
+        else if (next < 0 || due < next)
+            next = due;
+    }
+    // An answer may have asked something new; whatever still waits gets its own turn.
+    if (!m_waiting.isEmpty())
+        m_answerBy.start(next < 0 ? static_cast<int>(kAnswerTime) : static_cast<int>(std::clamp<qint64>(next - now + 50, 50, kAnswerTime + 50)));
+}
+
 void Service::lineMessage(const QString& text)
 {
     m_lineHeard.restart();
-    if (text == QLatin1String("pong")) {
-        // answers that never came
-        const qint64 late = QDateTime::currentMSecsSinceEpoch() - kAnswerTime;
-        for (const QString& ref : m_waiting.keys()) {
-            if (m_waiting.value(ref).asked < late)
-                m_waiting.take(ref).answer({ false, 0, QStringLiteral("timeout"), tr("Portal did not answer in time."), {} });
-        }
+    if (text == QLatin1String("pong"))
         return;
-    }
     const QJsonObject message = QJsonDocument::fromJson(text.toUtf8()).object();
     const QString kind = message.value(QStringLiteral("t")).toString();
     if (kind == QLatin1String("ok") || kind == QLatin1String("error")) {
@@ -868,6 +930,8 @@ void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)
     const QString ref = QString::number(++m_ref);
     message.insert(QStringLiteral("ref"), ref);
     m_waiting.insert(ref, { ctx, ctx != nullptr, then, QDateTime::currentMSecsSinceEpoch() });
+    if (!m_answerBy.isActive())
+        m_answerBy.start(static_cast<int>(kAnswerTime) + 50);
     m_line->sendTextMessage(QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact)));
 }
 
