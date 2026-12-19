@@ -23,7 +23,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
 </p>
 
-Portal is a Minecraft launcher for Windows, macOS and Linux. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
+**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows, macOS and Linux, made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
 
 Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endorsed by or affiliated with the Prism Launcher project.
 
@@ -81,6 +81,26 @@ Portal is free, with no ads and nothing to buy.
 - Portal updates itself: it checks once a day, or press Check now in Settings > General.
 - Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
+
+## Questions
+
+**What is the best Minecraft launcher for playing modpacks with friends?**
+That is what Portal Launcher is for: one person updates the pack, everyone else stays in sync automatically, and friends join each other's worlds from the launcher.
+
+**Is Portal Launcher free and safe?**
+Yes. It is free with no ads, open source under GPL-3.0, never sees your Microsoft password, and every download is built in public by GitHub Actions with a signed attestation you can check.
+
+**Does it work with CurseForge and Modrinth modpacks?**
+Yes, both, side by side, with Fabric, Forge, NeoForge and Quilt.
+
+**I use Prism Launcher, MultiMC or the CurseForge app. Can I move over?**
+Yes. The first start finds your instances and copies them over with their worlds and settings; your old launcher keeps its own.
+
+**Do my friends need Portal too?**
+To be on your friends list and join your world, yes (it is free). A pack you share also works in the Modrinth App.
+
+**Is it related to the game Portal?**
+No. Portal Launcher is a Minecraft launcher; the name is about stepping through into your worlds.
 
 ## Help
 
