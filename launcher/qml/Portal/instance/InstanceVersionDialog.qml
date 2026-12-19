@@ -103,6 +103,8 @@ Dialog {
             model: dialog.versions
             boundsBehavior: Flickable.StopAtBounds
             spacing: 2
+            // The arrows go from button to button down the rows, not to the list's own current row.
+            keyNavigationEnabled: false
 
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Versions")
@@ -128,7 +130,7 @@ Dialog {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radius
-                    color: hover.hovered ? Theme.raised : "transparent"
+                    color: hover.hovered || Pad.within(entry) ? Theme.raised : "transparent"
                     border.width: entry.modelData.current ? 1 : 0
                     border.color: Theme.lineStrong
                 }

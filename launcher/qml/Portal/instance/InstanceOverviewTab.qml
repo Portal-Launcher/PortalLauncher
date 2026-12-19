@@ -706,10 +706,10 @@ Item {
                                         color: Theme.textMuted
                                     }
                                 }
-                                // A name cut short is there whole on hover.
+                                // A name cut short is there whole on hover, and with the keyboard on the row's button.
                                 Tip {
                                     text: worldRow.modelData.name
-                                    shown: worldHover.hovered && worldName.truncated
+                                    shown: (worldHover.hovered || Pad.within(worldRow)) && worldName.truncated
                                     delay: 400
                                 }
                                 Button {
@@ -774,7 +774,7 @@ Item {
                         // The large one is read from the picture itself, the small ones from their thumbnails.
                         source: thumb.lead ? thumb.modelData.file : thumb.modelData.thumbnail
                         decodeSize: thumb.lead ? Qt.size(960, 540) : Qt.size(384, 216)
-                        zoom: thumb.hovered ? (thumb.lead ? 1.03 : 1.06) : 1
+                        zoom: thumb.hovered || thumb.visualFocus ? (thumb.lead ? 1.03 : 1.06) : 1
                         dim: thumb.down ? 0.2 : 0
 
                         Behavior on zoom {

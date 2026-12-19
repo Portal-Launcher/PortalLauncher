@@ -50,6 +50,149 @@ Item {
         return Object.values(groups)
     }
 
+    // The keyboard's own place on the sheet, to paint without a pointer: the arrows move it a texel at a
+    // time (with Shift eight), and Enter or Space held down is the left button held down there. At an
+    // edge an arrow moves on to what is beside the sheet, and Down from the bottom row goes to the zoom
+    // buttons; while the brush is down the arrows stay on the sheet.
+    property int keyX: 12
+    property int keyY: 12
+    property bool keyDown: false
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Graphic
+    Accessible.name: qsTr("Skin sheet")
+    Accessible.description: qsTr("Arrow keys move the brush, Enter paints, plus and minus zoom.")
+
+    onActiveFocusChanged: {
+        if (activeFocus) {
+            texelHovered(keyX, keyY)
+            reveal()
+        } else {
+            keyLift()
+            if (!pointer.containsMouse)
+                texelHovered(-1, -1)
+        }
+    }
+
+    function keyLift() {
+        if (!keyDown)
+            return
+        keyDown = false
+        texelReleased()
+    }
+
+    function keyMove(dx, dy) {
+        keyX = Math.max(0, Math.min(63, keyX + dx))
+        keyY = Math.max(0, Math.min(63, keyY + dy))
+        texelHovered(keyX, keyY)
+        if (keyDown)
+            texelDragged(keyX, keyY)
+        reveal()
+    }
+
+    // Zoomed in, the sheet slides so the keyboard's texel stays two texels clear of the edges.
+    function reveal() {
+        if (fitted)
+            return
+        const margin = zoom * 2
+        const left = panX + keyX * zoom
+        const top = panY + keyY * zoom
+        let x = panX
+        let y = panY
+        if (left < margin)
+            x += margin - left
+        else if (left + zoom > width - margin)
+            x -= left + zoom - (width - margin)
+        if (top < margin)
+            y += margin - top
+        else if (top + zoom > viewHeight - margin)
+            y -= top + zoom - (viewHeight - margin)
+        panX = held(x, width, 64 * zoom)
+        panY = held(y, viewHeight, 64 * zoom)
+    }
+
+    function keyZoom(factor) {
+        zoomAt(factor, panX + (keyX + 0.5) * zoom, panY + (keyY + 0.5) * zoom)
+        texelHovered(keyX, keyY)
+    }
+
+    // Up from a zoom button comes back to the sheet. A controller's arrows go to the button alone.
+    function backTo(event) {
+        flat.forceActiveFocus(Qt.TabFocusReason)
+        event.accepted = true
+    }
+    // A zoom button that its own press turns off would leave the keyboard on nothing: it goes to the sheet.
+    function keepFocus(button, action) {
+        const had = button.activeFocus
+        action()
+        if (had && !button.enabled)
+            flat.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    // The controller's arrows come to the sheet first (see PadNav), and it gives back the ones it does not use.
+    property bool padArrows: true
+
+    Keys.onPressed: event => {
+        // On the zoom buttons the keys are theirs.
+        if (flat.Window.activeFocusItem !== flat)
+            return
+        const by = (event.modifiers & Qt.ShiftModifier) ? 8 : 1
+        const press = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
+        if (press) {
+            if (!event.isAutoRepeat) {
+                if (flat.keyDown) {
+                    flat.keyLift()
+                } else {
+                    flat.keyDown = true
+                    flat.texelPressed(flat.keyX, flat.keyY, event.modifiers)
+                }
+            }
+        } else if (event.key === Qt.Key_Left) {
+            if (flat.keyX === 0 && !flat.keyDown)
+                return
+            flat.keyMove(-by, 0)
+        } else if (event.key === Qt.Key_Right) {
+            if (flat.keyX === 63 && !flat.keyDown)
+                return
+            flat.keyMove(by, 0)
+        } else if (event.key === Qt.Key_Up) {
+            if (flat.keyY === 0 && !flat.keyDown)
+                return
+            flat.keyMove(0, -by)
+        } else if (event.key === Qt.Key_Down) {
+            if (flat.keyY === 63 && !flat.keyDown) {
+                const to = zoomIn.enabled ? zoomIn : fitButton.enabled ? fitButton : null
+                if (!to)
+                    return
+                to.forceActiveFocus(Qt.TabFocusReason)
+            } else {
+                flat.keyMove(0, by)
+            }
+        } else if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
+            flat.keyZoom(1.6)
+        } else if (event.key === Qt.Key_Minus) {
+            flat.keyZoom(1 / 1.6)
+        } else if (event.key === Qt.Key_0) {
+            flat.refit()
+        } else if (event.key === Qt.Key_Escape && flat.keyDown) {
+            // Esc (B) in the middle of a stroke ends the stroke; the next one leaves the editor.
+            flat.keyLift()
+        } else {
+            return
+        }
+        event.accepted = true
+    }
+    // A controller's A comes as a press and its release at once, so with a controller A puts the brush
+    // down and A again lifts it, and the arrows draw in between (a line or a box too). The keyboard
+    // paints while Enter is held.
+    Keys.onReleased: event => {
+        const press = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
+        if (press && !event.isAutoRepeat && flat.keyDown && !Pad.active) {
+            flat.keyLift()
+            event.accepted = true
+        }
+    }
+
     function refit() {
         fitted = true
         zoom = Qt.binding(() => flat.fit)
@@ -110,6 +253,11 @@ Item {
         color: Theme.sunken
         border.width: 1
         border.color: Theme.line
+
+        FocusRing {
+            visible: flat.activeFocus
+            ringRadius: Theme.radiusLg
+        }
     }
 
     Item {
@@ -212,12 +360,13 @@ Item {
                 border.width: 1
                 border.color: "#000000"
 
+                // In the accent while the keyboard holds the brush down.
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 1
                     color: "transparent"
                     border.width: 1
-                    border.color: "#ffffff"
+                    border.color: flat.keyDown ? Theme.accent : "#ffffff"
                 }
             }
         }
@@ -288,31 +437,40 @@ Item {
         spacing: 2
 
         IconButton {
+            id: zoomOut
             objectName: "flatZoomOut"
             extent: 28
             iconName: "zoom-out"
             iconSize: 15
             enabled: !flat.fitted
             tip: qsTr("Zoom out")
-            onClicked: flat.zoomAt(1 / 1.6, flat.width / 2, flat.height / 2)
+            property bool padArrows: true
+            Keys.onUpPressed: event => flat.backTo(event)
+            onClicked: flat.keepFocus(zoomOut, () => flat.zoomAt(1 / 1.6, flat.width / 2, flat.height / 2))
         }
         IconButton {
+            id: zoomIn
             objectName: "flatZoomIn"
             extent: 28
             iconName: "zoom-in"
             iconSize: 15
             enabled: flat.zoom < flat.maximumZoom - 0.01
             tip: qsTr("Zoom in")
-            onClicked: flat.zoomAt(1.6, flat.width / 2, flat.height / 2)
+            property bool padArrows: true
+            Keys.onUpPressed: event => flat.backTo(event)
+            onClicked: flat.keepFocus(zoomIn, () => flat.zoomAt(1.6, flat.width / 2, flat.height / 2))
         }
         IconButton {
+            id: fitButton
             objectName: "flatFit"
             extent: 28
             iconName: "maximize"
             iconSize: 15
             enabled: !flat.fitted
             tip: qsTr("Fit the whole sheet")
-            onClicked: flat.refit()
+            property bool padArrows: true
+            Keys.onUpPressed: event => flat.backTo(event)
+            onClicked: flat.keepFocus(fitButton, () => flat.refit())
         }
     }
 }

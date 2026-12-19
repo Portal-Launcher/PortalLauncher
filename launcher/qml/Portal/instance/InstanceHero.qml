@@ -131,9 +131,10 @@ Item {
             }
         }
 
+        // Most of these are a bare icon, so the keyboard gets the name too.
         Tip {
             text: hb.tip
-            shown: hb.hovered && !hb.down && !hb.tipSpent
+            shown: (hb.hovered && !hb.tipSpent || hb.visualFocus) && !hb.down
         }
     }
 

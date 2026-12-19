@@ -108,10 +108,14 @@ Column {
                 tip: qsTr("Remove %1").arg(entry.modelData.name)
                 onClicked: {
                     const name = entry.modelData.name
+                    // The line goes, and the keyboard with it: it goes on to the field for a new one.
+                    const field = activeFocus ? nameField : null
                     if (pairs.editing === name)
                         pairs.stopEditing()
                     if (pairs.drop)
                         pairs.drop(name)
+                    if (field)
+                        field.forceActiveFocus(Qt.TabFocusReason)
                 }
             }
         }

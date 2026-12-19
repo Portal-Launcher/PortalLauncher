@@ -33,6 +33,15 @@ Item {
     }
     // The card the keyboard is on. A selection of many is the view's (lib.selectedItems).
     property var selected: null
+    // The group heading the keyboard is on instead, by the group's name; null while it is on
+    // a card. Up and Down go through headings too, so a group can be folded, edited and moved
+    // without the pointer.
+    property var heading: null
+    onSelectedChanged: if (selected !== null) heading = null
+    // The column Up and Down keep to, so a walk past a short row comes back to where it was,
+    // and the card that walk last landed on.
+    property int walkColumn: 0
+    property var walked: null
     // Set by the shell: false while another page is open, or while a game is
     // running and the launcher is in the background.
     property bool active: true
@@ -153,6 +162,16 @@ Item {
         lib.clearFilters()
     }
 
+    // After an active filter's chip is pressed away: the chip now in its place, else the one
+    // before it, else Filters.
+    function focusAfterChip(at, reason) {
+        const next = activeRepeater.itemAt(Math.min(at, activeRepeater.count - 1))
+        if (next && next.visible)
+            next.forceActiveFocus(reason)
+        else
+            filterButton.forceActiveFocus(reason)
+    }
+
     function showMenu(instance, item, x, y) {
         // On a picked card the menu speaks for the whole selection.
         const many = lib.isSelected(instance) && lib.selectedCount > 1 ? lib.selectedItems() : []
@@ -161,6 +180,8 @@ Item {
         page.selected = instance
         menu.instance = instance
         menu.many = many
+        menu.picked = lib.isSelected(instance)
+        menu.allPicked = lib.selectedCount >= lib.matchCount
         menu.popup(item, x, y)
     }
 
@@ -210,7 +231,8 @@ Item {
         const total = lib.matchCount
         if (total === 0)
             return
-        const from = page.target
+        // From a heading, the walk starts at the first card under it.
+        const from = page.target !== null ? page.target : page.headingCard()
         let i = lib.flatIndexOf(from)
         i = i < 0 ? 0 : Math.max(0, Math.min(total - 1, i + delta))
         const to = lib.flatAt(i)
@@ -223,6 +245,214 @@ Item {
         const row = lib.rowOf(page.selected)
         if (row >= 0)
             list.positionViewAtIndex(row, ListView.Contain)
+    }
+
+    // The column of a card in its row.
+    function columnIn(row, instance) {
+        const n = page.columned ? page.gridColumns : 1
+        for (let c = 0; c < n; c++) {
+            if (lib.cardAt(row, c) === instance)
+                return c
+        }
+        return 0
+    }
+
+    // The first card under the heading the keyboard is on, or null.
+    function headingCard() {
+        if (page.heading === null)
+            return null
+        const row = lib.rowOfGroup(page.heading)
+        const next = row >= 0 && row + 1 < lib.rowTotal ? lib.rowInfo(row + 1) : null
+        return next && next.kind === "cards" ? lib.cardAt(row + 1, 0) : null
+    }
+
+    // The row the keyboard is on: its card's, or its heading's. -1 when it is on neither.
+    function walkRow() {
+        if (page.heading !== null)
+            return lib.rowOfGroup(page.heading)
+        return page.target !== null ? lib.rowOf(page.target) : -1
+    }
+
+    // Puts the keyboard on a row: its heading, or its card nearest the column being kept.
+    function landOn(row) {
+        const info = lib.rowInfo(row)
+        if (info.kind === "header") {
+            page.selected = null
+            page.heading = info.group
+        } else {
+            let to = null
+            for (let c = Math.min(page.walkColumn, (page.columned ? page.gridColumns : 1) - 1); c >= 0 && to === null; c--)
+                to = lib.cardAt(row, c)
+            if (to === null)
+                return false
+            page.selected = to
+            page.walked = to
+        }
+        list.positionViewAtIndex(row, ListView.Contain)
+        return true
+    }
+
+    // Up and Down a row at a time, through the group headings as well. False at the top and
+    // the bottom, so the arrow goes on to what is above or below the list.
+    function stepRow(dir) {
+        const row = walkRow()
+        if (row < 0) {
+            moveSelection(0)
+            return true
+        }
+        if (page.heading === null && page.target !== page.walked)
+            page.walkColumn = columnIn(row, page.target)
+        const next = row + dir
+        if (next < 0 || next >= lib.rowTotal)
+            return false
+        return landOn(next)
+    }
+
+    // Left and Right, in reading order. A controller stops at the ends of a row instead, so
+    // it can go on to the sidebar. False when there is nowhere to go.
+    function walkAcross(dir, extend) {
+        if (!page.columned || page.heading !== null)
+            return false
+        if (page.target !== null) {
+            const i = lib.flatIndexOf(page.target) + dir
+            if (i < 0 || i >= lib.matchCount)
+                return false
+            if (Pad.active) {
+                const row = lib.rowOf(page.target)
+                const c = columnIn(row, page.target) + dir
+                if (c < 0 || c >= page.gridColumns || lib.cardAt(row, c) === null)
+                    return false
+            }
+        }
+        moveSelection(dir, extend)
+        return true
+    }
+
+    // The card or the heading the keyboard is on, as drawn.
+    function keyedItem() {
+        const row = walkRow()
+        const item = row >= 0 ? list.itemAtIndex(row) : null
+        if (!item || page.heading !== null)
+            return item
+        return item.cardAt ? item.cardAt(columnIn(row, page.target)) : null
+    }
+
+    // A controller that scrolls the list with a trigger or the stick takes the keyboard along
+    // once it settles, so what A presses is always on screen.
+    Timer {
+        id: followScroll
+        interval: 120
+        onTriggered: page.keepInView()
+    }
+    function keepInView() {
+        if (!Pad.active || !list.activeFocus)
+            return
+        const row = walkRow()
+        if (row < 0)
+            return
+        const top = list.contentY
+        const bottom = list.contentY + list.height
+        const item = list.itemAtIndex(row)
+        if (item && item.y >= top - 1 && item.y + item.height <= bottom + 1)
+            return
+        let first = list.indexAt(1, Math.max(top, list.originY) + 1)
+        let last = list.indexAt(1, Math.min(bottom, list.originY + list.contentHeight) - 2)
+        if (first < 0 || last < 0)
+            return
+        const firstItem = list.itemAtIndex(first)
+        if (firstItem && firstItem.y < top - 1 && first < last)
+            first++
+        const lastItem = list.itemAtIndex(last)
+        if (lastItem && lastItem.y + lastItem.height > bottom + 1 && last > first)
+            last--
+        if (page.heading === null && page.target !== page.walked)
+            page.walkColumn = columnIn(row, page.target)
+        // Scrolled down, the top row in view; scrolled up, the bottom one.
+        landOn(row < first ? first : last)
+    }
+
+    // What the keys do on a heading: Enter or Space folds it or opens it, F2 edits it, and the
+    // Menu key offers what its pencil and a drag do with the pointer.
+    function headingKey(event) {
+        const group = Library.groups.find(g => g.name === page.heading)
+        if (!group)
+            return false
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            if (!event.isAutoRepeat)
+                Library.setCollapsed(group.name, !group.collapsed)
+            return true
+        }
+        if (event.key === Qt.Key_F2 && group.name.length > 0) {
+            groupDialog.edit(group)
+            return true
+        }
+        if (event.key === Qt.Key_Menu) {
+            const item = keyedItem()
+            const m = headingMenu.build()
+            if (m && item) {
+                m.name = group.name
+                m.popup(item, page.gutter, item.height)
+            }
+            return true
+        }
+        return false
+    }
+
+    // A group one place up or down among the others, the way dragging its heading does.
+    function moveHeading(name, by) {
+        const named = Library.groups.map(g => g.name).filter(n => n.length > 0)
+        const at = named.indexOf(name)
+        if (at < 0 || at + by < 0 || at + by >= named.length)
+            return
+        Library.moveGroup(name, at + by)
+        Qt.callLater(() => {
+            const row = lib.rowOfGroup(name)
+            if (row >= 0)
+                list.positionViewAtIndex(row, ListView.Contain)
+        })
+    }
+
+    LazyMenu {
+        id: headingMenu
+        prebuild: false
+        menu: Menu {
+            id: headingActions
+
+            property string name: ""
+            readonly property var group: Library.groups.find(g => g.name === headingActions.name) || null
+            readonly property var named: Library.groups.map(g => g.name).filter(n => n.length > 0)
+            readonly property int place: named.indexOf(name)
+
+            MenuItem {
+                text: headingActions.group && headingActions.group.collapsed ? qsTr("Show the group") : qsTr("Fold the group")
+                iconName: headingActions.group && headingActions.group.collapsed ? "chevron-down" : "chevron-right"
+                onTriggered: if (headingActions.group) Library.setCollapsed(headingActions.name, !headingActions.group.collapsed)
+            }
+            MenuItem {
+                visible: headingActions.place >= 0
+                text: qsTr("Edit group")
+                iconName: "pencil"
+                onTriggered: if (headingActions.group) groupDialog.edit(headingActions.group)
+            }
+            MenuSeparator {
+                visible: headingActions.place >= 0
+                height: visible ? implicitHeight : 0
+            }
+            MenuItem {
+                visible: headingActions.place >= 0
+                enabled: headingActions.place > 0
+                text: qsTr("Move up")
+                iconName: "arrow-up"
+                onTriggered: page.moveHeading(headingActions.name, -1)
+            }
+            MenuItem {
+                visible: headingActions.place >= 0
+                enabled: headingActions.place >= 0 && headingActions.place < headingActions.named.length - 1
+                text: qsTr("Move down")
+                iconName: "arrow-down"
+                onTriggered: page.moveHeading(headingActions.name, 1)
+            }
+        }
     }
 
     // The column count follows the width, except while the sidebar slides: then it
@@ -329,6 +559,8 @@ Item {
             // A selection the filter hides is let go of, so nothing acts on it later.
             if (page.selected !== null && !lib.contains(page.selected))
                 page.selected = null
+            if (page.heading !== null && lib.rowOfGroup(page.heading) < 0)
+                page.heading = null
             Qt.callLater(page.restorePlace)
             Qt.callLater(page.glideRun)
             if (page.keepTop)
@@ -368,6 +600,14 @@ Item {
             groupDialog.create()
         }
         onRemoveManyRequested: instances => page.removeMany(instances)
+        // What Ctrl and Shift do with a click, for a controller.
+        selectable: true
+        onSelectRequested: instance => {
+            lib.select(instance, Qt.ControlModifier)
+            page.selected = instance
+        }
+        onSelectAllRequested: lib.selectAll()
+        onClearSelectionRequested: lib.clearSelection()
     }
 
     PersonalizeDialog {
@@ -472,20 +712,35 @@ Item {
     // The keys of the grid and the list. Arrows walk, Shift with an arrow takes what it
     // passes, Ctrl+A takes everything shown, Space picks while picking (else opens), Enter
     // plays (Ctrl+Enter opens), Delete sends the selection or the card to the recycle bin,
-    // F2 renames, Esc lets the selection go.
-    Keys.onPressed: event => {
+    // F2 renames, Esc lets the selection go. Up and Down stop on group headings too, and at
+    // either end of the list they let the arrow go on, to the tools above or the sidebar.
+    // A controller's A (Enter) does what a click does: opens, or picks while picking. The
+    // list hears these itself, since a controller hands its keys to what has the focus.
+    Keys.onPressed: event => page.listKey(event)
+
+    function listKey(event) {
         const step = page.columned ? page.gridColumns : 1
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
         const pageRows = Math.max(1, Math.floor(list.height / (page.columned ? page.cardHeight + page.gap : 52)))
-        if (event.key === Qt.Key_Right) {
-            moveSelection(page.columned ? 1 : 0, shift)
+        if (page.heading !== null && headingKey(event)) {
+            // Taken by the heading.
+        } else if (event.key === Qt.Key_Right) {
+            if (!walkAcross(1, shift))
+                return
         } else if (event.key === Qt.Key_Left) {
-            moveSelection(page.columned ? -1 : 0, shift)
+            if (!walkAcross(-1, shift))
+                return
         } else if (event.key === Qt.Key_Down) {
-            moveSelection(step, shift)
+            if (shift)
+                moveSelection(step, true)
+            else if (!stepRow(1))
+                return
         } else if (event.key === Qt.Key_Up) {
-            moveSelection(-step, shift)
+            if (shift)
+                moveSelection(-step, true)
+            else if (!stepRow(-1))
+                return
         } else if (event.key === Qt.Key_PageDown) {
             moveSelection(step * pageRows, shift)
         } else if (event.key === Qt.Key_PageUp) {
@@ -497,8 +752,12 @@ Item {
         } else if (event.key === Qt.Key_A && ctrl) {
             lib.selectAll()
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && page.target) {
+            if (event.isAutoRepeat)
+                return
             if (ctrl)
                 page.openInstance(page.target)
+            else if (Pad.active)
+                page.cardClicked(page.target, 0)
             else
                 Library.launch(page.target)
         } else if (event.key === Qt.Key_Space && page.target) {
@@ -516,9 +775,15 @@ Item {
         } else if (event.key === Qt.Key_Escape && lib.selectedCount > 0) {
             lib.clearSelection()
         } else if (event.key === Qt.Key_Menu && page.target) {
-            const row = list.itemAtIndex(lib.rowOf(page.target))
-            const at = row ? row.mapToItem(list, 0, 0) : Qt.point(0, 0)
-            showMenu(page.target, list, page.gutter + 24, Math.max(24, at.y + 24))
+            // Under the card's own More, where a click would have opened it.
+            const card = keyedItem()
+            if (card) {
+                showMenu(page.target, card, Math.max(12, card.width - 44), Math.min(card.height - 8, 44))
+            } else {
+                const row = list.itemAtIndex(lib.rowOf(page.target))
+                const at = row ? row.mapToItem(list, 0, 0) : Qt.point(0, 0)
+                showMenu(page.target, list, page.gutter + 24, Math.max(24, at.y + 24))
+            }
         } else {
             return
         }
@@ -683,7 +948,12 @@ Item {
                     checked: true
                     text: page.filterLabel(modelData, facet ? facet.label : "")
                     iconName: "x"
-                    onClicked: lib.toggleFilter(modelData)
+                    onClicked: {
+                        // The keyboard goes on to the chip that takes this one's place, not off the page.
+                        if (activeFocus)
+                            Qt.callLater(page.focusAfterChip, index, visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
+                        lib.toggleFilter(modelData)
+                    }
                     onImplicitWidthChanged: Qt.callLater(page.fitActive)
                     Accessible.name: qsTr("Remove the filter %1").arg(text)
                 }
@@ -705,7 +975,12 @@ Item {
                 variant: "ghost"
                 text: qsTr("Clear")
                 tip: qsTr("Clear the search and every filter")
-                onClicked: page.clearFilters()
+                onClicked: {
+                    // It goes away with what it clears; the keyboard stays near, on Filters.
+                    if (activeFocus)
+                        filterButton.forceActiveFocus(visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason)
+                    page.clearFilters()
+                }
             }
         }
 
@@ -809,6 +1084,7 @@ Item {
                 group: headerItem.group
                 dropTarget: page.dropGroup !== null && page.dropGroup === headerItem.group.name
                 dragging: page.dragKind === "group" && page.dragged === headerItem.group.name
+                current: list.activeFocus && page.heading !== null && page.heading === headerItem.group.name
                 onEditRequested: groupDialog.edit(group)
             }
         }
@@ -1235,8 +1511,14 @@ Item {
         // Coming in from Tab with nothing chosen yet, the first card is the one the keyboard is on,
         // so the ring shows at once.
         onActiveFocusChanged: {
-            if (activeFocus && page.target === null && lib.matchCount > 0)
+            if (activeFocus && page.target === null && page.heading === null && lib.matchCount > 0)
                 page.moveSelection(0)
+        }
+        // A controller sends its keys to the list itself, not through the page.
+        Keys.onPressed: event => page.listKey(event)
+        onContentYChanged: {
+            if (Pad.active && activeFocus)
+                followScroll.restart()
         }
 
         SmoothWheel {

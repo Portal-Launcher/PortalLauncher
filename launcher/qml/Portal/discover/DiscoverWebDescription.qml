@@ -51,6 +51,14 @@ Item {
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
 
+    // A controller's right stick, every frame it leans: the page scrolls by as much as a list would.
+    function padScroll(x, y) {
+        if (!desc.showing || Math.abs(y) < 0.01)
+            return false
+        browser.runJavaScript("window.scrollBy(0, " + Math.round(y * 1600 / 60) + ")", WebEngineScript.ApplicationWorld)
+        return true
+    }
+
     // Waiting for the text to arrive, or for the browser to have it.
     Column {
         visible: !desc.showing && desc.partState !== "error"
@@ -93,6 +101,9 @@ Item {
             NumberAnimation { duration: Theme.fast }
         }
         activeFocusOnTab: desc.showing
+        // Read with the right stick or the triggers (padScroll above): the pad's arrows would
+        // stay inside the page and never come out.
+        readonly property bool padSkip: true
         property string html: desc.documentHtml
         // What the browser was last handed, so the same project opened again is not loaded again.
         property string handed: ""

@@ -243,6 +243,8 @@ Item {
             model: step.manifest ? step.manifest.rows : null
             reuseItems: true
             boundsBehavior: Flickable.StopAtBounds
+            // The switches in the rows take the keyboard; Up and Down go from one to the next, not to the list.
+            keyNavigationEnabled: false
 
             SmoothWheel {
                 id: wheel
@@ -290,7 +292,7 @@ Item {
                     anchors.leftMargin: 4
                     anchors.rightMargin: 12
                     radius: Theme.radiusSm
-                    color: rowHover.hovered ? Theme.surface : "transparent"
+                    color: rowHover.hovered || Pad.within(row) ? Theme.surface : "transparent"
                 }
 
                 // Mods have no icon here, so each gets a pixel glyph made from its name.

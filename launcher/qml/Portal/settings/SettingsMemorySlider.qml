@@ -85,8 +85,17 @@ Item {
         }
         Keys.onLeftPressed: mem.nudge(-1)
         Keys.onRightPressed: mem.nudge(1)
-        Keys.onDownPressed: mem.nudge(-1)
-        Keys.onUpPressed: mem.nudge(1)
+        // On a controller Up and Down go on to the rows above and below; Left and Right set it.
+        Keys.onDownPressed: event => {
+            event.accepted = !Pad.active
+            if (event.accepted)
+                mem.nudge(-1)
+        }
+        Keys.onUpPressed: event => {
+            event.accepted = !Pad.active
+            if (event.accepted)
+                mem.nudge(1)
+        }
     }
 
     Repeater {

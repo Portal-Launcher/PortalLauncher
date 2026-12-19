@@ -11,6 +11,9 @@ Item {
     // The page creates this bar when the first undo is offered, so it starts
     // hidden and slides in once it exists.
     property bool ready: false
+    readonly property bool held: hover.hovered || Pad.within(bar)
+    // Where the keyboard was before it came to the bar.
+    property Item cameFrom: null
 
     implicitWidth: Math.min(520, row.implicitWidth + 28)
     implicitHeight: 46
@@ -54,19 +57,51 @@ Item {
         onTriggered: SettingsUi.dismissUndo()
     }
 
-    HoverHandler {
-        onHoveredChanged: {
-            if (!bar.open)
-                return
-            if (hovered) {
-                leave.stop()
-                drain.stop()
-                timeLeft.width = panel.width - 24
-            } else {
-                leave.restart()
-                drain.restart()
-            }
+    // The pointer or the keyboard on the bar holds it open, so a controller has the time to
+    // reach Undo and press it.
+    onHeldChanged: {
+        if (!bar.open)
+            return
+        if (held) {
+            leave.stop()
+            drain.stop()
+            timeLeft.width = panel.width - 24
+        } else {
+            leave.restart()
+            drain.restart()
         }
+    }
+
+    function holds(item) {
+        for (let p = item; p; p = p.parent) {
+            if (p === bar)
+                return true
+        }
+        return false
+    }
+
+    // Taken or gone while the keyboard is on it: the keyboard goes back where it was.
+    onOpenChanged: {
+        const w = Window.window
+        if (open || !w || !holds(w.activeFocusItem))
+            return
+        const back = cameFrom
+        cameFrom = null
+        if (back && back.visible && back.enabled)
+            back.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    Connections {
+        target: bar.Window.window
+        function onActiveFocusItemChanged() {
+            const item = bar.Window.window.activeFocusItem
+            if (item && !bar.holds(item))
+                bar.cameFrom = item
+        }
+    }
+
+    HoverHandler {
+        id: hover
     }
 
     SoftShadow {

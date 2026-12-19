@@ -35,6 +35,12 @@ Item {
     Keys.onReturnPressed: event => event.modifiers & Qt.ControlModifier ? feature.act() : feature.opened()
     Keys.onEnterPressed: event => event.modifiers & Qt.ControlModifier ? feature.act() : feature.opened()
     Keys.onSpacePressed: feature.opened()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Menu) {
+            feature.offer()
+            event.accepted = true
+        }
+    }
 
     function act() {
         if (card.kind === "installed")
@@ -43,6 +49,32 @@ Item {
             Discover.retry(card.job)
         else if (card.primary)
             feature.installRequested(button)
+    }
+
+    // Where its menu opens: under the button.
+    readonly property Item offerAnchor: button
+
+    // The Menu key, and a controller's X: what the button and the star do, under the button.
+    // In the grid of results the list opens it instead, for the card it is on.
+    property var offerMenu: null
+    function offer() {
+        if (!offerMenu) {
+            const component = Qt.createComponent("DiscoverResultMenu.qml")
+            if (component.status !== Component.Ready) {
+                console.warn(component.errorString())
+                return
+            }
+            offerMenu = component.createObject(feature, { act: () => feature.act(), openInstance: id => feature.instanceRequested(id) })
+        }
+        offerMenu.hit = feature.hit
+        const anchor = button.visible ? button : feature
+        offerMenu.popup(anchor, 0, anchor.height + 6)
+    }
+
+    // What the button's tip says about a failed or waiting install, while the keyboard is on the card.
+    Tip {
+        text: feature.activeFocus ? button.tip : ""
+        shown: feature.activeFocus
     }
 
     DiscoverCardState {

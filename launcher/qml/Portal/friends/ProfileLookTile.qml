@@ -94,6 +94,6 @@ T.AbstractButton {
             const where = tile.skin.how === "cache" ? qsTr("Kept from before Portal started its record; it was worn by then.") : qsTr("Seen by Portal.")
             return times + where
         }
-        shown: tile.hovered && !tile.down
+        shown: (tile.hovered || tile.visualFocus) && !tile.down
     }
 }

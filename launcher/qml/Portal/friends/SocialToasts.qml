@@ -117,7 +117,7 @@ Item {
 
                 Timer {
                     interval: card.kind === "invite" ? 14000 : 9000
-                    running: !cardHover.hovered && !card.holding
+                    running: !cardHover.hovered && !Pad.within(card) && !card.holding
                     onTriggered: host.drop(card.userId, card.inviteId)
                 }
                 HoverHandler {

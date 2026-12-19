@@ -86,6 +86,8 @@ Dialog {
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 200
             activeFocusOnTab: false
+            // The arrows go from control to control in the rows, not to the list's own current row.
+            keyNavigationEnabled: false
 
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Game options")

@@ -18,7 +18,8 @@ Item {
     signal wearRequested()
     signal menuRequested(real x, real y)
 
-    readonly property bool hot: hover.hovered || menuOpen
+    // The keyboard on the card, or on its menu button, shows what the pointer would.
+    readonly property bool hot: hover.hovered || menuOpen || Pad.within(card)
     readonly property string launchLine: {
         if (instanceNames.length === 0)
             return ""
@@ -31,9 +32,9 @@ Item {
     scale: tap.pressed ? 0.985 : 1
     activeFocusOnTab: true
 
-    Keys.onReturnPressed: card.wearRequested()
-    Keys.onEnterPressed: card.wearRequested()
-    Keys.onSpacePressed: card.wearRequested()
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) card.wearRequested() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) card.wearRequested() }
+    Keys.onSpacePressed: event => { if (!event.isAutoRepeat) card.wearRequested() }
     Keys.onMenuPressed: card.menuRequested(card.width - 38, 42)
 
     Accessible.role: Accessible.Button

@@ -38,8 +38,35 @@ Item {
     signal menuRequested(Item anchor, real x, real y)
     signal inviteRequested(Item anchor)
     signal profileRequested()
+    // The keyboard went onto one of the row's own buttons.
+    signal focusEntered()
 
     readonly property bool hot: hover.hovered || menuOpen || current
+    // The keyboard is on one of the row's buttons rather than on the row.
+    readonly property bool inside: Pad.within(row)
+    onInsideChanged: if (inside) row.focusEntered()
+
+    // The row's buttons from left to right, for Left and Right while the list has the keyboard.
+    function padStops() {
+        const out = []
+        if (tools.item)
+            out.push(tools.item.invite, tools.item.more)
+        if (joinSlot.item)
+            out.push(joinSlot.item)
+        return out
+    }
+    // The list that walks the buttons. A controller's arrows go to the focused button alone and
+    // never on up to the list, so each button hands them over itself.
+    property Item keyList: null
+    function walk(event) {
+        if (row.keyList && (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down))
+            row.keyList.walkStops(event)
+    }
+    // A button pressed from the keyboard is already on its row; only the pointer has a row to pick.
+    function pointerPick() {
+        if (!row.inside)
+            row.picked()
+    }
     readonly property var instance: instanceId.length > 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
     readonly property bool joinable: world.length > 0 || (presence === "playing" && (instance !== null || invite !== null))
@@ -108,7 +135,7 @@ Item {
         }
 
         FocusRing {
-            visible: row.current
+            visible: row.current && !row.inside
         }
     }
 
@@ -210,10 +237,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             Loader {
+                id: tools
                 active: row.hot && !row.recentlyPlayed
                 visible: active
                 anchors.fill: parent
                 sourceComponent: Row {
+                    readonly property Item invite: inviteButton
+                    readonly property Item more: moreButton
+
                     spacing: 2
 
                     IconButton {
@@ -221,8 +252,10 @@ Item {
                         extent: 30
                         iconName: "send"
                         tip: qsTr("Invite to a pack")
+                        property bool padArrows: row.keyList !== null
+                        Keys.onPressed: event => row.walk(event)
                         onClicked: {
-                            row.picked()
+                            row.pointerPick()
                             row.inviteRequested(inviteButton)
                         }
                     }
@@ -231,8 +264,10 @@ Item {
                         extent: 30
                         iconName: "ellipsis"
                         tip: qsTr("More")
+                        property bool padArrows: row.keyList !== null
+                        Keys.onPressed: event => row.walk(event)
                         onClicked: {
-                            row.picked()
+                            row.pointerPick()
                             row.menuRequested(moreButton, 0, moreButton.height + 4)
                         }
                     }
@@ -240,6 +275,7 @@ Item {
             }
         }
         Loader {
+            id: joinSlot
             active: row.joinable
             visible: active
             anchors.verticalCenter: parent.verticalCenter
@@ -253,6 +289,8 @@ Item {
                 server: row.server
                 world: row.world
                 friendId: row.userId
+                property bool padArrows: row.keyList !== null
+                Keys.onPressed: event => row.walk(event)
                 onClicked: Friends.join(row.userId)
             }
         }

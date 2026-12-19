@@ -104,6 +104,58 @@ Item {
         }
     }
 
+    // The Menu key on a row, and a controller's X: what the row's buttons do, which the
+    // keyboard does not stop on.
+    LazyMenu {
+        id: entryMenu
+        prebuild: false
+        menu: Menu {
+            id: entryActions
+            property var job: null
+            property Item entry: null
+            readonly property string phase: job ? job.phase : ""
+
+            MenuItem {
+                visible: entryActions.entry !== null && entryActions.entry.pausable
+                text: entryActions.job && entryActions.job.paused ? qsTr("Resume") : qsTr("Pause")
+                iconName: entryActions.job && entryActions.job.paused ? "play" : "pause"
+                onTriggered: entryActions.entry.pauseOrResume()
+            }
+            MenuItem {
+                visible: entryActions.job !== null && entryActions.job.kind === "modUpdate"
+                text: qsTr("Files")
+                iconName: "list-checks"
+                onTriggered: filesView.show(entryActions.job)
+            }
+            MenuItem {
+                visible: entryActions.phase === "failed"
+                text: qsTr("Try again")
+                iconName: "rotate-ccw"
+                onTriggered: entryActions.job.kind === "modUpdate" ? Updates.retryFailed(entryActions.job) : Discover.retry(entryActions.job)
+            }
+            MenuItem {
+                visible: entryActions.phase === "blocked"
+                text: qsTr("Get files")
+                iconName: "external-link"
+                onTriggered: tray.manualRequested(entryActions.job)
+            }
+            MenuItem {
+                text: entryActions.phase === "done" || entryActions.phase === "failed" ? qsTr("Dismiss") : qsTr("Cancel")
+                iconName: "x"
+                onTriggered: entryActions.entry.stop()
+            }
+        }
+
+        function offer(entry) {
+            const m = build()
+            if (!m)
+                return
+            m.job = entry.job
+            m.entry = entry
+            m.popup(entry, Math.max(12, entry.width - 220), 8)
+        }
+    }
+
     ListView {
         id: list
         x: tray.host.gutter - 8
@@ -179,7 +231,13 @@ Item {
                 case Qt.Key_F: if (entry.job.kind !== "modUpdate") return; filesView.show(entry.job); break
                 case Qt.Key_P: if (!entry.pausable) return; entry.pauseOrResume(); break
                 case Qt.Key_Delete: entry.stop(); break
-                case Qt.Key_Down: entry.step(1); break
+                case Qt.Key_Menu: entryMenu.offer(entry); break
+                case Qt.Key_Down:
+                    // Past the last row it lets go, for whatever is below.
+                    if (entry.index >= list.count - 1)
+                        return
+                    entry.step(1)
+                    break
                 case Qt.Key_Up:
                     if (entry.index === 0)
                         bar.forceActiveFocus(Qt.TabFocusReason)

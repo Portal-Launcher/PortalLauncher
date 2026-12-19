@@ -134,9 +134,10 @@ Dialog {
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Changes sync will make")
 
-            // Up and Down move through the lines. Space ticks or unticks the line
-            // (or every change under an instance), Enter folds an instance, and
-            // Left and Right fold and unfold it.
+            // Up and Down move through the lines. Space ticks or unticks the line (or
+            // every change under an instance), Enter folds an instance, and Left and
+            // Right fold and unfold it; Left on a change goes up to its instance. A on a
+            // controller ticks, as Space does: folding is Left and Right on the pad.
             function rowAt(index) {
                 return review.rows[index] ?? null
             }
@@ -151,12 +152,20 @@ Dialog {
             }
             function foldAt(index, fold) {
                 const row = rowAt(index)
-                if (row && row.kind === "instance" && row.folded !== fold)
+                if (row && row.kind === "instance" && row.folded !== fold) {
                     review.toggleFold(row.group.instanceId)
+                } else if (row && row.kind !== "instance" && fold) {
+                    for (let i = index - 1; i >= 0; i--) {
+                        if (review.rows[i].kind === "instance") {
+                            currentIndex = i
+                            break
+                        }
+                    }
+                }
             }
             function activate(index) {
                 const row = rowAt(index)
-                if (row && row.kind === "instance")
+                if (row && row.kind === "instance" && !Pad.active)
                     review.toggleFold(row.group.instanceId)
                 else
                     toggleAt(index)

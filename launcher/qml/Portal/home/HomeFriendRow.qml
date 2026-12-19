@@ -17,6 +17,9 @@ HomeRow {
     readonly property string world: friend ? (friend.world || "") : ""
     readonly property string step: world.length > 0 && Together.visit.host === friend.userId ? (Together.visit.step || "") : ""
 
+    // Join is up on the row, so Return joins rather than opening the friend.
+    readonly property bool canJoin: join.visible && join.enabled
+
     signal joinRequested()
 
     function span(minutes) {

@@ -150,6 +150,11 @@ QtObject {
     // focus of their own. It only moves to places that cut no row.
     function key(event) {
         const page = Math.max(68, flickable.height - 40)
+        // Up at the top and Down at the bottom are left alone, so they take the keyboard
+        // on to what is above or below the area instead of holding it here.
+        const at = move.running ? move.to : flickable.contentY
+        if ((event.key === Qt.Key_Down && at >= highest() - 0.5) || (event.key === Qt.Key_Up && at <= lowest() + 0.5))
+            return
         if (event.key === Qt.Key_Down)
             stepBy(68)
         else if (event.key === Qt.Key_Up)
