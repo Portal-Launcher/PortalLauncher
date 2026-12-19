@@ -62,9 +62,16 @@ T.AbstractButton {
             width: parent.width - x - 10
             spacing: 2
 
+            // The whole name where it fits, the short one where it would be cut off.
+            TextMetrics {
+                id: wholeName
+                font: title.font
+                text: qsTr("Advanced settings")
+            }
             Label {
+                id: title
                 width: parent.width - knob.width - 10
-                text: control.width < 200 ? qsTr("Advanced") : qsTr("Advanced settings")
+                text: wholeName.advanceWidth + 2 <= width ? wholeName.text : qsTr("Advanced")
                 role: "strong"
                 color: SettingsUi.advanced || control.hovered ? Theme.text : Theme.textMuted
             }
