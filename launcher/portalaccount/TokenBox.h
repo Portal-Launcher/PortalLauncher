@@ -30,8 +30,10 @@ class TokenBox {
     void flush();
 
    private:
-    void save() const;
     void saveSoon();
+    // The planned write: put into words here, written on a worker so the window never waits for the disk.
+    void flushAside();
+    struct Writer;
 
     QString m_path;
     QJsonObject m_all;
@@ -39,6 +41,9 @@ class TokenBox {
     bool m_planned = false;
     // Gone with the box, so a write planned for later knows not to happen.
     std::shared_ptr<int> m_life = std::make_shared<int>(0);
+    // One write at a time, and never an older one over a newer one. Shared with the writes still on their way.
+    std::shared_ptr<Writer> m_writer;
+    quint64 m_written = 0;
 };
 
 }  // namespace PortalAccount

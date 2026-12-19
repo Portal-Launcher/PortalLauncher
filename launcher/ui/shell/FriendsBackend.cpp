@@ -109,17 +109,22 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     if (m_portal)
         m_api = PortalAccount::peopleApi();
     m_presence = m_portal ? PortalAccount::peoplePresence(this) : PortalSocial::livePresence(this);
-    connect(m_presence, &PresenceFeed::changed, this, [this] { m_rebuildTimer.start(); });
+    connect(m_presence, &PresenceFeed::changed, this, &Friends::presenceMoved);
 
     // Presence arrives in bursts, one message per friend; one pass over the list is enough.
     m_rebuildTimer.setSingleShot(true);
-    m_rebuildTimer.setInterval(150);
+    m_rebuildTimer.setInterval(kRebuildSoon);
     connect(&m_rebuildTimer, &QTimer::timeout, this, [this] { rebuildPeople(true); });
+    // Back in front: what was gathered meanwhile is shown now, not when its slow turn comes.
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive && m_rebuildTimer.isActive())
+            m_rebuildTimer.start(kRebuildSoon);
+    });
 
     m_minuteTimer.setInterval(60 * 1000);
     connect(&m_minuteTimer, &QTimer::timeout, this, [this] {
         if (m_portal && m_playingCount > 0 && QGuiApplication::applicationState() == Qt::ApplicationActive)
-            m_rebuildTimer.start();
+            m_rebuildTimer.start(kRebuildSoon);
     });
     m_minuteTimer.start();
 
@@ -180,7 +185,7 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     connect(PlayerWatch::instance(), &PlayerWatch::changed, this, [this](const QString& uuid) {
         const QString plain = PortalSocial::plainUuid(uuid);
         if (uuid.isEmpty() || (m_shownNames.contains(plain) && m_shownNames.value(plain) != PlayerWatch::instance()->nameOf(plain)))
-            m_rebuildTimer.start();
+            m_rebuildTimer.start(kRebuildSoon);
     });
 
     if (m_library) {
@@ -259,7 +264,7 @@ void Friends::chooseSource()
     m_presence->disconnect(this);
     m_presence->deleteLater();
     m_presence = portal ? PortalAccount::peoplePresence(this) : PortalSocial::livePresence(this);
-    connect(m_presence, &PresenceFeed::changed, this, [this] { m_rebuildTimer.start(); });
+    connect(m_presence, &PresenceFeed::changed, this, &Friends::presenceMoved);
     if (signedIn())
         startSession();
     emit sessionChanged();
@@ -307,7 +312,7 @@ void Friends::useStandIn(SocialApi* api, PresenceFeed* presence)
     m_api = api;
     m_packApi = api;
     m_presence = presence;
-    connect(m_presence, &PresenceFeed::changed, this, [this] { m_rebuildTimer.start(); });
+    connect(m_presence, &PresenceFeed::changed, this, &Friends::presenceMoved);
     clearSession();
     clearInvites();
     if (signedIn()) {
@@ -606,7 +611,7 @@ void Friends::recordPlayer(const QString& uuid, const QString& name, const QStri
     }
     if (updated) m_library->store()->setValue(QStringLiteral("minecraftFriends"), accounts);
     PlayerWatch::instance()->sawInGame(key, name, instance);
-    m_rebuildTimer.start();
+    m_rebuildTimer.start(kRebuildSoon);
 }
 
 void Friends::watchGames()
@@ -654,7 +659,7 @@ void Friends::setPackSource(std::function<QList<PortalSocial::PackRef>()> packs,
 void Friends::packsChanged()
 {
     if (signedIn())
-        m_rebuildTimer.start();
+        m_rebuildTimer.start(kRebuildSoon);
 }
 
 // ---------------------------------------------------------------------------
@@ -938,8 +943,20 @@ void Friends::fetchUsers(SocialApi* api, const QStringList& ids, std::function<v
     }
 }
 
+// A friend came, went or changed what they play. With the launcher in front the list follows at once; behind
+// another window or beside a running game the changes are gathered, and the list is made once for all of them.
+void Friends::presenceMoved()
+{
+    const bool looking = QGuiApplication::applicationState() == Qt::ApplicationActive;
+    if (!looking && m_rebuildTimer.isActive())
+        return;
+    m_rebuildTimer.start(looking ? kRebuildSoon : kRebuildAway);
+}
+
 void Friends::rebuildPeople(bool quiet)
 {
+    // Whatever was waiting to ask for this is answered by it.
+    m_rebuildTimer.stop();
     const QHash<QString, QString> statuses = m_presence ? m_presence->statuses() : QHash<QString, QString>();
     const QList<PortalSocial::PackRef> packs = m_packs ? m_packs() : QList<PortalSocial::PackRef>();
     QList<PortalSocial::InviteRef> invites;

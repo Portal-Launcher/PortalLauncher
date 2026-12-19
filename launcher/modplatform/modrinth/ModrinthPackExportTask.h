@@ -38,6 +38,12 @@ class ModrinthPackExportTask : public Task {
                            const QString& output,
                            MMCZip::FilterFileFunction filter);
 
+    // Only the list is wanted, not the archive: nothing is written, and index() and leftOut() hold the result.
+    void setIndexOnly(bool on) { m_indexOnly = on; }
+    QByteArray index() const { return m_index; }
+    // The names of the files no site hosts, which an archive would have carried itself.
+    QStringList leftOut() const { return m_leftOut; }
+
    protected:
     void executeTask() override;
     bool abort() override;
@@ -61,6 +67,9 @@ class ModrinthPackExportTask : public Task {
     const MMCZip::FilterFileFunction filter;
 
     QFileInfoList files;
+    bool m_indexOnly = false;
+    QByteArray m_index;
+    QStringList m_leftOut;
     QMap<QString, QString> pendingHashes;
     QMap<QString, ResolvedFile> resolvedFiles;
     Task::Ptr task;

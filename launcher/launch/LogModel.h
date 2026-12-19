@@ -54,7 +54,8 @@ class LogModel : public QAbstractListModel {
     int m_firstLine = 0;
     // number of lines occupied in the circular buffer
     int m_numLines = 0;
-    qsizetype m_maxChars = 24 * 1024 * 1024;
+    // As much as the console shows (Portal::LogText::kMaxChars); the file on disk has the rest.
+    qsizetype m_maxChars = 8 * 1024 * 1024;
     qsizetype m_chars = 0;
     qint64 m_dropped = 0;
     bool m_full = false;

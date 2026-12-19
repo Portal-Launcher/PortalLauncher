@@ -44,8 +44,8 @@ Item {
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
     readonly property bool joinable: world.length > 0 || (presence === "playing" && (instance !== null || invite !== null))
     readonly property color backdrop: hot ? Theme.raised : Theme.window
-    // Modrinth answered without them: the account was deleted. Read through ll so it follows.
-    readonly property bool gone: Friends.all.length >= 0 && (Friends.byId(userId) || ({})).gone === true
+    // The account behind them was deleted.
+    property bool gone: false
     readonly property string shownName: gone ? qsTr("Deleted account") : name
 
     implicitHeight: 56

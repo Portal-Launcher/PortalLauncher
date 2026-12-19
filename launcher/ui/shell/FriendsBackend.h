@@ -294,6 +294,10 @@ class Friends : public QObject {
     std::function<QSet<QString>()> m_joined;
     std::function<QString(const QString&)> m_serverOf;
     QTimer m_rebuildTimer;
+    // How long presence changes are gathered before the list is made again: in front, and out of sight.
+    static constexpr int kRebuildSoon = 150;
+    static constexpr int kRebuildAway = 5000;
+    void presenceMoved();
     // "12 min" counts on while somebody is looking.
     QTimer m_minuteTimer;
     QTimer m_pollTimer;

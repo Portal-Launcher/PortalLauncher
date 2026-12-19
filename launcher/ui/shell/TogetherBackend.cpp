@@ -6,9 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QFutureWatcher>
 #include <QStandardPaths>
-#include <QtConcurrentRun>
 #include <QSysInfo>
 #include <QUuid>
 
@@ -386,9 +384,10 @@ void Together::keepWithAccount()
         };
         // Only once the account has the list this PC has, and this PC every other PC's: then the
         // notes no pack points at any more can go, and none of another PC's is among them.
-        connect(g_sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key) {
+        connect(g_sync, &PortalAccount::AccountSync::sent, Service::get(), [](const QString& key, bool changed) {
             Service* at = Service::get();
-            if (key != QLatin1String("packs") || !at->signedIn())
+            // Only after this PC changed the list: with nothing sent, nothing can have lost its last pack here.
+            if (key != QLatin1String("packs") || !changed || !at->signedIn())
                 return;
             const QJsonObject all = allPacks();
             QJsonArray kept;
@@ -512,60 +511,28 @@ void Together::savePack(const QString& instanceId)
     MinecraftInstance* instance = APPLICATION->instances() ? APPLICATION->instances()->getInstanceById(instanceId) : nullptr;
     if (!instance)
         return;
-    const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString zip = QDir(folder).filePath(str("portal-pack-%1.mrpack").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
     const QDir root(instance->gameRoot());
     // The export leaves out whatever this says yes to.
     const auto leaveOut = [root](const QFileInfo& info) { return !partOfPack(root.relativeFilePath(info.absoluteFilePath())); };
-    auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, zip, leaveOut);
+    // The account keeps the list of what the pack is made of, not the files: no archive is written for it.
+    auto* task = new ModrinthPackExportTask(instance->name(), str("1"), QString(), false, instance, QString(), leaveOut);
+    task->setIndexOnly(true);
     g_packAccount = Service::get()->id();
     setPackBusy(instanceId);
-    connect(task, &Task::succeeded, this, [this, task, instanceId, zip] {
+    connect(task, &Task::succeeded, this, [this, task, instanceId] {
         task->deleteLater();
-        packNoted(instanceId, zip);
+        packRead(instanceId, task->index(), task->leftOut());
     });
-    connect(task, &Task::failed, this, [this, task, zip](const QString& reason) {
+    connect(task, &Task::failed, this, [this, task](const QString& reason) {
         task->deleteLater();
-        QFile::remove(zip);
         setPackBusy({});
         toast(str("error"), tr("That instance was not saved to your account"), reason);
     });
-    connect(task, &Task::aborted, this, [this, task, zip] {
+    connect(task, &Task::aborted, this, [this, task] {
         task->deleteLater();
-        QFile::remove(zip);
         setPackBusy({});
     });
     task->start();
-}
-
-void Together::packNoted(const QString& instanceId, const QString& zip)
-{
-    // Opening the archive means reading it from disk, and it can be large: not on the thread the window draws on.
-    using Read = std::pair<QByteArray, QStringList>;
-    auto* reading = new QFutureWatcher<Read>(this);
-    connect(reading, &QFutureWatcher<Read>::finished, this, [this, reading, instanceId] {
-        reading->deleteLater();
-        const Read read = reading->result();
-        packRead(instanceId, read.first, read.second);
-    });
-    reading->setFuture(QtConcurrent::run([zip]() -> Read {
-        QByteArray index;
-        QStringList left;
-        {
-            MMCZip::ArchiveReader reader(zip);
-            if (reader.collectFiles()) {
-                for (const QString& file : reader.getFiles()) {
-                    // What no site has is only on this PC. It is named, so the other PC can say what is missing.
-                    if (file.startsWith(QLatin1String("overrides/")) && !file.endsWith(QLatin1Char('/')))
-                        left.append(file.section(QLatin1Char('/'), -1));
-                }
-                if (auto read = reader.readFile(QStringLiteral("modrinth.index.json")); read)
-                    index = *read;
-            }
-        }
-        QFile::remove(zip);
-        return { index, left };
-    }));
 }
 
 void Together::packRead(const QString& instanceId, const QByteArray& index, QStringList left)

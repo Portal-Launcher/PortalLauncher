@@ -59,7 +59,8 @@ class FriendsView : public QAbstractListModel {
         WorldRole,
         DetailRole,
         ArtIdRole,
-        IdleRole
+        IdleRole,
+        GoneRole
     };
 
     // The one a QML-made view reads from.
@@ -119,6 +120,7 @@ class FriendsView : public QAbstractListModel {
         QString detail;  // "1.21.1 · Fabric", when the service says it
         QString artId;   // your own instance that looks like what they play, for its picture only
         bool idle = false;
+        bool gone = false;  // the account behind them was deleted
         QString packId;  // only read while sessions are made
     };
 

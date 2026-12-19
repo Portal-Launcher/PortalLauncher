@@ -87,8 +87,11 @@ FocusScope {
     property real lastY: 0
 
     // Search
-    property var matches: []
-    property var matchSet: ({})
+    // Bumped whenever the hits change, so the rows on screen ask again whether they are one.
+    property int hitRound: 0
+    property bool keepPlace: false
+    // An answer is on its way: "No matches" is not said before it is known.
+    property bool searching: false
     property int matchCursor: -1
     property var levelHits: []
     property int levelCursor: -1
@@ -155,25 +158,29 @@ FocusScope {
     }
 
     function runSearch(keepPlace) {
-        const found = search.text.length > 0 ? log.find(search.text) : []
-        const set = {}
-        for (const i of found)
-            set[i] = true
-        matches = found
-        matchSet = set
-        if (found.length === 0)
+        tab.keepPlace = keepPlace
+        tab.searching = search.text.length > 0
+        log.search(search.text)
+    }
+
+    // The answer to a search is in.
+    function placeMatch() {
+        searching = false
+        const n = log.hitCount
+        if (n === 0)
             matchCursor = -1
-        else if (!keepPlace || matchCursor < 0 || matchCursor >= found.length)
-            matchCursor = found.length - 1
+        else if (!keepPlace || matchCursor < 0 || matchCursor >= n)
+            matchCursor = n - 1
         if (!keepPlace && matchCursor >= 0)
-            reveal(found[matchCursor])
+            reveal(log.hitAt(matchCursor))
     }
 
     function stepMatch(delta) {
-        if (matches.length === 0)
+        const n = log.hitCount
+        if (n === 0)
             return
-        matchCursor = (matchCursor + delta + matches.length) % matches.length
-        reveal(matches[matchCursor])
+        matchCursor = (matchCursor + delta + n) % n
+        reveal(log.hitAt(matchCursor))
     }
 
     function stepLevel(level) {
@@ -229,8 +236,6 @@ FocusScope {
         function onCountChanged() {
             if (tab.follow)
                 tab.toEnd()
-            if (search.text.length > 0)
-                refresh.start()
         }
     }
     Connections {
@@ -241,8 +246,19 @@ FocusScope {
                 tab.pick(Math.max(0, tab.pickFrom - removed), Math.max(0, tab.pickTo - removed))
             else
                 tab.pick(-1, -1)
-            if (search.text.length > 0)
-                tab.runSearch(true)
+        }
+        function onHitsChanged() {
+            tab.hitRound++
+            if (tab.matchCursor >= tab.log.hitCount)
+                tab.matchCursor = tab.log.hitCount - 1
+        }
+        // The match being looked at keeps its place in the count when older lines leave.
+        function onHitsShifted(removed) {
+            if (tab.matchCursor >= 0)
+                tab.matchCursor = tab.matchCursor >= removed ? tab.matchCursor - removed : (tab.log.hitCount > 0 ? 0 : -1)
+        }
+        function onSearched() {
+            tab.placeMatch()
         }
         // The dump is chosen as a whole, ready to be copied.
         function onDumped(first, last) {
@@ -250,11 +266,6 @@ FocusScope {
             tab.reveal(first)
             list.forceActiveFocus()
         }
-    }
-    Timer {
-        id: refresh
-        interval: 700
-        onTriggered: tab.runSearch(true)
     }
     Timer {
         id: typed
@@ -382,9 +393,9 @@ FocusScope {
             required property int level
             required property int index
 
-            readonly property bool matched: tab.matchSet[index] === true
+            readonly property bool matched: tab.hitRound >= 0 && tab.log.hitCount > 0 && tab.log.isHit(index)
             readonly property bool picked: tab.pickFrom >= 0 && index >= tab.pickFirst && index <= tab.pickLast
-            readonly property bool focusLine: (tab.matchCursor >= 0 && tab.matches[tab.matchCursor] === index) || tab.levelCursor === index
+            readonly property bool focusLine: (tab.matchCursor >= 0 && tab.hitRound >= 0 && tab.log.hitAt(tab.matchCursor) === index) || tab.levelCursor === index
 
             width: list.width
             height: tab.wrap ? Math.max(tab.lineHeight, words.implicitHeight + 3) : tab.lineHeight
@@ -526,7 +537,8 @@ FocusScope {
             x: tab.host.gutter
             y: 1
             width: Math.max(0, parent.width - tab.host.gutter * 2)
-            text: tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read.")
+            text: tab.log.reading ? qsTr("Reading the log…")
+                : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read.")
                 : tab.log.live ? qsTr("Waiting for the game's first line.")
                 : qsTr("Nothing logged yet. The game writes here once it starts.")
             textFormat: Text.PlainText
@@ -541,7 +553,7 @@ FocusScope {
         Button {
             x: tab.host.gutter
             y: quietLine.y + quietLine.height + 14
-            visible: !tab.log.live && tab.log.selectedLog.length === 0
+            visible: !tab.log.live && !tab.log.reading && tab.log.selectedLog.length === 0
             size: "sm"
             iconName: "play"
             text: qsTr("Play")
@@ -723,8 +735,6 @@ FocusScope {
                 model: tab.log.logs.map(l => l.name)
                 currentIndex: tab.log.logs.findIndex(l => l.id === tab.log.selectedLog)
                 onActivated: index => {
-                    tab.matches = []
-                    tab.matchSet = ({})
                     tab.matchCursor = -1
                     tab.levelCursor = -1
                     tab.pick(-1, -1)
@@ -761,18 +771,18 @@ FocusScope {
                     Keys.onEnterPressed: event => tab.stepMatch((event.modifiers & Qt.ShiftModifier) ? -1 : 1)
                 }
                 Label {
-                    visible: search.text.length > 0
+                    visible: search.text.length > 0 && !(tab.searching && tab.log.hitCount === 0)
                     anchors.verticalCenter: parent.verticalCenter
                     leftPadding: 6
                     rightPadding: 2
-                    text: tab.matches.length > 0 ? qsTr("%1 of %2").arg(InstanceWords.count(tab.matchCursor + 1)).arg(InstanceWords.count(tab.matches.length)) : qsTr("No matches")
+                    text: tab.log.hitCount > 0 ? qsTr("%1 of %2").arg(InstanceWords.count(tab.matchCursor + 1)).arg(InstanceWords.count(tab.log.hitCount)) : qsTr("No matches")
                     role: "small"
                     tabular: true
-                    color: tab.matches.length > 0 ? Theme.textMuted : Theme.danger
+                    color: tab.log.hitCount > 0 ? Theme.textMuted : Theme.danger
                 }
                 IconButton {
                     visible: search.text.length > 0
-                    enabled: tab.matches.length > 0
+                    enabled: tab.log.hitCount > 0
                     iconName: "chevron-up"
                     tip: qsTr("Previous match")
                     shortcut: "Shift Enter"
@@ -780,7 +790,7 @@ FocusScope {
                 }
                 IconButton {
                     visible: search.text.length > 0
-                    enabled: tab.matches.length > 0
+                    enabled: tab.log.hitCount > 0
                     iconName: "chevron-down"
                     tip: qsTr("Next match")
                     shortcut: "Enter"

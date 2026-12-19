@@ -62,7 +62,8 @@ QHash<int, QByteArray> FriendsView::roleNames() const
              { WorldRole, "world" },
              { DetailRole, "detail" },
              { ArtIdRole, "artId" },
-             { IdleRole, "idle" } };
+             { IdleRole, "idle" },
+             { GoneRole, "gone" } };
 }
 
 QVariant FriendsView::data(const QModelIndex& index, int role) const
@@ -94,6 +95,7 @@ QVariant FriendsView::data(const QModelIndex& index, int role) const
         case DetailRole: return row.detail;
         case ArtIdRole: return row.artId;
         case IdleRole: return row.idle;
+        case GoneRole: return row.gone;
         default: return {};
     }
 }
@@ -122,7 +124,8 @@ QVariantMap FriendsView::toMap(const Row& row)
                         { QStringLiteral("world"), row.world },
                         { QStringLiteral("detail"), row.detail },
                         { QStringLiteral("artId"), row.artId },
-                        { QStringLiteral("idle"), row.idle } };
+                        { QStringLiteral("idle"), row.idle },
+                        { QStringLiteral("gone"), row.gone } };
 }
 
 QVariant FriendsView::get(int row) const
@@ -251,6 +254,7 @@ QList<FriendsView::Row> FriendsView::wanted()
             row.detail = person.value(QStringLiteral("detail")).toString();
             row.artId = person.value(QStringLiteral("artId")).toString();
             row.idle = person.value(QStringLiteral("idle")).toBool();
+            row.gone = person.value(QStringLiteral("gone")).toBool();
             const auto was = m_lastPresence.constFind(row.key);
             row.flashAt = was != m_lastPresence.constEnd() && *was != row.presence ? now : 0;
             seen.insert(row.key, row.presence);
@@ -318,7 +322,7 @@ bool FriendsView::same(const Row& a, const Row& b)
     return a.key == b.key && a.kind == b.kind && a.section == b.section && a.count == b.count && a.folded == b.folded && a.userId == b.userId &&
            a.name == b.name && a.avatar == b.avatar && a.minecraftName == b.minecraftName && a.minecraftUuid == b.minecraftUuid && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
            a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt && a.members == b.members && a.world == b.world &&
-           a.detail == b.detail && a.artId == b.artId && a.idle == b.idle;
+           a.detail == b.detail && a.artId == b.artId && a.idle == b.idle && a.gone == b.gone;
 }
 
 void FriendsView::rebuild(bool inPlace)

@@ -61,6 +61,8 @@ class InstanceLog : public QObject {
     Q_PROPERTY(int errorCount READ errorCount NOTIFY countsChanged)
     Q_PROPERTY(bool live READ live NOTIFY liveChanged)
     Q_PROPERTY(int crashLine READ crashLine NOTIFY crashLineChanged)
+    Q_PROPERTY(int hitCount READ hitCount NOTIFY hitsChanged)
+    Q_PROPERTY(bool reading READ reading NOTIFY readingChanged)
     Q_PROPERTY(int maxLines READ maxLines CONSTANT)
     // Older lines that made room, or were not read: how many, or -1 for more than were counted.
     Q_PROPERTY(double droppedLines READ droppedLines NOTIFY droppedLinesChanged)
@@ -104,7 +106,14 @@ class InstanceLog : public QObject {
     void setSelectedLog(const QString& id);
     Q_INVOKABLE void refreshLogs();
     Q_INVOKABLE void clear();
-    Q_INVOKABLE QVariantList find(const QString& query) const;
+    // Looks for the text in every line, off this thread; searched() says when the answer is in. Lines that come
+    // later are looked at as they arrive, so nothing is searched twice.
+    Q_INVOKABLE void search(const QString& query);
+    Q_INVOKABLE int hitAt(int i) const;
+    Q_INVOKABLE bool isHit(int line) const;
+    int hitCount() const { return static_cast<int>(m_hits.size()); }
+    // A log on disk is being read; until it is, having no lines says nothing.
+    bool reading() const { return m_reading; }
     Q_INVOKABLE QVariantList atLevel(int level) const;
     // The first line at a level or above, or -1.
     Q_INVOKABLE int firstAt(int level) const;
@@ -130,6 +139,11 @@ class InstanceLog : public QObject {
     void liveChanged();
     void crashLineChanged();
     void trimmed(int removed);
+    void hitsChanged();
+    // Lines left the front, and this many hits went with them.
+    void hitsShifted(int removed);
+    void searched();
+    void readingChanged();
     void droppedLinesChanged();
     void dumpingChanged();
     // A thread dump is in the log, on these lines.
@@ -147,6 +161,8 @@ class InstanceLog : public QObject {
     void push(const QStringList& lines, const QList<int>& levels);
     void flushPending();
     void setDropped(qint64 lines);
+    void setReading(bool on);
+    void lookFrom(int from);
     // What the console holds as one text, with a note in front when older lines are missing.
     QString whole() const;
     void writeDump(const QStringList& lines);
@@ -158,6 +174,13 @@ class InstanceLog : public QObject {
     int m_errors = 0;
     int m_crashLine = -1;
     int m_generation = 0;
+    // The search: what is looked for, the lines that have it in rising order, and what tells a late answer apart.
+    QString m_query;
+    QList<int> m_hits;
+    int m_searchRound = 0;
+    int m_trimRound = 0;
+    bool m_searching = false;
+    bool m_reading = false;
     int m_previous = 0;
     bool m_active = false;
     QVariantList m_logs;

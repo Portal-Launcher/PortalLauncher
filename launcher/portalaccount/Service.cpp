@@ -252,6 +252,7 @@ void Service::forget()
     dropLine();
     m_lineAgain.stop();
     m_lineFailures = 0;
+    m_pushedOut = 0;
     m_id.clear();
     m_name.clear();
     m_token.clear();
@@ -427,8 +428,8 @@ void Service::signedInNow(const QJsonObject& signedProfile)
     m_failures = 0;
     m_again.stop();
     setState(State::SignedIn);
+    // Who this is and what they chose comes with the line's first word; only when it does not is it asked for.
     openLine();
-    refreshMe();
     checkIn(signedProfile);
 }
 
@@ -522,9 +523,30 @@ void Service::sendCheckIn(const QJsonObject& signedProfile, const QString& today
     });
 }
 
+void Service::settle(bool known, const QJsonObject& revs)
+{
+    m_settledRound = m_round;
+    m_revsKnown = known;
+    m_revs = revs;
+    emit settledChanged();
+}
+
 void Service::refreshMe(const Callback& then)
 {
+    if (!available() || m_outdated)
+        return;
+    if (m_meRound == m_round) {
+        m_meAgain = true;
+        if (then)
+            m_meThen.append(then);
+        return;
+    }
+    m_meRound = m_round;
+    m_meAgain = false;
+    m_meThen.clear();
     call(this, "GET", QStringLiteral("/me"), {}, [this, round = m_round, then](const Reply& reply) {
+        if (round == m_round)
+            m_meRound = -1;
         if (round == m_round && reply.ok) {
             m_me = reply.body;
             const QString name = m_me.value(QStringLiteral("name")).toString();
@@ -534,6 +556,13 @@ void Service::refreshMe(const Callback& then)
         }
         if (then)
             then(reply);
+        if (round == m_round && std::exchange(m_meAgain, false)) {
+            const QList<Callback> waiting = std::exchange(m_meThen, {});
+            refreshMe([waiting](const Reply& fresh) {
+                for (const Callback& one : waiting)
+                    one(fresh);
+            });
+        }
     });
 }
 
@@ -679,17 +708,26 @@ void Service::lineLost()
     // A line that worked and was closed is most often the service being updated, for everybody at the
     // same moment: the way back is spread over a quarter of a minute so they do not all return at once.
     const bool wasUp = m_lineReady;
+    // 4000: the account has more PCs on the line than it may, and this was the oldest.
+    const bool pushedOut = code == 4000;
+    if (!pushedOut || (m_lineSince.isValid() && m_lineSince.elapsed() > 10 * 60 * 1000))
+        m_pushedOut = 0;
     dropLine();
     if (!signedIn())
         return;
     const int pause = pauseBefore(m_lineFailures++, 2 * 1000, 5 * 60 * 1000);
     if (ownFault)
         m_lineAgain.start(held(std::max(pause, 5 * 60 * 1000)));
+    else if (pushedOut)
+        m_lineAgain.start(held(pauseBefore(m_pushedOut++, 30 * 1000, 30 * 60 * 1000)));
     else
         m_lineAgain.start(held(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause));
     // A line that never opens may mean the same; a plain call tells.
-    if (signedOut || m_lineFailures == 3)
+    if (signedOut || m_lineFailures == 3 || m_me.isEmpty())
         refreshMe();
+    // Without the line nobody says whether the kept documents moved: they are read to find out.
+    if (!settled())
+        settle(false, {});
 }
 
 void Service::flushLine()
@@ -750,11 +788,21 @@ void Service::lineMessage(const QString& text)
         moreRequests(message.value(QStringLiteral("incomingNext")));
         m_lineReady = true;
         m_lineFailures = 0;
+        m_lineSince.start();
         sayState(true);
         emit lineChanged();
-        // The launcher started without a connection: who this is, and what they chose, is still unread.
-        if (m_me.isEmpty())
+        const QJsonObject me = message.value(QStringLiteral("me")).toObject();
+        if (!me.isEmpty()) {
+            m_me = me;
+            const QString name = me.value(QStringLiteral("name")).toString();
+            if (!name.isEmpty())
+                m_name = name;
+            emit meChanged();
+        } else if (m_me.isEmpty()) {
+            // A service that does not send it with the line is asked.
             refreshMe();
+        }
+        settle(message.contains(QStringLiteral("revs")), message.value(QStringLiteral("revs")).toObject());
     }
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);

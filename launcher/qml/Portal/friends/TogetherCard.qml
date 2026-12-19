@@ -68,7 +68,9 @@ Item {
             radius: 1
             color: Theme.alpha(card.ink, 0.55)
 
+            // Glides while someone is looking; steps once a second beside a running game or behind another window.
             Behavior on width {
+                enabled: !Pace.asleep && !Theme.reduceMotion
                 NumberAnimation { duration: 1000 }
             }
         }

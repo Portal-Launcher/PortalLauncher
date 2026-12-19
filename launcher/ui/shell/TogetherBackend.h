@@ -183,7 +183,6 @@ class Together : public QObject {
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
     void keepWithAccount();
-    void packNoted(const QString& instanceId, const QString& zip);
     void packRead(const QString& instanceId, const QByteArray& index, QStringList left);
     void setPackBusy(const QString& what);
     QString m_packBusy;

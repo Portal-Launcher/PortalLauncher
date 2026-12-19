@@ -93,6 +93,7 @@ void People::reset(const QJsonObject& all)
     clear();
     for (const auto& value : all.value(QStringLiteral("friends")).toArray())
         m_friends.append(Person::read(value.toObject()));
+    m_whereKnown = false;
     const auto requests = [&](const char* key, QList<Request>& into) {
         for (const auto& value : all.value(QLatin1String(key)).toArray())
             into.append(readRequest(value.toObject()));
@@ -131,24 +132,25 @@ People::Change People::apply(const QJsonObject& message)
         return Change::List;
     }
     if (kind == QLatin1String("presence")) {
-        for (Person& person : m_friends) {
-            if (person.id != id)
-                continue;
-            const Person before = person;
-            person.readPresence(message);
-            return person == before ? Change::None : Change::Presence;
-        }
-        return Change::None;
+        const Person* known = find(id);
+        if (!known)
+            return Change::None;
+        Person& person = m_friends[known - m_friends.constData()];
+        const Person before = person;
+        person.readPresence(message);
+        return person == before ? Change::None : Change::Presence;
     }
     if (kind == QLatin1String("friend")) {
         dropById(m_incoming, id);
         dropById(m_outgoing, id);
         dropById(m_friends, id);
         m_friends.append(Person::read(message));
+        m_whereKnown = false;
         return Change::List;
     }
     if (kind == QLatin1String("friend.gone")) {
         m_invites.removeIf([&](const Invite& invite) { return invite.from == id; });
+        m_whereKnown = false;
         return dropById(m_friends, id) ? Change::List : Change::None;
     }
     if (kind == QLatin1String("request")) {
@@ -186,8 +188,15 @@ QList<Invite> People::invites(qint64 now) const
 
 const Person* People::find(const QString& id) const
 {
-    const auto at = std::find_if(m_friends.begin(), m_friends.end(), [&](const Person& person) { return person.id == id; });
-    return at == m_friends.end() ? nullptr : &*at;
+    if (!m_whereKnown) {
+        m_where.clear();
+        m_where.reserve(m_friends.size());
+        for (qsizetype i = 0; i < m_friends.size(); i++)
+            m_where.insert(m_friends.at(i).id, i);
+        m_whereKnown = true;
+    }
+    const auto at = m_where.constFind(id);
+    return at == m_where.constEnd() ? nullptr : &m_friends.at(*at);
 }
 
 QString People::nameOf(const QString& id) const

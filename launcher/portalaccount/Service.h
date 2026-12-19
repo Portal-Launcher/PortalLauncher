@@ -75,6 +75,12 @@ class Service : public QObject {
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
     const QJsonObject& me() const { return m_me; }
     void refreshMe(const Callback& then = {});
+    // The line's first word for this sign-in has come (or the line would not open): whether the account's
+    // kept documents changed since this PC last read them is known, or known to be unknown.
+    bool settled() const { return m_settledRound == m_round; }
+    // The number each kept document stands at, by key; only worth reading when revsKnown().
+    bool revsKnown() const { return settled() && m_revsKnown; }
+    const QJsonObject& revs() const { return m_revs; }
     void setPref(const QString& key, const QJsonValue& value, const Callback& then = {});
 
     const People& people() const { return m_people; }
@@ -117,6 +123,7 @@ class Service : public QObject {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    void settledChanged();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -181,6 +188,14 @@ class Service : public QObject {
     People m_people;
     // Each sign-in and each account has a number; an answer for an older one is dropped.
     int m_round = 0;
+    int m_settledRound = -1;
+    bool m_revsKnown = false;
+    QJsonObject m_revs;
+    void settle(bool known, const QJsonObject& revs);
+    // GET /me is asked once at a time; whoever asks meanwhile gets a fresh answer after it.
+    int m_meRound = -1;
+    bool m_meAgain = false;
+    QList<Callback> m_meThen;
     bool m_signingIn = false;
     int m_failures = 0;
     QTimer m_again;
@@ -188,6 +203,10 @@ class Service : public QObject {
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
     int m_lineFailures = 0;
+    // Times in a row this PC was the one put off the line for another PC of the same account, and since when
+    // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.
+    int m_pushedOut = 0;
+    QElapsedTimer m_lineSince;
     QElapsedTimer m_lineHeard;
     QTimer m_lineAgain;
     QTimer m_beat;

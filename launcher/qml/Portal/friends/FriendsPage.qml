@@ -868,6 +868,7 @@ Item {
                     world: slot.world
                     detail: slot.detail
                     idle: slot.idle
+                    gone: slot.gone === true
                     since: slot.since
                     lastSeen: slot.lastSeen
                     flashAt: slot.flashAt

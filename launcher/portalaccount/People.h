@@ -93,6 +93,10 @@ class People {
 
    private:
     QList<Person> m_friends;
+    // Where each friend is in the list, made again when somebody joins or leaves it. A list of 500 is asked
+    // about for every one of its rows, so looking through it each time adds up.
+    mutable QHash<QString, qsizetype> m_where;
+    mutable bool m_whereKnown = false;
     QList<Request> m_incoming;
     QList<Request> m_outgoing;
     QList<Request> m_blocked;

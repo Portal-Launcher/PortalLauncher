@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceLog.h"
 
+#include <algorithm>
+
 #include <QClipboard>
 #include <QDir>
 #include <QFileInfo>
@@ -345,7 +347,10 @@ void InstanceLog::flushPending()
 
 void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
 {
+    const int before = m_lines->count();
     m_lines->append(lines, levels);
+    if (!m_query.isEmpty() && !m_searching)
+        lookFrom(before);
     for (int level : levels) {
         if (level == 1)
             m_warnings++;
@@ -357,6 +362,16 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels)
         // The numbers of the lines that stay must be right by the time the list draws them.
         setDropped(m_dropped < 0 ? -1 : m_dropped + cut);
         m_lines->trimFront(cut);
+        m_trimRound++;
+        if (!m_hits.isEmpty()) {
+            const auto kept = std::lower_bound(m_hits.begin(), m_hits.end(), cut);
+            const int gone = static_cast<int>(kept - m_hits.begin());
+            m_hits.erase(m_hits.begin(), kept);
+            for (int& hit : m_hits)
+                hit -= cut;
+            emit hitsShifted(gone);
+            emit hitsChanged();
+        }
         if (m_crashLine >= 0) {
             m_crashLine = m_crashLine >= cut ? m_crashLine - cut : -1;
             emit crashLineChanged();
@@ -407,6 +422,7 @@ void InstanceLog::loadFromDisk()
     if (!m_item || !m_item->instance())
         return;
     const int generation = ++m_generation;
+    setReading(true);
     const QString relative = m_selectedLog.isEmpty() ? QStringLiteral("logs/latest.log") : m_selectedLog;
     const QString path = FS::PathCombine(m_item->instance()->gameRoot(), relative);
     QPointer<InstanceLog> self(this);
@@ -417,6 +433,7 @@ void InstanceLog::loadFromDisk()
             [self, chunk, generation] {
                 if (!self || generation != self->m_generation)
                     return;
+                self->setReading(false);
                 self->setDropped(chunk.skipped);
                 self->m_crashLine = chunk.crash;
                 self->m_previous = chunk.last;
@@ -430,6 +447,11 @@ void InstanceLog::loadFromDisk()
 void InstanceLog::clear()
 {
     m_lines->clear();
+    m_trimRound++;
+    if (!m_hits.isEmpty()) {
+        m_hits.clear();
+        emit hitsChanged();
+    }
     m_pendingText.clear();
     m_pendingLevel.clear();
     m_pendingChars = 0;
@@ -444,16 +466,80 @@ void InstanceLog::clear()
     }
 }
 
-QVariantList InstanceLog::find(const QString& query) const
+void InstanceLog::setReading(bool on)
 {
-    QVariantList out;
-    if (query.isEmpty())
-        return out;
-    for (int i = 0; i < m_lines->count(); i++) {
-        if (m_lines->textAt(i).contains(query, Qt::CaseInsensitive))
-            out.append(i);
+    if (m_reading == on)
+        return;
+    m_reading = on;
+    emit readingChanged();
+}
+
+void InstanceLog::search(const QString& query)
+{
+    const int round = ++m_searchRound;
+    m_query = query;
+    m_searching = !query.isEmpty();
+    if (query.isEmpty()) {
+        if (!m_hits.isEmpty()) {
+            m_hits.clear();
+            emit hitsChanged();
+        }
+        emit searched();
+        return;
     }
-    return out;
+    // The list is shared, not copied: a full console is 16 MB of text.
+    const QStringList lines = m_lines->all();
+    const int trims = m_trimRound;
+    QPointer<InstanceLog> self(this);
+    (void)QtConcurrent::run([self, lines, query, round, trims] {
+        QList<int> hits;
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.at(i).contains(query, Qt::CaseInsensitive))
+                hits.append(i);
+        }
+        const int seen = static_cast<int>(lines.size());
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, hits, query, round, trims, seen] {
+                if (!self || round != self->m_searchRound)
+                    return;
+                // Lines left the front meanwhile: every number is off, so it is looked through again.
+                if (trims != self->m_trimRound) {
+                    self->search(query);
+                    return;
+                }
+                self->m_searching = false;
+                self->m_hits = hits;
+                emit self->hitsChanged();
+                self->lookFrom(seen);
+                emit self->searched();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+// The lines from here on, which the search has not seen yet.
+void InstanceLog::lookFrom(int from)
+{
+    bool more = false;
+    for (int i = std::max(0, from); i < m_lines->count(); i++) {
+        if (m_lines->textAt(i).contains(m_query, Qt::CaseInsensitive)) {
+            m_hits.append(i);
+            more = true;
+        }
+    }
+    if (more)
+        emit hitsChanged();
+}
+
+int InstanceLog::hitAt(int i) const
+{
+    return i >= 0 && i < m_hits.size() ? m_hits.at(i) : -1;
+}
+
+bool InstanceLog::isHit(int line) const
+{
+    return std::binary_search(m_hits.begin(), m_hits.end(), line);
 }
 
 QVariantList InstanceLog::atLevel(int level) const

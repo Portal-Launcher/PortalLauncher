@@ -77,20 +77,23 @@ class AccountSync : public QObject {
     // Values from another PC were taken over here.
     void applied(const QString& key, int fields);
     // The account has everything this PC has for `key`.
-    void sent(const QString& key);
+    // The account has what this PC has. `changed`: because something was sent just now, not because it already did.
+    void sent(const QString& key, bool changed);
 
    private:
     struct State {
         Source source;
         int rev = 0;
         Kept here;
-        bool known = false;    // the account's copy has been read since signing in
+        bool known = false;    // what the account has is known since signing in: read, or said to be unchanged
+        bool unsent = false;   // something here has not reached the account yet
         bool busy = false;
         bool again = false;
         int tries = 0;
     };
 
     void start();
+    void settle();
     bool wanted(const State& state) const;
     void load(State& state);
     void save(const State& state);

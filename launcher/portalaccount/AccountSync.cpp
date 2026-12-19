@@ -69,6 +69,7 @@ AccountSync::AccountSync(Service* service, QObject* parent) : QObject(parent), m
             push(key);
     });
     connect(m_service, &Service::stateChanged, this, &AccountSync::start);
+    connect(m_service, &Service::settledChanged, this, &AccountSync::settle);
 }
 
 void AccountSync::add(const Source& source)
@@ -122,10 +123,35 @@ void AccountSync::start()
     m_account = m_service->id();
     m_waiting.clear();
     for (auto it = m_states.begin(); it != m_states.end(); ++it) {
-        if (!wanted(it.value()))
+        if (wanted(it.value()))
+            load(it.value());
+    }
+    if (m_service->settled())
+        settle();
+}
+
+// The service has said where each kept document stands (or cannot say). One that stands where this PC last
+// read it is not fetched again: what is here is what is there, plus whatever changed here since.
+void AccountSync::settle()
+{
+    if (m_account.isEmpty() || m_account != m_service->id())
+        return;
+    const bool known = m_service->revsKnown();
+    for (auto it = m_states.begin(); it != m_states.end(); ++it) {
+        State& state = it.value();
+        if (!wanted(state) || state.busy)
             continue;
-        load(it.value());
-        pull(it.key());
+        if (!known || m_service->revs().value(it.key()).toInt() != state.rev) {
+            pull(it.key());
+            continue;
+        }
+        if (state.known)
+            continue;
+        state.known = true;
+        if (state.unsent && !m_waiting.contains(it.key())) {
+            m_waiting.append(it.key());
+            m_soon.start();
+        }
     }
 }
 
@@ -133,20 +159,26 @@ void AccountSync::load(State& state)
 {
     const QJsonObject note = m_service->box().note(m_account, QStringLiteral("sync:") + state.source.key).toObject();
     state.rev = note.value(QStringLiteral("rev")).toInt();
+    state.unsent = note.value(QStringLiteral("unsent")).toBool();
     state.here = Kept::read(note);
     state.known = false;
     state.busy = false;
     state.again = false;
     state.tries = 0;
     // How things stand before the account's copy is read: a change made while that is on its way is then a change.
-    if (look(state))
+    if (look(state)) {
+        state.unsent = true;
         save(state);
+    }
 }
 
 void AccountSync::save(const State& state)
 {
     QJsonObject note = state.here.json();
     note.insert(QStringLiteral("rev"), state.rev);
+    // Something here has not reached the account yet; kept, so a start that reads nothing still sends it.
+    if (state.unsent)
+        note.insert(QStringLiteral("unsent"), true);
     m_service->box().setNote(m_account, QStringLiteral("sync:") + state.source.key, note);
 }
 
@@ -162,6 +194,7 @@ void AccountSync::touched(const QString& key)
         return;
     if (!look(found.value()))
         return;
+    found.value().unsent = true;
     save(found.value());
     if (!m_waiting.contains(key))
         m_waiting.append(key);
@@ -178,6 +211,7 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     state.here = merged.result;
     state.rev = rev;
     state.known = true;
+    state.unsent = merged.sendThere;
     save(state);
     if (!changed.isEmpty()) {
         state.source.apply(changed);
@@ -192,7 +226,7 @@ void AccountSync::take(State& state, int rev, const Kept& there)
         m_waiting.append(state.source.key);
         m_soon.start();
     } else if (!merged.sendThere) {
-        emit sent(state.source.key);
+        emit sent(state.source.key, false);
     }
 }
 
@@ -249,9 +283,10 @@ void AccountSync::push(const QString& key)
         if (reply.ok) {
             now.rev = reply.body.value(QStringLiteral("rev")).toInt();
             now.tries = 0;
+            now.unsent = now.again;
             save(now);
             if (!now.again)
-                emit sent(key);
+                emit sent(key, true);
         } else if (reply.status == 409 && now.tries < 3 && wanted(now)) {
             // Another PC was first. Its copy and this one are put together and sent again.
             ++now.tries;

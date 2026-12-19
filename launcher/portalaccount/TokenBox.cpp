@@ -5,8 +5,11 @@
 #include <QDebug>
 #include <QFile>
 #include <QJsonDocument>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSaveFile>
 #include <QTimer>
+#include <QtConcurrentRun>
 
 #include <utility>
 
@@ -64,9 +67,35 @@ void TokenBox::setToken(const QString& profileId, const QString& token)
     flush();
 }
 
+struct TokenBox::Writer {
+    QMutex lock;
+    quint64 newest = 0;
+
+    // Called with any thread; `turn` rises with every write that was asked for.
+    void write(const QString& path, const QByteArray& bytes, quint64 turn)
+    {
+        QMutexLocker hold(&lock);
+        if (turn < newest)
+            return;
+        newest = turn;
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) {
+            qWarning() << "The Portal sign-in could not be kept:" << file.errorString();
+            return;
+        }
+        file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        file.write(bytes);
+        if (!file.commit())
+            qWarning() << "The Portal sign-in could not be kept:" << file.errorString();
+    }
+};
+
 TokenBox::~TokenBox()
 {
     flush();
+    // A write on a worker finishes before the box is gone, so the file is whole when the launcher closes.
+    if (m_writer)
+        QMutexLocker hold(&m_writer->lock);
 }
 
 void TokenBox::saveSoon()
@@ -84,7 +113,7 @@ void TokenBox::saveSoon()
         if (life.expired())
             return;
         m_planned = false;
-        flush();
+        flushAside();
     });
 }
 
@@ -92,7 +121,20 @@ void TokenBox::flush()
 {
     if (!std::exchange(m_dirty, false))
         return;
-    save();
+    if (!m_writer)
+        m_writer = std::make_shared<Writer>();
+    m_writer->write(m_path, QJsonDocument(m_all).toJson(QJsonDocument::Compact), ++m_written);
+}
+
+void TokenBox::flushAside()
+{
+    if (!std::exchange(m_dirty, false))
+        return;
+    if (!m_writer)
+        m_writer = std::make_shared<Writer>();
+    (void)QtConcurrent::run([writer = m_writer, path = m_path, bytes = QJsonDocument(m_all).toJson(QJsonDocument::Compact), turn = ++m_written] {
+        writer->write(path, bytes, turn);
+    });
 }
 
 QJsonValue TokenBox::note(const QString& profileId, const QString& key) const
@@ -113,19 +155,6 @@ void TokenBox::setNote(const QString& profileId, const QString& key, const QJson
         return;
     m_all.insert(profileId, entry);
     saveSoon();
-}
-
-void TokenBox::save() const
-{
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        qWarning() << "The Portal sign-in could not be kept:" << file.errorString();
-        return;
-    }
-    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    file.write(QJsonDocument(m_all).toJson(QJsonDocument::Compact));
-    if (!file.commit())
-        qWarning() << "The Portal sign-in could not be kept:" << file.errorString();
 }
 
 }  // namespace PortalAccount
