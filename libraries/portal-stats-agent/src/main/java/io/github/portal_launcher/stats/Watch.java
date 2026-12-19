@@ -72,6 +72,7 @@ final class Watch implements Runnable {
         copyEvery = COPY_EVERY / q;
         copyAfterAsk = COPY_AFTER_ASK / q;
         copyAgainAfter = COPY_AGAIN / q;
+        Game.Initiated.againAfterNs = Game.Initiated.AGAIN_AFTER_NS / q;
     }
 
     /** One connection to one server: from the moment the game has it until it is gone. */

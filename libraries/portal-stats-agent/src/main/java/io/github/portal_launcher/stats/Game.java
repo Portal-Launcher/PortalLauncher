@@ -265,6 +265,7 @@ final class Game {
             NEEDED = feature >= 9 && feature <= 15;
         }
         static final long AGAIN_AFTER_NS = 5_000_000_000L;
+        static volatile long againAfterNs = AGAIN_AFTER_NS; // the checks make it shorter, with the rest of the schedule
         private static ClassLoader of;
         private static Map<String, Class<?>> classes = Collections.emptyMap();
         private static long madeAt;
@@ -274,7 +275,7 @@ final class Game {
             if (c != null)
                 return c;
             long now = System.nanoTime();
-            if (loader == of && now - madeAt < AGAIN_AFTER_NS)
+            if (loader == of && now - madeAt < againAfterNs)
                 return null;
             Instrumentation i = StatsAgent.instrumentation;
             if (i == null)
