@@ -19,16 +19,7 @@ set(PORTAL_STATS_SRC
     ${PORTAL_STATS_PKG}/Watch.java
 )
 
-set(PORTAL_STATS_WORK "${CMAKE_CURRENT_BINARY_DIR}")
-set(PORTAL_STATS_MANIFEST "${PORTAL_STATS_WORK}/manifest.txt")
-file(WRITE "${PORTAL_STATS_MANIFEST}"
-    "Premain-Class: io.github.portal_launcher.stats.StatsAgent\n"
-    "Agent-Class: io.github.portal_launcher.stats.StatsAgent\n"
-    "Can-Redefine-Classes: false\n"
-    "Can-Retransform-Classes: false\n"
-    "Can-Set-Native-Method-Prefix: false\n"
-    "Implementation-Title: Portal stats agent\n"
-    "Implementation-Version: 1.0.0\n")
+set(PORTAL_STATS_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/manifest.txt")
 
 set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:all,-options -encoding UTF-8)
 add_jar(portal_stats_agent ${PORTAL_STATS_SRC}
@@ -68,10 +59,9 @@ if(BUILD_TESTING)
         set(PORTAL_STATS_SEP ":")
     endif()
     add_test(NAME PortalStatsAgent COMMAND "${Java_JAVA_EXECUTABLE}"
-        "-javaagent:${PORTAL_STATS_JAR}=off"
         "-Dchecks.agent=${PORTAL_STATS_JAR}"
         "-Dchecks.game=${PORTAL_STATS_GAME_JAR}"
         "-Dchecks.java=${Java_JAVA_EXECUTABLE}"
         -cp "${PORTAL_STATS_TEST_JAR}${PORTAL_STATS_SEP}${PORTAL_STATS_JAR}"
-        checks.Checks)
+        io.github.portal_launcher.stats.Checks)
 endif()

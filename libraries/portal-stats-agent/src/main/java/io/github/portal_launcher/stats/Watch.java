@@ -239,7 +239,10 @@ final class Watch implements Runnable {
     // Each second
 
     void tick(long now) throws Throwable {
-        Object connection = Game.call(game.handle("mc.connection"), mc);
+        MethodHandle connected = game.handle("mc.connection"), playing = game.handle("mc.player");
+        if (connected == null || playing == null)
+            return; // the game has not loaded its connection classes yet: it has not been on a server
+        Object connection = Game.call(connected, mc);
         if (session != null && session.connection != connection) {
             end(session);
             session = null;
@@ -255,7 +258,7 @@ final class Watch implements Runnable {
         Session s = session;
         if (s.ignored != null)
             return;
-        Object player = Game.call(game.handle("mc.player"), mc);
+        Object player = Game.call(playing, mc);
         if (player == null) {
             s.inWorldSince = 0;
             return;
@@ -537,6 +540,8 @@ final class Watch implements Runnable {
             s.done = true;
         Record r = new Record(s.kind, s.uuid, s.host, c.at);
         MethodHandle name = c.statKeys.length > 0 ? game.handle("criteria.name") : null;
+        if (c.statKeys.length > 0 && name == null)
+            return; // cannot be: a statistic is there, so its class is loaded. Not now, then.
         for (int i = 0; i < c.statKeys.length; i++)
             r.stat((String) Game.call(name, c.statKeys[i]), c.statValues[i]);
         if (r.isEmpty())
@@ -545,6 +550,8 @@ final class Watch implements Runnable {
             MethodHandle id = game.handle(require(game.either("holder.id", "advancement.id")));
             MethodHandle done = game.handle("progress.isDone");
             MethodHandle criteria = game.handle("progress.criteria");
+            if (id == null || done == null || criteria == null)
+                return;
             MethodHandle obtained = null;
             for (int i = 0; i < c.advKeys.length; i++) {
                 if (!Boolean.TRUE.equals(Game.call(done, c.advValues[i])))
