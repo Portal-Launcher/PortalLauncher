@@ -76,10 +76,22 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
+        onPressed: ahead.press()
         onClicked: pick.opened()
     }
+    DiscoverAhead {
+        id: ahead
+        hit: pick.hit
+        contextId: pick.contextId
+        hovered: hover.hovered
+    }
+
+    // What moves into the project's header when this card is opened.
+    readonly property Item flightIcon: icon
+    readonly property Item flightTitle: title
 
     DiscoverIcon {
+        id: icon
         x: 14
         y: 14
         size: 48
@@ -98,6 +110,7 @@ Item {
         reveal: pick.hot
     }
     Label {
+        id: title
         x: 74
         y: 12
         width: parent.width - x - 14 - star.width

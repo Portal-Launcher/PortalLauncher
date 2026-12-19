@@ -58,8 +58,19 @@ Item {
     }
     MouseArea {
         anchors.fill: body
+        onPressed: ahead.press()
         onClicked: tile.opened()
     }
+    DiscoverAhead {
+        id: ahead
+        hit: tile.hit
+        contextId: tile.contextId
+        hovered: hover.hovered
+    }
+
+    // What moves into the project's header when this result is opened.
+    readonly property Item flightIcon: icon
+    readonly property Item flightTitle: title
 
     DiscoverIcon {
         id: icon

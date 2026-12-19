@@ -3,8 +3,9 @@ import QtWebEngine
 import Portal
 import Portal.Backend
 
-// The description tab: the author's page in a browser that scrolls itself, and
-// the card of facts beside it. The browser is never taller than the tab. Drawn
+// The description tab: the author's page in a browser that scrolls itself. One
+// browser is made when Discover is first opened and kept; each project hands it
+// new text. The browser is never taller than the tab. Drawn
 // at the height of the whole text, a long description asked the graphics card
 // for a surface tens of thousands of pixels tall, and Chromium stopped the app.
 Item {
@@ -12,18 +13,22 @@ Item {
 
     property var hit: null
     property var project: null
+    // Where the description itself stands. CurseForge sends it apart from the project.
+    property string partState: "loading"
+    property string problem: ""
     property int gutter: 28
-    // Off in a narrow window, where the facts have a tab of their own.
-    property bool showSide: true
-    property string contextId: ""
 
     signal imageClicked(string url)
-    signal projectRequested(string projectId)
+    signal retryRequested()
+    signal shown()
 
-    // A wide window gives both columns more, and the facts keep to the right edge, under the install button.
-    readonly property real sideWidth: width >= 1500 ? 360 : 268
-    readonly property real columnCap: width >= 1500 ? 1040 : 720
-    readonly property real mainWidth: showSide ? Math.min(columnCap, width - gutter * 2 - sideWidth - 28) : Math.min(columnCap + 120, width - gutter * 2)
+    readonly property real mainWidth: Math.min(width >= 1200 ? 1040 : 840, width - gutter * 2)
+    // There is text to show, and it is the browser that has it.
+    readonly property bool hasText: project !== null && partState === "ready"
+    property string shownId: ""
+    readonly property bool showing: hasText && shownId === project.id
+    // The text can be in the project before its part says it is ready (and the other way round).
+    onHasTextChanged: browser.loadDescription()
     readonly property string documentHtml: "<!doctype html><html><head><meta charset='utf-8'>"
         + "<meta name='referrer' content='strict-origin-when-cross-origin'>"
         + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src https: http:; media-src https: http:; "
@@ -41,14 +46,14 @@ Item {
         + "pre{white-space:pre-wrap;padding:12px;background:" + Theme.raised + ";border-radius:6px}"
         + "blockquote{margin:12px 0;padding-left:16px;border-left:3px solid " + Theme.accentText + "}"
         + "summary{cursor:pointer}hr{border:0;border-top:1px solid " + Theme.textDim + "}"
-        + "</style></head><body><article id='portal-description'>" + (project ? project.description : "") + "</article></body></html>"
+        + "</style></head><body><article id='portal-description' data-key='" + (project ? encodeURIComponent(project.id) : "") + "'>" + (project ? project.description : "") + "</article></body></html>"
 
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
 
-    // Waiting for the page to arrive.
+    // Waiting for the text to arrive, or for the browser to have it.
     Column {
-        visible: desc.project === null
+        visible: !desc.showing && desc.partState !== "error"
         x: desc.gutter
         y: 4
         width: desc.mainWidth
@@ -62,15 +67,36 @@ Item {
         Skeleton { width: parent.width * 0.78; height: 14 }
     }
 
+    DiscoverPartError {
+        visible: desc.partState === "error"
+        x: desc.gutter
+        y: 4
+        title: qsTr("The description could not be loaded.")
+        problem: desc.problem
+        onRetryRequested: desc.retryRequested()
+    }
+
     WebEngineView {
         id: browser
         objectName: "projectDescriptionBrowser"
         x: desc.gutter
         width: desc.mainWidth
         height: desc.height
-        visible: desc.project !== null
-        activeFocusOnTab: true
+        // Always there, so the browser has set up its drawing before the first project is
+        // opened; seen once the text is the one on its page, so the page of the project
+        // before never shows under a new name.
+        enabled: desc.showing
+        opacity: desc.showing ? 1 : 0
+        // In softly, out at once: the text of the project before is not left to fade under a new name.
+        Behavior on opacity {
+            enabled: desc.showing
+            NumberAnimation { duration: Theme.fast }
+        }
+        activeFocusOnTab: desc.showing
         property string html: desc.documentHtml
+        // What the browser was last handed, so the same project opened again is not loaded again.
+        property string handed: ""
+        property string handedId: ""
         backgroundColor: Theme.window
         // No profile of its own: Qt's default one keeps nothing on disk, and making one
         // per page warned on every open (WebEngineProfile) or crashed when it was not ready
@@ -82,7 +108,11 @@ Item {
             runsOnSubFrames: false,
             // A picture is never drawn larger than it is: a badge stretched to the column by its
             // author's width attribute turns into a blurred banner otherwise.
+            // The page says when its text has been drawn, by its title: the pictures in a long
+            // description go on arriving for seconds, and the text is not kept waiting for them.
             sourceCode: "const article = document.getElementById('portal-description'); if(article) {"
+                + "const ready = () => { document.title = 'portal-ready:' + article.dataset.key; };"
+                + "requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);"
                 + "const fit = img => { if (img.naturalWidth > 0 && img.getBoundingClientRect().width > img.naturalWidth) { img.style.width = img.naturalWidth + 'px'; img.style.height = 'auto'; } };"
                 + "article.querySelectorAll('img').forEach(img => { if (img.complete) fit(img); else img.addEventListener('load', () => fit(img)); });"
                 + "article.addEventListener('click', event => { const img = event.target.closest('img');"
@@ -101,14 +131,51 @@ Item {
         settings.unknownUrlSchemePolicy: WebEngineSettings.DisallowUnknownUrlSchemes
 
         function loadDescription() {
-            if (desc.project)
-                loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
+            if (!desc.hasText)
+                return
+            if (html === handed) {
+                // Already on its page (or on its way there).
+                if (!loading)
+                    arrived(handedId)
+                return
+            }
+            handed = html
+            handedId = desc.project.id
+            loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
         }
         onHtmlChanged: loadDescription()
-        Component.onCompleted: loadDescription()
+        Component.onCompleted: {
+            // An empty page, so the browser and its process are up before the first project is opened.
+            if (!desc.hasText)
+                loadHtml("<!doctype html><html><body style=\"background:" + Theme.window + "\"></body></html>", "https://modrinth.com/")
+            loadDescription()
+        }
+        onLoadingChanged: info => {
+            if (info.status === WebEngineView.LoadStartedStatus)
+                return
+            if (!desc.hasText)
+                return
+            // The page that just finished is not this text (the empty first page, or text
+            // that changed on the way): the text is handed over now.
+            if (html !== handed) {
+                loadDescription()
+                return
+            }
+            // Failed or not, the wait is over; a page that failed shows what it has.
+            arrived(handedId)
+        }
         onTitleChanged: {
             if (title.startsWith("portal-image:"))
                 desc.imageClicked(title.slice(13))
+            else if (title.startsWith("portal-ready:"))
+                arrived(decodeURIComponent(title.slice(13)))
+        }
+        // The text of `id` is on the page.
+        function arrived(id) {
+            if (!desc.hasText || html !== handed || id !== handedId || id !== desc.project.id)
+                return
+            desc.shownId = id
+            desc.shown()
         }
         onNavigationRequested: request => {
             if (!request.isMainFrame)
@@ -135,30 +202,5 @@ Item {
         visible: browser.activeFocus
     }
 
-    // The facts scroll on their own when the window is short.
-    Flickable {
-        id: sideView
-        visible: desc.showSide
-        x: Math.max(desc.gutter + desc.mainWidth + 28, desc.width - desc.gutter - desc.sideWidth)
-        width: desc.sideWidth
-        height: desc.height
-        contentWidth: width
-        contentHeight: side.height + 40
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
 
-        SmoothWheel {
-            flickable: sideView
-        }
-
-        DiscoverProjectSide {
-            id: side
-            y: 4
-            width: desc.sideWidth
-            hit: desc.hit
-            project: desc.project
-            contextId: desc.contextId
-            onProjectRequested: id => desc.projectRequested(id)
-        }
-    }
 }

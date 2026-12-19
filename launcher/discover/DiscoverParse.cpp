@@ -578,6 +578,9 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
         dependencies.append(QVariantMap{ { "projectId", project }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
     }
 
+    // A list asked for without changelogs has none to turn into a page, a thousand times over.
+    static const QRegularExpression pictures(QStringLiteral("<img[^>]*>"));
+    const QString changes = text(object, "changelog");
     parsed.row = {
         { "id", text(object, "id") },
         { "number", text(object, "version_number") },
@@ -588,7 +591,7 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
         { "published", isoMillis(text(object, "date_published")) },
         { "downloads", number(object, "downloads") },
         { "size", size },
-        { "changelog", descriptionHtml(text(object, "changelog"), true).remove(QRegularExpression(QStringLiteral("<img[^>]*>"))) },
+        { "changelog", changes.isEmpty() ? QString() : descriptionHtml(changes, true).remove(pictures) },
         { "compatible", true },
         { "dependencies", dependencies },
     };
@@ -681,6 +684,87 @@ QString categoryKeyForFlame(const QString& type, int id, const QString& name)
             return key;
     }
     return name;
+}
+
+QString modrinthProjectType(const QJsonObject& project)
+{
+    const QString type = project.value(QStringLiteral("project_type")).toString();
+    if (type == QLatin1String("mod")) {
+        const QJsonArray loaders = project.value(QStringLiteral("loaders")).toArray();
+        if (loaders.size() == 1 && loaders.first().toString() == QLatin1String("datapack"))
+            return QStringLiteral("datapack");
+    }
+    return knownType(type) ? type : QStringLiteral("mod");
+}
+
+ProjectAnswer parseProject(const QByteArray& body, bool curseforge, const QString& asType, const QString& authorRole)
+{
+    ProjectAnswer out;
+    const QJsonObject root = QJsonDocument::fromJson(body).object();
+    if (curseforge) {
+        const QJsonObject mod = root.value(QStringLiteral("data")).toObject();
+        if (mod.isEmpty())
+            return out;
+        out.hit = curseforgeProject(mod, asType.isEmpty() ? QStringLiteral("mod") : asType);
+        out.websiteUrl = mod.value(QStringLiteral("links")).toObject().value(QStringLiteral("websiteUrl")).toString();
+        QVariantList members;
+        for (const QJsonValue& value : mod.value(QStringLiteral("authors")).toArray()) {
+            const QJsonObject author = value.toObject();
+            members.append(QVariantMap{ { "name", author.value(QStringLiteral("name")).toString() },
+                                        { "role", authorRole },
+                                        { "avatar", imageUrl(author.value(QStringLiteral("avatarUrl")).toString()) } });
+        }
+        out.detail.insert(QStringLiteral("gallery"), curseforgeGallery(mod));
+        out.detail.insert(QStringLiteral("links"), curseforgeLinks(mod));
+        out.detail.insert(QStringLiteral("members"), members);
+        out.detail.insert(QStringLiteral("published"), static_cast<double>(isoMillis(mod.value(QStringLiteral("dateCreated")).toString())));
+        out.ok = true;
+        return out;
+    }
+    if (root.isEmpty())
+        return out;
+    out.hit = modrinthProject(root, asType.isEmpty() ? modrinthProjectType(root) : asType);
+    out.addonId = root.value(QStringLiteral("id")).toString();
+    out.detail.insert(QStringLiteral("description"), projectDescriptionHtml(root.value(QStringLiteral("body")).toString(), true));
+    out.detail.insert(QStringLiteral("gallery"), modrinthGallery(root));
+    out.detail.insert(QStringLiteral("links"), modrinthLinks(root, out.hit.value(QStringLiteral("type")).toString(), QString()));
+    out.detail.insert(QStringLiteral("published"), static_cast<double>(isoMillis(root.value(QStringLiteral("published")).toString())));
+    out.ok = true;
+    return out;
+}
+
+QList<ParsedVersion> parseVersionList(const QByteArray& body, bool curseforge)
+{
+    QList<ParsedVersion> versions;
+    const QJsonDocument document = QJsonDocument::fromJson(body);
+    const QJsonArray list = curseforge ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+    versions.reserve(list.size());
+    for (const QJsonValue& value : list) {
+        ParsedVersion version = curseforge ? curseforgeVersion(value.toObject()) : modrinthVersion(value.toObject());
+        if (version.valid)
+            versions.append(std::move(version));
+    }
+    std::stable_sort(versions.begin(), versions.end(), [](const ParsedVersion& a, const ParsedVersion& b) {
+        return a.row.value(QStringLiteral("published")).toDouble() > b.row.value(QStringLiteral("published")).toDouble();
+    });
+    return versions;
+}
+
+MembersAnswer parseMembers(const QByteArray& body)
+{
+    MembersAnswer out;
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).array()) {
+        const QJsonObject member = value.toObject();
+        const QJsonObject user = member.value(QStringLiteral("user")).toObject();
+        const QString name = user.value(QStringLiteral("username")).toString();
+        if (name.isEmpty())
+            continue;
+        const QString role = member.value(QStringLiteral("role")).toString();
+        if (out.owner.isEmpty() || member.value(QStringLiteral("is_owner")).toBool() || role.compare(QLatin1String("Owner"), Qt::CaseInsensitive) == 0)
+            out.owner = name;
+        out.members.append(QVariantMap{ { "name", name }, { "role", role }, { "avatar", imageUrl(user.value(QStringLiteral("avatar_url")).toString()) } });
+    }
+    return out;
 }
 
 }  // namespace Discovery

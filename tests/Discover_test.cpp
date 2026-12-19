@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDateTime>
+#include <QFile>
 #include <QJsonDocument>
+#include <QRandomGenerator>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrlQuery>
 
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
 #include "discover/DiscoverParse.h"
+#include "discover/DiscoverProjectCache.h"
 #include "discover/DiscoverQuery.h"
+#include "discover/DiscoverStages.h"
 
 using namespace Discovery;
 
@@ -470,6 +476,438 @@ class DiscoverTest : public QObject {
         QCOMPARE(Discovery::updatedInstanceName(name, "1.1.0", "1.1.1"), name);
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", "1.1.1"), QString("Mangrove 1.1.1"));
         QCOMPARE(Discovery::updatedInstanceName("Mangrove 1.1.0", "1.1.0", ""), QString("Mangrove 1.1.0"));
+    }
+
+    // ---- a project page, part by part ----
+
+    // The description is on the page the moment the project has answered; nothing waits for the versions.
+    void aProjectIsPublishedPartByPart()
+    {
+        ProjectStages stages;
+        QCOMPARE(stages.pageState(), QString("idle"));
+        stages.begin(ProjectStages::Detail);
+        stages.begin(ProjectStages::Description);
+        stages.begin(ProjectStages::Versions);
+        stages.begin(ProjectStages::Members);
+        QCOMPARE(stages.pageState(), QString("loading"));
+        QCOMPARE(stages.state(ProjectStages::Description), QString("loading"));
+
+        stages.arrived(ProjectStages::Detail);
+        stages.arrived(ProjectStages::Description);
+        QCOMPARE(stages.state(ProjectStages::Detail), QString("ready"));
+        QCOMPARE(stages.state(ProjectStages::Description), QString("ready"));
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("loading"));
+        QCOMPARE(stages.state(ProjectStages::Members), QString("loading"));
+        QVERIFY(stages.busy());
+
+        stages.arrived(ProjectStages::Versions);
+        QCOMPARE(stages.pageState(), QString("ready"));
+        QCOMPARE(stages.state(ProjectStages::Members), QString("loading"));
+        stages.arrived(ProjectStages::Members);
+        QVERIFY(!stages.busy());
+
+        const QVariantMap map = stages.toMap();
+        QCOMPARE(map.value("detail").toString(), QString("ready"));
+        QCOMPARE(map.value("versions").toString(), QString("ready"));
+        // Nothing asked for the names of what the versions need yet.
+        QCOMPARE(map.value("names").toString(), QString("idle"));
+        QCOMPARE(map.value("saved").toBool(), false);
+        QCOMPARE(map.value("busy").toBool(), false);
+    }
+
+    void eachPartOfAProjectFailsOnItsOwn()
+    {
+        ProjectStages stages;
+        stages.begin(ProjectStages::Detail);
+        stages.begin(ProjectStages::Description);
+        stages.begin(ProjectStages::Versions);
+        stages.begin(ProjectStages::Members);
+        stages.arrived(ProjectStages::Detail);
+        stages.arrived(ProjectStages::Description);
+        stages.failed(ProjectStages::Versions, "rateLimited");
+        stages.failed(ProjectStages::Members, "offline");
+
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("error"));
+        QCOMPARE(stages.state(ProjectStages::Members), QString("error"));
+        QCOMPARE(stages.state(ProjectStages::Description), QString("ready"));
+        QCOMPARE(stages.toMap().value("versionsError").toString(), QString("rateLimited"));
+        QCOMPARE(stages.toMap().value("membersError").toString(), QString("offline"));
+        QCOMPARE(stages.toMap().value("descriptionError").toString(), QString());
+        // What the project is did arrive, so the page stands.
+        QCOMPARE(stages.pageState(), QString("ready"));
+        QCOMPARE(stages.pageError(), QString());
+
+        // Asked again, the part alone goes back to loading and then is there.
+        stages.begin(ProjectStages::Versions);
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("loading"));
+        stages.arrived(ProjectStages::Versions);
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("ready"));
+        QCOMPARE(stages.toMap().value("versionsError").toString(), QString());
+    }
+
+    void aProjectWithNothingToShowIsAnError()
+    {
+        ProjectStages stages;
+        stages.begin(ProjectStages::Detail);
+        stages.begin(ProjectStages::Versions);
+        stages.failed(ProjectStages::Detail, "server");
+        // The versions may still come.
+        QCOMPARE(stages.pageState(), QString("loading"));
+        stages.failed(ProjectStages::Versions, "rateLimited");
+        QCOMPARE(stages.pageState(), QString("error"));
+        QCOMPARE(stages.pageError(), QString("rateLimited"));
+
+        // A project the site does not have is an error at once.
+        ProjectStages gone;
+        gone.begin(ProjectStages::Detail);
+        gone.begin(ProjectStages::Versions);
+        gone.failed(ProjectStages::Detail, "notFound");
+        QCOMPARE(gone.pageState(), QString("error"));
+        QCOMPARE(gone.pageError(), QString("missing"));
+
+        ProjectStages off;
+        off.begin(ProjectStages::Detail);
+        off.begin(ProjectStages::Versions);
+        off.failed(ProjectStages::Detail, "offline");
+        off.failed(ProjectStages::Versions, "failed");
+        QCOMPARE(off.pageState(), QString("error"));
+        QCOMPARE(off.pageError(), QString("offline"));
+    }
+
+    void aKeptCopyIsShownAtOnceAndGivesWayToTheFreshAnswer()
+    {
+        ProjectStages stages;
+        stages.begin(ProjectStages::Detail);
+        stages.arrived(ProjectStages::Detail, true);
+        QCOMPARE(stages.state(ProjectStages::Detail), QString("ready"));
+        QVERIFY(stages.saved(ProjectStages::Detail));
+        // The request for the fresh answer is still out.
+        QVERIFY(stages.loading(ProjectStages::Detail));
+        QVERIFY(stages.toMap().value("saved").toBool());
+
+        // It could not be had: the kept copy stays up, and is no error.
+        stages.failed(ProjectStages::Detail, "offline");
+        QCOMPARE(stages.state(ProjectStages::Detail), QString("ready"));
+        QCOMPARE(stages.toMap().value("detailError").toString(), QString());
+        QVERIFY(stages.saved(ProjectStages::Detail));
+
+        stages.begin(ProjectStages::Detail);
+        stages.arrived(ProjectStages::Detail);
+        QVERIFY(!stages.saved(ProjectStages::Detail));
+        QVERIFY(!stages.loading(ProjectStages::Detail));
+        // A kept copy that is read late never stands in for the fresh answer.
+        stages.arrived(ProjectStages::Detail, true);
+        QVERIFY(!stages.saved(ProjectStages::Detail));
+        QVERIFY(!stages.toMap().value("saved").toBool());
+    }
+
+    void aCancelledRequestLeavesThePartAsItWas()
+    {
+        ProjectStages stages;
+        stages.begin(ProjectStages::Versions);
+        stages.cancelled(ProjectStages::Versions);
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("idle"));
+        QCOMPARE(stages.pageState(), QString("idle"));
+
+        stages.begin(ProjectStages::Versions);
+        stages.arrived(ProjectStages::Versions);
+        stages.begin(ProjectStages::Versions);
+        stages.cancelled(ProjectStages::Versions);
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("ready"));
+        QVERIFY(!stages.busy());
+
+        // The builds for another instance are not this page's.
+        stages.clear(ProjectStages::Versions);
+        QCOMPARE(stages.state(ProjectStages::Versions), QString("idle"));
+    }
+
+    void loadingAheadOfAClickIsHeldToAFewAMinute()
+    {
+        PrefetchBudget budget;
+        const qint64 now = 1000000;
+        for (int i = 0; i < 3; i++)
+            QVERIFY(budget.take("modrinth", now + i, 3));
+        QVERIFY(!budget.take("modrinth", now + 10, 3));
+        QCOMPARE(budget.taken("modrinth", now + 10), 3);
+        // Each site has its own count.
+        QVERIFY(budget.take("curseforge", now + 10, 3));
+        // A minute on there is room again.
+        QVERIFY(budget.take("modrinth", now + 60 * 1000 + 5, 3));
+        QCOMPARE(budget.taken("modrinth", now + 60 * 1000 + 5), 1);
+
+        // A site that asked for fewer requests gets none ahead of a click until then.
+        budget.holdOff("curseforge", now + 120 * 1000);
+        QVERIFY(!budget.take("curseforge", now + 90 * 1000, 3));
+        QVERIFY(budget.take("curseforge", now + 120 * 1000, 3));
+    }
+
+    // ---- what is kept of a project between runs ----
+
+    void aSeenProjectIsKeptOnDisk()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const ProjectCache cache(dir.filePath("projects"));
+        const QByteArray body = "{\"id\":\"AANobbMI\",\"title\":\"Sodium\"}";
+        QVERIFY(cache.read("AANobbMI", "project").isEmpty());
+        QVERIFY(cache.store("AANobbMI", "project", body));
+        qint64 savedAt = 0;
+        QCOMPARE(cache.read("AANobbMI", "project", &savedAt), body);
+        QVERIFY(savedAt > 0);
+        QVERIFY(cache.size() > 0);
+
+        // Each part of each project is its own copy.
+        QVERIFY(cache.read("AANobbMI", "versions").isEmpty());
+        QVERIFY(cache.read("curseforge:238222", "project").isEmpty());
+        QVERIFY(cache.store("curseforge:238222", "versions@1.21.1|fabric", "[1]"));
+        QCOMPARE(cache.read("curseforge:238222", "versions@1.21.1|fabric"), QByteArray("[1]"));
+        QVERIFY(cache.read("curseforge:238222", "versions").isEmpty());
+        QCOMPARE(cache.read("AANobbMI", "project"), body);
+
+        // The next run finds it.
+        const ProjectCache again(dir.filePath("projects"));
+        QCOMPARE(again.read("AANobbMI", "project"), body);
+
+        // No answer is nothing to keep.
+        QVERIFY(!cache.store("AANobbMI", "members", QByteArray()));
+        QVERIFY(cache.read("AANobbMI", "members").isEmpty());
+    }
+
+    void aChangedAnswerReplacesTheKeptCopy()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const ProjectCache cache(dir.filePath("projects"));
+        const QByteArray first = "{\"title\":\"Sodium\",\"downloads\":1}";
+        const QByteArray second = "{\"title\":\"Sodium\",\"downloads\":2}";
+        QVERIFY(cache.store("AANobbMI", "project", first));
+        // The same answer again: nothing is written, and the caller is told what it shows still holds.
+        QVERIFY(!cache.store("AANobbMI", "project", first));
+        QCOMPARE(cache.read("AANobbMI", "project"), first);
+        QVERIFY(cache.store("AANobbMI", "project", second));
+        QCOMPARE(cache.read("AANobbMI", "project"), second);
+
+        // A file that is not a kept copy reads as nothing, and the next answer takes its place.
+        QFile broken(cache.fileFor("AANobbMI", "project"));
+        QVERIFY(broken.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        broken.write("not a kept copy");
+        broken.close();
+        QVERIFY(cache.read("AANobbMI", "project").isEmpty());
+        QVERIFY(cache.store("AANobbMI", "project", second));
+        QCOMPARE(cache.read("AANobbMI", "project"), second);
+    }
+
+    void theKeptCopiesStayUnderTheirCap()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const qint64 cap = 20 * 1024;
+        const ProjectCache cache(dir.filePath("projects"), cap);
+        QRandomGenerator random(42);
+        const QDateTime start = QDateTime::currentDateTimeUtc().addSecs(-3600);
+        for (int i = 0; i < 10; i++) {
+            // Bytes that do not pack down, so every copy is a little over 4 KiB on disk.
+            QByteArray body(4096, Qt::Uninitialized);
+            for (char& byte : body)
+                byte = static_cast<char>(random.bounded(256));
+            const QString key = QString("project%1").arg(i);
+            QVERIFY(cache.store(key, "project", body));
+            // Written a minute apart, the first the longest ago.
+            QFile file(cache.fileFor(key, "project"));
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(start.addSecs(i * 60), QFileDevice::FileModificationTime));
+        }
+        QVERIFY(cache.size() > cap);
+
+        const qint64 left = cache.trim();
+        QVERIFY(left <= cap);
+        QVERIFY(left > 0);
+        QCOMPARE(left, cache.size());
+        // The oldest went, the newest stayed.
+        QVERIFY(cache.read("project0", "project").isEmpty());
+        QVERIFY(cache.read("project1", "project").isEmpty());
+        QVERIFY(!cache.read("project9", "project").isEmpty());
+        QVERIFY(!cache.read("project8", "project").isEmpty());
+        // Under the cap there is nothing to remove.
+        QCOMPARE(cache.trim(), left);
+        QVERIFY(!cache.read("project9", "project").isEmpty());
+    }
+
+    void aCopySeenAgainIsKeptLongest()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const qint64 cap = 6 * 1024;
+        const ProjectCache cache(dir.filePath("projects"), cap);
+        QRandomGenerator random(7);
+        const QDateTime start = QDateTime::currentDateTimeUtc().addSecs(-3600);
+        QByteArray first;
+        for (int i = 0; i < 2; i++) {
+            QByteArray body(4096, Qt::Uninitialized);
+            for (char& byte : body)
+                byte = static_cast<char>(random.bounded(256));
+            if (i == 0)
+                first = body;
+            const QString key = QString("project%1").arg(i);
+            QVERIFY(cache.store(key, "project", body));
+            QFile file(cache.fileFor(key, "project"));
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(start.addSecs(i * 60), QFileDevice::FileModificationTime));
+        }
+        // The older one answers the same again: nothing is written, but it is the one kept.
+        QVERIFY(!cache.store("project0", "project", first));
+        qint64 savedAt = 0;
+        QCOMPARE(cache.read("project0", "project", &savedAt), first);
+        QVERIFY(savedAt > start.addSecs(600).toMSecsSinceEpoch());
+        cache.trim();
+        QVERIFY(!cache.read("project0", "project").isEmpty());
+        QVERIFY(cache.read("project1", "project").isEmpty());
+    }
+
+    // ---- the versions a page asks for ----
+
+    void aPageForAnInstanceAsksOnlyForItsBuilds()
+    {
+        const VersionScope fabric = versionScope("mod", "1.21.1", "fabric");
+        QCOMPARE(fabric.game, QString("1.21.1"));
+        QCOMPARE(fabric.loaders, QStringList({ "fabric" }));
+        QVERIFY(!fabric.all());
+        QCOMPARE(fabric.key(), QString("1.21.1|fabric"));
+        // Quilt runs Fabric's builds too.
+        QCOMPARE(versionScope("mod", "1.21.1", "quilt").loaders, QStringList({ "quilt", "fabric" }));
+        // Only mods are made for a loader.
+        const VersionScope pack = versionScope("resourcepack", "1.21.1", "fabric");
+        QVERIFY(pack.loaders.isEmpty());
+        QCOMPARE(pack.key(), QString("1.21.1|"));
+        // A modpack is its own instance; a page with no instance wants everything.
+        QVERIFY(versionScope("modpack", "1.21.1", "fabric").all());
+        QVERIFY(VersionScope().all());
+        QCOMPARE(VersionScope().key(), QString());
+
+        const QString base = "https://api.modrinth.com/v2";
+        const QUrl url = modrinthVersionsUrl(base, "AANobbMI", fabric);
+        QCOMPARE(url.path(), QString("/v2/project/AANobbMI/version"));
+        const QUrlQuery query(url);
+        // The changelogs are left out: each is read when its row is opened.
+        QCOMPARE(query.queryItemValue("include_changelog"), QString("false"));
+        QCOMPARE(query.queryItemValue("game_versions", QUrl::FullyDecoded), QString("[\"1.21.1\"]"));
+        QCOMPARE(query.queryItemValue("loaders", QUrl::FullyDecoded), QString("[\"fabric\"]"));
+        QVERIFY(!url.toString(QUrl::FullyEncoded).contains('"'));
+
+        const QUrlQuery quilt(modrinthVersionsUrl(base, "AANobbMI", versionScope("mod", "1.21.1", "quilt")));
+        QCOMPARE(quilt.queryItemValue("loaders", QUrl::FullyDecoded), QString("[\"quilt\",\"fabric\"]"));
+
+        // Every version: nothing narrows the list, and the changelogs still stay out.
+        const QUrlQuery whole(modrinthVersionsUrl(base, "AANobbMI", VersionScope()));
+        QCOMPARE(whole.queryItemValue("include_changelog"), QString("false"));
+        QVERIFY(!whole.hasQueryItem("game_versions"));
+        QVERIFY(!whole.hasQueryItem("loaders"));
+
+        // Modrinth has its own names for snapshots.
+        const QUrlQuery pre(modrinthVersionsUrl(base, "AANobbMI", versionScope("resourcepack", "1.21 Pre-Release 1", QString())));
+        QCOMPARE(pre.queryItemValue("game_versions", QUrl::FullyDecoded), QString("[\"1.21-pre1\"]"));
+        QVERIFY(!pre.hasQueryItem("loaders"));
+    }
+
+    void curseforgeFilesAreAskedForTheInstance()
+    {
+        const QString base = "https://api.curseforge.com/v1";
+        const QUrl url = curseforgeFilesUrl(base, "238222", versionScope("mod", "1.21.1", "neoforge"));
+        QCOMPARE(url.path(), QString("/v1/mods/238222/files"));
+        const QUrlQuery query(url);
+        QCOMPARE(query.queryItemValue("pageSize"), QString("50"));
+        QCOMPARE(query.queryItemValue("index"), QString("0"));
+        QCOMPARE(query.queryItemValue("gameVersion"), QString("1.21.1"));
+        QCOMPARE(query.queryItemValue("modLoaderType"), QString("6"));
+
+        // It takes one loader; Quilt can use two kinds of build, so only the game version narrows.
+        const QUrlQuery quilt(curseforgeFilesUrl(base, "238222", versionScope("mod", "1.21.1", "quilt")));
+        QCOMPARE(quilt.queryItemValue("gameVersion"), QString("1.21.1"));
+        QVERIFY(!quilt.hasQueryItem("modLoaderType"));
+
+        const QUrlQuery shader(curseforgeFilesUrl(base, "238222", versionScope("shader", "1.20.1", "fabric")));
+        QCOMPARE(shader.queryItemValue("gameVersion"), QString("1.20.1"));
+        QVERIFY(!shader.hasQueryItem("modLoaderType"));
+
+        const QUrlQuery whole(curseforgeFilesUrl(base, "238222", VersionScope(), 50, 50));
+        QCOMPARE(whole.queryItemValue("index"), QString("50"));
+        QVERIFY(!whole.hasQueryItem("gameVersion"));
+        QVERIFY(!whole.hasQueryItem("modLoaderType"));
+    }
+
+    // ---- whole answers, read off the window's thread ----
+
+    void aVersionListIsReadNewestFirst()
+    {
+        const QByteArray body =
+            "[{\"id\":\"old\",\"project_id\":\"AANobbMI\",\"name\":\"Sodium 0.6.0\",\"version_number\":\"0.6.0\",\"version_type\":\"release\","
+            "\"game_versions\":[\"1.21.1\"],\"loaders\":[\"fabric\"],\"date_published\":\"2026-07-01T10:00:00.000Z\",\"downloads\":10,\"dependencies\":[],"
+            "\"files\":[{\"url\":\"https://cdn.modrinth.com/data/AANobbMI/versions/old/sodium.jar\",\"filename\":\"sodium.jar\",\"primary\":true,\"size\":10,"
+            "\"hashes\":{\"sha1\":\"aa\",\"sha512\":\"bb\"}}]},"
+            "{\"id\":\"new\",\"project_id\":\"AANobbMI\",\"name\":\"Sodium 0.6.5\",\"version_number\":\"0.6.5\",\"version_type\":\"release\","
+            "\"game_versions\":[\"1.21.1\"],\"loaders\":[\"fabric\"],\"date_published\":\"2026-08-01T10:00:00.000Z\",\"downloads\":20,\"dependencies\":[],"
+            "\"files\":[{\"url\":\"https://cdn.modrinth.com/data/AANobbMI/versions/new/sodium.jar\",\"filename\":\"sodium.jar\",\"primary\":true,\"size\":20,"
+            "\"hashes\":{\"sha1\":\"cc\",\"sha512\":\"dd\"}}]},"
+            "{\"id\":\"nofile\",\"project_id\":\"AANobbMI\",\"version_number\":\"0.1\",\"files\":[]}]";
+        const QList<ParsedVersion> versions = parseVersionList(body, false);
+        QCOMPARE(versions.size(), 2);
+        QCOMPARE(versions.at(0).row.value("id").toString(), QString("new"));
+        QCOMPARE(versions.at(1).row.value("id").toString(), QString("old"));
+        // Asked without changelogs, a row has none until it is opened.
+        QCOMPARE(versions.at(0).row.value("changelog").toString(), QString());
+        // Something that is not a list holds no versions.
+        QVERIFY(parseVersionList("{\"error\":\"not_found\"}", false).isEmpty());
+        QVERIFY(parseVersionList(QByteArray(), true).isEmpty());
+    }
+
+    void aProjectAnswerIsReadWhole()
+    {
+        const QByteArray modrinth =
+            "{\"id\":\"AANobbMI\",\"slug\":\"sodium\",\"title\":\"Sodium\",\"description\":\"Fast\",\"body\":\"# Hello there\",\"project_type\":\"mod\","
+            "\"loaders\":[\"fabric\"],\"gallery\":[],\"published\":\"2021-01-03T00:53:34.185936Z\"}";
+        const ProjectAnswer project = parseProject(modrinth, false, QString(), QString());
+        QVERIFY(project.ok);
+        QCOMPARE(project.addonId, QString("AANobbMI"));
+        QCOMPARE(project.hit.value("title").toString(), QString("Sodium"));
+        QCOMPARE(project.hit.value("type").toString(), QString("mod"));
+        // Modrinth sends the description with the project.
+        QVERIFY(project.detail.value("description").toString().contains("Hello there"));
+        QVERIFY(project.detail.contains("gallery"));
+        QVERIFY(project.detail.contains("links"));
+        QVERIFY(project.detail.value("published").toDouble() > 0);
+        // What a search already called it wins over the site's own filing.
+        QCOMPARE(parseProject(modrinth, false, "datapack", QString()).hit.value("type").toString(), QString("datapack"));
+
+        const QByteArray curseforge =
+            "{\"data\":{\"id\":238222,\"name\":\"Just Enough Items\",\"slug\":\"jei\",\"summary\":\"Items and recipes\","
+            "\"links\":{\"websiteUrl\":\"https://www.curseforge.com/minecraft/mc-mods/jei\"},"
+            "\"authors\":[{\"id\":1,\"name\":\"mezz\",\"avatarUrl\":\"\"}],\"dateCreated\":\"2015-11-23T22:55:58.84Z\"}}";
+        const ProjectAnswer mod = parseProject(curseforge, true, "mod", "Author");
+        QVERIFY(mod.ok);
+        QCOMPARE(mod.hit.value("title").toString(), QString("Just Enough Items"));
+        QCOMPARE(mod.websiteUrl, QString("https://www.curseforge.com/minecraft/mc-mods/jei"));
+        QCOMPARE(mod.detail.value("members").toList().size(), 1);
+        QCOMPARE(mod.detail.value("members").toList().first().toMap().value("role").toString(), QString("Author"));
+        // CurseForge keeps the description behind a request of its own.
+        QVERIFY(!mod.detail.contains("description"));
+
+        QVERIFY(!parseProject("[]", false, QString(), QString()).ok);
+        QVERIFY(!parseProject("{\"data\":null}", true, QString(), QString()).ok);
+        QVERIFY(!parseProject(QByteArray(), true, QString(), QString()).ok);
+    }
+
+    void membersNameTheOwner()
+    {
+        const QByteArray body =
+            "[{\"role\":\"Developer\",\"user\":{\"username\":\"helper\",\"avatar_url\":\"\"}},"
+            "{\"role\":\"Lead\",\"is_owner\":true,\"user\":{\"username\":\"jelly\",\"avatar_url\":\"\"}},"
+            "{\"role\":\"Ghost\",\"user\":{}}]";
+        const MembersAnswer answer = parseMembers(body);
+        QCOMPARE(answer.members.size(), 2);
+        QCOMPARE(answer.owner, QString("jelly"));
+        QCOMPARE(answer.members.first().toMap().value("name").toString(), QString("helper"));
+        QVERIFY(parseMembers("{}").members.isEmpty());
+        QCOMPARE(parseMembers("{}").owner, QString());
     }
 };
 

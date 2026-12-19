@@ -11,19 +11,34 @@ Item {
 
     required property Item host
     property var hit: null
-    property var project: null
+    // The versions, which arrive on their own: the list, where it stands ("loading", "ready"
+    // or "error"), the kind of failure, and whether it is every version ("all") or only the
+    // ones the instance can run ("fit"), which is all a page for an instance asks for at first.
+    property var all: []
+    property string partState: "loading"
+    property string problem: ""
+    property string scope: "all"
     property int gutter: 28
+
+    signal retryRequested()
+
     // Opens on releases when there are any: a page of alphas is not what most people came for.
     property string picked: ""
     readonly property bool hasReleases: all.some(v => v.channel === "release")
     readonly property string channel: picked !== "" ? picked : hasReleases ? "release" : "all"
     // Adding to an instance, the list starts with what that instance can run, as the
     // results did. When nothing fits, everything is shown so the page is not empty.
-    property bool fitsOnly: hasContext && all.some(v => v.compatible)
+    property bool wantAll: false
+    readonly property bool anyFit: all.some(v => v.compatible)
+    readonly property bool fitsOnly: hasContext && !wantAll && anyFit
+    readonly property bool ready: partState === "ready"
+    // Every version is wanted and only the instance's are here: the rest are asked for.
+    readonly property bool needAll: hit !== null && hasContext && ready && scope === "fit" && (wantAll || !anyFit)
+    onNeedAllChanged: if (needAll) Discover.loadAllVersions(hit.id)
+    Component.onCompleted: if (needAll) Discover.loadAllVersions(hit.id)
 
     readonly property bool hasContext: host.context !== null
     readonly property var status: Discover.revision >= 0 && hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })
-    readonly property var all: project ? project.versions : []
     readonly property int installedAt: all.findIndex(v => status.installedId ? v.id === status.installedId : status.installed && v.number === status.installed)
     readonly property var rows: all.filter(v => (channel === "all" || v.channel === channel) && (!fitsOnly || v.compatible))
     readonly property real rowWidth: Math.min(width - gutter * 2, 1000)
@@ -57,6 +72,14 @@ Item {
             spacing: 10
 
             Label {
+                // The rest of the list is on its way.
+                visible: versions.needAll
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Loading every version…")
+                role: "small"
+                color: Theme.textDim
+            }
+            Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: versions.host.context ? qsTr("Only what fits %1").arg(versions.host.context.name) : ""
                 role: "small"
@@ -66,15 +89,16 @@ Item {
                 objectName: "versionFits"
                 anchors.verticalCenter: parent.verticalCenter
                 checked: versions.fitsOnly
+                enabled: versions.anyFit
                 Accessible.name: qsTr("Only show versions that fit this instance")
                 onClicked: {
-                    versions.fitsOnly = !versions.fitsOnly
+                    versions.wantAll = !versions.wantAll
                     checked = Qt.binding(() => versions.fitsOnly)
                 }
             }
         }
         Label {
-            visible: !versions.hasContext && versions.project !== null
+            visible: !versions.hasContext && versions.ready
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: Format.count(versions.rows.length, qsTr("1 version"), qsTr("%1 versions"))
@@ -83,15 +107,24 @@ Item {
         }
     }
 
-    // Waiting for the page to arrive.
+    DiscoverPartError {
+        visible: versions.partState === "error"
+        x: versions.gutter
+        y: bar.height + 8
+        title: qsTr("The versions could not be loaded.")
+        problem: versions.problem
+        onRetryRequested: versions.retryRequested()
+    }
+
+    // Waiting for the versions to arrive.
     Column {
-        visible: versions.project === null
+        visible: versions.partState === "loading"
         x: versions.gutter
         y: bar.height + 4
         spacing: 8
 
         Repeater {
-            model: versions.project === null ? 5 : 0
+            model: versions.partState === "loading" ? 5 : 0
 
             Skeleton {
                 width: versions.rowWidth
@@ -126,7 +159,7 @@ Item {
         ScrollBar.vertical: ScrollBar {}
 
         EmptyState {
-            visible: versions.project !== null && list.count === 0
+            visible: versions.ready && list.count === 0 && !versions.needAll
             anchors.centerIn: parent
             iconName: "tag"
             title: qsTr("No versions match")

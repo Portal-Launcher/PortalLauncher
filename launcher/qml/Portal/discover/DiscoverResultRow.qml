@@ -64,10 +64,22 @@ Item {
     }
     MouseArea {
         anchors.fill: body
+        onPressed: ahead.press()
         onClicked: row.opened()
     }
+    DiscoverAhead {
+        id: ahead
+        hit: row.hit
+        contextId: row.contextId
+        hovered: hover.hovered
+    }
+
+    // What moves into the project's header when this result is opened.
+    readonly property Item flightIcon: icon
+    readonly property Item flightTitle: title
 
     DiscoverIcon {
+        id: icon
         x: 16
         anchors.verticalCenter: body.verticalCenter
         size: 56

@@ -187,6 +187,19 @@ Item {
         show(name, args)
     }
 
+    // Changes where the current step of the trail points, for a page that moves between its
+    // own things (Discover stepping from one result to the next): Back still leaves them all.
+    function replace(name, args) {
+        if (trailIndex < 0 || name !== page) {
+            go(name, args)
+            return
+        }
+        const next = trail.slice()
+        next[trailIndex] = { page: name, args: args || {} }
+        trail = next
+        show(name, args)
+    }
+
     function back() {
         if (trailIndex <= 0)
             return
@@ -761,6 +774,8 @@ Item {
                             item.createRequested.connect(shell.createWay)
                         if (item.navigate)
                             item.navigate.connect((name, args) => shell.go(name, args))
+                        if (item.replaceRequested)
+                            item.replaceRequested.connect((name, args) => shell.replace(name, args))
                         if (item.backRequested)
                             item.backRequested.connect(shell.back)
                         // A page that declares `active` is told when it may draw and tick.
