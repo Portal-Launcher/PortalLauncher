@@ -55,6 +55,9 @@ FocusScope {
     // The project sheet is made once (when the first results are in, or when a project is
     // asked for) and kept, with the browser its description is read in.
     property bool sheetWanted: false
+    // For a moment after the sheet is made it counts as on screen, though nothing of it is
+    // drawn: the browser inside sets up its drawing then, not on the first click.
+    property bool sheetWarming: false
     // The list the open project was opened from, for the strip beside the sheet and for
     // stepping to the result before or after: "results" (the search as it stands), "list"
     // (a shelf of the front page, held in nearList) or "" when it came from somewhere else.
@@ -432,6 +435,10 @@ FocusScope {
         const versions = Discover.projectVersions
         return {
             parts: Discover.projectParts, marks: Discover.projectMarks(), near: { mode: nearMode, count: nearCount, index: nearIndex, strip: stripOn },
+            // For a script that waits on the page instead of guessing how long it takes.
+            hasResults: Discover.results.count > 0, sheetUp: sheet.reveal === 1 && projectView !== null, sheetDown: sheet.reveal === 0,
+            descriptionIn: Discover.projectParts.id === projectId && Discover.projectParts.description === "ready",
+            versionsIn: Discover.projectParts.id === projectId && Discover.projectParts.versions === "ready",
             projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
@@ -762,8 +769,8 @@ FocusScope {
     // For scripted runs of the lab.
     function lab(command) {
         Discover.lab(command)
-        if (command.op === "openResult")
-            showProject(Discover.results.get(command.index || 0).modelData)
+        if (command.op === "openResult" && Discover.results.count > (command.index || 0))
+            showProject(Discover.results.get(command.index || 0).modelData, resultList ? resultList.itemAtIndex(command.index || 0) : null)
         else if (command.op === "installResult")
             install(Discover.results.get(command.index || 0).modelData, page)
         else if (command.op === "installProject" && Discover.project)
@@ -909,7 +916,7 @@ FocusScope {
 
     Connections {
         target: page.frontView
-        function onOpened(hit) { page.showProject(hit) }
+        function onOpened(hit, origin) { page.showProject(hit, origin) }
         function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
         function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
         function onSeeAll(section) { page.seeAll(section) }
@@ -1105,9 +1112,16 @@ FocusScope {
         y: Math.round((1 - reveal) * 44)
         width: page.width - x
         height: page.bodyHeight
-        visible: reveal > 0
+        visible: reveal > 0 || page.sheetWarming
+        enabled: page.projectId !== "" || reveal > 0
         opacity: reveal
         z: 2
+
+        Timer {
+            id: warmed
+            interval: 3000
+            onTriggered: page.sheetWarming = false
+        }
 
         Behavior on reveal {
             NumberAnimation { duration: Theme.page; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
@@ -1147,6 +1161,8 @@ FocusScope {
             active: page.sheetWanted
             asynchronous: true
             onLoaded: {
+                page.sheetWarming = true
+                warmed.restart()
                 if (page.projectId === "")
                     return
                 item.open(page.projectId)

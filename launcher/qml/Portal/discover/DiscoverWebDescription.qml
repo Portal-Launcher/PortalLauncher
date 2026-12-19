@@ -27,6 +27,8 @@ Item {
     readonly property bool hasText: project !== null && partState === "ready"
     property string shownId: ""
     readonly property bool showing: hasText && shownId === project.id
+    // The text can be in the project before its part says it is ready (and the other way round).
+    onHasTextChanged: browser.loadDescription()
     readonly property string documentHtml: "<!doctype html><html><head><meta charset='utf-8'>"
         + "<meta name='referrer' content='strict-origin-when-cross-origin'>"
         + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src https: http:; media-src https: http:; "
@@ -44,7 +46,7 @@ Item {
         + "pre{white-space:pre-wrap;padding:12px;background:" + Theme.raised + ";border-radius:6px}"
         + "blockquote{margin:12px 0;padding-left:16px;border-left:3px solid " + Theme.accentText + "}"
         + "summary{cursor:pointer}hr{border:0;border-top:1px solid " + Theme.textDim + "}"
-        + "</style></head><body><article id='portal-description'>" + (project ? project.description : "") + "</article></body></html>"
+        + "</style></head><body><article id='portal-description' data-key='" + (project ? encodeURIComponent(project.id) : "") + "'>" + (project ? project.description : "") + "</article></body></html>"
 
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
@@ -80,10 +82,16 @@ Item {
         x: desc.gutter
         width: desc.mainWidth
         height: desc.height
-        // Laid out as soon as there is text, shown once the text is the one on its page:
-        // the page of the project before never shows under a new name.
-        visible: desc.hasText
+        // Always there, so the browser has set up its drawing before the first project is
+        // opened; seen once the text is the one on its page, so the page of the project
+        // before never shows under a new name.
+        enabled: desc.showing
         opacity: desc.showing ? 1 : 0
+        // In softly, out at once: the text of the project before is not left to fade under a new name.
+        Behavior on opacity {
+            enabled: desc.showing
+            NumberAnimation { duration: Theme.fast }
+        }
         activeFocusOnTab: desc.showing
         property string html: desc.documentHtml
         // What the browser was last handed, so the same project opened again is not loaded again.
@@ -100,7 +108,11 @@ Item {
             runsOnSubFrames: false,
             // A picture is never drawn larger than it is: a badge stretched to the column by its
             // author's width attribute turns into a blurred banner otherwise.
+            // The page says when its text has been drawn, by its title: the pictures in a long
+            // description go on arriving for seconds, and the text is not kept waiting for them.
             sourceCode: "const article = document.getElementById('portal-description'); if(article) {"
+                + "const ready = () => { document.title = 'portal-ready:' + article.dataset.key; };"
+                + "requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);"
                 + "const fit = img => { if (img.naturalWidth > 0 && img.getBoundingClientRect().width > img.naturalWidth) { img.style.width = img.naturalWidth + 'px'; img.style.height = 'auto'; } };"
                 + "article.querySelectorAll('img').forEach(img => { if (img.complete) fit(img); else img.addEventListener('load', () => fit(img)); });"
                 + "article.addEventListener('click', event => { const img = event.target.closest('img');"
@@ -124,7 +136,7 @@ Item {
             if (html === handed) {
                 // Already on its page (or on its way there).
                 if (!loading)
-                    desc.shownId = handedId
+                    arrived(handedId)
                 return
             }
             handed = html
@@ -141,15 +153,29 @@ Item {
         onLoadingChanged: info => {
             if (info.status === WebEngineView.LoadStartedStatus)
                 return
-            // Failed or not, the wait is over; a page that failed shows what it has.
-            if (desc.hasText && handedId === desc.project.id) {
-                desc.shownId = handedId
-                desc.shown()
+            if (!desc.hasText)
+                return
+            // The page that just finished is not this text (the empty first page, or text
+            // that changed on the way): the text is handed over now.
+            if (html !== handed) {
+                loadDescription()
+                return
             }
+            // Failed or not, the wait is over; a page that failed shows what it has.
+            arrived(handedId)
         }
         onTitleChanged: {
             if (title.startsWith("portal-image:"))
                 desc.imageClicked(title.slice(13))
+            else if (title.startsWith("portal-ready:"))
+                arrived(decodeURIComponent(title.slice(13)))
+        }
+        // The text of `id` is on the page.
+        function arrived(id) {
+            if (!desc.hasText || html !== handed || id !== handedId || id !== desc.project.id)
+                return
+            desc.shownId = id
+            desc.shown()
         }
         onNavigationRequested: request => {
             if (!request.isMainFrame)

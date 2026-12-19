@@ -38,7 +38,8 @@ Item {
         width: parent.width - 12
         height: parent.height - y
         clip: true
-        model: strip.host.nearCount
+        // The results themselves, so more of them arriving adds rows and moves nothing.
+        model: strip.host.nearMode === "results" ? Discover.results : strip.host.nearList
         boundsBehavior: Flickable.StopAtBounds
         bottomMargin: 16
         spacing: 2
@@ -49,7 +50,7 @@ Item {
             if (strip.current >= 0 && strip.current < count)
                 positionViewAtIndex(strip.current, ListView.Contain)
         }
-        onCountChanged: Qt.callLater(follow)
+        onModelChanged: Qt.callLater(follow)
         onVisibleChanged: if (visible) Qt.callLater(follow)
 
         onContentYChanged: {
@@ -105,10 +106,10 @@ Item {
                 cursorShape: Qt.PointingHandCursor
             }
             DiscoverAhead {
+                id: ahead
                 hit: entry.open ? null : entry.hit
                 contextId: strip.host.contextId
                 hovered: spot.hovered
-                id: ahead
             }
             MouseArea {
                 anchors.fill: parent

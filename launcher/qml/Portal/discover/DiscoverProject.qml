@@ -455,8 +455,11 @@ FocusScope {
         }
     }
 
+    // Where the actions sit in a narrow window, worked out apart from where the header ends
+    // so the two do not wait on each other.
+    readonly property real actionsTop: view.art ? view.identityBottom - actions.height : 62
     readonly property real headBottom: view.art ? banner.y + banner.height + 10
-        : Math.max(icon.y + icon.height, identity.y + identity.height, view.narrow ? actions.y + actions.height : 0) + 16
+        : Math.max(icon.y + icon.height, identity.y + identity.height, view.narrow ? actionsTop + actions.height : 0) + 16
     // In a column of its own the install button sits on the window, not on the picture.
     readonly property bool actionsOnArt: view.art && view.narrow
 
@@ -466,7 +469,7 @@ FocusScope {
         id: actions
         visible: view.hit !== null && !view.bare
         x: view.narrow ? (view.art ? banner.x + banner.width - 20 - view.actionWidth : view.width - view.gutter - view.actionWidth) : view.width - view.gutter - view.sideWidth
-        y: view.narrow ? (view.art ? view.identityBottom - height : 62) : view.headBottom + 6
+        y: view.narrow ? view.actionsTop : view.headBottom + 6
         width: view.actionWidth
         spacing: 8
 
