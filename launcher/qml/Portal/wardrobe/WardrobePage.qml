@@ -806,7 +806,7 @@ Item {
                         visible: page.tab === "skins"
                         iconName: "arrow-up-down"
                         active: page.sortBy !== "recent"
-                        tip: sortMenu.opened ? "" : qsTr("Order")
+                        tip: qsTr("Order")
                         onClicked: sortMenu.popup(sortButton, sortButton.width - 220, sortButton.height + 6)
 
                         Menu {
@@ -902,7 +902,7 @@ Item {
                         objectName: "historyMoreButton"
                         visible: page.historyTab && page.history.state === "ready" && page.history.count > 0
                         iconName: "ellipsis"
-                        tip: historyBarMenu.opened ? "" : qsTr("More")
+                        tip: qsTr("More")
                         onClicked: historyBarMenu.popup(historyMoreButton, historyMoreButton.width - 240, historyMoreButton.height + 6)
 
                         Menu {

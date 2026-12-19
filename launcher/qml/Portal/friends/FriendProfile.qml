@@ -374,7 +374,7 @@ FocusScope {
                     id: moreButton
                     objectName: "profileMore"
                     iconName: "ellipsis"
-                    tip: moreMenu.opened ? "" : qsTr("More")
+                    tip: qsTr("More")
                     onClicked: moreMenu.popup(moreButton, 0, moreButton.height + 6)
                 }
             }

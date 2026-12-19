@@ -236,7 +236,7 @@ Item {
             id: photoButton
             objectName: "stagePhotoButton"
             iconName: "camera"
-            tip: photoMenu.opened ? "" : qsTr("Take a photo")
+            tip: qsTr("Take a photo")
             onClicked: photoMenu.popup(photoButton, photoButton.width - 240, photoButton.height + 6)
 
             Menu {
@@ -277,7 +277,7 @@ Item {
             objectName: "stageLayersButton"
             iconName: "layers"
             active: layers.opened || stage.hiddenLayers > 0 || stage.showElytra
-            tip: layers.opened ? "" : qsTr("Layers")
+            tip: qsTr("Layers")
             onClicked: layers.opened ? layers.close() : layers.open()
 
             StageLayers {

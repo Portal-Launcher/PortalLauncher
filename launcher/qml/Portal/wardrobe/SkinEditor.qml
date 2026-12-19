@@ -356,7 +356,7 @@ Item {
                     objectName: "editorHideParts"
                     iconName: "eye-off"
                     active: editor.hiddenParts.length > 0
-                    tip: hideMenu.opened ? "" : qsTr("Take body parts off the model to reach what is behind them")
+                    tip: qsTr("Take body parts off the model to reach what is behind them")
                     onClicked: hideMenu.popup(hideButton, 0, hideButton.height + 6)
 
                     Menu {

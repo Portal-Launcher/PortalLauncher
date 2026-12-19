@@ -100,7 +100,6 @@ SettingsSection {
                     extent: Theme.controlHeightSm
                     iconName: "ellipsis"
                     tip: qsTr("More for %1").arg(accountRow.modelData.name)
-                    showTip: !accountMenu.visible
                     onClicked: accountMenu.popup(moreButton, moreButton.width - accountMenu.width, moreButton.height + 4)
 
                     Menu {
