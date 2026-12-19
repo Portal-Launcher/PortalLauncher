@@ -91,8 +91,14 @@ final class Game {
         return null;
     }
 
-    /** The class if {@code loader} has loaded it already, else null. Never loads anything. */
+    /**
+     * The class if {@code loader} has loaded it already, else null. Never loads anything. Through ClassLoader's own
+     * findLoadedClass, except on Java 9 to 15: there the JVM prints a warning into the game's output the first time
+     * anything reaches into java.lang, so the classes the loader has are asked of the JVM instead (see {@link Initiated}).
+     */
     static Class<?> loaded(ClassLoader loader, String internalName) throws Exception {
+        if (Initiated.NEEDED)
+            return Initiated.find(loader, internalName.replace('/', '.'));
         if (findLoaded == null) {
             Method m = ClassLoader.class.getDeclaredMethod("findLoadedClass", String.class);
             Modules.open(ClassLoader.class, null);
@@ -238,6 +244,50 @@ final class Game {
             i = end + 1;
         }
         return out == null ? Collections.<String>emptySet() : out;
+    }
+
+    /**
+     * The classes a loader has, as the JVM lists them (Instrumentation.getInitiatedClasses: no reflection). Listing
+     * them costs a few milliseconds of the agent's thread, so the list is kept and made again at most every 5 seconds,
+     * and only when a class is asked for that it does not have: once the agent has what it needs it is never made again.
+     */
+    static final class Initiated {
+        static final boolean NEEDED;
+        static {
+            String v = System.getProperty("java.specification.version", "1.8");
+            int feature = 8;
+            try {
+                feature = v.startsWith("1.") ? 8 : Integer.parseInt(v);
+            } catch (NumberFormatException e) {
+                // a version not seen yet: newer, then
+                feature = 99;
+            }
+            NEEDED = feature >= 9 && feature <= 15;
+        }
+        static final long AGAIN_AFTER_NS = 5_000_000_000L;
+        private static ClassLoader of;
+        private static Map<String, Class<?>> classes = Collections.emptyMap();
+        private static long madeAt;
+
+        static synchronized Class<?> find(ClassLoader loader, String name) throws Exception {
+            Class<?> c = loader == of ? classes.get(name) : null;
+            if (c != null)
+                return c;
+            long now = System.nanoTime();
+            if (loader == of && now - madeAt < AGAIN_AFTER_NS)
+                return null;
+            Instrumentation i = StatsAgent.instrumentation;
+            if (i == null)
+                throw new Mismatch("no instrumentation to list classes with");
+            Class<?>[] all = i.getInitiatedClasses(loader);
+            Map<String, Class<?>> made = new HashMap<>(all.length * 2);
+            for (Class<?> k : all)
+                made.put(k.getName(), k);
+            of = loader;
+            classes = made;
+            madeAt = now;
+            return made.get(name);
+        }
     }
 
     /** Java 8 and Java 9 and later differ in how a private lookup is had; both are here, through reflection. */
