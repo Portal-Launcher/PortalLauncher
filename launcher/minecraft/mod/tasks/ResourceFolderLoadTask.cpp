@@ -78,11 +78,15 @@ void ResourceFolderLoadTask::executeTask()
         }
         auto newFilePath = FS::getUniqueResourceName(filePath);
         if (newFilePath != filePath) {
-            FS::move(filePath, newFilePath);
+            if (!QFile::rename(filePath, newFilePath)) {
+                qWarning() << "Failed to rename duplicate resource from" << filePath << "to" << newFilePath;
+                continue;
+            }
             entry = QFileInfo(newFilePath);
         }
 
         Resource* resource = m_create_func(entry);
+        resource->moveToThread(m_mainThread);
 
         if (resource->enabled()) {
             if (m_result->resources.contains(resource->internalId())) {
@@ -147,6 +151,7 @@ void ResourceFolderLoadTask::getFromMetadata()
         }
 
         auto* resource = m_create_func(QFileInfo(m_resource_dir.filePath(metadata.filename)));
+        resource->moveToThread(m_mainThread);
         resource->setMetadata(metadata);
         resource->setStatus(ResourceStatus::NotInstalled);
         m_result->resources[resource->internalId()].reset(resource);

@@ -126,7 +126,9 @@ void WindowFrame::paintBorder()
     const BOOL useDark = m_dark ? TRUE : FALSE;
     DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &useDark, sizeof(useDark));
     // Windows 11 only; older builds ignore attributes they do not know.
-    const COLORREF ref = RGB(m_border.red(), m_border.green(), m_border.blue());
+    // What RGB() makes, spelled out: the launcher is built without the GDI headers that define it.
+    const COLORREF ref = static_cast<COLORREF>(m_border.red()) | (static_cast<COLORREF>(m_border.green()) << 8) |
+                         (static_cast<COLORREF>(m_border.blue()) << 16);
     DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &ref, sizeof(ref));
     DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &ref, sizeof(ref));
 #endif

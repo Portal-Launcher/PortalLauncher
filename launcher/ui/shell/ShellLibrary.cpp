@@ -1040,9 +1040,9 @@ void Library::create(const QVariantMap& spec)
             return;
         }
         InstanceCopyPrefs prefs;
-        prefs.enableCopySaves(spec.value("copyWorlds", true).toBool());
+        prefs.copySaves = spec.value("copyWorlds", true).toBool();
         // A copy starts its own count of hours.
-        prefs.enableKeepPlaytime(false);
+        prefs.keepPlaytime = false;
         task = new InstanceCopyTask(source->instance(), prefs);
         iconFallback = source->iconKey();
     } else if (from == QLatin1String("file")) {

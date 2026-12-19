@@ -157,7 +157,7 @@ void LauncherPartLaunch::executeTask()
         auto realWrapperCommand = QStandardPaths::findExecutable(wrapperCommand);
         if (realWrapperCommand.isEmpty()) {
             const char* reason = QT_TR_NOOP("The wrapper command \"%1\" couldn't be found.");
-            emit logLine(QString(reason).arg(wrapperCommand), MessageLevel::Fatal);
+            emit logLine(tr(reason).arg(wrapperCommand), MessageLevel::Fatal);
             emitFailed(tr(reason).arg(wrapperCommand));
             return;
         }
@@ -184,7 +184,7 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::FailedToStart: {
             //: Error message displayed if instace can't start
             const char* reason = QT_TR_NOOP("Could not launch Minecraft: %1");
-            emit logLine(QString(reason).arg(m_process.errorString()), MessageLevel::Fatal);
+            emit logLine(tr(reason).arg(m_process.errorString()), MessageLevel::Fatal);
             emitFailed(tr(reason).arg(m_process.errorString()));
             return;
         }

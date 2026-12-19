@@ -355,9 +355,8 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Xml
             GuiPrivate
         HINTS
-            C:/Qt/*/*/lib/cmake
-            /opt/qt/*/*/lib/cmake
             $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
+            C:/Qt/*/*/lib/cmake
     )
     find_package(Qt6 COMPONENTS DBus HINTS /opt/qt/*/*/lib/cmake)
     # Qt WebEngine is not built for MinGW. Keep its existing text renderer on

@@ -224,31 +224,31 @@ class InstanceBackendTest : public QObject {
 
     void wrongLoaderIsNamed()
     {
-        using namespace ModPlatform;
-        const unsigned fabric = static_cast<unsigned>(Fabric);
-        const unsigned forge = static_cast<unsigned>(Forge);
-        const unsigned neo = static_cast<unsigned>(NeoForge);
+        const QSet<ModLoaderType> fabric{ ModLoaderType::Fabric };
+        const QSet<ModLoaderType> neo{ ModLoaderType::NeoForge };
+        const QSet<ModLoaderType> forgeOrNeo{ ModLoaderType::Forge, ModLoaderType::NeoForge };
         // Nothing said, nothing wrong.
-        QVERIFY(InstanceContent::loaderMismatch(0, neo).isEmpty());
-        QVERIFY(InstanceContent::loaderMismatch(fabric, 0).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch({}, neo).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch(fabric, {}).isEmpty());
         QVERIFY(InstanceContent::loaderMismatch(neo, neo).isEmpty());
-        QVERIFY(InstanceContent::loaderMismatch(forge | neo, neo).isEmpty());
+        QVERIFY(InstanceContent::loaderMismatch(forgeOrNeo, neo).isEmpty());
         const QString wrong = InstanceContent::loaderMismatch(fabric, neo);
         QVERIFY(wrong.contains(QStringLiteral("Fabric")));
         QVERIFY(wrong.contains(QStringLiteral("NeoForge")));
+        // A data pack names no loader to be wrong about.
+        QVERIFY(InstanceContent::loaderMismatch({ ModLoaderType::DataPack }, neo).isEmpty());
     }
 
     void quiltTakesFabricMods()
     {
-        using namespace ModPlatform;
-        const unsigned quilt = InstanceContent::supportedLoaders(QStringLiteral("Quilt"), QStringLiteral("1.21.1"));
-        QVERIFY(quilt & static_cast<unsigned>(Fabric));
-        QVERIFY(quilt & static_cast<unsigned>(Quilt));
-        QVERIFY(!(quilt & static_cast<unsigned>(Forge)));
-        QCOMPARE(InstanceContent::supportedLoaders(QStringLiteral("Vanilla"), QStringLiteral("1.21.1")), 0u);
+        const QSet<ModLoaderType> quilt = InstanceContent::supportedLoaders(QStringLiteral("Quilt"), QStringLiteral("1.21.1"));
+        QVERIFY(quilt.contains(ModLoaderType::Fabric));
+        QVERIFY(quilt.contains(ModLoaderType::Quilt));
+        QVERIFY(!quilt.contains(ModLoaderType::Forge));
+        QVERIFY(InstanceContent::supportedLoaders(QStringLiteral("Vanilla"), QStringLiteral("1.21.1")).isEmpty());
         // NeoForge on 1.20.1 still runs Forge mods.
-        QVERIFY(InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.20.1")) & static_cast<unsigned>(Forge));
-        QVERIFY(!(InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.21.1")) & static_cast<unsigned>(Forge)));
+        QVERIFY(InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.20.1")).contains(ModLoaderType::Forge));
+        QVERIFY(!InstanceContent::supportedLoaders(QStringLiteral("NeoForge"), QStringLiteral("1.21.1")).contains(ModLoaderType::Forge));
     }
 
     // ---- the log ----

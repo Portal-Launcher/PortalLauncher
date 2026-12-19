@@ -128,17 +128,6 @@ SettingsSection {
             unit: qsTr("MB")
         }
 
-        SettingsNumberRow {
-            label: qsTr("PermGen size")
-            description: qsTr("A second memory pool that only Java 7 and older have. Very old Minecraft versions with many mods can need more of it.")
-            keywords: "permgen permanent generation java 7 old legacy memory"
-            store: pane.more
-            settingKey: "permGenMb"
-            from: 64
-            to: 4096
-            unit: qsTr("MB")
-        }
-
         SettingsToggleRow {
             label: qsTr("Warn when the PC is short on memory")
             description: qsTr("Before a launch, Portal checks that the PC really has as much memory free as the game is given, and tells you when it does not.")
@@ -246,6 +235,16 @@ SettingsSection {
             store: pane.more
             settingKey: "javaDownload"
             dim: !Settings.javaAutomatic
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Keep downloaded Java up to date")
+            description: Settings.javaAutomatic ? qsTr("Before a game starts, the Java Portal downloaded for it is brought up to its latest build. Off, it stays as it was downloaded.")
+                                                : qsTr("Only matters while Portal manages Java.")
+            keywords: "java update automatic latest build patch security newer"
+            store: pane.more
+            settingKey: "javaUpdate"
+            dim: !Settings.javaAutomatic || (pane.more !== null && !pane.more.javaDownload)
         }
 
         SettingsSelectRow {

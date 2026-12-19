@@ -86,23 +86,18 @@ QString iconKey(const QString& path, const QString& entry)
     return stable + QLatin1Char('|') + entry;
 }
 
-QString nameOfLoader(unsigned flags)
+QString nameOfLoader(const QSet<ModLoaderType>& loaders)
 {
-    using namespace ModPlatform;
+    // The most common first. A data pack is not a loader to name.
+    static const ModLoaderType kOrder[] = { ModLoaderType::NeoForge, ModLoaderType::Forge,     ModLoaderType::Fabric,
+                                                ModLoaderType::Quilt,    ModLoaderType::LiteLoader, ModLoaderType::Babric,
+                                                ModLoaderType::BTABabric, ModLoaderType::LegacyFabric, ModLoaderType::Ornithe,
+                                                ModLoaderType::Rift };
     QStringList names;
-    auto add = [&](ModLoaderType type, const char* name) {
-        if (flags & static_cast<unsigned>(type))
-            names.append(QString::fromLatin1(name));
-    };
-    add(NeoForge, "NeoForge");
-    add(Forge, "Forge");
-    add(Fabric, "Fabric");
-    add(Quilt, "Quilt");
-    add(LiteLoader, "LiteLoader");
-    add(Babric, "Babric");
-    add(LegacyFabric, "Legacy Fabric");
-    add(Ornithe, "Ornithe");
-    add(Rift, "Rift");
+    for (const ModLoaderType loader : kOrder) {
+        if (loaders.contains(loader))
+            names.append(loader.displayName());
+    }
     return names.join(QLatin1String(" or "));
 }
 
@@ -480,7 +475,7 @@ void InstanceContent::sync()
         return;
 
     // What the library already knows about the instance; the launcher's component list may not be loaded yet.
-    const unsigned active = supportedLoaders(m_item->loader(), m_item->mcVersion());
+    const QSet<ModLoaderType> active = supportedLoaders(m_item->loader(), m_item->mcVersion());
 
     const bool everything = m_everything;
     m_everything = false;
@@ -626,7 +621,7 @@ void InstanceContent::sync()
     probeProjects();
 }
 
-ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFolderModel* model, const QString&, unsigned supported) const
+ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFolderModel* model, const QString&, const QSet<ModLoaderType>& supported) const
 {
     const Resource& resource = model->at(row);
     ContentItem::Data d;
@@ -661,7 +656,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         if (channel == QLatin1String("beta") || channel == QLatin1String("alpha"))
             d.channel = channel;
         QStringList made;
-        if (const QString loaders = nameOfLoader(static_cast<unsigned>(meta->loaders.toInt())); !loaders.isEmpty())
+        if (const QString loaders = nameOfLoader(meta->loaders); !loaders.isEmpty())
             made.append(loaders);
         if (!meta->mcVersions.isEmpty()) {
             const QStringList sorted = Discovery::sortedNewestFirst(meta->mcVersions);
@@ -705,7 +700,7 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
         d.iconEntry = mod.iconPath();
         d.group = static_cast<ModFolderModel*>(model)->groupOf(row);
         if (resource.metadata()) {
-            const QString wrong = loaderMismatch(static_cast<unsigned>(resource.metadata()->loaders.toInt()), supported);
+            const QString wrong = loaderMismatch(resource.metadata()->loaders, supported);
             if (!wrong.isEmpty()) {
                 issues.append(wrong);
                 d.cannotRun = true;
@@ -735,28 +730,33 @@ ContentItem::Data InstanceContent::read(const QString& kind, int row, ResourceFo
     return d;
 }
 
-unsigned InstanceContent::supportedLoaders(const QString& loader, const QString& game)
+QSet<ModLoaderType> InstanceContent::supportedLoaders(const QString& loader, const QString& game)
 {
-    using namespace ModPlatform;
-    auto bit = [](ModLoaderType type) { return static_cast<unsigned>(type); };
-    if (loader == QLatin1String("NeoForge"))
-        return bit(NeoForge) | (game == QLatin1String("1.20.1") ? bit(Forge) : 0u);
+    if (loader == QLatin1String("NeoForge")) {
+        if (game == QLatin1String("1.20.1"))
+            return { ModLoaderType::NeoForge, ModLoaderType::Forge };
+        return { ModLoaderType::NeoForge };
+    }
     if (loader == QLatin1String("Forge"))
-        return bit(Forge);
+        return { ModLoaderType::Forge };
     if (loader == QLatin1String("Fabric"))
-        return bit(Fabric);
+        return { ModLoaderType::Fabric };
     // Quilt loads Fabric mods.
     if (loader == QLatin1String("Quilt"))
-        return bit(Quilt) | bit(Fabric);
-    return 0;
+        return { ModLoaderType::Quilt, ModLoaderType::Fabric };
+    return {};
 }
 
-QString InstanceContent::loaderMismatch(unsigned loaderFlags, unsigned instanceFlags)
+QString InstanceContent::loaderMismatch(const QSet<ModLoaderType>& fileLoaders, const QSet<ModLoaderType>& instanceLoaders)
 {
     // A file that does not say which loader it is for, or an instance without one, is never wrong.
-    if (loaderFlags == 0 || instanceFlags == 0 || (loaderFlags & instanceFlags))
+    if (fileLoaders.isEmpty() || instanceLoaders.isEmpty() || fileLoaders.intersects(instanceLoaders))
         return {};
-    return tr("Built for %1, this instance runs %2.").arg(nameOfLoader(loaderFlags), nameOfLoader(instanceFlags));
+    const QString built = nameOfLoader(fileLoaders);
+    // Only a data pack, say: not a loader of its own to set against the instance's.
+    if (built.isEmpty())
+        return {};
+    return tr("Built for %1, this instance runs %2.").arg(built, nameOfLoader(instanceLoaders));
 }
 
 void InstanceContent::probeIcons()

@@ -43,6 +43,7 @@
 #include "FileSystem.h"
 
 #include "MainWindow.h"
+#include "ui/GuiUtil.h"
 #include "ui_MainWindow.h"
 
 #include <QDir>
@@ -180,7 +181,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
 
         // FIXME: why doesn't this work when done in the UI file?
-        ui->instanceToolBar->setMinimumWidth(140);
+        ui->instanceToolBar->setMinimumWidth(120);
 
         // if you try to add a widget to a toolbar in a .ui file
         // qt designer will delete it when you save the file >:(
@@ -225,7 +226,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
     }
 
-    // set the menu for the folders help, accounts, and export tool buttons
+    // set action menus
     {
         auto foldersMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionFoldersButton));
         ui->actionFoldersButton->setMenu(ui->foldersMenu);
@@ -239,6 +240,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         auto accountMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton));
         accountMenuButton->setPopupMode(QToolButton::InstantPopup);
+
+        auto* instanceFolderMenu = new QMenu(this);
+        instanceFolderMenu->addAction(ui->actionViewInstanceDataFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceDotMinecraftFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceModsFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceModConfigsFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceScreenshotsFolder);
+        ui->actionViewSelectedInstFolder->setMenu(instanceFolderMenu);
 
         auto exportInstanceMenu = new QMenu(this);
         exportInstanceMenu->addAction(ui->actionExportInstanceZip);
@@ -419,6 +428,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     {
         // set the cat action priority here so you can still see the action in qt designer
         ui->actionCAT->setPriority(QAction::LowPriority);
+        m_catSeparator = ui->mainToolBar->insertSeparator(ui->actionCAT);
         updateCatState();
         connect(ui->actionCAT, &QAction::toggled, this, &MainWindow::onCatToggled);
         connect(APPLICATION, &Application::currentCatChanged, this, &MainWindow::onCatChanged);
@@ -455,6 +465,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(APPLICATION, &Application::globalSettingsApplied, this, &MainWindow::globalSettingsClosed);
 
     m_statusLeft = new QLabel(tr("No instance selected"), this);
+    // Let the description shrink so a long one doesn't set the window's minimum width
+    m_statusLeft->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_statusCenter = new QLabel(tr("Total playtime: 0s"), this);
     statusBar()->addPermanentWidget(m_statusLeft, 1);
     statusBar()->addPermanentWidget(m_statusCenter, 0);
@@ -468,6 +480,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     ui->accountsMenu->setStyleSheet("QMenu { menu-scrollable: 1; }");
 
     repopulateAccountsMenu();
+    connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount);
 
     // Update the menu when the active account changes.
     // Shouldn't have to use lambdas here like this, but if I don't, the compiler throws a fit.
@@ -781,31 +794,31 @@ void MainWindow::updateLaunchButton()
 
 void MainWindow::updateThemeMenu()
 {
-    QMenu* themeMenu = ui->actionChangeTheme->menu();
+    auto* themeMenu = ui->actionChangeTheme->menu();
 
     if (themeMenu) {
-        themeMenu->clear();
-    } else {
-        themeMenu = new QMenu(this);
+        themeMenu->deleteLater();
     }
+    themeMenu = new QMenu(this);
 
     auto themes = APPLICATION->themeManager()->getValidApplicationThemes();
 
-    QActionGroup* themesGroup = new QActionGroup(this);
-
+    auto currentThemeID = APPLICATION->settings()->get("ApplicationTheme").toString();
     for (auto* theme : themes) {
-        QAction* themeAction = themeMenu->addAction(theme->name());
+        auto* themeAction = new QAction(theme->name(), themeMenu);
 
         themeAction->setCheckable(true);
-        if (APPLICATION->settings()->get("ApplicationTheme").toString() == theme->id()) {
-            themeAction->setChecked(true);
-        }
-        themeAction->setActionGroup(themesGroup);
+        themeAction->setChecked(currentThemeID == theme->id());
+        themeAction->setData(theme->id());
 
-        connect(themeAction, &QAction::triggered, APPLICATION, [id = theme->id()]() {
+        connect(themeAction, &QAction::triggered, APPLICATION, [id = theme->id(), themeMenu]() {
             APPLICATION->themeManager()->setApplicationTheme(id);
             APPLICATION->settings()->set("ApplicationTheme", id);
+            for (auto* a : themeMenu->actions()) {
+                a->setChecked(a->data().toString() == id);
+            }
         });
+        themeMenu->addAction(themeAction);
     }
 
     ui->actionChangeTheme->setMenu(themeMenu);
@@ -818,19 +831,18 @@ void MainWindow::repopulateAccountsMenu()
     // NOTE: this is done so the accounts button text is not set to the accounts menu title
     QMenu* accountsButtonMenu = ui->actionAccountsButton->menu();
     if (accountsButtonMenu) {
-        accountsButtonMenu->clear();
-    } else {
-        accountsButtonMenu = new QMenu(this);
-        ui->actionAccountsButton->setMenu(accountsButtonMenu);
+        accountsButtonMenu->deleteLater();
     }
+    accountsButtonMenu = new QMenu(this);
+    ui->actionAccountsButton->setMenu(accountsButtonMenu);
 
-    auto accounts = APPLICATION->accounts();
-    MinecraftAccountPtr defaultAccount = accounts->defaultAccount();
-    
+    auto* accounts = APPLICATION->accounts();
+    auto defaultAccount = accounts->defaultAccount();
+
     bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
-    QString active_profileId = "";
+    QString activeProfileId = "";
     if (defaultAccount) {
         // this can be called before accountMenuButton exists
         if (ui->actionAccountsButton) {
@@ -839,7 +851,7 @@ void MainWindow::repopulateAccountsMenu()
         }
     }
 
-    QActionGroup* accountsGroup = new QActionGroup(this);
+    auto* accountsGroup = new QActionGroup(accountsButtonMenu);
 
     if (accounts->count() <= 0) {
         ui->actionNoAccountsAdded->setEnabled(false);
@@ -847,12 +859,11 @@ void MainWindow::repopulateAccountsMenu()
     } else {
         // TODO: Nicer way to iterate?
         for (int i = 0; i < accounts->count(); i++) {
-            MinecraftAccountPtr account = accounts->at(i);
+            auto account = accounts->at(i);
             auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
-            QAction* action = new QAction(profileLabel, this);
+            auto* action = new QAction(profileLabel, accountsGroup);
             action->setData(i);
             action->setCheckable(true);
-            action->setActionGroup(accountsGroup);
             if (defaultAccount == account) {
                 action->setChecked(true);
             }
@@ -881,8 +892,6 @@ void MainWindow::repopulateAccountsMenu()
     ui->actionNoDefaultAccount->setActionGroup(accountsGroup);
 
     ui->accountsMenu->addAction(ui->actionNoDefaultAccount);
-
-    connect(ui->actionNoDefaultAccount, &QAction::triggered, this, &MainWindow::changeActiveAccount);
 
     ui->accountsMenu->addSeparator();
     ui->accountsMenu->addAction(ui->actionManageSkins);
@@ -1020,6 +1029,7 @@ void MainWindow::updateCatState()
     }
 
     ui->actionCAT->setVisible(catEnabled);
+    m_catSeparator->setVisible(catEnabled);
     ui->actionCAT->setChecked(catVisible);
     setCatBackground(catVisible);
 }
@@ -1357,8 +1367,10 @@ void MainWindow::processURLs(QList<QUrl> urls)
         }
         ImportResourceDialog dlg(localFileName, type, this);
 
-        if (dlg.exec() != QDialog::Accepted)
+        dlg.filterBy(version.mcVersion, version.loaders);
+        if (dlg.exec() != QDialog::Accepted) {
             continue;
+        }
 
         qDebug() << "Adding resource" << localFileName << "to" << dlg.selectedInstanceKey;
 
@@ -1877,12 +1889,13 @@ void MainWindow::on_actionDeleteInstance_triggered()
     auto shortcuts = m_selectedInstance->shortcuts();
     if (!shortcuts.isEmpty())
         shortcutStr = tr(" and its %n registered shortcut(s)", "", shortcuts.size());
-    auto response = CustomMessageBox::selectable(this, tr("Confirm Deletion"),
-                                                 tr("You are about to delete \"%1\"%2.\n"
-                                                    "This may be permanent and will completely delete the instance.\n\n"
-                                                    "Are you sure?")
-                                                     .arg(m_selectedInstance->name(), shortcutStr),
-                                                 QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+    auto response = CustomMessageBox::selectable(
+                        this, tr("Confirm Deletion"),
+                        tr("You are about to delete \"%1\"%2.\n"
+                           "The instance will be sent to your %3 if possible. If this fails the instance will be permanently deleted!\n\n"
+                           "Are you sure?")
+                            .arg(m_selectedInstance->name(), shortcutStr, GuiUtil::trashName()),
+                        QMessageBox::Warning, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                         ->exec();
 
     if (response != QMessageBox::Yes)
@@ -2000,6 +2013,43 @@ void MainWindow::on_actionViewSelectedInstFolder_triggered()
     if (m_selectedInstance) {
         QString str = m_selectedInstance->instanceRoot();
         DesktopServices::openPath(QFileInfo(str));
+    }
+}
+
+void MainWindow::on_actionViewInstanceDataFolder_triggered()
+{
+    on_actionViewSelectedInstFolder_triggered();
+}
+
+void MainWindow::on_actionViewInstanceDotMinecraftFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->gameRoot();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceModsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->modsRoot();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceModConfigsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->instanceConfigFolder();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceScreenshotsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->gameRoot();
+        DesktopServices::openPath(QFileInfo(FS::PathCombine(str, "screenshots")), true);
     }
 }
 

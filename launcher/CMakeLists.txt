@@ -101,8 +101,6 @@ set(CORE_SOURCES
     MMCTime.h
     MMCTime.cpp
 
-    MTPixmapCache.h
-
     # Assertion helper
     AssertHelpers.h
 )
@@ -338,6 +336,8 @@ set(MINECRAFT_SOURCES
     minecraft/WorldList.cpp
     minecraft/WorldTasks.h
     minecraft/WorldTasks.cpp
+    minecraft/ModLoaderType.h
+    minecraft/ModLoaderType.cpp
 
     minecraft/mod/MetadataHandler.h
     minecraft/mod/Mod.h
@@ -1954,6 +1954,8 @@ target_link_libraries(Launcher_logic
     qdcss
     BuildConfig
     Qt${QT_VERSION_MAJOR}::Widgets
+    # Required for WinRT
+    $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
 )
 
 # Qt Sql is only used to read the Modrinth App's instance database when
@@ -1961,6 +1963,32 @@ target_link_libraries(Launcher_logic
 if(TARGET Qt${QT_VERSION_MAJOR}::Sql)
     target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Sql)
     target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_HAS_QTSQL)
+endif()
+
+# MinGW has three main methods of getting WinRT headers:
+# - Finding and using a pre-installed Windows SDK
+# - MSYS2
+# - VCPKG
+# Actually finding the Windows SDK on a given system is annoying. It's also annoying to install, as it'd be separate from a standalone MinGW toolchain. Thus, we don't exactly support it outside of MSVC
+# MSYS2 will put the headers in the standard system directory when installed, so we don't need special handling and obviously support it
+# VCPKG uses a custom CMake config file. That's what we're handling here
+if(MINGW)
+    include(CMakePushCheckState)
+    include(CheckIncludeFileCXX)
+
+    # Why doesn't CMake have an arg for this...............
+    cmake_push_check_state()
+    set(CMAKE_REQUIRED_QUIET TRUE)
+    check_include_file_cxx("winrt/base.h" HAVE_WINRT)
+    cmake_pop_check_state()
+
+    # The core assumption is that if the include already exists, we're probably on MSYS2
+    if(NOT HAVE_WINRT)
+        # Otherwise a generic env with VCPKG (or poorly configured MSYS2 :< )
+        find_package(cppwinrt CONFIG REQUIRED)
+        set(USE_VCPKG_WINRT TRUE)
+        target_link_libraries(Launcher_logic Microsoft::CppWinRT)
+    endif()
 endif()
 
 if(TARGET PkgConfig::libqrencode)
@@ -2120,6 +2148,9 @@ if(Launcher_BUILD_UPDATER)
         Qt${QT_VERSION_MAJOR}::Network
         ${Launcher_QT_LIBS}
         cmark::cmark
+        # Required for WinRT
+        $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
+        $<$<BOOL:${USE_VCPKG_WINRT}>:Microsoft::CppWinRT>
     )
     if(TARGET PkgConfig::libarchive)
         target_link_libraries(prism_updater_logic PkgConfig::libarchive)
@@ -2172,6 +2203,9 @@ if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
         Qt${QT_VERSION_MAJOR}::Network
         # Qt${QT_VERSION_MAJOR}::Concurrent
         ${Launcher_QT_LIBS}
+        # Required for WinRT
+        $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
+        $<$<BOOL:${USE_VCPKG_WINRT}>:Microsoft::CppWinRT>
     )
 
     add_executable("${Launcher_Name}_filelink" WIN32 filelink/filelink_main.cpp)
@@ -2233,6 +2267,12 @@ foreach(target ${Launcher_TARGETS})
             -Wall -Wextra -Wpedantic -Wno-unused-parameter -Wno-missing-field-initializers
         )
     endif()
+
+    # Wrangle in windows.h and its nastiness
+    # https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers
+    target_compile_definitions(${target} PRIVATE
+        $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WIN32_LEAN_AND_MEAN NOGDI NOMINMAX WINRT_LEAN_AND_MEAN>
+    )
 endforeach()
 
 set_target_properties(${Launcher_TARGETS} PROPERTIES COMPILE_WARNING_AS_ERROR ${Launcher_WARNING_AS_ERROR})
@@ -2306,7 +2346,7 @@ if(WIN32 OR (UNIX AND APPLE))
     # Add qtlogging.ini as a config file
     install(
         FILES "qtlogging.ini"
-        DESTINATION ${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}
+        DESTINATION ${RESOURCES_DEST_DIR}
         COMPONENT bundle
     )
 endif()

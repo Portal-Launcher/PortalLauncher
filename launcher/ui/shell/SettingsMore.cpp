@@ -470,8 +470,7 @@ void SettingsMore::testJava(const QString& path)
         return;
     }
     SettingsObject* s = APPLICATION->settings();
-    auto* checker = new JavaChecker(path, s->get("JvmArgs").toString(), s->get("MinMemAlloc").toInt(), s->get("MaxMemAlloc").toInt(),
-                                    s->get("PermGen").toInt(), 0);
+    auto* checker = new JavaChecker(path, s->get("JvmArgs").toString(), s->get("MinMemAlloc").toInt(), s->get("MaxMemAlloc").toInt(), 0);
     m_javaTest.reset(checker);
     connect(checker, &JavaChecker::checkFinished, this, [this](const JavaChecker::Result& result) {
         using Validity = JavaChecker::Result::Validity;

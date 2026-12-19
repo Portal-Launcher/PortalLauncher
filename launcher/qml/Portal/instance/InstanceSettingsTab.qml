@@ -978,15 +978,6 @@ Item {
                     detail: qsTr("What Java takes at launch, before it grows to the amount set under Memory.")
                 }
                 InstanceSettingRow {
-                    key: "permGenMb"
-                    kind: "number"
-                    unit: qsTr("MB")
-                    from: 64
-                    to: 4096
-                    title: qsTr("PermGen size")
-                    detail: qsTr("A second memory pool that only Java 7 and older have.")
-                }
-                InstanceSettingRow {
                     key: "lowMemoryWarning"
                     kind: "toggle"
                     title: qsTr("Warn when the PC is short on memory")

@@ -18,10 +18,8 @@
 
 #include "VariableSizedImageObject.h"
 
-#include <QAbstractScrollArea>
 #include <QAbstractTextDocumentLayout>
 #include <QDebug>
-#include <QImageReader>
 #include <QMovie>
 #include <QPainter>
 #include <QTextObject>
@@ -34,6 +32,11 @@
 #include "net/NetJob.h"
 
 enum FormatProperties { ImageData = QTextFormat::UserProperty + 1 };
+
+VariableSizedImageObject::~VariableSizedImageObject()
+{
+    flush();
+}
 
 QSizeF VariableSizedImageObject::intrinsicSize(QTextDocument* doc, int posInDocument, const QTextFormat& format)
 {
@@ -118,49 +121,71 @@ void VariableSizedImageObject::drawObject(QPainter* painter,
 
     auto image = qvariant_cast<QImage>(format.property(ImageData));
 
-    // Animated images (GIFs) draw their current movie frame instead of the static image.
-    if (auto it = m_movies.constFind(qvariant_cast<QString>(format.property(QTextFormat::ImageName))); it != m_movies.constEnd()) {
-        const QImage frame = it.value()->currentImage();
-        if (!frame.isNull())
-            image = frame;
+    painter->setRenderHint(QPainter::RenderHint::SmoothPixmapTransform);
+
+    auto animated = m_animatedImages.find(format.stringProperty(QTextFormat::ImageName));
+    if (animated != m_animatedImages.end()) {
+        animated->dirtyRect |= rect;
+        animated->movie->start();
+
+        // Animated images (GIFs) draw their current frame instead of the still one.
+        if (const auto frame = animated->movie->currentPixmap(); !frame.isNull()) {
+            painter->drawPixmap(rect, frame, frame.rect());
+            return;
+        }
     }
 
-    painter->setRenderHint(QPainter::RenderHint::SmoothPixmapTransform);
     painter->drawImage(rect, image);
 }
 
 void VariableSizedImageObject::flush()
 {
     m_fetching_images.clear();
-    for (auto* movie : m_movies) {
-        movie->stop();
-        movie->deleteLater();
+    for (const auto& animated : std::as_const(m_animatedImages)) {
+        animated.movie->stop();
+        animated.movie->deleteLater();
     }
-    m_movies.clear();
+    m_animatedImages.clear();
 }
 
-void VariableSizedImageObject::setupAnimation(const QUrl& url, const QString& path)
+void VariableSizedImageObject::loadAnimation(QTextDocument* doc, const QUrl& url, const QString& path)
 {
-    const QString key = url.toDisplayString();
-    if (m_movies.contains(key))
+    const QString imageName = url.toDisplayString();
+    if (m_animatedImages.contains(imageName)) {
         return;
+    }
 
-    if (MediaUtils::kindFromFile(path, url) != MediaUtils::Kind::AnimatedImage)
+    if (MediaUtils::kindFromFile(path, url) != MediaUtils::Kind::AnimatedImage) {
         return;
+    }
 
     auto* movie = new QMovie(path, QByteArray(), this);
     if (!movie->isValid()) {
         delete movie;
         return;
     }
-
     movie->setCacheMode(QMovie::CacheAll);
-    connect(movie, &QMovie::frameChanged, this, [this] {
-        if (auto* area = qobject_cast<QAbstractScrollArea*>(parent()))
-            area->viewport()->update();
+    m_animatedImages.insert(imageName, { .movie = movie, .dirtyRect = QRectF() });
+
+    // Only the part of the page the image was drawn in is painted again, and an image that was not drawn since its
+    // last frame (scrolled away) stops until it is drawn again.
+    connect(movie, &QMovie::frameChanged, doc, [this, doc, movie, imageName] {
+        auto animated = m_animatedImages.find(imageName);
+        if (animated == m_animatedImages.end()) {
+            return;
+        }
+
+        if (animated->dirtyRect.isNull()) {
+            movie->stop();
+            return;
+        }
+
+        emit doc->documentLayout()->update(animated->dirtyRect);
+        animated->dirtyRect = QRectF();
     });
-    m_movies.insert(key, movie);
+
     movie->start();
+}
 }
 
 void VariableSizedImageObject::parseImage(QTextDocument* doc, std::shared_ptr<ImageMetadata> meta)
@@ -203,9 +228,12 @@ void VariableSizedImageObject::loadImage(QTextDocument* doc, std::shared_ptr<Ima
     auto loadImage = [this, doc, full_entry_path, source_url, meta](const QImage& image) {
         doc->addResource(QTextDocument::ImageResource, source_url, image);
 
+        if (!image.isNull()) {
+            loadAnimation(doc, source_url, full_entry_path);
+        }
+
         meta->image = image;
         parseImage(doc, meta);
-        setupAnimation(source_url, full_entry_path);
 
         // This size hack is needed to prevent the content from being laid out in an area smaller
         // than the total width available (weird).

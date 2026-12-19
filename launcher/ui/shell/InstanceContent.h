@@ -22,6 +22,7 @@
 #include "InstanceGoodSets.h"
 #include "InstancePins.h"
 #include "ShellNull.h"
+#include "minecraft/ModLoaderType.h"
 
 class BaseInstance;
 class MinecraftInstance;
@@ -357,9 +358,9 @@ class InstanceContent : public QObject {
     // Release notes as plain words: one site writes them in Markdown, the other in HTML.
     static QString plainNotes(const QString& notes);
     // The parts of the loading that do not need the launcher, for tests.
-    static QString loaderMismatch(unsigned loaderFlags, unsigned instanceFlags);
-    // The loaders a mod may be built for to run on this loader, as ModPlatform flags.
-    static unsigned supportedLoaders(const QString& loader, const QString& game);
+    static QString loaderMismatch(const QSet<ModLoaderType>& fileLoaders, const QSet<ModLoaderType>& instanceLoaders);
+    // The loaders a mod may be built for to run on this loader.
+    static QSet<ModLoaderType> supportedLoaders(const QString& loader, const QString& game);
 
    signals:
     void instanceChanged();
@@ -428,7 +429,7 @@ class InstanceContent : public QObject {
     void relink();
     void loadSurroundings();
     void writeOrder(const QStringList& files, const QString& title);
-    ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, unsigned loaderFlags) const;
+    ContentItem::Data read(const QString& kind, int row, ResourceFolderModel* model, const QString& loaderName, const QSet<ModLoaderType>& loaders) const;
 
     QPointer<InstanceItem> m_item;
     QList<QMetaObject::Connection> m_links;

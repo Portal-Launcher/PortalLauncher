@@ -48,7 +48,9 @@
 // Finds the Java an instance starts with, and downloads one when there is none: the game's own publisher
 // first, then the others when that does not work out. A build with the heap bug of early Java 25 is never
 // downloaded, and one the launcher downloaded before the bug was known is replaced on the way. When nothing
-// can be downloaded, a fitting Java that is on the PC already is used before the start is given up.
+// can be downloaded, a fitting Java that is on the PC already is used before the start is given up. With
+// automatic Java updates on, the game's own Java that the launcher downloaded is brought up to its
+// publisher's latest build before the game starts.
 class AutoInstallJava : public LaunchStep {
     Q_OBJECT
 
@@ -76,6 +78,14 @@ class AutoInstallJava : public LaunchStep {
     // never keeps the game from starting: the old one has run it so far.
     void replaceIfBuggy(const QString& program, const std::function<void()>& then);
     void tryNextReplacement();
+    // Goes on with `then` once the game's own Java in this folder is its publisher's latest build, downloading
+    // that when it is not. Not being able to look, or to download it, never keeps the game from starting.
+    void updateIfOutdated(const QString& folder, const std::function<void()>& then);
+    void tryNextUpdateSource(const QString& folder, QList<int> majors, const std::function<void()>& then);
+    // Remembers which build a folder holds, for the next look for an update.
+    static void rememberBuild(const QString& folderName, const QString& checksum);
+    // A game that runs on a Java keeps its files open; the next start after that one replaces it.
+    bool otherGameRunning() const;
 
     void findBuilds(const JavaCare::Attempt& attempt, const std::function<void(const QList<Java::MetadataPtr>& builds)>& found);
     // `done` gets what went wrong, "" when the Java is in place.
@@ -86,6 +96,8 @@ class AutoInstallJava : public LaunchStep {
     Task::Ptr m_current_task;
     const QString m_supported_arch;
     const bool m_online;
+    // Automatic Java updates are on, and this instance's Java is one the launcher chose for it.
+    bool m_shouldCheckForUpdate = false;
 
     QList<JavaCare::Attempt> m_attempts;
     qsizetype m_next = 0;
