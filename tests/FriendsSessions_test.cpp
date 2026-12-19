@@ -121,6 +121,20 @@ class FriendsSessionsTest : public QObject {
 
     void placesReadShort()
     {
+#ifndef Q_OS_WIN
+        // Folders read the way this system writes them, from the home folder as "~".
+        Onboarding::Places home;
+        home.home = "/home/pat";
+        QCOMPARE(Onboarding::shortPlace("/home/pat/.local/share/PrismLauncher", home), QStringLiteral("~/.local/share/PrismLauncher"));
+        QCOMPARE(Onboarding::shortPlace("/home/pat/.local/share/PrismLauncher/instances/", home),
+                 QStringLiteral("~/.local/.../PrismLauncher/instances"));
+        QCOMPARE(Onboarding::shortPlace("/mnt/games/Minecraft/Launchers/MultiMC/instances", home), QStringLiteral("/mnt/games/.../MultiMC/instances"));
+        QCOMPARE(Onboarding::shortPlace("/opt/MultiMC", home), QStringLiteral("/opt/MultiMC"));
+        QCOMPARE(Onboarding::shortPlace("/home/pat", home), QStringLiteral("~"));
+        // Not the home folder, only a name that starts the same.
+        QCOMPARE(Onboarding::shortPlace("/home/patricia/x", home), QStringLiteral("/home/patricia/x"));
+        QVERIFY(Onboarding::shortPlace("", home).isEmpty());
+#else
         Onboarding::Places places;
         places.home = "C:/Users/pat";
         places.appData = "C:/Users/pat/AppData/Roaming";
@@ -134,10 +148,26 @@ class FriendsSessionsTest : public QObject {
         QCOMPARE(Onboarding::shortPlace("D:/MultiMC", places), QStringLiteral("D:\\MultiMC"));
         QCOMPARE(Onboarding::shortPlace("C:/Users/pat/AppData/Roaming", places), QStringLiteral("%APPDATA%"));
         QVERIFY(Onboarding::shortPlace("", places).isEmpty());
+#endif
     }
 
     void scriptedRunsOnlyLookBesideTheData()
     {
+#if defined(Q_OS_MACOS)
+        // Mac programs are app bundles in the Applications folders, never beside the data.
+        Onboarding::Places home;
+        home.home = "/Users/pat";
+        QVERIFY(Onboarding::programCandidates("prism", "/Users/pat/Library/Application Support/PrismLauncher", home, true).isEmpty());
+        const QStringList found = Onboarding::programCandidates("modrinth", "/x", home, false);
+        QVERIFY(found.contains(QStringLiteral("/Applications/Modrinth App.app")));
+        QVERIFY(found.contains(QStringLiteral("/Users/pat/Applications/Modrinth App.app")));
+#elif !defined(Q_OS_WIN)
+        // A Linux program file has no icon in it to read, so none is looked for.
+        Onboarding::Places home;
+        home.home = "/home/pat";
+        QVERIFY(Onboarding::programCandidates("prism", "/home/pat/.local/share/PrismLauncher", home, true).isEmpty());
+        QVERIFY(Onboarding::programCandidates("modrinth", "/x", home, false).isEmpty());
+#else
         Onboarding::Places places;
         places.localAppData = "C:/Users/pat/AppData/Local";
         const QStringList scripted = Onboarding::programCandidates("prism", "D:/Prism/instances", places, true);
@@ -147,6 +177,7 @@ class FriendsSessionsTest : public QObject {
         QVERIFY(Onboarding::programCandidates("modrinth", "C:/x", places, true).isEmpty());
         QVERIFY(Onboarding::programCandidates("modrinth", "C:/x", places, false)
                     .contains(QStringLiteral("C:\\Users\\pat\\AppData\\Local\\Programs\\Modrinth App\\Modrinth App.exe")));
+#endif
     }
 
     void pastedInvitesInEveryShape()

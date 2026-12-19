@@ -1073,6 +1073,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlaySession.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
+    portalaccount/StatsAgent.h
+    portalaccount/StatsAgent.cpp
     portalaccount/Worlds.h
 
     # Discord Rich Presence over the local IPC pipe
@@ -1331,6 +1333,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellWindow.h
     ui/shell/WindowFrame.cpp
     ui/shell/WindowFrame.h
+    ui/shell/Gamepad.cpp
+    ui/shell/Gamepad.h
     ui/shell/ShellBin.cpp
     ui/shell/ShellBin.h
     ui/shell/ActivityLedger.cpp
@@ -1953,6 +1957,9 @@ endif()
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
+# PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-stats-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})
@@ -2304,6 +2311,10 @@ if(WIN32 OR (UNIX AND APPLE))
         # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import).
         # --qmldir makes windeployqt read the interface's QML and ship only the QML modules it imports.
         set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
+    else()
+        # The same for macdeployqt: the interface is compiled in, so the QML modules it imports
+        # are only found by reading its source. They land in Contents/Resources/qml.
+        set(QT_DEPLOY_TOOL_OPTIONS "\"-qmldir=${CMAKE_CURRENT_SOURCE_DIR}/qml\"")
     endif()
 
     qt_generate_deploy_script(
@@ -2350,10 +2361,20 @@ if(WIN32 OR (UNIX AND APPLE))
     )
 
     # Add qt.conf - this makes Qt stop looking for things outside the bundle
-    install(
-        CODE "file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}/qt.conf\" \" \")"
-        COMPONENT bundle
-    )
+    if(APPLE)
+        # macdeployqt wrote one already; this replaces it with the same paths. Left empty, Qt would
+        # look for plugins in Contents/plugins (found only because most Mac disks ignore case) and
+        # for QML modules in Contents/qml, where nothing is.
+        install(
+            CODE "file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}/qt.conf\" \"[Paths]\\nPlugins = PlugIns\\nImports = Resources/qml\\nQmlImports = Resources/qml\\n\")"
+            COMPONENT bundle
+        )
+    else()
+        install(
+            CODE "file(WRITE \"\${CMAKE_INSTALL_PREFIX}/${RESOURCES_DEST_DIR}/qt.conf\" \" \")"
+            COMPONENT bundle
+        )
+    endif()
     # Add qtlogging.ini as a config file
     install(
         FILES "qtlogging.ini"

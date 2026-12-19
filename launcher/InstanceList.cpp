@@ -44,6 +44,7 @@
 #include <utility>
 
 #include "MMCTime.h"
+#include "StringUtils.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 
 #include <QDebug>
@@ -408,9 +409,7 @@ void InstanceList::arrangeCustomOrder(const QStringList& displayedIds,
             unranked.append(inst.get());
     }
     if (!unranked.isEmpty()) {
-        QCollator collator(QLocale::system());
-        collator.setNumericMode(true);
-        collator.setCaseSensitivity(Qt::CaseInsensitive);
+        const QCollator collator = StringUtils::naturalCollator();
         std::sort(unranked.begin(), unranked.end(),
                   [&collator](BaseInstance* a, BaseInstance* b) { return collator.compare(a->name(), b->name()) < 0; });
         for (auto* inst : unranked)

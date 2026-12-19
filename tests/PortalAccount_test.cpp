@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -31,11 +33,51 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
+#include "portalaccount/StatsAgent.h"
 #include "portalsocial/SocialJson.h"
 
 using namespace PortalAccount;
 
 namespace {
+
+// The statistics agent this build made, as the launcher ships it.
+QByteArray shippedAgent()
+{
+    QFile file(QStringLiteral(PORTAL_STATS_AGENT_JAR));
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// A file put somewhere for as long as it lives, and what was there before put back after.
+class PutFor {
+   public:
+    PutFor(const QString& path, const QByteArray& bytes) : m_path(path)
+    {
+        QFile before(path);
+        m_had = before.open(QIODevice::ReadOnly);
+        if (m_had)
+            m_before = before.readAll();
+        before.close();
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QFile file(path);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            file.write(bytes);
+    }
+    ~PutFor()
+    {
+        if (!m_had) {
+            QFile::remove(m_path);
+            return;
+        }
+        QFile file(m_path);
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            file.write(m_before);
+    }
+
+   private:
+    QString m_path;
+    QByteArray m_before;
+    bool m_had = false;
+};
 
 // A key made for this test and used nowhere else, and a signature made with it by another program (Node).
 const char* const kKey =
@@ -1175,8 +1217,9 @@ class PortalAccountTest : public QObject {
         QCOMPARE(taken().keys(), (QStringList{ "2026-12-20" }));
     }
 
-    // The statistics agent does not ship yet: no jar is added to the game, even one with its name next to the
-    // launcher, for the account's own player with statistics on and the service allowing it.
+    // No jar is added to the game unless it is the one this launcher was built with: not one with the agent's name
+    // next to the launcher, not one in its jars folder that is anything else, for the account's own player with
+    // statistics on and the service allowing it.
     void neverAddsAnUncheckedAgent()
     {
         QTemporaryDir dir;
@@ -1186,20 +1229,60 @@ class PortalAccountTest : public QObject {
         PortalAccount::PlayStats stats(&account, &later);
         stats.setAgentAllowed([] { return true; });
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
-        const QString jar = PortalAccount::PlayStats::agentPath();
-        const bool hadJar = QFileInfo::exists(jar);
-        QFile file(jar);
-        if (!hadJar) {
-            QVERIFY(file.open(QIODevice::WriteOnly));
-            file.write("PK");
-            file.close();
+        const QDir program(QCoreApplication::applicationDirPath());
+        PutFor beside(program.filePath("portal-stats-agent.jar"), "PK\x03\x04 not the agent");
+        PutFor inJars(program.filePath("jars/portal-stats-agent.jar"), "PK\x03\x04 not the agent either");
+        QString why;
+        QVERIFY(stats.agentArgument(who, false, 21, &why).isEmpty());
+        QVERIFY2(why.contains("portal-stats-agent.jar"), qPrintable(why));
+        QVERIFY(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5", false, 21).isEmpty());
+        // the very jar the launcher ships, but next to the program rather than in its jars folder
+        PutFor shipped(program.filePath("portal-stats-agent.jar"), shippedAgent());
+        QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
+    }
+
+    // The jar this launcher was built with, in its jars folder, is added; and then only as everything else allows.
+    void addsThePinnedAgent()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString jar = QDir(QCoreApplication::applicationDirPath()).filePath("jars/portal-stats-agent.jar");
+        QVERIFY(PortalAccount::StatsAgent::isShipped(shippedAgent()));
+        PutFor pinned(jar, shippedAgent());
+        const QString added = "-javaagent:" + QDir::toNativeSeparators(jar);
+        {
+            FakeAccount account(dir.filePath("box.json"));
+            PortalAccount::Later later(&account);
+            PortalAccount::PlayStats stats(&account, &later);
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+            QString why = "unchanged";
+            QCOMPARE(stats.agentArgument(who, false, 21, &why), added);
+            QCOMPARE(why, QString());
+            QCOMPARE(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5", false, 8), added);
+            // another player, an instance that says no, a Java it is not checked on
+            QVERIFY(stats.agentArgument("11111111111111111111111111111111", false, 21).isEmpty());
+            QVERIFY(stats.agentArgument(who, true, 21, &why).isEmpty());
+            QVERIFY2(why.contains("No Portal agent"), qPrintable(why));
+            QVERIFY(stats.agentArgument(who, false, 26, &why).isEmpty());
+            QVERIFY2(why.contains("Java 26"), qPrintable(why));
+            // the service holds it back: from its next hello on, and on this PC until it says otherwise
+            PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" }, { "statsAgent", false } });
+            QVERIFY(stats.agentArgument(who, false, 21, &why).isEmpty());
+            QVERIFY2(why.contains("service"), qPrintable(why));
         }
-        QVERIFY(QFileInfo(jar).isFile());
-        QVERIFY(stats.agentArgument(who).isEmpty());
-        QVERIFY(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5").isEmpty());
-        QVERIFY(!stats.agentArgument(who).contains("-javaagent"));
-        if (!hadJar)
-            QFile::remove(jar);
+        {
+            // the launcher started again, with no line to the service: still held back
+            FakeAccount account(dir.filePath("box.json"));
+            PortalAccount::Later later(&account);
+            PortalAccount::PlayStats stats(&account, &later);
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+            QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
+            PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" } });
+            QCOMPARE(stats.agentArgument(who, false, 21), added);
+            // statistics switched off
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
+            QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
+        }
     }
 
     // A signed-in account starts with statistics on; one the player switched off stays off.

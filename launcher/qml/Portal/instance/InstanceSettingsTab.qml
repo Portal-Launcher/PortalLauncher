@@ -897,6 +897,12 @@ Item {
                     title: qsTr("Hide from Discord")
                     detail: qsTr("While you play this instance, friends on Discord see nothing from Portal, not even that the launcher is open.")
                 }
+                InstanceSettingRow {
+                    key: "noPortalAgent"
+                    kind: "toggle"
+                    title: qsTr("No Portal agent")
+                    detail: qsTr("Minecraft starts without the small helper that keeps your statistics on servers. Worlds on this PC are still counted.")
+                }
             }
 
             Group {

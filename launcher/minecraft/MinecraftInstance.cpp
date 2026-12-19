@@ -40,6 +40,7 @@
 #include "LaunchController.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
+#include "portalaccount/StatsAgent.h"
 #include "BuildConfig.h"
 #include "Json.h"
 #include "QObjectPtr.h"
@@ -280,6 +281,9 @@ void MinecraftInstance::loadSpecificSettings()
     // World backups (toggled from the Worlds page)
     m_settings->registerSetting("BackupWorldsOnLaunch", false);
     m_settings->registerSetting("WorldBackupKeep", 3);
+
+    // No stats agent in this instance's launches (PortalAccount::StatsAgent), this does not have a global override
+    m_settings->registerSetting("NoPortalAgent", false);
 
     // Set when a run ended badly, so the next start reads the game files instead of only looking for them
     m_settings->registerSetting("CheckGameFiles", false);
@@ -694,9 +698,14 @@ QStringList MinecraftInstance::javaArguments()
     // Portal's statistics agent, for the servers and Realms played on: only while the player's statistics are on.
     if (PortalAccount::Service::available()) {
         if (LaunchController* controller = launchController()) {
-            const QString agent = PortalAccount::PlayStats::get()->agentArgument(controller->playerId());
+            QString why;
+            const QString agent = PortalAccount::PlayStats::get()->agentArgument(
+                controller->playerId(), settings()->get(QString::fromLatin1(PortalAccount::StatsAgent::kOffSetting)).toBool(),
+                javaVersion.major(), &why);
             if (!agent.isEmpty())
                 args << agent;
+            else
+                qInfo() << "Portal stats agent left out of this launch:" << why;
         }
     }
 

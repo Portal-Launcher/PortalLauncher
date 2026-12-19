@@ -107,12 +107,13 @@ class PlayStats : public QObject {
     PlayLedger* ledger() const { return m_ledger; }
 
     // The hook for Portal's statistics agent, where the launch puts together the game's Java arguments: the
-    // `-javaagent:<path>` argument for a game started as `playerId` (no dashes needed), or empty. Only when it is the
-    // account's own player, statistics are on for it, the agent's jar is next to the launcher (agentPath()) and the
-    // service has not switched the agent off.
-    QString agentArgument(const QString& playerId) const;
-    static QString agentPath();
-    // Whether the service allows the agent (its hello can switch it off). A test brings its own.
+    // `-javaagent:<path>` argument for a game started as `playerId` (no dashes needed), or empty with why in `why`.
+    // Only when it is the account's own player and statistics are on for it, and then only as StatsAgent::jarFor
+    // allows: the jar in the launcher's jars folder with the SHA-256 this launcher was built with, the service not
+    // holding it back, the instance's "No Portal agent" (`instanceOff`) off and its Java one the agent is checked on.
+    QString agentArgument(const QString& playerId, bool instanceOff, int javaMajor, QString* why = nullptr) const;
+    // Whether the service allows the agent (its hello can switch it off): by default what its last hello said for
+    // this account, kept on this PC. A test brings its own.
     void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
 
    public slots:
@@ -171,7 +172,7 @@ class PlayStats : public QObject {
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
     std::function<bool(const QString&)> m_isFriend;
-    std::function<bool()> m_agentAllowed = [] { return true; };
+    std::function<bool()> m_agentAllowed;
     std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;
     QHash<QString, Running> m_running;
     QTimer m_marks;

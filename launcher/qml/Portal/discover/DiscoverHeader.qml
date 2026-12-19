@@ -40,7 +40,7 @@ Item {
         busy: host.busy
         onTextChanged: host.searchChanged(text)
         onAccepted: host.searchAccepted()
-        Keys.onDownPressed: host.focusResults()
+        Keys.onDownPressed: event => event.accepted = host.focusResults() !== false
     }
 
     Segmented {

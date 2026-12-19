@@ -85,7 +85,10 @@ SetupStep {
                     // Said as it happens, in one go: three icon bullets for three steps read as a brochure.
                     Label {
                         width: parent.width
-                        text: qsTr("Your browser opens the page and the code shows here, ready to copy. Once it is in, your player name and skin come across and this card says who you are.")
+                        // Started from Steam's controller interface, a browser on this screen is hard to work
+                        // with a pad; a phone is the easy way.
+                        text: Pad.bigScreen ? qsTr("The code shows here. Type it in on Microsoft's page from your phone or any computer. Once it is in, your player name and skin come across and this card says who you are.")
+                            : qsTr("Your browser opens the page and the code shows here, ready to copy. Once it is in, your player name and skin come across and this card says who you are.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -114,7 +117,7 @@ SetupStep {
                 Label {
                     id: codeTitle
                     width: parent.width
-                    text: qsTr("Enter this code at %1").arg(Setup.verifyUrl)
+                    text: Pad.bigScreen ? qsTr("Enter this code at %1 on your phone or a computer").arg(Setup.verifyUrl) : qsTr("Enter this code at %1").arg(Setup.verifyUrl)
                     role: "heading"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -202,7 +205,7 @@ SetupStep {
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Waiting for you in the browser.")
+                            text: Pad.bigScreen ? qsTr("Waiting for you to sign in.") : qsTr("Waiting for you in the browser.")
                             color: Theme.textMuted
                         }
                     }

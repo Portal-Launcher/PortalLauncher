@@ -114,6 +114,9 @@ Item {
 
     Keys.onPressed: event => {
         if (showActions && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            // A on a controller ticks the box it is on; it does not start the import.
+            if (Pad.active && Pad.focusItem && Pad.focusItem.checkable === true)
+                return
             primary()
             event.accepted = true
         }
@@ -374,9 +377,11 @@ Item {
                                 HoverHandler {
                                     id: placeHover
                                 }
+                                // The whole folder, also while the controller is on this launcher's tick
+                                // (the arrow has a tip of its own).
                                 Tip {
                                     text: row.launcher.folder
-                                    shown: placeHover.hovered && placeLabel.text !== row.launcher.folder
+                                    shown: (placeHover.hovered || (Pad.active && all.activeFocus)) && placeLabel.text !== row.launcher.folder
                                 }
                             }
                         }

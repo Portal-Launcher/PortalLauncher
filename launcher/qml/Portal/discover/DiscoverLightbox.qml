@@ -51,6 +51,12 @@ T.Popup {
         focus: true
         Keys.onLeftPressed: box.step(-1)
         Keys.onRightPressed: box.step(1)
+        // A controller's pad goes through the pictures too, as do LB and RB from its buttons.
+        readonly property bool padArrows: true
+        function padShoulder(by) {
+            box.step(by)
+            return true
+        }
         Accessible.role: Accessible.Dialog
         Accessible.name: box.current ? box.current.title : qsTr("Picture")
 

@@ -90,6 +90,6 @@ Item {
         text: !tile.player ? ""
             : tile.linked ? qsTr("Linked to %1. Seen in %2, %3.").arg(tile.player.friendName).arg(tile.player.instance).arg(Social.ago(tile.player.lastSeen))
             : qsTr("Seen in %1, %2. Select to link them to a friend.").arg(tile.player.instance).arg(Social.ago(tile.player.lastSeen))
-        shown: hover.hovered
+        shown: hover.hovered || tile.activeFocus
     }
 }

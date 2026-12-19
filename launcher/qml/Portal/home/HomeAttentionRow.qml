@@ -128,6 +128,12 @@ HomeRow {
         }
     }
 
+    // The keyboard's press. It waits, as the button does, while the row is working.
+    function press() {
+        if (button.enabled)
+            row.acted()
+    }
+
     implicitHeight: 60
     // The row does not take clicks, its button does; assistive tools press the row.
     clickable: false

@@ -35,8 +35,12 @@ Item {
     signal jumpRequested(string fileId)
     signal versionRequested()
     signal removeRequested()
+    signal detailsWalked(Item to)
+    signal detailsLeft(bool down)
 
     readonly property int rowHeight: compact ? 34 : 56
+    // The details while the row is open, for the list to walk the keyboard into.
+    readonly property var details: detail.item
     readonly property bool hot: hover.hovered || menuOpen
     readonly property string look: item ? item.state : "on"
     readonly property bool off: look === "off"
@@ -535,6 +539,8 @@ Item {
             item.versionRequested.connect(row.versionRequested)
             item.switched.connect(row.switched)
             item.removeRequested.connect(row.removeRequested)
+            item.walked.connect(row.detailsWalked)
+            item.walkedOut.connect(row.detailsLeft)
         }
     }
 }

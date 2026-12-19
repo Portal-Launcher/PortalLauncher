@@ -314,9 +314,15 @@ class SettingsFindTest : public QObject {
 
     void drivesOfPaths()
     {
+#ifdef Q_OS_WIN
         QCOMPARE(pathDrive("E:\\Games\\instances"), QStringLiteral("E:/"));
         QCOMPARE(pathDrive("e:/x"), QStringLiteral("E:/"));
         QCOMPARE(pathDrive("\\\\nas\\games\\mc"), QStringLiteral("//nas/games"));
+#else
+        // One tree from "/"; drive letters and shares are Windows ways of writing a path.
+        QCOMPARE(pathDrive("/media/pat/Games/instances"), QStringLiteral("/"));
+        QCOMPARE(pathDrive("E:\\Games\\instances"), QString());
+#endif
         QCOMPARE(pathDrive("instances"), QString());
     }
 

@@ -37,6 +37,8 @@ Dialog {
         model: Wardrobe.found
         spacing: 4
         boundsBehavior: Flickable.StopAtBounds
+        // The rows take the keyboard themselves; the arrows go from row to row, not to the list.
+        keyNavigationEnabled: false
 
         SmoothWheel {
             flickable: list
@@ -49,6 +51,17 @@ Dialog {
             required property var modelData
             readonly property bool on: dialog.picked[modelData.key] === true
 
+            function toggle() {
+                if (modelData.have)
+                    return
+                const next = Object.assign({}, dialog.picked)
+                if (next[modelData.key])
+                    delete next[modelData.key]
+                else
+                    next[modelData.key] = true
+                dialog.picked = next
+            }
+
             objectName: "found-" + modelData.name
             width: list.width - 10
             height: 64
@@ -57,10 +70,29 @@ Dialog {
             border.width: 1
             border.color: on ? Theme.accentLine : Theme.line
             opacity: modelData.have ? 0.55 : 1
+            // A row is a tick box: Enter or Space ticks it, as a click does. One already in the wardrobe is not.
+            activeFocusOnTab: !modelData.have
 
             Accessible.role: Accessible.CheckBox
             Accessible.name: modelData.name
             Accessible.checked: on
+            Accessible.onPressAction: row.toggle()
+            Accessible.onToggleAction: row.toggle()
+
+            Keys.onPressed: event => {
+                if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                    return
+                if (!event.isAutoRepeat)
+                    row.toggle()
+                event.accepted = true
+            }
+
+            // Inside the row: the list clips what would stand outside it.
+            FocusRing {
+                visible: row.activeFocus
+                anchors.margins: 1
+                ringRadius: Theme.radius - 4
+            }
 
             HoverHandler {
                 id: rowHover
@@ -68,14 +100,7 @@ Dialog {
             }
             TapHandler {
                 enabled: !row.modelData.have
-                onTapped: {
-                    const next = Object.assign({}, dialog.picked)
-                    if (next[row.modelData.key])
-                        delete next[row.modelData.key]
-                    else
-                        next[row.modelData.key] = true
-                    dialog.picked = next
-                }
+                onTapped: row.toggle()
             }
 
             StillFigure {

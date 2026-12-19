@@ -364,6 +364,8 @@ Item {
                 clip: true
                 model: view.people
                 boundsBehavior: Flickable.StopAtBounds
+                // The buttons in the rows take the keyboard; the arrows go from one to the next, not to the list.
+                keyNavigationEnabled: false
 
                 SmoothWheel {
                     id: memberWheel
@@ -417,7 +419,7 @@ Item {
                         anchors.bottomMargin: 1
                         anchors.rightMargin: 10
                         radius: Theme.radius
-                        color: person.confirming ? Theme.alpha(Theme.danger, 0.08) : personHover.hovered ? Theme.raised : "transparent"
+                        color: person.confirming ? Theme.alpha(Theme.danger, 0.08) : personHover.hovered || Pad.within(person) ? Theme.raised : "transparent"
                     }
                     HoverHandler {
                         id: personHover

@@ -187,6 +187,8 @@ SettingsSection {
                  : pane.hasCode ? qsTr("Enter this code on Microsoft's page")
                  : qsTr("Asking Microsoft for a sign-in code")
             description: pane.failed ? Accounts.signInError
+                       // Started from Steam's controller interface, a browser on this screen is hard to work with a pad.
+                       : pane.hasCode && Pad.bigScreen ? qsTr("Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
                        : pane.hasCode ? qsTr("Your browser opened %1 with the code filled in. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.").arg(pane.signInPlace)
                        : qsTr("This only takes a moment.")
             keywords: "account microsoft sign in code device login"
@@ -208,7 +210,7 @@ SettingsSection {
             notes: SettingsNote {
                 visible: pane.waiting
                 busy: true
-                text: pane.hasCode ? qsTr("Waiting for you to finish in your browser.") : qsTr("Waiting for Microsoft.")
+                text: pane.hasCode ? (Pad.bigScreen ? qsTr("Waiting for you to finish signing in.") : qsTr("Waiting for you to finish in your browser.")) : qsTr("Waiting for Microsoft.")
             }
 
             below: Row {

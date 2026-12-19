@@ -53,6 +53,18 @@ T.Button {
     Accessible.name: toWorld ? qsTr("%1, %2").arg(text).arg(friendName)
                    : working ? qsTr("%1, %2 percent").arg(text).arg(Math.round(progress * 100)) : qsTr("%1 %2").arg(text).arg(friendName)
 
+    // Enter presses it as Space does, and stays here: a row it sits in has its own use for Enter.
+    Keys.onReturnPressed: event => {
+        if (enabled && !event.isAutoRepeat)
+            click()
+        event.accepted = true
+    }
+    Keys.onEnterPressed: event => {
+        if (enabled && !event.isAutoRepeat)
+            click()
+        event.accepted = true
+    }
+
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }
@@ -152,6 +164,7 @@ T.Button {
                 : qsTr("Installs %1, then starts it").arg(button.packName))
             : button.server.length > 0 ? qsTr("Starts %1 and connects to %2").arg(button.packName).arg(button.server)
             : qsTr("Starts %1").arg(button.packName)
-        shown: button.hovered && !button.down
+        // What it does and what it shares (a direct line shows each PC the other's address) is said nowhere else.
+        shown: (button.hovered || button.visualFocus) && !button.down
     }
 }

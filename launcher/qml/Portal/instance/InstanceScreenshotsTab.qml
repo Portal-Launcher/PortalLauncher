@@ -32,7 +32,28 @@ FocusScope {
         if (n === 0)
             return
         cursor = Math.max(0, Math.min(n - 1, (cursor < 0 ? 0 : cursor + delta)))
-        list.positionViewAtIndex(Math.floor(cursor / columns), ListView.Contain)
+        const row = Math.floor(cursor / columns)
+        list.positionViewAtIndex(row, ListView.Contain)
+        // Rows hide under the pinned bar; nudge so the one in hand clears it.
+        const at = list.itemAtIndex(row)
+        if (at && at.y < list.contentY + host.inset + barHeight)
+            list.contentY = at.y - host.inset - barHeight
+    }
+
+    // Whether an arrow has somewhere to go inside the grid. At its edges the key goes on to
+    // whatever is beside it: the bar above, the sidebar to the left.
+    function canMove(key) {
+        const n = shots.all.length
+        if (n === 0 || cursor < 0)
+            return n > 0
+        const column = cursor % columns
+        switch (key) {
+        case Qt.Key_Left: return column > 0
+        case Qt.Key_Right: return column < columns - 1 && cursor < n - 1
+        case Qt.Key_Up: return cursor >= columns
+        case Qt.Key_Down: return Math.floor(cursor / columns) < Math.floor((n - 1) / columns)
+        }
+        return false
     }
 
     ListView {
@@ -53,6 +74,14 @@ FocusScope {
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Screenshots")
 
+        // Coming to the grid with the keyboard puts it on the first picture in sight.
+        onActiveFocusChanged: {
+            if (!activeFocus || tab.cursor >= 0 || tab.shots.all.length === 0)
+                return
+            const row = indexAt(tab.host.gutter + 20, contentY + tab.host.inset + tab.barHeight + 20)
+            tab.cursor = row >= 0 ? row * tab.columns : 0
+        }
+
         SmoothWheel {
             flickable: list
         }
@@ -62,16 +91,21 @@ FocusScope {
 
         Keys.onPressed: event => {
             switch (event.key) {
-            case Qt.Key_Right: tab.move(1); break
-            case Qt.Key_Left: tab.move(-1); break
-            case Qt.Key_Down: tab.move(tab.columns); break
-            case Qt.Key_Up: tab.move(-tab.columns); break
+            case Qt.Key_Right:
+            case Qt.Key_Left:
+            case Qt.Key_Down:
+            case Qt.Key_Up:
+                if (!tab.canMove(event.key))
+                    return
+                tab.move(event.key === Qt.Key_Right ? 1 : event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Down ? tab.columns : -tab.columns)
+                break
             case Qt.Key_Return:
             case Qt.Key_Enter:
             case Qt.Key_Space:
                 if (tab.cursor < 0)
                     return
-                tab.host.showShot(tab.cursor)
+                if (!event.isAutoRepeat)
+                    tab.host.showShot(tab.cursor)
                 break
             default:
                 return
@@ -102,6 +136,8 @@ FocusScope {
                         readonly property int position: rowItem.modelData.start + index
                         readonly property bool hot: tileHover.hovered
                         readonly property bool current: tab.cursor === position && list.activeFocus
+                        // When and where it was taken shows under the pointer and under the keyboard.
+                        readonly property bool told: hot || current
 
                         width: tab.tileWidth
                         height: tab.tileHeight
@@ -133,8 +169,8 @@ FocusScope {
                             radius: Theme.radius
                             source: tile.shot ? tile.shot.thumbnail : ""
                             decodeSize: Qt.size(384, 216)
-                            zoom: tile.hot ? Theme.artZoom : 1
-                            scrim: tile.hot ? 0.7 : 0
+                            zoom: tile.told ? Theme.artZoom : 1
+                            scrim: tile.told ? 0.7 : 0
 
                             Behavior on zoom {
                                 NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
@@ -153,7 +189,7 @@ FocusScope {
 
                         Loader {
                             anchors.fill: parent
-                            active: tile.hot && tile.shot !== null
+                            active: tile.told && tile.shot !== null
                             sourceComponent: Item {
                                 Label {
                                     x: 10
@@ -164,7 +200,9 @@ FocusScope {
                                     role: "caption"
                                     color: Theme.onArt
                                 }
+                                // The keyboard has it in the picture's own view (Return opens it).
                                 IconButton {
+                                    visible: tile.hot
                                     anchors.right: parent.right
                                     anchors.top: parent.top
                                     anchors.margins: 6

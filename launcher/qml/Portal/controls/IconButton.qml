@@ -119,6 +119,7 @@ T.Button {
     Tip {
         text: control.tip
         shortcut: control.shortcut
-        shown: control.hovered && !control.down && !control.tipSpent && control.showTip
+        // With a controller there is no pointer to hover: the tip shows for the button it is on.
+        shown: (control.hovered || (Pad.active && control.activeFocus)) && !control.down && !control.tipSpent && control.showTip
     }
 }

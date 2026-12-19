@@ -92,6 +92,7 @@ T.AbstractButton {
 
     Tip {
         text: swatch.worn ? qsTr("%1, on your account").arg(swatch.name) : swatch.name
-        shown: swatch.showTip && swatch.hovered && !swatch.down
+        // The cape's name is said nowhere else, so the keyboard on it shows it too.
+        shown: swatch.showTip && (swatch.hovered || swatch.visualFocus) && !swatch.down
     }
 }

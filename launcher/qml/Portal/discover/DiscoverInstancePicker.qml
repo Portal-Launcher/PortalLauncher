@@ -55,17 +55,20 @@ T.Popup {
         picked(r.instance.instanceId, versionId)
     }
 
+    // True when it moved.
     function move(delta) {
         let i = list.currentIndex
         for (let n = 0; n < shown.length; n++) {
             i += delta
             if (i < 0 || i >= shown.length)
-                return
+                return false
             if (shown[i].compatible) {
                 list.currentIndex = i
-                return
+                list.positionViewAtIndex(i, ListView.Contain)
+                return true
             }
         }
+        return false
     }
 
     width: 400
@@ -74,7 +77,13 @@ T.Popup {
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
-    onOpened: filter.forceActiveFocus()
+    // A controller starts on the list, where A picks; typing a filter is a step it takes only if it wants.
+    onOpened: {
+        if (Pad.active && list.currentIndex >= 0)
+            list.forceActiveFocus(Qt.TabFocusReason)
+        else
+            filter.forceActiveFocus()
+    }
 
     enter: PopupEnter {}
     exit: PopupExit {}
@@ -134,7 +143,13 @@ T.Popup {
             width: parent.width - 24
             placeholderText: qsTr("Filter instances")
             onTextEdited: picker.refresh()
-            Keys.onDownPressed: picker.move(1)
+            // A controller goes down into the list instead, where A picks.
+            Keys.onDownPressed: {
+                if (Pad.active && list.activeFocusOnTab)
+                    list.forceActiveFocus(Qt.TabFocusReason)
+                else
+                    picker.move(1)
+            }
             Keys.onUpPressed: picker.move(-1)
             Keys.onReturnPressed: picker.choose(list.currentIndex)
             Keys.onEnterPressed: picker.choose(list.currentIndex)
@@ -150,6 +165,29 @@ T.Popup {
             model: picker.shown
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
+            // A stop of its own, so a controller can come down from the filter: Up and Down walk
+            // what can take it, Enter picks, and Up past the first goes back to the filter.
+            activeFocusOnTab: picker.shown.length > 0
+            keyNavigationEnabled: false
+
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Instances")
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Up) {
+                    if (!picker.move(-1))
+                        filter.forceActiveFocus(Qt.TabFocusReason)
+                } else if (event.key === Qt.Key_Down) {
+                    // Past the last it lets go, so a controller can go on to what is below.
+                    if (!picker.move(1))
+                        return
+                } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && !event.isAutoRepeat) {
+                    picker.choose(list.currentIndex)
+                } else {
+                    return
+                }
+                event.accepted = true
+            }
 
             SmoothWheel {
                 flickable: list
@@ -201,6 +239,12 @@ T.Popup {
                     }
                     TapHandler {
                         onTapped: picker.choose(option.index)
+                    }
+                    FocusRing {
+                        visible: option.current && option.usable && list.activeFocus
+                        // Inside the list, which clips: on the plate's edge, not outside it.
+                        anchors.margins: 0
+                        ringRadius: Theme.radius - 3
                     }
 
                     Rectangle {

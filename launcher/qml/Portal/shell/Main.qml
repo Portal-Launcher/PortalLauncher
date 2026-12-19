@@ -424,6 +424,109 @@ Item {
         }
     }
 
+    // ---- a controller ----
+
+    // The backend reads the controllers; an older build (or a test without it) has none, and
+    // the launcher works as it did.
+    readonly property var gamepad: {
+        try {
+            return Gamepad
+        } catch (e) {
+            return null
+        }
+    }
+    readonly property Item sidebarItem: sidebar
+    readonly property Item topBarItem: topBar
+    // The cards a friend's invite or knock brings up over every page.
+    readonly property Item socialItem: social.item
+
+    Binding {
+        target: shell.gamepad
+        when: shell.gamepad !== null
+        property: "enabled"
+        value: Settings.controller !== false
+    }
+    Binding { target: Pad; property: "focusItem"; value: shell.Window.window ? shell.Window.window.activeFocusItem : null }
+    Binding { target: Pad; property: "active"; value: shell.gamepad !== null && shell.gamepad.active }
+    Binding { target: Pad; property: "bigScreen"; value: shell.gamepad !== null && (shell.gamepad.bigScreen || shell.gamepad.steamDeck) }
+
+    PadNav {
+        id: padNav
+        shell: shell
+        pad: shell.gamepad
+        keyboard: padKeys.item
+    }
+    // Built the first time a controller types.
+    Loader {
+        id: padKeys
+        active: false
+        sourceComponent: Component {
+            PadKeyboard {
+                pad: shell.gamepad
+                host: shell
+            }
+        }
+    }
+    function openKeyboard(field) {
+        padKeys.active = true
+        padKeys.item.open(field)
+    }
+
+    function currentPage() {
+        return pages.itemFor(page)
+    }
+
+    function summonPalette() {
+        commander.summon()
+    }
+
+    // What covers the whole window and keeps the controller to itself: setup on a first start.
+    function padCover() {
+        return onboarding.item && onboarding.item.visible ? onboarding.item : null
+    }
+
+    // LB and RB on a page with no tabs: the page before or after it in the sidebar.
+    function stepPage(step) {
+        const list = ["home", "library", "discover", "wardrobe", "friends", "settings"].filter(available)
+        const here = list.indexOf(page === "instance" ? "library" : page)
+        const to = list[Math.max(0, Math.min(list.length - 1, here + step))]
+        if (!to || to === page)
+            return false
+        go(to)
+        return true
+    }
+
+    // The view a page scrolls in: the largest that has more than it shows.
+    function mainFlick() {
+        const root = currentPage()
+        let best = null
+        let bestArea = 0
+        const walk = node => {
+            if (!node || !node.visible || node.opacity < 0.01)
+                return
+            if (node.contentY !== undefined && node.contentItem !== undefined && node.originY !== undefined
+                && node.contentHeight > node.height + 1 && node.width * node.height > bestArea) {
+                best = node
+                bestArea = node.width * node.height
+            }
+            const kids = node.children
+            for (let i = 0; i < kids.length; i++)
+                walk(kids[i])
+        }
+        walk(root)
+        return best
+    }
+
+    // F11, and the window fills the screen; again, and it does not.
+    Shortcut {
+        sequence: "F11"
+        onActivated: {
+            const w = shell.Window.window
+            if (w)
+                w.visibility = w.visibility === Window.FullScreen ? Window.Maximized : Window.FullScreen
+        }
+    }
+
     Shortcut { sequences: ["Ctrl+K", "Ctrl+P"]; onActivated: commander.summon() }
     Shortcut { sequence: "Ctrl+1"; enabled: shell.available("home"); onActivated: shell.go("home") }
     Shortcut { sequence: "Ctrl+2"; enabled: shell.available("library"); onActivated: shell.go("library") }
@@ -1213,6 +1316,20 @@ Item {
                 onboarding.item.lab(c)
             break
         case "go": go(c.page, c.args); break
+        // A controller button, a direction or "scroll:x,y", as if from a pad. Without the
+        // backend it goes to the shell directly.
+        case "pad":
+            if (gamepad) {
+                gamepad.simulate(c.input)
+            } else if (["up", "down", "left", "right"].indexOf(c.input) >= 0) {
+                padNav.move(c.input)
+            } else if (c.input.startsWith("scroll:")) {
+                const xy = c.input.slice(7).split(",")
+                padNav.scroll(Number(xy[0]), Number(xy[1]))
+            } else {
+                padNav.button(c.input)
+            }
+            return describeFocus()
         case "back": back(); break
         case "theme": Theme.dark = c.dark; if (c.accent) Theme.accent = c.accent; break
         case "dataset": Library.dataset = c.name; break
@@ -1300,6 +1417,20 @@ Item {
             return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
         }
         // The page's Tab stops in the order Tab takes them.
+        case "padState": {
+            const pool = padNav.candidates()
+            const kb = padKeys.item
+            return JSON.stringify({
+                focus: describeFocus(),
+                active: Pad.active,
+                root: String(pool.root).split("(")[0],
+                count: pool.items.length,
+                start: pool.start ? (pool.start.objectName || String(pool.start).split("(")[0]) : null,
+                pageCount: pageOrder().length,
+                shoulder: (who => who ? (who.objectName || String(who).split("(")[0]) : null)(padNav.claimant(padNav.focused(), "padShoulder")),
+                keyboard: kb ? { showing: kb.showing, x: kb.x, y: kb.y, w: kb.width, h: kb.height } : null
+            })
+        }
         case "focusOrder": {
             const root = pages.itemFor(page)
             return JSON.stringify(pageOrder().map(i => {

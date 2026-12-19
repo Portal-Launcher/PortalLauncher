@@ -280,6 +280,8 @@ ecm_add_test(DiscordPresence_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(PortalAccount_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PortalAccount)
+# The statistics agent's hook adds only the jar this build made.
+target_compile_definitions(PortalAccount PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
 # Looking after the game and its Java: whole files, resumed downloads, Java builds to avoid, synced folders.
 ecm_add_test(GameFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME GameFiles)
@@ -311,6 +313,11 @@ ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::T
 
 ecm_add_test(ThemeFile_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ThemeFile)
+
+ecm_add_test(StatsAgent_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME StatsAgent)
+# It checks the jar this build made against the SHA-256 the launcher was built with.
+target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
 
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day

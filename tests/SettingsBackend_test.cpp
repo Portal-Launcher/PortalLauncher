@@ -188,7 +188,9 @@ class SettingsBackendTest : public QObject {
         QCOMPARE(cleanScale(89), 90);
         QCOMPARE(cleanScale(90), 90);
         QCOMPARE(cleanScale(125), 125);
-        QCOMPARE(cleanScale(400), 125);
+        QCOMPARE(cleanScale(175), 175);
+        QCOMPARE(cleanScale(200), 200);
+        QCOMPARE(cleanScale(400), 200);
         // Between two steps it goes to the nearer one.
         QCOMPARE(cleanScale(97), 95);
         QCOMPARE(cleanScale(98), 100);

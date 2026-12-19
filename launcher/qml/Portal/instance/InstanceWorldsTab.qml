@@ -85,6 +85,9 @@ Item {
         model: tab.rows
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
+        // The arrows are for going from card to card; a list that took them would only move its
+        // own current row and keep them from getting there.
+        keyNavigationEnabled: false
 
         SmoothWheel {
             flickable: list

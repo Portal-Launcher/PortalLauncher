@@ -222,9 +222,17 @@ Pasted readPasted(const QString& text)
     }
 
     // A path on this PC, written with either slash, or a file:// address.
+#ifdef Q_OS_WIN
     static const QRegularExpression drive(QStringLiteral("^[A-Za-z]:[\\\\/]"));
     if (drive.match(typed).hasMatch() || typed.startsWith(QLatin1String("\\\\")) || typed.startsWith(QLatin1Char('/')))
         return isPackName(typed) ? make(Pasted::Kind::PackFile, QDir::toNativeSeparators(typed)) : Pasted();
+#else
+    // Here a path starts at "/", or at the home folder as a terminal writes it.
+    if (typed.startsWith(QLatin1String("~/")))
+        typed = QDir::home().filePath(typed.mid(2));
+    if (typed.startsWith(QLatin1Char('/')))
+        return isPackName(typed) ? make(Pasted::Kind::PackFile, QDir::cleanPath(typed)) : Pasted();
+#endif
 
     // People and chat apps drop the scheme off a site address.
     static const QRegularExpression bareSite(QStringLiteral("^(www\\.)?(modrinth\\.com|curseforge\\.com)/"), QRegularExpression::CaseInsensitiveOption);

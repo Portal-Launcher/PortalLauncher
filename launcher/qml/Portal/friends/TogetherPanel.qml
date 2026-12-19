@@ -215,7 +215,7 @@ Column {
             // Over another page it folds into the bell by itself once it has been seen and left alone.
             Timer {
                 interval: 20000
-                running: panel.floating && !inviteCard.hovered && !inviteCard.activeFocus
+                running: panel.floating && !inviteCard.hovered && !Pad.within(inviteCard)
                 onTriggered: ShareFlow.putAside(inviteCard.modelData.id)
             }
             who: modelData.name

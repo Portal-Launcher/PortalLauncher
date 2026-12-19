@@ -23,6 +23,14 @@ Item {
     // `instance` is one instance, or a list of them from the menu of a selection.
     signal newGroupRequested(var instance)
     signal removeManyRequested(var instances)
+    // Picking without Ctrl or Shift, for a controller: offered only where `selectable` says
+    // there is a selection to make (the library), and `picked` says this one is in it.
+    property bool selectable: false
+    property bool picked: false
+    property bool allPicked: false
+    signal selectRequested(var instance)
+    signal selectAllRequested()
+    signal clearSelectionRequested()
 
     width: 0
     height: 0
@@ -41,6 +49,16 @@ Item {
             MenuItem {
                 enabled: false
                 text: qsTr("%1 instances").arg(actions.many.length)
+            }
+            MenuItem {
+                visible: actions.selectable && !actions.allPicked
+                text: qsTr("Select all")
+                onTriggered: actions.selectAllRequested()
+            }
+            MenuItem {
+                visible: actions.selectable
+                text: qsTr("Clear selection")
+                onTriggered: actions.clearSelectionRequested()
             }
             MenuSeparator {}
             MenuItem {
@@ -112,6 +130,13 @@ Item {
                 text: qsTr("Modpack versions and updates")
                 iconName: "package"
                 onTriggered: actions.packVersionsRequested(actions.instance)
+            }
+            MenuItem {
+                visible: actions.selectable
+                text: qsTr("Select")
+                checkable: true
+                checked: actions.picked
+                onTriggered: actions.selectRequested(actions.instance)
             }
             MenuSeparator {}
             MenuItem {

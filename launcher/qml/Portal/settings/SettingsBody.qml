@@ -115,6 +115,111 @@ FocusScope {
         search.selectAll()
     }
 
+    // LB and RB on a controller: the page goes to the section before or after the one in
+    // view, and the keyboard with it. On the section list it stays on the list; in the
+    // column it lands on the first control of that section, once the section is built.
+    property int padWants: -1
+    property bool padJump: false
+
+    // The section the keyboard is in, else the one in view.
+    function sectionOfFocus() {
+        // LB or RB is still on its way to a section: the next press goes on from there.
+        if (padWants >= 0)
+            return padWants
+        for (let p = Window.activeFocusItem; p; p = p.parent) {
+            const i = panes.indexOf(p)
+            if (i >= 0)
+                return i
+            const entry = rail.entryIndex(p)
+            if (entry >= 0)
+                return entry
+        }
+        return current
+    }
+
+    function padShoulder(step) {
+        const at = order.indexOf(sectionOfFocus())
+        let to = -1
+        for (let i = at + step; i >= 0 && i < order.length; i += step) {
+            // A section not made yet (the page is still building) is there to go to unless a search hides it.
+            const slot = panes[order[i]]
+            if (slot ? slot.wanted : !SettingsUi.filtering) {
+                to = order[i]
+                break
+            }
+        }
+        if (to < 0)
+            return true
+        const item = Window.activeFocusItem
+        let onRail = false
+        for (let p = item; p; p = p.parent) {
+            if (p === rail) {
+                onRail = true
+                break
+            }
+        }
+        jumpTo(to, true)
+        padJump = jumpAnim.running
+        if (onRail) {
+            rail.focusAt(to, step)
+            return true
+        }
+        // The keyboard goes once the page has landed: on the way, a section far from the view
+        // draws nothing and nothing in it can take the keyboard.
+        padWants = to
+        if (!jumpAnim.running)
+            Qt.callLater(focusSection, to)
+        return true
+    }
+
+    // The first control in a section, in the order the section lays them out.
+    function firstStop(node) {
+        if (!node || !node.visible || !node.enabled)
+            return null
+        if (node.activeFocusOnTab === true && node.width > 0 && node.height > 0)
+            return node
+        const kids = node.children
+        for (let i = 0; i < kids.length; i++) {
+            const found = firstStop(kids[i])
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    function focusSection(index) {
+        const slot = panes[index]
+        // Not made or built yet: it takes the keyboard once it is (onBuiltChanged).
+        if (!slot || !slot.built) {
+            padWants = index
+            return
+        }
+        // A section that has just come near the view is drawn from the next frame on.
+        cull()
+        const first = firstStop(slot)
+        if (first) {
+            padWants = -1
+            padTries = 0
+            first.forceActiveFocus(Qt.TabFocusReason)
+            return
+        }
+        if (padTries < 8) {
+            padWants = index
+            padTries++
+            padRetry.restart()
+            return
+        }
+        // Nothing in it takes the keyboard: the section list does, on that section.
+        padWants = -1
+        padTries = 0
+        rail.focusAt(index, 1)
+    }
+    property int padTries: 0
+    property Timer padRetry: Timer {
+        interval: 32
+        onTriggered: if (page.padWants >= 0) page.focusSection(page.padWants)
+    }
+
     function indexOfKey(key) {
         for (let i = 0; i < sections.length; i++) {
             if (sections[i].key === key)
@@ -236,6 +341,8 @@ FocusScope {
         jump.stop()
         jumpAnim.stop()
         wheel.glide.stop()
+        padJump = false
+        padWants = -1
         for (let i = Math.max(0, index - 1); i <= Math.min(panes.length - 1, index + 1); i++) {
             if (panes[i])
                 panes[i].load = true
@@ -371,6 +478,9 @@ FocusScope {
             }
         }
         if (!inside)
+            return
+        // A jump to a section is on its way there; it looks again when it lands.
+        if (jumpAnim.running)
             return
         // A row that fills most of the view (a list of instances): follow the control itself.
         if (target !== item && target.height > scroller.height * 0.6)
@@ -731,6 +841,13 @@ FocusScope {
                     scroller.contentY = page.jumpTarget()
                 page.pinned = -1
                 page.updateCurrent()
+                // LB or RB: the keyboard goes to the section the page landed on.
+                if (page.padWants >= 0)
+                    page.focusSection(page.padWants)
+                if (page.padJump) {
+                    page.padJump = false
+                    page.followFocus()
+                }
             }
         }
 
@@ -797,6 +914,9 @@ FocusScope {
                     onBuiltChanged: {
                         if (built)
                             page.builtCount++
+                        // LB or RB asked for this section before it was built.
+                        if (built && page.padWants === index)
+                            Qt.callLater(page.focusSection, index)
                     }
                     onYChanged: {
                         page.updateCurrent()

@@ -147,7 +147,11 @@ Dialog {
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("What changes")
 
-                    Keys.onPressed: event => guard.key(event)
+                    // Only while the area itself has the keyboard: a switch inside it moves on to the next one.
+                    Keys.onPressed: event => {
+                        if (scroll.Window.activeFocusItem === scroll)
+                            guard.key(event)
+                    }
 
                     // Just outside the area, in the dialog's own padding, so it covers no row.
                     FocusRing {

@@ -31,6 +31,32 @@ Item {
     signal memberMenuRequested(string userId, Item anchor, real x, real y)
     signal memberProfileRequested(string userId)
     signal findRequested()
+    // The keyboard went onto a face or the button on this card.
+    signal focusEntered()
+
+    // The keyboard is on a face or the button rather than on the card.
+    readonly property bool inside: Pad.within(card)
+    onInsideChanged: if (inside) card.focusEntered()
+
+    // The list that walks the faces and the button. A controller's arrows go to the focused one
+    // alone and never on up to the list, so each hands them over itself.
+    property Item keyList: null
+    function walk(event) {
+        if (card.keyList && (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down))
+            card.keyList.walkStops(event)
+    }
+
+    // The faces and the button from left to right, for Left and Right while the list has the keyboard.
+    function padStops() {
+        const out = []
+        for (let i = 0; i < faces.count; i++) {
+            const face = faces.itemAt(i)
+            if (face)
+                out.push(face)
+        }
+        out.push(card.canJoin ? join : find)
+        return out
+    }
 
     readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
@@ -97,7 +123,7 @@ Item {
         }
 
         FocusRing {
-            visible: card.current
+            visible: card.current && !card.inside
             ringRadius: Theme.radiusLg
         }
     }
@@ -182,6 +208,7 @@ Item {
             readonly property int shown: Math.min(card.members.length, card.members.length > room ? room - 1 : room)
 
             Repeater {
+                id: faces
                 model: card.members.slice(0, people.shown)
 
                 Item {
@@ -189,6 +216,27 @@ Item {
                     required property var modelData
                     width: 26
                     height: 26
+                    // Reached from the card with Right; Enter opens the profile, the menu key their menu.
+                    activeFocusOnTab: true
+                    property bool padArrows: card.keyList !== null
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: head.modelData.name
+                    Accessible.description: qsTr("Opens their profile")
+                    Accessible.onPressAction: card.memberProfileRequested(head.modelData.userId)
+
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            if (!event.isAutoRepeat)
+                                card.memberProfileRequested(head.modelData.userId)
+                        } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                            card.memberMenuRequested(head.modelData.userId, head, 0, head.height + 4)
+                        } else {
+                            card.walk(event)
+                            return
+                        }
+                        event.accepted = true
+                    }
 
                     HoverHandler {
                         id: headHover
@@ -217,6 +265,9 @@ Item {
                         border.color: Theme.accentLine
                         visible: headHover.hovered || card.menuUserId === head.modelData.userId
                     }
+                    FocusRing {
+                        visible: head.activeFocus
+                    }
                     FriendAvatar {
                         objectName: "sessionFace-" + head.modelData.userId
                         anchors.fill: parent
@@ -228,7 +279,7 @@ Item {
                     }
                     Tip {
                         text: qsTr("%1. Select to open their profile").arg(head.modelData.name)
-                        shown: headHover.hovered
+                        shown: headHover.hovered || head.activeFocus
                     }
                 }
             }
@@ -304,6 +355,8 @@ Item {
             server: card.server
             world: card.world
             friendId: card.members.length > 0 ? card.members[0].userId : ""
+            property bool padArrows: card.keyList !== null
+            Keys.onPressed: event => card.walk(event)
             onClicked: Friends.join(card.members[0].userId)
         }
         Button {
@@ -315,6 +368,8 @@ Item {
             iconName: "search"
             text: qsTr("Find this pack")
             tip: qsTr("Search Discover for %1").arg(card.title)
+            property bool padArrows: card.keyList !== null
+            Keys.onPressed: event => card.walk(event)
             onClicked: card.findRequested()
         }
     }

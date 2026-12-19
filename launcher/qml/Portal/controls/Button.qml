@@ -176,6 +176,7 @@ T.Button {
 
     Tip {
         text: control.tip.length > 0 ? control.tip : words.truncated ? control.text : ""
-        shown: control.hovered && !control.down && !control.tipSpent
+        // With a controller there is no pointer to hover: the tip shows for the button it is on.
+        shown: (control.hovered || (Pad.active && control.activeFocus)) && !control.down && !control.tipSpent
     }
 }

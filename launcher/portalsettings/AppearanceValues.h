@@ -12,7 +12,8 @@ namespace PortalSettings {
 // can draw.
 
 inline constexpr int kScaleMin = 90;
-inline constexpr int kScaleMax = 125;
+// Up to twice the size, for a television across the room.
+inline constexpr int kScaleMax = 200;
 inline constexpr int kScaleStep = 5;
 
 QString defaultAccent();

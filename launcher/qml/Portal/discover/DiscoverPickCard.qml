@@ -36,6 +36,9 @@ Item {
         if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) {
             star.toggle()
             event.accepted = true
+        } else if (event.key === Qt.Key_Menu) {
+            pick.offer()
+            event.accepted = true
         }
     }
 
@@ -44,6 +47,23 @@ Item {
             Discover.retry(card.job)
         else if (card.primary)
             pick.installRequested(button)
+    }
+
+    // The Menu key, and a controller's X: what the button and the star do, under the button.
+    property var offerMenu: null
+    function offer() {
+        if (!offerMenu) {
+            const component = Qt.createComponent("DiscoverResultMenu.qml")
+            if (component.status !== Component.Ready) {
+                console.warn(component.errorString())
+                return
+            }
+            offerMenu = component.createObject(pick, { act: () => pick.act(), openInstance: id => pick.instanceRequested(id) })
+        }
+        offerMenu.hit = pick.hit
+        offerMenu.contextId = pick.contextId
+        const anchor = button.visible ? button : side
+        offerMenu.popup(anchor, 0, anchor.height + 6)
     }
 
     DiscoverCardState {
@@ -89,6 +109,12 @@ Item {
     // What moves into the project's header when this card is opened.
     readonly property Item flightIcon: icon
     readonly property Item flightTitle: title
+
+    // Why an install failed is said on the button's tip; the keyboard on the card shows it too.
+    Tip {
+        text: card.kind === "failed" ? card.caption : ""
+        shown: pick.activeFocus
+    }
 
     DiscoverIcon {
         id: icon

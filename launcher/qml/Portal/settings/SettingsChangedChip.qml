@@ -20,6 +20,6 @@ Chip {
 
     Tip {
         text: qsTr("Show only settings that differ from their defaults")
-        shown: chip.hovered
+        shown: chip.hovered || (Pad.active && chip.activeFocus)
     }
 }

@@ -375,13 +375,24 @@ FocusScope {
                 list.contentY = Math.max(top, list.contentY - page)
             else if (event.key === Qt.Key_PageDown)
                 list.contentY = Math.min(bottom, list.contentY + page)
-            else if (event.key === Qt.Key_Up)
+            // At the top Up goes on to the toolbar, and at the end Down to what is below.
+            else if (event.key === Qt.Key_Up && list.contentY > top + 0.5)
                 list.contentY = Math.max(top, list.contentY - tab.lineHeight * 3)
-            else if (event.key === Qt.Key_Down)
+            else if (event.key === Qt.Key_Down && list.contentY < bottom - 0.5)
                 list.contentY = Math.min(bottom, list.contentY + tab.lineHeight * 3)
             else if (event.key === Qt.Key_Home)
                 list.contentY = top
-            else
+            else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                // The line in the middle of what shows, with the ways to choose lines that a
+                // drag gives the mouse.
+                const middle = Math.round((tab.host.inset + tab.barHeight + list.height) / 2)
+                const index = list.indexAt(1, list.contentY + middle)
+                if (index < 0)
+                    return
+                lineMenu.index = index
+                lineMenu.byKeys = true
+                lineMenu.popup(list, tab.host.gutter + tab.numberWidth, middle)
+            } else
                 return
             event.accepted = true
         }
@@ -1098,6 +1109,32 @@ FocusScope {
     Menu {
         id: lineMenu
         property int index: -1
+        // Opened from the keyboard or a controller, which have no drag to choose lines with.
+        property bool byKeys: false
+        onClosed: byKeys = false
+
+        MenuItem {
+            objectName: "logPickLine"
+            visible: lineMenu.byKeys && (tab.pickCount === 0 || (tab.pickCount === 1 && tab.pickFrom === lineMenu.index))
+            height: visible ? implicitHeight : 0
+            text: tab.pickCount === 1 && tab.pickFrom === lineMenu.index ? qsTr("Let go of this line") : qsTr("Choose this line")
+            iconName: "text-select"
+            onTriggered: {
+                const only = tab.pickCount === 1 && tab.pickFrom === lineMenu.index
+                tab.pick(only ? -1 : lineMenu.index, only ? -1 : lineMenu.index)
+            }
+        }
+        MenuItem {
+            objectName: "logPickTo"
+            visible: lineMenu.byKeys && tab.pickCount > 0 && !(tab.pickCount === 1 && tab.pickFrom === lineMenu.index)
+            height: visible ? implicitHeight : 0
+            text: qsTr("Choose up to this line")
+            iconName: "text-select"
+            onTriggered: {
+                tab.follow = false
+                tab.pickTo = lineMenu.index
+            }
+        }
         MenuItem {
             objectName: "logCopyPicked"
             text: Format.count(tab.pickCount, qsTr("Copy the chosen line"), qsTr("Copy the %1 chosen lines"))

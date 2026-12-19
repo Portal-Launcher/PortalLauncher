@@ -46,7 +46,9 @@ Item {
         bornAnimation.restart()
     }
 
-    readonly property bool hot: hover.hovered || menuOpen
+    // The keyboard, and so a controller, is on this card: it shows what hovering shows.
+    readonly property bool keyed: selected && focusRing
+    readonly property bool hot: hover.hovered || menuOpen || keyed
     readonly property LaunchState launch: LaunchState {
         instance: card.instance
     }

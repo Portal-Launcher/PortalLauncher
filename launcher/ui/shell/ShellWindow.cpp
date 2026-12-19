@@ -39,6 +39,7 @@
 #include "ShellStore.h"
 #include "WardrobeBackend.h"
 #include "SyncBackend.h"
+#include "Gamepad.h"
 #include "WindowFrame.h"
 #include "WindowPlace.h"
 #include "HomeFeed.h"
@@ -154,6 +155,7 @@ void registerBackend()
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
+    qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
 }
 
 }  // namespace
@@ -444,6 +446,9 @@ void Window::show(bool minimized)
     restoreGeometry();
     if (minimized)
         m_window->showMinimized();
+    // Started from Big Picture or a Deck's Game Mode: a television or the Deck's own screen, whole.
+    else if (Gamepad::startedBigScreen())
+        m_window->showFullScreen();
     else if (m_window->property("startMaximized").toBool())
         m_window->showMaximized();
     else

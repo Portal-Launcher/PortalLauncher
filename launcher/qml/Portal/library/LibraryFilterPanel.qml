@@ -85,6 +85,17 @@ T.Popup {
         spacing: 8
         visible: facets.length > 0
 
+        // Hands the keyboard to the first chip whose key is not among `before`.
+        function focusNew(before, reason) {
+            for (let i = 0; i < chips.count; i++) {
+                const chip = chips.itemAt(i)
+                if (chip && before.indexOf(chip.modelData.key) < 0) {
+                    chip.forceActiveFocus(reason)
+                    return
+                }
+            }
+        }
+
         Label {
             text: section.title
             role: "group"
@@ -95,6 +106,7 @@ T.Popup {
             spacing: 6
 
             Repeater {
+                id: chips
                 model: section.facets
 
                 Chip {
@@ -136,6 +148,7 @@ T.Popup {
             facets: panel.loaders
         }
         Section {
+            id: versionSection
             host: panel
             title: qsTr("Game version")
             facets: panel.shownVersions
@@ -145,7 +158,15 @@ T.Popup {
                 size: "sm"
                 variant: "ghost"
                 text: qsTr("%1 more").arg(panel.versions.length - panel.shownVersions.length)
-                onClicked: panel.allVersions = true
+                onClicked: {
+                    // The button goes once they are all shown; the keyboard goes on to the first of the new ones.
+                    const before = panel.shownVersions.map(v => v.key)
+                    const reason = visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason
+                    const had = activeFocus
+                    panel.allVersions = true
+                    if (had)
+                        Qt.callLater(versionSection.focusNew, before, reason)
+                }
             }
         }
 
@@ -169,7 +190,18 @@ T.Popup {
                 variant: "ghost"
                 iconName: "x"
                 text: qsTr("Clear filters")
-                onClicked: panel.view.clearFilters()
+                onClicked: {
+                    // It goes with the filters; the keyboard goes back to the first choice.
+                    const reason = visualFocus ? Qt.TabFocusReason : Qt.MouseFocusReason
+                    const had = activeFocus
+                    panel.view.clearFilters()
+                    if (had)
+                        Qt.callLater(() => {
+                            const first = body.nextItemInFocusChain(true)
+                            if (first && body.contains(body.mapFromItem(first, 0, 0)))
+                                first.forceActiveFocus(reason)
+                        })
+                }
             }
         }
     }

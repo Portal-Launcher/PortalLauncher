@@ -48,7 +48,31 @@ Item {
             picker.edited()
         }
 
+        // With a controller the arrows would never leave a field that uses all four, so they move on
+        // past it until A says they are for the color; A or B again gives them back. The right stick
+        // moves the color either way.
+        property bool padEditing: false
+        readonly property bool padArrows: padEditing
+        onActiveFocusChanged: if (!activeFocus) padEditing = false
+
+        function padScroll(x, y) {
+            picker.sat = Math.max(0, Math.min(1, picker.sat + x * 0.012))
+            picker.val = Math.max(0, Math.min(1, picker.val - y * 0.012))
+            picker.edited()
+            return true
+        }
+
         Keys.onPressed: event => {
+            if (Pad.active && !event.isAutoRepeat) {
+                const press = event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
+                if (press || (event.key === Qt.Key_Escape && field.padEditing)) {
+                    field.padEditing = press && !field.padEditing
+                    event.accepted = true
+                    return
+                }
+            }
+            if (Pad.active && !field.padEditing)
+                return
             const step = event.modifiers & Qt.ShiftModifier ? 0.1 : 0.02
             if (event.key === Qt.Key_Left)
                 picker.sat = Math.max(0, picker.sat - step)
@@ -101,6 +125,13 @@ Item {
             height: 16
             radius: 8
             color: "#000000"
+            // Larger while a controller's arrows are moving it.
+            scale: field.padEditing ? 1.375 : 1
+
+            Behavior on scale {
+                enabled: !Theme.reduceMotion
+                NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+            }
 
             Rectangle {
                 anchors.fill: parent
@@ -149,6 +180,17 @@ Item {
         function take(x) {
             picker.hue = Math.max(0, Math.min(0.9999, x / width))
             picker.edited()
+        }
+
+        // Like a slider: a controller's Left and Right come here, Up and Down move on. The right stick
+        // moves the hue too.
+        property bool padArrows: true
+        function padScroll(x, y) {
+            if (Math.abs(x) < 0.01)
+                return true
+            picker.hue = Math.max(0, Math.min(0.9999, picker.hue + x * 0.006))
+            picker.edited()
+            return true
         }
 
         Keys.onPressed: event => {

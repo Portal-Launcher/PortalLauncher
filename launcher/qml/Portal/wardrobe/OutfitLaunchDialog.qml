@@ -96,6 +96,8 @@ Dialog {
             model: dialog.shown
             reuseItems: true
             boundsBehavior: Flickable.StopAtBounds
+            // The tick boxes take the keyboard; the arrows go from one to the next, not to the list.
+            keyNavigationEnabled: false
 
             SmoothWheel {
                 flickable: list
@@ -119,7 +121,7 @@ Dialog {
                     anchors.fill: parent
                     anchors.rightMargin: 10
                     radius: Theme.radiusSm
-                    color: hover.hovered ? Theme.hover : "transparent"
+                    color: hover.hovered || Pad.within(row) ? Theme.hover : "transparent"
                 }
                 HoverHandler {
                     id: hover

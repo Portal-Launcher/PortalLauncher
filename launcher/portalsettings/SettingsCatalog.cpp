@@ -164,6 +164,7 @@ const QList<CatalogEntry>& instanceCatalog()
         { "recordPlayTime", "RecordGameTime", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideGameTime" },
         { "countPlayTime", "CountGameTime", Kind::Toggle, A },
         { "discordHidden", "HideFromDiscord", Kind::Toggle, B },
+        { "noPortalAgent", "NoPortalAgent", Kind::Toggle, A },
 
         { "onlineFixes", "OnlineFixes", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideLegacySettings" },
 

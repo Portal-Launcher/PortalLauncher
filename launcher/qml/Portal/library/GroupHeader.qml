@@ -11,6 +11,8 @@ Item {
     property bool dropTarget: false
     // The header itself is being dragged to another place.
     property bool dragging: false
+    // The keyboard is on this heading (the list walks headings as well as cards).
+    property bool current: false
 
     signal editRequested()
 
@@ -50,7 +52,7 @@ Item {
         Icon {
             name: "chevron-down"
             size: 14
-            color: hover.hovered ? Theme.text : Theme.textDim
+            color: hover.hovered || header.current ? Theme.text : Theme.textDim
             rotation: header.group && header.group.collapsed ? -90 : 0
             anchors.verticalCenter: parent.verticalCenter
 
@@ -79,6 +81,19 @@ Item {
         }
     }
 
+    // Around the name, where a click folds it.
+    Item {
+        x: row.x - 8
+        y: row.y - 6
+        width: row.width + 16
+        height: row.height + 12
+
+        FocusRing {
+            visible: header.current
+            ringRadius: Theme.radiusSm
+        }
+    }
+
     Rectangle {
         anchors.left: row.right
         anchors.leftMargin: 14
@@ -91,7 +106,7 @@ Item {
 
     IconButton {
         id: edit
-        visible: header.group !== null && header.group.name.length > 0 && (hover.hovered || hovered || visualFocus)
+        visible: header.group !== null && header.group.name.length > 0 && (hover.hovered || hovered || visualFocus || header.current)
         anchors.right: parent.right
         anchors.verticalCenter: row.verticalCenter
         extent: 28

@@ -19,11 +19,11 @@
 <p align="center">
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Portal-Launcher/PortalLauncher?label=release&color=7c5cff"></a>
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Portal-Launcher/PortalLauncher/total?color=7c5cff"></a>
-  <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-7c5cff">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
 </p>
 
-Portal is a Minecraft launcher for Windows, macOS and Linux. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
+**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows (macOS and Linux are coming back), made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
 
 Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endorsed by or affiliated with the Prism Launcher project.
 
@@ -45,7 +45,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 
 ### A launcher that gets out of the way
 
-- **Home, Library, Discover, Wardrobe and Friends.** What you played last comes first, and one search finds instances, worlds, servers, mods, settings and friends.
+- **What you played last comes first.** Press Play, or go straight back into the world or server you left.
 - **Discover** shows Modrinth and CurseForge side by side for modpacks, mods, resource packs, shaders and data packs, with full project pages, and installs in the background while you keep browsing.
 - **New instances are ready right away.** Pick a Minecraft version and loader, and the instance is in your library at once while its files download in the background.
 - **Java is handled for you:** the right version for each Minecraft, downloaded when needed and kept up to date.
@@ -63,6 +63,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 - **Play statistics** of your own: hours played, sessions, worlds and servers, and advancements, kept with your account.
 - **Bring your instances with you.** The first start finds Prism Launcher, MultiMC, PolyMC, the Modrinth App, CurseForge, the Minecraft Launcher, GDLauncher, ATLauncher, XMCL and Technic, and copies your instances over with worlds and settings. The other launcher keeps its own.
 - **Game options that follow you** between instances: controls, video, audio, resource pack order, shader settings and the server list.
+- **Play with a controller.** Started from Steam Big Picture, or on a TV, Portal opens full screen and large, and every page works with a gamepad.
 - **Discord** shows the pack you are playing, with its logo and a link to it.
 - **Themes**, a Servers tab with live ping and player counts, world backups, a command line for scripts (`--list`, `--launch`, `--export`, with `--json`), and Undo on nearly everything that deletes.
 - The classic Prism Launcher window still ships with it: start Portal with `--classic`.
@@ -75,12 +76,31 @@ Portal is free, with no ads and nothing to buy.
 | --- | --- |
 | **Windows 10 and 11** | **[PortalLauncherInstaller.exe](https://github.com/Portal-Launcher/PortalLauncher/releases/download/installer/PortalLauncherInstaller.exe)**: a small installer that always fetches the newest Portal, checks it and installs it. No admin prompt. |
 | Windows, full installer | `PortalLauncher-Setup-<version>.exe` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest), for installing without a connection later. |
-| **macOS 13 or newer** (Apple silicon and Intel) | `PortalLauncher-macOS-<version>.dmg` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest). |
-| **Linux** (x86_64) | `PortalLauncher-Linux-x86_64.AppImage` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest). Make it executable and run it. |
+| macOS and Linux | Coming back in an update to 2.1. Until then the newest build for them is [1.0.8](https://github.com/Portal-Launcher/PortalLauncher/releases/tag/1.0.8). |
 
 - Portal updates itself: it checks once a day, or press Check now in Settings > General.
 - Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
+
+## Questions
+
+**What is the best Minecraft launcher for playing modpacks with friends?**
+That is what Portal Launcher is for: one person updates the pack, everyone else stays in sync automatically, and friends join each other's worlds from the launcher.
+
+**Is Portal Launcher free and safe?**
+Yes. It is free with no ads, open source under GPL-3.0, never sees your Microsoft password, and every download is built in public by GitHub Actions with a signed attestation you can check.
+
+**Does it work with CurseForge and Modrinth modpacks?**
+Yes, both, side by side, with Fabric, Forge, NeoForge and Quilt.
+
+**I use Prism Launcher, MultiMC or the CurseForge app. Can I move over?**
+Yes. The first start finds your instances and copies them over with their worlds and settings; your old launcher keeps its own.
+
+**Do my friends need Portal too?**
+To be on your friends list and join your world, yes (it is free). A pack you share also works in the Modrinth App.
+
+**Is it related to the game Portal?**
+No. Portal Launcher is a Minecraft launcher; the name is about stepping through into your worlds.
 
 ## Help
 

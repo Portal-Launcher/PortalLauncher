@@ -89,9 +89,12 @@ Column {
                             border.color: Theme.text
                             visible: swatch.current
                         }
+                        // On the chosen swatch the ring goes outside the white one, so the
+                        // keyboard is still seen there.
                         FocusRing {
-                            visible: swatch.visualFocus && !swatch.current
-                            ringRadius: 10
+                            visible: swatch.visualFocus
+                            anchors.margins: swatch.current ? -7 : -3
+                            ringRadius: swatch.current ? 14 : 10
                         }
                     }
                     contentItem: Item {
@@ -106,7 +109,8 @@ Column {
 
                     Tip {
                         text: swatch.modelData.name
-                        shown: swatch.hovered && !swatch.down
+                        // The color's name: with a controller there is no pointer, so the swatch it is on says it.
+                        shown: (swatch.hovered || (Pad.active && swatch.activeFocus)) && !swatch.down
                     }
                 }
             }

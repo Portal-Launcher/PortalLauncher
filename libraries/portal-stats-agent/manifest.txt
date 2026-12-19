@@ -1,0 +1,7 @@
+Premain-Class: io.github.portal_launcher.stats.StatsAgent
+Agent-Class: io.github.portal_launcher.stats.StatsAgent
+Can-Redefine-Classes: false
+Can-Retransform-Classes: false
+Can-Set-Native-Method-Prefix: false
+Implementation-Title: Portal stats agent
+Implementation-Version: 1.0.0
