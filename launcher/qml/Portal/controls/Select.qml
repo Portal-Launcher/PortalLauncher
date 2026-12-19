@@ -148,7 +148,11 @@ T.ComboBox {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 40
-                text: control.textRole ? option.model[control.textRole] : option.model.modelData
+                // A plain list (of strings, or of objects such as the library's instances) is read straight from the
+                // list: a role on a list of objects is not something every Qt version hands the delegate.
+                text: Array.isArray(control.model) || (control.model && typeof control.model === "object" && control.model.length !== undefined)
+                      ? control.textOf(option.index)
+                      : control.textRole ? option.model[control.textRole] : option.model.modelData
                 font.weight: control.currentIndex === option.index ? Font.DemiBold : Font.Normal
             }
             Icon {
