@@ -18,6 +18,7 @@
 #include <QMetaProperty>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QQmlEngine>
 #include <QSystemTrayIcon>
 #include <QUrl>
 
