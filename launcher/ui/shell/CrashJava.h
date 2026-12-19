@@ -12,6 +12,8 @@
 #include "java/JavaMetadata.h"
 #include "tasks/Task.h"
 
+class BaseInstance;
+
 namespace Portal {
 
 class InstanceItem;

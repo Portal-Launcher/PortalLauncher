@@ -68,7 +68,7 @@ std::optional<Identity> identity(const QString& path);
 quint64 volumeOf(const QString& path);
 
 // True for a folder that a cloud client keeps in step with the internet
-// (OneDrive). Each name of a linked file would upload as a file of its own,
+// (OneDrive, Dropbox and the like, see CloudFolders). Each name of a linked file would upload as a file of its own,
 // and the client is free to replace a file with a fresh copy, so the store
 // keeps out of such folders.
 bool inCloudFolder(const QString& path);

@@ -55,6 +55,7 @@
 #include "portalsettings/SettingsSearch.h"
 #include "portalperf/FolderTally.h"
 #include "settings/InstanceDirList.h"
+#include "store/CloudFolders.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "translations/TranslationsModel.h"
@@ -1112,6 +1113,7 @@ void Settings::countFolders()
                                         { "drive", drive.drive },
                                         { "primary", i == 0 },
                                         { "instanceCount", counts.value(i) },
+                                        { "syncedBy", CloudFolders::look(dirs.at(i)) },
                                         { "freeBytes", static_cast<double>(drive.freeBytes) },
                                         { "totalBytes", static_cast<double>(drive.totalBytes) } });
         }

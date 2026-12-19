@@ -1516,6 +1516,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellGraphicsWarm.h
     ui/shell/ShellRest.cpp
     # The shared mod store: every mod and pack kept once, whatever number of instances have it
+    store/CloudFolders.cpp
+    store/CloudFolders.h
+    store/FolderMove.cpp
+    store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
     store/StoreTakeIn.cpp
@@ -1743,6 +1747,8 @@ set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
     ui/shell/CrashJava.cpp
     ui/shell/CrashJava.h
+    ui/shell/SyncedFolders.cpp
+    ui/shell/SyncedFolders.h
     ui/shell/InstanceContentLookup.cpp
 )
 

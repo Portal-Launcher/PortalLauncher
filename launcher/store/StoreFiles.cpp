@@ -12,6 +12,8 @@
 #include <filesystem>
 #include <system_error>
 
+#include "CloudFolders.h"
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 #else
@@ -271,15 +273,7 @@ quint64 volumeOf(const QString& path)
 
 bool inCloudFolder(const QString& path)
 {
-    const QString clean = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
-    for (const char* name : { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }) {
-        const QString root = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable(name)));
-        if (root.isEmpty())
-            continue;
-        if (clean.compare(root, Qt::CaseInsensitive) == 0 || clean.startsWith(root + QLatin1Char('/'), Qt::CaseInsensitive))
-            return true;
-    }
-    return false;
+    return !CloudFolders::serviceOf(path).isEmpty();
 }
 
 QMutex& lock()

@@ -946,6 +946,23 @@ Item {
         onLoaded: item.ask(asked.id, asked.name)
     }
 
+    // Instances in a folder that a cloud client keeps in sync.
+    Loader {
+        id: synced
+        active: false
+        source: active ? "SyncedFolderDialog.qml" : ""
+        onLoaded: item.open()
+    }
+    Connections {
+        target: SyncedFolders
+        function onWanted() {
+            if (synced.item)
+                synced.item.open()
+            else
+                synced.active = true
+        }
+    }
+
     Loader {
         id: creator
         property var preset: ({})
