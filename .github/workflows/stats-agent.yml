@@ -84,3 +84,47 @@ jobs:
         with:
           name: portal-stats-agent
           path: ${{ runner.temp }}/agent/portal-stats-agent.jar
+
+  e2e:
+    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }})
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 1.21.4, loader: vanilla, java: 21 }
+          - { version: 1.16.5, loader: vanilla, java: 8 }
+          - { version: 1.20.1, loader: fabric, java: 17 }
+          - { version: "26.1", loader: vanilla, java: 25 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: portal-stats-agent
+          path: ${{ runner.temp }}/agent
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/e2e/libraries
+          key: e2e-libraries-${{ matrix.version }}-${{ matrix.loader }}
+      - name: A screen with no screen
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0
+      - name: Play
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
+            --version "${{ matrix.version }}" --loader "${{ matrix.loader }}" --java "$JAVA_HOME/bin/java" \
+            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e"
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: e2e-${{ matrix.version }}-${{ matrix.loader }}
+          path: |
+            ${{ runner.temp }}/e2e/*.log
+            ${{ runner.temp }}/e2e/game/.portal/
+            ${{ runner.temp }}/e2e/game/logs/
+          if-no-files-found: ignore
