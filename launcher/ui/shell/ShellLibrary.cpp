@@ -1146,9 +1146,10 @@ void Library::create(const QVariantMap& spec)
         finishCreating();
         if (item) {
             applyAfterCreate(item);
-            emit created(item);
+            // the files start first, so what is said about the new instance can say they are coming
             if (fetchAfter)
                 fetchGameFiles(item, false, true);
+            emit created(item);
         } else {
             emit createFailed(tr("The instance was created but could not be found in the library."));
         }
