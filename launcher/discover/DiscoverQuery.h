@@ -56,6 +56,30 @@ int curseforgeCategoryId(const QString& type, const QString& key);
 int curseforgeSortField(const QString& sort, bool hasQuery);
 QUrl curseforgeSearchUrl(const QString& base, const QString& query, const Filters& filters, const QString& gameVersion, int offset, int pageSize);
 
+// The part of a project's version list one instance can use: the builds for its game
+// version and, for mods, its loader. Asking only for these keeps a list of a
+// thousand builds down to a few dozen. `all()` is true when nothing narrows it.
+struct VersionScope {
+    // As the instance names its game version ("1.21.1"); empty for any.
+    QString game;
+    // The loaders whose builds the instance can run ("quilt" and "fabric" for Quilt); empty for any.
+    QStringList loaders;
+
+    bool all() const { return game.isEmpty() && loaders.isEmpty(); }
+    // Tells one scope from another: "" for every version, else "1.21.1|fabric".
+    QString key() const;
+};
+
+// What a page of `type` opened for an instance on `mcVersion` and `loader` asks for.
+// A modpack is its own instance, so its list is never narrowed.
+VersionScope versionScope(const QString& type, const QString& mcVersion, const QString& loader);
+
+// A project's version list on Modrinth, without the changelogs (each is read when
+// its row is opened) and held to the scope.
+QUrl modrinthVersionsUrl(const QString& base, const QString& projectId, const VersionScope& scope);
+// The same from CurseForge, which gives its files a page at a time, newest first.
+QUrl curseforgeFilesUrl(const QString& base, const QString& modId, const VersionScope& scope, int index = 0, int pageSize = 50);
+
 // The category keys offered for each kind of content, in the order they are shown.
 QStringList categoryKeys(const QString& type);
 

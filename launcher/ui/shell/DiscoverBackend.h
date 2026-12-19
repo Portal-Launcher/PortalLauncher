@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
 #include <QNetworkReply>
@@ -20,8 +21,10 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
 #include "discover/DiscoverParse.h"
+#include "discover/DiscoverProjectCache.h"
 #include "discover/DiscoverPrompts.h"
 #include "discover/DiscoverQuery.h"
+#include "discover/DiscoverStages.h"
 #include "modplatform/ModIndex.h"
 #include "tasks/Task.h"
 
@@ -67,9 +70,22 @@ class Discover : public QObject, public Discovery::Prompts {
     // When that copy was made, in milliseconds.
     Q_PROPERTY(double frontSavedAt READ frontSavedAt NOTIFY frontChanged)
 
+    // The open project page arrives in parts, each as soon as its own request has answered.
+    // `projectState` is the page as a whole: "loading" until what the project is and its
+    // versions have both settled, then "ready" when either is there, "error" when neither is.
     Q_PROPERTY(QString projectState READ projectState NOTIFY projectChanged)
     Q_PROPERTY(QString projectError READ projectError NOTIFY projectChanged)
+    // What the project is, once that is known: the fields of a result plus description,
+    // gallery, links and members. Null until then. The versions are a list of their own.
     Q_PROPERTY(QVariant project READ project NOTIFY projectChanged)
+    Q_PROPERTY(QVariantList projectVersions READ projectVersions NOTIFY projectVersionsChanged)
+    // Where each part stands: { id, detail, description, versions, members, names } as "idle",
+    // "loading", "ready" or "error", "<part>Error" with the kind of failure, `saved` when a part
+    // shown is the copy kept from an earlier run, and `versionsScope`: "fit" when the versions
+    // are only the ones the instance can run, "all" otherwise.
+    Q_PROPERTY(QVariantMap projectParts READ projectParts NOTIFY projectPartsChanged)
+    // Moves when a changelog asked for with changelog() has arrived.
+    Q_PROPERTY(int changelogRevision READ changelogRevision NOTIFY changelogChanged)
 
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
@@ -117,6 +133,9 @@ class Discover : public QObject, public Discovery::Prompts {
     QString projectState() const { return m_projectState; }
     QString projectError() const { return m_projectError; }
     QVariant project() const { return m_project.isEmpty() ? jsNull() : QVariant(m_project); }
+    QVariantList projectVersions() const { return m_projectVersions; }
+    QVariantMap projectParts() const { return m_projectParts; }
+    int changelogRevision() const { return m_changelogRevision; }
 
     int revision() const { return m_revision; }
 
@@ -141,6 +160,25 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE QVariant hit(const QString& projectId) const;
     Q_INVOKABLE void openProject(const QString& projectId, const QString& instanceId);
+    // The page was left: what it still waits for is called off.
+    Q_INVOKABLE void closeProject();
+    // Starts loading a project before its page is asked for (the pointer rests on a result, or
+    // is pressed on it), so the click finds the answers on their way or already there. Held to
+    // a few projects a minute; cancelPrefetch calls off one the pointer left again.
+    Q_INVOKABLE void prefetch(const QString& projectId, const QString& instanceId);
+    Q_INVOKABLE void cancelPrefetch(const QString& projectId);
+    // A page opened for an instance asks only for the versions that instance can run. This
+    // asks for all of them, for the page that was told to show every version.
+    Q_INVOKABLE void loadAllVersions(const QString& projectId);
+    // What one version changed, read from the site the first time it is asked for:
+    // { state: "loading" | "ready" | "error", html }. `changelogRevision` moves when it is in.
+    Q_INVOKABLE QVariantMap changelog(const QString& projectId, const QString& versionId);
+    Q_INVOKABLE void retryChangelog(const QString& projectId, const QString& versionId);
+    // Timing of the open page, for scripted runs and the log: mark("click") starts the clock at
+    // the click, any other name notes how long after it (or after the page was asked for) that
+    // came. projectMarks() gives them back, with "description" and "versions" set by the backend.
+    Q_INVOKABLE void mark(const QString& name);
+    Q_INVOKABLE QVariantMap projectMarks() const { return m_marks; }
 
     Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
@@ -221,6 +259,9 @@ class Discover : public QObject, public Discovery::Prompts {
     void retryAfterChanged();
     void frontChanged();
     void projectChanged();
+    void projectVersionsChanged();
+    void projectPartsChanged();
+    void changelogChanged();
     void revisionChanged();
     void queueChanged();
     void downloadsFolderChanged();
@@ -275,6 +316,28 @@ class Discover : public QObject, public Discovery::Prompts {
         bool detailLoaded = false;
         QList<Discovery::ParsedVersion> versions;
         bool versionsLoaded = false;
+        // Which part of the list `versions` is: "" for all of it, else the key of the
+        // scope it was asked with (the builds one instance can run).
+        QString versionsScope;
+        Discovery::ProjectStages stages;
+        // When a fresh answer last came for each part; 0 while only a kept copy is there.
+        qint64 freshAt[Discovery::ProjectStages::PartCount] = {};
+        QPointer<QNetworkReply> replies[Discovery::ProjectStages::PartCount];
+        // Moves whenever a request for the part is started or called off, which is how an
+        // answer nobody waits for any more is told from the one that is wanted.
+        quint64 stamps[Discovery::ProjectStages::PartCount] = {};
+        // False when the whole list is only the site's newest page (CurseForge past fifty files).
+        bool versionsWhole = true;
+        // The scope the versions request that is out asked with.
+        QString versionsAsked;
+
+        // Whether `versions` holds every build the scope could want: the list asked with that
+        // scope, or the whole list when the site gave all of it.
+        bool covers(const QString& scope) const { return versionsLoaded && (versionsScope == scope || (versionsScope.isEmpty() && versionsWhole)); }
+    };
+    struct Changelog {
+        QString state;
+        QString html;
     };
 
     struct PackPlan {
@@ -313,11 +376,26 @@ class Discover : public QObject, public Discovery::Prompts {
     void writeFront(const QString& type, const QVariantMap& front, const QString& combo) const;
 
     // project page
-    void projectArrived(quint64 serial, const QString& key, const QString& instanceId);
-    void publishProject(const QString& key, const QString& instanceId);
+    bool loadProject(const QString& key, const Discovery::VersionScope& scope, bool forPage, bool onlyAsk = false);
+    void loadDetail(const QString& key);
+    void loadDescription(const QString& key);
+    void loadVersions(const QString& key, const Discovery::VersionScope& scope);
+    void loadMembers(const QString& key);
+    void loadNames(const QString& key);
+    void applyDetail(const QString& key, const Discovery::ProjectAnswer& answer, bool saved);
+    void applyDescription(const QString& key, const QString& html, bool saved);
+    void applyVersions(const QString& key, const QList<Discovery::ParsedVersion>& versions, const QString& scope, bool saved);
+    void applyMembers(const QString& key, const QVariantList& members, const QString& owner, bool saved);
+    void partFailed(const QString& key, Discovery::ProjectStages::Part part, const Discovery::Reply& reply);
+    void cancelLoads(const QString& key);
+    void publishOpen(int what);
+    void keptChanged();
+    Discovery::ProjectCache keptProjects() const;
+    Discovery::VersionScope scopeFor(const QString& key, const InstanceItem* item) const;
+    QStringList namesNeeded(const ProjectData& data) const;
     QString typeOf(const QString& key) const;
     QString titleOf(const QString& key) const;
-    void nameProjects(const QStringList& keys, std::function<void()> done);
+    void nameProjects(const QStringList& keys, std::function<void(bool ok)> done);
     QVariantList versionRows(const QString& key, const InstanceItem* item) const;
     static ModPlatform::IndexedPack packFrom(const QVariantMap& hit);
 
@@ -400,10 +478,23 @@ class Discover : public QObject, public Discovery::Prompts {
     QString m_projectState = QStringLiteral("idle");
     QString m_projectError;
     QVariantMap m_project;
+    QVariantList m_projectVersions;
+    QVariantMap m_projectParts;
     quint64 m_projectSerial = 0;
-    int m_projectPending = 0;
-    QString m_projectProblem;
+    // The page that is open, the instance it was opened for, and whether it was told to show every version.
+    QString m_openKey;
+    QString m_openInstance;
+    bool m_openAll = false;
+    // The project being loaded ahead of a click.
+    QString m_aheadKey;
+    Discovery::PrefetchBudget m_aheadBudget;
+    QElapsedTimer m_openClock;
+    bool m_clicked = false;
+    QVariantMap m_marks;
     QHash<QString, ProjectData> m_projects;
+    QHash<QString, Changelog> m_changelogs;
+    int m_changelogRevision = 0;
+    QTimer m_keptTrim;
     QString m_packInstanceId;
     // The instances made from each pack ("modrinth|id"), in library order; made again after the library changes.
     mutable QHash<QString, QList<InstanceItem*>> m_packIndex;

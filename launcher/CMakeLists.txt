@@ -1461,10 +1461,14 @@ SET(LAUNCHER_SOURCES
     discover/DiscoverParse.cpp
     discover/DiscoverDescription.cpp
     discover/DiscoverParse.h
+    discover/DiscoverProjectCache.cpp
+    discover/DiscoverProjectCache.h
     discover/DiscoverPrompts.cpp
     discover/DiscoverPrompts.h
     discover/DiscoverQuery.cpp
     discover/DiscoverQuery.h
+    discover/DiscoverStages.cpp
+    discover/DiscoverStages.h
     ui/shell/DiscoverBackend.cpp
     ui/shell/DiscoverBackend.h
     ui/shell/DiscoverImageProvider.cpp
