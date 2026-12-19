@@ -29,6 +29,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/flame/FlameModIndex.h"
 #include "modplatform/modrinth/ModrinthPackIndex.h"
+#include "portalaccount/PlayLedger.h"
 
 namespace Portal {
 
@@ -314,6 +315,9 @@ void Discover::abortSearch()
 void Discover::search(const QString& query, const QVariantMap& filters)
 {
     abortSearch();
+    // A new search counts for the play statistics; the same one typed on, or paged through, does not.
+    if (PortalAccount::PlayLedger::newSearch(m_lastQuery, query))
+        PortalAccount::PlayLedger::count(QStringLiteral("search.used"));
     m_lastQuery = query;
     m_lastFilters = filters;
     m_search = Search();

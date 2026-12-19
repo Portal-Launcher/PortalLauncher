@@ -43,6 +43,7 @@
 #include "wardrobe/LaunchOutfit.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
+#include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -1793,6 +1794,13 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
     }
     m_notes->markWorn(job.skinId, QDateTime::currentMSecsSinceEpoch());
     setApplying(false);
+    // A new skin or cape on the account counts for the play statistics; one put on for a single instance does not.
+    if (job.forInstance.isEmpty() && !scripted()) {
+        if (job.plan.uploadSkin)
+            PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.skin"));
+        if (job.plan.changeCape)
+            PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.cape"));
+    }
     // What was sent is what the account wears now, whether or not its profile has been asked again yet.
     {
         QFile sent(pathOf(job.skinId));

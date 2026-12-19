@@ -1,0 +1,8 @@
+{
+  "minecraft:story/mine_stone": {"criteria": {"get_stone": "2024-03-01 18:04:11 +0100"}, "done": true},
+  "minecraft:story/upgrade_tools": {"criteria": {"stone_pickaxe": "2024-03-01 18:09:00 +0100"}, "done": true},
+  "minecraft:adventure/adventuring_time": {"criteria": {"minecraft:plains": "2024-03-01 18:00:00 +0100", "minecraft:forest": "2024-03-02 10:00:00 +0100"}, "done": false},
+  "minecraft:husbandry/balanced_diet": {"criteria": {"apple": "2024-03-01 18:20:00 +0100", "bread": "2024-03-03 09:30:15 -0500"}, "done": true},
+  "minecraft:recipes/misc/crafting_table": {"criteria": {"has_planks": "2024-03-01 18:01:00 +0100"}, "done": true},
+  "DataVersion": 3955
+}

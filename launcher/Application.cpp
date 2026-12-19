@@ -1534,6 +1534,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     DiscordPresence::get()->start();
     if (PortalAccount::Service::available()) {
         PortalAccount::Worlds::get();
+        // A game the last run went down with is kept, and what waited is sent, without waiting for the next game.
+        PortalAccount::PlayStats::get();
         Portal::Together::startKeeping();
     }
     performMainStartupAction();

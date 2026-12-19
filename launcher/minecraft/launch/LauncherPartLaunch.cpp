@@ -192,6 +192,7 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::Crashed: {
             portalFinished();
             m_parent->setPid(-1);
+            m_parent->instance()->setLastExit(m_process.exitCode(), state == LoggedProcess::Aborted, state == LoggedProcess::Crashed);
             m_parent->instance()->setMinecraftRunning(false);
             // A game that was stopped on purpose says nothing about its files.
             if (state == LoggedProcess::Crashed)
@@ -207,9 +208,10 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             }
 
             m_parent->setPid(-1);
-            m_parent->instance()->setMinecraftRunning(false);
             // if the exit code wasn't 0, report this as a crash
             auto exitCode = m_process.exitCode();
+            instance->setLastExit(exitCode, false, false);
+            m_parent->instance()->setMinecraftRunning(false);
             if (GameFiles::endedBadly(false, exitCode, m_sinceStart.isValid() ? m_sinceStart.elapsed() : -1))
                 instance->suspectFiles();
             if (exitCode != 0) {

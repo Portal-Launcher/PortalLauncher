@@ -101,6 +101,9 @@ class InstanceHealth : public QObject {
     static QVariantMap explain(const QString& logText, const QString& crashReport, const QStringList& installedIds);
     // The same for a run in which Java itself died (an hs_err file).
     static QVariantMap explainFatal(const QString& hsErrText);
+    // What the files a run launched at `launchedAt` left behind say crashed it, read the way the crash notice reads
+    // them: explain() or explainFatal(), or empty. Reads files: on a worker.
+    static QVariantMap lastCrashOf(const QString& gameRoot, double launchedAt, const QStringList& installedIds);
     // The order the fixes for a crash are offered in, given which of them are possible (the first three rungs).
     static QStringList crashFixOrder(bool canUndoUpdate, bool canGoBack, bool canTurnOff);
     // The Java of a major version this launcher has in its own Java folder: { path, major }, or empty.

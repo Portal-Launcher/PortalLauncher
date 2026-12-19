@@ -23,6 +23,7 @@
 #include "onboarding/ImportCopy.h"
 #include "onboarding/ImportMarks.h"
 #include "settings/SettingsObject.h"
+#include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -513,8 +514,10 @@ void OnboardingImport::finishRun()
     m_cancelling = false;
     emit stateChanged();
     emit progressChanged();
-    if (imported > 0)
+    if (imported > 0) {
+        PortalAccount::PlayLedger::count(QStringLiteral("import.done"));
         emit this->imported(imported);
+    }
 }
 
 }  // namespace Portal

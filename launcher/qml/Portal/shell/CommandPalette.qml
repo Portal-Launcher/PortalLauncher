@@ -481,6 +481,8 @@ T.Popup {
         const r = results[list.currentIndex]
         if (!r)
             return
+        // Something found by typing counts as a search for the play statistics.
+        Together.searched("", input.text)
         close()
         if (alternate && r.alt)
             r.alt()

@@ -378,6 +378,18 @@ QVariantMap InstanceHealth::explainFatal(const QString& hsErrText)
     return out;
 }
 
+QVariantMap InstanceHealth::lastCrashOf(const QString& gameRoot, double launchedAt, const QStringList& installedIds)
+{
+    const Raw raw = readLastRun(gameRoot, launchedAt, 0, 0);
+    if (!raw.fatal.isEmpty())
+        return explainFatal(raw.fatal);
+    if (raw.found)
+        return explain(raw.log, raw.report, installedIds);
+    if (!raw.log.isEmpty() && !closedCleanly(raw.log))
+        return explain(raw.log, QString(), installedIds);
+    return {};
+}
+
 void InstanceHealth::readCrash()
 {
     if (!m_item || !m_item->instance())

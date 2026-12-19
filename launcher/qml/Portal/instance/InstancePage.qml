@@ -1,3 +1,6 @@
+        // A way of fixing the crash was tried: for the play statistics, the next game says whether it worked.
+        if (key !== "note" && key !== "log")
+            Together.fixTried(instance.instanceId)
 import QtQuick
 import Portal
 import Portal.Backend

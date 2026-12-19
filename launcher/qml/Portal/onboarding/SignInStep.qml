@@ -386,7 +386,7 @@ SetupStep {
             }
             Label {
                 width: parent.width
-                text: qsTr("Add friends by their Minecraft name, see what they play and join each other's worlds. On, Portal's service knows your Minecraft name and ID; your Microsoft sign-in stays on this PC. Nothing is sent unless you switch it on.")
+                text: qsTr("Add friends by their Minecraft name, see what they play and join each other's worlds. On, Portal's service knows your Minecraft name and ID, and keeps your play statistics, which you and Portal's admin can see. You can turn the statistics off in Settings. Your Microsoft sign-in stays on this PC. Nothing is sent unless you switch it on.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap

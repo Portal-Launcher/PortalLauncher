@@ -266,6 +266,17 @@ class BaseInstance : public QObject {
         }
     }
 
+    // How the game's process ended the last time: its exit code, whether the launcher stopped it, and whether it
+    // went down without exiting. Set just before the game is said to be down.
+    struct Exit {
+        bool known = false;
+        int code = 0;
+        bool stoppedByLauncher = false;
+        bool crashExit = false;
+    };
+    Exit lastExit() const { return m_lastExit; }
+    void setLastExit(int code, bool stoppedByLauncher, bool crashExit) { m_lastExit = Exit{ true, code, stoppedByLauncher, crashExit }; }
+
     virtual bool canLaunch() const;
     virtual bool canEdit() const = 0;
     virtual bool canExport() const = 0;
@@ -331,6 +342,7 @@ class BaseInstance : public QObject {
     QString m_uuid;
     Status m_status = Status::Present;
     bool m_crashed = false;
+    Exit m_lastExit;
     bool m_hasUpdate = false;
     QString m_updateAvailableVersion;
     bool m_hasBrokenVersion = false;

@@ -271,9 +271,14 @@ SettingsSection {
         title: qsTr("What leaves this PC")
 
         SettingRow {
-            label: qsTr("Portal collects no usage statistics")
-            description: Together.available && Together.enabled
-                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. How you use Portal is not recorded.")
+            // With a Portal account the play statistics are on until they are turned off (Settings, Portal account).
+            readonly property bool account: Together.available && Together.enabled && Together.signedIn
+            readonly property bool counting: account && Together.prefs.stats !== false
+            label: counting ? qsTr("Your play statistics are kept with your Portal account") : qsTr("Portal collects no usage statistics")
+            description: counting
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, the counts Minecraft keeps in your worlds and on servers, which Portal features you use and what kind of PC you have. You and Portal's admin can see them. You can turn them off or remove them in the Portal account settings.")
+                : account
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so how you play and use Portal is not recorded.")
                 : qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")
             keywords: "privacy telemetry analytics data tracking statistics"
             iconName: "shield-check"

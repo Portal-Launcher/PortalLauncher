@@ -71,6 +71,11 @@
 #include "FileSystem.h"
 
 #include "InstanceTask.h"
+#include "InstanceCopyTask.h"
+#include "minecraft/VanillaInstanceCreationTask.h"
+#include "modplatform/import_launchers/LauncherImportTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedJoinTask.h"
+#include "portalaccount/PlayLedger.h"
 #include "SetAside.h"
 #include "WatchLock.h"
 #include "minecraft/MinecraftInstance.h"
@@ -1552,6 +1557,12 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         emit instancesChanged();
         emit instanceSelectRequest(instID);
     }
+
+    // A modpack put in, or brought up to a newer version, counts for the play statistics. A new empty instance, a copy,
+    // one brought from another launcher and a friend's pack joined do not.
+    if (!dynamic_cast<const VanillaCreationTask*>(&instanceTask) && !dynamic_cast<const InstanceCopyTask*>(&instanceTask) &&
+        !dynamic_cast<const LauncherImportTask*>(&instanceTask) && !dynamic_cast<const ModrinthSharedJoinTask*>(&instanceTask))
+        PortalAccount::PlayLedger::count(shouldOverride ? QStringLiteral("pack.update") : QStringLiteral("pack.install"));
 
     saveGroupList();
     return true;

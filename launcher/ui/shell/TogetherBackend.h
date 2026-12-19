@@ -121,6 +121,12 @@ class Together : public QObject {
 
     Q_INVOKABLE void retry();
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
+    // A use of one of the launcher's features, for the play statistics (PlayLedger). Nothing while they are off.
+    Q_INVOKABLE void used(const QString& name);
+    // "Fix it" was used on the last crash of this instance.
+    Q_INVOKABLE void fixTried(const QString& instanceId);
+    // Whether a search box going from `before` to `now` is a new search, and if so counts it.
+    Q_INVOKABLE void searched(const QString& before, const QString& now);
     Q_INVOKABLE void signOutOthers();
     // Deletes the account and everything kept with it. `typed` is the name, typed by hand.
     Q_INVOKABLE void deleteAccount(const QString& typed);

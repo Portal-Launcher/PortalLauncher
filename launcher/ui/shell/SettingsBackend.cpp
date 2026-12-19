@@ -62,6 +62,7 @@
 #include "translations/TranslationsModel.h"
 #include "ui/themes/ThemeManager.h"
 #include "updater/ExternalUpdater.h"
+#include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -513,7 +514,12 @@ QString Settings::theme() const
 void Settings::setTheme(const QString& theme)
 {
     if (theme == QLatin1String("dark") || theme == QLatin1String("light") || theme == QLatin1String("system"))
+    {
+        // Light chosen counts for the play statistics.
+        if (theme == QLatin1String("light") && this->theme() != theme)
+            PortalAccount::PlayLedger::count(QStringLiteral("theme.light"));
         put("PortalTheme", theme);
+    }
 }
 
 QColor Settings::accent() const
@@ -524,7 +530,13 @@ QColor Settings::accent() const
 void Settings::setAccent(const QColor& color)
 {
     if (color.isValid())
-        put("PortalAccent", PortalSettings::cleanAccent(color.name()).name());
+    {
+        const QString chosen = PortalSettings::cleanAccent(color.name()).name();
+        // An accent chosen counts for the play statistics, by its name or as a colour of the player's own.
+        if (chosen != accent().name())
+            PortalAccount::PlayLedger::count(PortalAccount::PlayLedger::accentUse(chosen));
+        put("PortalAccent", chosen);
+    }
 }
 
 int Settings::uiScale() const

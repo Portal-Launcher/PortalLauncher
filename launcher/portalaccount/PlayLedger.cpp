@@ -1,0 +1,466 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PlayLedger.h"
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDate>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QPointer>
+#include <QRegularExpression>
+#include <QScreen>
+#include <QSet>
+#include <QSysInfo>
+#include <QThread>
+#include <QtConcurrentRun>
+
+#include <algorithm>
+#include <cmath>
+
+#include "AccountStore.h"
+#include "HardwareInfo.h"
+#include "Later.h"
+#include "Account.h"
+#include "minecraft/mod/MetadataHandler.h"
+#include "minecraft/runtime/GpuAdapters.h"
+
+namespace PortalAccount {
+
+namespace {
+
+PlayLedger* s_current = nullptr;
+
+QString pendingNote()
+{
+    return QStringLiteral("stats:instances");
+}
+// What the service last took for each instance, as a short hash of it: an instance that did not change is not sent again.
+QString describedNote()
+{
+    return QStringLiteral("stats:described");
+}
+QString usesNote()
+{
+    return QStringLiteral("stats:uses");
+}
+QString setupDayNote()
+{
+    return QStringLiteral("stats:setupDay");
+}
+
+// What the service takes in one round, and what a PC keeps while it cannot send.
+constexpr qsizetype kInstancesAtOnce = 50;
+constexpr qsizetype kInstanceBytesAtOnce = 1536 * 1024;
+constexpr qsizetype kInstancesWaitingAtMost = 200;
+constexpr qsizetype kModsAnInstance = 600;
+constexpr qsizetype kUseDaysAtOnce = 7;
+constexpr qsizetype kUseDaysKept = 60;
+constexpr int kUsesADayAtMost = 100000;
+
+const QRegularExpression& projectId()
+{
+    static const QRegularExpression pattern(QStringLiteral("^[\\w.+-]{1,64}$"));
+    return pattern;
+}
+
+QString hashOf(const QJsonObject& value)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(value).toJson(QJsonDocument::Compact), QCryptographicHash::Sha1).toHex().left(16));
+}
+
+// Files and folders a person put there; the launcher's own (.index, hidden ones) are not packs.
+int packsIn(const QString& folder)
+{
+    int count = 0;
+    for (const QString& name : QDir(folder).entryList(QDir::AllEntries | QDir::NoDotAndDotDot)) {
+        if (!name.startsWith(QLatin1Char('.')))
+            ++count;
+    }
+    return std::min(count, 10000);
+}
+
+// A value in a Java properties file, or in OptiFine's own: key=value lines, with \ before a character that is meant as itself.
+QString setting(const QString& path, const QString& key)
+{
+    QFile file(path);
+    if (file.size() > 256 * 1024 || !file.open(QIODevice::ReadOnly))
+        return {};
+    const QString prefix = key + QLatin1Char('=');
+    while (!file.atEnd()) {
+        const QString line = QString::fromUtf8(file.readLine()).trimmed();
+        if (!line.startsWith(prefix))
+            continue;
+        QString value;
+        const QString raw = line.mid(prefix.size());
+        for (qsizetype i = 0; i < raw.size(); ++i) {
+            if (raw.at(i) == QLatin1Char('\\') && i + 1 < raw.size())
+                ++i;
+            value.append(raw.at(i));
+        }
+        return value.trimmed();
+    }
+    return {};
+}
+
+// The shader pack in use, by its Modrinth project, when it came from Modrinth through the launcher; "" otherwise.
+QString activeShader(const QString& root)
+{
+    QString file;
+    for (const char* name : { "config/iris.properties", "config/oculus.properties" }) {
+        const QString path = QDir(root).filePath(QLatin1String(name));
+        if (!QFileInfo::exists(path))
+            continue;
+        if (setting(path, QStringLiteral("enableShaders")).compare(QLatin1String("false"), Qt::CaseInsensitive) == 0)
+            return {};
+        file = setting(path, QStringLiteral("shaderPack"));
+        break;
+    }
+    if (file.isEmpty()) {
+        file = setting(QDir(root).filePath(QStringLiteral("optionsshaders.txt")), QStringLiteral("shaderPack"));
+        if (file == QLatin1String("OFF") || file == QLatin1String("(internal)"))
+            return {};
+    }
+    if (file.isEmpty())
+        return {};
+    const QDir index(QDir(root).filePath(QStringLiteral("shaderpacks/.index")));
+    if (!index.exists())
+        return {};
+    const Metadata::ModStruct meta = Metadata::forFile(index, file);
+    if (!meta.isValid() || meta.provider != ModPlatform::ResourceProvider::MODRINTH)
+        return {};
+    const QString project = meta.projectId.toString();
+    return projectId().match(project).hasMatch() ? project : QString();
+}
+
+QString today()
+{
+    return QDate::currentDate().toString(Qt::ISODate);
+}
+
+// The names the launcher counts (API.md, "What can wait").
+const QSet<QString>& useNames()
+{
+    static const QSet<QString> names{ QStringLiteral("discover.open"), QStringLiteral("discover.install"), QStringLiteral("pack.install"),
+                                      QStringLiteral("pack.update"),   QStringLiteral("mod.update"),       QStringLiteral("wardrobe.skin"),
+                                      QStringLiteral("wardrobe.cape"), QStringLiteral("friends.add"),      QStringLiteral("friends.join"),
+                                      QStringLiteral("share.pack"),    QStringLiteral("import.done"),      QStringLiteral("fix.run"),
+                                      QStringLiteral("sync.on"),       QStringLiteral("search.used"),      QStringLiteral("theme.light") };
+    return names;
+}
+
+}  // namespace
+
+QJsonObject describeInstance(const InstanceFacts& facts)
+{
+    QJsonObject out{ { QStringLiteral("instance"), facts.key },
+                     { QStringLiteral("pack"), facts.pack.left(80) },
+                     { QStringLiteral("minecraft"), facts.minecraft.left(32) },
+                     { QStringLiteral("loader"), facts.loader.left(16) } };
+    static const QRegularExpression loaderVersion(QStringLiteral("^[\\w.+-]{1,32}$"));
+    if (loaderVersion.match(facts.loaderVersion).hasMatch())
+        out.insert(QStringLiteral("loaderVersion"), facts.loaderVersion);
+    if (!facts.source.isEmpty())
+        out.insert(QStringLiteral("source"), facts.source);
+    const QDateTime made = QFileInfo(facts.folder).birthTime();
+    if (made.isValid() && made.toMSecsSinceEpoch() > 0 && made <= QDateTime::currentDateTime())
+        out.insert(QStringLiteral("created"), static_cast<double>(made.toMSecsSinceEpoch()));
+
+    // Only the mods a site can name, each once, in an order that does not change between two looks at the same folder.
+    QList<ModRef> named;
+    QSet<QString> seen;
+    for (const ModRef& mod : facts.mods) {
+        if ((mod.site != QLatin1String("modrinth") && mod.site != QLatin1String("curseforge")) || !projectId().match(mod.project).hasMatch())
+            continue;
+        const QString key = mod.site + QLatin1Char(':') + mod.project;
+        if (seen.contains(key))
+            continue;
+        seen.insert(key);
+        named.append(mod);
+    }
+    std::sort(named.begin(), named.end(), [](const ModRef& a, const ModRef& b) { return a.site != b.site ? a.site < b.site : a.project < b.project; });
+    QJsonArray mods;
+    for (const ModRef& mod : named) {
+        if (mods.size() >= kModsAnInstance)
+            break;
+        mods.append(QJsonObject{ { QStringLiteral("site"), mod.site },
+                                 { QStringLiteral("project"), mod.project },
+                                 { QStringLiteral("version"), projectId().match(mod.version).hasMatch() ? mod.version : QString() },
+                                 { QStringLiteral("title"), mod.title.trimmed().left(100) } });
+    }
+    out.insert(QStringLiteral("mods"), mods);
+    out.insert(QStringLiteral("resourcepacks"), packsIn(QDir(facts.root).filePath(QStringLiteral("resourcepacks"))));
+    out.insert(QStringLiteral("shaderpacks"), packsIn(QDir(facts.root).filePath(QStringLiteral("shaderpacks"))));
+    out.insert(QStringLiteral("shader"), activeShader(facts.root));
+    return out;
+}
+
+QJsonObject setupOfThisPc()
+{
+    QJsonObject out{ { QStringLiteral("osBuild"), QSysInfo::prettyProductName().trimmed().left(40) },
+                     { QStringLiteral("ramGb"), static_cast<int>(std::clamp<double>(std::round(HardwareInfo::totalRamMiB() / 1024.0), 0, 4096)) },
+                     { QStringLiteral("cores"), std::clamp(QThread::idealThreadCount(), 0, 1024) } };
+    Runtime::DxgiAdapters adapters;
+    const QList<Runtime::GpuAdapter> found = adapters.adapters();
+    if (!found.isEmpty()) {
+        switch (Runtime::analyzeAdapters(found).primaryVendor()) {
+            case Runtime::GpuVendor::Nvidia:
+                out.insert(QStringLiteral("gpu"), QStringLiteral("nvidia"));
+                break;
+            case Runtime::GpuVendor::Amd:
+                out.insert(QStringLiteral("gpu"), QStringLiteral("amd"));
+                break;
+            case Runtime::GpuVendor::Intel:
+                out.insert(QStringLiteral("gpu"), QStringLiteral("intel"));
+                break;
+            case Runtime::GpuVendor::Other:
+                out.insert(QStringLiteral("gpu"), QStringLiteral("other"));
+                break;
+            case Runtime::GpuVendor::Unknown:
+                break;
+        }
+    }
+    return out;
+}
+
+PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, QObject* parent)
+    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_today(today)
+{
+    s_current = this;
+    addSections();
+    // What the PC is takes a moment to find out (the graphics cards are asked), so a worker does it, once.
+    auto* finding = new QFutureWatcher<QJsonObject>(this);
+    connect(finding, &QFutureWatcher<QJsonObject>::finished, this, [this, finding] {
+        finding->deleteLater();
+        if (m_setup.isEmpty())
+            m_setup = finding->result();
+        m_later->nudge();
+    });
+    finding->setFuture(QtConcurrent::run(setupOfThisPc));
+}
+
+PlayLedger::~PlayLedger()
+{
+    if (s_current == this)
+        s_current = nullptr;
+}
+
+void PlayLedger::count(const QString& name, int times)
+{
+    if (s_current)
+        s_current->used(name, times);
+}
+
+bool PlayLedger::newSearch(const QString& before, const QString& now)
+{
+    const QString was = before.trimmed().toLower();
+    const QString is = now.trimmed().toLower();
+    if (is.isEmpty() || is == was)
+        return false;
+    // Typed on, or taken back a letter: the same search.
+    return was.isEmpty() || !(is.startsWith(was) || was.startsWith(is));
+}
+
+QString PlayLedger::accentUse(const QString& color)
+{
+    static const QList<QPair<QString, QString>> own{ { QStringLiteral("#b46cff"), QStringLiteral("portal") },
+                                                     { QStringLiteral("#ff7fa8"), QStringLiteral("cherry") },
+                                                     { QStringLiteral("#ff9a57"), QStringLiteral("copper") },
+                                                     { QStringLiteral("#f2c14e"), QStringLiteral("glowstone") },
+                                                     { QStringLiteral("#49d6bd"), QStringLiteral("prismarine") },
+                                                     { QStringLiteral("#5ccbf5"), QStringLiteral("diamond") },
+                                                     { QStringLiteral("#8198ff"), QStringLiteral("lapis") } };
+    const QString wanted = color.trimmed().toLower();
+    for (const auto& [hex, name] : own) {
+        if (hex == wanted)
+            return QStringLiteral("accent.") + name;
+    }
+    return QStringLiteral("accent.custom");
+}
+
+bool PlayLedger::knownUse(const QString& name)
+{
+    static const QRegularExpression accent(QStringLiteral("^accent\\.[a-z][a-z0-9-]{0,23}$"));
+    return useNames().contains(name) || accent.match(name).hasMatch();
+}
+
+void PlayLedger::used(const QString& name, int times)
+{
+    const QString account = m_service->id();
+    if (times <= 0 || account.isEmpty() || !knownUse(name) || !m_wanted(account))
+        return;
+    QJsonObject days = m_service->box().note(account, usesNote()).toObject();
+    const QString day = m_today();
+    QJsonObject counts = days.value(day).toObject();
+    counts.insert(name, std::min(counts.value(name).toInt() + times, kUsesADayAtMost));
+    days.insert(day, counts);
+    // A PC that has not reached the service in months keeps the last two of them.
+    while (days.size() > kUseDaysKept)
+        days.erase(days.begin());
+    m_service->box().setNote(account, usesNote(), days);
+    m_later->nudge();
+}
+
+void PlayLedger::describe(const QString& account, const QJsonObject& instance)
+{
+    const QString key = instance.value(QStringLiteral("instance")).toString();
+    if (key.isEmpty() || !m_wanted(account))
+        return;
+    QJsonObject pending = m_service->box().note(account, pendingNote()).toObject();
+    if (m_service->box().note(account, describedNote()).toObject().value(key).toString() == hashOf(instance)) {
+        // As the service has it: anything older that still waited is not needed either.
+        if (pending.contains(key)) {
+            pending.remove(key);
+            m_service->box().setNote(account, pendingNote(), pending.isEmpty() ? QJsonValue() : QJsonValue(pending));
+        }
+        return;
+    }
+    pending.insert(key, instance);
+    while (pending.size() > kInstancesWaitingAtMost)
+        pending.erase(pending.begin());
+    m_service->box().setNote(account, pendingNote(), pending);
+    m_later->nudge();
+}
+
+void PlayLedger::clear(const QString& account)
+{
+    m_service->box().setNote(account, pendingNote(), QJsonValue());
+    m_service->box().setNote(account, usesNote(), QJsonValue());
+}
+
+void PlayLedger::forget(const QString& account)
+{
+    clear(account);
+    m_service->box().setNote(account, describedNote(), QJsonValue());
+}
+
+void PlayLedger::addSections()
+{
+    Later::Section instances;
+    instances.name = QStringLiteral("instances");
+    instances.take = [this](const QString& account) -> QJsonValue {
+        if (!m_wanted(account))
+            return {};
+        const QJsonObject pending = m_service->box().note(account, pendingNote()).toObject();
+        QJsonArray now;
+        qsizetype bytes = 0;
+        for (auto it = pending.constBegin(); it != pending.constEnd() && now.size() < kInstancesAtOnce; ++it) {
+            const qsizetype size = QJsonDocument(it.value().toObject()).toJson(QJsonDocument::Compact).size();
+            if (!now.isEmpty() && bytes + size > kInstanceBytesAtOnce)
+                break;
+            bytes += size;
+            now.append(it.value());
+        }
+        return now;
+    };
+    instances.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        const QString error = said.value(QStringLiteral("error")).toString();
+        if (Later::notNow(error))
+            return;
+        QHash<int, QString> why;
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray())
+            why.insert(value.toObject().value(QStringLiteral("index")).toInt(), value.toObject().value(QStringLiteral("why")).toString());
+        QJsonObject pending = m_service->box().note(account, pendingNote()).toObject();
+        QJsonObject described = m_service->box().note(account, describedNote()).toObject();
+        const QJsonArray list = sent.toArray();
+        for (int i = 0; i < list.size(); ++i) {
+            const QString reason = why.value(i);
+            if (error.isEmpty() && Later::notNow(reason))
+                continue;
+            const QJsonObject one = list.at(i).toObject();
+            const QString key = one.value(QStringLiteral("instance")).toString();
+            // Described again while the round was out: the newer one waits for the next.
+            if (pending.value(key) == one)
+                pending.remove(key);
+            // Taken, or refused for good as it is: either way this one is not sent again until the instance changes.
+            if (error.isEmpty())
+                described.insert(key, hashOf(one));
+        }
+        m_service->box().setNote(account, pendingNote(), pending.isEmpty() ? QJsonValue() : QJsonValue(pending));
+        m_service->box().setNote(account, describedNote(), described.isEmpty() ? QJsonValue() : QJsonValue(described));
+    };
+    m_later->add(instances);
+
+    Later::Section uses;
+    uses.name = QStringLiteral("uses");
+    uses.take = [this](const QString& account) -> QJsonValue {
+        if (!m_wanted(account))
+            return {};
+        const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
+        QJsonArray now;
+        for (auto it = days.constBegin(); it != days.constEnd() && now.size() < kUseDaysAtOnce; ++it) {
+            if (!it.value().toObject().isEmpty())
+                now.append(QJsonObject{ { QStringLiteral("day"), it.key() }, { QStringLiteral("counts"), it.value() } });
+        }
+        return now;
+    };
+    uses.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
+            return;
+        QSet<int> later;
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
+            if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
+                later.insert(value.toObject().value(QStringLiteral("index")).toInt());
+        }
+        // What was counted while the round was out stays: only what was sent comes off.
+        QJsonObject days = m_service->box().note(account, usesNote()).toObject();
+        const QJsonArray list = sent.toArray();
+        for (int i = 0; i < list.size(); ++i) {
+            if (later.contains(i))
+                continue;
+            const QString day = list.at(i).toObject().value(QStringLiteral("day")).toString();
+            const QJsonObject gone = list.at(i).toObject().value(QStringLiteral("counts")).toObject();
+            QJsonObject counts = days.value(day).toObject();
+            for (auto it = gone.constBegin(); it != gone.constEnd(); ++it) {
+                const int left = counts.value(it.key()).toInt() - it.value().toInt();
+                if (left > 0)
+                    counts.insert(it.key(), left);
+                else
+                    counts.remove(it.key());
+            }
+            if (counts.isEmpty())
+                days.remove(day);
+            else
+                days.insert(day, counts);
+        }
+        m_service->box().setNote(account, usesNote(), days.isEmpty() ? QJsonValue() : QJsonValue(days));
+    };
+    m_later->add(uses);
+
+    Later::Section setup;
+    setup.name = QStringLiteral("setup");
+    setup.take = [this](const QString& account) -> QJsonValue {
+        if (m_setup.isEmpty() || !m_wanted(account) || m_service->box().note(account, setupDayNote()).toString() == m_today())
+            return {};
+        QJsonObject now = m_setup;
+        // The screens are only known on the window's thread, and they change: asked as it is sent.
+        if (auto* gui = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+            const QList<QScreen*> screens = QGuiApplication::screens();
+            if (!now.contains(QStringLiteral("displays")))
+                now.insert(QStringLiteral("displays"), static_cast<int>(std::min<qsizetype>(screens.size(), 16)));
+            if (QScreen* primary = QGuiApplication::primaryScreen(); primary && !now.contains(QStringLiteral("scale"))) {
+                const double scale = std::round(primary->devicePixelRatio() * 100) / 100;
+                if (scale >= 0.25 && scale <= 8)
+                    now.insert(QStringLiteral("scale"), scale);
+            }
+            Q_UNUSED(gui)
+        }
+        return now;
+    };
+    setup.done = [this](const QString& account, const QJsonValue&, const QJsonValue& answer) {
+        // Kept, or refused for good: tomorrow it goes again. Not now: with the next round.
+        if (Later::notNow(answer.toObject().value(QStringLiteral("error")).toString()))
+            return;
+        m_service->box().setNote(account, setupDayNote(), m_today());
+    };
+    m_later->add(setup);
+}
+
+}  // namespace PortalAccount

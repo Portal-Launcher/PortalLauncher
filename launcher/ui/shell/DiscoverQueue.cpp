@@ -32,6 +32,7 @@
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "ui/dialogs/BlockedModsDialog.h"
+#include "portalaccount/PlayLedger.h"
 
 namespace Portal {
 
@@ -456,6 +457,8 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         pump();
         return;
     }
+    if (job->kind() == QLatin1String("install"))
+        PortalAccount::PlayLedger::count(QStringLiteral("discover.install"));
     const QString where = job->instanceName();
     QString title = tr("%1 installed").arg(job->title());
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);

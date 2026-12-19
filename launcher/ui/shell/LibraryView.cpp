@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "LibraryView.h"
 
+#include "portalaccount/PlayLedger.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -38,6 +40,8 @@ void LibraryView::setSearch(const QString& search)
 {
     if (m_search == search)
         return;
+    if (PortalAccount::PlayLedger::newSearch(m_search, search))
+        PortalAccount::PlayLedger::count(QStringLiteral("search.used"));
     m_search = search;
     emit inputsChanged();
     schedule(Everything);

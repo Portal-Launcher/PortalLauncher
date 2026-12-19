@@ -191,7 +191,7 @@ Item {
         }
         function onWelcomed() {
             App.toast("success", qsTr("You are on Portal as %1").arg(Together.name),
-                      qsTr("Friends add you by your Minecraft name. What they see is yours to choose in Settings, under Portal account."))
+                      qsTr("Friends add you by your Minecraft name. Your play statistics are kept too, and Portal's admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Portal account."))
         }
     }
 

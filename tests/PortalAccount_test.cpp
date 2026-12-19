@@ -12,6 +12,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QUuid>
 
 #include <algorithm>
 
@@ -23,7 +24,11 @@
 #include "portalaccount/People.h"
 #include "portalaccount/PeopleApi.h"
 #include "portalaccount/Later.h"
+#include "portalaccount/PlayLedger.h"
+#include "portalaccount/PlaySession.h"
 #include "portalaccount/PlayStats.h"
+#include "GZip.h"
+#include "minecraft/auth/MinecraftAccount.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
 #include "portalsocial/SocialJson.h"
@@ -288,6 +293,54 @@ struct FakePc {
         sync->touched("settings");
     }
 };
+
+// A level.dat as Minecraft writes it, gzipped NBT: { Data: { GameType, hardcore, LevelName } }.
+QByteArray levelDat(int gameType, bool hardcore)
+{
+    QByteArray nbt;
+    const auto name = [&nbt](const QByteArray& text) {
+        nbt.append(static_cast<char>((text.size() >> 8) & 0xff));
+        nbt.append(static_cast<char>(text.size() & 0xff));
+        nbt.append(text);
+    };
+    nbt.append(char(10));
+    name("");
+    nbt.append(char(10));
+    name("Data");
+    nbt.append(char(3));
+    name("GameType");
+    for (int shift = 24; shift >= 0; shift -= 8)
+        nbt.append(static_cast<char>((gameType >> shift) & 0xff));
+    nbt.append(char(1));
+    name("hardcore");
+    nbt.append(static_cast<char>(hardcore ? 1 : 0));
+    nbt.append(char(8));
+    name("LevelName");
+    name("Secret Base");
+    nbt.append(char(0));
+    nbt.append(char(0));
+    QByteArray zipped;
+    GZip::zip(nbt, zipped);
+    return zipped;
+}
+
+// A world in <root>/saves/<world>, with the statistics and advancements of one player and its level.dat.
+void writeWorld(const QString& root, const QString& world, const QString& player, const QByteArray& stats, const QByteArray& advancements, const QByteArray& level)
+{
+    const QDir folder(root + "/saves/" + world);
+    QDir().mkpath(folder.filePath("stats"));
+    QDir().mkpath(folder.filePath("advancements"));
+    const auto put = [](const QString& path, const QByteArray& text) {
+        QFile file(path);
+        if (file.open(QIODevice::WriteOnly))
+            file.write(text);
+    };
+    put(folder.filePath("stats/" + player + ".json"), stats);
+    if (!advancements.isEmpty())
+        put(folder.filePath("advancements/" + player + ".json"), advancements);
+    if (!level.isEmpty())
+        put(folder.filePath("level.dat"), level);
+}
 
 }  // namespace
 
@@ -733,6 +786,357 @@ class PortalAccountTest : public QObject {
         QVERIFY(PortalAccount::worldsPlayed(dir.path(), QString(), now - 30000).isEmpty());
     }
 
+    // What a session says about itself, read from the launch and the game's log, and never more than the service takes.
+    void readsWhatASessionSays()
+    {
+        using PortalAccount::LogLine;
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [Render thread/INFO]: Backend library: LWJGL version 3.3.3+5").says == LogLine::Says::Window);
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [main/INFO]: LWJGL Version: 2.9.4").says == LogLine::Says::Window);
+        QVERIFY(PortalAccount::readLogLine("[portal] window-create 812").says == LogLine::Says::Window);
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1").says == LogLine::Says::OwnWorld);
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [Server thread/INFO]: Started serving on 51234").says == LogLine::Says::OpenedToLan);
+        const LogLine connect = PortalAccount::readLogLine("[12:00:00] [Render thread/INFO] [net.minecraft.client.gui.screens.ConnectScreen/]: Connecting to mc.hypixel.net, 25565");
+        QVERIFY(connect.says == LogLine::Says::Connecting);
+        QCOMPARE(connect.what, QString("mc.hypixel.net"));
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [Realms-connect/INFO]: Connecting to 203.0.113.9, 25565").says == LogLine::Says::Realms);
+        const LogLine player = PortalAccount::readLogLine("PORTAL_PLAYER 069a79f4-44e9-4726-a5be-fca90e38aaf5 Notch");
+        QVERIFY(player.says == LogLine::Says::Player);
+        QCOMPARE(player.what, QString("069a79f444e94726a5befca90e38aaf5"));
+        // Chat that looks like it is nothing.
+        QVERIFY(PortalAccount::readLogLine("[12:00:00] [Render thread/INFO]: [CHAT] <Steve> Connecting to my.server.net, 25565 lol").says == LogLine::Says::Nothing);
+
+        // Only a name anybody can look up: never an address, a home name or one with an address in it.
+        QCOMPARE(PortalAccount::publicName("Play.Example-Server.NET."), QString("play.example-server.net"));
+        QVERIFY(PortalAccount::publicName("192.168.1.20").isEmpty());
+        QVERIFY(PortalAccount::publicName("nas.local").isEmpty());
+        QVERIFY(PortalAccount::publicName("10-0-0-5.nip.io").isEmpty());
+        QVERIFY(PortalAccount::publicName("localhost").isEmpty());
+        QVERIFY(PortalAccount::privateAddress(QHostAddress("10.1.2.3")));
+        QVERIFY(PortalAccount::privateAddress(QHostAddress("100.64.1.1")));
+        QVERIFY(PortalAccount::privateAddress(QHostAddress("fe80::1")));
+        QVERIFY(!PortalAccount::privateAddress(QHostAddress("203.0.113.9")));
+        QVERIFY(PortalAccount::localAddress("192.168.1.20"));
+        QVERIFY(!PortalAccount::localAddress("mc.hypixel.net"));
+
+        QCOMPARE(PortalAccount::heapMbOf({ "-Xms512m", "-Xmx2G", "-Xmx4096m" }), 4096);
+        QCOMPARE(PortalAccount::heapMbOf({ "-Xmx1048576k" }), 1024);
+        QCOMPARE(PortalAccount::heapMbOf({ "-Xms1G" }), -1);
+
+        const QJsonObject source = PortalAccount::sourceOf("flame", "123456", "4567890", "All the Mods 10");
+        QCOMPARE(source.value("site").toString(), QString("curseforge"));
+        QCOMPARE(source.value("project").toString(), QString("123456"));
+        QCOMPARE(PortalAccount::sourceOf("modrinth", "", "", "A pack from a file").value("site").toString(), QString("import"));
+        QVERIFY(PortalAccount::sourceOf("atlauncher", "x", "y", "z").isEmpty());
+
+        const QString key = PortalAccount::instanceKey("account", "instance");
+        QCOMPARE(key.size(), 40);
+        QVERIFY(key != PortalAccount::instanceKey("other", "instance"));
+    }
+
+    // A statistics file from before 1.13, in the shape of a newer one; what has no counterpart is left out.
+    void turnsAnOldStatisticsFileIntoANewOne()
+    {
+        QFile file(QFINDTESTDATA("testdata/PlayStats/stats-1.12.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject modern = PortalAccount::modernStats(QJsonDocument::fromJson(file.readAll()).object());
+        const auto count = [&modern](const char* kind, const char* item) { return modern.value(kind).toObject().value(item).toInt(); };
+        QCOMPARE(count("minecraft:mined", "minecraft:stone"), 120);
+        QCOMPARE(count("minecraft:mined", "minecraft:grass_block"), 7);
+        QCOMPARE(count("minecraft:mined", "minecraft:sugar_cane"), 9);
+        QCOMPARE(count("minecraft:mined", "minecraft:log"), 30);
+        QCOMPARE(count("minecraft:killed", "minecraft:zombie"), 5);
+        QCOMPARE(count("minecraft:killed", "minecraft:cave_spider"), 2);
+        QCOMPARE(count("minecraft:killed", "minecraft:zombified_piglin"), 1);
+        QCOMPARE(count("minecraft:killed_by", "minecraft:creeper"), 3);
+        QCOMPARE(count("minecraft:custom", "minecraft:walk_one_cm"), 51234);
+        QCOMPARE(count("minecraft:custom", "minecraft:walk_on_water_one_cm"), 800);
+        QCOMPARE(count("minecraft:custom", "minecraft:play_time"), 72000);
+        QCOMPARE(count("minecraft:custom", "minecraft:leave_game"), 3);
+        QCOMPARE(count("minecraft:crafted", "minecraft:crafting_table"), 1);
+        QCOMPARE(count("minecraft:used", "minecraft:stone_pickaxe"), 44);
+        QCOMPARE(count("minecraft:picked_up", "minecraft:cobblestone"), 118);
+        QCOMPARE(count("minecraft:dropped", "minecraft:dirt"), 4);
+        // Junk fished and the old achievements have nothing to be in now.
+        QCOMPARE(modern.value("minecraft:custom").toObject().size(), 4);
+        QCOMPARE(modern.size(), 7);
+    }
+
+    // The advancements that are done, at the time of their last criterion, recipes left out; and a world whose files
+    // cannot be read whole is left out, never sent in part.
+    void readsTheAdvancementsAndTheWorld()
+    {
+        QFile fixture(QFINDTESTDATA("testdata/PlayStats/advancements.json"));
+        QVERIFY(fixture.open(QIODevice::ReadOnly));
+        const QByteArray advancements = fixture.readAll();
+        bool ok = false;
+        const QJsonObject done = PortalAccount::advancementsDone(QJsonDocument::fromJson(advancements).object(), &ok);
+        QVERIFY(ok);
+        QCOMPARE(done.size(), 3);
+        QCOMPARE(done.value("minecraft:story/mine_stone").toDouble(), static_cast<double>(QDateTime::fromString("2024-03-01T17:04:11Z", Qt::ISODate).toMSecsSinceEpoch()));
+        QCOMPARE(done.value("minecraft:husbandry/balanced_diet").toDouble(), static_cast<double>(QDateTime::fromString("2024-03-03T14:30:15Z", Qt::ISODate).toMSecsSinceEpoch()));
+        QVERIFY(!done.contains("minecraft:adventure/adventuring_time"));
+        QVERIFY(!done.contains("minecraft:recipes/misc/crafting_table"));
+
+        QTemporaryDir dir;
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        writeWorld(dir.path(), "Mine", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", advancements, levelDat(1, true));
+        // The game was writing its advancements when it went down: half a file.
+        writeWorld(dir.path(), "Torn", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:dirt\":3}}}", advancements.left(advancements.size() / 2), levelDat(0, false));
+        // Its statistics half written.
+        writeWorld(dir.path(), "Torn too", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:di", {}, levelDat(0, false));
+        // A level.dat that is not one.
+        writeWorld(dir.path(), "Bad level", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:dirt\":3}}}", {}, "not nbt");
+        // Before 1.13.
+        writeWorld(dir.path(), "Old", uuid, "{\"stat.mineBlock.minecraft.stone\":4}", {}, levelDat(2, false));
+        const QJsonArray played = PortalAccount::worldsPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(played.size(), 2);
+        QJsonObject mine;
+        QJsonObject old;
+        for (const auto& value : played)
+            (value.toObject().value("folder").toString() == "Mine" ? mine : old) = value.toObject();
+        QCOMPARE(old.value("folder").toString(), QString("Old"));
+        QCOMPARE(old.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 4);
+        QCOMPARE(old.value("mode").toString(), QString("adventure"));
+        QCOMPARE(mine.value("advancements").toObject(), done);
+        QCOMPARE(mine.value("mode").toString(), QString("creative"));
+        QVERIFY(mine.value("hardcore").toBool());
+        // Never the world's name from level.dat, its seed or where anybody is.
+        QVERIFY(!QJsonDocument(played).toJson().contains("Secret Base"));
+    }
+
+    // What the statistics agent keeps of servers and Realms: only the player's own, only whole files, a host only by name.
+    void readsWhatTheAgentKeptOfServers()
+    {
+        QTemporaryDir dir;
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        QVERIFY(QDir().mkpath(dir.filePath(".portal/stats")));
+        const auto write = [&](const QString& name, const QByteArray& text) {
+            QFile file(dir.filePath(".portal/stats/" + name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        write("server-a1b2c3.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","host":"mc.hypixel.net","at":1,"stats":{"minecraft:custom":{"minecraft:jump":40}},"advancements":{"minecraft:story/root":1709312651000,"minecraft:recipes/misc/x":1709312651000}})");
+        write("realms-77.json", R"({"v":1,"kind":"realms","uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","host":"","at":1,"stats":{"minecraft:mined":{"minecraft:stone":3}}})");
+        write("server-d4e5.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","host":"203.0.113.9","at":1,"stats":{"minecraft:mined":{"minecraft:stone":1}}})");
+        write("server-other.json", R"({"v":1,"kind":"server","uuid":"11111111222233334444555555555555","host":"mc.hypixel.net","at":1,"stats":{"minecraft:mined":{"minecraft:stone":9}}})");
+        write("server-torn.json", R"({"v":1,"kind":"server","uuid":"069a79f444e94726a5befca90e38aaf5","stats":{"minecraft:mi)");
+        const QJsonArray found = PortalAccount::serversPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(found.size(), 3);
+        QHash<QString, QJsonObject> byFolder;
+        for (const auto& value : found)
+            byFolder.insert(value.toObject().value("folder").toString(), value.toObject());
+        const QJsonObject server = byFolder.value("server:a1b2c3");
+        QCOMPARE(server.value("kind").toString(), QString("server"));
+        QCOMPARE(server.value("host").toString(), QString("mc.hypixel.net"));
+        QCOMPARE(server.value("advancements").toObject().size(), 1);
+        QCOMPARE(byFolder.value("realms:77").value("kind").toString(), QString("realms"));
+        QVERIFY(!byFolder.value("realms:77").contains("host"));
+        // An address is never a host.
+        QVERIFY(!byFolder.value("server:d4e5").contains("host"));
+        QVERIFY(!byFolder.contains("server:other"));
+    }
+
+    // After the game: the worlds of the player the session was played as, and only what changed since the service
+    // last took them. Never another account's numbers, an offline name's, or anything half written.
+    void sendsOnlyThePlayersOwnWorldsAndWhatChanged()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const QString other("11111111-2222-3333-4444-555555555555");
+        const QString offline = MinecraftAccount::uuidFromUsername("Steve").toString(QUuid::WithoutBraces);
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        const QString root = dir.filePath("game");
+        QFile fixture(QFINDTESTDATA("testdata/PlayStats/advancements.json"));
+        QVERIFY(fixture.open(QIODevice::ReadOnly));
+        const QByteArray advancements = fixture.readAll();
+        int shots = 0;
+        // A session played as `player`, with a screenshot taken: the screenshot is counted by the same worker that
+        // reads the worlds, so when it is in the record the worlds have been read.
+        const auto play = [&](const QString& player) {
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = player;
+            stats.started("one", game, root);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            QDir(root + "/screenshots").removeRecursively();
+            QVERIFY(QDir().mkpath(root + "/screenshots"));
+            QFile shot(root + QString("/screenshots/%1.png").arg(++shots));
+            QVERIFY(shot.open(QIODevice::WriteOnly));
+            shot.write("png");
+            shot.close();
+            clock += 60 * 1000;
+            stats.stopped("one", false);
+            QTRY_COMPARE(account.box().note(who, "stats:waiting").toArray().last().toObject().value("shots").toInt(), 1);
+        };
+        const auto worlds = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const QString mine = PortalAccount::worldKey(who, "one", "Mine");
+
+        writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", advancements, levelDat(0, false));
+        writeWorld(root, "Mine", other, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":999}}}", {}, levelDat(0, false));
+        writeWorld(root, "Torn", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"mine", {}, levelDat(0, false));
+        play(dashedWho);
+        QCOMPARE(worlds().size(), 1);
+        const QJsonObject first = worlds().value(mine).toObject();
+        QCOMPARE(first.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        QCOMPARE(first.value("advancements").toObject().size(), 3);
+        QCOMPARE(first.value("mode").toString(), QString("survival"));
+        QVERIFY(first.value("at").toDouble() > 0);
+
+        // The service takes it.
+        account.signIn(who, statsOn);
+        later.sendNow();
+        QTRY_VERIFY(worlds().isEmpty());
+        QVERIFY(std::any_of(account.bundles.cbegin(), account.bundles.cend(), [&](const QJsonObject& one) {
+            return one.value("worlds").toArray().size() == 1 && one.value("worlds").toArray().at(0).toObject().value("key").toString() == mine;
+        }));
+        account.offlineAs(who);
+
+        // Played again, nothing new in it: nothing goes.
+        writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", advancements, levelDat(0, false));
+        play(dashedWho);
+        QVERIFY(worlds().isEmpty());
+
+        // One advancement more: the numbers go again, and of the advancements only the new one.
+        QJsonObject more = QJsonDocument::fromJson(advancements).object();
+        more.insert("minecraft:story/smelt_iron", QJsonObject{ { "criteria", QJsonObject{ { "iron", "2024-04-01 12:00:00 +0000" } } }, { "done", true } });
+        writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", QJsonDocument(more).toJson(), levelDat(0, false));
+        play(dashedWho);
+        QCOMPARE(worlds().value(mine).toObject().value("advancements").toObject().keys(), QStringList{ "minecraft:story/smelt_iron" });
+        account.box().setNote(who, "stats:worlds", QJsonValue());
+
+        // Played under an offline name on the same PC: the files that name writes are not the account's.
+        writeWorld(root, "Mine", offline, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":50}}}", {}, levelDat(0, false));
+        play(offline);
+        QVERIFY(worlds().isEmpty());
+
+        // Played as another Minecraft account while this Portal account is chosen: nobody's numbers go.
+        writeWorld(root, "Mine", other, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":1000}}}", {}, levelDat(0, false));
+        play(other);
+        QVERIFY(worlds().isEmpty());
+    }
+
+    // Feature use counted by day, the instances played sent only when they change, and the PC once a day.
+    void keepsTheLedger()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        PortalAccount::PlayLedger* ledger = stats.ledger();
+        QString today = "2026-12-18";
+        ledger->setToday([&today] { return today; });
+        ledger->setSetup(QJsonObject{ { "osBuild", "Windows 11 Home" }, { "ramGb", 16 }, { "cores", 8 }, { "gpu", "nvidia" } });
+
+        PortalAccount::PlayLedger::count("discover.open");
+        PortalAccount::PlayLedger::count("discover.open");
+        PortalAccount::PlayLedger::count("made.up");
+        PortalAccount::PlayLedger::count(PortalAccount::PlayLedger::accentUse("#49D6BD"));
+        PortalAccount::PlayLedger::count(PortalAccount::PlayLedger::accentUse("#123456"));
+        QCOMPARE(account.box().note(who, "stats:uses").toObject().value(today).toObject(),
+                 (QJsonObject{ { "discover.open", 2 }, { "accent.prismarine", 1 }, { "accent.custom", 1 } }));
+        QVERIFY(PortalAccount::PlayLedger::newSearch("", "cob"));
+        QVERIFY(!PortalAccount::PlayLedger::newSearch("cob", "cobble"));
+        QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", "cob"));
+        QVERIFY(PortalAccount::PlayLedger::newSearch("cobble", "diamond"));
+        QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", ""));
+
+        const QJsonObject instance{ { "instance", QString(40, 'a') }, { "pack", "Cobblestone Nights" }, { "minecraft", "1.21.1" }, { "loader", "fabric" }, { "mods", QJsonArray() } };
+        ledger->describe(who, instance);
+
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        later.sendNow();
+        QTRY_VERIFY(account.box().note(who, "stats:uses").isUndefined() || account.box().note(who, "stats:uses").isNull());
+        const auto withUses = std::find_if(account.bundles.cbegin(), account.bundles.cend(), [](const QJsonObject& one) { return one.contains("uses"); });
+        QVERIFY(withUses != account.bundles.cend());
+        const QJsonObject round = *withUses;
+        QCOMPARE(round.value("uses").toArray().at(0).toObject().value("day").toString(), today);
+        QCOMPARE(round.value("instances").toArray().size(), 1);
+        QCOMPARE(round.value("setup").toObject().value("osBuild").toString(), QString("Windows 11 Home"));
+        QCOMPARE(account.box().note(who, "stats:setupDay").toString(), today);
+
+        // The same instance again: as the service has it, it does not go. Changed, it does.
+        ledger->describe(who, instance);
+        QVERIFY(account.box().note(who, "stats:instances").toObject().isEmpty());
+        QJsonObject changed = instance;
+        changed.insert("loader", "neoforge");
+        ledger->describe(who, changed);
+        QCOMPARE(account.box().note(who, "stats:instances").toObject().size(), 1);
+
+        // The same day: the PC is not sent again.
+        const int rounds = account.bundles.size();
+        later.sendNow();
+        QTRY_COMPARE(account.bundles.size(), rounds + 1);
+        QVERIFY(!account.bundles.last().contains("setup"));
+
+        // Switched off: what waited is dropped and nothing more is counted.
+        ledger->describe(who, instance);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
+        PortalAccount::PlayLedger::count("discover.open");
+        QVERIFY(account.box().note(who, "stats:instances").toObject().isEmpty());
+        QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
+    }
+
+    // The statistics agent is added only for the account's own player, while its statistics are on, when the jar is
+    // there and the service has not switched it off.
+    void addsTheAgentOnlyWhenItShould()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        const QString jar = PortalAccount::PlayStats::agentPath();
+        const bool hadJar = QFileInfo::exists(jar);
+        if (!hadJar)
+            QVERIFY(stats.agentArgument(who).isEmpty());
+        QFile file(jar);
+        if (!hadJar) {
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.close();
+        }
+        QCOMPARE(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5"), QString("-javaagent:") + QDir::toNativeSeparators(jar));
+        QVERIFY(stats.agentArgument("11111111222233334444555555555555").isEmpty());
+        QVERIFY(stats.agentArgument(QString()).isEmpty());
+        stats.setAgentAllowed([] { return false; });
+        QVERIFY(stats.agentArgument(who).isEmpty());
+        stats.setAgentAllowed([] { return true; });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
+        QVERIFY(stats.agentArgument(who).isEmpty());
+        if (!hadJar)
+            QFile::remove(jar);
+    }
+
+    // A signed-in account starts with statistics on; one the player switched off stays off.
+    void startsWithStatisticsOn()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{} } });
+        QCOMPARE(account.box().note(who, "stats:on").toBool(false), true);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false }, { "statsChosen", true } } } });
+        QCOMPARE(account.box().note(who, "stats:on").toBool(true), false);
+    }
+
     // ---- one PC, several accounts; several PCs, one account
 
     // Two people share a PC. Neither finds the other's theme, language or privacy choices in their account.
@@ -934,9 +1338,28 @@ class PortalAccountTest : public QObject {
             PortalAccount::PlayStats stats(&account, &later);
             qint64 clock = 5000;
             stats.setClock([&clock] { return clock; });
+            stats.setFriends([](const QString& id) { return id == QString(32, 'f'); });
+            stats.setResolver([](const QString& host, QObject*, std::function<void(bool)> then) { then(host == "mc.hypixel.net"); });
             stats.started("one", game, dir.path());
+            PortalAccount::PlayStats::Launch launch;
+            launch.source = PortalAccount::sourceOf("modrinth", "AANobbMI", "tFw0iWAk", "Cobblestone Nights");
+            launch.mods = 42;
+            launch.memoryMb = 4096;
+            launch.java = 21;
+            launch.player = who;
+            stats.launched("one", launch);
             stats.gameUp("one");
-            clock += 20 * 60 * 1000;
+            clock += 15 * 1000;
+            stats.gameLine("one", "[12:00:00] [Render thread/INFO]: Backend library: LWJGL version 3.3.3+5");
+            stats.gameLine("one", "[12:00:01] [Render thread/INFO]: Backend library: LWJGL version 3.3.3+5");
+            stats.gameLine("one", "[12:00:05] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
+            stats.gameLine("one", "[12:05:00] [Render thread/INFO]: Connecting to 192.168.1.20, 25565");
+            stats.gameLine("one", "[12:10:00] [Render thread/INFO]: Connecting to mc.hypixel.net, 25565");
+            stats.gameLine("one", "[12:11:00] [Render thread/INFO]: Connecting to private.server.example.org, 25565");
+            stats.gameLine("one", "[12:12:00] [Render thread/INFO]: Connecting to mc.hypixel.net, 25565");
+            stats.gameLine("one", "PORTAL_PLAYER ffffffff-ffff-ffff-ffff-ffffffffffff Friend");
+            stats.gameLine("one", "PORTAL_PLAYER eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee Stranger");
+            clock += 20 * 60 * 1000 - 15 * 1000;
             stats.mark();
             // Played on after the last mark, then the PC went off: those minutes are not known.
             clock += 3 * 60 * 1000;
@@ -951,10 +1374,54 @@ class PortalAccountTest : public QObject {
         QCOMPARE(waiting.at(0).toObject().value("seconds").toInt(), 20 * 60);
         QVERIFY(!waiting.at(0).toObject().value("crashed").toBool());
         QVERIFY(account.box().note(who, "stats:open").isUndefined() || account.box().note(who, "stats:open").isNull());
+        // Everything known about the session when the last mark was written comes back with it.
+        const QJsonObject kept = waiting.at(0).toObject();
+        QCOMPARE(kept.value("ended").toString(), QString("lost"));
+        QCOMPARE(kept.value("instance").toString(), PortalAccount::instanceKey(who, "one"));
+        QCOMPARE(kept.value("source").toObject().value("project").toString(), QString("AANobbMI"));
+        QCOMPARE(kept.value("source").toObject().value("site").toString(), QString("modrinth"));
+        QCOMPARE(kept.value("mods").toInt(), 42);
+        QCOMPARE(kept.value("memoryMb").toInt(), 4096);
+        QCOMPARE(kept.value("java").toInt(), 21);
+        QCOMPARE(kept.value("launchMs").toInt(), 15000);
+        QCOMPARE(kept.value("shots").toInt(), 0);
+        QCOMPARE(kept.value("with").toArray(), QJsonArray{ QString(32, 'f') });
+        const QJsonArray joins{ QJsonObject{ { "kind", "single" } }, QJsonObject{ { "kind", "lan" } },
+                                QJsonObject{ { "kind", "server" }, { "host", "mc.hypixel.net" } }, QJsonObject{ { "kind", "server" } } };
+        QCOMPARE(kept.value("joins").toArray(), joins);
+        QVERIFY(!kept.contains("crash"));
+        QVERIFY(!kept.contains("fixed"));
+
+        // How the games after it ended: a crash with its exit code, fixed by the next game after "Fix it", and a
+        // game the launcher stopped, which is not a crash.
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        const auto run = [&](const QString& id, int code, bool stoppedByLauncher, bool crashed) {
+            stats.started(id, game, dir.path());
+            stats.gameUp(id);
+            clock += 60 * 1000;
+            stats.exited(id, code, stoppedByLauncher, false);
+            stats.stopped(id, crashed);
+            return account.box().note(who, "stats:waiting").toArray().last().toObject();
+        };
+        const QJsonObject crash = run("two", -1073740791, false, true);
+        QCOMPARE(crash.value("ended").toString(), QString("crashed"));
+        QCOMPARE(crash.value("crash").toObject().value("code").toDouble(), -1073740791.0);
+        stats.fixTried("two");
+        const QJsonObject after = run("two", 0, false, false);
+        QCOMPARE(after.value("ended").toString(), QString("closed"));
+        const QJsonArray all = account.box().note(who, "stats:waiting").toArray();
+        QVERIFY(std::any_of(all.cbegin(), all.cend(), [&](const QJsonValue& one) {
+            return one.toObject().value("id") == crash.value("id") && one.toObject().value("fixed").toBool();
+        }));
+        const QJsonObject killed = run("three", 1, true, true);
+        QCOMPARE(killed.value("ended").toString(), QString("killed"));
+        QVERIFY(!killed.value("crashed").toBool());
+        QVERIFY(!killed.contains("crash"));
 
         // Found once: the next start does not count it again.
         PortalAccount::PlayStats again(&account, &later);
-        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 4);
     }
 
     // ---- what can wait goes together, and not often

@@ -37,6 +37,9 @@
 
 #include "MinecraftInstance.h"
 #include "Application.h"
+#include "LaunchController.h"
+#include "portalaccount/PlayStats.h"
+#include "portalaccount/Service.h"
 #include "BuildConfig.h"
 #include "Json.h"
 #include "QObjectPtr.h"
@@ -697,6 +700,15 @@ QStringList MinecraftInstance::javaArguments()
     if (javaVersion.isModular() && shouldApplyOnlineFixes())
         // allow reflective access to java.net - required by the skin fix
         args << "--add-opens" << "java.base/java.net=ALL-UNNAMED";
+
+    // Portal's statistics agent, for the servers and Realms played on: only while the player's statistics are on.
+    if (PortalAccount::Service::available()) {
+        if (LaunchController* controller = launchController()) {
+            const QString agent = PortalAccount::PlayStats::get()->agentArgument(controller->playerId());
+            if (!agent.isEmpty())
+                args << agent;
+        }
+    }
 
     // Portal Runtime: its memory and collector flags, the agent and the loader hook for managed mods
     if (m_runtimeLaunch)
