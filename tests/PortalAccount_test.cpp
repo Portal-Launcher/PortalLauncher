@@ -90,6 +90,50 @@ Candidate here(const char* id, const char* name, const char* minecraft, const ch
     return { QString::fromLatin1(id), game, played, running };
 }
 
+// What a game says first, as Minecraft writes it. A number in as few bytes as it needs:
+QByteArray mcVarInt(quint32 number)
+{
+    QByteArray out;
+    do {
+        const quint32 low = number & 0x7F;
+        number >>= 7;
+        out.append(static_cast<char>(number != 0 ? low | 0x80 : low));
+    } while (number != 0);
+    return out;
+}
+// text with its length in front,
+QByteArray mcText(const QByteArray& utf8)
+{
+    return mcVarInt(static_cast<quint32>(utf8.size())) + utf8;
+}
+// and a packet with the id 0, which both of the first two have.
+QByteArray mcPacket(const QByteArray& body)
+{
+    return mcVarInt(static_cast<quint32>(body.size() + 1)) + mcVarInt(0) + body;
+}
+// 1.7 and later. What comes next: 1 a look at the server list, 2 a login, 3 a login after being sent on.
+QByteArray mcHandshake(quint32 next, const QByteArray& address = "127.0.0.1")
+{
+    return mcPacket(mcVarInt(767) + mcText(address) + QByteArray("\x63\xDD", 2) + mcVarInt(next));
+}
+// The name, and after it the player's id as 1.20.2 and later send it.
+QByteArray mcLoginStart(const QByteArray& name)
+{
+    return mcPacket(mcText(name) + QByteArray(16, '\x11'));
+}
+// Text as Minecraft before 1.7 writes it: how many, then two bytes each, the high one first.
+QByteArray mcString16(const QString& said)
+{
+    QByteArray out;
+    out.append(static_cast<char>(said.size() >> 8));
+    out.append(static_cast<char>(said.size() & 0xFF));
+    for (const QChar letter : said) {
+        out.append(static_cast<char>(letter.unicode() >> 8));
+        out.append(static_cast<char>(letter.unicode() & 0xFF));
+    }
+    return out;
+}
+
 }  // namespace
 
 // Ordinary strings all through: Qt's moc does not know raw ones.
@@ -118,6 +162,12 @@ class PortalAccountTest : public QObject {
         QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T00:00:01.068191700Z")), 1068);
         QCOMPARE(exactMilliseconds(QStringLiteral("yesterday")), 0);
         QCOMPARE(exactMilliseconds(QStringLiteral("1970-13-01T00:00:01Z")), 0);
+        QCOMPARE(exactMilliseconds(QStringLiteral("1970-01-01T25:00:01Z")), 0);
+        // Half past two on the nights the clocks skip that hour in Europe, in America and in Australia. These
+        // are times in UTC, where no hour is skipped; this bites on a PC whose own time is one of those.
+        QCOMPARE(exactMilliseconds(QStringLiteral("2026-03-29T02:30:00Z")), Q_INT64_C(1774751400000));
+        QCOMPARE(exactMilliseconds(QStringLiteral("2026-03-08T02:30:00Z")), Q_INT64_C(1772937000000));
+        QCOMPARE(exactMilliseconds(QStringLiteral("2026-10-04T02:30:00.250Z")), Q_INT64_C(1791081000250));
     }
 
     void readsACertificate()
@@ -291,6 +341,13 @@ class PortalAccountTest : public QObject {
 
         game.write("port 99999\n");
         QTRY_COMPARE(failed.size(), 2);
+        QCOMPARE(failed.at(0).at(0).toString(), QStringLiteral("no-game"));
+        QCOMPARE(failed.at(1).at(0).toString(), QStringLiteral("bad-port"));
+        // the game found its world listening on the network: the reason comes along, and the port is not used
+        game.write("failed not-local\n");
+        QTRY_COMPARE(failed.size(), 3);
+        QCOMPARE(failed.at(2).at(0).toString(), QStringLiteral("not-local"));
+        QCOMPARE(world.port(), 0);
         game.disconnectFromHost();
         QTRY_VERIFY(!world.playing());
         QCOMPARE(world.port(), 0);
@@ -419,6 +476,161 @@ class PortalAccountTest : public QObject {
         QVERIFY(PortalAccount::worldsPlayed(dir.path(), QString(), now - 30000).isEmpty());
     }
 
+    // ---- who gets through to the world
+
+    void letsOnlyTheFriendsOwnGameIn()
+    {
+        const QString steve = QStringLiteral("Steve");
+        const QByteArray login = mcHandshake(2) + mcLoginStart("Steve");
+        QCOMPARE(loginNamed(login, steve), LoginCheck::Yes);
+        // what the game sends after that is not looked at
+        QCOMPARE(loginNamed(login + QByteArray(5000, 'x'), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart("Alex"), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart("Steve_"), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart("Stev"), steve), LoginCheck::No);
+        // large and small letters are the same name
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart("sTEVE"), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(login, QStringLiteral("STEVE")), LoginCheck::Yes);
+        // but only those of Minecraft's names: the Kelvin sign is a K to most of the world and not here
+        const QString kelvin = QString(QChar(0x212A)) + QStringLiteral("ate");
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart(kelvin.toUtf8()), QStringLiteral("Kate")), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart(kelvin.toUtf8()), kelvin), LoginCheck::Yes);
+        // Forge adds to the address, and an address may be long
+        QCOMPARE(loginNamed(mcHandshake(2, QByteArray("127.0.0.1\0FML2\0", 15)) + mcLoginStart("Steve"), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcHandshake(2, QByteArray(255, 'a')) + mcLoginStart("Steve"), steve), LoginCheck::Yes);
+        // sent on from another server (1.20.5)
+        QCOMPARE(loginNamed(mcHandshake(3) + mcLoginStart("Steve"), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcHandshake(3) + mcLoginStart("Alex"), steve), LoginCheck::No);
+        // a look at the server list, whoever looks
+        QCOMPARE(loginNamed(mcHandshake(1), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcHandshake(1) + mcPacket(QByteArray()), steve), LoginCheck::Yes);
+        // nobody was let in: nothing gets through, not even that
+        QCOMPARE(loginNamed(login, QString()), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart(QByteArray()), QString()), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart(QByteArray()), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(1), QString()), LoginCheck::No);
+        QCOMPARE(loginNamed(QByteArray(), QString()), LoginCheck::No);
+    }
+
+    void waitsForTheWholeLogin()
+    {
+        const QString steve = QStringLiteral("Steve");
+        QCOMPARE(loginNamed(QByteArray(), steve), LoginCheck::More);
+        // byte by byte, as a slow line brings it
+        const QByteArray login = mcHandshake(2) + mcLoginStart("Steve");
+        for (qsizetype i = 1; i < login.size(); i++)
+            QCOMPARE(loginNamed(login.left(i), steve), LoginCheck::More);
+        QCOMPARE(loginNamed(login, steve), LoginCheck::Yes);
+        const QByteArray other = mcHandshake(2) + mcLoginStart("Alex");
+        for (qsizetype i = 1; i < other.size(); i++)
+            QCOMPARE(loginNamed(other.left(i), steve), LoginCheck::More);
+        QCOMPARE(loginNamed(other, steve), LoginCheck::No);
+        const QByteArray look = mcHandshake(1);
+        for (qsizetype i = 1; i < look.size(); i++)
+            QCOMPARE(loginNamed(look.left(i), steve), LoginCheck::More);
+        QCOMPARE(loginNamed(look, steve), LoginCheck::Yes);
+    }
+
+    void turnsAwayWhatIsNotMinecraft()
+    {
+        const QString steve = QStringLiteral("Steve");
+        // a browser
+        QCOMPARE(loginNamed(QByteArray("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n") + QByteArray(100, 'x'), steve), LoginCheck::No);
+        // a number that never ends, and a packet of nothing
+        QCOMPARE(loginNamed(QByteArray(5, '\xFF'), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(QByteArray(1, '\0'), steve), LoginCheck::No);
+        // more than a first packet ever is: known from its length alone
+        QCOMPARE(loginNamed(mcVarInt(1025), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcVarInt(1025) + QByteArray(1025, '\0'), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcVarInt(70000), steve), LoginCheck::No);
+        // another packet than the first one
+        QCOMPARE(loginNamed(mcVarInt(3) + QByteArray("\x01\x00\x00", 3), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(2) + mcVarInt(7) + QByteArray("\x01\x05Steve", 7), steve), LoginCheck::No);
+        // something else to come next
+        QCOMPARE(loginNamed(mcHandshake(0) + mcLoginStart("Steve"), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcHandshake(4) + mcLoginStart("Steve"), steve), LoginCheck::No);
+        // a handshake with something left over, and one whose address is longer than itself
+        const QByteArray whole = mcVarInt(767) + mcText("127.0.0.1") + QByteArray("\x63\xDD", 2) + mcVarInt(2);
+        QCOMPARE(loginNamed(mcPacket(whole) + mcLoginStart("Steve"), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcPacket(whole + 'x') + mcLoginStart("Steve"), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(mcPacket(mcVarInt(767) + mcVarInt(200) + QByteArray("127.0.0.1")) + mcLoginStart("Steve"), steve), LoginCheck::No);
+        // a name longer than its packet
+        QCOMPARE(loginNamed(mcHandshake(2) + mcPacket(mcVarInt(40) + QByteArray("Steve")), steve), LoginCheck::No);
+    }
+
+    void knowsTheGamesBefore17()
+    {
+        const QString steve = QStringLiteral("Steve");
+        // 1.3 to 1.6: 0x02, the version, the name, the host, the port
+        const QByteArray tail = mcString16(QStringLiteral("127.0.0.1")) + QByteArray("\0\0\x63\xDD", 4);
+        const QByteArray old = QByteArray("\x02\x4E", 2) + mcString16(QStringLiteral("Steve")) + tail;
+        QCOMPARE(loginNamed(old, steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(old, QStringLiteral("steve")), LoginCheck::Yes);
+        QCOMPARE(loginNamed(QByteArray("\x02\x4E", 2) + mcString16(QStringLiteral("Alex")) + tail, steve), LoginCheck::No);
+        QCOMPARE(loginNamed(old, QString()), LoginCheck::No);
+        // all of the name has to be there
+        for (qsizetype i = 1; i < 14; i++)
+            QCOMPARE(loginNamed(old.left(i), steve), LoginCheck::More);
+        QCOMPARE(loginNamed(old.left(14), steve), LoginCheck::Yes);
+        // before 1.3: 0x02 and "name;host:port", or the name alone
+        const QByteArray one = QByteArray("\x02", 1);
+        QCOMPARE(loginNamed(one + mcString16(QStringLiteral("Steve;127.0.0.1:25565")), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(one + mcString16(QStringLiteral("Steve")), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(one + mcString16(QStringLiteral("Alex;127.0.0.1:25565")), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(one + mcString16(QStringLiteral("Alex;Steve")), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(one + mcString16(QStringLiteral("Steve;127.0.0.1:25565")).left(9), steve), LoginCheck::More);
+        // no name, and a name of a length there is none of
+        QCOMPARE(loginNamed(QByteArray("\x02\x4E\x00\x00", 4), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(QByteArray("\x02\x4E\xFF\xFF", 4), steve), LoginCheck::No);
+
+        // The server list as 1.6 asks for it.
+        const QByteArray ping = QByteArray("\xFE\x01\xFA", 3) + mcString16(QStringLiteral("MC|PingHost"));
+        QCOMPARE(loginNamed(ping, steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(ping.left(3), steve), LoginCheck::Yes);
+        // Its first two bytes are also how a handshake of 254 bytes starts, and a world reads it as that when
+        // no question follows. So two bytes are not enough to say, and such a handshake is a login like any other.
+        QCOMPARE(loginNamed(ping.left(1), steve), LoginCheck::More);
+        QCOMPARE(loginNamed(ping.left(2), steve), LoginCheck::More);
+        const QByteArray tall = mcHandshake(2, QByteArray(246, 'a'));
+        QCOMPARE(tall.left(3), QByteArray("\xFE\x01\x00", 3));
+        QCOMPARE(loginNamed(tall + mcLoginStart("Steve"), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(tall + mcLoginStart("Alex"), steve), LoginCheck::No);
+        QCOMPARE(loginNamed(tall, steve), LoginCheck::More);
+    }
+
+    // The service closes the line for a message of more than 8192 characters, so a PC with many addresses
+    // says them in several.
+    void saysManyAddressesInSeveralNotes()
+    {
+        QJsonArray candidates;
+        for (int i = 0; i < 60; i++) {
+            const QString at = QStringLiteral("candidate:%1 1 UDP 2122317823 2001:db8:85a3:8d3:1319:8a2e:370:%1 51234 typ host").arg(i);
+            candidates.append(QJsonObject{ { QStringLiteral("at"), at }, { QStringLiteral("mid"), QStringLiteral("0") } });
+        }
+        const QStringList notes = candidateNotes(candidates);
+        QVERIFY(notes.size() > 1);
+        int told = 0;
+        for (const QString& note : notes) {
+            QVERIFY2(note.size() <= 3000, "a note is too long");
+            // as it travels: text inside another message, where its quotes take two characters each
+            const QJsonObject carried{ { QStringLiteral("t"), QStringLiteral("signal") },
+                                       { QStringLiteral("ref"), QStringLiteral("123456") },
+                                       { QStringLiteral("pass"), QString(64, QLatin1Char('p')) },
+                                       { QStringLiteral("data"), note } };
+            QVERIFY2(QJsonDocument(carried).toJson(QJsonDocument::Compact).size() < 6000, "a note is too long for the line");
+            const QJsonArray part = QJsonDocument::fromJson(note.toUtf8()).object().value(QStringLiteral("candidates")).toArray();
+            QVERIFY(!part.isEmpty());
+            for (const auto& one : part) {
+                QCOMPARE(one.toObject(), candidates.at(told).toObject());
+                told++;
+            }
+        }
+        // every one of them, once, in the order they came
+        QCOMPARE(told, 60);
+        QVERIFY(candidateNotes(QJsonArray()).isEmpty());
+        QCOMPARE(candidateNotes(QJsonArray{ candidates.at(0) }).size(), 1);
+    }
+
     void readsMeetingPoints()
     {
         const auto points = readMeetingPoints(read("{\"iceServers\":[{\"urls\":[\"stun:stun.cloudflare.com:3478\",\"stun:stun.cloudflare.com:53\"]},{\"urls\":[\"turn:turn.cloudflare.c"
@@ -439,8 +651,10 @@ class PortalAccountTest : public QObject {
         // stands in for the world: sends everything back, then says goodbye
         QTcpServer world;
         QVERIFY(world.listen(QHostAddress::LocalHost, 0));
-        connect(&world, &QTcpServer::newConnection, this, [&world] {
+        int met = 0;
+        connect(&world, &QTcpServer::newConnection, this, [&world, &met] {
             QTcpSocket* socket = world.nextPendingConnection();
+            met++;
             connect(socket, &QTcpSocket::readyRead, socket, [socket] {
                 const QByteArray data = socket->readAll();
                 socket->write(data);
@@ -456,6 +670,9 @@ class PortalAccountTest : public QObject {
         QSignalSpy ready(guest, &PeerLink::ready);
         QSignalSpy hostEnded(host, &PeerLink::ended);
         QSignalSpy notes(guest, &PeerLink::say);
+        QSignalSpy turnedAway(host, &PeerLink::turnedAway);
+        // the friend who was let in plays as Steve
+        QMetaObject::invokeMethod(host, [host] { host->admit(QStringLiteral("Steve")); }, Qt::QueuedConnection);
         QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
         QMetaObject::invokeMethod(guest, &PeerLink::start, Qt::QueuedConnection);
         QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 20000);
@@ -466,7 +683,7 @@ class PortalAccountTest : public QObject {
         QTcpSocket game;
         game.connectToHost(QHostAddress::LocalHost, static_cast<quint16>(ready.at(0).at(0).toUInt()));
         QVERIFY(game.waitForConnected());
-        QByteArray sent;
+        QByteArray sent = mcHandshake(2) + mcLoginStart("Steve");
         for (int i = 0; sent.size() < 3 * 1024 * 1024; i++)
             sent += QByteArray::number(i) + ' ';
         sent += "bye";
@@ -479,6 +696,20 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(back.size(), sent.size(), 30000);
         QVERIFY(back == sent);
         QTRY_COMPARE_WITH_TIMEOUT(game.state(), QAbstractSocket::UnconnectedState, 10000);
+        QCOMPARE(met, 1);
+        QCOMPARE(turnedAway.size(), 0);
+
+        // The port on the friend's PC takes anybody on that PC. Somebody who is not Steve is closed at the
+        // host's end, and the world never hears of them, however often they try.
+        for (int i = 0; i < 2; i++) {
+            QTcpSocket stranger;
+            stranger.connectToHost(QHostAddress::LocalHost, static_cast<quint16>(ready.at(0).at(0).toUInt()));
+            QVERIFY(stranger.waitForConnected());
+            stranger.write(mcHandshake(2) + mcLoginStart("Alex"));
+            QTRY_COMPARE_WITH_TIMEOUT(stranger.state(), QAbstractSocket::UnconnectedState, 10000);
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(turnedAway.size(), 1, 10000);
+        QCOMPARE(met, 1);
 
         // one side hangs up, the other one notices
         QMetaObject::invokeMethod(guest, &PeerLink::hangUp, Qt::QueuedConnection);

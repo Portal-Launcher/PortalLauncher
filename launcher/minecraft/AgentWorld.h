@@ -30,8 +30,12 @@ class AgentWorld : public QObject {
    signals:
     // A world was entered or left.
     void playingChanged();
+    // The world listens at this port, on 127.0.0.1 and nowhere else: the game looked before it said so.
     void opened(quint16 port);
-    void failed();
+    // The word the game gave for it, or "no-game" and "bad-port" from here. Two of them say that the world
+    // came to listen on the whole network: "not-local" when the game closed it again, "exposed" when it
+    // could not, and then it stays open to the network until the world is left.
+    void failed(const QString& reason);
 
    private:
     void connection();

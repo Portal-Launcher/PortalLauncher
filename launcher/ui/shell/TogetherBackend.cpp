@@ -1161,7 +1161,7 @@ void Together::startGame(const QString& instanceId, const QString& address)
         return;
     InstanceItem* item = m_library->itemFor(instanceId);
     if (!item) {
-        Worlds::get()->leave();
+        Worlds::get()->startFailed(instanceId, tr("The instance that was chosen is not in your library any more."));
         return;
     }
     disconnect(m_startWatch);
@@ -1172,7 +1172,12 @@ void Together::startGame(const QString& instanceId, const QString& address)
         if (!m_started || m_started->launchEnd().isEmpty() || m_started->running())
             return;
         disconnect(m_startWatch);
-        Worlds::get()->leave();
+        // Before the game was up it is a start that failed, and the card says why and offers another try.
+        // After that it is the game having been closed.
+        if (Worlds::get()->visit().step == Worlds::Visit::Step::Starting)
+            Worlds::get()->startFailed(m_started->instanceId(), m_started->launchEndDetail());
+        else
+            Worlds::get()->leave();
     });
 }
 

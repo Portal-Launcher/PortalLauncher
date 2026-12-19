@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 
 #include <memory>
@@ -37,6 +38,19 @@ struct MeetingPoint {
 // The `iceServers` of the service's answer. Kinds the connection library cannot use are left out.
 QList<MeetingPoint> readMeetingPoints(const QJsonArray& servers);
 
+// Whether the first bytes of a connection are a game logging in under one Minecraft name. The world
+// then checks with Mojang that whoever it is owns that name, so nobody else gets in on a friend's way.
+//
+// More: not enough bytes to tell yet. Yes: a login under this name, or a look at the server list,
+// which shows the world's name and nothing more. No: anybody else, and anything that is not Minecraft.
+// An empty name is nobody: always No.
+enum class LoginCheck { More, Yes, No };
+LoginCheck loginNamed(const QByteArray& first, const QString& name);
+
+// The addresses a PC can be reached at, as notes for the other launcher. The service closes the whole
+// line for a message that is too long, so many addresses travel as several notes.
+QStringList candidateNotes(const QJsonArray& candidates);
+
 #ifdef PORTAL_PEER_LINK
 // One connection of the game, carried between a socket on this PC and the other launcher. Lives on
 // the link's thread; the library's own threads only ever add to the inbox.
@@ -47,6 +61,10 @@ class Pipe : public QObject {
     Pipe(std::shared_ptr<rtc::DataChannel> channel, QObject* parent);
     ~Pipe() override;
 
+    // Host: nothing of this connection reaches the world until it logs in under this name.
+    void guard(const QString& name);
+    // False while a guarded connection has not shown who it is.
+    bool mayPass() const { return !m_guarded; }
     // Takes over a socket that is connected or still connecting.
     void attach(QTcpSocket* socket);
     bool attached() const { return m_socket != nullptr; }
@@ -54,21 +72,30 @@ class Pipe : public QObject {
 
    signals:
     void finished();
+    // Guarded: it is who was let in, the world can be connected now.
+    void passed();
+    // Guarded: it was somebody else, and is over.
+    void refused();
 
    private:
     void toFriend();
     void toGame();
+    bool check();
     void finish();
 
     std::shared_ptr<rtc::DataChannel> m_channel;
     QTcpSocket* m_socket = nullptr;
     bool m_gameDone = false;
     bool m_finished = false;
+    bool m_guarded = false;
+    QString m_name;
+    QByteArray m_chunk;  // what was just read from the game, used again for every read
 
     QMutex m_lock;
     QByteArray m_inbox;          // guarded by m_lock
     bool m_posted = false;       // guarded by m_lock
     bool m_friendDone = false;   // guarded by m_lock
+    bool m_flooded = false;      // guarded by m_lock
 };
 #else
 class Pipe;
@@ -80,7 +107,9 @@ class Pipe;
 //
 // On the friend's side it opens a port on 127.0.0.1 that the game connects to as if it were a server.
 // On the host's side each of those connections goes to the world's port, also on 127.0.0.1. The other
-// side cannot name an address or a port: it reaches that one world or nothing.
+// side cannot name an address or a port: it reaches that one world or nothing. And it reaches it only
+// with a game that logs in as the friend who was let in (admit), because the port on the friend's PC
+// is open to anything that runs there.
 //
 // Make it with make(), which puts it on a thread of its own. Call it only through the slots below,
 // queued, and destroy it with deleteLater().
@@ -92,9 +121,14 @@ class PeerLink : public QObject {
     static PeerLink* make(Side side, const QList<MeetingPoint>& points);
     // False in a build without the connection library.
     static bool supported();
+    // The program is ending: every link there still is hangs up and is destroyed on the links' thread,
+    // and then that thread stops. Waits for it. A link made after this does nothing.
+    static void endAll();
     ~PeerLink() override;
 
    public slots:
+    // Host: only a game that logs in under this Minecraft name gets to the world. Before start().
+    void admit(const QString& minecraftName);
     void start();
     // A note from the other launcher.
     void hear(const QString& note);
@@ -110,6 +144,8 @@ class PeerLink : public QObject {
     void ready(quint16 port);
     // How many connections of the game go through right now.
     void carrying(int connections);
+    // Host: a connection that did not log in as the admitted friend was closed. Once for a link.
+    void turnedAway();
     // It is over, for good. `reason` is empty for an ordinary end; else "unreachable" or "lost".
     void ended(const QString& reason);
 
@@ -129,11 +165,13 @@ class PeerLink : public QObject {
     QTcpServer* m_door = nullptr;
     QList<Pipe*> m_pipes;
     quint16 m_world = 0;
+    QString m_admitted;
     QJsonArray m_candidates;
     QTimer m_noteTimer;
     QTimer m_patience;
     bool m_up = false;
     bool m_ended = false;
+    bool m_turnedAway = false;
 };
 
 }  // namespace PortalAccount
