@@ -19,11 +19,11 @@
 <p align="center">
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Portal-Launcher/PortalLauncher?label=release&color=7c5cff"></a>
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Portal-Launcher/PortalLauncher/total?color=7c5cff"></a>
-  <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-7c5cff">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
 </p>
 
-**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows, macOS and Linux, made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
+**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows (macOS and Linux are coming back), made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
 
 Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endorsed by or affiliated with the Prism Launcher project.
 
@@ -63,6 +63,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 - **Play statistics** of your own: hours played, sessions, worlds and servers, and advancements, kept with your account.
 - **Bring your instances with you.** The first start finds Prism Launcher, MultiMC, PolyMC, the Modrinth App, CurseForge, the Minecraft Launcher, GDLauncher, ATLauncher, XMCL and Technic, and copies your instances over with worlds and settings. The other launcher keeps its own.
 - **Game options that follow you** between instances: controls, video, audio, resource pack order, shader settings and the server list.
+- **Play with a controller.** Started from Steam Big Picture, or on a TV, Portal opens full screen and large, and every page works with a gamepad.
 - **Discord** shows the pack you are playing, with its logo and a link to it.
 - **Themes**, a Servers tab with live ping and player counts, world backups, a command line for scripts (`--list`, `--launch`, `--export`, with `--json`), and Undo on nearly everything that deletes.
 - The classic Prism Launcher window still ships with it: start Portal with `--classic`.
@@ -75,8 +76,7 @@ Portal is free, with no ads and nothing to buy.
 | --- | --- |
 | **Windows 10 and 11** | **[PortalLauncherInstaller.exe](https://github.com/Portal-Launcher/PortalLauncher/releases/download/installer/PortalLauncherInstaller.exe)**: a small installer that always fetches the newest Portal, checks it and installs it. No admin prompt. |
 | Windows, full installer | `PortalLauncher-Setup-<version>.exe` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest), for installing without a connection later. |
-| **macOS 13 or newer** (Apple silicon and Intel) | `PortalLauncher-macOS-<version>.dmg` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest). |
-| **Linux** (x86_64) | `PortalLauncher-Linux-x86_64.AppImage` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest). Make it executable and run it. |
+| macOS and Linux | Coming back in an update to 2.1. Until then the newest build for them is [1.0.8](https://github.com/Portal-Launcher/PortalLauncher/releases/tag/1.0.8). |
 
 - Portal updates itself: it checks once a day, or press Check now in Settings > General.
 - Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
