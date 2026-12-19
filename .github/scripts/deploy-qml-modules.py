@@ -20,6 +20,7 @@ caller can hand them to sharun to gather what they link against.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,18 @@ def scan(qt: str, source: str) -> list:
         text=True,
     )
     return json.loads(result.stdout)
+
+
+def direct_imports(source: str) -> set:
+    """The modules the interface's own files name in an import line."""
+    names = set()
+    pattern = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z0-9_.]*)", re.MULTILINE)
+    for here, _dirs, files in os.walk(source):
+        for name in files:
+            if name.endswith((".qml", ".js", ".mjs")):
+                with open(os.path.join(here, name), encoding="utf-8", errors="replace") as text:
+                    names.update(pattern.findall(text.read()))
+    return names
 
 
 def copy_module(src: str, dst: str, plugins: list) -> int:
@@ -82,6 +95,7 @@ def main() -> int:
     qml_root = os.path.realpath(os.path.join(args.qt, "qml"))
     found = {}
     missing = []
+    named = direct_imports(args.source)
     for entry in scan(args.qt, args.source):
         if entry.get("type") != "module":
             continue
@@ -91,7 +105,14 @@ def main() -> int:
         if name == "Portal" or name.startswith("Portal."):
             continue
         if not path:
-            missing.append(name)
+            # The scan also lists what Qt's own modules depend on, some of which are
+            # libraries rather than folders of QML (QtQuickControls2, for one); those come
+            # with the module that needs them. Only a module the interface imports itself
+            # has to be a folder here.
+            if name in named:
+                missing.append(name)
+            else:
+                print(f"{name:40} (no folder of its own: {json.dumps(entry)})")
             continue
         rel = os.path.relpath(os.path.realpath(path), qml_root)
         if rel.startswith(".."):
