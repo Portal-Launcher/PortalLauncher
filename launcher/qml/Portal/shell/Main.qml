@@ -1416,6 +1416,7 @@ Item {
                 count: pool.items.length,
                 start: pool.start ? (pool.start.objectName || String(pool.start).split("(")[0]) : null,
                 pageCount: pageOrder().length,
+                shoulder: (who => who ? (who.objectName || String(who).split("(")[0]) : null)(padNav.claimant(padNav.focused(), "padShoulder")),
                 keyboard: kb ? { showing: kb.showing, x: kb.x, y: kb.y, w: kb.width, h: kb.height } : null
             })
         }

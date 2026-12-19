@@ -90,6 +90,8 @@ class Gamepad : public QObject {
 
     void poll();
     void scan();
+    // How often to look: every frame while it is used, less at rest, hardly at all from behind a game.
+    void pace();
     void apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qreal lt, qreal rt);
     void edge(const QString& name, bool down, Held& held, bool repeats, bool isMove);
     void hideCursor(bool hide);
@@ -105,6 +107,8 @@ class Gamepad : public QObject {
     // A key this sends is on its way: the keyboard is not being used.
     bool m_sending = false;
     qint64 m_lastScan = -1;
+    // When the controller was last held or leaned on.
+    qint64 m_lastInput = -1;
     quint32 m_pads = 0;  // which of the four slots have a controller
     QHash<QString, Held> m_held;
 

@@ -31,6 +31,15 @@ Item {
     }
 
     // The nearest section from `index` on, going `step`, that a filter has not emptied.
+    // Which section's entry the item is, or -1.
+    function entryIndex(item) {
+        for (let i = 0; i < entries.count; i++) {
+            if (entries.itemAt(i) === item)
+                return i
+        }
+        return -1
+    }
+
     function focusAt(index, step) {
         for (let i = index; i >= 0 && i < sections.length; i += step) {
             const button = entries.itemAt(i)

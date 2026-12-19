@@ -121,8 +121,21 @@ FocusScope {
     property int padWants: -1
     property bool padJump: false
 
+    // The section the keyboard is in, else the one in view.
+    function sectionOfFocus() {
+        for (let p = Window.activeFocusItem; p; p = p.parent) {
+            const i = panes.indexOf(p)
+            if (i >= 0)
+                return i
+            const entry = rail.entryIndex(p)
+            if (entry >= 0)
+                return entry
+        }
+        return current
+    }
+
     function padShoulder(step) {
-        const at = order.indexOf(current)
+        const at = order.indexOf(sectionOfFocus())
         let to = -1
         for (let i = at + step; i >= 0 && i < order.length; i += step) {
             if (panes[order[i]] && panes[order[i]].wanted) {
@@ -142,11 +155,31 @@ FocusScope {
         }
         jumpTo(to, true)
         padJump = jumpAnim.running
-        if (onRail)
+        if (onRail) {
             rail.focusAt(to, step)
-        else
-            focusSection(to)
+            return true
+        }
+        // The keyboard goes once the page has landed: on the way, a section far from the view
+        // draws nothing and nothing in it can take the keyboard.
+        padWants = to
+        if (!jumpAnim.running)
+            Qt.callLater(focusSection, to)
         return true
+    }
+
+    // The first control in a section, in the order the section lays them out.
+    function firstStop(node) {
+        if (!node || !node.visible || !node.enabled)
+            return null
+        if (node.activeFocusOnTab === true && node.width > 0 && node.height > 0)
+            return node
+        const kids = node.children
+        for (let i = 0; i < kids.length; i++) {
+            const found = firstStop(kids[i])
+            if (found)
+                return found
+        }
+        return null
     }
 
     function focusSection(index) {
@@ -158,12 +191,10 @@ FocusScope {
             return
         }
         padWants = -1
-        const first = slot.nextItemInFocusChain(true)
-        for (let p = first; p; p = p.parent) {
-            if (p === slot) {
-                first.forceActiveFocus(Qt.TabFocusReason)
-                return
-            }
+        const first = firstStop(slot)
+        if (first) {
+            first.forceActiveFocus(Qt.TabFocusReason)
+            return
         }
         // Nothing in it takes the keyboard: the section list does, on that section.
         rail.focusAt(index, 1)
@@ -790,7 +821,9 @@ FocusScope {
                     scroller.contentY = page.jumpTarget()
                 page.pinned = -1
                 page.updateCurrent()
-                // LB or RB: the control the keyboard went to is in view once the page lands.
+                // LB or RB: the keyboard goes to the section the page landed on.
+                if (page.padWants >= 0)
+                    page.focusSection(page.padWants)
                 if (page.padJump) {
                     page.padJump = false
                     page.followFocus()

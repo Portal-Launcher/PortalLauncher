@@ -39,6 +39,9 @@ constexpr qint64 kFastAfter = 1400;
 // only to notice one arriving.
 constexpr int kFrame = 16;
 constexpr int kLook = 1500;
+// A controller left alone for this long is looked at less often.
+constexpr int kAwake = 3000;
+constexpr int kIdle = 33;
 // A stick counts as pointing once it is more than this far over, and stops below the second.
 constexpr qreal kStickOn = 0.55;
 constexpr qreal kStickOff = 0.4;
@@ -132,6 +135,7 @@ Gamepad::Gamepad(QObject* parent) : QObject(parent), m_api(new Api)
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive)
             apply(0, 0, 0, 0, 0, 0, 0);
+        pace();
     });
     qApp->installEventFilter(this);
 }
@@ -198,7 +202,8 @@ void Gamepad::scan()
     const bool now = m_pads != 0;
     if (now != m_connected) {
         m_connected = now;
-        m_timer->setInterval(now ? kFrame : kLook);
+        m_lastInput = m_clock.elapsed();
+        pace();
         if (!now)
             apply(0, 0, 0, 0, 0, 0, 0);
         emit connectedChanged();
@@ -214,6 +219,7 @@ void Gamepad::poll()
         return;
     if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
         apply(0, 0, 0, 0, 0, 0, 0);
+        pace();
         return;
     }
 #ifdef Q_OS_WIN
@@ -238,8 +244,21 @@ void Gamepad::poll()
         lt = std::max(lt, state.leftTrigger / 255.0);
         rt = std::max(rt, state.rightTrigger / 255.0);
     }
+    const bool held = buttons != 0 || std::abs(lx) > 0.2 || std::abs(ly) > 0.2 || std::abs(rx) > 0.2 || std::abs(ry) > 0.2 || lt > 0.1 || rt > 0.1;
+    if (held)
+        m_lastInput = m_clock.elapsed();
     apply(buttons, lx, ly, rx, ry, lt, rt);
+    pace();
 #endif
+}
+
+void Gamepad::pace()
+{
+    int every = kLook;
+    if (m_connected && QGuiApplication::applicationState() == Qt::ApplicationActive)
+        every = m_clock.elapsed() - m_lastInput < kAwake ? kFrame : kIdle;
+    if (m_timer->interval() != every)
+        m_timer->setInterval(every);
 }
 
 void Gamepad::apply(quint32 buttons, qreal lx, qreal ly, qreal rx, qreal ry, qreal lt, qreal rt)
