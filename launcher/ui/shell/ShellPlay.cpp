@@ -175,6 +175,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
     if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
         return;
     const QString instanceId = item->instanceId();
+    // Files still coming in the background (a new instance): the launch fetches what is missing itself.
+    if (item->fetching())
+        stopFetching(item);
 
     // The same pieces the classic window and the command line hand to the launcher.
     MinecraftTarget::Ptr join;

@@ -146,7 +146,7 @@ void InstanceTask::scheduleToDelete(QWidget* parent, const QDir& dir, const QStr
 
 void InstanceTask::downloadFiles(MinecraftInstance* inst)
 {
-    if (!APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool()) {
+    if (!m_fetchGameFiles || !APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool()) {
         emitSucceeded();
         return;
     }

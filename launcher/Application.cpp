@@ -985,12 +985,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // and its old name is still read, so the choice made then stays.
         m_settings->registerSetting(QStringList{ "ShowWhatIPlay", "ModrinthPresenceEnabled" }, true);
 
-        // The Portal account: the chosen Minecraft account, on Portal's own service.
-        // Off until the person switches it on: nothing about them goes to the service before they have said yes.
-        m_settings->registerSetting("PortalAccountEnabled", false);
+        // The Portal account: the chosen Minecraft account, on Portal's own service. It is the Microsoft account,
+        // one to one, so it is on from the first sign-in; setup and a one-time note say so, and Settings switches it off.
+        m_settings->registerSetting("PortalAccountEnabled", true);
         // The account has been switched on here at least once; and, separately, its existence was mentioned once.
         m_settings->registerSetting("PortalAccountIntroduced", false);
         m_settings->registerSetting("PortalAccountTold", false);
+        // Portal accounts whose Modrinth link was undone on purpose: never linked again by themselves.
+        m_settings->registerSetting("PortalModrinthDeclined", QStringList());
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
         // The person was told once that playing in each other's worlds connects the two PCs directly.

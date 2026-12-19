@@ -178,6 +178,9 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             emit peopleChanged();
     });
     connect(service, &Service::welcomed, this, &Together::welcomed);
+    // Modrinth signed in before or after the Portal account: either way it is linked once /me has answered.
+    connect(service, &Service::meChanged, this, &Together::linkModrinthByItself);
+    connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Together::linkModrinthByItself);
     keepWithAccount();
     connect(service, &Service::heard, this, [this](const QJsonObject& message) {
         if (!mine())
@@ -324,6 +327,11 @@ bool Together::unmentioned() const
         return false;
     const MinecraftAccountPtr account = APPLICATION->accounts() ? APPLICATION->accounts()->defaultAccount() : nullptr;
     return account && account->accountType() == AccountType::MSA && account->hasProfile();
+}
+
+bool Together::untold() const
+{
+    return signedIn() && !APPLICATION->settings()->get("PortalAccountTold").toBool();
 }
 
 void Together::mentioned()
@@ -965,6 +973,10 @@ void Together::connectModrinth()
 {
     if (!signedIn() || !m_bringing.isEmpty())
         return;
+    // connected again by hand: linking by itself is allowed again too
+    QStringList declined = APPLICATION->settings()->get("PortalModrinthDeclined").toStringList();
+    if (declined.removeAll(Service::get()->id()) > 0)
+        APPLICATION->settings()->set("PortalModrinthDeclined", declined);
     const QString token = ModrinthShared::token();
     if (token.isEmpty()) {
         // Nobody is signed in to Modrinth on this PC yet: that first, then back here once.
@@ -1006,10 +1018,35 @@ void Together::connectModrinth()
     });
 }
 
+void Together::linkModrinthByItself()
+{
+    if (!mine() || !signedIn() || !m_bringing.isEmpty() || ModrinthShared::token().isEmpty())
+        return;
+    const QJsonObject& me = Service::get()->me();
+    if (me.isEmpty())
+        return;
+    // already linked, here or on another PC
+    for (const QJsonValue& link : me.value(str("links")).toArray())
+        if (link.toObject().value(str("provider")).toString() == QLatin1String("modrinth"))
+            return;
+    const QString account = Service::get()->id();
+    if (account.isEmpty() || m_autoLinkTried.contains(account) ||
+        APPLICATION->settings()->get("PortalModrinthDeclined").toStringList().contains(account))
+        return;
+    m_autoLinkTried.insert(account);
+    connectModrinth();
+}
+
 void Together::disconnectModrinth()
 {
     if (!signedIn())
         return;
+    // undone on purpose: not linked again by itself on this PC
+    QStringList declined = APPLICATION->settings()->get("PortalModrinthDeclined").toStringList();
+    if (!declined.contains(Service::get()->id())) {
+        declined.append(Service::get()->id());
+        APPLICATION->settings()->set("PortalModrinthDeclined", declined);
+    }
     Service::get()->call(this, "DELETE", str("/links/modrinth"), {}, [this](const Reply& reply) {
         Service::get()->refreshMe();
         if (!reply.ok)

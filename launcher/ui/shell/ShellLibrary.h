@@ -18,6 +18,7 @@
 #include "ShellListed.h"
 #include "ShellStore.h"
 #include "playflow/PlayRun.h"
+#include "tasks/Task.h"
 
 class BaseInstance;
 
@@ -179,7 +180,10 @@ class Library : public ItemSource {
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
 
-    void fetchGameFiles(InstanceItem* item, bool repair);
+    // quiet: started by Portal itself (after creating an instance), so it says nothing unless it fails or finishes.
+    void fetchGameFiles(InstanceItem* item, bool repair, bool quiet = false);
+    // A launch fetches what is missing itself: the files being fetched ahead of it stop first.
+    void stopFetching(InstanceItem* item);
 
     // InstanceItem tells us when it starts or stops being busy.
     void activityChangedFor(InstanceItem* item);
@@ -248,6 +252,7 @@ class Library : public ItemSource {
     // reads the property again for every step, and building a thousand entries each time adds up.
     QVariantList m_all;
     QHash<QString, InstanceItem*> m_byId;
+    QHash<QString, QPointer<Task>> m_fetches;
     QStringList m_artNames;
     CoverPicker m_covers;
     QHash<QString, QColor> m_artColors;

@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
@@ -44,6 +45,8 @@ class Together : public QObject {
     Q_PROPERTY(bool introduced READ introduced NOTIFY accountChanged)
     // There is a Minecraft account here, the Portal account has never been on, and nobody has mentioned it yet.
     Q_PROPERTY(bool unmentioned READ unmentioned NOTIFY accountChanged)
+    // Signed in to the Portal account and never told so: once, that it is the Minecraft account and how to switch it off.
+    Q_PROPERTY(bool untold READ untold NOTIFY accountChanged)
     Q_PROPERTY(QString name READ name NOTIFY accountChanged)
     Q_PROPERTY(QString uuid READ uuid NOTIFY accountChanged)
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
@@ -100,6 +103,7 @@ class Together : public QObject {
     bool outdated() const;
     bool introduced() const;
     bool unmentioned() const;
+    bool untold() const;
     Q_INVOKABLE void mentioned();
     QString name() const;
     QString uuid() const;
@@ -143,6 +147,9 @@ class Together : public QObject {
     // sign-in: it is sent for that one look at the friends list, used and thrown away.
     Q_INVOKABLE void connectModrinth();
     Q_INVOKABLE void disconnectModrinth();
+    // Signed in to both Portal and Modrinth, and this Portal account has no Modrinth link: linked, and the
+    // Modrinth friends brought over, once, without a button. Whichever sign-in came first.
+    void linkModrinthByItself();
     Q_INVOKABLE void forgetWaiting(const QString& provider, const QString& remote);
     // Sends a request to everybody on Minecraft's own friends list.
     Q_INVOKABLE void bringMinecraftFriends();
@@ -219,6 +226,8 @@ class Together : public QObject {
     Library* m_library;
     // Connect Modrinth was asked for before there was a Modrinth session on this PC.
     bool m_connectAfterSignIn = false;
+    // Portal accounts this window already tried to link by itself, so a failure is not repeated each time /me answers.
+    QSet<QString> m_autoLinkTried;
     bool m_watchingPacks = false;
     App* m_app;
     QSystemTrayIcon* m_tray = nullptr;

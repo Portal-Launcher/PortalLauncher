@@ -358,8 +358,7 @@ SetupStep {
         }
     }
 
-    // Signed in: the one question about Portal's own service, asked before anything is sent to it. Off
-    // unless switched on here, on the Friends page or in Settings.
+    // Signed in: the Portal account comes with the Minecraft account. Said here, with the switch that turns it off.
     Panel {
         id: portalChoice
         objectName: "setupPortalChoice"
@@ -386,7 +385,7 @@ SetupStep {
             }
             Label {
                 width: parent.width
-                text: qsTr("Add friends by their Minecraft name, see what they play and join each other's worlds. On, Portal's service knows your Minecraft name and ID; your Microsoft sign-in stays on this PC. Nothing is sent unless you switch it on.")
+                text: qsTr("Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds. Portal's service knows your Minecraft name and ID; your Microsoft sign-in stays on this PC. Switch it off and nothing is sent.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap

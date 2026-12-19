@@ -48,6 +48,8 @@ class InstanceTask : public Task {
 
     void setName(const QString& name) { m_modifiedName = name; }
     void setOriginalName(const QString& name, const QString& version);
+    // Off: the instance is finished without its game files, which whoever made it fetches afterwards.
+    void setFetchGameFiles(bool on) { m_fetchGameFiles = on; }
 
    protected:
     void setOverride(bool override, const QString& instanceIdToOverride = {});
@@ -68,6 +70,7 @@ class InstanceTask : public Task {
     bool m_overrideExisting = false;
     bool m_confirmUpdate = true;
     bool m_copyTemplateDir = false;
+    bool m_fetchGameFiles = true;
 
     QString m_originalInstanceId;
 

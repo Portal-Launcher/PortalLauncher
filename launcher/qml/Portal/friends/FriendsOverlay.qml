@@ -46,6 +46,17 @@ Item {
                             qsTr("Take a look"), "together.look")
         }
     }
+    // Signed in for the first time, on by itself with the Minecraft account: said once, with the way out.
+    Timer {
+        interval: 4000
+        running: Together.untold && !Setup.needed
+        onTriggered: {
+            Together.mentioned()
+            App.toastAction("info", qsTr("You're on Portal as %1").arg(Together.name),
+                            qsTr("Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. Settings, Portal account, switches it off."),
+                            qsTr("Find friends"), "together.look")
+        }
+    }
     Connections {
         target: App
         function onToastActionTriggered(key) {
