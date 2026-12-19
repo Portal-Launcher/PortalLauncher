@@ -296,6 +296,9 @@ public final class Checks {
         check(Watch.playedFrom("1.17", "1.17") && Watch.playedFrom("1.17.1", "1.17") && Watch.playedFrom("1.21.11", "1.17")
             && Watch.playedFrom("26.1", "1.17") && !Watch.playedFrom("1.16.5", "1.17") && !Watch.playedFrom("1.14.4", "1.17")
             && !Watch.playedFrom("24w14a", "1.17") && !Watch.playedFrom("1.21-pre1", "1.17"), "the versions played with the agent");
+        check(Watch.playedFrom("1.19", Watch.PLAYED_FROM) && Watch.playedFrom("1.19.2", Watch.PLAYED_FROM)
+            && !Watch.playedFrom("1.18.2", Watch.PLAYED_FROM) && !Watch.playedFrom("1.17.1", Watch.PLAYED_FROM),
+            "the agent goes into 1.19 and newer, as played in the real-game check");
     }
 
     // Visits by the stand-in game

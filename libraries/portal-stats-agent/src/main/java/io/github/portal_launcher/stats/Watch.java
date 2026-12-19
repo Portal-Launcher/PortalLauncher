@@ -455,7 +455,7 @@ final class Watch implements Runnable {
      * The first Minecraft the agent goes into. The table has names from 1.14.4 on, but a version older than the oldest
      * played in the real-game check (.github/workflows/stats-agent.yml) gets nothing until one of its era is played.
      */
-    static final String PLAYED_FROM = "1.17";
+    static final String PLAYED_FROM = "1.19";
 
     /** Whether release {@code version} is {@code from} or newer; false for anything that is not a plain release id. */
     static boolean playedFrom(String version, String from) {
