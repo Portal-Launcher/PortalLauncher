@@ -40,9 +40,9 @@
 #include <QDir>
 #include <QRegularExpression>
 #include <QString>
+#include <QtConcurrent>
 #include <algorithm>
 
-#include "MTPixmapCache.h"
 #include "Resource.h"
 #include "Version.h"
 #include "minecraft/mod/ModDetails.h"
@@ -50,7 +50,6 @@
 #include "modplatform/ModIndex.h"
 
 namespace {
-
 int compareVersionLists(const QStringList& leftVersions, const QStringList& rightVersions)
 {
     const qsizetype commonSize = std::min(leftVersions.size(), rightVersions.size());
@@ -80,6 +79,7 @@ int compareVersionLists(const QStringList& leftVersions, const QStringList& righ
 Mod::Mod(const QFileInfo& file) : Resource(file)
 {
     m_enabled = (file.suffix() != "disabled");
+    connect(&m_iconCache, &ResourceIconCache::iconLoaded, this, &Resource::iconChanged);
 }
 
 void Mod::setDetails(const ModDetails& details)
@@ -212,8 +212,10 @@ auto Mod::loaders() const -> QString
     if (metadata()) {
         QStringList loaders;
         auto modLoaders = metadata()->loaders;
-        for (auto loader : ModPlatform::modLoaderTypesToList(modLoaders)) {
-            loaders << getModLoaderAsString(loader);
+        for (const auto loader : ModLoaderType::all()) {
+            if (modLoaders.contains(loader)) {
+                loaders << loader.toString();
+            }
         }
         return loaders.join(", ");
     }
@@ -269,9 +271,6 @@ void Mod::finishResolvingWithDetails(ModDetails&& details)
     m_isResolved = true;
 
     m_localDetails = std::move(details);
-    if (!iconPath().isEmpty()) {
-        m_packImageCacheKey.wasReadAttempt = false;
-    }
 }
 
 auto Mod::licenses() const -> const QList<ModLicense>&
@@ -284,67 +283,22 @@ auto Mod::issueTracker() const -> QString
     return details().issue_tracker;
 }
 
-QPixmap Mod::setIcon(const QImage& newImage) const
+void Mod::loadIcon()
 {
-    QMutexLocker locker(&m_dataLock);
-
-    Q_ASSERT(!newImage.isNull());
-
-    if (m_packImageCacheKey.key.isValid()) {
-        PixmapCache::remove(m_packImageCacheKey.key);
+    if (iconPath().isEmpty()) {
+        return;
     }
-    m_scaledIconCache = QPixmap();
-    m_scaledIconSize = QSize();
 
-    // scale the image to avoid flooding the pixmapcache
-    auto pixmap =
-        QPixmap::fromImage(newImage.scaled({ 64, 64 }, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-
-    m_packImageCacheKey.key = PixmapCache::insert(pixmap);
-    m_packImageCacheKey.wasEverUsed = true;
-    m_packImageCacheKey.wasReadAttempt = true;
-    return pixmap;
+    m_iconCache.loadIcon(
+        [type = type(), path = fileinfo().filePath(), iconPath = iconPath()] { return ModUtils::loadIconFile(type, path, iconPath); });
 }
 
-QPixmap Mod::icon(QSize size, Qt::AspectRatioMode mode) const
+QIcon Mod::fallbackIcon() const
 {
-    auto pixmapTransform = [&size, &mode](QPixmap pixmap) {
-        if (size.isNull()) {
-            return pixmap;
-        }
-        return pixmap.scaled(size, mode, Qt::SmoothTransformation);
-    };
-
-    QPixmap cachedImage;
-    if (PixmapCache::find(m_packImageCacheKey.key, &cachedImage)) {
-        if (size.isNull()) {
-            return cachedImage;
-        }
-        if (m_scaledIconSize == size && m_scaledIconMode == mode && !m_scaledIconCache.isNull()) {
-            return m_scaledIconCache;
-        }
-        m_scaledIconCache = pixmapTransform(cachedImage);
-        m_scaledIconSize = size;
-        m_scaledIconMode = mode;
-        return m_scaledIconCache;
+    if (const auto loader = details().loader; loader.isValid() && loader.icon().has_value()) {
+        return QIcon::fromTheme(loader.icon().value());
     }
-
-    // No valid image we can get
-    if ((!m_packImageCacheKey.wasEverUsed && m_packImageCacheKey.wasReadAttempt) || iconPath().isEmpty()) {
-        return {};
-    }
-
-    if (m_packImageCacheKey.wasEverUsed) {
-        qDebug() << "Mod" << name() << "Had it's icon evicted from the cache. reloading...";
-        PixmapCache::markCacheMissByEviciton();
-    }
-    // Image got evicted from the cache or an attempt to load it has not been made. load it and retry.
-    m_packImageCacheKey.wasReadAttempt = true;
-    if (ModUtils::loadIconFile(*this, &cachedImage)) {
-        return pixmapTransform(cachedImage);
-    }
-    // Image failed to load
-    return {};
+    return QIcon::fromTheme("loadermods");
 }
 
 bool Mod::valid() const

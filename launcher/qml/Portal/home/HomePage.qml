@@ -442,7 +442,7 @@ FocusScope {
         target: creator.item
         ignoreUnknownSignals: true
         function onCreated(instance) {
-            App.toast("success", qsTr("%1 is ready").arg(instance.name), qsTr("Press Play to download the game and start."))
+            App.toast("success", qsTr("%1 is ready").arg(instance.name), instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
         }
     }
 

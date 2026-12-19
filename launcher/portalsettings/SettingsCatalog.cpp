@@ -78,9 +78,9 @@ const QList<CatalogEntry>& launcherCatalog()
 
         // Memory and Java
         { "minMemoryMb", "MinMemAlloc", Kind::Number, A, 128, 1 << 20 },
-        { "permGenMb", "PermGen", Kind::Number, A, 64, 4096 },
         { "lowMemoryWarning", "LowMemWarning", Kind::Toggle, A },
         { "javaDownload", "AutomaticJavaDownload", Kind::Toggle, A },
+        { "javaUpdate", "AutomaticJavaUpdate", Kind::Toggle, A },
         { "skipJavaCheck", "IgnoreJavaCompatibility", Kind::Toggle, A },
         { "javaArguments", "JvmArgs", Kind::Text, A },
         { "gcTuning", "OptimizedGcArgs", Kind::Toggle, B },
@@ -133,7 +133,6 @@ const QList<CatalogEntry>& instanceCatalog()
     static const QList<CatalogEntry> table = {
         { "memoryMb", "MaxMemAlloc", Kind::Number, B, 512, 1 << 20, nullptr, Platform::Any, "OverrideMemory" },
         { "minMemoryMb", "MinMemAlloc", Kind::Number, A, 128, 1 << 20, nullptr, Platform::Any, "OverrideMemory" },
-        { "permGenMb", "PermGen", Kind::Number, A, 64, 4096, nullptr, Platform::Any, "OverrideMemory" },
         { "lowMemoryWarning", "LowMemWarning", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideMemory" },
 
         { "javaPath", "JavaPath", Kind::Text, B, 0, 0, nullptr, Platform::Any, "OverrideJavaLocation" },

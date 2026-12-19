@@ -71,15 +71,17 @@ FocusScope {
     property int stepDir: 0
     readonly property int nearCount: nearMode === "results" ? Discover.results.count : nearList.length
     readonly property int nearIndex: projectId !== "" && nearCount > 0 ? findNear(projectId) : -1
+    // The list beside an open project narrows with the window rather than going away, so a
+    // window that is not full screen keeps it too.
+    readonly property real stripWidth: width >= 1240 ? 288 : width >= 1060 ? 256 : 228
     // A strip of the results stays beside the sheet when the window has the room. Decided while
     // a project is open and kept while the sheet goes down, so the sheet does not jump on its way.
-    readonly property real stripWidth: 288
     property bool stripOn: false
 
     function syncStrip() {
         if (projectId !== "")
             // Only beside a project that is in the list: one opened by a link stands alone.
-            stripOn = width >= 1240 && nearMode !== "" && nearCount > 1 && findNear(projectId) >= 0
+            stripOn = width >= 900 && nearMode !== "" && nearCount > 1 && findNear(projectId) >= 0
     }
     onWidthChanged: syncStrip()
     onNearCountChanged: syncStrip()

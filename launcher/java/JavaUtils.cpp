@@ -50,10 +50,7 @@
 #include "java/JavaUtils.h"
 
 #ifdef Q_OS_WIN
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#endif
 #endif
 
 #define IBUS "@im=ibus"
@@ -520,12 +517,6 @@ QList<QString> JavaUtils::FindJavaPaths()
 QString JavaUtils::getJavaCheckPath()
 {
     return APPLICATION->getJarPath("JavaCheck.jar");
-}
-
-QString JavaUtils::getPinnedPath(int major)
-{
-    auto javas = Json::toMap(APPLICATION->settings()->get("PinnedJavaPaths").toString());
-    return javas.value(QString::number(major)).toString();
 }
 
 QStringList getMinecraftJavaBundle()

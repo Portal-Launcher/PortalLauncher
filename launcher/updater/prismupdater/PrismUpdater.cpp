@@ -1117,13 +1117,15 @@ void PrismUpdaterApp::backupAppDir()
     if (file_list.isEmpty()) {
         // best guess
         if (BuildConfig.BUILD_ARTIFACT.toLower().contains("linux")) {
-            file_list.append({ "PrismLauncher", "bin", "share", "lib" });
+            file_list.append({ BuildConfig.LAUNCHER_NAME,
+                               // the name up to 2.0.1
+                               "PrismLauncher", "bin", "share", "lib" });
         } else {  // windows by process of elimination
             file_list.append({
                 "jars",
-                "portallauncher.exe",
-                "portallauncher_filelink.exe",
-                "portallauncher_updater.exe",
+                QString("%1.exe").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME),
+                QString("%1_filelink.exe").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME),
+                QString("%1_updater.exe").arg(BuildConfig.LAUNCHER_APP_BINARY_NAME),
                 // names up to 2.0.1
                 "prismlauncher.exe",
                 "prismlauncher_filelink.exe",

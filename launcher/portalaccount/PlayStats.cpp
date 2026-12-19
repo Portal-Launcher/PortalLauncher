@@ -645,8 +645,15 @@ QString PlayStats::agentPath()
     return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("portal-stats-agent.jar"));
 }
 
+// The statistics agent does not ship yet. A jar is only loaded into the game once it is checked against a pinned
+// SHA-256 (the stats-agent branch's StatsAgent::jarFor), because the folder the launcher is installed in can be written
+// to by anyone on the PC. Until that check replaces this, no jar is added, whatever lies next to the launcher.
+constexpr bool kStatsAgentShipped = false;
+
 QString PlayStats::agentArgument(const QString& playerId) const
 {
+    if (!kStatsAgentShipped)
+        return {};
     const QString account = m_service->id();
     // Only for the account's own player, while its statistics are on and the service has not switched the agent off.
     if (playerId.isEmpty() || plain(playerId) != plain(account) || !wanted(account) || !m_agentAllowed())

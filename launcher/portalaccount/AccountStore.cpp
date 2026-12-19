@@ -16,6 +16,8 @@
 #ifdef Q_OS_WIN
 // clang-format off
 #include <windows.h>
+// The launcher is built with WIN32_LEAN_AND_MEAN, which leaves this out of windows.h.
+#include <wincrypt.h>
 #include <dpapi.h>
 // clang-format on
 #endif

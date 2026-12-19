@@ -180,14 +180,14 @@ void InstanceTransfer::duplicate(const QString& name, const QVariantMap& options
     }
 
     InstanceCopyPrefs prefs;
-    prefs.enableCopySaves(flag(options, "worlds", true));
-    prefs.enableKeepPlaytime(flag(options, "playtime", true));
-    prefs.enableCopyGameOptions(flag(options, "settings", true));
-    prefs.enableCopyResourcePacks(flag(options, "resourcePacks", true));
-    prefs.enableCopyShaderPacks(flag(options, "shaderPacks", true));
-    prefs.enableCopyServers(flag(options, "servers", true));
-    prefs.enableCopyMods(flag(options, "mods", true));
-    prefs.enableCopyScreenshots(flag(options, "screenshots", true));
+    prefs.copySaves = flag(options, "worlds", true);
+    prefs.keepPlaytime = flag(options, "playtime", true);
+    prefs.copyGameOptions = flag(options, "settings", true);
+    prefs.copyResourcePacks = flag(options, "resourcePacks", true);
+    prefs.copyShaderPacks = flag(options, "shaderPacks", true);
+    prefs.copyServers = flag(options, "servers", true);
+    prefs.copyMods = flag(options, "mods", true);
+    prefs.copyScreenshots = flag(options, "screenshots", true);
 
     auto* copy = new InstanceCopyTask(inst, prefs);
     copy->setName(clean);

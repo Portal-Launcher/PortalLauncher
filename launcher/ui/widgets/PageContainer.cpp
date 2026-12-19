@@ -91,11 +91,6 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, 
         page->listIndex = counter;
         page->setParentContainer(this);
         counter++;
-        page->updateExtraInfo = [this](const QString& id, const QString& info) {
-            if (m_currentPage && id == m_currentPage->id()) {
-                m_header->setText(m_currentPage->displayName() + info);
-            }
-        };
     }
     m_model->setPages(pages);
 
@@ -174,8 +169,6 @@ void PageContainer::createUI()
     m_header->setFont(headerLabelFont);
 
     auto* headerHLayout = new QHBoxLayout;
-    const int leftMargin = APPLICATION->style()->pixelMetric(QStyle::PM_LayoutLeftMargin);
-    headerHLayout->addSpacerItem(new QSpacerItem(leftMargin, 0, QSizePolicy::Fixed, QSizePolicy::Ignored));
     headerHLayout->addWidget(m_header);
     headerHLayout->setContentsMargins(0, 6, 0, 0);
 
@@ -221,6 +214,9 @@ void PageContainer::showPage(int row)
 {
     if (m_currentPage) {
         m_currentPage->closed();
+        if (m_saveOnPageChange) {
+            m_currentPage->apply();
+        }
     }
     if (row != -1) {
         m_currentPage = m_model->pages().at(row);
@@ -264,10 +260,14 @@ void PageContainer::currentChanged(const QModelIndex& current)
 
 bool PageContainer::prepareToClose()
 {
-    if (!saveAll()) {
+    if (!m_saveOnPageChange && !saveAll()) {
         return false;
     }
     if (m_currentPage) {
+        if (m_saveOnPageChange) {
+            // NOTE: we only need to save the current page if we're saving on page change
+            m_currentPage->apply();
+        }
         m_currentPage->closed();
     }
     return true;

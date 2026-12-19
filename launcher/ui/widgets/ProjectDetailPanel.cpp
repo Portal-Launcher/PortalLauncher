@@ -609,8 +609,10 @@ void ProjectDetailPanel::updateVersions()
         }
 
         QStringList loaders;
-        for (auto loader : ModPlatform::modLoaderTypesToList(version.loaders)) {
-            loaders.append(ModPlatform::getModLoaderAsString(loader));
+        for (const ModLoaderType loader : ModLoaderType::all()) {
+            if (!version.loaders.contains(loader))
+                continue;
+            loaders.append(loader.toString());
         }
 
         QStringList mcVersions;

@@ -302,8 +302,12 @@ bool move(const QString& source, const QString& dest);
 
 /**
  * Delete a folder recursively
+ *
+ * @deprecated Use deleteRecursively instead
  */
 bool deletePath(QString path);
+
+Result<> deleteRecursively(QString path);
 
 /**
  * Delete a folder's contents recursively but not the folder itself.
@@ -369,6 +373,11 @@ QString RemoveInvalidFilenameChars(QString string, QChar replaceWith = '-');
 QString RemoveInvalidPathChars(QString string, QChar replaceWith = '-');
 
 QString DirNameFromString(const QString& string, const QStringList& inDirs = { "." });
+
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+// "Safely" quote the CLI arguments for use in a desktop shortcut
+QString quoteShortcutArgs(const QStringList& args);
+#endif
 
 /// Checks if the a given Path contains "!"
 bool checkProblemticPathJava(const QDir& folder);

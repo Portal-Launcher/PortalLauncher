@@ -1074,7 +1074,8 @@ class PortalAccountTest : public QObject {
 
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
         later.sendNow();
-        QTRY_VERIFY(account.box().note(who, "stats:uses").isUndefined() || account.box().note(who, "stats:uses").isNull());
+        // The day's total stays on this PC, as the service has it.
+        QTRY_COMPARE(account.box().note(who, "stats:usesTaken").toObject().value(today), account.box().note(who, "stats:uses").toObject().value(today));
         const auto withUses = std::find_if(account.bundles.cbegin(), account.bundles.cend(), [](const QJsonObject& one) { return one.contains("uses"); });
         QVERIFY(withUses != account.bundles.cend());
         const QJsonObject round = *withUses;
@@ -1105,33 +1106,98 @@ class PortalAccountTest : public QObject {
         QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
     }
 
-    // The statistics agent is added only for the account's own player, while its statistics are on, when the jar is
-    // there and the service has not switched it off.
-    void addsTheAgentOnlyWhenItShould()
+    // Feature use goes as each day's total so far, so a round sent twice counts once on the service. A day stays on
+    // this PC until it is more than a week old and the service has its total.
+    void sendsEachDayAsItsTotal()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        PortalAccount::PlayLedger* ledger = stats.ledger();
+        QString today = "2026-12-01";
+        ledger->setToday([&today] { return today; });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        const auto uses = [&account, &who] { return account.box().note(who, "stats:uses").toObject(); };
+        const auto taken = [&account, &who] { return account.box().note(who, "stats:usesTaken").toObject(); };
+        // The uses of every round sent since `from`, one after another.
+        const auto sentSince = [&account](qsizetype from) {
+            QJsonArray all;
+            for (qsizetype i = from; i < account.bundles.size(); ++i)
+                for (const auto& one : account.bundles.at(i).value("uses").toArray())
+                    all.append(one);
+            return all;
+        };
+        const auto day = [](const QString& when, const QJsonObject& counts) { return QJsonObject{ { "day", when }, { "counts", counts } }; };
+
+        qsizetype from = account.bundles.size();
+        PortalAccount::PlayLedger::count("discover.open");
+        PortalAccount::PlayLedger::count("discover.open");
+        later.sendNow();
+        QTRY_COMPARE(taken().value(today).toObject(), (QJsonObject{ { "discover.open", 2 } }));
+        QVERIFY(!sentSince(from).isEmpty());
+        // The first round may go as soon as the first use is counted; whatever went, each was the total at the time.
+        QCOMPARE(sentSince(from).last(), QJsonValue(day("2026-12-01", { { "discover.open", 2 } })));
+        // Kept as the day's total, and counted on from it.
+        QCOMPARE(uses().value(today).toObject(), (QJsonObject{ { "discover.open", 2 } }));
+
+        PortalAccount::PlayLedger::count("discover.open");
+        from = account.bundles.size();
+        later.sendNow();
+        QTRY_COMPARE(taken().value(today).toObject(), (QJsonObject{ { "discover.open", 3 } }));
+        QCOMPARE(sentSince(from), (QJsonArray{ day("2026-12-01", { { "discover.open", 3 } }) }));
+
+        // Nothing new: the day does not go again.
+        from = account.bundles.size();
+        later.sendNow();
+        QTest::qWait(100);
+        QVERIFY(sentSince(from).isEmpty());
+
+        // Away from the service for weeks. The day it has is let go of once it is more than a week old; the day it
+        // never had stays, however old.
+        account.offlineAs(who);
+        today = "2026-12-05";
+        PortalAccount::PlayLedger::count("search.used");
+        today = "2026-12-20";
+        PortalAccount::PlayLedger::count("discover.open");
+        QCOMPARE(uses().keys(), (QStringList{ "2026-12-05", "2026-12-20" }));
+        QVERIFY(!taken().contains("2026-12-01"));
+
+        // Back: both go, oldest first, and the old one is let go of once taken.
+        from = account.bundles.size();
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        later.sendNow();
+        QTRY_COMPARE(uses().keys(), (QStringList{ "2026-12-20" }));
+        QCOMPARE(sentSince(from), (QJsonArray{ day("2026-12-05", { { "search.used", 1 } }), day("2026-12-20", { { "discover.open", 1 } }) }));
+        QCOMPARE(taken().keys(), (QStringList{ "2026-12-20" }));
+    }
+
+    // The statistics agent does not ship yet: no jar is added to the game, even one with its name next to the
+    // launcher, for the account's own player with statistics on and the service allowing it.
+    void neverAddsAnUncheckedAgent()
     {
         QTemporaryDir dir;
         const QString who("069a79f444e94726a5befca90e38aaf5");
         FakeAccount account(dir.filePath("box.json"));
         PortalAccount::Later later(&account);
         PortalAccount::PlayStats stats(&account, &later);
+        stats.setAgentAllowed([] { return true; });
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
         const QString jar = PortalAccount::PlayStats::agentPath();
         const bool hadJar = QFileInfo::exists(jar);
-        if (!hadJar)
-            QVERIFY(stats.agentArgument(who).isEmpty());
         QFile file(jar);
         if (!hadJar) {
             QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("PK");
             file.close();
         }
-        QCOMPARE(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5"), QString("-javaagent:") + QDir::toNativeSeparators(jar));
-        QVERIFY(stats.agentArgument("11111111222233334444555555555555").isEmpty());
-        QVERIFY(stats.agentArgument(QString()).isEmpty());
-        stats.setAgentAllowed([] { return false; });
+        QVERIFY(QFileInfo(jar).isFile());
         QVERIFY(stats.agentArgument(who).isEmpty());
-        stats.setAgentAllowed([] { return true; });
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false } } } });
-        QVERIFY(stats.agentArgument(who).isEmpty());
+        QVERIFY(stats.agentArgument("069a79f4-44e9-4726-a5be-fca90e38aaf5").isEmpty());
+        QVERIFY(!stats.agentArgument(who).contains("-javaagent"));
         if (!hadJar)
             QFile::remove(jar);
     }

@@ -27,8 +27,9 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
     QString id() const override = 0;
     QString helpPage() const override = 0;
 
+    bool apply() override;
+
     bool shouldDisplay() const override = 0;
-    QString extraHeaderInfoString();
 
     void openedImpl() override;
     void closedImpl() override;
@@ -43,7 +44,7 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
 
    public slots:
     virtual void updateActions();
-    virtual void updateFrame(const QModelIndex& current, const QModelIndex& previous);
+    virtual void updateFrame(const QModelIndex& current);
 
    protected slots:
     void itemActivated(const QModelIndex& index);
@@ -66,6 +67,10 @@ class ExternalResourcesPage : public QMainWindow, public BasePage {
 
     void lockUpdates();
     void unlockUpdates();
+
+   private:
+    void updateCounts();
+    void resizeEnabledColumn();
 
    protected:
     MinecraftInstance* m_instance = nullptr;

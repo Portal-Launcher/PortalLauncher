@@ -124,6 +124,11 @@ class MainWindow : public QMainWindow {
     void on_actionViewSkinsFolder_triggered();
 
     void on_actionViewSelectedInstFolder_triggered();
+    void on_actionViewInstanceDataFolder_triggered();
+    void on_actionViewInstanceDotMinecraftFolder_triggered();
+    void on_actionViewInstanceModsFolder_triggered();
+    void on_actionViewInstanceModConfigsFolder_triggered();
+    void on_actionViewInstanceScreenshotsFolder_triggered();
 
     void refreshInstances();
 
@@ -260,6 +265,7 @@ class MainWindow : public QMainWindow {
     QToolButton* m_changeIconButton = nullptr;
     QAction* m_instanceToolBarTopSeparator = nullptr;
     QAction* m_instanceInfoWidget = nullptr;
+    QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;

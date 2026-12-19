@@ -139,7 +139,6 @@
 #include <utility>
 
 #include "InstanceList.h"
-#include "MTPixmapCache.h"
 
 #include <minecraft/auth/AccountList.h>
 #include "icons/IconList.h"
@@ -196,17 +195,12 @@
 #endif
 
 #if defined Q_OS_WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
 #include <windows.h>
 #endif
 
 #include "console/Console.h"
 
 static const QLatin1String g_liveCheckFile("live.check");
-
-PixmapCache* PixmapCache::s_instance = nullptr;
 
 static bool isANSIColorConsole;
 
@@ -955,7 +949,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
-        m_settings->registerSetting("PermGen", 128);
         m_settings->registerSetting("LowMemWarning", true);
 
         // Java Settings
@@ -992,12 +985,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // and its old name is still read, so the choice made then stays.
         m_settings->registerSetting(QStringList{ "ShowWhatIPlay", "ModrinthPresenceEnabled" }, true);
 
-        // The Portal account: the chosen Minecraft account, on Portal's own service.
-        // Off until the person switches it on: nothing about them goes to the service before they have said yes.
-        m_settings->registerSetting("PortalAccountEnabled", false);
+        // The Portal account: the chosen Minecraft account, on Portal's own service. It is the Microsoft account,
+        // one to one, so it is on from the first sign-in; setup and a one-time note say so, and Settings switches it off.
+        m_settings->registerSetting("PortalAccountEnabled", true);
         // The account has been switched on here at least once; and, separately, its existence was mentioned once.
         m_settings->registerSetting("PortalAccountIntroduced", false);
         m_settings->registerSetting("PortalAccountTold", false);
+        // Portal accounts whose Modrinth link was undone on purpose: never linked again by themselves.
+        m_settings->registerSetting("PortalModrinthDeclined", QStringList());
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
         // The person was told once that playing in each other's worlds connects the two PCs directly.
@@ -1015,6 +1010,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         auto defaultEnableAutoJava = m_settings->get("JavaPath").toString().isEmpty();
         m_settings->registerSetting("AutomaticJavaSwitch", defaultEnableAutoJava);
         m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
+        // Enable automatic updates by default if we're downloading Java
+        m_settings->registerSetting("AutomaticJavaUpdate", m_settings->get("AutomaticJavaDownload").toBool());
+        // Used to reliably determine the true version of Java currently installed via the options above
+        m_settings->registerSetting("AutomaticJavaHashes", "{}");
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
 
         // Legacy settings
@@ -1186,9 +1185,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Custom Technic Client ID
         m_settings->registerSetting("TechnicClientID", "");
 
+        m_settings->registerSetting("DisclosureFilter", "[]");
         // Init page provider
         {
-            m_globalSettingsProvider = std::make_unique<GenericPageProvider>(tr("Settings"));
+            m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
             m_globalSettingsProvider->addPage<LauncherPage>();
             m_globalSettingsProvider->addPage<LanguagePage>();
             m_globalSettingsProvider->addPage<AppearancePage>();
@@ -1200,15 +1200,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<ProxyPage>();
         }
 
-        PixmapCache::setInstance(new PixmapCache(this));
-
         qInfo() << "<> Settings loaded.";
 
         // The graphics driver is woken beside the rest of start-up when the new window is coming.
         if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty())
             Portal::warmGraphics();
     }
-
 
 #ifndef QT_NO_ACCESSIBILITY
     QAccessible::installFactory(groupViewAccessibleFactory);
@@ -2264,6 +2261,7 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     if (!m_globalSettingsProvider) {
         return;
     }
+    m_globalSettingsProvider->setDialogTitle(tr("Settings"));
     emit globalSettingsAboutToOpen();
     {
         SettingsObject::Lock lock(APPLICATION->settings());
@@ -2458,12 +2456,12 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
     auto* window = instance->window();
 
     if (window != nullptr) {
-// If the window is minimized on macOS or Windows, activate and bring it up
+// If the window is minimized, activate and bring it up
 #ifdef Q_OS_MACOS
         if (window->isMinimized()) {
             window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
         }
-#elif defined(Q_OS_WIN)
+#else
         if (window->isMinimized()) {
             window->showNormal();
         }

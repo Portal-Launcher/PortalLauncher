@@ -536,22 +536,25 @@ void Library::repairGameFiles(QObject* object)
     fetchGameFiles(cast(object), true);
 }
 
-void Library::fetchGameFiles(InstanceItem* item, bool repair)
+void Library::fetchGameFiles(InstanceItem* item, bool repair, bool quiet)
 {
     if (!item || !item->instance() || item->fetching())
         return;
     if (item->running() || item->launching()) {
-        say(QStringLiteral("info"), tr("%1 is starting").arg(item->name()), tr("Its files are fetched as part of that."));
+        if (!quiet)
+            say(QStringLiteral("info"), tr("%1 is starting").arg(item->name()), tr("Its files are fetched as part of that."));
         return;
     }
     // The same rule the launcher has always had: Mojang's files are for people with an account.
     if (!APPLICATION->accounts()->anyAccountIsValid()) {
-        say(QStringLiteral("warning"), tr("Sign in first"), tr("The game files can only be downloaded with a Microsoft account added."));
+        if (!quiet)
+            say(QStringLiteral("warning"), tr("Sign in first"), tr("The game files can only be downloaded with a Microsoft account added."));
         return;
     }
     const QList<Task::Ptr> steps = item->instance()->createUpdateTask();
     if (steps.isEmpty()) {
-        say(QStringLiteral("success"), tr("Nothing to download"), tr("%1 has everything it needs.").arg(item->name()));
+        if (!quiet)
+            say(QStringLiteral("success"), tr("Nothing to download"), tr("%1 has everything it needs.").arg(item->name()));
         return;
     }
     MinecraftInstance* instance = item->instance();
@@ -565,6 +568,7 @@ void Library::fetchGameFiles(InstanceItem* item, bool repair)
         job->addTask(step);
     QPointer<InstanceItem> guard(item);
     const QString name = item->name();
+    m_fetches.insert(item->instanceId(), job);
     item->setFetching(true, 0, tr("Getting ready"));
     connect(job, &Task::progress, this, [guard](qint64 current, qint64 total) {
         if (guard && guard->fetching())
@@ -604,6 +608,17 @@ void Library::fetchGameFiles(InstanceItem* item, bool repair)
         activity->track(job, QStringLiteral("files"), (repair ? tr("Checking the files of %1") : tr("Downloading the files of %1")).arg(name), item->instanceId(), std::move(hooks));
     }
     job->start();
+}
+
+void Library::stopFetching(InstanceItem* item)
+{
+    if (!item)
+        return;
+    const QPointer<Task> job = m_fetches.take(item->instanceId());
+    if (job && job->isRunning())
+        job->abort();
+    // what was fetched so far stays; the launch checks every file anyway
+    item->setFetching(false);
 }
 
 void Library::stageLaunch(QObject* object, const QString& state, double progress, const QString& stage)
@@ -1040,9 +1055,9 @@ void Library::create(const QVariantMap& spec)
             return;
         }
         InstanceCopyPrefs prefs;
-        prefs.enableCopySaves(spec.value("copyWorlds", true).toBool());
+        prefs.copySaves = spec.value("copyWorlds", true).toBool();
         // A copy starts its own count of hours.
-        prefs.enableKeepPlaytime(false);
+        prefs.keepPlaytime = false;
         task = new InstanceCopyTask(source->instance(), prefs);
         iconFallback = source->iconKey();
     } else if (from == QLatin1String("file")) {
@@ -1112,6 +1127,10 @@ void Library::create(const QVariantMap& spec)
     if (!name.isEmpty())
         task->setName(name);
     task->setIcon(iconKey);
+    // The dialog closes once the instance exists. Its game files (hundreds of MB for a new version) come
+    // afterwards in the background, with their progress on its card, instead of behind a spinning button.
+    const bool fetchAfter = APPLICATION->settings()->get("DownloadGameFilesDuringInstanceCreation").toBool();
+    task->setFetchGameFiles(false);
     task->setGroup(spec.value("group").toString());
     m_createMemoryMb = spec.value("memoryMb").toInt();
 
@@ -1122,11 +1141,14 @@ void Library::create(const QVariantMap& spec)
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
     }
-    connect(staged, &Task::succeeded, this, [this] {
+    connect(staged, &Task::succeeded, this, [this, fetchAfter] {
         InstanceItem* item = m_byId.value(m_createdId);
         finishCreating();
         if (item) {
             applyAfterCreate(item);
+            // the files start first, so what is said about the new instance can say they are coming
+            if (fetchAfter)
+                fetchGameFiles(item, false, true);
             emit created(item);
         } else {
             emit createFailed(tr("The instance was created but could not be found in the library."));

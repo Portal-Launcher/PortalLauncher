@@ -196,7 +196,7 @@ void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
     auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed);
     auto bytesReceivedSince = bytesReceived - m_lastProgressBytes;
     auto dlSpeedBps = static_cast<double>(bytesReceivedSince) / static_cast<double>(elapsedMs.count()) * 1000;
-    auto remainingTimeS = static_cast<double>(bytesTotal - bytesReceived) / dlSpeedBps;
+    auto remainingTimeS =  static_cast<double>(bytesTotal - bytesReceived) / dlSpeedBps;
 
     // A download that went on where it stopped counts what was here already, but not towards its speed.
     if (const qint64 resumed = m_sink->resumedFrom(); resumed > 0 && bytesTotal > 0) {
@@ -206,14 +206,14 @@ void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
 
     //: Current amount of bytes downloaded, out of the total amount of bytes in the download
     QString dlProgress = tr("%1 / %2")
-                             .arg(StringUtils::humanReadableFileSize(static_cast<double>(bytesReceived)))
-                             .arg(StringUtils::humanReadableFileSize(static_cast<double>(bytesTotal)));
+                             .arg(StringUtils::humanReadableFileSize(bytesReceived))
+                             .arg(StringUtils::humanReadableFileSize(bytesTotal));
 
     QString dlSpeedStr;
     if (elapsedMs.count() > 0) {
         auto strEta = bytesTotal > 0 ? Time::humanReadableDuration(remainingTimeS) : tr("unknown");
         //: Download speed, in bytes per second (remaining download time in parenthesis)
-        dlSpeedStr = tr("%1 /s (%2)").arg(StringUtils::humanReadableFileSize(dlSpeedBps)).arg(strEta);
+        dlSpeedStr = tr("%1 /s (%2)").arg(StringUtils::humanReadableFileSize(static_cast<qint64>(dlSpeedBps))).arg(strEta);
     } else {
         //: Download speed at 0 bytes per second
         dlSpeedStr = tr("0 B/s");
