@@ -191,12 +191,13 @@ ListView {
             }
 
             delegate: DiscoverFeatureCard {
+                id: featureCard
                 required property int index
                 readonly property var item: front.shelves.featured[index]
                 width: front.featureWidth
                 height: front.featureHeight
                 hit: item
-                onOpened: front.opened(item, null)
+                onOpened: front.opened(item, featureCard)
                 onInstallRequested: anchor => front.installRequested(item, anchor)
                 onInstanceRequested: id => front.instanceRequested(id)
                 onActiveFocusChanged: if (activeFocus) rail.positionViewAtIndex(index, ListView.Contain)

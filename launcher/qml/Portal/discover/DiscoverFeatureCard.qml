@@ -188,7 +188,12 @@ Item {
         maximumLineCount: feature.compact ? 1 : 2
         lineHeight: 1.2
     }
+    // What flies into the project page's header when this is opened.
+    readonly property Item flightIcon: feature.hasArt ? null : bigIcon
+    readonly property Item flightTitle: featureTitle
+
     Label {
+        id: featureTitle
         x: 18
         anchors.bottom: summary.visible ? summary.top : meta.top
         anchors.bottomMargin: feature.compact ? 2 : 6
