@@ -18,6 +18,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "settings/SettingsObject.h"
+#include "PlayLedger.h"
 
 Q_LOGGING_CATEGORY(worldsLog, "portal.worlds")
 
@@ -747,6 +748,8 @@ void Worlds::enter(const QString& pass)
         return;
     }
     m_visit.pass = pass;
+    // Joining a friend's world counts for the play statistics.
+    PlayLedger::count(QStringLiteral("friends.join"));
     setStep(Visit::Step::Connecting);
     makeLink(PeerLink::Side::Friend, pass, [this, pass](PeerLink* link) {
         if (m_visit.pass != pass || m_visit.step != Visit::Step::Connecting) {

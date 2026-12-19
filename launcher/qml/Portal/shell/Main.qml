@@ -58,6 +58,9 @@ Item {
 
     function show(name, args) {
         ask(name)
+        // Opening Discover counts for the play statistics.
+        if (name === "discover" && name !== page)
+            Together.used("discover.open")
         if (name !== page)
             pages.askedAt = Date.now()
         pageArgs = args || {}

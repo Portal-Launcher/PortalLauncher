@@ -69,6 +69,9 @@ class LaunchController : public Task {
     void setAccountToUse(MinecraftAccountPtr accountToUse) { m_accountToUse = std::move(accountToUse); }
 
     QString id() const { return m_instance->id(); }
+    // The Minecraft ID the game was started as, no dashes: the account's own, or the one an offline name makes.
+    // Empty until the start has decided.
+    QString playerId() const { return m_session ? m_session->uuid : QString(); }
 
     bool abort() override;
 

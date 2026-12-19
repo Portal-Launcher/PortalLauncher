@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PlayStats.h"
 
+#include <QAbstractItemModel>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -9,17 +10,35 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QHostInfo>
 #include <QJsonDocument>
+#include <QPointer>
+#include <QRegularExpression>
 #include <QSet>
+#include <QTimeZone>
 #include <QUuid>
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <optional>
+#include <tuple>
 
-#include "BaseInstance.h"
 #include "AccountStore.h"
+#include "BaseInstance.h"
+#include "LaunchController.h"
 #include "Later.h"
+#include "PlayLedger.h"
 #include "Service.h"
+#include "crashfix/CrashLadder.h"
+#include "launch/LaunchTask.h"
+#include "launch/LogModel.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/RuntimeLaunch.h"
+#include "minecraft/World.h"
+#include "minecraft/mod/Mod.h"
+#include "minecraft/mod/ModFolderModel.h"
+#include "ui/shell/InstanceSettings.h"
+#include "ui/shell/InstanceHealth.h"
 
 namespace PortalAccount {
 
@@ -28,6 +47,9 @@ namespace {
 const int kWaitingAtMost = 400;
 // What the service takes for one world.
 const qint64 kStatsFileAtMost = 500 * 1024;
+// What the service takes in the statistics of one world, and the advancements kept for one.
+constexpr int kStatsEntriesAtMost = 20000;
+constexpr int kAdvancementsAtMost = 2000;
 
 QString waitingNote()
 {
@@ -40,10 +62,25 @@ QString worldsNote()
     return QStringLiteral("stats:worlds");
 }
 
-// Games that are up, by instance, as last written down: { id, start, seenAt, offset, game }.
+// What the service last took of each world, by its key: { h: a short hash of its statistics, mode and hardcore,
+// a: the newest advancement it has }. A world that did not change since is not sent again, and only the
+// advancements after that one are.
+QString worldsSentNote()
+{
+    return QStringLiteral("stats:worldsSent");
+}
+
+// Games that are up, by session, as last written down: the session's record so far, its game and the last moment seen.
 QString openNote()
 {
     return QStringLiteral("stats:open");
+}
+
+// The last crash of each instance, by the launcher's own ID for it: { id, fix }. When the next game of the instance
+// runs, the crash counts as fixed if "Fix it" was used in between.
+QString crashesNote()
+{
+    return QStringLiteral("stats:crashes");
 }
 
 // How often a game that is up is written down: what a PC that goes off without warning loses at most.
@@ -53,7 +90,10 @@ constexpr int kMarkEvery = 5 * 60 * 1000;
 constexpr qsizetype kPlaysAtOnce = 500;
 constexpr qsizetype kWorldsAtOnce = 200;
 constexpr qsizetype kWorldBytesAtOnce = 2 * 1024 * 1024;
+constexpr qsizetype kWorldsRemembered = 2000;
 
+// A Realms address comes this soon after Realms itself wrote to the log.
+constexpr qint64 kRealmsWithin = 15 * 1000;
 
 QString dashed(const QString& id)
 {
@@ -61,18 +101,338 @@ QString dashed(const QString& id)
     return uuid.isNull() ? QString() : uuid.toString(QUuid::WithoutBraces);
 }
 
+QString plain(const QString& id)
+{
+    return QString(id).remove(QLatin1Char('-')).toLower();
+}
+
+QString shortHash(const QJsonObject& value)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(value).toJson(QJsonDocument::Compact), QCryptographicHash::Sha1).toHex().left(16));
+}
+
+// A world as far as "did it change" goes: its statistics, mode and hardcore, not when it was read.
+QString worldPrint(const QJsonObject& world)
+{
+    return shortHash(QJsonObject{ { QStringLiteral("stats"), world.value(QStringLiteral("stats")) },
+                                  { QStringLiteral("mode"), world.value(QStringLiteral("mode")) },
+                                  { QStringLiteral("hardcore"), world.value(QStringLiteral("hardcore")) } });
+}
+
+double newestAdvancement(const QJsonObject& advancements)
+{
+    double newest = 0;
+    for (auto it = advancements.constBegin(); it != advancements.constEnd(); ++it)
+        newest = std::max(newest, it.value().toDouble());
+    return newest;
+}
+
+// The JSON object in a file, whole; nothing when the file is not there, too big, or not JSON from start to end
+// (half written while the game saved, say).
+std::optional<QJsonObject> readWhole(const QString& path)
+{
+    QFile file(path);
+    if (file.size() > kStatsFileAtMost || !file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    QJsonParseError error{};
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    if (error.error != QJsonParseError::NoError || !document.isObject())
+        return std::nullopt;
+    return document.object();
+}
+
+int entriesIn(const QJsonObject& stats)
+{
+    int count = 0;
+    for (auto it = stats.constBegin(); it != stats.constEnd(); ++it)
+        count += static_cast<int>(it.value().toObject().size());
+    return count;
+}
+
+QString modeName(const GameType& type)
+{
+    switch (type.type) {
+        case GameType::Survival:
+            return QStringLiteral("survival");
+        case GameType::Creative:
+            return QStringLiteral("creative");
+        case GameType::Adventure:
+            return QStringLiteral("adventure");
+        case GameType::Spectator:
+            return QStringLiteral("spectator");
+        default:
+            return {};
+    }
+}
+
+// Letters and digits only, lower case: how a crash report's name for a mod is matched against the files.
+QString flat(const QString& text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (const QChar c : text.toLower()) {
+        if (c.isLetterOrNumber())
+            out.append(c);
+    }
+    return out;
+}
+
+// The mod a crash is put down to, as `site:project`, when the files of the instance say which one it is and it came
+// from Modrinth or CurseForge. The same order of matching the crash notice uses (InstanceHealth::suspectItem).
+QString causeOf(const QVariantMap& crash, const QList<ModRef>& mods)
+{
+    const ModRef* found = nullptr;
+    const QString file = crash.value(QStringLiteral("culpritFile")).toString();
+    if (!file.isEmpty()) {
+        for (const ModRef& mod : mods) {
+            if (mod.file.compare(file, Qt::CaseInsensitive) == 0) {
+                found = &mod;
+                break;
+            }
+        }
+    }
+    const QString suspect = crash.value(QStringLiteral("suspect")).toString();
+    const QString wanted = flat(suspect);
+    if (!found && !wanted.isEmpty()) {
+        for (const ModRef& mod : mods) {
+            if (flat(mod.modId) == wanted || flat(mod.name) == wanted || (wanted.size() >= 4 && flat(mod.file).contains(wanted))) {
+                found = &mod;
+                break;
+            }
+        }
+    }
+    if (!found && !suspect.isEmpty()) {
+        QStringList ids;
+        for (const ModRef& mod : mods) {
+            if (!mod.modId.isEmpty())
+                ids.append(mod.modId);
+        }
+        const QString owner = flat(CrashLadder::bundledIn(suspect, ids));
+        for (const ModRef& mod : mods) {
+            if (!owner.isEmpty() && flat(mod.modId) == owner) {
+                found = &mod;
+                break;
+            }
+        }
+    }
+    if (!found || found->site.isEmpty() || found->project.isEmpty())
+        return {};
+    return found->site + QLatin1Char(':') + found->project;
+}
+
+int screenshotsBetween(const QString& root, qint64 from, qint64 to)
+{
+    int count = 0;
+    const QDir folder(QDir(root).filePath(QStringLiteral("screenshots")));
+    for (const QFileInfo& file : folder.entryInfoList({ QStringLiteral("*.png"), QStringLiteral("*.jpg") }, QDir::Files)) {
+        const QDateTime made = file.birthTime().isValid() ? file.birthTime() : file.lastModified();
+        const qint64 at = made.toMSecsSinceEpoch();
+        // A little slack each side: file times are coarse, and the last picture is written as the game closes.
+        if (at >= from - 2000 && at <= to + 60000)
+            ++count;
+    }
+    return count;
+}
+
+// What is found out on a worker once a game is down.
+struct Afterwards {
+    QJsonArray worlds;
+    int shots = -1;
+    QString cause;
+};
+
+Afterwards lookAfterwards(const QString& root, const QString& player, qint64 start, qint64 end, bool crashed, const QList<ModRef>& mods)
+{
+    Afterwards out;
+    if (!player.isEmpty()) {
+        out.worlds = worldsPlayed(root, dashed(player), start);
+        // What the statistics agent kept of the servers and Realms played on, read the same way.
+        for (const auto& server : serversPlayed(root, dashed(player), start))
+            out.worlds.append(server);
+    }
+    out.shots = screenshotsBetween(root, start, end);
+    if (crashed) {
+        QStringList ids;
+        for (const ModRef& mod : mods) {
+            if (!mod.modId.isEmpty())
+                ids.append(mod.modId);
+        }
+        out.cause = causeOf(Portal::InstanceHealth::lastCrashOf(root, static_cast<double>(start), ids), mods);
+    }
+    return out;
+}
+
+// Before 1.13: what each kind of count was called, and what it is called now.
+const QList<QPair<QString, QString>>& itemKinds()
+{
+    static const QList<QPair<QString, QString>> kinds{ { QStringLiteral("mineBlock."), QStringLiteral("minecraft:mined") },
+                                                       { QStringLiteral("craftItem."), QStringLiteral("minecraft:crafted") },
+                                                       { QStringLiteral("useItem."), QStringLiteral("minecraft:used") },
+                                                       { QStringLiteral("breakItem."), QStringLiteral("minecraft:broken") },
+                                                       { QStringLiteral("pickup."), QStringLiteral("minecraft:picked_up") },
+                                                       { QStringLiteral("drop."), QStringLiteral("minecraft:dropped") } };
+    return kinds;
+}
+
+// The general counts, before 1.13 and now. The ones 1.13 dropped (junk and treasure fished) have no counterpart.
+const QHash<QString, QString>& customNames()
+{
+    static const QHash<QString, QString> names{
+        { QStringLiteral("leaveGame"), QStringLiteral("leave_game") },
+        { QStringLiteral("playOneMinute"), QStringLiteral("play_time") },
+        { QStringLiteral("timeSinceDeath"), QStringLiteral("time_since_death") },
+        { QStringLiteral("sneakTime"), QStringLiteral("sneak_time") },
+        { QStringLiteral("walkOneCm"), QStringLiteral("walk_one_cm") },
+        { QStringLiteral("crouchOneCm"), QStringLiteral("crouch_one_cm") },
+        { QStringLiteral("sprintOneCm"), QStringLiteral("sprint_one_cm") },
+        // Before 1.13 "swimming" was moving on the surface and "diving" under it; 1.13 gave them these names.
+        { QStringLiteral("swimOneCm"), QStringLiteral("walk_on_water_one_cm") },
+        { QStringLiteral("diveOneCm"), QStringLiteral("walk_under_water_one_cm") },
+        { QStringLiteral("fallOneCm"), QStringLiteral("fall_one_cm") },
+        { QStringLiteral("climbOneCm"), QStringLiteral("climb_one_cm") },
+        { QStringLiteral("flyOneCm"), QStringLiteral("fly_one_cm") },
+        { QStringLiteral("minecartOneCm"), QStringLiteral("minecart_one_cm") },
+        { QStringLiteral("boatOneCm"), QStringLiteral("boat_one_cm") },
+        { QStringLiteral("pigOneCm"), QStringLiteral("pig_one_cm") },
+        { QStringLiteral("horseOneCm"), QStringLiteral("horse_one_cm") },
+        { QStringLiteral("aviateOneCm"), QStringLiteral("aviate_one_cm") },
+        { QStringLiteral("jump"), QStringLiteral("jump") },
+        { QStringLiteral("drop"), QStringLiteral("drop") },
+        { QStringLiteral("damageDealt"), QStringLiteral("damage_dealt") },
+        { QStringLiteral("damageTaken"), QStringLiteral("damage_taken") },
+        { QStringLiteral("deaths"), QStringLiteral("deaths") },
+        { QStringLiteral("mobKills"), QStringLiteral("mob_kills") },
+        { QStringLiteral("animalsBred"), QStringLiteral("animals_bred") },
+        { QStringLiteral("playerKills"), QStringLiteral("player_kills") },
+        { QStringLiteral("fishCaught"), QStringLiteral("fish_caught") },
+        { QStringLiteral("talkedToVillager"), QStringLiteral("talked_to_villager") },
+        { QStringLiteral("tradedWithVillager"), QStringLiteral("traded_with_villager") },
+        { QStringLiteral("cakeSlicesEaten"), QStringLiteral("eat_cake_slice") },
+        { QStringLiteral("cauldronFilled"), QStringLiteral("fill_cauldron") },
+        { QStringLiteral("cauldronUsed"), QStringLiteral("use_cauldron") },
+        { QStringLiteral("armorCleaned"), QStringLiteral("clean_armor") },
+        { QStringLiteral("bannerCleaned"), QStringLiteral("clean_banner") },
+        { QStringLiteral("brewingstandInteraction"), QStringLiteral("interact_with_brewingstand") },
+        { QStringLiteral("beaconInteraction"), QStringLiteral("interact_with_beacon") },
+        { QStringLiteral("dropperInspected"), QStringLiteral("inspect_dropper") },
+        { QStringLiteral("hopperInspected"), QStringLiteral("inspect_hopper") },
+        { QStringLiteral("dispenserInspected"), QStringLiteral("inspect_dispenser") },
+        { QStringLiteral("noteblockPlayed"), QStringLiteral("play_noteblock") },
+        { QStringLiteral("noteblockTuned"), QStringLiteral("tune_noteblock") },
+        { QStringLiteral("flowerPotted"), QStringLiteral("pot_flower") },
+        { QStringLiteral("trappedChestTriggered"), QStringLiteral("trigger_trapped_chest") },
+        { QStringLiteral("enderchestOpened"), QStringLiteral("open_enderchest") },
+        { QStringLiteral("itemEnchanted"), QStringLiteral("enchant_item") },
+        { QStringLiteral("recordPlayed"), QStringLiteral("play_record") },
+        { QStringLiteral("furnaceInteraction"), QStringLiteral("interact_with_furnace") },
+        { QStringLiteral("craftingTableInteraction"), QStringLiteral("interact_with_crafting_table") },
+        { QStringLiteral("chestOpened"), QStringLiteral("open_chest") },
+        { QStringLiteral("sleepInBed"), QStringLiteral("sleep_in_bed") },
+        { QStringLiteral("shulkerBoxOpened"), QStringLiteral("open_shulker_box") },
+    };
+    return names;
+}
+
+// Mobs whose old name is not their new one written in another way.
+const QHash<QString, QString>& entityNames()
+{
+    static const QHash<QString, QString> names{
+        { QStringLiteral("PigZombie"), QStringLiteral("zombified_piglin") }, { QStringLiteral("LavaSlime"), QStringLiteral("magma_cube") },
+        { QStringLiteral("WitherBoss"), QStringLiteral("wither") },          { QStringLiteral("MushroomCow"), QStringLiteral("mooshroom") },
+        { QStringLiteral("SnowMan"), QStringLiteral("snow_golem") },         { QStringLiteral("Ozelot"), QStringLiteral("ocelot") },
+        { QStringLiteral("VillagerGolem"), QStringLiteral("iron_golem") },   { QStringLiteral("EntityHorse"), QStringLiteral("horse") },
+        { QStringLiteral("EvocationIllager"), QStringLiteral("evoker") },    { QStringLiteral("VindicationIllager"), QStringLiteral("vindicator") },
+        { QStringLiteral("IllusionIllager"), QStringLiteral("illusioner") }, { QStringLiteral("evocation_illager"), QStringLiteral("evoker") },
+        { QStringLiteral("vindication_illager"), QStringLiteral("vindicator") }, { QStringLiteral("illusion_illager"), QStringLiteral("illusioner") },
+        { QStringLiteral("zombie_pigman"), QStringLiteral("zombified_piglin") }, { QStringLiteral("snowman"), QStringLiteral("snow_golem") },
+        { QStringLiteral("villager_golem"), QStringLiteral("iron_golem") },  { QStringLiteral("ender_crystal"), QStringLiteral("end_crystal") },
+    };
+    return names;
+}
+
+// Blocks and items that 1.13 renamed one for one. One that was split into several (logs, wool, stone slabs) keeps
+// its old name: there is no telling which of the new ones it was.
+const QHash<QString, QString>& itemNames()
+{
+    static const QHash<QString, QString> names{
+        { QStringLiteral("grass"), QStringLiteral("grass_block") },        { QStringLiteral("tallgrass"), QStringLiteral("short_grass") },
+        { QStringLiteral("reeds"), QStringLiteral("sugar_cane") },         { QStringLiteral("lit_furnace"), QStringLiteral("furnace") },
+        { QStringLiteral("lit_redstone_ore"), QStringLiteral("redstone_ore") }, { QStringLiteral("lit_pumpkin"), QStringLiteral("jack_o_lantern") },
+        { QStringLiteral("waterlily"), QStringLiteral("lily_pad") },       { QStringLiteral("web"), QStringLiteral("cobweb") },
+        { QStringLiteral("deadbush"), QStringLiteral("dead_bush") },       { QStringLiteral("snow_layer"), QStringLiteral("snow") },
+        { QStringLiteral("snow"), QStringLiteral("snow_block") },          { QStringLiteral("brick_block"), QStringLiteral("bricks") },
+        { QStringLiteral("noteblock"), QStringLiteral("note_block") },     { QStringLiteral("mob_spawner"), QStringLiteral("spawner") },
+        { QStringLiteral("melon_block"), QStringLiteral("melon") },        { QStringLiteral("golden_rail"), QStringLiteral("powered_rail") },
+        { QStringLiteral("stonebrick"), QStringLiteral("stone_bricks") },  { QStringLiteral("nether_brick"), QStringLiteral("nether_bricks") },
+        { QStringLiteral("netherbrick"), QStringLiteral("nether_brick") }, { QStringLiteral("quartz_ore"), QStringLiteral("nether_quartz_ore") },
+        { QStringLiteral("hardened_clay"), QStringLiteral("terracotta") }, { QStringLiteral("magma"), QStringLiteral("magma_block") },
+        { QStringLiteral("speckled_melon"), QStringLiteral("glistering_melon_slice") }, { QStringLiteral("melon"), QStringLiteral("melon_slice") },
+        { QStringLiteral("fireworks"), QStringLiteral("firework_rocket") }, { QStringLiteral("boat"), QStringLiteral("oak_boat") },
+        { QStringLiteral("wooden_door"), QStringLiteral("oak_door") },     { QStringLiteral("fence"), QStringLiteral("oak_fence") },
+        { QStringLiteral("trapdoor"), QStringLiteral("oak_trapdoor") },    { QStringLiteral("reeds"), QStringLiteral("sugar_cane") },
+    };
+    return names;
+}
+
+// "minecraft.stone" (the name after the kind, with a dot where 1.13 has a colon) as an ID of now, or empty.
+QString itemId(const QString& old)
+{
+    const qsizetype dot = old.indexOf(QLatin1Char('.'));
+    if (dot <= 0 || dot == old.size() - 1)
+        return {};
+    const QString space = old.left(dot).toLower();
+    QString name = old.mid(dot + 1).toLower();
+    if (space == QLatin1String("minecraft"))
+        name = itemNames().value(name, name);
+    static const QRegularExpression id(QStringLiteral("^[a-z0-9_.-]+:[a-z0-9_./-]+$"));
+    const QString out = space + QLatin1Char(':') + name;
+    return id.match(out).hasMatch() ? out : QString();
+}
+
+// "CaveSpider" and the like as "minecraft:cave_spider".
+QString entityId(const QString& old)
+{
+    QString name = entityNames().value(old);
+    if (name.isEmpty()) {
+        for (qsizetype i = 0; i < old.size(); ++i) {
+            const QChar c = old.at(i);
+            if (c.isUpper() && i > 0 && !old.at(i - 1).isUpper() && old.at(i - 1) != QLatin1Char('_'))
+                name.append(QLatin1Char('_'));
+            name.append(c.toLower());
+        }
+    }
+    static const QRegularExpression id(QStringLiteral("^[a-z0-9_]+$"));
+    return id.match(name).hasMatch() ? QStringLiteral("minecraft:") + name : QString();
+}
+
+// "2024-01-01 12:00:00 +0100", as an advancement file writes when each criterion was met, in ms; 0 when not one.
+qint64 criterionTime(const QString& text)
+{
+    static const QRegularExpression when(QStringLiteral("^(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}) ([+-])(\\d{2})(\\d{2})$"));
+    const auto match = when.match(text.trimmed());
+    if (!match.hasMatch())
+        return 0;
+    QDateTime at = QDateTime::fromString(match.captured(1), QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+    if (!at.isValid())
+        return 0;
+    const int offset = (match.captured(3).toInt() * 60 + match.captured(4).toInt()) * 60 * (match.captured(2) == QLatin1String("-") ? -1 : 1);
+    at.setTimeZone(QTimeZone::fromSecondsAheadOfUtc(offset));
+    return at.toMSecsSinceEpoch();
+}
+
 }  // namespace
 
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed)
 {
-    return QJsonObject{ { QStringLiteral("id"), id },
-                        { QStringLiteral("start"), static_cast<double>(startMs) },
-                        { QStringLiteral("seconds"), static_cast<double>(std::max<qint64>(0, (endMs - startMs) / 1000)) },
-                        { QStringLiteral("offset"), minutesEastOfUtc },
-                        { QStringLiteral("pack"), game.name.left(80) },
-                        { QStringLiteral("minecraft"), game.minecraft },
-                        { QStringLiteral("loader"), game.loader },
-                        { QStringLiteral("crashed"), crashed } };
+    Session session;
+    session.id = id;
+    session.start = startMs;
+    session.end = endMs;
+    session.offset = minutesEastOfUtc;
+    session.game = game;
+    QJsonObject out = session.record();
+    out.insert(QStringLiteral("crashed"), crashed);
+    return out;
 }
 
 QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder)
@@ -86,6 +446,81 @@ QString worldKey(const QString& accountId, const QString& instanceId, const QStr
     return QString::fromLatin1(hash.result().toHex().left(40));
 }
 
+QJsonObject modernStats(const QJsonObject& flatFile)
+{
+    QHash<QString, QHash<QString, double>> counts;
+    for (auto it = flatFile.constBegin(); it != flatFile.constEnd(); ++it) {
+        if (!it.value().isDouble() || it.value().toDouble() <= 0 || !it.key().startsWith(QLatin1String("stat.")))
+            continue;
+        const QString rest = it.key().mid(5);
+        QString kind;
+        QString id;
+        if (rest.startsWith(QLatin1String("killEntity."))) {
+            kind = QStringLiteral("minecraft:killed");
+            id = entityId(rest.mid(11));
+        } else if (rest.startsWith(QLatin1String("entityKilledBy."))) {
+            kind = QStringLiteral("minecraft:killed_by");
+            id = entityId(rest.mid(15));
+        } else if (customNames().contains(rest)) {
+            kind = QStringLiteral("minecraft:custom");
+            id = QStringLiteral("minecraft:") + customNames().value(rest);
+        } else {
+            for (const auto& [prefix, modern] : itemKinds()) {
+                if (rest.startsWith(prefix)) {
+                    kind = modern;
+                    id = itemId(rest.mid(prefix.size()));
+                    break;
+                }
+            }
+        }
+        if (kind.isEmpty() || id.isEmpty())
+            continue;
+        counts[kind][id] += it.value().toDouble();
+    }
+    QJsonObject out;
+    for (auto kind = counts.constBegin(); kind != counts.constEnd(); ++kind) {
+        QJsonObject items;
+        for (auto item = kind.value().constBegin(); item != kind.value().constEnd(); ++item)
+            items.insert(item.key(), item.value());
+        out.insert(kind.key(), items);
+    }
+    return out;
+}
+
+QJsonObject advancementsDone(const QJsonObject& file, bool* ok)
+{
+    QList<QPair<qint64, QString>> done;
+    bool fine = true;
+    for (auto it = file.constBegin(); it != file.constEnd(); ++it) {
+        if (it.key() == QLatin1String("DataVersion"))
+            continue;
+        if (!it.value().isObject()) {
+            fine = false;
+            break;
+        }
+        const QJsonObject one = it.value().toObject();
+        // Recipes are unlocked as advancements too; they are not achievements of anybody's.
+        if (!one.value(QStringLiteral("done")).toBool() || it.key().section(QLatin1Char(':'), -1).startsWith(QLatin1String("recipes/")))
+            continue;
+        qint64 at = 0;
+        const QJsonObject criteria = one.value(QStringLiteral("criteria")).toObject();
+        for (auto criterion = criteria.constBegin(); criterion != criteria.constEnd(); ++criterion)
+            at = std::max(at, criterionTime(criterion.value().toString()));
+        if (at > 0)
+            done.append({ at, it.key() });
+    }
+    if (ok)
+        *ok = fine;
+    if (!fine)
+        return {};
+    // The newest first, when there are more than are kept.
+    std::sort(done.begin(), done.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    QJsonObject out;
+    for (qsizetype i = 0; i < done.size() && i < kAdvancementsAtMost; ++i)
+        out.insert(done.at(i).second, static_cast<double>(done.at(i).first));
+    return out;
+}
+
 QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs)
 {
     QJsonArray out;
@@ -93,26 +528,150 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
         return out;
     const QDir saves(QDir(gameRoot).filePath(QStringLiteral("saves")));
     const QDateTime since = QDateTime::fromMSecsSinceEpoch(sinceMs);
+    // A minute of slack: the game writes while it runs, and clocks of file systems are coarse.
+    const auto fresh = [&since](const QFileInfo& file) { return file.isFile() && file.lastModified() >= since.addSecs(-60) && file.size() <= kStatsFileAtMost; };
     for (const QFileInfo& world : saves.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        const QFileInfo file(QDir(world.filePath()).filePath(QStringLiteral("stats/%1.json").arg(dashedUuid)));
-        // A minute of slack: the game writes while it runs, and clocks of file systems are coarse.
-        if (!file.isFile() || file.lastModified() < since.addSecs(-60) || file.size() > kStatsFileAtMost)
+        const QDir folder(world.filePath());
+        const QFileInfo statsFile(folder.filePath(QStringLiteral("stats/%1.json").arg(dashedUuid)));
+        if (!fresh(statsFile))
             continue;
-        QFile opened(file.filePath());
-        if (!opened.open(QIODevice::ReadOnly))
+        const std::optional<QJsonObject> file = readWhole(statsFile.filePath());
+        if (!file)
             continue;
-        const QJsonObject stats = QJsonDocument::fromJson(opened.readAll()).object().value(QStringLiteral("stats")).toObject();
-        if (stats.isEmpty())
+        QJsonObject stats = file->value(QStringLiteral("stats")).toObject();
+        // Before 1.13 the file is one flat list of counts.
+        if (!file->contains(QStringLiteral("stats")))
+            stats = modernStats(*file);
+        if (stats.isEmpty() || entriesIn(stats) > kStatsEntriesAtMost)
             continue;
+        QJsonObject entry{ { QStringLiteral("folder"), world.fileName() }, { QStringLiteral("stats"), stats } };
+
+        // The advancements of the same player, when the game wrote them in that time too. A file that is there and
+        // cannot be read whole leaves the world out this time, rather than half of it going.
+        const QFileInfo advancementsFile(folder.filePath(QStringLiteral("advancements/%1.json").arg(dashedUuid)));
+        if (advancementsFile.exists() && advancementsFile.lastModified() >= since.addSecs(-60)) {
+            const std::optional<QJsonObject> advancements = readWhole(advancementsFile.filePath());
+            bool ok = false;
+            const QJsonObject done = advancements ? advancementsDone(*advancements, &ok) : QJsonObject();
+            if (!ok)
+                continue;
+            entry.insert(QStringLiteral("advancements"), done);
+        }
+
+        // The mode and hardcore, the way the worlds list reads them. A level.dat that is there and cannot be read
+        // leaves the world out this time too.
+        if (QFileInfo::exists(folder.filePath(QStringLiteral("level.dat")))) {
+            World level(world);
+            level.loadMetadata();
+            if (!level.isValid())
+                continue;
+            const QString mode = modeName(level.gameType());
+            if (!mode.isEmpty())
+                entry.insert(QStringLiteral("mode"), mode);
+            entry.insert(QStringLiteral("hardcore"), level.hardcore());
+        }
+
         const QDateTime made = world.birthTime();
-        out.append(QJsonObject{ { QStringLiteral("folder"), world.fileName() }, { QStringLiteral("stats"), stats }, { QStringLiteral("fresh"), made.isValid() && made >= since } });
+        entry.insert(QStringLiteral("fresh"), made.isValid() && made >= since);
+        out.append(entry);
     }
     return out;
 }
 
+QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs)
+{
+    QJsonArray out;
+    const QString player = plain(dashedUuid);
+    if (player.isEmpty())
+        return out;
+    const QDir folder(QDir(gameRoot).filePath(QStringLiteral(".portal/stats")));
+    const QDateTime since = QDateTime::fromMSecsSinceEpoch(sinceMs).addSecs(-60);
+    static const QRegularExpression name(QStringLiteral("^(server|realms)-([A-Za-z0-9_-]{1,64})\\.json$"));
+    for (const QFileInfo& file : folder.entryInfoList({ QStringLiteral("*.json") }, QDir::Files)) {
+        const auto parts = name.match(file.fileName());
+        if (!parts.hasMatch() || file.lastModified() < since || file.size() > kStatsFileAtMost)
+            continue;
+        const std::optional<QJsonObject> read = readWhole(file.filePath());
+        if (!read)
+            continue;
+        const QJsonObject& kept = *read;
+        // Written by the agent for the player the game ran as: another player's, or a file that is not one, is left.
+        if (kept.value(QStringLiteral("v")).toInt() != 1 || kept.value(QStringLiteral("kind")).toString() != parts.captured(1) ||
+            plain(kept.value(QStringLiteral("uuid")).toString()) != player || !kept.value(QStringLiteral("stats")).isObject())
+            continue;
+        const QJsonObject stats = kept.value(QStringLiteral("stats")).toObject();
+        bool fine = !stats.isEmpty() && entriesIn(stats) <= kStatsEntriesAtMost;
+        for (auto it = stats.constBegin(); fine && it != stats.constEnd(); ++it)
+            fine = it.value().isObject();
+        // Advancements as {id: doneAt}: the newest that are kept, recipes left out. Anything else in there and the
+        // whole file waits for the next time.
+        QList<QPair<qint64, QString>> done;
+        const QJsonValue advancements = kept.value(QStringLiteral("advancements"));
+        if (!advancements.isUndefined() && !advancements.isNull() && !advancements.isObject())
+            fine = false;
+        const QJsonObject list = advancements.toObject();
+        for (auto it = list.constBegin(); fine && it != list.constEnd(); ++it) {
+            if (!it.value().isDouble() || it.value().toDouble() <= 0) {
+                fine = false;
+                break;
+            }
+            if (!it.key().section(QLatin1Char(':'), -1).startsWith(QLatin1String("recipes/")))
+                done.append({ static_cast<qint64>(it.value().toDouble()), it.key() });
+        }
+        if (!fine)
+            continue;
+        std::sort(done.begin(), done.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        QJsonObject newest;
+        for (qsizetype i = 0; i < done.size() && i < kAdvancementsAtMost; ++i)
+            newest.insert(done.at(i).second, static_cast<double>(done.at(i).first));
+
+        QJsonObject entry{ { QStringLiteral("folder"), parts.captured(1) + QLatin1Char(':') + parts.captured(2) },
+                           { QStringLiteral("kind"), parts.captured(1) },
+                           { QStringLiteral("stats"), stats },
+                           { QStringLiteral("fresh"), false } };
+        if (!newest.isEmpty())
+            entry.insert(QStringLiteral("advancements"), newest);
+        // A host only by a public name, never an address.
+        const QString host = publicName(kept.value(QStringLiteral("host")).toString());
+        if (!host.isEmpty() && parts.captured(1) == QLatin1String("server"))
+            entry.insert(QStringLiteral("host"), host);
+        out.append(entry);
+    }
+    return out;
+}
+
+QString PlayStats::agentPath()
+{
+    return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("portal-stats-agent.jar"));
+}
+
+// The statistics agent does not ship yet. A jar is only loaded into the game once it is checked against a pinned
+// SHA-256 (the stats-agent branch's StatsAgent::jarFor), because the folder the launcher is installed in can be written
+// to by anyone on the PC. Until that check replaces this, no jar is added, whatever lies next to the launcher.
+constexpr bool kStatsAgentShipped = false;
+
+QString PlayStats::agentArgument(const QString& playerId) const
+{
+    if (!kStatsAgentShipped)
+        return {};
+    const QString account = m_service->id();
+    // Only for the account's own player, while its statistics are on and the service has not switched the agent off.
+    if (playerId.isEmpty() || plain(playerId) != plain(account) || !wanted(account) || !m_agentAllowed())
+        return {};
+    const QString jar = agentPath();
+    if (!QFileInfo(jar).isFile())
+        return {};
+    return QStringLiteral("-javaagent:") + QDir::toNativeSeparators(jar);
+}
+
 PlayStats* PlayStats::get()
 {
-    static PlayStats* stats = new PlayStats(Service::get(), Later::get());
+    static PlayStats* stats = [] {
+        auto* made = new PlayStats(Service::get(), Later::get());
+        made->setFriends([](const QString& id) { return Service::get()->people().find(id) != nullptr; });
+        made->setAgentAllowed([] { return Service::get()->statsAgentAllowed(); });
+        return made;
+    }();
     return stats;
 }
 
@@ -126,6 +685,17 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         }();
         return since.elapsed();
     };
+    m_isFriend = [](const QString&) { return false; };
+    // A server's name is kept only when every address it has is one anybody can reach. The system answers from
+    // what it looked up for the game a moment before; Qt asks it off the window's thread.
+    m_resolve = [](const QString& host, QObject* context, std::function<void(bool)> then) {
+        QHostInfo::lookupHost(host, context, [then = std::move(then)](const QHostInfo& info) {
+            const QList<QHostAddress> addresses = info.addresses();
+            then(info.error() == QHostInfo::NoError && !addresses.isEmpty() &&
+                 std::none_of(addresses.cbegin(), addresses.cend(), [](const QHostAddress& one) { return privateAddress(one); }));
+        });
+    };
+    m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, this);
     // Whether statistics are on is remembered each time the service says; the round itself is planned by Later.
     connect(m_service, &Account::meChanged, this, [this] {
         noteChoice();
@@ -134,7 +704,7 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
     addSections();
 
     m_marks.setInterval(kMarkEvery);
-    connect(&m_marks, &QTimer::timeout, this, &PlayStats::mark);
+    connect(&m_marks, &QTimer::timeout, this, &PlayStats::markSoon);
     // The launcher is closing while a game is up: where it stands is written down now.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &PlayStats::mark);
     // Whatever the last run left open is kept, for this account now and for any other once it is chosen.
@@ -147,17 +717,32 @@ void PlayStats::noteChoice()
 {
     if (!m_service->signedIn() || m_service->me().isEmpty())
         return;
-    const bool on = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
-    m_service->box().setNote(m_service->id(), QStringLiteral("stats:on"), on ? QJsonValue(true) : QJsonValue());
+    // A signed-in account starts with statistics on; one the player switched off says so.
+    const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
+    const bool on = !stats.isBool() || stats.toBool();
+    m_service->box().setNote(m_service->id(), QStringLiteral("stats:on"), on);
+    // Off: nothing more is recorded, and nothing that waited goes.
+    if (!on)
+        dropWaiting(m_service->id());
 }
 
 bool PlayStats::wanted(const QString& account) const
 {
     if (account.isEmpty() || account != m_service->id())
         return false;
-    if (m_service->signedIn() && !m_service->me().isEmpty())
-        return m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats")).toBool();
-    return m_service->box().note(account, QStringLiteral("stats:on")).toBool();
+    if (m_service->signedIn() && !m_service->me().isEmpty()) {
+        const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
+        return !stats.isBool() || stats.toBool();
+    }
+    const QJsonValue noted = m_service->box().note(account, QStringLiteral("stats:on"));
+    return !noted.isBool() || noted.toBool();
+}
+
+void PlayStats::dropWaiting(const QString& account)
+{
+    for (const QString& note : { waitingNote(), worldsNote(), openNote(), crashesNote() })
+        m_service->box().setNote(account, note, QJsonValue());
+    m_ledger->clear(account);
 }
 
 void PlayStats::started(const QString& instanceId, const Game& game, const QString& gameRoot)
@@ -165,19 +750,183 @@ void PlayStats::started(const QString& instanceId, const Game& game, const QStri
     // Noted even while statistics are off, so nothing has to be guessed if they are switched on
     // mid-game; whether anything is kept is decided when the game stops.
     Running run;
+    run.instanceId = instanceId;
     run.game = game;
     run.root = gameRoot;
     run.start = QDateTime::currentMSecsSinceEpoch();
+    run.playAt = m_clock();
     run.account = m_service->id();
     run.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    run.session.id = run.id;
+    run.session.game = game;
+    run.session.instance = instanceKey(run.account, instanceId);
     m_running.insert(instanceId, run);
+}
+
+void PlayStats::launched(const QString& instanceId, const Launch& launch)
+{
+    const auto found = m_running.find(instanceId);
+    if (found == m_running.end())
+        return;
+    found->launch = launch;
+    found->launchKnown = true;
+    found->session.source = launch.source;
+    found->session.mods = launch.mods;
+    found->session.memoryMb = launch.memoryMb;
+    found->session.java = launch.java;
+}
+
+void PlayStats::exited(const QString& instanceId, int code, bool stoppedByLauncher, bool crashExit)
+{
+    const auto found = m_running.find(instanceId);
+    if (found == m_running.end())
+        return;
+    found->exitKnown = true;
+    found->exitCode = code;
+    found->stoppedByLauncher = stoppedByLauncher;
+    found->crashExit = crashExit;
 }
 
 void PlayStats::gameChanged(bool up)
 {
-    const auto* instance = qobject_cast<BaseInstance*>(sender());
-    if (up && instance)
-        gameUp(instance->id());
+    auto* instance = qobject_cast<BaseInstance*>(sender());
+    if (!instance)
+        return;
+    if (!up) {
+        const BaseInstance::Exit exit = instance->lastExit();
+        if (exit.known)
+            exited(instance->id(), exit.code, exit.stoppedByLauncher, exit.crashExit);
+        return;
+    }
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    if (minecraft && m_running.contains(instance->id()) && !m_running.value(instance->id()).up) {
+        // All of it is in memory by now: the launch read the mods folder and checked Java before the game came up.
+        Launch launch;
+        if (instance->isManagedPack())
+            launch.source = sourceOf(instance->getManagedPackType(), instance->getManagedPackID(), instance->getManagedPackVersionID(),
+                                     instance->getManagedPackName());
+        int mods = 0;
+        for (Resource* resource : minecraft->loaderModList()->allResources()) {
+            const auto* mod = dynamic_cast<const Mod*>(resource);
+            if (!mod || !mod->enabled())
+                continue;
+            ++mods;
+            ModRef ref;
+            ref.modId = mod->modId();
+            ref.name = mod->name();
+            ref.file = mod->fileinfo().fileName();
+            if (const auto meta = mod->metadata()) {
+                ref.site = meta->provider == ModPlatform::ResourceProvider::MODRINTH ? QStringLiteral("modrinth") : QStringLiteral("curseforge");
+                ref.project = meta->projectId.toString();
+                ref.version = meta->fileId.toString();
+                ref.title = meta->name;
+            }
+            launch.modList.append(ref);
+        }
+        launch.mods = mods;
+        launch.memoryMb = heapMbOf(minecraft->javaArguments());
+        launch.java = minecraft->getJavaVersion().major();
+        launch.warm = minecraft->runtimeLaunch() && minecraft->runtimeLaunch()->warm();
+        if (LaunchController* controller = minecraft->launchController())
+            launch.player = plain(controller->playerId());
+        launch.instanceFolder = minecraft->instanceRoot();
+        launched(instance->id(), launch);
+    }
+    gameUp(instance->id());
+    if (minecraft)
+        watch(minecraft);
+}
+
+void PlayStats::watch(MinecraftInstance* instance)
+{
+    const auto found = m_running.find(instance->id());
+    LaunchTask* task = instance->getLaunchTask();
+    if (found == m_running.end() || !task || found->lines)
+        return;
+    LogModel* log = task->getLogModel().get();
+    if (!log)
+        return;
+    // The lines the console gets, as it gets them: a few words of each are looked at, nothing is kept.
+    const QString instanceId = instance->id();
+    found->lines = connect(log, &QAbstractItemModel::rowsInserted, this, [this, log, instanceId](const QModelIndex&, int first, int last) {
+        for (int row = first; row <= last; ++row)
+            gameLine(instanceId, log->data(log->index(row, 0), Qt::DisplayRole).toString());
+    });
+}
+
+void PlayStats::gameLine(const QString& instanceId, const QString& line)
+{
+    const auto found = m_running.find(instanceId);
+    if (found == m_running.end() || !found->up)
+        return;
+    Running& run = *found;
+    const LogLine said = readLogLine(line);
+    const auto place = [&run](const QString& kind, const QString& host = QString()) {
+        const Join join{ kind, host };
+        if (!run.session.joins.contains(join) && run.session.joins.size() < kJoinsAtMost)
+            run.session.joins.append(join);
+    };
+    switch (said.says) {
+        case LogLine::Says::Nothing:
+            return;
+        case LogLine::Says::Window:
+            // The first window is the launch: from Play to it. A game held at its window had no Play to count from.
+            if (run.session.launchMs < 0 && !run.launch.warm && run.playAt > 0)
+                run.session.launchMs = m_clock() - run.playAt;
+            return;
+        case LogLine::Says::OwnWorld:
+            place(QStringLiteral("single"));
+            return;
+        case LogLine::Says::OpenedToLan:
+            place(QStringLiteral("lan"));
+            return;
+        case LogLine::Says::Player:
+            if (said.what != run.account && !run.session.with.contains(said.what) && run.session.with.size() < kWithAtMost && m_isFriend(said.what))
+                run.session.with.append(said.what);
+            return;
+        case LogLine::Says::Realms:
+            if (said.what.isEmpty()) {
+                run.realmsAt = m_clock();
+                return;
+            }
+            place(QStringLiteral("realms"));
+            return;
+        case LogLine::Says::Connecting:
+            break;
+    }
+    const QString address = said.what;
+    if (localAddress(address)) {
+        place(QStringLiteral("lan"));
+        return;
+    }
+    QString literal = address;
+    if (literal.startsWith(QLatin1Char('[')) && literal.endsWith(QLatin1Char(']')))
+        literal = literal.mid(1, literal.size() - 2);
+    if (!QHostAddress(literal).isNull()) {
+        // An address and no name: a realm when Realms spoke just before, otherwise a server nobody is told the name of.
+        place(run.realmsAt >= 0 && m_clock() - run.realmsAt <= kRealmsWithin ? QStringLiteral("realms") : QStringLiteral("server"));
+        return;
+    }
+    const QString name = publicName(address);
+    if (name.isEmpty()) {
+        place(QStringLiteral("server"));
+        return;
+    }
+    // The same server again: it is already there, or on its way.
+    if (run.asked.contains(name))
+        return;
+    // A public name: kept by name once the addresses it leads to are known to be public too, as a server otherwise.
+    run.asked.insert(name);
+    const QString id = run.id;
+    m_resolve(name, this, [this, instanceId, id, name](bool reachable) {
+        const auto still = m_running.find(instanceId);
+        if (still == m_running.end() || still->id != id)
+            return;
+        QList<Join>& joins = still->session.joins;
+        const Join join{ QStringLiteral("server"), reachable ? name : QString() };
+        if (!joins.contains(join) && joins.size() < kJoinsAtMost)
+            joins.append(join);
+    });
 }
 
 void PlayStats::gameUp(const QString& instanceId)
@@ -188,14 +937,75 @@ void PlayStats::gameUp(const QString& instanceId)
     found->up = true;
     found->start = QDateTime::currentMSecsSinceEpoch();
     found->upAt = m_clock();
+    found->session.start = found->start;
+    found->session.end = found->start;
+    // The player's clock as the session begins: one that changes mid-game leaves it on the day it began.
+    found->session.offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
+    found->session.shots = 0;
     mark();
     if (!m_marks.isActive())
         m_marks.start();
+
+    // The instance as it is played, described for the statistics; its folders are counted on a worker.
+    if (found->launchKnown && wanted(found->account)) {
+        InstanceFacts facts;
+        facts.key = found->session.instance;
+        facts.root = found->root;
+        facts.folder = found->launch.instanceFolder;
+        facts.pack = found->game.name;
+        facts.source = found->launch.source;
+        facts.minecraft = found->game.minecraft;
+        facts.loader = found->game.loader;
+        facts.loaderVersion = found->game.loaderVersion;
+        facts.mods = found->launch.modList;
+        const QString account = found->account;
+        auto* describing = new QFutureWatcher<QJsonObject>(this);
+        connect(describing, &QFutureWatcher<QJsonObject>::finished, this, [this, describing, account] {
+            describing->deleteLater();
+            m_ledger->describe(account, describing->result());
+        });
+        describing->setFuture(QtConcurrent::run(describeInstance, facts));
+    }
+}
+
+void PlayStats::markSoon()
+{
+    // The screenshots taken so far are counted on a worker first, so the mark has them too.
+    if (m_counting)
+        return;
+    QList<std::tuple<QString, QString, QString, qint64>> games;
+    for (auto it = m_running.cbegin(); it != m_running.cend(); ++it) {
+        if (it->up && wanted(it->account))
+            games.append({ it.key(), it->id, it->root, it->start });
+    }
+    if (games.isEmpty()) {
+        mark();
+        return;
+    }
+    m_counting = true;
+    auto* counting = new QFutureWatcher<QList<int>>(this);
+    connect(counting, &QFutureWatcher<QList<int>>::finished, this, [this, counting, games] {
+        counting->deleteLater();
+        m_counting = false;
+        const QList<int> shots = counting->result();
+        for (qsizetype i = 0; i < games.size() && i < shots.size(); ++i) {
+            const auto found = m_running.find(std::get<0>(games.at(i)));
+            if (found != m_running.end() && found->id == std::get<1>(games.at(i)))
+                found->session.shots = shots.at(i);
+        }
+        mark();
+    });
+    counting->setFuture(QtConcurrent::run([games] {
+        QList<int> out;
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        for (const auto& game : games)
+            out.append(screenshotsBetween(std::get<2>(game), std::get<3>(game), now));
+        return out;
+    }));
 }
 
 void PlayStats::mark()
 {
-    const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
     QHash<QString, QJsonObject> byAccount;
     for (auto it = m_running.cbegin(); it != m_running.cend(); ++it) {
         const Running& run = it.value();
@@ -205,12 +1015,9 @@ void PlayStats::mark()
         if (open.isEmpty())
             open = m_service->box().note(run.account, openNote()).toObject();
         // Measured as the session itself is: from when the game came up, on the clock that only goes forward.
-        const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
-        open.insert(it.key(), QJsonObject{ { QStringLiteral("id"), run.id },
-                                           { QStringLiteral("start"), static_cast<double>(run.start) },
-                                           { QStringLiteral("seenAt"), static_cast<double>(run.start + played) },
-                                           { QStringLiteral("offset"), offset },
-                                           { QStringLiteral("game"), run.game.json() } });
+        Session now = run.session;
+        now.end = run.start + std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+        open.insert(run.id, now.mark());
     }
     for (auto it = byAccount.cbegin(); it != byAccount.cend(); ++it)
         m_service->box().setNote(it.key(), openNote(), it.value());
@@ -227,18 +1034,20 @@ void PlayStats::recover(const QString& account)
         return;
     QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
     bool kept = false;
-    for (const QString& instanceId : open.keys()) {
+    for (const QString& key : open.keys()) {
+        const QJsonObject left = open.value(key).toObject();
+        const QString id = left.value(QStringLiteral("id")).toString();
         // Still up in this run of the launcher: it ends the ordinary way.
-        const auto running = m_running.constFind(instanceId);
-        if (running != m_running.constEnd() && running->account == account)
+        if (std::any_of(m_running.cbegin(), m_running.cend(), [&](const Running& run) { return run.account == account && run.id == id; }))
             continue;
-        const QJsonObject left = open.take(instanceId).toObject();
-        const qint64 start = static_cast<qint64>(left.value(QStringLiteral("start")).toDouble());
-        const qint64 end = std::min(static_cast<qint64>(left.value(QStringLiteral("seenAt")).toDouble()), start + kLongest);
+        open.remove(key);
+        Session session = Session::fromMark(left);
+        session.end = std::min(session.end, session.start + kLongest);
         // The game went down with the launcher or the PC: kept as a session up to the last mark, not called a crash.
-        if (start > 0 && end - start >= 5000 && wanted(account)) {
-            waiting.append(playRecord(left.value(QStringLiteral("id")).toString(), start, end, left.value(QStringLiteral("offset")).toInt(),
-                                      Game::read(left.value(QStringLiteral("game")).toObject()), false));
+        if (session.ended.isEmpty())
+            session.ended = QStringLiteral("lost");
+        if (session.start > 0 && session.end - session.start >= 5000 && wanted(account)) {
+            waiting.append(session.record());
             kept = true;
         }
     }
@@ -255,8 +1064,50 @@ void PlayStats::forget()
 {
     m_full = false;
     if (m_service->signedIn()) {
-        m_service->box().setNote(m_service->id(), waitingNote(), QJsonValue());
-        m_service->box().setNote(m_service->id(), worldsNote(), QJsonValue());
+        for (const QString& note : { waitingNote(), worldsNote(), worldsSentNote(), crashesNote() })
+            m_service->box().setNote(m_service->id(), note, QJsonValue());
+        m_ledger->forget(m_service->id());
+    }
+}
+
+void PlayStats::fixTried(const QString& instanceId)
+{
+    PlayLedger::count(QStringLiteral("fix.run"));
+    const QString account = m_service->id();
+    if (!wanted(account))
+        return;
+    QJsonObject crashes = m_service->box().note(account, crashesNote()).toObject();
+    QJsonObject last = crashes.value(instanceId).toObject();
+    if (last.isEmpty() || last.value(QStringLiteral("fix")).toBool())
+        return;
+    last.insert(QStringLiteral("fix"), true);
+    crashes.insert(instanceId, last);
+    m_service->box().setNote(account, crashesNote(), crashes);
+}
+
+void PlayStats::amend(const QString& account, const QString& id, const QJsonObject& fields)
+{
+    if (fields.isEmpty() || !wanted(account))
+        return;
+    QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
+    for (qsizetype i = 0; i < waiting.size(); ++i) {
+        QJsonObject record = waiting.at(i).toObject();
+        if (record.value(QStringLiteral("id")).toString() != id)
+            continue;
+        for (auto it = fields.constBegin(); it != fields.constEnd(); ++it) {
+            if (it.key() == QLatin1String("crash")) {
+                QJsonObject crash = record.value(QStringLiteral("crash")).toObject();
+                const QJsonObject more = it.value().toObject();
+                for (auto part = more.constBegin(); part != more.constEnd(); ++part)
+                    crash.insert(part.key(), part.value());
+                record.insert(QStringLiteral("crash"), crash);
+            } else {
+                record.insert(it.key(), it.value());
+            }
+        }
+        waiting.replace(i, record);
+        m_service->box().setNote(account, waitingNote(), waiting);
+        return;
     }
 }
 
@@ -266,10 +1117,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     if (found == m_running.constEnd())
         return;
     const Running run = found.value();
+    disconnect(run.lines);
     m_running.erase(found);
     // It ends the ordinary way: its mark is not needed any more.
     QJsonObject open = m_service->box().note(run.account, openNote()).toObject();
-    if (open.contains(instanceId)) {
+    if (open.contains(run.id) || open.contains(instanceId)) {
+        open.remove(run.id);
         open.remove(instanceId);
         m_service->box().setNote(run.account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
     }
@@ -281,45 +1134,103 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     const QString account = run.account;
     // How long it ran is counted on a clock that only goes forward: setting the PC's clock mid-game changes nothing.
     const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+    Session session = run.session;
+    session.end = run.start + played;
+    // How it ended, from the process itself: the launcher stopping it is not a crash.
+    if (run.exitKnown)
+        session.ended = run.stoppedByLauncher ? QStringLiteral("killed")
+                        : (run.crashExit || run.exitCode != 0) ? QStringLiteral("crashed")
+                                                                : QStringLiteral("closed");
+    else
+        session.ended = crashed ? QStringLiteral("crashed") : QStringLiteral("closed");
+    session.hasCode = run.exitKnown && session.crashed();
+    session.code = run.exitCode;
+
+    // The crash before this one: fixed if "Fix it" was used since and this game did not crash.
+    QJsonObject crashes = m_service->box().note(account, crashesNote()).toObject();
+    const QJsonObject before = crashes.value(instanceId).toObject();
+    if (!before.isEmpty() && !session.crashed() && before.value(QStringLiteral("fix")).toBool())
+        amend(account, before.value(QStringLiteral("id")).toString(), QJsonObject{ { QStringLiteral("fixed"), true } });
+    if (session.crashed())
+        crashes.insert(instanceId, QJsonObject{ { QStringLiteral("id"), run.id }, { QStringLiteral("fix"), false } });
+    else
+        crashes.remove(instanceId);
+    m_service->box().setNote(account, crashesNote(), crashes.isEmpty() ? QJsonValue() : QJsonValue(crashes));
+
     // Under five seconds is a start that did not happen, not a session.
-    if (played >= 5000) {
-        const int offset = QDateTime::currentDateTime().offsetFromUtc() / 60;
+    const bool kept = played >= 5000;
+    if (kept) {
         QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
-        waiting.append(playRecord(run.id, run.start, run.start + played, offset, run.game, crashed));
+        waiting.append(session.record());
         while (waiting.size() > kWaitingAtMost)
             waiting.removeFirst();
         m_service->box().setNote(account, waitingNote(), waiting);
     }
     m_later->nudge();
 
-    // What the game itself counted in the worlds that were played, as it stands now.
-    // Reading them means opening files in every world that was played; not on the thread the window draws on.
+    // What the game itself counted in the worlds that were played, the screenshots taken and what a crash names,
+    // as they stand now that the game is down. Reading them means opening files: not on the thread the window draws
+    // on. The worlds are read only for the player the account is: another account's, or an offline name's, are
+    // somebody else's numbers.
     const int year = QDateTime::fromMSecsSinceEpoch(run.start).date().year();
-    auto* reading = new QFutureWatcher<QJsonArray>(this);
-    connect(reading, &QFutureWatcher<QJsonArray>::finished, this, [this, reading, run, account, year, instanceId] {
+    const QString player = !run.launch.player.isEmpty() && plain(run.launch.player) == plain(account) ? account : QString();
+    auto* reading = new QFutureWatcher<Afterwards>(this);
+    connect(reading, &QFutureWatcher<Afterwards>::finished, this, [this, reading, run, account, year, instanceId, kept, end = session.end] {
         reading->deleteLater();
-        if (!m_service->signedIn() || !wanted(account))
+        if (!wanted(account))
             return;
-        sendWorlds(reading->result(), run, account, year, instanceId);
+        const Afterwards found = reading->result();
+        if (kept) {
+            QJsonObject more{ { QStringLiteral("shots"), std::min(found.shots, 100000) } };
+            if (!found.cause.isEmpty())
+                more.insert(QStringLiteral("crash"), QJsonObject{ { QStringLiteral("cause"), found.cause.left(80) } });
+            amend(account, run.id, more);
+        }
+        sendWorlds(found.worlds, run, account, year, instanceId, end);
     });
-    reading->setFuture(QtConcurrent::run(worldsPlayed, run.root, dashed(account), run.start));
+    reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, run.start, session.end, session.crashed(), run.launch.modList));
 }
 
-void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId)
+void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId, qint64 end)
 {
     if (worlds.isEmpty())
         return;
     // Kept here until the next round of what can wait. A world played again before then replaces its own reading.
     QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
+    const QJsonObject sent = m_service->box().note(account, worldsSentNote()).toObject();
+    bool changed = false;
     for (const auto& value : worlds) {
         const QJsonObject world = value.toObject();
         const QString key = worldKey(account, instanceId, world.value(QStringLiteral("folder")).toString());
-        kept.insert(key, QJsonObject{ { QStringLiteral("key"), key },
-                                      { QStringLiteral("year"), year },
-                                      { QStringLiteral("pack"), run.game.name.left(80) },
-                                      { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
-                                      { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } });
+        const QJsonObject before = sent.value(key).toObject();
+        // Only the advancements the service does not have yet.
+        const double had = before.value(QStringLiteral("a")).toDouble();
+        QJsonObject advancements;
+        const QJsonObject all = world.value(QStringLiteral("advancements")).toObject();
+        for (auto it = all.constBegin(); it != all.constEnd(); ++it) {
+            if (it.value().toDouble() > had)
+                advancements.insert(it.key(), it.value());
+        }
+        QJsonObject entry{ { QStringLiteral("key"), key },
+                           { QStringLiteral("year"), year },
+                           { QStringLiteral("pack"), run.game.name.left(80) },
+                           { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
+                           { QStringLiteral("at"), static_cast<double>(end) },
+                           { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
+        for (const QString& field : { QStringLiteral("mode"), QStringLiteral("hardcore"), QStringLiteral("kind"), QStringLiteral("host") }) {
+            if (world.contains(field))
+                entry.insert(field, world.value(field));
+        }
+        if (!advancements.isEmpty())
+            entry.insert(QStringLiteral("advancements"), advancements);
+        // Nothing new since the service last took this world: it does not go again.
+        if (before.value(QStringLiteral("h")).toString() == worldPrint(entry) && advancements.isEmpty())
+            continue;
+        kept.insert(key, entry);
+        changed = true;
     }
+    if (!changed)
+        return;
     // A PC that has not reached the service in a long time keeps a few hundred worlds, not every world it ever played.
     while (kept.size() > kWaitingAtMost)
         kept.erase(kept.begin());
@@ -377,11 +1288,12 @@ void PlayStats::addSections()
         const QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
         QJsonArray now;
         // The service takes 4 MB in one round; a world's numbers can be large, so a round carries up to 2 MB of them.
+        // A world too big for what is left waits for the next round, and the smaller ones after it still go.
         qsizetype bytes = 0;
         for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it) {
             const qsizetype size = QJsonDocument(it.value().toObject()).toJson(QJsonDocument::Compact).size();
             if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce)
-                break;
+                continue;
             bytes += size;
             now.append(it.value());
         }
@@ -389,7 +1301,8 @@ void PlayStats::addSections()
     };
     worlds.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
         const QJsonObject said = answer.toObject();
-        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
+        const QString error = said.value(QStringLiteral("error")).toString();
+        if (Later::notNow(error))
             return;
         QSet<QString> later;
         for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
@@ -397,13 +1310,27 @@ void PlayStats::addSections()
                 later.insert(value.toObject().value(QStringLiteral("key")).toString());
         }
         QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
-        for (const auto& one : sent.toArray()) {
-            const QString key = one.toObject().value(QStringLiteral("key")).toString();
+        QJsonObject taken = m_service->box().note(account, worldsSentNote()).toObject();
+        for (const auto& value : sent.toArray()) {
+            const QJsonObject one = value.toObject();
+            const QString key = one.value(QStringLiteral("key")).toString();
+            if (later.contains(key))
+                continue;
             // A world read again while the round was out keeps its newer reading for the next one.
-            if (!later.contains(key) && kept.value(key) == one)
+            if (kept.value(key) == one)
                 kept.remove(key);
+            // What the service has of it now, so the next reading sends only what changed. Refused as a whole (off,
+            // say): the service has nothing new.
+            if (error.isEmpty()) {
+                const double newest = std::max(taken.value(key).toObject().value(QStringLiteral("a")).toDouble(),
+                                               newestAdvancement(one.value(QStringLiteral("advancements")).toObject()));
+                taken.insert(key, QJsonObject{ { QStringLiteral("h"), worldPrint(one) }, { QStringLiteral("a"), newest } });
+            }
         }
+        while (taken.size() > kWorldsRemembered)
+            taken.erase(taken.begin());
         m_service->box().setNote(account, worldsNote(), kept);
+        m_service->box().setNote(account, worldsSentNote(), taken.isEmpty() ? QJsonValue() : QJsonValue(taken));
     };
     m_later->add(worlds);
 }

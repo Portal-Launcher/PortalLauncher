@@ -926,6 +926,7 @@ void Service::lineMessage(const QString& text)
             return;
         }
         moreRequests(message.value(QStringLiteral("incomingNext")));
+        m_statsAgent = message.value(QStringLiteral("statsAgent")).toBool(true);
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();

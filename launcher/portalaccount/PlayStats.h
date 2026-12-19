@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QTimer>
 
@@ -12,11 +13,15 @@
 #include <utility>
 
 #include "People.h"
+#include "PlaySession.h"
+
+class MinecraftInstance;
 
 namespace PortalAccount {
 
 class Account;
 class Later;
+class PlayLedger;
 
 // One play session, as the account's statistics take it.
 QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minutesEastOfUtc, const Game& game, bool crashed);
@@ -26,12 +31,27 @@ QJsonObject playRecord(const QString& id, qint64 startMs, qint64 endMs, int minu
 QString worldKey(const QString& accountId, const QString& instanceId, const QString& folder);
 
 // The statistics files Minecraft wrote for this player in the worlds played since `sinceMs`:
-// [{ folder, stats, fresh }], where fresh says the world was made in that time.
+// [{ folder, stats, fresh, advancements, mode, hardcore }], where fresh says the world was made in that time,
+// stats is in the shape Minecraft has written since 1.13 (older files are turned into it), advancements is
+// {id: doneAt} for the ones completed, and mode and hardcore come from level.dat. A world with any file that cannot
+// be read whole is left out this time: nothing is ever sent half. Reads files: never on the window's thread.
 QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs);
+// What Portal's statistics agent kept of the servers and Realms this player played on since `sinceMs`, from
+// <game folder>/.portal/stats/<kind>-<id>.json, in the shape worldsPlayed() gives, with `kind` and (for a public
+// name) `host`, and `folder` as "<kind>:<id>". A file for another player, or one that cannot be read whole, is left.
+QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs);
+// A statistics file from before 1.13 ({"stat.mineBlock.minecraft.stone": 12, ...}) in the shape of a newer one
+// ({"minecraft:mined": {"minecraft:stone": 12}}). What has no counterpart is left out.
+QJsonObject modernStats(const QJsonObject& flat);
+// The advancements of a player's advancements file that are done, recipes left out: {id: when it was done, in ms},
+// the time of its last criterion. Empty with `ok` false when the file is not one.
+QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr);
 
-// Play statistics for the person's own look back at their year. Nothing is noted and nothing
-// is sent unless they switched statistics on for their account. Sessions and what the game counted
-// in its worlds wait on this PC and go with the next round of what can wait (see Later).
+// Play statistics for the person's own look back at their year, and for Portal's admin. A signed-in account starts
+// with them on; nothing is noted and nothing is sent once they are switched off. Sessions, what the game counted in
+// its worlds, the instances played, feature use and the PC wait on this PC and go with the next round of what can
+// wait (see Later and PlayLedger). Nothing is read from disk on the window's thread, and nothing is done per frame:
+// the game's log lines are looked at as the console gets them, a few words each.
 class PlayStats : public QObject {
     Q_OBJECT
    public:
@@ -43,8 +63,30 @@ class PlayStats : public QObject {
     // set, must not turn into a session the service refuses.
     static constexpr qint64 kLongest = 24LL * 60 * 60 * 1000;
 
+    // What is known about a launch once the game is up, from the instance.
+    struct Launch {
+        QJsonObject source;
+        int mods = -1;
+        int memoryMb = -1;
+        int java = -1;
+        // Started held at its window ahead of Play: there was no press of Play to time from.
+        bool warm = false;
+        // The Minecraft ID the game runs as, no dashes. Its worlds are read only when it is the account's own.
+        QString player;
+        QString instanceFolder;
+        QList<ModRef> modList;
+    };
+
     void started(const QString& instanceId, const Game& game, const QString& gameRoot);
+    // What the instance says about the launch. Before or with gameUp().
+    void launched(const QString& instanceId, const Launch& launch);
+    // How the game's process ended: its exit code, and whether the launcher stopped it or it crashed.
+    void exited(const QString& instanceId, int code, bool stoppedByLauncher, bool crashExit);
+    // A line of the game's log, as the console shows it.
+    void gameLine(const QString& instanceId, const QString& line);
     void stopped(const QString& instanceId, bool crashed);
+    // The crash of this instance's last game is being fixed with "Fix it": if its next game runs, the crash was fixed.
+    void fixTried(const QString& instanceId);
     // Sessions that waited to be sent are dropped: the person removed their statistics.
     void forget();
     // The game of this instance is up: downloads and the loader's own start are over, the time played begins.
@@ -54,6 +96,24 @@ class PlayStats : public QObject {
     // A game that is up is written down every few minutes and when the launcher closes. If the launcher or the PC
     // goes down with the game, the next start finds it and keeps it as a session that ended at the last mark.
     void mark();
+
+    // For tests: who is a friend on Portal (by Minecraft ID, no dashes), and whether a host name leads only to
+    // addresses anybody can reach (the answer may come later).
+    void setFriends(std::function<bool(const QString& id)> isFriend) { m_isFriend = std::move(isFriend); }
+    void setResolver(std::function<void(const QString& host, QObject* context, std::function<void(bool reachable)>)> resolve)
+    {
+        m_resolve = std::move(resolve);
+    }
+    PlayLedger* ledger() const { return m_ledger; }
+
+    // The hook for Portal's statistics agent, where the launch puts together the game's Java arguments: the
+    // `-javaagent:<path>` argument for a game started as `playerId` (no dashes needed), or empty. Only when it is the
+    // account's own player, statistics are on for it, the agent's jar is next to the launcher (agentPath()) and the
+    // service has not switched the agent off.
+    QString agentArgument(const QString& playerId) const;
+    static QString agentPath();
+    // Whether the service allows the agent (its hello can switch it off). A test brings its own.
+    void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
 
    public slots:
     // From the instance: the game itself is up (or down again).
@@ -66,28 +126,56 @@ class PlayStats : public QObject {
     void noteChoice();
     void addSections();
     void recover(const QString& account);
+    void dropWaiting(const QString& account);
+    void watch(MinecraftInstance* instance);
+    void markSoon();
+    // Adds to a session that waits to be sent what was found out after it ended. Gone already: nothing.
+    void amend(const QString& account, const QString& id, const QJsonObject& fields);
 
     struct Running;
-    void sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId);
+    void sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId, qint64 end);
 
     struct Running {
         // The session's own id, the same in the marks and in the record that is sent.
         QString id;
+        QString instanceId;
         Game game;
         QString root;
         // When the game itself came up: by the clock on the wall, and by the one that only goes forward.
         qint64 start = 0;
         qint64 upAt = 0;
+        // When Play was pressed, on the clock that only goes forward.
+        qint64 playAt = 0;
         bool up = false;
         // Whose session it is: the account that was signed in when it began.
         QString account;
+        Launch launch;
+        bool launchKnown = false;
+        // The session as it is known so far: the record's fields.
+        Session session;
+        // How the process ended, when it is known.
+        bool exitKnown = false;
+        int exitCode = 0;
+        bool stoppedByLauncher = false;
+        bool crashExit = false;
+        // A connection to an IP address soon after Realms wrote to the log is to a realm.
+        qint64 realmsAt = -1;
+        // Server names asked about, so the same one is not asked twice.
+        QSet<QString> asked;
+        // The console this game writes to, while it runs.
+        QMetaObject::Connection lines;
     };
 
     Account* m_service;
     Later* m_later;
+    PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
+    std::function<bool(const QString&)> m_isFriend;
+    std::function<bool()> m_agentAllowed = [] { return true; };
+    std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;
     QHash<QString, Running> m_running;
     QTimer m_marks;
+    bool m_counting = false;
     // The account's statistics are full: nothing more is sent until they are deleted.
     bool m_full = false;
 };

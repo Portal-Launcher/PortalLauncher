@@ -45,6 +45,7 @@
 #include "portalaccount/Worlds.h"
 #include "TogetherBackend.h"
 #include "portalsocial/SocialLink.h"
+#include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #include "portalsocial/SocialApiRecorded.h"
@@ -1172,6 +1173,9 @@ void Friends::add(const QString& typed, const QString& playerId)
             handleUnauthorized();
         if (res.ok)
             refresh();
+        // A friend asked or added counts for the play statistics; one who already was does not.
+        if (res.ok && outcome != QLatin1String("already"))
+            PortalAccount::PlayLedger::count(QStringLiteral("friends.add"));
         emit addFinished(name, outcome, detail);
     });
 }

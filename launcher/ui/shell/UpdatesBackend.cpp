@@ -35,6 +35,7 @@
 #include "UiDriver.h"
 #endif
 #include "modplatform/PackUpdateChecker.h"
+#include "portalaccount/PlayLedger.h"
 #include "settings/SettingsObject.h"
 
 namespace Portal {
@@ -1608,6 +1609,9 @@ void UpdatesBackend::runFinished(UpdateRun* run)
                                         : tr("%1 updated to %2").arg(step.title, step.toVersion);
     }
     const int done = updated + added;
+    // Each mod brought to a newer version counts for the play statistics.
+    if (updated > 0)
+        PortalAccount::PlayLedger::count(QStringLiteral("mod.update"), updated);
     const int failed = job ? job->failedFiles() : 0;
     // A version its author took down is looked for again at once: the offer it came from is out of date.
     bool withdrawn = false;

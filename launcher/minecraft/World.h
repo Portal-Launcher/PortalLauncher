@@ -38,6 +38,8 @@ class World {
     int64_t bytes() const { return m_size; }
     QDateTime lastPlayed() const { return m_lastPlayed; }
     GameType gameType() const { return m_gameType; }
+    // A hardcore world: one life, and the world is lost with it.
+    bool hardcore() const { return m_hardcore; }
     int64_t seed() const { return m_randomSeed; }
     bool isValid() const { return m_isValid; }
     bool isOnFS() const { return m_containerFile.isDir(); }
@@ -92,5 +94,6 @@ class World {
     int64_t m_size = 0;
     int64_t m_randomSeed = 0;
     GameType m_gameType;
+    bool m_hardcore = false;
     bool m_isValid = false;
 };

@@ -67,6 +67,9 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
+    // Whether the service lets the launcher add its statistics agent to a game: its hello says `statsAgent: false` to
+    // switch it off. On until it says so.
+    bool statsAgentAllowed() const { return m_statsAgent; }
 
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
     const QJsonObject& me() const override { return m_me; }
@@ -202,6 +205,7 @@ class Service : public Account {
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
+    bool m_statsAgent = true;
     int m_lineFailures = 0;
     // Times in a row this PC was the one put off the line for another PC of the same account, and since when
     // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.

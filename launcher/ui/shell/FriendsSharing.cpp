@@ -26,6 +26,7 @@
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/SocialLink.h"
+#include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #include "portalsocial/SocialApiRecorded.h"
@@ -907,6 +908,8 @@ void Sharing::finishShare(const QString& instanceId)
         }
     }
     notes.save(instance->instanceRoot());
+    // A pack shared with friends counts for the play statistics.
+    PortalAccount::PlayLedger::count(QStringLiteral("share.pack"));
 
     mintLink(instanceId, 7, 10, [this, instanceId](bool ok) {
         if (!ok)

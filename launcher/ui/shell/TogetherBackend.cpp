@@ -46,6 +46,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/Later.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
@@ -763,6 +764,8 @@ void Together::setKeepSettings(bool keep)
     if (!available() || keep == keepSettings())
         return;
     APPLICATION->settings()->set("PortalKeepSettings", keep);
+    if (keep)
+        PortalAccount::PlayLedger::count(str("sync.on"));
     if (keeping().sync)
         keeping().sync->setEnabled(keep, true);
     emit accountChanged();
@@ -823,6 +826,23 @@ void Together::setPref(const QString& key, const QVariant& value)
         if (!reply.ok)
             toast(str("error"), tr("That was not changed"), reply.message);
     });
+}
+
+void Together::used(const QString& name)
+{
+    PortalAccount::PlayLedger::count(name);
+}
+
+void Together::fixTried(const QString& instanceId)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->fixTried(instanceId);
+}
+
+void Together::searched(const QString& before, const QString& now)
+{
+    if (PortalAccount::PlayLedger::newSearch(before, now))
+        PortalAccount::PlayLedger::count(str("search.used"));
 }
 
 void Together::signOutOthers()

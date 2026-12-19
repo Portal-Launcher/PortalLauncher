@@ -447,6 +447,21 @@ GameType read_gametype(nbt::value& parent, const char* name)
     return GameType(read_int(parent, name));
 }
 
+// A byte that says yes or no; not there is no.
+bool read_flag(nbt::value& parent, const char* name)
+{
+    try {
+        auto& namedValue = parent.at(name);
+        if (namedValue.get_type() != nbt::tag_type::Byte)
+            return false;
+        return namedValue.as<nbt::tag_byte>().get() != 0;
+    } catch ([[maybe_unused]] const std::out_of_range& e) {
+        return false;
+    } catch ([[maybe_unused]] const std::bad_cast& e) {
+        return false;
+    }
+}
+
 }  // namespace
 
 int64_t loadSeed(QByteArray data)
@@ -500,6 +515,7 @@ void World::loadFromLevelDat(QByteArray data)
     m_lastPlayed = timestamp ? QDateTime::fromMSecsSinceEpoch(*timestamp) : m_levelDatTime;
 
     m_gameType = read_gametype(val, "GameType");
+    m_hardcore = read_flag(val, "hardcore");
 
     optional<int64_t> randomSeed;
     try {
