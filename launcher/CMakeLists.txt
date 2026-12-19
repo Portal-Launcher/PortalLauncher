@@ -920,6 +920,18 @@ SET(LAUNCHER_SOURCES
     # console utils
     console/Console.h
 
+    # Answering a terminal
+    cli/CliCommand.cpp
+    cli/CliCommand.h
+    cli/CliLibrary.cpp
+    cli/CliLibrary.h
+    cli/CliOutput.cpp
+    cli/CliOutput.h
+    cli/CliTalk.cpp
+    cli/CliTalk.h
+    cli/CliWork.cpp
+    cli/CliWork.h
+
     # GUI - general utilities
     DesktopServices.h
     DesktopServices.cpp

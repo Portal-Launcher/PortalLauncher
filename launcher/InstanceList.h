@@ -99,6 +99,14 @@ class InstanceList : public QAbstractListModel {
      */
     enum InstListError : std::uint8_t { NoError = 0, UnknownError };
 
+    /// What walking the instance folders finds. Reads the disk only, so it may run on any thread.
+    struct Discovery {
+        QStringList dirs;
+        QList<InstanceId> ids;
+        QHash<InstanceId, QString> roots;
+    };
+    static Discovery scanInstanceDirs(const QStringList& dirs, bool log);
+
     MinecraftInstance* at(int i) const { return m_instances.at(i).get(); }
 
     int count() const { return static_cast<int>(m_instances.size()); }
@@ -217,13 +225,6 @@ class InstanceList : public QAbstractListModel {
     QList<InstanceId> discoverInstances();
     std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
 
-    /// What walking the instance folders finds. Reads the disk only, so it may run on any thread.
-    struct Discovery {
-        QStringList dirs;
-        QList<InstanceId> ids;
-        QHash<InstanceId, QString> roots;
-    };
-    static Discovery scanInstanceDirs(const QStringList& dirs, bool log);
     QList<InstanceId> adoptDiscovery(const Discovery& found);
     InstListError applyDiscovered(const QList<InstanceId>& ids, bool log);
     void scanLater();

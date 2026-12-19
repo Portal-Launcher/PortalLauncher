@@ -283,6 +283,9 @@ ecm_add_test(GameOptions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 ecm_add_test(ExportFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ExportFiles)
 
+ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Cli)
+
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

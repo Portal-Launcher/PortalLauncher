@@ -49,6 +49,7 @@
 
 #include "QObjectPtr.h"
 
+#include "cli/CliCommand.h"
 #include "minecraft/auth/MinecraftAccount.h"
 
 class LaunchController;
@@ -141,6 +142,8 @@ class Application : public QApplication {
     AccountList* accounts() const { return m_accounts.get(); }
 
     Status status() const { return m_status; }
+    // What the process ends with when it never got as far as opening: see Cli::Exit.
+    int exitCode() const { return m_exitCode; }
 
     const QMap<QString, std::shared_ptr<BaseProfilerFactory>>& profilers() const { return m_profilers; }
 
@@ -307,6 +310,12 @@ class Application : public QApplication {
     QString m_rootPath;
     QString m_dataPath;
     Status m_status = Application::StartingUp;
+    int m_exitCode = 1;
+    // What was asked for from a terminal, if anything, and whether anybody reads the answer.
+    Cli::Command m_cli;
+    bool m_cliTalks = false;
+    void sayCli(const Cli::Answer& answer);
+    void finishCli(const Cli::Answer& answer);
     Capabilities m_capabilities;
     bool m_portable = false;
 
