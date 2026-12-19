@@ -49,10 +49,17 @@ class Gamepad : public QObject {
     bool bigScreen() const { return m_bigScreen; }
     bool supported() const;
 
+    // Portal was started on a Steam Deck, or from Steam's controller interface (Big Picture,
+    // or the Deck's Game Mode). Read from what Steam tells the programs it starts.
+    static bool onSteamDeck();
+    static bool startedBigScreen();
+
     // A key as if it were typed. Given to the item alone (it is not passed on to the items
     // around it), or with `whole` to the window the way a real key goes, shortcuts included.
     // True when something took it.
     Q_INVOKABLE bool sendKey(QQuickItem* item, int key, int modifiers = 0, bool whole = false);
+    // Text typed into the item as if from a keyboard, so it hears it the way it hears typing.
+    Q_INVOKABLE void typeText(QQuickItem* item, const QString& text);
     // What the item does when pressed, the way a screen reader presses it. False when it has
     // no such action.
     Q_INVOKABLE bool press(QQuickItem* item);

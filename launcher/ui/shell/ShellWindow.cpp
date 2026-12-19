@@ -444,6 +444,9 @@ void Window::show(bool minimized)
     restoreGeometry();
     if (minimized)
         m_window->showMinimized();
+    // Started from Big Picture or a Deck's Game Mode: a television or the Deck's own screen, whole.
+    else if (Gamepad::startedBigScreen())
+        m_window->showFullScreen();
     else if (m_window->property("startMaximized").toBool())
         m_window->showMaximized();
     else

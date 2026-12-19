@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QScreen>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QRegularExpression>
@@ -37,6 +38,7 @@
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
+#include "Gamepad.h"
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
@@ -76,6 +78,28 @@ static void initDocuments()
 namespace Portal {
 
 namespace {
+
+// The interface size a fresh install starts at. On a desk that is 100%. Started from Steam's
+// controller interface the screen is a television across the room or a Steam Deck in the hand,
+// so the page is made about 1100 wide, never so large the window no longer fits the screen.
+int naturalScale()
+{
+    const bool deck = Portal::Gamepad::onSteamDeck();
+    if (!deck && !Portal::Gamepad::startedBigScreen())
+        return 100;
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    if (!screen)
+        return deck ? 125 : 100;
+    // In the system's own units, before Portal's size is applied.
+    const QSize room = screen->size();
+    int want = qRound(room.width() * 100.0 / 1100.0);
+    if (deck)
+        want = std::max(want, 125);
+    // The window can be no smaller than 960 by 600.
+    const int fit = std::min(room.width() * 100 / 960, room.height() * 100 / 600);
+    const int step = PortalSettings::kScaleStep;
+    return PortalSettings::cleanScale(std::max(100, std::min(want, fit)) / step * step);
+}
 
 // A scripted run must not open dialogs, start programs or restart anything.
 bool scripted()
@@ -303,7 +327,7 @@ void Settings::registerKeys()
     // Keys of the new window. They sit in the same file as the launcher's own.
     s->getOrRegisterSetting("PortalTheme", QStringLiteral("dark"));
     s->getOrRegisterSetting("PortalAccent", PortalSettings::defaultAccent());
-    s->getOrRegisterSetting("PortalUiScale", 100);
+    s->getOrRegisterSetting("PortalUiScale", naturalScale());
     s->getOrRegisterSetting("PortalReduceMotion", false);
     s->getOrRegisterSetting("PortalLibraryView", QStringLiteral("grid"));
     s->getOrRegisterSetting("PortalSidebarCollapsed", false);
@@ -322,7 +346,7 @@ void Settings::registerKeys()
                               { "closeWhenGameStarts", def("CloseAfterLaunch").toBool() },
                               { "theme", QStringLiteral("dark") },
                               { "accent", PortalSettings::defaultAccent() },
-                              { "uiScale", 100 },
+                              { "uiScale", naturalScale() },
                               { "reduceMotion", false },
                               { "libraryView", QStringLiteral("grid") },
                               { "libraryCovers", true },

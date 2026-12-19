@@ -18,6 +18,9 @@
 #include "ShellWindow.h"
 
 #ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #endif
 
@@ -114,16 +117,8 @@ struct Gamepad::Api {
 Gamepad::Gamepad(QObject* parent) : QObject(parent), m_api(new Api)
 {
     m_clock.start();
-    m_steamDeck = readsTrue("SteamDeck");
-#ifdef Q_OS_LINUX
-    if (!m_steamDeck) {
-        QFile vendor(QStringLiteral("/sys/devices/virtual/dmi/id/board_vendor"));
-        if (vendor.open(QIODevice::ReadOnly))
-            m_steamDeck = vendor.readAll().trimmed() == "Valve";
-    }
-#endif
-    // Started from Steam's controller interface: Big Picture, or Game Mode on a Deck.
-    m_bigScreen = readsTrue("SteamGamepadUI") || readsTrue("SteamTenfoot") || !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY");
+    m_steamDeck = onSteamDeck();
+    m_bigScreen = startedBigScreen();
 
     m_timer = new QTimer(this);
     m_timer->setTimerType(Qt::PreciseTimer);
@@ -144,6 +139,24 @@ Gamepad::~Gamepad()
 {
     hideCursor(false);
     delete m_api;
+}
+
+bool Gamepad::onSteamDeck()
+{
+    if (readsTrue("SteamDeck"))
+        return true;
+#ifdef Q_OS_LINUX
+    QFile vendor(QStringLiteral("/sys/devices/virtual/dmi/id/board_vendor"));
+    if (vendor.open(QIODevice::ReadOnly))
+        return vendor.readAll().trimmed() == "Valve";
+#endif
+    return false;
+}
+
+bool Gamepad::startedBigScreen()
+{
+    // Big Picture sets these for what it starts, and so does Game Mode on a Deck.
+    return readsTrue("SteamGamepadUI") || readsTrue("SteamTenfoot") || !qEnvironmentVariableIsEmpty("GAMESCOPE_WAYLAND_DISPLAY");
 }
 
 Gamepad* Gamepad::of(Window* window)
@@ -347,6 +360,16 @@ bool Gamepad::press(QQuickItem* item)
         }
     }
     return false;
+}
+
+void Gamepad::typeText(QQuickItem* item, const QString& text)
+{
+    if (!item || text.isEmpty())
+        return;
+    QKeyEvent press(QEvent::KeyPress, Qt::Key_unknown, Qt::NoModifier, text);
+    QCoreApplication::sendEvent(item, &press);
+    QKeyEvent release(QEvent::KeyRelease, Qt::Key_unknown, Qt::NoModifier, text);
+    QCoreApplication::sendEvent(item, &release);
 }
 
 void Gamepad::contextClick(QQuickItem* item)
