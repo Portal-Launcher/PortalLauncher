@@ -309,6 +309,11 @@ ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::T
 ecm_add_test(ThemeFile_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ThemeFile)
 
+ecm_add_test(StatsAgent_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME StatsAgent)
+# It checks the jar this build made against the SHA-256 the launcher was built with.
+target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
+
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day
 discover_tests(

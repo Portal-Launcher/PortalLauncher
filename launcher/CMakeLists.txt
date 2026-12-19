@@ -1073,6 +1073,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlaySession.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
+    portalaccount/StatsAgent.h
+    portalaccount/StatsAgent.cpp
     portalaccount/Worlds.h
 
     # Discord Rich Presence over the local IPC pipe
@@ -1946,6 +1948,9 @@ endif()
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
+# PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-stats-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})

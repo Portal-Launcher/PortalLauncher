@@ -76,7 +76,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ctl net/minecraft/class_
 15 c method_1225 func_96636_a
 16 g method_2869 func_191982_f
 17 a method_2883 func_147297_a
-18 a - func_147298_b
+18 a method_2872 func_147298_b
 19 b method_10755 func_74430_c
 20 d field_3681 field_192803_d
 21 h method_688 func_192067_g
@@ -122,7 +122,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cwl = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -168,7 +168,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -214,7 +214,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria cwo = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -260,7 +260,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dfp = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -306,7 +306,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -352,7 +352,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ddn = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 c = =
 20 = = =
 21 = = =
@@ -398,7 +398,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -444,7 +444,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ddq = =
 15 = = =
 16 h = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -454,49 +454,49 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ddq = =
 25 = = =
 26 = = =
 v 1.16.5
-c net/minecraft/advancements/Advancement = = -
-c net/minecraft/advancements/AdvancementProgress = = -
-c net/minecraft/advancements/CriterionProgress = = -
-c net/minecraft/client/Minecraft = = -
-c net/minecraft/client/User = = -
-c net/minecraft/client/gui/screens/Screen = = -
-c net/minecraft/client/gui/screens/achievement/StatsScreen = = -
-c net/minecraft/client/multiplayer/ClientAdvancements = = -
-c net/minecraft/client/multiplayer/ClientPacketListener = = -
-c net/minecraft/client/multiplayer/ServerData = = -
-c net/minecraft/client/player/LocalPlayer = = -
-c net/minecraft/network/Connection = = -
-c net/minecraft/network/protocol/Packet = = -
-c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = -
-c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = -
-c net/minecraft/resources/ResourceLocation = = -
-c net/minecraft/stats/StatsCounter = = -
-c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
-0 = = m_91087_
-1 = = f_91074_
-2 = = f_91080_
-3 = = m_91403_
-4 = = m_91090_
-5 = = m_91091_
-6 = = m_91089_
-7 = = m_91294_
-8 = = m_91094_
-9 = = f_91069_
-10 = = m_92545_
-11 = = f_105363_
-12 = = m_105389_
-13 = = m_108630_
-14 = = f_13013_
-15 = = m_83620_
-16 = = m_105145_
-17 = = m_104955_
-18 = - m_6198_
-19 = = m_129523_
-20 = = f_104390_
-21 = = m_138327_
-22 = = m_8193_
-23 = = f_8190_
-24 = = m_12920_
+c net/minecraft/advancements/Advancement = = =
+c net/minecraft/advancements/AdvancementProgress = = =
+c net/minecraft/advancements/CriterionProgress = = =
+c net/minecraft/client/Minecraft = = =
+c net/minecraft/client/User = = =
+c net/minecraft/client/gui/screens/Screen = = =
+c net/minecraft/client/gui/screens/achievement/StatsScreen = = =
+c net/minecraft/client/multiplayer/ClientAdvancements = = =
+c net/minecraft/client/multiplayer/ClientPacketListener = = =
+c net/minecraft/client/multiplayer/ServerData = = =
+c net/minecraft/client/player/LocalPlayer = = =
+c net/minecraft/network/Connection = = =
+c net/minecraft/network/protocol/Packet = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket = = =
+c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action = = =
+c net/minecraft/resources/ResourceLocation = = =
+c net/minecraft/stats/StatsCounter = = =
+c net/minecraft/world/scores/criteria/ObjectiveCriteria = = =
+0 = = =
+1 = = =
+2 = = =
+3 = = =
+4 = = =
+5 = = =
+6 = = =
+7 = = =
+8 = = =
+9 = = =
+10 = = =
+11 = = =
+12 = = =
+13 = = =
+14 = = =
+15 = = =
+16 = = =
+17 = = =
+18 = = =
+19 = = =
+20 = = =
+21 = = =
+22 = = =
+23 = = =
+24 = = =
 25 = = =
 26 = = =
 v 1.17
@@ -518,31 +518,31 @@ c net/minecraft/network/protocol/game/ServerboundClientCommandPacket$Action ts$a
 c net/minecraft/resources/ResourceLocation ww = -
 c net/minecraft/stats/StatsCounter afp = -
 c net/minecraft/world/scores/criteria/ObjectiveCriteria dob = -
-0 = = =
-1 t = =
-2 z = =
-3 = = =
-4 = = =
-5 = = =
-6 = = =
-7 = = =
-8 = = =
-9 o = =
-10 = = =
-11 = = =
-12 = = =
-13 x = =
-14 = = =
-15 d = =
-16 = = =
-17 = = =
-18 = - =
-19 = = =
-20 = = =
-21 = = =
-22 = = =
-23 = = =
-24 = = =
+0 = = m_91087_
+1 t = f_91074_
+2 z = f_91080_
+3 = = m_91403_
+4 = = m_91090_
+5 = = m_91091_
+6 = = m_91089_
+7 = = m_91294_
+8 = = m_91094_
+9 o = f_91069_
+10 = = m_92545_
+11 = = f_105363_
+12 = = m_105389_
+13 x = m_108630_
+14 = = f_13013_
+15 d = m_83620_
+16 = = m_105145_
+17 = = m_104955_
+18 = = m_6198_
+19 = = m_129523_
+20 = = f_104390_
+21 = = m_138327_
+22 = = m_8193_
+23 = = f_8190_
+24 = = m_12920_
 25 = = =
 26 = = =
 v 1.17.1
@@ -582,7 +582,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -628,7 +628,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dpn = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -674,7 +674,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -720,7 +720,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dqp = -
 15 = = =
 16 i = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -766,7 +766,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dwu = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -813,7 +813,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria dxr = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -860,7 +860,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria = = -
 15 = = =
 16 = = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =
@@ -907,7 +907,7 @@ c net/minecraft/world/scores/criteria/ObjectiveCriteria ebf = -
 15 = = =
 16 k = =
 17 = = =
-18 = - =
+18 = = =
 19 = = =
 20 = = =
 21 = = =

@@ -63,8 +63,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every Java a Minecraft from 1.14.4 on runs with: 8 (to 1.16.5), 16/17 (1.17 to 1.20.4), 21 (1.20.5 on), 25 (26.1 on)
-        java: [8, 11, 16, 17, 21, 25]
+        # Every Java a Minecraft from 1.14.4 on runs with (8 to 1.16.5, 16 and 17 to 1.20.4, 21 from 1.20.5, 25 from 26.1)
+        # and the ones between that a player may pick. The launcher adds the agent on these alone
+        # (PortalAccount::StatsAgent::javaChecked): a Java added here is added there too.
+        java: [8, 11, 16, 17, 21, 22, 23, 24, 25]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -76,7 +78,6 @@ jobs:
       - name: Build and check
         run: |
           run_java="$JAVA_HOME_${{ matrix.java }}_X64/bin/java"
-          [ "${{ matrix.java }}" = 8 ] && run_java="$JAVA_HOME_8_X64/bin/java"
           libraries/portal-stats-agent/tools/check.sh "$RUNNER_TEMP/agent" "$run_java"
       - uses: actions/upload-artifact@v7
         if: ${{ matrix.java == 17 }}

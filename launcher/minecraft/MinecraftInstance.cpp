@@ -281,6 +281,9 @@ void MinecraftInstance::loadSpecificSettings()
     m_settings->registerSetting("BackupWorldsOnLaunch", false);
     m_settings->registerSetting("WorldBackupKeep", 3);
 
+    // No stats agent in this instance's launches (PortalAccount::StatsAgent), this does not have a global override
+    m_settings->registerSetting("NoPortalAgent", false);
+
     // Set when a run ended badly, so the next start reads the game files instead of only looking for them
     m_settings->registerSetting("CheckGameFiles", false);
     m_settings->registerSetting("LastFullFileCheck", 0);

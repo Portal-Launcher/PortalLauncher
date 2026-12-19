@@ -27,6 +27,7 @@ add_jar(portal_stats_agent ${PORTAL_STATS_SRC}
     MANIFEST "${PORTAL_STATS_MANIFEST}"
     OUTPUT_NAME portal-stats-agent)
 get_target_property(PORTAL_STATS_JAR portal_stats_agent JAR_FILE)
+set(PORTAL_STATS_AGENT_JAR "${PORTAL_STATS_JAR}" CACHE INTERNAL "the stats agent this build ships")
 
 install(FILES "${PORTAL_STATS_JAR}" DESTINATION "${JARS_DEST_DIR}")
 
@@ -43,9 +44,13 @@ add_custom_target(portal-stats-agent-hash ALL DEPENDS "${PORTAL_STATS_HASH}")
 set(PORTAL_STATS_AGENT_HASH_DIR "${PORTAL_STATS_HASH_DIR}" CACHE INTERNAL "where PortalStatsAgentHash.h is written")
 
 # The checks that need no game: the table, the file, the places, the schedule, and a whole visit to a server by a
-# stand-in game in its own class loader, with the jar attached as the agent it is.
+# stand-in game in a JVM of its own, with the jar attached as the agent it is.
 if(BUILD_TESTING)
     enable_testing()
+    # the test jars stay in this folder: only portal-stats-agent.jar goes next to the launcher's other jars
+    set(CMAKE_JAVA_TARGET_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/work")
+    file(MAKE_DIRECTORY "${CMAKE_JAVA_TARGET_OUTPUT_DIR}")
+    set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:-options -encoding UTF-8)
     file(GLOB_RECURSE PORTAL_STATS_TEST_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/checks/*.java")
     file(GLOB_RECURSE PORTAL_STATS_GAME_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/test/java/game/*.java")
     add_jar(portal_stats_test_game ${PORTAL_STATS_GAME_SRC} OUTPUT_NAME portal-stats-test-game)

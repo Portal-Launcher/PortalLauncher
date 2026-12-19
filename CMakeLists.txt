@@ -595,6 +595,7 @@ add_subdirectory(libraries/libnbtplusplus)
 
 add_subdirectory(libraries/launcher) # java based launcher part for Minecraft
 add_subdirectory(libraries/portal-agent) # java agent for the launch timeline, frame meter and held start
+add_subdirectory(libraries/portal-stats-agent) # java agent that keeps a player's statistics on servers
 add_subdirectory(libraries/javacheck) # java compatibility checker
 
 add_subdirectory(libraries/rainbow) # Qt extension for colors
