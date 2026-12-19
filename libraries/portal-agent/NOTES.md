@@ -335,6 +335,36 @@ Running it by hand with the fake game:
 java -javaagent:build\portal-agent.jar=bridgeDir=build\work -cp build\test\game net.minecraft.client.main.Main
 ```
 
+## Opening the world to a friend
+
+`World.java`. Switched on with the options `worldPort` and `worldToken`, which the launcher adds when the
+Portal account is on. The agent connects to that port on 127.0.0.1, says `hello TOKEN`, and then does nothing
+until the launcher sends `open`, which it does only after a friend was let in. Lines back: `world open`,
+`port N`, `failed REASON`, `world closed`.
+
+What "open" does is what the game's own Open to LAN does, with two differences: the listener binds to
+127.0.0.1, so nobody on the network can reach it, and the LAN announcer thread (`LanServerPinger`) is stopped.
+Online-mode stays as the game sets it, so Minecraft still checks with Mojang that whoever comes in owns the
+account they say they are. The friend's connection reaches the port through the launcher (`PeerLink`).
+
+No class or method names are used. Checked on the client jars of 1.7.10, 1.8.9, 1.12.2, 1.14.4, 1.16.5, 1.18.2,
+1.20.1, 1.21.1, 26.1, 26.2 and 26.4:
+
+- The world is the subclass of `net/minecraft/server/MinecraftServer` running on the thread named
+  `Server thread`. That one name is not obfuscated in any of them.
+- Exactly one class has a concrete public method `(Ljava/net/InetAddress;I)V`: the listener. That is where the
+  address is replaced with the loopback one.
+- The method that opens the world is recognised by its shape: `(GameType, boolean) String` up to 1.12.2,
+  `(GameType, boolean, int) boolean` from 1.14.4 to 26.1, `(MultiplayerScope, GameType, boolean, int)` in 26.2
+  and `(MultiplayerScope, boolean, int)` in 26.4.
+
+A world that is open no longer pauses when its owner opens the menu. That is the game's own rule for a
+published world, and the launcher says so before the first friend comes in.
+
+Verified: against stand-in classes with these shapes over a local socket, on every runtime in the matrix, and
+the launcher's side (`AgentWorld`) in the `PortalAccount` test. Not yet run in a real game with a second
+player; until that has been done on at least one old and one new version, treat it as unproven.
+
 ## What was verified, and where
 
 Runtimes: `jre-legacy` 1.8.0_51 (a JRE, only used to run), `java-runtime-gamma` 17.0.15, `java-runtime-delta`
