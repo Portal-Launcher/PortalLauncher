@@ -120,7 +120,7 @@ class ResourceMetadataTest : public QObject {
         QVERIFY(temp.isValid());
         const QString path = QDir(temp.path()).filePath("supercoolmod.jar");
         QVERIFY(QFile::copy(QFINDTESTDATA("testdata/Resources/supercoolmod.jar"), path));
-        ModFolderModel model(temp.path(), nullptr, true, true);
+        ModFolderModel model(temp.path(), nullptr, true, true, "mods");
         QSignalSpy done(&model, &ResourceFolderModel::updateFinished);
         QVERIFY(model.update());
         QTRY_VERIFY_WITH_TIMEOUT(done.count() > 0, 10000);
