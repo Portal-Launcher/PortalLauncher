@@ -36,6 +36,7 @@
 
 #pragma once
 
+#include <QCollator>
 #include <QDateTime>
 #include <QPair>
 #include <QString>
@@ -69,6 +70,15 @@ inline QString fromStdString(string s)
 #endif
 
 int naturalCompare(const QString& s1, const QString& s2, Qt::CaseSensitivity cs);
+
+/**
+ * A collator for names as people sort them: "Pack 2" before "Pack 10", case ignored, in the
+ * order of the user's language. Use this rather than setting up a QCollator by hand: Qt's
+ * collators drop the numeric mode (and give empty sort keys) for the C locale, which is what a
+ * Linux system with LANG=C or C.UTF-8 has, so there names sorted as plain text, "10" before "2".
+ * For that locale this collates as English instead.
+ */
+QCollator naturalCollator();
 
 /**
  * @brief Truncate a url while keeping its readability py placing the `...` in the middle of the path

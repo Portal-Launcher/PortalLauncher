@@ -72,10 +72,38 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
+        # What the new interface needs inside the bundle: the QML modules it imports
+        # (macdeployqt -qmldir), the qt.conf that points Qt at them, and WebEngine's helper.
+        # Without the first two the launcher quietly opens the classic window.
+        WEB_HELPER="PortalLauncher.app/Contents/Frameworks/QtWebEngineCore.framework/Versions/A/Helpers/QtWebEngineProcess.app"
+        for f in Contents/Resources/qml/QtQuick/qmldir Contents/Resources/qml/QtQuick/Window/qmldir \
+                 Contents/Resources/qml/QtQuick/Templates/qmldir Contents/Resources/qml/QtWebEngine/qmldir \
+                 Contents/Resources/qt.conf Contents/PlugIns/platforms/libqcocoa.dylib; do
+          if [ ! -e "PortalLauncher.app/$f" ]; then
+            echo "::error::The bundle has no $f"
+            exit 1
+          fi
+        done
+        if [ ! -d "$WEB_HELPER" ]; then
+          echo "::error::The bundle has no QtWebEngineProcess.app: Discover's descriptions could not show"
+          exit 1
+        fi
+        cat PortalLauncher.app/Contents/Resources/qt.conf
+        echo "Architectures of the launcher: $(lipo -archs PortalLauncher.app/Contents/MacOS/portallauncher)"
+        lipo PortalLauncher.app/Contents/MacOS/portallauncher -verify_arch arm64 x86_64
+
         # Sign the whole bundle, not just the main binary: Gatekeeper rejects a
         # bundle whose frameworks or helpers carry a different (or no) signature.
         sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PortalLauncher.app"
+        # Then WebEngine's helper again with its own entitlements: under the hardened
+        # runtime Chromium's JavaScript engine needs to make code at run time, and
+        # without them every page it shows crashes. Signing from the inside out
+        # keeps the framework's and the app's seals valid.
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --force --entitlements ../program_info/WebEngineProcess.entitlements --options runtime "$WEB_HELPER"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --force --options runtime "PortalLauncher.app/Contents/Frameworks/QtWebEngineCore.framework/Versions/A"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "PortalLauncher.app"
         codesign --verify --deep --strict --verbose=2 "PortalLauncher.app"
+        codesign --display --entitlements - "$WEB_HELPER"
         mv "PortalLauncher.app" "Portal Launcher.app"
 
     - name: Notarize
@@ -148,3 +176,16 @@ runs:
       with:
         name: PortalLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
         path: PortalLauncher.dmg
+
+    # The app as somebody gets it: out of the disk image, copied elsewhere, started.
+    - name: Check the app from the disk image opens the new interface
+      shell: bash
+      run: |
+        mount=$(mktemp -d)
+        hdiutil attach -nobrowse -readonly -mountpoint "$mount" PortalLauncher.dmg
+        app="$RUNNER_TEMP/smoke-app/Portal Launcher.app"
+        mkdir -p "$RUNNER_TEMP/smoke-app"
+        ditto "$mount/Portal Launcher.app" "$app"
+        hdiutil detach "$mount"
+        codesign --verify --deep --strict "$app"
+        bash .github/scripts/smoke-packaged-app.sh "$app/Contents/MacOS/portallauncher"

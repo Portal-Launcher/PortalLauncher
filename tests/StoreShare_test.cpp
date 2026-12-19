@@ -428,11 +428,24 @@ class StoreShareTest : public QObject {
             QFile open(held);
             QVERIFY(open.open(QIODevice::ReadOnly));
             const auto result = ContentCache::adopt(held, sha1(bytes));
+#ifdef Q_OS_WIN
+            // Windows will not rename over a file something has open.
             QCOMPARE(result.what, ContentCache::Adoption::Busy);
+#else
+            // Elsewhere a name can be swapped under an open file: whoever has it open keeps
+            // reading the bytes it opened, so there is nothing to wait for.
+            QCOMPARE(result.what, ContentCache::Adoption::Linked);
+            QCOMPARE(open.readAll(), bytes);
+#endif
             QVERIFY(!QFile::exists(StoreFiles::swapName(held)));
             QCOMPARE(read(held), bytes);
         }
-        QCOMPARE(ContentCache::adopt(held, sha1(bytes)).what, ContentCache::Adoption::Linked);
+        const auto after = ContentCache::adopt(held, sha1(bytes)).what;
+#ifdef Q_OS_WIN
+        QCOMPARE(after, ContentCache::Adoption::Linked);
+#else
+        QCOMPARE(after, ContentCache::Adoption::Shared);
+#endif
     }
 
     // A read-only file cannot be renamed over: it stays its own copy and the take-in says so.

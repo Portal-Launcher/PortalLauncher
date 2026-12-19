@@ -61,6 +61,43 @@ runs:
         # Used for the file paths of libraries
         echo "DEB_HOST_MULTIARCH=$(dpkg-architecture -q DEB_HOST_MULTIARCH)" >> "$GITHUB_ENV"
 
+    # The new interface needs files nothing links against: the Qt QML modules it imports
+    # and, for Discover's descriptions, WebEngine's helper process, its data and its
+    # translations. Without them the launcher falls back to the classic window, or
+    # crashes when a project page opens. Windows and macOS get these from
+    # windeployqt/macdeployqt --qmldir; here they are copied by hand, into a tree that
+    # is the same for the AppImage and the portable tarball:
+    #   qml/                                the modules (deploy-qml-modules.py)
+    #   resources/, translations/qtwebengine_locales/   WebEngine's data
+    #   bin/QtWebEngineProcess              made by sharun below, like the launcher's own
+    #   bin/qt.conf, shared/bin/qt.conf     tell Qt where all of that is
+    - name: Write the Qt deploy helper
+      shell: bash
+      run: |
+        cat > "$RUNNER_TEMP/deploy-qt-extras.sh" << 'EOF'
+        # deploy-qt-extras.sh <install tree>: QML modules and WebEngine's files, before sharun
+        set -euo pipefail
+        tree=$1
+        python3 .github/scripts/deploy-qml-modules.py --qt "$QT_ROOT_DIR" --source launcher/qml --dest "$tree/qml" --plugins-out "$tree.qml-plugins.txt"
+        mkdir -p "$tree/resources" "$tree/translations"
+        cp -a "$QT_ROOT_DIR/resources/." "$tree/resources/"
+        cp -a "$QT_ROOT_DIR/translations/qtwebengine_locales" "$tree/translations/"
+        test -x "$QT_ROOT_DIR/libexec/QtWebEngineProcess"
+        EOF
+        cat > "$RUNNER_TEMP/write-qt-conf.sh" << 'EOF'
+        # write-qt-conf.sh <install tree>: after sharun, which decides where the binaries are
+        set -euo pipefail
+        tree=$1
+        test -e "$tree/bin/QtWebEngineProcess"
+        # sharun starts bin/<name> as shared/bin/<name>; Qt reads qt.conf from beside
+        # whichever of the two it sees as the program, so both carry one.
+        for dir in bin shared/bin; do
+          prefix=$(realpath --relative-to="$tree/$dir" "$tree")
+          printf '[Paths]\nPrefix = %s\nQmlImports = qml\nLibraryExecutables = bin\nData = .\nTranslations = translations\n' "$prefix" > "$tree/$dir/qt.conf"
+        done
+        cat "$tree/bin/qt.conf"
+        EOF
+
     - name: Package AppImage
       shell: bash
       env:
@@ -71,6 +108,7 @@ runs:
         GPG_PRIVATE_KEY: ${{ inputs.gpg-private-key }}
       run: |
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }} --prefix ${{ env.INSTALL_APPIMAGE_DIR }}
+        bash "$RUNNER_TEMP/deploy-qt-extras.sh" "$INSTALL_APPIMAGE_DIR"
 
         if [ '${{ inputs.gpg-private-key-id }}' != '' ]; then
           echo "$GPG_PRIVATE_KEY" > privkey.asc
@@ -86,7 +124,10 @@ runs:
           --with-hooks \
           --dst-dir "$INSTALL_APPIMAGE_DIR" \
           "$INSTALL_APPIMAGE_DIR"/bin/* "$QT_PLUGIN_PATH"/*/*.so \
+          "$QT_ROOT_DIR/libexec/QtWebEngineProcess" \
+          $(cat "$INSTALL_APPIMAGE_DIR.qml-plugins.txt") \
           "$UBUNTU_LIB_PATH/libssl.so.3"  # I hate official qt builds
+        bash "$RUNNER_TEMP/write-qt-conf.sh" "$INSTALL_APPIMAGE_DIR"
 
         cp ~/bin/AppImageUpdate.AppImage "$INSTALL_APPIMAGE_DIR"/bin/
         # FIXME(@getchoo): gamemode doesn't seem to be very portable with DBus. Find a way to make it work!
@@ -100,7 +141,10 @@ runs:
         ln -s share/applications/io.github.portal_launcher.PortalLauncher.desktop "$INSTALL_APPIMAGE_DIR"
         ln -s share/icons/hicolor/256x256/apps/io.github.portal_launcher.PortalLauncher.png "$INSTALL_APPIMAGE_DIR"
         mv "$INSTALL_APPIMAGE_DIR"/{sharun,AppRun}
-        ls -la "$INSTALL_APPIMAGE_DIR"
+        ls -la "$INSTALL_APPIMAGE_DIR" "$INSTALL_APPIMAGE_DIR"/bin
+        echo "::group::Everything in the AppImage"
+        (cd "$INSTALL_APPIMAGE_DIR" && find . -path ./translations/qtwebengine_locales -prune -o -print | sort)
+        echo "::endgroup::"
 
         if [[ "${{ github.ref_type }}" == "tag" ]]; then
           APPIMAGE_DEST="PortalLauncher-Linux-$APPIMAGE_ARCH.AppImage"
@@ -122,6 +166,7 @@ runs:
       run: |
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }} --prefix ${{ env.INSTALL_PORTABLE_DIR }}
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }} --prefix ${{ env.INSTALL_PORTABLE_DIR }} --component portable
+        bash "$RUNNER_TEMP/deploy-qt-extras.sh" "$INSTALL_PORTABLE_DIR"
 
         UBUNTU_LIB_PATH="/usr/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/"
         sharun lib4bin \
@@ -129,7 +174,10 @@ runs:
           --hard-links \
           --dst-dir "$INSTALL_PORTABLE_DIR" \
           "$INSTALL_PORTABLE_DIR"/bin/* "$QT_PLUGIN_PATH"/*/*.so \
+          "$QT_ROOT_DIR/libexec/QtWebEngineProcess" \
+          $(cat "$INSTALL_PORTABLE_DIR.qml-plugins.txt") \
           "$UBUNTU_LIB_PATH/libssl.so.3"  # I hate official qt builds
+        bash "$RUNNER_TEMP/write-qt-conf.sh" "$INSTALL_PORTABLE_DIR"
 
         # FIXME(@getchoo): gamemode doesn't seem to be very portable with DBus. Find a way to make it work!
         find "$INSTALL_PORTABLE_DIR" -name '*gamemode*' -exec rm {} +
@@ -155,3 +203,16 @@ runs:
       with:
         name: PortalLauncher-${{ runner.os }}-${{ inputs.version }}-${{ inputs.build-type }}-${{ env.APPIMAGE_ARCH }}.AppImage.zsync
         path: PortalLauncher-${{ runner.os }}-*${{ env.APPIMAGE_ARCH }}.AppImage.zsync
+
+    # The AppImage as somebody gets it, unpacked the way its runtime does and started
+    # on a virtual X display (Mesa draws in software, as on a PC without a graphics
+    # driver), so the X11 platform plugin and the OpenGL setup it ships are used too.
+    - name: Check the AppImage opens the new interface
+      shell: bash
+      run: |
+        sudo apt-get -y install --no-install-recommends xvfb xauth libgl1-mesa-dri
+        image=$(ls "$PWD"/PortalLauncher-Linux-*"$APPIMAGE_ARCH".AppImage | head -n 1)
+        unpacked=$(mktemp -d)
+        (cd "$unpacked" && "$image" --appimage-extract > /dev/null)
+        xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
+          bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"

@@ -6,15 +6,19 @@
 
 namespace Portal {
 
-// The update check of a build made from source on this PC. Such a build has no
-// updater program; "updating" means running the upgrade script somebody pointed
-// the launcher at, which rebuilds it from the newest release. This asks GitHub
-// what the newest release is and says the answer in the settings page; nothing
-// here opens a window.
+// The update check of a build that has no updater program of its own. Two kinds do:
+//  - a build made from source on this PC, where "updating" means running the upgrade
+//    script somebody pointed the launcher at, which rebuilds it from the newest release;
+//  - a Mac release, which has no Sparkle feed yet, where updating means downloading the
+//    newest disk image.
+// This asks GitHub what the newest release is and says the answer in the settings page;
+// nothing here opens a window.
 class SourceUpdate : public QObject {
     Q_OBJECT
-    // True on a build that updates this way (an upgrade script is set and there).
+    // True on a build that updates this way (an upgrade script is set and there, or a Mac release).
     Q_PROPERTY(bool offered READ offered CONSTANT)
+    // "script" (rebuild from source) or "download" (fetch the new disk image)
+    Q_PROPERTY(QString way READ way CONSTANT)
     // idle, checking, current, available, failed
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // The newest release, once known, and the one that is running.
@@ -29,6 +33,7 @@ class SourceUpdate : public QObject {
     static SourceUpdate* of(QObject* window);
 
     bool offered() const;
+    QString way() const;
     QString state() const { return m_state; }
     QString latest() const { return m_latest; }
     QString running() const;
@@ -36,6 +41,7 @@ class SourceUpdate : public QObject {
 
     Q_INVOKABLE void check();
     // Starts the rebuild. Portal closes; the script opens it again when it is done.
+    // On a Mac release it opens the download of the new disk image instead.
     Q_INVOKABLE void rebuild();
 
    signals:

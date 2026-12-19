@@ -2,9 +2,11 @@
 #include "SettingsSourceUpdate.h"
 
 #include <QTimer>
+#include <QUrl>
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DesktopServices.h"
 #include "UiDriver.h"
 #include "updater/ForkUpdater.h"
 
@@ -42,7 +44,25 @@ bool SourceUpdate::offered() const
     if (!pretend().isEmpty())
         return true;
     // A build with the updater program checks through that, in the row above.
-    return !APPLICATION->updaterEnabled() && ForkUpdater::available();
+    if (APPLICATION->updaterEnabled())
+        return false;
+    if (way() == QLatin1String("download"))
+        return !BuildConfig.UPDATER_GITHUB_REPO.isEmpty();
+    return ForkUpdater::available();
+}
+
+QString SourceUpdate::way() const
+{
+#ifdef LAUNCHER_UI_DRIVER
+    // Scripted runs: PORTAL_SOURCE_WAY=download shows the Mac row on any PC.
+    if (UiDriver::requested() && qEnvironmentVariable("PORTAL_SOURCE_WAY") == QLatin1String("download"))
+        return QStringLiteral("download");
+#endif
+#ifdef Q_OS_MACOS
+    return QStringLiteral("download");
+#else
+    return QStringLiteral("script");
+#endif
 }
 
 QString SourceUpdate::running() const
@@ -94,6 +114,14 @@ void SourceUpdate::rebuild()
 {
     if (m_state != QLatin1String("available") || !pretend().isEmpty())
         return;
+    if (way() == QLatin1String("download")) {
+        // The release names its disk image after its tag (release.yml), and the tags the
+        // update check accepts are plain versions (UpdateTagFilter.h), which is what m_latest is.
+        const QUrl image(BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases/download/%1/PortalLauncher-macOS-%1.dmg").arg(m_latest));
+        if (!DesktopServices::openUrl(image))
+            set(QStringLiteral("failed"), m_latest, tr("The download could not be opened. Portal %1 is on %2.").arg(m_latest, BuildConfig.UPDATER_GITHUB_REPO + QStringLiteral("/releases")));
+        return;
+    }
     const QString problem = ForkUpdater::startUpgrade();
     if (!problem.isEmpty())
         set(QStringLiteral("failed"), m_latest, problem);

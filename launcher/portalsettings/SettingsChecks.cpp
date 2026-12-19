@@ -26,6 +26,9 @@ bool driveThere(const QString& path)
 
 QString pathDrive(const QString& path)
 {
+#ifndef Q_OS_WIN
+    return path.trimmed().startsWith(QLatin1Char('/')) ? QStringLiteral("/") : QString();
+#else
     const QString clean = QDir::fromNativeSeparators(path.trimmed());
     if (clean.startsWith(QLatin1String("//"))) {
         // A share: the server and the share name.
@@ -37,6 +40,7 @@ QString pathDrive(const QString& path)
     if (clean.startsWith(QLatin1Char('/')))
         return QStringLiteral("/");
     return {};
+#endif
 }
 
 PathState folderState(const QString& path)

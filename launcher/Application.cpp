@@ -1627,7 +1627,15 @@ bool Application::createSetupWizard()
 bool Application::updaterEnabled()
 {
 #if defined(Q_OS_MACOS)
+#if defined(SPARKLE_ENABLED)
     return BuildConfig.UPDATER_ENABLED;
+#else
+    // Sparkle is the only way a Mac build installs updates, and it is only built with an appcast
+    // and its key (see MACOSX_SPARKLE_UPDATE_FEED_URL). BuildConfig.UPDATER_ENABLED is still true
+    // there because the GitHub repository is set, but there is no updater to check with or
+    // install from: the settings page offers the download instead (SourceUpdate).
+    return false;
+#endif
 #else
     return BuildConfig.UPDATER_ENABLED && QFileInfo(FS::PathCombine(m_rootPath, updaterBinaryName())).isFile();
 #endif

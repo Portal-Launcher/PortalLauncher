@@ -53,6 +53,17 @@ static inline QChar getNextChar(const QString& s, int location)
     return (location < s.length()) ? s.at(location) : QChar();
 }
 
+QCollator StringUtils::naturalCollator()
+{
+    QLocale locale;
+    if (locale.language() == QLocale::C)
+        locale = QLocale(QLocale::English, QLocale::UnitedStates);
+    QCollator collator(locale);
+    collator.setNumericMode(true);
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    return collator;
+}
+
 /// TAKEN FROM Qt, because it doesn't expose it intelligently
 int StringUtils::naturalCompare(const QString& s1, const QString& s2, Qt::CaseSensitivity cs)
 {

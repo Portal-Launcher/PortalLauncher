@@ -125,26 +125,30 @@ SettingsSection {
             ]
         }
 
-        // A build made from source on this PC has no updater program. It asks GitHub
-        // what the newest release is, and updating means running the upgrade script.
+        // A build without an updater program asks GitHub what the newest release is.
+        // Built from source on this PC, updating means running the upgrade script; on a
+        // Mac (no Sparkle feed yet) it means downloading the new disk image.
         SettingRow {
             id: sourceRow
             objectName: "sourceUpdateRow"
 
             readonly property string phase: SourceUpdate.state
+            readonly property bool download: SourceUpdate.way === "download"
 
             present: SourceUpdate.offered
-            label: phase === "available" ? qsTr("Portal %1 is out").arg(SourceUpdate.latest) : qsTr("Check for a newer release")
-            description: qsTr("This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.").arg(SourceUpdate.running)
-            keywords: "update source build rebuild upgrade script github release check developer version new"
+            label: phase === "available" ? qsTr("Portal %1 is out").arg(SourceUpdate.latest)
+                 : download ? qsTr("Check for updates") : qsTr("Check for a newer release")
+            description: download ? qsTr("You have Portal %1. A new version comes as a disk image: open it and drag Portal Launcher into Applications to replace this one.").arg(SourceUpdate.running)
+                                  : qsTr("This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.").arg(SourceUpdate.running)
+            keywords: "update source build rebuild upgrade script github release check developer version new download disk image"
 
             Button {
                 objectName: "sourceUpdateButton"
                 variant: sourceRow.phase === "available" ? "primary" : "secondary"
                 busy: sourceRow.phase === "checking"
                 enabled: sourceRow.phase !== "checking"
-                iconName: sourceRow.phase === "available" ? "hammer" : ""
-                text: sourceRow.phase === "available" ? qsTr("Rebuild now")
+                iconName: sourceRow.phase === "available" ? (sourceRow.download ? "download" : "hammer") : ""
+                text: sourceRow.phase === "available" ? (sourceRow.download ? qsTr("Download") : qsTr("Rebuild now"))
                     : sourceRow.phase === "failed" ? qsTr("Try again")
                     : qsTr("Check now")
                 onClicked: sourceRow.phase === "available" ? SourceUpdate.rebuild() : SourceUpdate.check()
@@ -164,7 +168,8 @@ SettingsSection {
                 SettingsNote {
                     visible: sourceRow.phase === "available"
                     iconName: "info"
-                    text: qsTr("Rebuilding closes Portal and takes roughly 5 to 20 minutes. Portal opens again by itself when the new build is ready. Your instances are not touched.")
+                    text: sourceRow.download ? qsTr("The disk image downloads in your browser. Quit Portal before you replace it. Your instances are not touched.")
+                                             : qsTr("Rebuilding closes Portal and takes roughly 5 to 20 minutes. Portal opens again by itself when the new build is ready. Your instances are not touched.")
                 },
                 SettingsNote {
                     visible: sourceRow.phase === "failed"
