@@ -1,0 +1,112 @@
+name: Web installer
+
+# The small installer the website offers (program_info/win_web_install.nsi). It
+# is the same file from release to release, so the trust Windows gives it keeps
+# growing; it fetches each new release by itself, through the portal-latest.txt
+# that release.yml attaches to every release.
+#
+# Every change here is built and checked, but published only on purpose:
+# Actions > Web installer > Run workflow, on main. That replaces the file on the
+# "installer" release (a pre-release, so it is never anybody's "latest"). Each
+# publish is a new fingerprint and starts its reputation over, so do it rarely:
+# when the script changes, or once when code signing is set up.
+
+on:
+  push:
+    paths:
+      - program_info/win_web_install.nsi
+      - .github/workflows/web-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NSCURL_VERSION: "v24.9.26.122"
+  NSCURL_SHA256: "AEE6C4BE3CB6455858E9C1EE4B3AFE0DB9960FA03FE99CCDEDC28390D57CCBB0"
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Get NScurl
+        shell: pwsh
+        run: |
+          New-Item -Name NSISPlugins -ItemType Directory | Out-Null
+          Invoke-WebRequest "https://github.com/negrutiu/nsis-nscurl/releases/download/$env:NSCURL_VERSION/NScurl.zip" -OutFile NSISPlugins\NScurl.zip
+          if ((Get-FileHash NSISPlugins\NScurl.zip -Algorithm SHA256).Hash -ne $env:NSCURL_SHA256) {
+            echo "::error::NScurl.zip sha256 mismatch"
+            exit 1
+          }
+          Expand-Archive NSISPlugins\NScurl.zip -DestinationPath NSISPlugins\NScurl
+
+      - name: Build
+        shell: pwsh
+        run: |
+          makensis /V3 "/DNSCURL=$PWD\NSISPlugins\NScurl" program_info\win_web_install.nsi
+          makensis /V3 "/DNSCURL=$PWD\NSISPlugins\NScurl" /DTEST program_info\win_web_install.nsi
+          Get-FileHash program_info\PortalLauncherInstaller.exe -Algorithm SHA256 | Format-List
+
+      # The test copy reads its list from its own folder and only says what it
+      # decided. Against a release that is out: a right fingerprint is taken, a
+      # wrong one and a list that points outside the release are refused.
+      - name: Check
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod "https://api.github.com/repos/${{ github.repository }}/releases/latest" -Headers @{ Authorization = "Bearer ${{ github.token }}" }
+          $tag = $release.tag_name
+          $file = "PortalLauncher-Setup-$tag.exe"
+          $asset = $release.assets | Where-Object name -eq $file
+          if (-not $asset) { echo "::error::$tag has no $file"; exit 1 }
+          $sum = $asset.digest -replace '^sha256:', ''
+          $bad = '0' * 64
+          $cases = @(
+            @{ list = "$tag`n$file`n$sum`n"; want = "verified $tag $file" },
+            @{ list = "$tag`n$file`n$bad`n"; want = "mismatch:*" },
+            @{ list = "$tag/../x`n$file`n$sum`n"; want = "bad list" },
+            @{ list = "$tag`n..\$file`n$sum`n"; want = "bad list" },
+            @{ list = "$tag`nother.exe`n$sum`n"; want = "bad list" }
+          )
+          $failed = $false
+          foreach ($case in $cases) {
+            $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid()))
+            Copy-Item program_info\PortalLauncherInstaller-test.exe $dir
+            Set-Content -Path "$dir\portal-latest.txt" -Value $case.list -NoNewline -Encoding ascii
+            Start-Process -Wait -FilePath "$dir\PortalLauncherInstaller-test.exe" -ArgumentList "/S"
+            $got = Get-Content "$dir\result.txt" -Raw
+            if ($got -like $case.want) { echo "ok: $got" } else { echo "::error::wanted '$($case.want)', got '$got'"; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Keep
+        uses: actions/upload-artifact@v7
+        with:
+          name: PortalLauncherInstaller
+          path: program_info/PortalLauncherInstaller.exe
+
+  publish:
+    name: Publish
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: PortalLauncherInstaller
+      - name: Put it on the installer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view installer > /dev/null 2>&1; then
+            gh release create installer --prerelease --target main --title "Portal Launcher Installer" \
+              --notes "The small installer portallauncher.com offers. It downloads the newest Portal Launcher release, checks its SHA-256 and runs it. It stays the same file from release to release."
+          fi
+          gh release upload installer PortalLauncherInstaller.exe --clobber
+          sha256sum PortalLauncherInstaller.exe

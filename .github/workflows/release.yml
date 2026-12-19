@@ -90,9 +90,15 @@ jobs:
           done
           sha256sum "${downloads[@]}" > checksums.txt
           cat checksums.txt
+          # What the web installer (program_info/win_web_install.nsi) reads from
+          # the newest release: the tag, the installer's name and its SHA-256, a
+          # line each. It must stay this shape: installers already out read it.
+          setup="PortalLauncher-Setup-$VERSION.exe"
+          printf '%s\n%s\n%s\n' "$VERSION" "$setup" "$(sha256sum "$setup" | cut -d' ' -f1)" > portal-latest.txt
+          cat portal-latest.txt
           {
             echo "files<<EOF"
-            printf '%s\n' "${downloads[@]}"
+            printf '%s\n' "${downloads[@]}" portal-latest.txt
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
