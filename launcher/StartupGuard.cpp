@@ -8,8 +8,13 @@
 #endif
 
 #ifdef PORTAL_STARTUP_GUARD
+// The window that says Portal is opening draws with GDI, which the launcher leaves out of windows.h elsewhere.
+#ifdef NOGDI
+#undef NOGDI
+#endif
 #include <windows.h>
 
+#include <wingdi.h>
 #include <dwmapi.h>
 #include <tlhelp32.h>
 #include <algorithm>
