@@ -1386,7 +1386,7 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
     const QString path = model->getPath();
     const QString temp = path + QStringLiteral(".saving");
     const QString backup = path + QStringLiteral(".backup");
-    if (!document->save(QUrl::fromLocalFile(temp))) {
+    if (!document->saveCopy(QUrl::fromLocalFile(temp))) {
         *problem = document->error();
         QFile::remove(temp);
         return false;
@@ -1406,6 +1406,7 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
         return false;
     }
     QFile::remove(backup);
+    document->markSaved();
     model->setModel(document->slim() ? SkinModel::SLIM : SkinModel::CLASSIC);
     model->refresh();
     m_list->updateSkin(model);
