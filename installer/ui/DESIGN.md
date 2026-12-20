@@ -263,8 +263,8 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
  └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The mark**: Portal's icon, 40 × 40, left 24, top 33, centred on the text block (title cap height at 30
-  to the bar's foot at 78). Load the icon from the exe with
+- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (title cap top to the
+  bar's foot): top 33 at 100% text size, lower as the text grows. Load the icon from the exe with
   `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
 - **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
   12 px. Both start at x 72 and end with an ellipsis before x 376.
@@ -284,6 +284,12 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 | Rolled back | Portal didn’t update | Nothing changed. Opening the version you had. |
 | Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
 | Swapping for over 30 s | Updating Portal | Still putting files in place. This can take a while on a slow disk. |
+
+The taskbar title follows the title column (*Portal didn’t update* after a roll back). The words come from the
+launcher's own translations, in the launcher's language; English is the fallback.
+
+*Waiting for Minecraft* waits as long as it takes: after 2 minutes the second line becomes *Close Minecraft to
+finish updating Portal*, and the close button stays, so the person can always leave it for later.
 
 After *Rolled back*, it opens the old Portal and closes 3 s later; the launcher says what happened in its
 notifications. No sound.
