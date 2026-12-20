@@ -284,7 +284,8 @@ Learned from 2.1.1, where an install succeeded but Portal never opened for one u
   `stuck` or `crashed`, or `starting` after 60 s, it says plainly what happened, using line 2. It offers
   **Open in safe mode** (`portallauncher.exe --safe-mode`), **Try again**, and a link to help. The page has
   a state for this ("Portal didn't open"). A version older than 2.1.2 writes no file, so the installer only
-  waits for its window.
+  waits for its window. That window is never the small `PortalOpening` window that 2.1.2 and later show while
+  starting; the installer ignores that one, and never moves or closes it.
 
 ## Safety
 
