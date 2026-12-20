@@ -397,27 +397,32 @@ int EnginePort::applyExit(qint64 launcherPid, const QString& to, qint64 handedAt
     // A run that began before this launcher handed over is another launcher's, with the same pid long ago.
     const qint64 since = handedAt > 0 ? handedAt - 5 : 0;
 
-    // First the result PortalUpdate.exe writes as it ends, whole or not at all:
-    // %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json, { "format", "pid", "to", "exit", "finished" }.
-    const QString local = qEnvironmentVariable("LOCALAPPDATA");
-    if (!local.isEmpty()) {
-        QFile result(QDir(local).filePath(QStringLiteral("PortalLauncher/result-%1.json").arg(launcherPid)));
+    // First the result PortalUpdate.exe writes as it ends, whole or not at all (a .part moved into place), beside its
+    // log: %TEMP%\PortalUpdate-result-<launcher pid>.json, { "format", "launcherPid", "version", "exit", "error" }.
+    // Ours only when the pid and the version agree and it was written after the hand-over; read once, then deleted.
+    QFile result(QDir(QDir::tempPath()).filePath(QStringLiteral("PortalUpdate-result-%1.json").arg(launcherPid)));
+    if (result.exists()) {
+        const QDateTime written = QFileInfo(result).lastModified();
+        QJsonObject r;
         if (result.open(QIODevice::ReadOnly)) {
-            const QJsonObject r = QJsonDocument::fromJson(result.read(64 * 1024)).object();
+            r = QJsonDocument::fromJson(result.read(64 * 1024)).object();
             result.close();
-            const QDateTime finished = QDateTime::fromString(r.value(QStringLiteral("finished")).toString(), Qt::ISODate);
-            const QJsonValue code = r.value(QStringLiteral("exit"));
-            if (r.value(QStringLiteral("pid")).toInteger() == launcherPid && sameVersion(r.value(QStringLiteral("to")).toString(), to) &&
-                finished.isValid() && finished.toSecsSinceEpoch() >= since && code.isDouble()) {
-                result.remove();  // said once
-                return code.toInt();
-            }
         }
+        const QJsonValue code = r.value(QStringLiteral("exit"));
+        const bool fresh = written.isValid() && written.toSecsSinceEpoch() >= since;
+        if (fresh && r.value(QStringLiteral("launcherPid")).toInteger() == launcherPid &&
+            sameVersion(r.value(QStringLiteral("version")).toString(), to) && code.isDouble()) {
+            result.remove();
+            return code.toInt();
+        }
+        if (!fresh)
+            result.remove();  // another launcher's with the same pid, long ago: PortalUpdate never sweeps them
     }
 
-    // Else its log, in %TEMP% (installer/host/src/util.cpp): every line is "<local time> [<its pid>] <text>". Its
-    // "started:" line carries the command line, ours with "--pid <launcherPid>"; its "exit <code>" line ends it. The
-    // log starts over past 256 KB, so a run can be missing from it: then nothing is known.
+    // Else (a PortalUpdate from before the result file) its log, in %TEMP% (installer/host/src/util.cpp): every line
+    // is "<local time> [<its pid>] <text>". Its "started:" line carries the command line, ours with "--pid
+    // <launcherPid>"; its "exit <code>" line ends it. The log starts over past 256 KB, so a run can be missing from
+    // it: then nothing is known.
     QFile file(QDir(QDir::tempPath()).filePath(QStringLiteral("PortalUpdate.log")));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return -1;
