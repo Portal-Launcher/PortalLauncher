@@ -261,6 +261,13 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
             logLine("apply: " + r.error().code + ": " + r.error().message +
                     (r.error().detail.empty() ? "" : " (" + r.error().detail + ")"));
         code = r ? exitcode::ok : exitCodeFor(r.error());
+        // The launcher's words are the only file of the staging folder that is not the engine's: once the engine
+        // has let go of the update, they go too, and the folders with them when nothing else is left there.
+        if (GetFileAttributesW((o.staging / L"stage.json").c_str()) == INVALID_FILE_ATTRIBUTES) {
+            DeleteFileW((o.staging / L"apply-words.json").c_str());
+            if (RemoveDirectoryW(o.staging.c_str()))
+                RemoveDirectoryW(o.staging.parent_path().c_str());
+        }
 
         if (code == exitcode::ok && o.relaunch) {
             // The new version, watched as the installer watches it: if it does not come up, the installer's
