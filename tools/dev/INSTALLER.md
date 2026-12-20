@@ -1,0 +1,255 @@
+# Portal Installer: one program that installs, updates, changes version, repairs and removes Portal
+
+This is the plan and the contract the four parts are built against. Each part has its own branch and its own
+team. When a part needs to change something in the contract, it says so to the integration lead first, and the
+change lands in this file on `portal-installer` before anybody builds on it.
+
+## What it is
+
+`PortalLauncherInstaller.exe`, about 3 MB, Windows 10 and 11, no administrator rights. The same program:
+
+- **installs** Portal, the newest version or any version you pick;
+- **updates** it by downloading only the files that changed, so a patch takes seconds;
+- **changes version**, up or down, again only the files that differ;
+- **repairs** a damaged install, by checking every file and fetching only the broken ones;
+- **removes** Portal, from Windows Settings > Apps or from its own window;
+- **applies the launcher's own updates**: the launcher fetches and checks the changed files in the background,
+  then hands them to the installer, which swaps them in a moment after Portal closes and opens it again.
+
+One engine does all of it, inside the installer and inside the launcher. Updating is fast and dependable on
+both sides for the same reasons.
+
+The quality bar is world class: Apple, Rockstar, Naughty Dog. Design forward, overly polished, very
+performance friendly. Systems that think together: the installer, the launcher, the release pipeline and the
+website agree on every version, setting and file. Reviews use this scale:
+
+- 1 to 3: not usable
+- 4: okay
+- 5: average
+- 6: above average
+- 7: serious
+- 8: professional
+- 9 and 10: world class
+
+Nothing merges below 9.
+
+## The four parts
+
+| Part | Branch | Folder | Owns |
+|---|---|---|---|
+| Design and interface | `installer-ui` | `installer/ui/` | Art direction, every screen and state, motion, sound, words. The page that runs inside the installer, built against the bridge below with a stand-in host, so it runs in a browser too. |
+| Update engine and releases | `update-engine` | `libraries/portal-update/`, `.github/workflows/release.yml`, `.github/scripts/` | The file manifest every release publishes, the C++ engine (versions, plan, download, check, apply, roll back), its tests and benchmarks. |
+| Installer program | `installer-host` | `installer/host/`, `.github/workflows/web-installer.yml` | The Windows program: window, WebView2, the bridge, install and uninstall registration, shortcuts, the command line, the fallback without WebView2, the CI build and its size budget. |
+| Launcher | `launcher-updates` | `launcher/updater/`, `launcher/ui/shell/`, `launcher/qml/Portal/` | Updates in the launcher: the check, the background fetch, the notice in Notifications, the switch in Settings and in the notice, and handing over to the installer. |
+
+They meet in `portal-installer`. The integration lead merges each part when it is ready, runs the whole together,
+and merges `portal-installer` into `main` for a release (2.2.0).
+
+## Files of a release: the manifest
+
+Every release publishes `portal-files.json` beside the zip. CI writes it from the zip it just made.
+
+```json
+{
+  "schema": 1,
+  "version": "2.2.0",
+  "platform": "windows-x64",
+  "published": "2026-12-20T12:00:00Z",
+  "archive": { "name": "PortalLauncher-Windows-MSVC-2.2.0.zip", "size": 152019153, "sha256": "…" },
+  "files": [
+    { "path": "PortalLauncher.exe", "size": 9812000, "sha256": "…", "offset": 0, "csize": 4100000, "method": 8 }
+  ]
+}
+```
+
+- `path` uses `/`, relative to the install folder. Never absolute, never `..`, never a drive or UNC path:
+  the same rules as `parseUpdateManifest`.
+- `offset` is the offset of the entry's local file header in the archive, `csize` its compressed size and
+  `method` its zip method (0 stored, 8 deflate). This lets a client fetch one file with one HTTP range request
+  on the release's zip, with no new download files. Any version to any version works, with nothing kept per
+  pair of versions.
+- The manifest's own sha256 is written into `portal-latest.txt` (below) and into the release body's
+  generated comment, beside the zip's.
+- A Zip64 archive or a data descriptor is fine, as long as `offset`, `csize` and `method` are right. CI checks
+  every entry by fetching it back by range from the local zip before publishing.
+
+`portal-latest.txt` keeps its first three lines exactly as they are (version, Setup file name, Setup sha256),
+because installers already out there read them. Line 4 is the manifest's file name and line 5 its sha256.
+
+## Installed state
+
+The install folder holds `portal-install.json`: the manifest of the installed version, plus:
+
+```json
+{ "installedAt": "…", "by": "installer|launcher", "channel": "stable", "index": [ { "path": "…", "mtime": 0 } ] }
+```
+
+`index` records each file's mtime when it was last checked, so the next plan rehashes only files whose size
+or mtime changed. Repair ignores the index and hashes everything.
+
+Files in neither manifest are never touched: a user's own files in the folder, `portable.txt`, and the rest.
+
+## The engine
+
+C++20, no Qt, so the installer stays small and the launcher can use it as it is. On Windows it uses WinHTTP,
+BCrypt for SHA-256 and zlib for inflate. The header is `libraries/portal-update/include/portal/update.h`. The
+API is below; the engine team may refine names and fields, but publishes the header on `update-engine` first
+and tells the lead.
+
+```cpp
+namespace portal::update {
+
+struct Release { std::string version, published, notes, manifestUrl, manifestSha256; bool prerelease = false; };
+
+struct Plan {
+    std::string from, to;              // from is empty for a fresh install
+    uint64_t downloadBytes = 0;        // compressed bytes to fetch
+    uint64_t installBytes = 0;         // size on disk afterwards
+    int fetch = 0, keep = 0, remove = 0;
+    bool repair = false;
+};
+
+enum class Phase { Resolving, Scanning, Downloading, Verifying, Applying, Done };
+
+struct Progress { Phase phase; uint64_t done = 0, total = 0; double bytesPerSecond = 0; std::string file; };
+
+struct Error { std::string code, message; bool retry = false; };  // code is stable, message is for people
+
+class Engine {
+public:
+    explicit Engine(std::filesystem::path installDir);
+    std::expected<std::vector<Release>, Error> releases(bool prereleases);
+    std::expected<Plan, Error> plan(const Release& to, bool repair = false);
+    // Fetches and checks every changed file into staging. Nothing in the install folder changes.
+    std::expected<void, Error> stage(const Plan&, const std::filesystem::path& staging,
+                                     std::function<void(const Progress&)>, std::stop_token);
+    // Swaps staged files in. Old files are moved aside first and put back if anything fails.
+    std::expected<void, Error> apply(const std::filesystem::path& staging, std::function<void(const Progress&)>);
+};
+
+}
+```
+
+Requirements:
+
+- Range requests are coalesced: neighbouring entries become one request. Several connections run in
+  parallel, and each file is checked against its sha256 as it lands.
+- Fall back to downloading the whole zip once, when ranges are refused or the changes are most of it.
+- `stage` can be cancelled and picked up again: what was already checked is kept.
+- `apply` is all or nothing. It waits for the launcher to exit, and never runs while `PortalLauncher.exe`
+  from that folder is running.
+- The release list comes from the GitHub API (`releases?per_page=40`). When that fails or is rate limited,
+  it comes from `https://portallauncher.com/releases.json`, which the website publishes from the same data.
+  Drafts never show. Pre-releases only show when asked for.
+- Budgets, measured on the CI runner and written to the job summary:
+  - a plan with nothing to do: under 1 s;
+  - a patch of a few changed files: under 10 s end to end at 50 Mbit/s;
+  - a fresh install: the line is saturated;
+  - hashing the whole install for a repair: under 3 s.
+
+## The bridge (interface and program)
+
+The page talks to the program with `window.chrome.webview.postMessage(json)`, and the program answers the same
+way. Every message is `{ "type": …, … }`. The stand-in host, `installer/ui/dev/host.js`, plays the program in
+a browser, every state included: slow line, no line, failure, a version being chosen, an update with
+nothing to do.
+
+Program to page:
+
+| type | fields |
+|---|---|
+| `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`, `apply`), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
+| `releases` | `list` (`[{version, published, notes, prerelease}]`), `latest` |
+| `plan` | the engine's `Plan` |
+| `progress` | the engine's `Progress`, at most 30 times a second |
+| `done` | `{version, action}` |
+| `error` | the engine's `Error` |
+| `folder` | `{dir, freeBytes, ok, why}`, after the folder was chosen |
+
+Page to program: `ready`, `releases {prereleases}`, `choose {version}`, `option {key, value}`, `browse`,
+`start`, `cancel`, `launch`, `close`, `minimize`, `drag` (the window is dragged from the page's own title
+bar), `open {url}` (only portallauncher.com and the project's GitHub).
+
+## The command line
+
+```
+PortalLauncherInstaller.exe                       the window
+  --version 2.1.0                                 that version instead of the newest
+  --dir <folder>                                  install there
+  --quiet                                         no window; the exit code says how it went
+  --repair | --uninstall
+  --apply <staging> --pid <launcher pid> [--relaunch]   what the launcher calls to apply its update
+```
+
+The installer copies itself into the install folder as `PortalLauncherInstaller.exe`. That copy is what
+Windows Settings runs for Modify and Uninstall, and what the launcher calls with `--apply`. An older copy
+replaces itself with the newer one it fetched.
+
+## Registration, the same as the full installer
+
+It writes exactly what `program_info/win_install.nsi.in` writes. This way an install from either one is the
+same install, and either one updates or removes the other's:
+
+- the install folder `%LOCALAPPDATA%\Programs\PortalLauncher`, recorded under `HKCU\Software\PortalLauncher`, `InstallDir`;
+- the uninstall entry `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher`, with the
+  version, size, icon, publisher, Modify and Uninstall commands;
+- the `portallauncher`, `modrinth` and `curseforge` link handlers;
+- the file types the full installer registers;
+- Start menu and desktop shortcuts.
+
+A stale uninstall entry whose folder is gone is cleaned up, not reported as "Failed to uninstall" (see 2.1.1).
+
+The installer never reads or writes the data folder (`%APPDATA%\PortalLauncher`). The one exception: a
+fresh install leaves the first-start copy from an older Portal or Prism to the launcher, as it does today.
+
+## The update settings, shared by the installer and the launcher
+
+`HKCU\Software\PortalLauncher\Update`:
+
+| value | type | meaning |
+|---|---|---|
+| `Auto` | DWORD | 1: updates download in the background and go in when Portal closes, or at once with Restart now. 0: Portal tells you and waits. Default 1. |
+| `Channel` | string | `stable` or `beta`. Default `stable`. |
+| `Pinned` | string | A version you chose on purpose. While it is set, Portal does not update itself, and says so. It is cleared when you choose the newest again. |
+| `LastCheck` | QWORD | Unix seconds, so the launcher and the installer don't both check. |
+
+The launcher's **Update automatically** switch in Settings > General, and the same switch in its update
+notice, read and write `Auto`. So does the installer's own option. There is one truth, and changing it in one
+place changes it everywhere at once: the launcher watches the key with `RegNotifyChangeKeyValue`.
+
+## In the launcher
+
+- The check runs at start and every few hours, as today, through the engine. It is never started while a game
+  is launching.
+- **With Auto on:** the changed files are fetched and checked in the background, at low priority, paused
+  while a game runs. Notifications then shows **Portal 2.2.1 is ready**, with what's new, **Restart now**,
+  and the **Update automatically** switch. Otherwise it goes in the next time Portal closes.
+- **With Auto off:** the notice says **Portal 2.2.1 is out**, with **Update** and the same switch.
+- **Pinned:** Settings says you are on 2.1.0 by choice, and offers **Go back to updates**.
+- Applying: the launcher starts `PortalLauncherInstaller.exe --apply <staging> --pid <its pid> --relaunch` and
+  quits. The installer shows a small window only if the swap takes more than a second, then opens Portal again.
+- **Never while a game is running from Portal:** Restart now waits and says why.
+- The old `prismupdater` path goes once the engine path has shipped in one release. Until then, it is the
+  fallback for an install that has no `PortalLauncherInstaller.exe` yet.
+
+## Safety
+
+- Every file is checked against the manifest's sha256 before it goes in. The manifest is checked against the
+  sha256 in `portal-latest.txt`, or in the release body, served over HTTPS from GitHub.
+- Signing the manifest is a follow-up. The private key needs a secret the user adds to GitHub.
+- No path in a manifest can reach outside the install folder.
+- Tests never touch the user's real install or data folder. They use temporary folders and a local HTTP
+  server with range support that serves fake releases.
+- Logs never hold tokens or user names.
+
+## How we work
+
+- Each team works in its own worktree and branch, and commits as the user, Tinsley Devers, with no AI
+  attribution anywhere. LF endings, MSVC /W4 with warnings as errors, and the repo's clang-format.
+- Each team posts screenshots or measurements for every review round, and fixes everything a review finds
+  before calling a round done. Three rounds at least, scored on the scale above.
+- The launcher team runs the interface from disk as `tools/dev/LAB.md` says, and never installs a lab build.
+- No keyboard-shortcut hints in any interface or picture.
+- Sound and pictures: ElevenLabs and the Codex CLI are available. Codex makes images through `codex exec`
+  (see the user's memory note). Anything made is reviewed against the art bar: the portal animation on
+  portallauncher.com (`src/js/vortex.glsl` in portal-web) is the minimum, and crude art is rejected.
