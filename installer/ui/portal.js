@@ -15,6 +15,7 @@ uniform float ceil;       // art pixels from the centre: nothing above it (the t
 uniform vec3 sparkColor, flashColor;
 uniform float ash;        // 0..1: the frame goes grey once Portal is removed
 uniform float sparse;     // 0..1: half the sparks (the light look)
+uniform float rim;        // 0..1: working or removing, the lit blocks carry a bright edge; idle is the site's picture
 uniform float months[12]; // how far along its crack each block is lit, 0..1
 uniform float flashes[12];// a block's flash, 0..1
 
@@ -72,6 +73,7 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   float depth = hx - A_IN;
   float m = blockAt(ang);
   float on = litOf(m);
+  if (on < 0.02) on = 0.0; // a block only starting (or almost drained) is still stone
 
   float blot = hash12(floor(ip / 3.0) + side * 13.0);
   float fleck = hash12(ip + 91.0);
@@ -79,7 +81,7 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   if (fleck > 0.9) tone += on > 0.0 ? 2.0 : 0.0;
   else if (fleck < 0.16) tone -= 1.0;
   tone = clamp(tone + floor(lit * 2.99) - 1.0 - (on > 0.0 ? 0.0 : 2.0), 0.0, 4.0);
-  if (on <= 0.0) tone = 1.0; // a block not yet lit is dead stone, flat, but its shape still holds
+  if (on <= 0.0 && rim > 0.0) tone = 1.0; // working: a block not yet lit is dead stone, flat, its shape still there
   vec3 c = tone < 0.5 ? vec3(0.031, 0.020, 0.059)
          : tone < 1.5 ? vec3(0.067, 0.043, 0.125)
          : tone < 2.5 ? vec3(0.110, 0.071, 0.220)
@@ -88,7 +90,10 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   float reach = hx * 0.57735;
   if (abs(along) < 0.55 || reach - abs(along) < 0.75) c = vec3(0.020, 0.012, 0.039);
   // a lit block has a bright outer edge, so the filled part of the frame reads as one bright arc
-  if (depth > A_OUT - A_IN - 1.0 && on > 0.0) c = mix(c, lit > 0.5 ? ramp(5.0) : ramp(4.0), min(1.0, on * 1.6));
+  if (depth > A_OUT - A_IN - 1.0 && on > 0.0) c = mix(c, lit > 0.5 ? ramp(5.0) : ramp(4.0), min(1.0, on * 1.6) * rim);
+  // on the pale ground, stone not yet lit goes pale lilac, like the bar's empty track, so the lit arc reads as
+  // strongly as it does in the dark
+  if (on <= 0.0 && glow < 0.5) c = mix(c, vec3(0.84, 0.79, 0.93), 0.72 * rim);
   if (depth < 1.0) c *= 0.5;
 
   float mid = (m + 0.5) * 0.5235988 - 1.5707963;
@@ -164,7 +169,8 @@ void main() {
   } else {
     float g = 1.0 - (hx - A_OUT - 1.0) / 15.0;
     float halo = glow * power;
-    if (g > 0.0 && halo > 0.05 && bayer4(ip) < g * g * 0.85 * halo) {
+    bool inWords = ip.x > keep.x && ip.x < keep.z && ip.y > keep.y && ip.y < keep.w;
+    if (g > 0.0 && halo > 0.05 && !inWords && bayer4(ip) < g * g * 0.85 * halo) {
       float ga = 0.10 + 0.22 * g;
       col = vec4(0.40, 0.14, 0.78, 1.0) * ga;
     }
@@ -370,6 +376,11 @@ void main() {
         case "out":
           power = 0.1;
           break;
+        case "dim":
+          // didn't open: the frame keeps its colour and the swirl burns low, no sparks
+          T.fill(1);
+          power = 0.2;
+          break;
         default:
           T.fill(1);
           // done: the swirl surges past full strength with the flash, and settles
@@ -392,24 +403,32 @@ void main() {
 
       // ease the blocks and the swirl toward where the mode wants them
       const [T, power] = this.targets(now);
-      const k = this.still_ ? 1 : 1 - Math.exp(-dt / 0.07);
+      // snap (the screenshot tool): every change lands at once, while time still runs
+      const snap = this.still_ || Portal.snap;
+      const k = snap ? 1 : 1 - Math.exp(-dt / 0.07);
       let moving = false;
       for (let i = 0; i < 12; i++) {
         const d = T[i] - this.lit[i];
         // filling follows closely; draining (Install pressed) is a quick sweep
-        this.lit[i] = Math.abs(d) < 0.002 ? T[i] : this.lit[i] + d * k;
+        this.lit[i] = Math.abs(d) < 0.01 ? T[i] : this.lit[i] + d * k;
         if (this.lit[i] !== T[i]) moving = true;
       }
       const dp = power - this.power;
       const surge = this.mode === "done" && this.flashAt;
-      this.power = Math.abs(dp) < 0.002 || surge ? power : this.power + dp * (this.still_ ? 1 : 1 - Math.exp(-dt / 0.25));
+      this.power = Math.abs(dp) < 0.002 || surge ? power : this.power + dp * (snap ? 1 : 1 - Math.exp(-dt / 0.25));
       if (this.power !== power) moving = true;
       // removed: the frame greys over half a second
       const ashTo = this.mode === "out" ? 1 : 0;
       this.ash = this.ash ?? 0;
       const da = ashTo - this.ash;
-      this.ash = Math.abs(da) < 0.01 || this.still_ ? ashTo : this.ash + da * (1 - Math.exp(-dt / 0.18));
+      this.ash = Math.abs(da) < 0.01 || snap ? ashTo : this.ash + da * (1 - Math.exp(-dt / 0.18));
       if (this.ash !== ashTo) moving = true;
+      // the working edge comes and goes over a quarter second
+      const rimTo = this.mode === "work" || this.mode === "remove" ? 1 : 0;
+      this.rim = this.rim ?? 0;
+      const dr = rimTo - this.rim;
+      this.rim = Math.abs(dr) < 0.01 || snap ? rimTo : this.rim + dr * (1 - Math.exp(-dt / 0.12));
+      if (this.rim !== rimTo) moving = true;
 
       // the flash runs round the frame once, from the top, block after block
       this.flash.fill(0);
@@ -425,7 +444,7 @@ void main() {
 
       // Open Portal: the opening eats outward and the swirl rushes
       if (this.mode === "open") {
-        const e = this.still_ ? 1e4 : now - this.openAt;
+        const e = snap ? 1e4 : now - this.openAt;
         const x = Math.min(1, e / 760);
         const ease = x * x * (3 - 2 * x);
         this.open = ease * (A_IN_PX - 2);
@@ -433,7 +452,7 @@ void main() {
         if (x < 1) moving = true;
       } else if (this.open) {
         // a portal that didn't open closes again, gently
-        const c = this.still_ ? 1 : 1 - Math.exp(-dt / 0.12);
+        const c = snap ? 1 : 1 - Math.exp(-dt / 0.12);
         this.open = this.open < 0.05 ? 0 : this.open - this.open * c;
         this.rush = this.rush < 0.01 ? 0 : this.rush - this.rush * c;
         moving = true;
@@ -457,7 +476,7 @@ void main() {
       gl.uniform1f(u.time, t);
       gl.uniform1f(u.open, this.open);
       gl.uniform1f(u.rush, rush);
-      gl.uniform1f(u.sparks, this.mode === "out" ? 0 : this.sparks);
+      gl.uniform1f(u.sparks, this.mode === "out" || this.mode === "dim" ? 0 : this.sparks);
       gl.uniform1f(u.power, this.power);
       gl.uniform1f(u.glow, this.light ? 0 : 1);
       gl.uniform3fv(u.sparkColor, this.light ? [0.627, 0.125, 0.541] : [1.0, 0.31, 0.847]);
@@ -465,6 +484,7 @@ void main() {
       gl.uniform3fv(u.flashColor, this.light ? [0.706, 0.424, 1.0] : [1.0, 0.914, 1.0]);
       gl.uniform1f(u.ash, this.ash || 0);
       gl.uniform1f(u.sparse, this.light ? 1 : 0);
+      gl.uniform1f(u.rim, this.rim || 0);
       gl.uniform2f(u.center, this.cx, this.cy);
       gl.uniform2f(u.size, c.width, c.height);
       gl.uniform2f(u.pointer, this.lean[0], this.lean[1]);

@@ -85,6 +85,11 @@ The site's hero, turned into a window: words on the left, the portal on the righ
   they come. Removing drains: the figure counts what's left, and the bar and the frame empty together.
 - **Options use one family**: a switch for anything on or off, words (*Change*) for anything that opens
   somewhere else.
+- **Options fit whole** at the full window size: the version on one line (its value before *Change*), rows
+  with nothing under the name 40 px. In a smaller window the rows scroll like the versions: whole rows, a
+  fade where more waits, no scrollbar. `dev/shots.py` fails if a list holds more than it shows without saying
+  so.
+- **The portal keeps its distance**: 24 px from the column, and its glow never reaches into the words.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -105,10 +110,13 @@ blocks, the way the website's year story draws it, and that is what makes it mor
   400 ms, and burns on with a white eye. The words arrive in turn: eyebrow, then title at 60 ms, the line at
   120 ms and the buttons at 160 ms, each rising 10 px over 240 ms. In the light look the flash is the
   portal's violet (`#b46cff`), not white, which on a pale ground reads as dust.
-- **Working blocks.** A lit block has a bright outer edge (ramp 4 to 5), so the filled part of the frame reads
-  as one bright arc; a block not yet lit is flat dark stone, its shape still there. Under the work, until there
-  is something to say, a quiet line says what isn't touched; a real note takes its place.
+- **Working blocks.** Only while working or removing, a lit block has a bright outer edge (ramp 4 to 5), so the
+  filled part of the frame reads as one bright arc, and a block not yet lit is flat stone, its shape still
+  there: dark in the dark look, pale lilac (like the bar's empty track) in the light one. The edge comes and
+  goes over a quarter second; resting, the portal is the site's picture. Under the work, until there is
+  something to say, a quiet line says what isn't touched; a real note takes its place.
 - **Removed.** The swirl dies down to 10% and the frame greys over half a second: Portal isn't here any more.
+- **Didn't open.** The swirl burns low and the sparks stop, but the frame keeps its colour: the install is fine.
 - **Open Portal.** The eye opens into light out to the inside of the frame, which stays round it, and the
   buttons give way to a pulsing *Opening Portal* line. The window closes the moment the program says Portal is
   up: the installer hands over and goes. If Portal gets stuck or closes while starting, the opening closes
@@ -173,7 +181,7 @@ The launcher's tokens (`launcher/qml/Portal/Theme.qml`), unchanged, in both look
 
 The launcher's motion language, with the same numbers, so the two feel like one thing.
 
-- **Arriving.** The old screen leaves with a 70 ms fade; 50 ms in, the new column fades up from nothing and
+- **Arriving.** The old screen leaves with a 70 ms fade; once it is gone, the new column fades up from nothing and
   rises 8 px over 220 ms, on the emphasized curve `cubic-bezier(.2, 0, 0, 1)`, so the two never show at once
   as a ghost.
 - **Hover** is a step of tone over 120 ms. Nothing grows, lifts or glows.

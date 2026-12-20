@@ -116,7 +116,7 @@
   }
   // Names stay whole on a line, and a lead never ends on one short word alone. Only text nodes are
   // touched, never a value that goes back to the program.
-  const NAMES = /\b(Minecraft: Java Edition|Java Edition|Portal Launcher|Prism Launcher|Microsoft Store|Start menu|Portal (?=\d)|drive (?=[A-Z]\b))/g;
+  const NAMES = /\b(Java Edition|Portal Launcher|Prism Launcher|Microsoft Store|Start menu|Portal (?=\d)|drive (?=[A-Z]\b))/g;
   function typeset(el) {
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("[data-path], input, .path, .fig, script") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -147,7 +147,7 @@
         for (const u of units) {
           const c = text ? `${text} ${u}` : u;
           if (fits(c, lines)) text = c;
-          else if (text) break;
+          else break; // never skip the opening sentence for a later, shorter one
         }
         return text;
       };
@@ -236,11 +236,12 @@
     const snap = (v) => Math.round(v * dpr) / dpr;
     const left = col.offsetLeft;
     const colW = col.offsetWidth;
-    const L = left + colW + 8, R = w - 20, T = 44, B = h;
-    const fit = Math.min(((R - L) * 0.97) / window.Portal.FRAME_W, ((B - T) * 0.7) / window.Portal.FRAME_H);
+    // the portal keeps 24 px from the words; its glow never reaches into them (keep, below)
+    const L = left + colW + 24, R = w - 20, T = 44, B = h;
+    const fit = Math.min(((R - L) * (w <= 720 ? 0.9 : 0.97)) / window.Portal.FRAME_W, ((B - T) * 0.7) / window.Portal.FRAME_H);
     const cell = Math.max(1, Math.min(6, Math.floor(fit * dpr))) / dpr;
     const x = snap((L + R) / 2), y = snap(T + (B - T) * 0.48);
-    portal.layout({ x, y, cell, keep: [0, 44, left + colW + 6, h], ceil: 50 });
+    portal.layout({ x, y, cell, keep: [0, 44, left + colW + 16, h], ceil: 50 });
     // the light look's ground sits under the portal, wherever it is
     stage.style.setProperty("--px", x + "px");
     stage.style.setProperty("--py", y + "px");
@@ -257,18 +258,19 @@
     const set = () => {
       box.classList.toggle("is-more", box.scrollTop + box.clientHeight < box.scrollHeight - 2);
       box.classList.toggle("is-less", box.scrollTop > 2);
-      // a version list says how many rows sit out of sight above and below
-      const bar = box.classList.contains("vers") && box.parentElement.querySelector(".vers__more");
+      // a list says how many rows sit out of sight above and below
+      const vers = box.classList.contains("vers");
+      const bar = box.parentElement.querySelector(vers ? ".vers__more" : ".rows__more");
       if (bar) {
-        const rows = [...box.querySelectorAll(".ver")];
+        const rows = [...box.querySelectorAll(vers ? ".ver" : ".row")];
         const above = rows.filter((r) => r.offsetTop + r.offsetHeight / 2 < box.scrollTop).length;
         const below = rows.filter((r) => r.offsetTop + r.offsetHeight / 2 > box.scrollTop + box.clientHeight).length;
-        const [count, up, down] = bar.children;
-        up.textContent = above ? `\u2191 ${W.newerAbove(above)}` : "";
-        down.textContent = below ? `\u2193 ${W.olderBelow(below)}` : "";
+        const [up, down, count] = [bar.querySelector('[data-scroll="up"]'), bar.querySelector('[data-scroll="down"]'), vers ? bar.firstElementChild : null];
+        up.textContent = above ? `\u2191 ${vers ? W.newerAbove(above) : W.moreAbove(above)}` : "";
+        down.textContent = below ? `\u2193 ${vers ? W.olderBelow(below) : W.moreBelow(below)}` : "";
         up.hidden = !above;
         down.hidden = !below;
-        count.hidden = !!(above || below);
+        if (count) count.hidden = !!(above || below);
       }
     };
     set();
@@ -319,6 +321,17 @@
     fitNews(el);
     fitList(el);
     fitPaths(el);
+    const rows = el.querySelector(".rows");
+    if (rows) {
+      // too many rows for the window: they scroll, and a line under them says how many wait out of sight
+      const more = el.querySelector(".rows__more");
+      rows.style.flex = "";
+      rows.style.height = "";
+      more.hidden = true;
+      if (rows.scrollHeight > rows.clientHeight + 1) more.hidden = false;
+      wholeRows(rows, ".row");
+      fade(rows);
+    }
     fitActs(el);
     el.querySelectorAll(".display, .hero").forEach((h) => {
       h.style.fontSize = "";
@@ -383,21 +396,24 @@
     box.classList.remove("is-tight");
     if (box.clientHeight < 200) box.classList.add("is-tight");
     showPicked(box);
-    // The list ends on a whole row, or runs on through the next row's name under the fade; never a sliver.
-    // The count under it says what's further down.
+    wholeRows(box, ".ver");
+    fade(box);
+  }
+  // A list that scrolls ends on a whole row, or runs on through the next row's name under the fade; never a
+  // sliver. (Its fade, and for versions the count under it, say what's further down.)
+  function wholeRows(box, sel, peek = 30) {
     if (box.scrollHeight > box.clientHeight + 1) {
       const top = box.scrollTop, h = box.clientHeight;
       let end = 0, next = null;
-      for (const r of box.querySelectorAll(".ver")) {
+      for (const r of box.querySelectorAll(sel)) {
         const a = r.offsetTop - top, b = a + r.offsetHeight;
         if (a >= -1 && b <= h + 1) end = b;
         else if (a > h - 1) break;
         else if (a > 0) { next = a; break; }
       }
-      // a next row shows only if its name (about 30 px of it) fits; otherwise the list stops on the last whole row
-      if (end > 0 && next != null && h - next < 30) { box.style.flex = "none"; box.style.height = Math.ceil(end + 2) + "px"; }
+      // a next row shows only if enough of it fits (versions: its name); otherwise the list stops on the last whole row
+      if (end > 0 && next != null && h - next < peek) { box.style.flex = "none"; box.style.height = Math.min(Math.ceil(end + 2), Math.floor(next)) + "px"; }
     }
-    fade(box);
   }
   // A folder shows its end, the part that names it, with a leading … in place of what doesn't fit.
   const measure = document.createElement("canvas").getContext("2d");
@@ -472,16 +488,16 @@
             <p class="eyebrow">${esc(W.optionsEyebrow(v || ""))}</p>
             <h1 class="display">${esc(W.optionsTitle)}</h1>
           </div>
-          <div class="body"><div class="rows">
-            <div class="row"><div class="row__main"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
-              <div class="row__tools"><button type="button" class="link row__act" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver">${esc(W.change)}</button></div></div>
+          <div class="body"><div class="rows fade">
+            <div class="row row--one"><div class="row__main row__line"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub" id="d-ver">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
+              <div class="row__tools"><button type="button" class="link row__act" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver" aria-describedby="d-ver">${esc(W.change)}</button></div></div>
             <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="pathbox"><input class="path" id="i-dir" value="${esc(dir)}" spellcheck="false" autocomplete="off" aria-labelledby="l-dir" aria-describedby="d-dir" title="${esc(W.folderEdit)}"><span class="path__show" aria-hidden="true" data-path="${esc(dir)}"></span></span><span id="d-dir">${sub}</span></div>
               <div class="row__tools"><button type="button" class="link row__act" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
-            <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
-            <div class="row row--tap" data-tap="desktopShortcut"><div class="row__main"><span class="row__name" id="l-desk">${esc(W.desktopShortcut)}</span></div>${sw("desktopShortcut", W.desktopShortcut, "l-desk")}</div>
-            <div class="row row--tap" data-tap="startMenu"><div class="row__main"><span class="row__name" id="l-start">${esc(W.startMenuShortcut)}</span></div>${sw("startMenu", W.startMenuShortcut, "l-start")}</div>
-            <div class="row row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
-          </div></div>
+            <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub row__sub--wrap" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
+            <div class="row row--one row--tap" data-tap="desktopShortcut"><div class="row__main"><span class="row__name" id="l-desk">${esc(W.desktopShortcut)}</span></div>${sw("desktopShortcut", W.desktopShortcut, "l-desk")}</div>
+            <div class="row row--one row--tap" data-tap="startMenu"><div class="row__main"><span class="row__name" id="l-start">${esc(W.startMenuShortcut)}</span></div>${sw("startMenu", W.startMenuShortcut, "l-start")}</div>
+            <div class="row row--one row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
+          </div><div class="vers__more rows__more" hidden><button type="button" tabindex="-1" class="link" data-scroll="up" aria-hidden="true" hidden></button><button type="button" tabindex="-1" class="link" data-scroll="down" aria-hidden="true" hidden></button></div></div>
           <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow", disabled: f && f.ok === false })}${btn(W.back, "back", { ghost: true })}</div>`,
         say: W.optionsTitle,
         after: (el) => pathField(el.querySelector("#i-dir")),
@@ -819,7 +835,7 @@
   }
 
   function portalFor(name) {
-    if (name === "notopened") portal.set("out");
+    if (name === "notopened") portal.set("dim"); // the install is fine: the swirl dims, the frame keeps its colour
     else if (name === "work") portal.set(S.action === "uninstall" ? "remove" : "work", S.pct / 100);
     else if (name === "done") portal.set(S.action === "uninstall" ? "out" : "done");
     else if (name === "error" && S.err && !["offline", "running", "space", "cancelled"].includes(S.err.code)) portal.set("work", 0);
@@ -1147,7 +1163,7 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-scroll]");
     if (!b) return;
-    const box = b.closest(".body")?.querySelector(".vers");
+    const box = b.closest(".body")?.querySelector(".vers, .rows");
     if (box) box.scrollBy({ top: (b.dataset.scroll === "up" ? -1 : 1) * box.clientHeight * 0.8, behavior: root.dataset.motion === "reduce" ? "auto" : "smooth" });
   });
 

@@ -99,14 +99,14 @@ window.WORDS = {
   ofFiles: (a, b) => `${N(a)} of ${N(b)} files`,
   filesLeft: (n) => `${N(n)} ${n === 1 ? "file" : "files"} left`,
   filesLeftWord: (n) => (n === 1 ? "file left" : "files left"),
-  ofFilesRemoved: (a, b) => `${N(a)} of ${N(b)} removed`,
+  ofFilesRemoved: (a, b) => `of ${N(b)} ${b === 1 ? "file" : "files"}`,
   // the quiet line under the work, until there's something to say
   untouched: {
-    install: "Nothing else on this PC is changed.",
+    install: "Nothing outside Portal\u2019s folder is touched.",
     update: "Your worlds, instances and accounts aren\u2019t touched.",
     version: "Your worlds, instances and accounts aren\u2019t touched.",
     repair: "Your worlds, instances and accounts aren\u2019t touched.",
-    uninstall: "Your worlds and instances stay in your user folder.",
+    uninstall: "Your worlds and instances stay in your data folder.",
   },
   leftPct: (n) => `${n}% left`,
   planFreshLive: (a, b) => `${N(a)} of ${N(b)} files downloaded`,
@@ -158,6 +158,8 @@ window.WORDS = {
   doneVerb: { install: "installed", update: "updated", version: "changed", repair: "repaired", repairClean: "checked", uninstall: "removed" },
   newerAbove: (n) => `${N(n)} newer`,
   olderBelow: (n) => `${N(n)} older`,
+  moreAbove: (n) => `${N(n)} more`,
+  moreBelow: (n) => `${N(n)} more`,
   onlyOne: "Older versions show here once there are some.",
   lookingUp: "Looking for versions",
   opening: "Opening Portal",
@@ -187,8 +189,8 @@ window.WORDS = {
   modifyIn: "In",
   choices: {
     update: (v, size) => ({ title: `Update to ${v}`, sub: size ? `Only what changed: ${size}.` : "Only what changed." }),
-    version: { title: "Change version", sub: "Newer or older. Only files that differ are fetched." },
-    repair: { title: "Repair", sub: "Checks every file and fetches only damaged ones." },
+    version: { title: "Change version", sub: "Newer or older. Only what differs is fetched." },
+    repair: { title: "Repair", sub: "Checks every file, fetches only damaged ones." },
     remove: { title: "Remove", sub: "Takes Portal off this PC. Your worlds stay." },
   },
 
@@ -216,7 +218,7 @@ window.WORDS = {
     title: "Not enough space",
     free: (n) => `${n} free`,
     need: (n) => `${n} needed`,
-    lead: (drive) => `Portal needs more room than drive ${drive} has. Free some\u00a0up, or choose another folder.`,
+    lead: (drive) => `Portal needs more room than drive ${drive} has. Free some up, or choose another folder.`,
     other: "Choose another folder",
   },
   running: {

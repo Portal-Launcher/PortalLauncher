@@ -6,8 +6,10 @@
 //   &bare=1 drops the picker and the frame: the page fills the browser as it fills the real window.
 //   &data=long|short swaps in much longer or shorter versions, notes, folders and words, to check the page
 //   holds up with whatever the releases bring (the installer is one file for years).
-//   &shot=1 (dev/shots.py) makes a screen's arrival instant: headless Edge's virtual clock can stall a CSS
-//   animation part-way, which would capture a half-faded screen. Everything else, the portal included, runs.
+//   &shot=1 (dev/shots.py) makes every arrival, transition and portal change land at once: headless Edge's
+//   virtual clock can stall an animation part-way, which would capture a half-faded screen, a bar behind its
+//   figure or a frame still draining. Time itself runs (the swirl turns). It also marks a list that holds more
+//   than it shows without saying so, for dev/shots.py to fail on.
 //   The picker's Look, Motion, Contrast and Accent send a live `system` message, as the program does.
 //
 // Never shipped behaviour: the program does not load this file.
@@ -367,9 +369,35 @@
   // ---- the review chrome ----
   function chrome() {
     if (P.shot) {
+      if (window.Portal) window.Portal.snap = true;
       const css = document.createElement("style");
-      css.textContent = `.view.is-in, .view.is-in *, .view.is-out, .note.is-in { animation-duration: 1ms !important; animation-delay: 0s !important; }`;
+      css.textContent = `.view.is-in, .view.is-in *, .view.is-out, .note.is-in { animation-duration: 1ms !important; animation-delay: 0s !important; }
+        *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }`;
       document.head.appendChild(css);
+      // the overflow guard dev/shots.py reads back: a list that holds more than it shows has to say so (its
+      // fade and counts), and Options fits whole at the full window size with the usual words
+      const check = () => {
+        const small = innerHeight <= 480 || P.data === "long" || P.lang;
+        const out = [];
+        for (const box of document.querySelectorAll(".view:not(.is-out) .rows, .view:not(.is-out) .vers")) {
+          const over = box.scrollHeight - box.clientHeight;
+          if (over <= 1) continue;
+          const name = box.classList.contains("rows") ? "rows" : "vers";
+          if (name === "rows" && !small) out.push(`rows +${over}px`);
+          else if (!box.classList.contains("is-more") && !box.classList.contains("is-less")) out.push(`${name} +${over}px, no fade`);
+          else if (name === "vers") {
+            // a row cut at the foot shows at least its name, or isn't there at all
+            const h = box.clientHeight, top = box.scrollTop;
+            for (const r of box.querySelectorAll(".ver")) {
+              const a = r.offsetTop - top, b = a + r.offsetHeight;
+              if (a > 0 && a < h && b > h + 1 && h - a < 24) out.push(`vers row cut to ${Math.round(h - a)}px`);
+            }
+          }
+        }
+        if (out.length) document.documentElement.dataset.overflow = out.join("; ");
+        else delete document.documentElement.dataset.overflow;
+      };
+      setInterval(check, 250);
     }
     if (P.bare) {
       if (P.size) {

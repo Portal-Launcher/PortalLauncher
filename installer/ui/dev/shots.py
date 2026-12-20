@@ -4,7 +4,12 @@
 
 Each shot is the page alone at the window's size (bare=1), as the program shows it, with the stand-in
 host jumping to the screen and holding progress still where it moves.
+
+It fails (exit 1) when a list holds more than its room shows without saying so: the stand-in host marks
+the page (data-overflow) and this reads it back from the page's DOM. Headless Edge hides scrollbars, so a
+list cut off without a fade would otherwise pass unseen.
 """
+import re
 import argparse, os, pathlib, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,7 +28,6 @@ SHOTS = [
     ("08-installing-retry", "s=install-checksum&at=work&freeze=70", 12000),
     ("09-stop", "s=install&at=stop&freeze=30", 9000),
     ("10-ready", "s=install&at=done", 17500),
-    ("11-ready-opening", "s=install&at=done-launch", 15200),
     ("12-update", "s=update", 3000),
     ("13-updating", "s=update&at=work&freeze=64", 5000),
     ("14-updated", "s=update&at=done", 7000),
@@ -83,13 +87,16 @@ def shot(out, name, query, budget, look, scale, at=""):
             size = part[5:].replace("x", ",")
     path = out / f"{name}-{look}.png"
     url = (ui / "index.html").as_uri() + f"?bare=1&shot=1&gl=soft&theme={look}&{query}"
+    flag = ""
     for attempt in range(2):  # headless Edge now and then hangs on start: once more, then move on
         try:
-            subprocess.run(cmd(name, look, size, scale, budget, path, url), capture_output=True, check=False, timeout=90)
+            r = subprocess.run(cmd(name, look, size, scale, budget, path, url), capture_output=True, check=False, timeout=90)
+            m = re.search(rb'data-overflow="([^"]*)"', r.stdout or b"")
+            flag = m.group(1).decode() if m else ""
             break
         except subprocess.TimeoutExpired:
             pass
-    return path
+    return path, flag
 
 
 def cmd(name, look, size, scale, budget, path, url):
@@ -97,7 +104,7 @@ def cmd(name, look, size, scale, budget, path, url):
          "--no-first-run", "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
          "--allow-file-access-from-files", "--autoplay-policy=user-gesture-required",
          f"--force-device-scale-factor={scale}", f"--window-size={size}",
-         f"--virtual-time-budget={budget}", f"--screenshot={path}", url]
+         f"--virtual-time-budget={budget}", f"--screenshot={path}", "--dump-dom", url]
 
 
 def main():
@@ -116,9 +123,15 @@ def main():
         keep = o.only.split(",")
         todo = [s for s in todo if any(k in s[0] for k in keep)]
     jobs = [(n, q, b, look) for n, q, b in todo for look in o.look.split(",")]
+    bad = []
     with ThreadPoolExecutor(6) as pool:
-        for p in pool.map(lambda j: shot(out, *j, o.scale, o.size), jobs):
-            print(p.name, p.stat().st_size if p.exists() else "missing")
+        for p, flag in pool.map(lambda j: shot(out, *j, o.scale, o.size), jobs):
+            print(p.name, p.stat().st_size if p.exists() else "missing", ("OVERFLOW " + flag) if flag else "")
+            if flag:
+                bad.append(f"{p.name}: {flag}")
+    if bad:
+        print("\nLists with more than their room shows:\n  " + "\n  ".join(bad))
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
