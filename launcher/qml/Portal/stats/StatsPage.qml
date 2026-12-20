@@ -145,11 +145,16 @@ Item {
 
             // Nothing played yet in any instance.
             Panel {
+                objectName: "statsEmpty"
                 visible: !page.played
                 width: parent.width
-                height: 220
+                height: emptyColumn.implicitHeight + 72
+
+                Accessible.role: Accessible.Grouping
+                Accessible.name: qsTr("Your numbers start with your next game")
 
                 Column {
+                    id: emptyColumn
                     anchors.centerIn: parent
                     width: Math.min(parent.width - 48, 460)
                     spacing: 10
@@ -173,6 +178,19 @@ Item {
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
+                    }
+                    Item {
+                        width: 1
+                        height: 6
+                    }
+                    // Where a game starts from.
+                    Button {
+                        objectName: "statsEmptyLibrary"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        variant: "secondary"
+                        text: Library.count > 0 ? qsTr("Go to your library") : qsTr("Make an instance")
+                        trailingIconName: "arrow-right"
+                        onClicked: page.navigate("library", {})
                     }
                 }
             }
@@ -674,7 +692,9 @@ Item {
                     }
                     Label {
                         width: parent.width
-                        text: qsTr("Your Portal account puts the whole year together on the website.")
+                        // The website needs the connection; everything above is on this PC.
+                        text: Together.online ? qsTr("Your Portal account puts the whole year together on the website.")
+                                              : qsTr("On the website once you are back online. Everything above is on this PC.")
                         role: "small"
                         color: Theme.textMuted
                         elide: Text.ElideRight
@@ -687,6 +707,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("See my year")
                     trailingIconName: "arrow-up-right"
+                    enabled: Together.online
                     onClicked: Together.openWebsite()
                 }
             }
