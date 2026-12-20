@@ -380,7 +380,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         WaitForSingleObject(mutex.get(), 0);
     }
     logLine(L"started: " + std::wstring(GetCommandLineW()));
-    sweepLeftovers();
+    // Leftovers of earlier runs in the temp folder: nothing waits on them, so the window does not either.
+    std::jthread sweep(sweepLeftovers);
 
     int code = exitcode::ok;
     if (a.quiet) {

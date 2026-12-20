@@ -52,7 +52,7 @@ Same (Run $null '/S' -program $setup1) 0 'the full installer exits 0'
 Check (Test-Path (Join-Path $real 'uninstall.exe')) 'it left its uninstall.exe'
 Read-Hive $null {
     param($root)
-    Same (Value $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher' 'UninstallString') "`"$real\uninstall.exe`"" 'its uninstall entry'
+    Same (Value $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher' 'UninstallString') "`"$real\uninstall.exe`" _?=$real" 'its uninstall entry'
 }
 $hadStartMenu = Test-Path (Join-Path (StartMenu $null) 'Portal Launcher.lnk')
 Same (Run $null '--quiet' -environment $withSource) 0 'this program updates it to 2.1.0'
@@ -76,7 +76,7 @@ Check (Test-Path (Join-Path $real 'big.bin')) 'with the files of 2.1.0'
 Read-Hive $null {
     param($root)
     $u = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher'
-    Same (Value $root $u 'UninstallString') "`"$real\uninstall.exe`"" 'the uninstall entry is NSIS''s'
+    Same (Value $root $u 'UninstallString') "`"$real\uninstall.exe`" _?=$real" 'the uninstall entry is NSIS''s'
     Same (Value $root 'Software\Classes\portallauncher\shell\open\command') "`"$real\portallauncher.exe`" `"%1`"" 'links still open Portal'
 }
 

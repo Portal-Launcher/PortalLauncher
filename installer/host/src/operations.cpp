@@ -313,15 +313,18 @@ up::Options engineOptions()
     up::Options o;
     o.by = "installer";
     o.channel = readUpdateSettings().channel == "beta" ? "beta" : "stable";
-    // Only in a sandbox: the tests' server in place of GitHub and the website.
-    if (places().sandbox)
-        if (auto base = env(L"PORTAL_INSTALLER_RELEASES"); base && !base->empty()) {
-            std::string b = narrow(*base);
+    // The tests' server in place of GitHub and the website: in a sandbox, or on this computer itself (the interop
+    // tests, which need the real HKCU). Never a server elsewhere, so the variable cannot send an install anywhere.
+    if (auto base = env(L"PORTAL_INSTALLER_RELEASES"); base && !base->empty()) {
+        std::string b = narrow(*base);
+        bool local = b.starts_with("http://127.0.0.1:") || b.starts_with("http://[::1]:") || b.starts_with("http://localhost:");
+        if (places().sandbox || local) {
             o.releasesUrl = b + "/api/releases";
             o.mirrorUrl = b + "/mirror/releases.json";
             o.latestUrl = b + "/latest/download/portal-latest.txt";
             o.allowLoopbackHttp = true;
         }
+    }
     return o;
 }
 

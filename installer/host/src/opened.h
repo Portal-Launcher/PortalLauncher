@@ -31,7 +31,7 @@ class OpenWatch {
     std::optional<Opened> finish(Opened o);
 
     fs::path m_dir, m_file;
-    FILETIME m_since{};
+    std::optional<FILETIME> m_before;  // when the note there before this start was written
     ULONGLONG m_started = 0, m_goneSince = 0;
     std::string m_doing;
     bool m_watching = false;

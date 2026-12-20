@@ -206,9 +206,13 @@ function Watch-Open([string]$box, [string]$dir, [string]$mode) {
     $out = $p.StandardOutput.ReadToEnd()
     $null = $p.WaitForExit(90000)
     Remove-Item -Force (Join-Path $box 'fake-launcher.mode')
+    # Who started the Portal that is still running: the desktop shell when this runs as administrator.
+    $fake = Get-CimInstance Win32_Process -Filter "Name = 'portallauncher.exe'" |
+        Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, 'OrdinalIgnoreCase') } | Select-Object -First 1
+    $parent = if ($fake) { (Get-CimInstance Win32_Process -Filter "ProcessId = $($fake.ParentProcessId)").Name } else { $null }
     Stop-Fakes $dir
     $f = $out.Trim() -split '\|'
-    return @{ state = $f[0]; doing = $f[1]; code = $f[2]; ms = [int]$f[3] }
+    return @{ state = $f[0]; doing = $f[1]; code = $f[2]; ms = [int]$f[3]; parent = $parent }
 }
 
 function Get-LauncherStarts { $f = Join-Path $Out 'fake-launcher.log'; if (Test-Path $f) { @(Get-Content $f).Count } else { 0 } }
@@ -510,14 +514,14 @@ $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program
 $deadline = (Get-Date).AddSeconds(10)
 $w = [IntPtr]::Zero
 while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
-    $w = [TestWindow]::FindWindowW('PortalUpdate', $null)
+    $w = [TestWindow]::FindWindowW('PortalUpdate', [NullString]::Value)   # $null would be "": only untitled windows
     if ($w -ne [IntPtr]::Zero -and [TestWindow]::IsWindowVisible($w)) { break }
     Start-Sleep -Milliseconds 100
 }
 Check ($w -ne [IntPtr]::Zero) 'its window came up while it waited'
 $null = [TestWindow]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
 Check ($p.WaitForExit(15000)) 'it ended once closed'
-Same $p.ExitCode 3 'closed while waiting exits 3'
+if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Stop-Fakes $dir
 
@@ -578,6 +582,12 @@ $dir = Join-Path $box 'LocalAppData\Programs\PortalLauncher'
 Same (Run $box '--quiet' -environment $withSource) 0 'installed'
 $r = Watch-Open $box $dir 'open'
 Same $r.state 'open' 'Portal 2.1.2 and later: open once startup.txt says so'
+if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    # Run as administrator, Portal never inherits that: the desktop shell starts it, with the shell's own token.
+    Same $r.parent 'explorer.exe' 'run as administrator, Portal is started by the desktop shell'
+} else {
+    Same $r.parent 'portal-open-watch.exe' 'Portal is started directly'
+}
 $r = Watch-Open $box $dir 'window'
 Same $r.state 'open' 'an older Portal, with no startup.txt: open once its window is up'
 $r = Watch-Open $box $dir 'opening'

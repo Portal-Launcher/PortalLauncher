@@ -23,6 +23,8 @@ name: Web installer
 
 on:
   push:
+    # Branches only: a launcher's release tag never runs this (the installer is not part of a release).
+    branches: ['**']
     paths:
       - installer/**
       - program_info/win_web_install.nsi

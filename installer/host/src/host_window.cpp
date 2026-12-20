@@ -69,6 +69,7 @@ Host::~Host()
 
 bool Host::create()
 {
+    mark(L"window asked for");
     WNDCLASSEXW wc{ sizeof(wc) };
     wc.lpfnWndProc = &Host::proc;
     wc.hInstance = GetModuleHandleW(nullptr);
@@ -86,6 +87,7 @@ bool Host::create()
                              r.bottom - r.top, nullptr, nullptr, wc.hInstance, this);
     if (!m_hwnd)
         return false;
+    mark(L"window made");
     m_look = readSystemLook(m_hwnd);
     applyFrame(m_hwnd, m_look.dark);
     SetWindowPos(m_hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);

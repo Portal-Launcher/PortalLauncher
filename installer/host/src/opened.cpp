@@ -17,15 +17,24 @@ struct Note {
     std::string state, doing, code;
 };
 
-// The note, when Portal wrote it after `since`: one from an earlier start says nothing about this one.
-std::optional<Note> readNote(const fs::path& file, const FILETIME& since)
+std::optional<FILETIME> writtenAt(const fs::path& file)
 {
+    WIN32_FILE_ATTRIBUTE_DATA a{};
+    if (!GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &a))
+        return std::nullopt;
+    return a.ftLastWriteTime;
+}
+
+// The note, once this start has written it: the one there before (an earlier start's) says nothing about this one,
+// however recent. A different write time is the sign, not a later one, so a clock that moved cannot hide a note.
+std::optional<Note> readNote(const fs::path& file, const std::optional<FILETIME>& before)
+{
+    std::optional<FILETIME> written = writtenAt(file);
+    if (!written || (before && CompareFileTime(&*written, &*before) == 0))
+        return std::nullopt;
     Handle f(CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                          FILE_ATTRIBUTE_NORMAL, nullptr));
     if (!f)
-        return std::nullopt;
-    FILETIME written{};
-    if (!GetFileTime(f.get(), nullptr, nullptr, &written) || CompareFileTime(&written, &since) < 0)
         return std::nullopt;
     char buf[1024];
     DWORD n = 0;
@@ -53,11 +62,7 @@ void OpenWatch::begin(const fs::path& dir)
 {
     m_dir = dir;
     m_file = places().localAppData / L"PortalLauncher" / L"startup.txt";
-    GetSystemTimeAsFileTime(&m_since);
-    // A second of slack for file systems that round write times.
-    ULARGE_INTEGER t{ { m_since.dwLowDateTime, m_since.dwHighDateTime } };
-    t.QuadPart -= 10'000'000ULL;
-    m_since = { t.LowPart, t.HighPart };
+    m_before = writtenAt(m_file);
     m_started = GetTickCount64();
     m_goneSince = 0;
     m_doing.clear();
@@ -76,7 +81,7 @@ std::optional<Opened> OpenWatch::poll()
     if (!m_watching)
         return std::nullopt;
     ULONGLONG now = GetTickCount64();
-    if (auto note = readNote(m_file, m_since)) {
+    if (auto note = readNote(m_file, m_before)) {
         if (note->state == "open")
             return finish({ "open", {}, {} });
         if (note->state == "stuck" || note->state == "crashed")

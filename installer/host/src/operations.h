@@ -24,8 +24,8 @@ const char* modeName(Mode m);
 
 using ProgressFn = up::ProgressFn;
 
-// The engine's settings: the channel from the update settings, and in a sandbox only, the test server that
-// PORTAL_INSTALLER_RELEASES names in place of GitHub (tests/run.ps1).
+// The engine's settings: the channel from the update settings, and the test server that
+// PORTAL_INSTALLER_RELEASES names in place of GitHub: in a sandbox, or a server on this computer (tests/run.ps1).
 up::Options engineOptions();
 inline up::Engine engineFor(const fs::path& dir)
 {
