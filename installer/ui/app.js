@@ -50,7 +50,7 @@
     const d = new Date(iso);
     if (isNaN(d)) return "";
     const lang = S.system.lang || navigator.language || "en";
-    const same = d.getFullYear() === new Date().getFullYear();
+    const same = d.getFullYear() === new Date().getFullYear() && !S.yearsVary;
     try { return new Intl.DateTimeFormat(lang, same ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).format(d); }
     catch (e) { return d.toDateString(); }
   }
@@ -120,16 +120,20 @@
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
       const INK = 0.0075; // #150a24
-      const best = (L) => Math.max(1.05 / (L + 0.05), (L + 0.05) / (INK + 0.05));
       const ink = (L) => ((L + 0.05) / (INK + 0.05) > 1.05 / (L + 0.05) ? "#150a24" : "#ffffff");
       root.style.setProperty("--accent-ink", ink(lum(1)));
       // the light look fills buttons with the accent darkened by about a fifth, and further if neither ink
       // would reach 4.5:1 on it
-      let k = 0.8;
-      while (k > 0.4 && best(lum(k)) < 4.5) k -= 0.04;
+      // white ink on the accent darkened a little, when a little is enough; otherwise the accent as it is,
+      // with dark ink, so a warm accent never turns brown
+      const white = (L) => 1.05 / (L + 0.05);
+      let k = 1;
+      while (k > 0.74 && white(lum(k)) < 4.5) k -= 0.02;
+      const ok = white(lum(k)) >= 4.5;
+      if (!ok) k = 1;
       const fill = "#" + [1, 3, 5].map((i) => Math.round(parseInt(accent.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
       root.style.setProperty("--mark-fill", fill);
-      root.style.setProperty("--mark-ink", ink(lum(k)));
+      root.style.setProperty("--mark-ink", ok ? "#ffffff" : ink(lum(1)));
     } else {
       root.style.removeProperty("--accent");
       root.style.removeProperty("--accent-ink");
@@ -227,14 +231,12 @@
   function showPicked(box) {
     const el = box && box.querySelector('[aria-checked="true"]');
     if (!el) return;
-    const rows = [...box.querySelectorAll(".ver")];
-    const pad = rows[0] ? rows[0].offsetTop : 0;
-    const bottom = el.offsetTop + el.offsetHeight + pad;
-    if (el.offsetTop - pad < box.scrollTop) box.scrollTop = el.offsetTop - pad;
-    else if (bottom > box.scrollTop + box.clientHeight) {
-      const first = rows.find((r) => bottom - (r.offsetTop - pad) <= box.clientHeight) || el;
-      box.scrollTop = first.offsetTop - pad;
-    }
+    // the chosen row in sight, with the row above it too when it fits, else the edge of it under the fade
+    const prev = el.previousElementSibling;
+    const top = !prev ? 0 : el.offsetTop + el.offsetHeight - prev.offsetTop <= box.clientHeight ? prev.offsetTop : el.offsetTop - 20;
+    const bottom = el.offsetTop + el.offsetHeight + 4;
+    if (top < box.scrollTop) box.scrollTop = Math.max(0, top);
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, Math.min(top, bottom - box.clientHeight));
   }
   // What's new shows whole points only; the rest is behind All notes
   function fitNews(el) {
@@ -262,22 +264,11 @@
     if (!box) return;
     box.style.flex = "";
     box.style.height = "";
+    // with little room (a warning below, a small window) only the chosen version shows its notes, so more
+    // whole versions stay in sight
+    box.classList.remove("is-tight");
+    if (box.clientHeight < 200) box.classList.add("is-tight");
     showPicked(box);
-    const avail = box.clientHeight;
-    const end = box.scrollTop + avail;
-    const rows = [...box.querySelectorAll(".ver")];
-    const cut = rows.find((r) => r.offsetTop < end && r.offsetTop + r.offsetHeight > end);
-    if (cut) {
-      const into = end - cut.offsetTop;
-      const PEEK = 30;
-      let h = avail;
-      if (into > PEEK + 10) h = avail - (into - PEEK);
-      else if (into < 16) {
-        const prev = rows[rows.indexOf(cut) - 1];
-        if (prev && prev.offsetTop + PEEK > box.scrollTop + 40) h = prev.offsetTop + PEEK - box.scrollTop;
-      }
-      if (h < avail) { box.style.flex = "none"; box.style.height = Math.round(h) + "px"; }
-    }
     fade(box);
   }
   // A folder shows its end, the part that names it, with a leading … in place of what doesn't fit.
@@ -286,6 +277,11 @@
     measure.font = font;
     if (!text || measure.measureText(text).width <= width) return text || "";
     const parts = text.split(/(?=[\\/])/);
+    const root = /^[a-z]:$/i.test(parts[0]) ? parts[0] + "\\" : "";
+    for (let i = 2; root && i < parts.length; i++) {
+      const t = root + "…" + parts.slice(i).join("");
+      if (measure.measureText(t).width <= width) return t;
+    }
     for (let i = 1; i < parts.length; i++) {
       const t = "…" + parts.slice(i).join("");
       if (measure.measureText(t).width <= width) return t;
@@ -358,6 +354,7 @@
     versions() {
       const have = S.installed?.version;
       const list = (S.releases || []).filter((r) => S.prereleases || !r.prerelease);
+      S.yearsVary = new Set(list.map((r) => new Date(r.published).getFullYear())).size > 1;
       const pick = S.pick || S.chosen || have || S.latest;
       const rel = list.find((r) => r.version === pick);
       let rows;
@@ -458,7 +455,7 @@
       const pts = points(rel?.notes);
       const lead = p && p.to === v ? W.updateLead(p.fetch, bytes(p.downloadBytes), p.keep) : W.updateLeadWait;
       return {
-        kind: "form",
+        kind: pts.length ? "form" : "hero",
         html: `<div class="head">
             <p class="eyebrow">${esc(W.updateEyebrow(have))}</p>
             <h1 class="display">${esc(W.updateTitle(v))}</h1>
@@ -517,7 +514,7 @@
         html: `<div class="head">
             <p class="eyebrow">${esc(W.modifyEyebrow)}</p>
             <h1 class="display">${esc(W.modifyTitle(v))}</h1>
-            <p class="lead lead--dir" title="${esc(S.installed?.dir)}">${esc(W.modifyIn)} <span class="pfit" data-path="${esc(S.installed?.dir || "")}"></span></p>
+            <p class="where" title="${esc(S.installed?.dir)}"><span class="pfit" data-path="${esc(S.installed?.dir || "")}"></span></p>
           </div>
           <div class="body"><div class="choices" role="group" aria-label="${esc(W.modifyTitle(v))}">
             ${up}${choice("versions", "layers", c.version)}${choice("repair", "wrench", c.repair)}${choice("remove", "trash", c.remove, "choice--danger")}
@@ -563,10 +560,10 @@
         const f = S.folder || {};
         const need = S.plan?.installBytes || e.need;
         const dir = f.dir || S.defaults.dir || "C:";
-        const lead = W.space.lead(bytes(need), dir.slice(0, 2), bytes(f.freeBytes ?? e.free));
+        const lead = W.space.lead(dir.slice(0, 1).toUpperCase());
         return {
           kind: "hero",
-          html: `<div class="head"><p class="eyebrow">${esc(W.space.eyebrow(dir.slice(0, 2)))}</p><h1 class="display">${esc(W.space.title)}</h1><p class="lead num">${esc(lead)}</p></div>
+          html: `<div class="head"><p class="eyebrow">${esc(W.space.eyebrow(dir.slice(0, 1).toUpperCase()))}</p><h1 class="display">${esc(W.space.title)}</h1><p class="lead num">${esc(lead)}</p></div>
             <div class="body"><div class="need" aria-hidden="true"><div class="meter meter--need" style="--p:${Math.min(1, (f.freeBytes ?? e.free ?? 0) / (need || 1)).toFixed(3)}"><i></i></div>
               <p class="need__row num"><span>${esc(W.space.free(bytes(f.freeBytes ?? e.free)))}</span><span>${esc(W.space.need(bytes(need)))}</span></p></div></div>
             <div class="acts">${btn(W.space.other, "browse", { primary: true, focus: true })}${btn(W.tryAgain, "retry", { ghost: true })}</div>`,
@@ -578,8 +575,8 @@
         return {
           kind: "hero",
           html: `<div class="head"><p class="eyebrow">${esc(W.running.eyebrow)}</p><h1 class="display">${esc(W.running.title)}</h1><p class="lead">${esc(lead)}</p></div>
-            <div class="body"><p class="live" id="e-live" role="status"><i></i><span>${esc(W.running.waiting)}</span></p></div>
-            <div class="acts">${btn(S.action === "uninstall" ? W.keepPortal : S.action === "update" || S.action === "version" ? W.updateLater : W.notNow, "abandon", { ghost: true, focus: true })}</div>`,
+            <div class="body"></div>
+            <div class="acts"><p class="live" id="e-live" role="status"><i></i><span>${esc(W.running.waiting)}</span></p>${btn(S.action === "uninstall" ? W.keepPortal : S.action === "update" || S.action === "version" ? W.updateLater : W.notNow, "abandon", { ghost: true, focus: true })}</div>`,
           say: `${W.running.title}. ${lead}`,
         };
       }

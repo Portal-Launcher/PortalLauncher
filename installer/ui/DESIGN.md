@@ -141,7 +141,8 @@ The launcher's tokens (`launcher/qml/Portal/Theme.qml`), unchanged, in both look
 
 - **Accent.** The host passes the accent; violet `#b46cff` when it has none. Filled buttons use it with ink
   worked out from its lightness, so any accent stays readable. In the light look filled buttons take the
-  accent darkened by a fifth, with its own ink, so the main action is the strongest thing in the column; accent
+  accent darkened just until white reads on it at 4.5:1, at most by a quarter; an accent that would turn brown
+  doing so (orange, yellow) stays as it is with dark ink, so the main action is the strongest thing in the column; accent
   text is the accent darkened until it reads on white.
 - **High contrast.** With a Windows contrast theme the page hands every colour to the system
   (`forced-colors`): buttons get a border, the bar and switches use Highlight, the portal stands still at
@@ -234,7 +235,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 - Not closable while files are being swapped: Alt+F4 is ignored then, because stopping half way would leave
   Portal broken. While it is still *waiting* for something to close, nothing has been touched yet, so the
   window shows a close button (the Windows 11 one, 46 × 32, top right) and Alt+F4 works: closing then cancels
-  the update and opens nothing. It never steals the keyboard.
+  the update and opens nothing. While the button shows, both lines end at x 346 instead of 376, clear of it. It never steals the keyboard.
 - **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
   never flickers. On success it says *Opening Portal*, and closes when Portal's window appears, or after 3 s.
 
@@ -246,7 +247,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 | Title | `#f4f0fb` | `#17111f` |
 | Second line | `#b1a6ca` | `#55486d` |
 | Bar track | `#1e1a29` | `#e2dcea` |
-| Bar fill | the accent, else `#b46cff` | the accent darkened by a fifth, else `#9550dc` |
+| Bar fill | the accent, else `#b46cff` | the accent darkened until white reads on it at 4.5:1 (at most a quarter), else `#9056cc` |
 
 - **High contrast** (`SPI_GETHIGHCONTRAST`): `COLOR_WINDOW` background, `COLOR_WINDOWTEXT` for both lines, a
   1 px `COLOR_WINDOWTEXT` border round the bar's track, `COLOR_HIGHLIGHT` fill.
@@ -280,7 +281,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 |---|---|---|
 | Swapping | Updating Portal | Portal 2.2.1 · putting files in place |
 | Done | Updating Portal | Opening Portal |
-| Rolled back | Portal didn't update | Nothing changed. Opening the version you had. |
+| Rolled back | Portal didn’t update | Nothing changed. Opening the version you had. |
 | Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
 | Swapping for over 30 s | Updating Portal | Still putting files in place. This can take a while on a slow disk. |
 

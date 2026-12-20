@@ -29,7 +29,7 @@ window.WORDS = {
   // welcome
   welcomeEyebrow: (v) => (v ? `Portal Launcher · ${v}` : "Portal Launcher"),
   welcomeTitle: "Step\nthrough.",
-  welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
+  welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
   welcomeMeta: (size) => (size ? `${size} · just for you, no administrator needed` : "Just for you, no administrator needed"),
   install: "Install Portal",
 
@@ -55,7 +55,7 @@ window.WORDS = {
   versionsEyebrowInstalled: (v) => `You have ${v}`,
   versionsEyebrowNew: (v) => `The newest is ${v}`,
   showPre: "Pre-releases",
-  versionsCount: (n) => `${N(n)} ${n === 1 ? "version" : "versions"}`,
+  versionsCount: (n) => (n > 1 ? `${N(n)} versions` : ""),
   folderEdit: "Type a folder, or choose one with Change",
   use: (v) => `Use ${v}`,
   changeTo: (v) => `Change to ${v}`,
@@ -97,9 +97,9 @@ window.WORDS = {
   ofFiles: (a, b) => `${N(a)} of ${N(b)} files`,
   speed: (s) => `${s}/s`,
   left: (t) => t,
-  planFresh: (n, size) => `${N(n)} ${n === 1 ? "file" : "files"}, ${size} to download`,
-  planChanged: (n, keep) => `${N(n)} ${n === 1 ? "file" : "files"} changed, ${N(keep)} already up to date`,
-  planNothing: (keep) => `All ${N(keep)} files already up to date`,
+  planFresh: (n) => `${N(n)} ${n === 1 ? "file" : "files"} to download`,
+  planChanged: (n, keep) => `${N(n)} ${n === 1 ? "file" : "files"} changed, ${N(keep)} already up to date`,
+  planNothing: (keep) => `All ${N(keep)} files already up to date`,
   planRepair: "Only damaged files are fetched again",
   planRepaired: (n, keep) => (n ? `${N(n)} damaged ${n === 1 ? "file" : "files"} fetched again, ${N(keep)} fine` : `All ${N(keep)} files fine`),
   planRemove: "Shortcuts, files and the entry in Settings",
@@ -127,16 +127,16 @@ window.WORDS = {
 
   // done
   done: {
-    install: { title: "Ready.", body: (v, o) => `Portal ${v} is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there’s a new version."}` },
+    install: { title: "Ready.", body: (v, o) => `Portal is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there’s a new version."}` },
     update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed}.` },
     version: { title: "Changed.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
     repair: { title: "Repaired.", body: (v, o) => `Checked all ${N(o.files)} files. ${N(o.fixed)} ${o.fixed === 1 ? "was" : "were"} damaged and ${o.fixed === 1 ? "has" : "have"} been replaced.` },
     repairClean: { title: "All good.", body: (v, o) => `Checked all ${N(o.files)} files. Nothing needed fixing.` },
     uninstall: { title: "Removed.", body: () => "Portal is off this PC. Your worlds and instances are still in your data folder, if you come back." },
   },
-  whereBoth: " with shortcuts on the desktop and in Start",
+  whereBoth: " with shortcuts on the desktop and in the Start menu",
   whereDesktop: " with a shortcut on the desktop",
-  whereStart: " and in Start",
+  whereStart: " and in the Start menu",
   doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} in ${secs}`,
   doneVerb: { install: "installed", update: "updated", version: "changed", repair: "checked", uninstall: "removed" },
   opening: "Opening Portal",
@@ -145,16 +145,16 @@ window.WORDS = {
   // update
   updateEyebrow: (have) => `Update · you have ${have}`,
   updateTitle: (v) => `Portal ${v}`,
-  updateLead: (n, size, keep) => `${N(n)} ${n === 1 ? "file" : "files"} changed, ${size}. ${keep ? `The other ${N(keep)} are already up to date.` : ""}`.trim(),
+  updateLead: (n, size, keep) => `${N(n)} ${n === 1 ? "file" : "files"} to fetch, ${size}. ${keep ? `The other ${N(keep)} are already up to date.` : ""}`.trim(),
   noNotes: "This version came without notes.",
   updateLeadWait: "Working out what changed.",
   whatsNew: "What’s new",
   allNotes: "All notes",
-  moreNotes: (n) => `And ${N(n)} more in All notes`,
+  moreNotes: (n) => `+${N(n)} more`,
   update: "Update",
   runningNote: "Portal is open. The update downloads now and goes in when you close it.",
 
-  // up to date
+  // up to date
   currentEyebrow: (v) => `Portal ${v}`,
   currentTitle: "Up to\ndate.",
   currentLead: (auto) => `You have the newest Portal. ${auto ? "New versions come in on their own." : "Portal tells you when there’s a new one."}`,
@@ -174,7 +174,7 @@ window.WORDS = {
   // uninstall
   removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "Remove Portal?",
-  removeLead: (v) => `Portal ${v} comes off this PC, with its shortcuts and its entry in Settings.`,
+  removeLead: (v) => `Portal ${v} is removed from this PC, with its shortcuts and its entry in Settings.`,
   removeKeep: { head: "Your worlds, instances and settings stay", body: "They’re in your data folder, ready if you come back." },
   keepPortal: "Keep Portal",
   holdRemove: "Hold to remove",
@@ -196,7 +196,7 @@ window.WORDS = {
     title: "Not enough space",
     free: (n) => `${n} free`,
     need: (n) => `${n} needed`,
-    lead: (need, drive, free) => `Portal needs ${need} on drive ${drive}, and there’s ${free} free. Free some up, or choose another folder.`,
+    lead: (drive) => `Portal needs more room than drive ${drive} has. Free some up, or choose another folder.`,
     other: "Choose another folder",
   },
   running: {
@@ -211,8 +211,8 @@ window.WORDS = {
   failed: {
     eyebrow: "Something went wrong",
     title: "That didn’t work",
-    still: (v) => (v ? `Nothing was changed. Portal ${v} still works.` : "Nothing was changed."),
-    checksum: "A file kept failing its check against the release, so it wasn’t used.",
+    still: (v) => (v ? `Nothing on this PC has changed. Portal ${v} still works.` : "Nothing on this PC has changed."),
+    checksum: "A file kept arriving damaged, so it wasn’t used.",
     server: "The list of versions couldn’t be reached on GitHub or portallauncher.com.",
     folder: "Portal couldn’t write to that folder.",
   },
