@@ -127,12 +127,13 @@ svg { display: block; flex: none; }
 /* a block of its own, so the note's top margin stays inside the reserved room */
 .slot { min-height: 78px; display: flow-root; }
 /* lists that scroll fade where more is waiting */
-.fade.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .14)); mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .14)); }
-.fade.is-less { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }
-.fade.is-more.is-less { -webkit-mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 30px), rgb(0 0 0 / .14)); mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 30px), rgb(0 0 0 / .14)); }
+.fade.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .4)); mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .4)); }
+.fade.is-less { -webkit-mask-image: linear-gradient(rgb(0 0 0 / .4), #000 24px); mask-image: linear-gradient(rgb(0 0 0 / .4), #000 24px); }
+.fade.is-more.is-less { -webkit-mask-image: linear-gradient(rgb(0 0 0 / .4), #000 24px, #000 calc(100% - 30px), rgb(0 0 0 / .4)); mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 30px), rgb(0 0 0 / .4)); }
 .acts { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 24px; min-height: 46px; }
 /* a quiet button first in the row lines its words up with the column, not its hover plate */
 .acts > .btn--ghost:first-child { margin-left: -22px; }
+.acts > .btn--ghost + .btn--ghost { padding: 0 14px; }
 :root[data-contrast="more"] .acts > .btn--ghost:first-child { margin-left: 0; }
 .acts__say { color: var(--muted); font-size: 14px; margin-right: 6px; }
 
@@ -170,6 +171,7 @@ svg { display: block; flex: none; }
 .row__val { display: block; font: 500 12.5px/1.5 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 /* the folder: a field that reads as text until it is used */
 .path { display: block; width: 100%; font: 500 12.5px/1.5 var(--mono); color: var(--muted); background: transparent; border: 0; border-radius: 5px; padding: 0 6px; margin: 0 0 0 -6px; width: calc(100% + 6px); outline: 0; user-select: text; cursor: text; transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.path { box-shadow: inset 0 -1px 0 var(--line-strong); border-radius: 5px 5px 0 0; }
 .path:hover { background: var(--hover); }
 .path:focus { background: var(--sunken); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .pathbox { position: relative; display: block; }
@@ -185,11 +187,15 @@ svg { display: block; flex: none; }
 /* an off switch keeps a 3:1 edge against the window */
 .switch { position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--pressed); box-shadow: inset 0 0 0 1.5px var(--switch-edge, #6e6290); flex: none; transition: background-color var(--fast) var(--ease); }
 .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform var(--normal) var(--emph), background-color var(--fast) var(--ease); }
-.switch[aria-checked="true"] { background: var(--mark); box-shadow: none; }
+.switch[aria-checked="true"], .toggle[aria-checked="true"] .switch { background: var(--mark); box-shadow: none; }
 .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--accent-ink); }
+.toggle[aria-checked="true"] .switch::after { background: var(--accent-ink); }
 /* the light look: the filled button takes the deeper accent with white words, and the portal stands on a
    soft violet ground so it never reads as a sticker */
-:root[data-theme="light"] { --switch-edge: #8f82a8; }
+:root[data-theme="light"] { --switch-edge: #675b7d; }
+:root[data-theme="light"] .switch[aria-checked="true"], :root[data-theme="light"] .toggle[aria-checked="true"] .switch, :root[data-theme="light"] .chk[aria-checked="true"] .chk__box { background: var(--mark-fill, var(--mark)); }
+:root[data-theme="light"] .switch[aria-checked="true"]::after, :root[data-theme="light"] .toggle[aria-checked="true"] .switch::after { background: var(--mark-ink, #fff); }
+:root[data-theme="light"] .chk[aria-checked="true"] .chk__box { color: var(--mark-ink, #fff); }
 :root[data-theme="light"] .btn--primary { background: var(--mark-fill, var(--mark)); color: var(--mark-ink, #fff); }
 :root[data-theme="light"] .btn--primary:hover { background: color-mix(in oklab, var(--mark-fill, var(--mark)), #fff 8%); }
 :root[data-theme="light"] .btn--primary:active { background: color-mix(in oklab, var(--mark-fill, var(--mark)), #000 10%); }
@@ -214,7 +220,7 @@ svg { display: block; flex: none; }
 .toggle { display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; color: var(--muted); border-radius: 6px; }
 .toggle .switch { width: 34px; height: 20px; }
 .toggle .switch::after { width: 14px; height: 14px; }
-.toggle .switch[aria-checked="true"]::after { transform: translateX(14px); }
+.toggle[aria-checked="true"] .switch::after { transform: translateX(14px); }
 .vers { position: relative; flex: 1; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 2px 10px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .ver { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 10px 12px; border-radius: 10px; transition: background-color var(--fast) var(--ease); }
 .ver + .ver { margin-top: 2px; }
@@ -229,7 +235,8 @@ svg { display: block; flex: none; }
 .ver__date { font-size: 13px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ver__notes { grid-column: 2 / 4; font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 .ver[aria-checked="true"] .ver__notes { -webkit-line-clamp: 2; }
-.vers.is-tight .ver:not([aria-checked="true"]) .ver__notes { display: none; }
+/* one row shape everywhere: a version's notes show when it is the chosen one */
+.ver:not([aria-checked="true"]) .ver__notes { display: none; }
 .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font: 500 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
 .tag--new { background: var(--accent-wash); color: var(--accent-text); box-shadow: none; }
 .tag--pre { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); box-shadow: none; }
@@ -265,7 +272,10 @@ svg { display: block; flex: none; }
 .news ul { list-style: none; overflow-y: auto; min-height: 0; display: grid; gap: 6px; align-content: start; scrollbar-width: thin; }
 .news li { position: relative; padding-left: 16px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 .news__none { font-size: 14.5px; color: var(--dim); }
-.news li.news__more { padding-left: 16px; color: var(--dim); font-size: 13px; }
+.news li.news__more { padding-left: 16px; font-size: 13px; }
+.news.is-cut { flex: 1; }
+.news.is-cut ul { flex: 1; display: flex; flex-direction: column; }
+.news.is-cut li.news__more { margin-top: auto; }
 .news li.news__more::before { display: none; }
 .news li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 1px; background: var(--accent); }
 
@@ -282,6 +292,7 @@ svg { display: block; flex: none; }
 .choice__go { width: 16px; height: 16px; color: var(--dim); }
 .choice--accent .choice__icon { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .choice--danger .choice__icon { color: var(--danger); }
+.choice--danger { margin-top: 8px; }
 
 /* ---- live status: waiting for something outside ---- */
 .live { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px 0 12px; border-radius: 17px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 500; font-size: 13.5px; color: var(--muted); align-self: flex-start; margin-top: 18px; font-variant-numeric: tabular-nums; }
@@ -298,7 +309,8 @@ svg { display: block; flex: none; }
 .details[open] summary::before { transform: rotate(45deg); }
 .details summary:hover { color: var(--muted); }
 .details .code { margin-top: 8px; user-select: text; }
-.acts .live { margin-top: 0; align-self: center; }
+.acts .live { margin-top: 0; align-self: center; background: none; box-shadow: none; padding: 0 4px; }
+.acts .btn + .live { margin-left: 8px; }
 .code { margin-top: 14px; font: 500 11.5px/1.4 var(--mono); color: var(--dim); letter-spacing: .04em; }
 
 /* not enough space: what is free against what is needed */

@@ -30,7 +30,7 @@ window.WORDS = {
   welcomeEyebrow: (v) => (v ? `Portal Launcher · ${v}` : "Portal Launcher"),
   welcomeTitle: "Step\nthrough.",
   welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
-  welcomeMeta: (size) => (size ? `${size} · just for you, no administrator needed` : "Just for you, no administrator needed"),
+  welcomeMeta: (size) => (size ? `${size} · in your user folder, no administrator needed` : "In your user folder, no administrator needed"),
   install: "Install Portal",
 
   // options
@@ -53,9 +53,9 @@ window.WORDS = {
   // versions
   versionsTitle: "Choose a version",
   versionsEyebrowInstalled: (v) => `You have ${v}`,
-  versionsEyebrowNew: (v) => `The newest is ${v}`,
+  versionsEyebrowNew: () => "Portal",
   showPre: "Pre-releases",
-  versionsCount: (n) => (n > 1 ? `${N(n)} versions` : ""),
+  versionsCount: (n) => `${N(n)} ${n === 1 ? "version" : "versions"}`,
   folderEdit: "Type a folder, or choose one with Change",
   use: (v) => `Use ${v}`,
   changeTo: (v) => `Change to ${v}`,
@@ -109,7 +109,7 @@ window.WORDS = {
   },
   retrying: (n, of) => ({
     head: "A file arrived damaged",
-    body: `Fetching it again. Try ${n} of ${of}.`,
+    body: `Fetching it again (${n} of ${of}).`,
   }),
   cancel: "Cancel",
   stopAsk: "Stop now?",
@@ -122,15 +122,15 @@ window.WORDS = {
   keepGoing: "Keep going",
   stop: "Stop",
   stopped: "Stopped. Nothing was changed.",
-  removeNoStop: "Removing can’t be stopped part way.",
-  waitingFinish: "Finishing up. This can’t be stopped part way.",
+  removeNoStop: "Removing can’t be stopped partway.",
+  waitingFinish: "Finishing up. This can’t be stopped partway.",
 
   // done
   done: {
     install: { title: "Ready.", body: (v, o) => `Portal is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there’s a new version."}` },
-    update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed}.` },
+    update: { title: "Updated.", body: (v, o) => (o.changed ? `${o.changed[0].toUpperCase()}${o.changed.slice(1)}.` : `Portal is on ${v}.`) },
     version: { title: "Changed.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
-    repair: { title: "Repaired.", body: (v, o) => `Checked all ${N(o.files)} files. ${N(o.fixed)} ${o.fixed === 1 ? "was" : "were"} damaged and ${o.fixed === 1 ? "has" : "have"} been replaced.` },
+    repair: { title: "Repaired.", body: (v, o) => `Checked all ${N(o.files)} files and replaced ${o.fixed === 1 ? "the one damaged one" : `${N(o.fixed)} damaged ones`}.` },
     repairClean: { title: "All good.", body: (v, o) => `Checked all ${N(o.files)} files. Nothing needed fixing.` },
     uninstall: { title: "Removed.", body: () => "Portal is off this PC. Your worlds and instances are still in your data folder, if you come back." },
   },
@@ -174,7 +174,7 @@ window.WORDS = {
   // uninstall
   removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "Remove Portal?",
-  removeLead: (v) => `Portal ${v} is removed from this PC, with its shortcuts and its entry in Settings.`,
+  removeLead: (v) => `This takes Portal ${v} off this PC, with its shortcuts and its entry in Settings.`,
   removeKeep: { head: "Your worlds, instances and settings stay", body: "They’re in your data folder, ready if you come back." },
   keepPortal: "Keep Portal",
   holdRemove: "Hold to remove",
@@ -184,7 +184,6 @@ window.WORDS = {
 
   // errors
   offline: {
-    eyebrow: "No connection",
     title: "You’re offline",
     lead: "Portal can’t reach the internet. Nothing on this PC has changed.",
   },
@@ -209,7 +208,6 @@ window.WORDS = {
     closed: "Portal closed. Carrying on.",
   },
   failed: {
-    eyebrow: "Something went wrong",
     title: "That didn’t work",
     still: (v) => (v ? `Nothing on this PC has changed. Portal ${v} still works.` : "Nothing on this PC has changed."),
     checksum: "A file kept arriving damaged, so it wasn’t used.",
