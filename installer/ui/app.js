@@ -77,9 +77,18 @@
       .map((l) => l.trim())
       .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^<!--/.test(l) && !/^[-*_]{3,}$/.test(l))
       .map((l) => l.replace(/^[-*+]\s+/, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`]{1,2}([^*_`]+)[*_`]{1,2}/g, "$1"))
+      .map((l) => l.replace(/(\w)'(\w)/g, "$1\u2019$2"))
       .filter((l) => l.length > 2);
   }
-  function summary(md) { return points(md).slice(0, 2).join(" "); }
+  // one line from the notes: points joined by a dot, without their own full stops, so a clamp never
+  // lands after one
+  // the eyebrow on an error says what was being done when it happened
+  function whatFor() {
+    const a = S.action;
+    const v = S.target || S.chosen || S.latest || S.installed?.version || "";
+    return a && W.doing[a] ? W.doing[a](v) : S.installed ? `Portal ${S.installed.version}` : "Portal";
+  }
+  function summary(md) { return points(md).slice(0, 3).map((t) => t.replace(/[.\s]+$/, "")).join(" · "); }
 
   const ICON = {
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -245,17 +254,22 @@
     const items = [...ul.querySelectorAll("li:not(.news__more)")];
     const more = ul.querySelector(".news__more");
     const total = Number(ul.dataset.total) || items.length;
+    const card = ul.closest(".news");
+    card.classList.remove("is-cut");
     items.forEach((li) => (li.hidden = false));
     more.hidden = total <= items.length;
-    more.textContent = W.moreNotes(total - items.length);
+    const say = (n) => (more.innerHTML = `<button type="button" class="link" data-act="notes">${esc(W.moreNotes(n))}</button>`);
+    say(total - items.length);
     const room = ul.clientHeight;
     const fits = (li) => li.hidden || li.offsetTop - ul.offsetTop + li.offsetHeight <= room + 1;
     let shown = items.length;
     while (shown > 1 && !(fits(items[shown - 1]) && fits(more))) {
       items[--shown].hidden = true;
       more.hidden = false;
-      more.textContent = W.moreNotes(total - shown);
+      say(total - shown);
     }
+    // a card that had to leave points out fills its room, with the count at its foot
+    card.classList.toggle("is-cut", !more.hidden);
   }
   // A list rests on whole rows, and where it is cut, the cut falls through the next row's name, under
   // the fade: a long list never looks like a short one, and no row is ever sliced through its notes.
@@ -389,7 +403,7 @@
           </div>
           <div class="body">
             <div class="bodybar"><span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span>
-              <button type="button" class="toggle" data-act="prereleases" role="switch" aria-checked="${S.prereleases}"><span class="switch" aria-hidden="true" aria-checked="${S.prereleases}"></span>${esc(W.showPre)}</button></div>
+              <button type="button" class="toggle" data-act="prereleases" role="switch" aria-checked="${S.prereleases}"><span class="switch" aria-hidden="true"></span>${esc(W.showPre)}</button></div>
             <div class="vers fade" role="radiogroup" aria-label="${esc(W.versionsTitle)}">${rows}</div>
             ${warn}
           </div>
@@ -549,9 +563,9 @@
       if (code === "offline") {
         return {
           kind: "hero",
-          html: `<div class="head"><p class="eyebrow">${esc(W.offline.eyebrow)}</p><h1 class="display">${esc(W.offline.title)}</h1><p class="lead">${esc(W.offline.lead)}</p></div>
-            <div class="body"><p class="live" id="e-live" aria-live="off"><i></i><span id="e-count">${esc(W.retryNow)}</span></p></div>
-            <div class="acts">${btn(W.tryNow, "retry", { primary: true, focus: true })}${btn(S.stack.length ? W.back : W.close, S.stack.length ? "back" : "close", { ghost: true })}</div>`,
+          html: `<div class="head"><p class="eyebrow">${esc(whatFor())}</p><h1 class="display">${esc(W.offline.title)}</h1><p class="lead">${esc(W.offline.lead)}</p></div>
+            <div class="body"></div>
+            <div class="acts">${btn(W.tryNow, "retry", { primary: true, focus: true })}${btn(S.stack.length ? W.back : W.close, S.stack.length ? "back" : "close", { ghost: true })}<p class="live" id="e-live" aria-live="off"><i></i><span id="e-count">${esc(W.retryNow)}</span></p></div>`,
           say: `${W.offline.title}. ${W.offline.lead}`,
           after: () => countdown(),
         };
@@ -583,7 +597,7 @@
       const why = W.failed[code] || e.message || "";
       return {
         kind: "hero",
-        html: `<div class="head"><p class="eyebrow">${esc(W.failed.eyebrow)}</p><h1 class="display">${esc(W.failed.title)}</h1>
+        html: `<div class="head"><p class="eyebrow">${esc(whatFor())}</p><h1 class="display">${esc(W.failed.title)}</h1>
             <p class="lead">${esc(why)} ${esc(W.failed.still(S.installed?.version))}</p>
             </div>
           <div class="body">${code ? `<details class="details"><summary>${esc(W.notOpened.details)}</summary><p class="code">${esc(code)}${S.tries > 1 ? ` · ${esc(W.tries(S.tries))}` : ""}</p></details>` : ""}</div>
